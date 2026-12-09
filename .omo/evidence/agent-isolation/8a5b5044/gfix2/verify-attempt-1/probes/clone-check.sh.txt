@@ -1,0 +1,29 @@
+#!/bin/sh
+# gfix2 verifier 1 scratch: (a) is the clonefile(2) path really taken in buildEngine? Run t11 guard 0 on final with a PATH whose
+# first `cp` always fails: the engine can only be built through clonefile. Same on pristine (expected: t11_engine_clone_failed).
+# (b) does the clonefile copy equal a cp -cR copy? Names, modes, sizes, symlink targets and content hashes of both copies.
+R=$HOME/Developer/zigmini-gateway-wt/gfix2-verify1-root
+E2=$R/engines/e2r3/omo/5.1.79-zgw.3
+S=$R/scratch/clone; rm -rf $S; mkdir -p $S/badbin
+printf '#!/bin/sh\necho "fake cp refused $*" >&2\nexit 1\n' > $S/badbin/cp; chmod 755 $S/badbin/cp
+for t in final pristine; do
+  echo "== (a) $t with failing cp first on PATH: $(PATH=$S/badbin:$PATH sh -c 'command -v cp' | sed "s|$S|<S>|")"
+  PATH=$S/badbin:$PATH bun $R/probes/guards.ts $R/trees/$t -1 0 2>&1 | grep -E 'V1GUARDS|clone_failed|error' | sed -E 's/"results":.*//' | cut -c1-400
+done
+echo "== (b) clonefile copy vs cp -cR copy"
+cat > $S/clone.ts <<'EOF'
+import { dlopen, FFIType } from "bun:ffi";
+const [source, target] = process.argv.slice(2) as [string, string];
+const t0 = performance.now();
+const { symbols, close } = dlopen("/usr/lib/libSystem.B.dylib", { clonefile: { args: [FFIType.cstring, FFIType.cstring, FFIType.u32], returns: FFIType.i32 } });
+let rc: number;
+try { rc = symbols.clonefile(Buffer.from(`${source}\0`), Buffer.from(`${target}\0`), 0); } finally { close(); }
+console.log(`clonefile rc=${rc} ms=${Math.round(performance.now() - t0)}`);
+EOF
+bun $S/clone.ts $E2 $S/viaclone
+t0=$(perl -MTime::HiRes=time -e 'print time'); cp -cR $E2 $S/viacp; t1=$(perl -MTime::HiRes=time -e 'print time'); echo "cp -cR ms=$(perl -e "printf '%d', ($t1-$t0)*1000")"
+for c in viaclone viacp; do (cd $S/$c && find . -exec stat -f '%N %Sp %z %Y' {} + | LC_ALL=C sort > $S/$c.meta && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > $S/$c.sha); echo "$c entries=$(wc -l < $S/$c.meta | tr -d ' ') files=$(wc -l < $S/$c.sha | tr -d ' ')"; done
+cmp -s $S/viaclone.meta $S/viacp.meta && echo "SAME names/modes/sizes/link targets" || { echo "DIFF meta"; diff $S/viaclone.meta $S/viacp.meta | head -20; }
+cmp -s $S/viaclone.sha $S/viacp.sha && echo "SAME content hashes" || { echo "DIFF content"; diff $S/viaclone.sha $S/viacp.sha | head -20; }
+echo "source vs clone mtime of package.json: $(stat -f %m $E2/package.json) $(stat -f %m $S/viaclone/package.json) $(stat -f %m $S/viacp/package.json)"
+rm -rf $S

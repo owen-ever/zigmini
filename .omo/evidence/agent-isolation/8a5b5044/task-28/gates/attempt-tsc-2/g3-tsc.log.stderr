@@ -1,0 +1,2 @@
+$ tsc --noEmit
+error: script "typecheck" exited with code 1

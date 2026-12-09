@@ -100,6 +100,21 @@ export const CLI_ALLOW_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(result.counts, { total: 2 });
 		strictEqual(result.hashes, 1); strictEqual(result.allowedRepo, 0);
 	}) },
+	// Todo 30: only a reveal scan says whether the repository allow list can pass a finding; an ordinary scan adds nothing.
+	{ name: "scan-reveal-alone-marks-findings-allowable", run: ({ scan }) => withAllowRepo(async ({ dir, repo, git }) => {
+		writeFileSync(join(repo, "fixture.txt"), "zorblax\n");
+		git("add", "fixture.txt");
+		const path = join(dir, "secrets", "baseline.json");
+		deepStrictEqual(writeBaselineAtomic(path, allowBaseline([])), { ok: true });
+		const marks = async (args: readonly string[]) => {
+			const input = options(scan, [repo, "--baseline", path, "--scope", "staged", "--json", ...args]);
+			const baseline = scan.resolveScanBaseline(input, { machine: ALLOW_MACHINE, env: { HOME: dir, ZGW_PORT: "18659" }, err: () => {} });
+			const result = await scan.scanRepository(input, scan.prepareScan(input, [path]), baseline);
+			return result.findings.map((hit) => [hit.file, "allowable" in hit ? typeof hit.allowable : "absent"]);
+		};
+		deepStrictEqual(await marks(["--reveal"]), [["fixture.txt", "boolean"]]);
+		deepStrictEqual(await marks([]), [["fixture.txt", "absent"]]);
+	}) },
 	{ name: "scan-legacy-snapshot-has-no-repository-permission", run: ({ scan }) => withAllowRepo(async ({ repo, git }) => {
 		writeFileSync(join(repo, "fixture.txt"), "zorblax\n");
 		git("add", "fixture.txt");

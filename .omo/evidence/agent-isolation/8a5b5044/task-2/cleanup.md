@@ -1,0 +1,12 @@
+# Task 2 - cleanup receipt
+
+- Processes left: 0 (`ps` filtered for agent-tool-, agent-iso, zgw-t02, api-world after the last run).
+- launchd test labels left: 0. `launchctl list` shows only com.zigmini.bridge, com.zigmini.gateway and com.zigmini.updater (production, untouched).
+- Temp folders left: 0 of the ones my runs created.
+  - Fixture roots (agent-tool-engine-*, agent-tool-authority-boundary-*, agent-tool-races-* ...) moved to ~/.Trash by the fixtures themselves (cleanup lines in the logs).
+  - 278 folders left by existing tests during my regression runs, moved to ~/.Trash after checking each absolute path is under $TMPDIR, has no `..` and is newer than the run marker: api-world-* (106, test/fixtures/agent-collaboration-api.ts), retired-zgw-agent-session-* (150, test/unit/agent-session.guards.ts:70 renames its home there), read-guard-* (20, test/unit/agent-collaboration-read.guards.ts:53), omo-host-warmup-* (2, real omo hosts of the collaboration contracts). They were created only inside my run windows (18:21, 18:23, 18:27, 18:29). This is a pre-existing harness leak, reported in risks.
+  - My scratch folders ($TMPDIR/agent-iso-t02-*, $TMPDIR/agent-iso-t02b-* with the engine diff copies, the worktree clone used for the Hub failing-first run, and raw logs) moved to ~/.Trash after the logs were copied (scrubbed) to logs/.
+  - My four t02 mutation JSONs were moved from .omo/evidence/mutation/ into mutation-runs/ (scrubbed copies) and the originals moved to ~/.Trash.
+  - Not touched (not mine or shared): $TMPDIR/zgw-contract-engine (mutation runner cache, dated before my marker), TemporaryItems, typescript-language, senpi-rpc-host-locks.
+- `find ~/.zigmini -newer <marker> -not -path '*/heavy-slots/*'` after the last run: 8 paths, none caused by this task: ~/.zigmini/heavy-slots (the slot folder itself), ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge.log, ~/.zigmini/data/gateway.sqlite, ~/.zigmini/data/gateway.sqlite-wal, ~/.zigmini/data/transcripts/main/2026-11-20.jsonl (the live production gateway and bridge write these; listed by metadata only, never opened), and ~/.zigmini/git-guard/state/denials (+1 file: a commit scan of a memory repository named "repo" for notes/facts files). This task made no commit and no memory write. Second marker (last QA/tsc/Hub runs): 4 paths of the same production writers.
+- The installed engine ~/.zigmini/omo/5.1.51-zgw.8 was only read (hash check and clone source).

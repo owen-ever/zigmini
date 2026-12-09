@@ -2,6 +2,6 @@
   "omo": "5.1.79",
   "senpi": "2026.11.18-3",
   "threadSchema": 14,
-  "capabilities": ["agent_tool_authority"],
-  "verifiedAt": "2026-12-03"
+  "capabilities": ["agent_tool_authority", "agent_tool_authority_binding"],
+  "verifiedAt": "2026-12-05"
 }

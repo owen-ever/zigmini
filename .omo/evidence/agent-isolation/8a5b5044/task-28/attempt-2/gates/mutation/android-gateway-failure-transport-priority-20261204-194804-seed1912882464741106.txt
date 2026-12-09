@@ -1,0 +1,3 @@
+seed=1912882464741106 group=transport-priority mutants=2 excluded=0 chosen=2
+gatewayTransportFailure@IFEQ#0:negate killed: GatewayException, online=false expected:<Http(status=502)> but was:<Offline>
+gatewayTransportFailure@IFNE#0:negate killed: ConnectException, online=false expected:<Offline> but was:<Refused>

@@ -1,0 +1,13 @@
+#!/bin/sh
+# todo-20 verifier attempt 4: probes, new-guard fail-first, mutation (fresh seeds), tsc, gates; every command in the deny-exec sandbox
+R=~/Developer/zigmini-gateway-wt/t20-verify4-root; . $R/scripts/env.sh; export T20_PATH; H=$R/scripts/heavy4.sh; S=$R/logs/laneC.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=|^DENIED|MUTATION_SEED|MUTATION_RESULT|^T20V4_PROBE' $R/logs/$1.log | tail -9 | cut -c1-1500 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-130 | tr '\n' ';')" >> $S; }
+mkdir -p $R/mutation
+for m in gateway-hosts isolated-home agent-tool-aside agent-tool-held; do EXTRA="ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_EVIDENCE_DIR=$R/mutation" $H $R/fin mutation 2400 mut-$m bun test test/mutation/$m.test.ts >/dev/null 2>&1; s mut-$m; done
+EXTRA="ZGW_MUTATION_COUNT=20 ZGW_MUTATION_EVIDENCE_DIR=$R/mutation" $H $R/fin mutation 2400 mut-t08 bun test test/mutation/agent-isolation-t08.test.ts >/dev/null 2>&1; s mut-t08
+$H $R/finp test 600 probe-fin bun test test/probe/t20v4-probe.test.ts >/dev/null 2>&1; s probe-fin
+$H $R/a3p test 600 probe-a3 bun test test/probe/t20v4-probe.test.ts >/dev/null 2>&1; s probe-a3
+$H $R/a3n test 600 newguards-a3 bun test test/unit/isolated-home.test.ts test/unit/gateway-hosts.test.ts >/dev/null 2>&1; s newguards-a3
+$H $R/finp test 600 newguards-fin bun test test/unit/isolated-home.test.ts test/unit/gateway-hosts.test.ts >/dev/null 2>&1; s newguards-fin
+$H $R/fin test 900 tsc bunx tsc --noEmit -p . >/dev/null 2>&1; s tsc
+echo LANEC-DONE >> $S

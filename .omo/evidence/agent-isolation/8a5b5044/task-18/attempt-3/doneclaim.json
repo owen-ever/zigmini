@@ -1,0 +1,77 @@
+{
+ "task": "todo 18 attempt 3 (work 8a5b5044)",
+ "head": "56046f7f0a265d12b1385d0743767d4b420b9905",
+ "todo18Committed": false,
+ "files": {
+  "docs/work-watcher-design.md": "155b91b6fe70ae460244c834bf03db6efcc765f20e7e3476b6c3bdb0a96a319c",
+  "host/omo-bridge/agent-aside.ts": "44996b59f948e27eb2607f54453cf63a7971de5ad28104509c0a4cbf4f9a370a",
+  "host/omo-bridge/agent-control.ts": "045b8aef65dab6aedc861e818c692767be4d81a440c3caff2802444f010328bf",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch": "ebbab93ff1791fdc4e904bff1764fe1e79b25a0217dbc7db506661fef27adb70",
+  "src/housekeeping/reconcile/work.ts": "4df1d0d7cbf860b39b26f16aab12277624b46a65683ef8a00923be91d5e3253c",
+  "src/hub.ts": "660f5c0cb33713b5d6f34fcaab6707ee219c0623c581d2b852372b09d10b4e01",
+  "src/store.ts": "2d2b4f2cbbb425915b710b11a94b021bf0537fbfc853e1e9eaa968a6c014254d",
+  "src/work-watch.ts": "98020744fd5803c8c833018bb1a6a3fa7190ff268c73de949a549b0870a248a8",
+  "src/work.ts": "0252df0efc72d0e241c0accaa9c8eed4f196d22c783baf34f9e60d5b6ecb911b",
+  "test/contract/agent-collaboration-gaps-race.contract.test.ts": "53a807031a640ffab734fdfc3842504f9c29006364b936a950a3cf7fbe057660",
+  "test/contract/agent-collaboration-stop.contract.test.ts": "b647e3600e7f1184621cfe15b1d1402bc1f265a7a4e880814d17ce7b300b7cd3",
+  "test/contract/agent-goal-wake-hub.contract.test.ts": "2b908920739abada14e20b89dc43b8ce43119debd90f120707d011c01c8f4f46",
+  "test/contract/housekeeping.contract.test.ts": "9a3004c49a4f660d3b4f8be5af9e7974a6dca6bc072052916413c1122da3ade9",
+  "test/fixtures/agent-isolation-candidate.manifest.json": "3a2edc58e4dfc8243a9dea8951f446a050df035c1808a2a2f738f5495081314e",
+  "test/unit/agent-isolation-t17.guards.ts": "25fb894eccfb6cb99da36693ae32e1fd451e1aa9e07af516ac7c6a2e2ee4a1f7",
+  "test/unit/reconcile-stall.guards.ts": "8fe84f1fb564f971e5ed9107b33a4a439e0c881a169c5312abc0b23e8b9a5356",
+  "test/unit/reconcile-work.guards.ts": "86f9f81f8bf4466f3af9680f2ccda7947d7f2ccf7d0a44c9d04a155a9d72b46f",
+  "test/unit/reconcile-work.test.ts": "528d2ff0b2793ed808dfd06bfb28d5e108482884760c5b8e385362bd5b9e0366",
+  "test/unit/rotation-hold.guards.ts": "6281edeed33dbef2fa19245796966e66e61e01d9600eea0db3a2b6f437453a8b",
+  "test/unit/settings-text.guards.ts": "f9afaccf54ff13646f470cf94068bb5d05e82bad2726eb6f610e8a466c86f1ff",
+  "test/unit/work-bounds.guards.ts": "1c5ef4717a63adb53442a0d22ea00771779cb80370b2ac94031d1d26d4eb002d",
+  "test/unit/work-watch.test.ts": "5fcc4c291199f3102b7430b042e5dfefe9ffc7f477a205b55479488541a808e9",
+  "test/unit/work.test.ts": "74e0d8c4e927ba53f3a4aba4cf29717cd19c831d83b422e26bd094b1c8495e86",
+  "web/i18n/gc.js": "2fca08575c45efceca152b8c4d58a65a2c1f9c8521ec019f36eac30797394d09",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch": "1eca0e11a73c029d810755e4cca824519208142bb9e2a52e426db5dec54a7bb9",
+  "src/engine/owned-execution.ts": "917745dccff1fc7d4efff252e418d5da4d544ef08070ef8673e2f2e4eaf976a9",
+  "test/contract/agent-stop-evidence.contract.test.ts": "5034f23eabd74972697f8343a32be2da577ce65f0cb91a390de31f98f3faf8ef",
+  "test/contract/work-stop-evidence.contract.test.ts": "c4edb5f4b478efff448b30fef6dc1804fffbbf0155007587071869443018e016",
+  "test/fixtures/t18-failing-source.ts": "e30ec01704c041344a51b95b73edfc3947cff7a92753564dbaa967b3f4ceda99",
+  "test/fixtures/work-stop-model.ts": "0823c2ae34863223d3c53bbf58e905c8452dfe9918e714fb2875c026dd7c6718",
+  "test/mutation/agent-isolation-t18.test.ts": "83acc0328aefdecb5f5ec70d277e3a3b2c2039eb2b6a0828aa7453945fde0005",
+  "test/unit/agent-isolation-t18.guards.ts": "c5f0f671e413fbed242cab13638c6b522e8ceb13269fbaa7c2f6e93c25965ea3",
+  "test/unit/agent-isolation-t18.test.ts": "afffebe893ba7d4dc6b91aabb717dee56c7bd6f05a33207d533187fe6b097495"
+ },
+ "rederive": {
+  "manifestSha256": "3a2edc58e4dfc8243a9dea8951f446a050df035c1808a2a2f738f5495081314e",
+  "patches": 14,
+  "files": 78,
+  "originalMatch": 78,
+  "patchedMatch": 78,
+  "mismatches": []
+ },
+ "B1": "web/i18n/gc.js gc.reason.owned_running (en, ko); 40 i18n/gc unit files 830/0",
+ "B2B3": {
+  "cause": "confirmed by code flow: interruptRunningTurn awaited the turn abort before the hold was stamped; abort never clears queued inputs (B3 steer); the B2 exit-notice turn reproduced",
+  "failFirst": {
+   "B2": "agent_start since the Stop 2, expected 1",
+   "B3": "model called with the pre-Stop steer"
+  },
+  "fix": "t18 patch: session.holdForUserStop() (stamp, refreshLifecycle, clearQueue) before stop(); stopOwnedExecution no longer stamps; the task source also cancels paused children (regression found by the child-task contract); docblock fixed",
+  "postFix": "work-stop-evidence 7/7, agent-stop-evidence 3/3 (steerCalls 0, nextCalls 1)"
+ },
+ "gates": {
+  "tsc": "exit 0",
+  "units": "163 files 3122/0 (before the last one-line engine edit; t18 units rerun after it)",
+  "contractsAfterLastEdit": "A 107/3 (T10 env), B 87/4 (rev-7-only files) -> rev-7 diagrams 18/0, policy+registry 2/0; timing-sensitive 2/0, 2/0, 13/0; candidate F2-2+gaps-race+t18 units 24/0",
+  "planQA": "169/0 fresh clone",
+  "known": "11/19 same 19 names",
+  "mutation": "t18 seed 195909112 174/174, t17 seed 955410690 30/30, reconcile-work seed 1654073597 182/182; 0 survivors",
+  "sentinels": "new tests: t18 engine order guard (wiring) + 3 contract cases; 1 of 4 is a mutation sentinel (25%)"
+ },
+ "recordOnly": [
+  "F-RESUME: any engine client can send resume_session (trusted-client boundary)",
+  "F-PROVIDER: provider-process :250 intermittent"
+ ],
+ "sharedEngineDigest": "fe02032d9c0e04aa",
+ "scan": {
+  "exit": 0,
+  "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"error\":null,\"probe\":{\"reason\":\"answered\",\"status\":200,\"code\":null,\"startMs\":128.1,\"connectMs\":2",
+  "staged": "0"
+ }
+}

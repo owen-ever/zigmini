@@ -83,7 +83,8 @@ test("a linked source folder drops the block with a warning and the turn continu
 	expect(prompt).not.toContain("<agent-files>");
 	expect(prompt).not.toContain("secret.txt");
 	expect(prompt).toContain("ROLE_FIXTURE");
-	expect(f.api.emitted).toContainEqual({ name: "zgw.agent_warning", data: { agentId: "fixture", code: "knowledge_listing_failed" } });
+	expect(f.api.emitted).toContainEqual({ name: "zgw.agent_warning", data: { agentId: "fixture", code: "knowledge_listing_failed",
+		message: "에이전트 요청이 제한되었습니다: knowledge_listing_failed", startup: false } });
 }));
 
 test("file paths cannot add lines or tags to the listing block, including tags made across folder names", async () => withAgent(control, async f => {
@@ -218,8 +219,11 @@ test("an over-cap starting MEMORY emits a warning and omits the snapshot", async
 	const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
 	// Then: no partial memory is injected.
 	expect(prompt).not.toContain("<agent-memory>");
-	expect(f.api.emitted).toContainEqual({ name: "zgw.agent_warning", data: { agentId: "fixture", code: "memory_over_cap" } });
-	expect(f.api.notices.map(notice => notice.level)).toEqual(["warning"]);
+	// F4-B3: the warning goes to the Hub as one coded event (its notice); a startup one is also in the list the Hub reads at open.
+	expect(f.api.emitted.filter(event => event.name === "zgw.agent_warning").map(event => (event.data as { code: string; startup: boolean }))
+		.map(({ code, startup }) => [code, startup])).toEqual([["memory_over_cap", true]]);
+	expect((f.api.rpcHandlers.get("zgw.agent_warnings")?.() as { warnings: { code: string }[] }).warnings.map(warning => warning.code)).toEqual(["memory_over_cap"]);
+	expect(f.api.notices).toEqual([]);
 	expect(memoryText(f.knowledge)).toBe("123456");
 }, { extra: "memory: { maxBytes: 5 }", memory: "123456" }));
 

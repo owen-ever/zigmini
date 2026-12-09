@@ -1,0 +1,35 @@
+// Hand mutants of the owner-list check in agentToolKey (src/agent/tool-catalog.ts), the rule the empty mutation regions skip.
+// Each mutant is one exact replacement in the handmut tree (a copy of the final bytes); the tests that should guard the rule run
+// against it, then the line is restored. argv: tree.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const [tree] = process.argv.slice(2) as [string];
+const file = join(tree, "src/agent/tool-catalog.ts");
+const original = readFileSync(file, "utf8");
+const line = "\tif (!tools.some((tool) => tool.name === name)) return null;";
+if (original.split(line).length !== 2) throw new Error("anchor line not unique");
+const mutants: Record<string, string> = {
+	"negation-removal": "\tif (tools.some((tool) => tool.name === name)) return null;",
+	"equality-flip": "\tif (!tools.some((tool) => tool.name !== name)) return null;",
+	"statement-deletion": "",
+	"default-to-owner-list (tools ignored)": "\tif (!OWNER_GRANT_TOOLS.some((tool) => tool.name === name)) return null;",
+};
+const tests = ["test/unit/agent-isolation-t26.test.ts", "test/unit/agent-tool-request.test.ts", "test/unit/agent-tool-web.test.ts"];
+const run = () => {
+	const proc = Bun.spawnSync(["bun", "test", ...tests], { cwd: tree, stdout: "pipe", stderr: "pipe", env: process.env });
+	const text = `${proc.stdout.toString()}\n${proc.stderr.toString()}`;
+	const pass = /(\d+) pass/.exec(text)?.[1], fail = /(\d+) fail/.exec(text)?.[1];
+	const failed = [...text.matchAll(/^\(fail\) (.+)$/gm)].map((m) => m[1]!.slice(0, 160)).slice(0, 8);
+	return { exit: proc.exitCode, pass, fail, failed };
+};
+try {
+	console.log("CONTROL", JSON.stringify(run()));
+	for (const [name, replacement] of Object.entries(mutants)) {
+		writeFileSync(file, original.replace(line, replacement));
+		console.log("MUTANT", name, JSON.stringify(run()));
+		writeFileSync(file, original);
+	}
+} finally {
+	writeFileSync(file, original);
+	console.log("RESTORED", readFileSync(file, "utf8") === original);
+}

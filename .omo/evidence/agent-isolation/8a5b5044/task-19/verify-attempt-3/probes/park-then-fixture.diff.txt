@@ -1,0 +1,6 @@
+131c131,133
+< 			delta = { role: "assistant", content: `PARKED ${step.park}` };
+---
+> 			const then = (step as { then?: { name: string; arguments: Record<string, unknown> } }).then; // verifier scratch: park, then a tool call
+> 			if (then) { reason = "tool_calls"; delta = { role: "assistant", tool_calls: [{ index: 0, id, type: "function", function: { name: then.name, arguments: JSON.stringify(substitute(then.arguments, context)) } }] }; }
+> 			else delta = { role: "assistant", content: `PARKED ${step.park}` };

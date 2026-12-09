@@ -1,0 +1,4 @@
+# Attempt 3 H
+- F1 real surface (qa/qa.json, qa-run.log exit 0, Aside CLI): create screen box state ready on desktop 1280x900 and mobile 390x844; CAN ask; CANNOT read/write/history/web with "No permission yet" (f1-new-agent-desktop.png, -mobile.png). On attempt 2 it stayed loading (verifier).
+- F2 real surface: report alpha ready, beta missing_resource -> /runtime skills.menu [alpha, beta]; box CAN "2 allowed skills: alpha, beta" (f2-missing-resource-desktop.png, -mobile.png).
+- Unit: server guard menuSkillNames over all 8 SkillStates (ready, missing_resource in; changed, rebound, unavailable, untrusted, over_cap, pending out; not_ready/unknown report -> none); web guards F1 (shape equals toolAccess, box draws) and F2 (menu list used as is; absent or malformed -> unknown); DOM test F1 (editorToolAccess for a new editor).

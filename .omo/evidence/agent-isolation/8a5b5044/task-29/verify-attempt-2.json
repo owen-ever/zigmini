@@ -1,0 +1,87 @@
+{
+  "task": 29,
+  "work": "8a5b5044",
+  "attempt": 2,
+  "verifier": "senpi-task st_01a24618 (omo-native-qa-executor, Claude Opus 5.5)",
+  "verdict": "needs-fix",
+  "confidence": 0.87,
+  "tree": {
+    "branch": "feat/agent-isolation-8a5b5044-w5-t29",
+    "head": "1d5eadac5e4219efa7739ae13aae96c6ac948f4f",
+    "uncommitted": 12,
+    "bytesMatchDoneclaim": "12/12 sha256 equal (attempt-2/doneclaim.json)"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "previous": "medium, blocking",
+      "status": "fixed in every copy; the accompanying test edit weakened a guard (N1)",
+      "evidence": "manual EN/KO:447, operator.md:237, operator.ko.md:258, agents.tool.blocked.help and agents.tool.all.confirm EN/KO say only the search. Real surface (isolated gateway, owner API, Aside, desktop and mobile): final 20/20. Single revoke keeps access open and the row shows the reallow line. The agent's request then creates a card. Revoke all closes it. A request while blocked is refused agent_access_blocked with no card. KO copy matches the dictionary. The search add re-opens access and the next request makes a card. Attempt-1 web bytes fail the 4 copy checks. Unit fail-first V1 61/2, V2 62/1, final 63/0."
+    },
+    {
+      "id": "F2",
+      "previous": "low, blocking",
+      "status": "fixed",
+      "evidence": "No 546 heading or row; bug 266:1597 adds seeds 1907890818400124 and 1912883953386024, the 474dcca5 reproduction and two tracked evidence lines that say what the note says; cause stays 추정; CHANGELOG lists 522-545, 547-550, 551-553 and maps 546 to 266."
+    },
+    { "id": "F3", "previous": "low", "status": "fixed", "evidence": "0 hits for 섷니다/풀니다; 적용으로 셉니다, 중단을 풉니다 present" },
+    { "id": "F4", "previous": "low", "status": "fixed", "evidence": "operator.md:245 / operator.ko.md:266: every registered agent with or without a tool policy; sessions that are not registered agents (main, work, ordinary CLI) keep it" },
+    { "id": "F5", "previous": "info", "status": "unchanged, correct" },
+    { "id": "F6", "previous": "info", "status": "fixed", "evidence": "CHANGELOG: bug 434 (the image switch was process-wide) is fixed" },
+    { "id": "F7", "previous": "info", "status": "skipped by the orchestrator's scope; acceptable, left for todo 30" }
+  ],
+  "newFindings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "blocking": true,
+      "area": "test/unit/agent-tool-web.test.ts T26 H (around :795-812)",
+      "summary": "Attempt 2 replaced the T26 H page (blocked access, empty list) with a blocked page that holds a revoked row. The old test asserted that no .pe-empty line shows on the blocked empty list. That assertion now holds trivially, because a non-empty list never draws .pe-empty. The empty-list hint is 'When the agent needs a tool during its work, it asks for permission in the inbox.' Showing it while blocked would be exactly the F1-class wrong way back, and blocked plus empty is the real-surface state after Revoke all.",
+      "evidence": "logs/m6.log: M6 (guard at web/app.js:7173 replaced by true) survives all 230 tests of agent-tool-web, agent-tool-names, agent-web, agent-isolation-t26, agent-editor-update and agent-collaboration-web on the final bytes. logs/m6b.log: with the attempt-1 test, the control passes and M6 fails at line 801, expect(section.querySelector('.pe-empty')).toBeNull().",
+      "fix": "Keep the original blocked empty-list render and its .pe-empty assertion. Add the revoked-row render as a second render in the same case or as its own case."
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "blocking": false,
+      "area": "web/app.js:7554 (file changed by attempt 2); src/agent/tool-permissions.ts:1072",
+      "summary": "Two stale comments remain. The revokeAllGrants docstring says new requests stay blocked 'until the inbox allows one'. The ownerGrant comment says 'Like an inbox allow it re-opens access after a revoke-all'. While access is blocked, no inbox card can exist: proposal() refuses agent_access_blocked and revokeAll closes the pending cards.",
+      "fix": "Correct the app.js docstring together with N1. The src comment is a follow-up outside todo 29's files."
+    },
+    {
+      "id": "N3",
+      "severity": "info",
+      "blocking": false,
+      "area": "web/app.js renderToolGrantRow (7233-7240)",
+      "summary": "The new guard is correct and harmless: there is one caller, which already passes page, and M1-M4 are killed. But the state it guards never appears on the real surface. The list query excludes revoked grants (tool-permissions.ts:1400), Revoke all leaves no active grant, and the web reloads after Revoke all. Both the final web and the attempt-1 web show the blocked view with no rows, and the frame held between the revoke-all answer and the reload draws none either. H.md's statement that a revoked row showed the reallow line while blocked holds only for the fabricated test page. No mutation sentinel is required: 0 new test cases, and the changed lines are in no spec region."
+    },
+    {
+      "id": "N4",
+      "severity": "info",
+      "blocking": false,
+      "area": "pre-existing (todo 26 web flow), docs/manual.md:447 lists Revoked as a row state",
+      "summary": "After a single revoke, the policy-event reload drops the revoked row, so the Revoked chip and the reallow line show only until that reload. They were observed only while the reload was held (S1). This is not a todo 29 regression; it is a follow-up candidate."
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "blocking": false,
+      "area": "test/mutation/agent-collaboration-f3.test.ts, test/unit/agent-collaboration-f3.guards.ts:294 vs src/hub.ts:707",
+      "summary": "Pre-existing since d7b96066 (todo 23), and not recorded in patch notes or evidence. The f3 mutation spec throws f3_mutation_anchor_missing:hook-not-registered because the hub hook line changed, so bun run test:mutation fails on that spec in this lane. src/ and the f3 files equal HEAD, so attempt 2 did not cause it.",
+      "fix": "Follow-up for the orchestrator or todo 30: re-anchor the f3 mutant or record a bug number."
+    }
+  ],
+  "gates": {
+    "tsc": "exit 0 (gates/tsc.txt)",
+    "units": "479 pass / 0 fail across 19 doc, i18n and agent web files (gates/units.txt)",
+    "agentToolWeb": "63/0 on final bytes (logs/failfirst.log, final restore)",
+    "mutation": "13 web specs with fresh seeds: 12 have 0 survivors (seeds 1756191536, 242149942, 1095396413, 1953571612, 903536853, 1698335386, 915293096, 916235518/1219130398, 860860676, 1185819624, 506601797), the notice spec has all killed, and the f3 spec has the pre-existing anchor error (N5). Changed lines are in no region (mutation-regions.txt).",
+    "android": "not run: ScreensStrings.kt sha256 473e38c5... equals attempt-1's tested bytes; no other Android diff",
+    "scan": "see verify-attempt-2/scan.txt"
+  },
+  "numbers": "after git fetch (origin/dev 693ebcbe): 522-553 unused on 980 refs and 39 other worktrees; positive control 62 hits on the t29 copy",
+  "attempt1Confirmations": "merge trees recomputed equal (7c15a153, 659f3aea); 30 claims still at their lines (row 27 now fixed); CHANGELOG compatibility notes intact",
+  "measurements": "verify-attempt-2/gates/measure-heavy.txt: free disk 67-68 GiB before and after every heavy command, fseventsd RSS 7-10 MiB",
+  "cleanup": "verify-attempt-2/cleanup.md",
+  "evidence": "verify-attempt-2/ (notes.md, task-29-manual-qa.md, qa/, logs/, mutation-runs/, gates/, probes/, docs-checks.txt, mutation-regions.txt, scan.txt)"
+}

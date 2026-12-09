@@ -7,12 +7,22 @@ import { definition, isBlocked, promptEvent, promptOf, userTurn, withAgent } fro
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 type Modules = typeof Control;
+type Fixture = Parameters<Parameters<typeof withAgent>[1]>[0];
+
+/** Exposes built-in `entries` ([name, registry path]) as the engine registry reports them and as the owner granted them (an unmanaged push). */
+function grantBuiltins(api: Fixture["api"], entries: readonly (readonly [string, string])[]): void {
+	(api as unknown as { getAllTools: () => unknown[] }).getAllTools = () =>
+		entries.map(([name, path]) => ({ name, parameters: { type: "object", properties: {} }, sourceInfo: { source: "builtin", path, scope: "system" } }));
+	const push = (api as unknown as { rpcHandlers: Map<string, (data: unknown) => unknown> }).rpcHandlers.get("zgw.agent_tool_tools");
+	if (!push) throw new Error("agent_control_tool_push_missing");
+	deepStrictEqual(push({ revision: 1, names: entries.map(([name]) => name) }), { revision: 1, applied: true });
+}
 export const MANAGED_CONTEXT = { zgw_role: "agent", zgw_agent: "fixture", zgw_tool_authority: "managed" };
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'return part === ""', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!ready || !activeTools().includes', lines: 1 },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!claimLock(root, sessionId)) return', lines: 1 },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (held && !ours && live(held.pid))', lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!claimLock()) return', lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (this.fd !== undefined && this.current(this.fd)) unlinkSync(this.path);', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (bytes > maxBytes)', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (inside(join(root, "source")', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "function listArea(" },
@@ -202,6 +212,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(promptOf(await f.api.emit("before_agent_start", promptEvent())).includes(m.dailyReminder("2026-11-05")), true);
 		}, { now: () => clock });
 	} },
+	{ name: "a scan result names knowledge paths, never the scan copy's paths, in its content and its details", run: m => withAgent(m, async f => {
+		// Given: a granted grep over notes, which the extension runs on a descriptor copy of knowledge.
+		mkdirSync(join(f.knowledge, "notes"), { recursive: true });
+		writeFileSync(join(f.knowledge, "notes", "scan.md"), "needle\n");
+		grantBuiltins(f.api, [["grep", "builtin:grep"]]);
+		const input: Record<string, unknown> = { pattern: "needle", path: "notes" };
+		strictEqual(await f.api.emit("tool_call", { toolName: "grep", toolCallId: "scan-1", input }), undefined);
+		const copied = String(input.path);
+		strictEqual(copied.endsWith(join("knowledge", "notes")) && copied !== join(f.knowledge, "notes"), true, copied);
+		// When: the tool reports the copy's paths in its text and in its details (a number among them).
+		const result = await f.api.emit("tool_result", { toolCallId: "scan-1", isError: false,
+			content: [{ type: "text", text: `scan.md:1:needle (${join(copied, "scan.md")})` }], details: { searched: [copied], count: 1 } });
+		// Then: the model sees knowledge paths only, and the call's input names its own path again.
+		deepStrictEqual(result, { content: [{ type: "text", text: `scan.md:1:needle (${join(f.knowledge, "notes", "scan.md")})` }],
+			details: { searched: [join(f.knowledge, "notes")], count: 1 } });
+		strictEqual(input.path, "notes");
+	}) },
 	{ name: "write and edit refuse .. segments before the path is normalised", run: m => withAgent(m, async f => {
 		// Given/When: mutating calls whose .. segments would normalise to an allowed area or stay inside knowledge.
 		for (const path of ["outputs/../notes/dotdot.md", "../knowledge/outputs/reenter.md", "notes/daily/../x.md", "outputs/a/..", "outputs\\..\\notes\\x.md"]) {
@@ -213,6 +240,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(existsSync(join(f.knowledge, "notes/dotdot.md")), false);
 		strictEqual(await f.call(f.api, "read", { path: "outputs/../notes/x.md" }), undefined);
 		strictEqual(await f.call(f.api, "write", { path: "outputs/a..b.md", content: "OK" }), undefined);
+		// apply_patch refuses a target with a .. segment the same way, whatever its header (todo 30: the region anchor reaches this line first).
+		grantBuiltins(f.api, [["apply_patch", "<builtin:gpt-apply-patch>"]]);
+		for (const header of ["*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: "]) {
+			const patch = `*** Begin Patch\n${header}outputs/../notes/patched.md\n+BAD\n*** End Patch\n`;
+			deepStrictEqual(await f.api.emit("tool_call", { toolName: "apply_patch", toolCallId: `patch-${header}`, input: { input: patch } }), { block: true, reason: m.WRITE_DOTDOT_REASON }, header);
+		}
+		strictEqual(existsSync(join(f.knowledge, "notes/patched.md")), false);
 	}) },
 	{ name: "a missing area folder lists as (none) and keeps the files block instead of failing the listing", run: m => withAgent(m, async f => {
 		// Given: an agent whose source/ folder is gone (an old agent, or one emptied by hand); outputs/ exists.

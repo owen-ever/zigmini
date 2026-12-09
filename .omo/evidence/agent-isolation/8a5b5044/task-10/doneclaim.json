@@ -1,0 +1,95 @@
+{
+ "DoneClaim": {
+  "task": "10. Connect LSP/AST and multi-file changes to the real scope",
+  "status": "done",
+  "completed": true,
+  "head": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76",
+  "attempt": 2,
+  "changed_files": [
+   "host/omo-bridge/agent-tool-adapters.ts",
+   "host/omo-bridge/agent-execution.ts",
+   "host/omo-bridge/agent-control.ts",
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t10.patch",
+   "test/fixtures/agent-isolation-candidate.manifest.json",
+   "test/fixtures/agent-code-probe.ts",
+   "test/unit/agent-isolation-t10.test.ts",
+   "test/unit/agent-isolation-t10.guards.ts",
+   "test/mutation/agent-isolation-t10.test.ts",
+   "test/contract/agent-code-tools.contract.test.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/"
+  ],
+  "root_causes": [
+   "Cross-file rename edited 1 of 2 files (confirmed by reproduction and tsserver logs): the one-call LSP runtime sends its only request right after opening the file; typescript-language-server in its default useSyntaxServer=auto mode answers it from the partial-semantic syntax server, which knows only open files, while the semantic server is still loading the configured project. Fix: codeInitialization() forces tsserver.useSyntaxServer=never for every one-call LSP launch.",
+   "Result object keys were not scoped (confirmed by a failing unit test): scopeCodeResult mapped values only, so workspace-edit keys exposed the scratch copy URI. Fix: keys go through the same text mapping as values.",
+   "New engine name in a host file (confirmed by grep): the t10 registry key Symbol.for(\"senpi.restrictedCodeExecution\") is now Symbol.for(\"zgw.agentCodeExecution\") in host and patch; candidate hashes recomputed.",
+   "AST runtime never found (confirmed by code flow and fail-first): the restricted launch overrides the engine's sg resolution with the host's choice, and the host default looked only at PATH, ignoring OMO_AST_GREP_SG_PATH and the pinned runtime the bundled skill provisions. Fix: astGrepExecutable() follows the engine's candidate order and --version rule; the code launch uses executionHost().sandboxExec like Todo 7."
+  ],
+  "tests": [
+   "fail-first: bun test test/unit/agent-isolation-t10.test.ts -> 11 pass / 4 fail (codeInitialization missing; keys unmapped); after fix 19 pass / 0 fail",
+   "fail-first (preserved real-engine test): bun test test/contract/agent-code-tools.contract.test.ts -> 0 pass / 1 fail before (b.ts unchanged); after fix 1 pass",
+   "real engine started like production (extended): agent-code-tools.contract 1 pass, 69 expects; T10_REAL_ENGINE readers 5, outsideRefused 1, renameFilesChanged 2, revokedRenameChanged 0, releases 8, modelRequests 0",
+   "unit call path + todo 1/7/8 unit QA (17 files): 461 pass / 0 fail",
+   "plan QA + T07 (incl. T07-F) + T08 + todo 1 gate + t10 contracts: exit 0; engine 22/22, authority-boundary 9/9, restricted-exec 11/11, network 8/8, files 14/14",
+   "contract consumers (7 files): 42 pass / 0 fail",
+   "known failures: 8 pass / 19 fail, the same 19 agent_authority_unsupported tests as e2-port/verify.md section A",
+   "bun test test/unit/engine-boundary.test.ts: names only host/omo-bridge/agent-execution.ts, as at base; 0 added engine-name lines",
+   "bunx tsc --noEmit: exit 0",
+   "AST fail-first (scratch worktree copies): old PATH-only resolver -> agent_code_runtime_missing:ast, case fails; per-target write check removed -> mixed rewrite applied, case fails",
+   "unit fail-first: astGrepExecutable missing -> 19 pass / 2 fail; after fix 21 pass / 0 fail",
+   "pinned ast-grep 0.45.0 real restricted launch: T10_REAL_AST searchFiles 3, refusedSetChanged 0, rewriteFilesChanged 2, outsideRefused 2, revokedRewriteChanged 0, releases 6",
+   "final contracts (plan QA, T07 incl. T07-F, T08, todo 1 gate, both t10 cases): exit 0; unit call path 463/0; consumers 42/0; tsc exit 0; engine-boundary unchanged (0 added names)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/A.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+  ],
+  "mutation": {
+   "new_cases": 23,
+   "sentinels": 13,
+   "seed": 1242879594,
+   "mutants": 16,
+   "survivors": 0,
+   "equivalent": 2,
+   "earlier_failed_seeds": [
+    1999672728,
+    1943587489,
+    1721268024
+   ],
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/mutation.md"
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/cleanup.md",
+   "Owned roots (temp root with engine clone, TypeScript copy, sockets; worktree node_modules copy; attachment model-logs) moved to the Trash; owned processes 0, temp roots 0, socket folders 0, clones 0, watches 0.",
+   "Shared E2 source 91/91 hashes and ZIGMINI-MODIFIED.md unchanged before and after."
+  ],
+  "shared-file edits": [
+   {
+    "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+    "patchedSha256": "afdb912b645adc2e14f0e6bf838197566ac688cc9fe2f8a0e27cebfdd897c81f"
+   },
+   {
+    "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "patchedSha256": "36dfb32251f13435bf7c19ca0516f56d555675ffdbd28d4bdbd904a5114b4945"
+   }
+  ],
+  "risks": [
+   "Outside todo 10, for the plan owner: a managed agent cannot call any granted MCP tool. (1) Confirmed by code flow: src/agent/tool-delivery.ts:594-596 exposes an MCP grant by its server tool name, agent-control.ts:771 drops it and :1110 refuses mcp__* with agent_tool_not_allowed; names are also filtered at push time, so MCP tools registered after the bind's push stay hidden until the next push. (2) With engine names exposed, the engine's MCP operation fence (mcp/invocation.js:101-108) refuses in a managed session; cause inferred (runtime tool parameters object differs from the registered one). Todo 10's AST runner is proven below that layer; the registered MCP path is not.",
+   "Resource create/delete from LSP/AST is refused explicitly (agent_code_resource_operation), not implemented.",
+   "Shared patched hashes (omo.js, dispatch.js) must be rederived when merging with todo 9.",
+   "The editor LSP of this worktree cannot start (TypeScript 7 has no tsserver.js); tsc is unaffected."
+  ],
+  "resume": ".omo/evidence/agent-isolation/8a5b5044/task-10/progress.md",
+  "commit": "none; all source and tests remain uncommitted",
+  "ast_runtime": {
+   "version": "0.45.0",
+   "pin": "omo-ai/plugin/skills/ast-grep/install.sh:35 (no checksum pinned)",
+   "asset": "app-aarch64-apple-darwin.zip",
+   "assetSha256": "ec2e3680f4f84c68b48420bcca01d21389787c7318b52083dde6f46ac12ad946",
+   "sgSha256": "92b5c91bad81864bc2f9ee223e9cf8579abc201fe4d1027b092b0227c472977b",
+   "location": "owned temp root only (moved to the Trash)"
+  }
+ }
+}

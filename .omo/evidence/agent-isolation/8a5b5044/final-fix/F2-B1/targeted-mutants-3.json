@@ -1,0 +1,26 @@
+[
+  {
+    "label": "t13 kill_bash <- t13 patch killOwned owner filter",
+    "only": "T13 engine: kill_bash",
+    "control": "ok",
+    "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#logical-flip#0#+        if (!((await ctx.monitorRegistry?.stopFile(id)) || ctx.monitorRegistry?.stopRpc(id)))",
+    "line": 302,
+    "operator": "logical-flip",
+    "before": "+        if (!((await ctx.monitorRegistry?.stopFile(id)) || ctx.monitorRegistry?.stopRpc(id)))",
+    "after": "+        if (!((await ctx.monitorRegistry?.stopFile(id)) && ctx.monitorRegistry?.stopRpc(id)))",
+    "killedBy": "T13 engine: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle: Expected values to be strictly deep-equal:",
+    "verdict": "killed"
+  },
+  {
+    "label": "t13 kill_bash <- t13 patch managed kill all branch",
+    "only": "T13 engine: kill_bash",
+    "control": "ok",
+    "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+            if (input.all && agentExecOwner(terminalSession(ctx)) !== undefined)",
+    "line": 315,
+    "operator": "equality-flip",
+    "before": "+            if (input.all && agentExecOwner(terminalSession(ctx)) !== undefined)",
+    "after": "+            if (input.all && agentExecOwner(terminalSession(ctx)) === undefined)",
+    "killedBy": "T13 engine: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle: Expected values to be strictly deep-equal:",
+    "verdict": "killed"
+  }
+]

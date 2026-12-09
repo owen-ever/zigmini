@@ -1,0 +1,64 @@
+// reflect executor scratch probe (not committed): a reflection run queued for a registered agent by the stock (40e4af2f) engine, then
+// the same world reopened on the final engine (PROBE_SET=final) or on the stock engine again (PROBE_SET=stock, control).
+import { afterAll, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { agentContext, filesBelow, hostTree, MARK, memoryWorld, personaRequests, QUICK_MODEL, startMemoryEngine } from "../fixtures/agent-memory-identity.ts";
+
+const SET = process.env.PROBE_SET === "stock" ? "stock" : "final";
+const STOCK_TREE = process.env.PROBE_STOCK_TREE!;
+let temp = "";
+
+test(`old queued agent reflection run, reopened on the ${SET} engine`, async () => {
+	temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-reflect-oldq-")));
+	mkdirSync(join(temp, "stock"));
+	mkdirSync(join(temp, "next"));
+	mkdirSync(join(temp, "world"));
+	const stockRoot = (await import(join(STOCK_TREE, "test/fixtures/agent-tool-engine.ts"))).buildEngineClone(join(temp, "stock")) as string;
+	const nextRoot = SET === "stock" ? stockRoot : (await import("../fixtures/agent-tool-engine.ts")).buildEngineClone(join(temp, "next")) as string;
+	const world = memoryWorld(join(temp, "world"));
+	mkdirSync(join(world.home, ".omo"), { recursive: true });
+	writeFileSync(join(world.home, ".omo", "omo.json"), JSON.stringify({ categories: { quick: { model: `openai/${QUICK_MODEL}` } } }));
+	const root = world.memoryRoot("agent-a"), sessionPath = join(world.sessions, "agent-a.jsonl");
+	const result: Record<string, unknown> = { set: SET };
+	const digest = () => Object.fromEntries(filesBelow(root).filter((p) => /\/reflection\/|\/dream\//.test(p)).map((p) => [p.replace(/^agents\/[^/]+\/runtime\//, ""),
+		createHash("sha256").update(readFileSync(join(root, p))).digest("hex").slice(0, 12)]));
+	// 1. stock engine: an agent dream run active and a reflection request queued behind it, then the host is stopped at once.
+	const stock = await startMemoryEngine(world, stockRoot);
+	try {
+		const a = await stock.open({ cwd: world.knowledge("agent-a"), context: agentContext(world, "agent-a"), sessionPath });
+		for (let t = 0; t < 2; t++) await stock.prompt(a, `Please remember: ${MARK.a} likes teal (note ${t}).`);
+		result.stockDream = await stock.slash(a, "/dream", /dream/i);
+		result.stockReflect = await stock.slash(a, "/reflect", /reflection/i);
+	} finally { await stock.stop(); }
+	const before = digest();
+	result.queuedBefore = Object.keys(before).filter((p) => /pending|park|active/.test(p));
+	result.filesBefore = Object.keys(before).length;
+	// 2. the same world on the next engine: reopen the agent session, turns, a main control that reaches its own dream request.
+	const next = await startMemoryEngine(world, nextRoot);
+	const requests = personaRequests(next);
+	try {
+		const a = await next.open({ cwd: world.knowledge("agent-a"), context: agentContext(world, "agent-a"), sessionPath });
+		for (let t = 0; t < 3; t++) await next.prompt(a, `Please remember: ${MARK.a} likes teal again (note ${t}).`);
+		// Stock recovery acts on a reservation older than 60 s at a later settle (reservedAt age check), so the age itself is the input here.
+		await Bun.sleep(65_000);
+		for (let t = 3; t < 6; t++) await next.prompt(a, `Please remember: ${MARK.a} likes teal again (note ${t}).`);
+		const main = await next.open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
+		for (let t = 0; t < 2; t++) await next.prompt(main, `Please remember: OLDQ_MAIN likes green (note ${t}).`);
+		result.mainDream = await next.slash(main, "/dream", /dream/i);
+		result.mainDreamRequest = await requests.waitFor("main-dream", (r) => r.persona === "dream" && r.text.includes(world.shared), 240_000).then(() => true, (e) => String(e));
+		if (SET === "stock") result.agentRunRequest = await requests.waitFor("agent-run", (r) => (r.persona === "reflection" || r.persona === "dream") && r.text.includes(root), 240_000).then((r) => r.persona, (e) => String(e));
+		await next.prompt(a, `Please remember: ${MARK.a} once more.`);
+		result.agentRequests = requests.seen.filter((r) => (r.persona === "reflection" || r.persona === "dream") && r.text.includes(root)).map((r) => r.persona);
+	} finally { await next.stop(); }
+	const after = digest();
+	result.changed = Object.keys({ ...before, ...after }).filter((p) => before[p] !== after[p]);
+	result.processesLeft = hostTree(world, stockRoot).length + hostTree(world, nextRoot).length;
+	console.log("OLDQ", JSON.stringify(result).replaceAll(temp, "<temp>").replaceAll(homedir(), "~"));
+	expect(result.processesLeft).toBe(0);
+}, 1_500_000);
+
+afterAll(() => { if (temp) removeOwnedTemp(temp); });

@@ -1,0 +1,4 @@
+(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart
+(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart
+(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it
+(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once

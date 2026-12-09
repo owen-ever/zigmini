@@ -2,6 +2,7 @@ import { userInfo } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import { DEFAULT_HOME, LEGACY_HOME, runtimeHome, type Env } from "../../src/runtime/paths.ts";
 import { tildeHome } from "../../src/security/terms.ts";
+import { tailscaleBin } from "../../src/cli/access.ts";
 
 /**
  * Bug 255: a test must never start a gateway or a bridge on the installed gateway's home. A gateway started without
@@ -62,6 +63,19 @@ export function assertTestTrash(command: readonly string[], env: Env): void {
 		+ "give the child ZGW_TRASH_BIN (testTrashEnv in test/fixtures/owned-temp.ts, bug 450)");
 }
 
+/**
+ * Agent isolation todo 20 (verifier V3-1): a gateway child reads `tailscale status --json` at startup and a bridge's agent-control
+ * before an Aside call. With ZGW_TAILSCALE_ROOT the product looks only inside that root (test/preload.ts sets an empty one), so a
+ * gateway or bridge child whose env would still find a tailscale outside a root (this Mac's real CLI) is refused before it starts.
+ */
+export function assertNoRealTailscale(command: readonly string[], env: Env): void {
+	if (guardedEntry(command) === null) return;
+	const bin = tailscaleBin(env);
+	const root = env.ZGW_TAILSCALE_ROOT ?? "";
+	if (bin === null || (root !== "" && bin.startsWith(`${root}/`))) return;
+	throw new Error(`test_real_tailscale: ${guardedEntry(command)} would run ${tildeHome(bin)}; give the child ZGW_TAILSCALE_ROOT (test/preload.ts)`);
+}
+
 type SpawnOptions = { readonly cmd?: readonly string[]; readonly env?: Env } | undefined;
 
 /**
@@ -75,10 +89,14 @@ export function guardSpawn<F extends (...args: never[]) => unknown>(original: F,
 		const first = args[0] as unknown;
 		const options = (Array.isArray(first) ? args[1] : first) as SpawnOptions;
 		const command = Array.isArray(first) ? first as readonly unknown[] : options?.cmd ?? [];
-		const argv = command.map(String), env = options?.env ?? { ...inherited() };
+		const argv = command.map(String), root = inherited().ZGW_TAILSCALE_ROOT;
+		// Verifier V3-1: every child keeps the test process's Tailscale stand-in root, whatever env the test built or filtered.
+		const own = options?.env !== undefined && (options.env.ZGW_TAILSCALE_ROOT || !root);
+		const env = own ? options.env as Env : { ...(options?.env ?? inherited()), ...(root ? { ZGW_TAILSCALE_ROOT: options?.env?.ZGW_TAILSCALE_ROOT || root } : {}) };
 		assertIsolatedChild(argv, env, userHome);
 		assertTestTrash(argv, env);
-		if (options?.env !== undefined) return original(...args);
+		assertNoRealTailscale(argv, env);
+		if (own) return original(...args);
 		const withEnv = { ...options, env };
 		return original(...(Array.isArray(first) ? [first, withEnv] : [withEnv]) as never[]);
 	}) as F;

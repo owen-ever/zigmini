@@ -22,7 +22,7 @@
 | `waiting_input` | 입력 대기 | 불가 | 미해결 결정(질문·권한)이 있다 |
 | `unresponsive` | 응답 없음 | 불가 | 실행 중인데 활동이 기준 시간 이상 없다 |
 | `broken` | 고장 | 가능 | 아래 고장 규칙 중 하나에 해당한다 |
-| `completed` / `failed` / `cancelled` | 완료 / 실패 / 취소됨 | 가능 | 작업 보고(또는 취소 명령 뒤 정지)로 끝났다 |
+| `completed` / `failed` / `cancelled` | 완료 / 실패 / 취소됨 | 가능 | 작업 보고(또는 취소 명령 뒤 소유 실행이 모두 멈췄다는 증거)로 끝났다 |
 | `unknown` | 확인 중 | 불가 | 그 밖의 경우. 보고 요청 전후의 짧은 구간을 포함한다 |
 
 `failed`는 작업이 스스로 보고한 실패다. `broken`은 감시자가 신호로 판단한 고장이다. 둘은 다른 상태다.
@@ -36,7 +36,7 @@ running ──활동 없음 10분──▶ unresponsive ──20분 더──▶
    │ 정지(agent_settled, isStreaming=false)    │ 오류로 끝난 턴 / 명령 수신 불명 10분
    ▼                                          │
  정지 ─┬─ 하위 작업 실행 중 ─────────▶ waiting(children)
-       ├─ 취소 명령 수신 뒤 1분 ─────▶ cancelled
+       ├─ 취소 뒤 정지 증거 ─────────▶ cancelled
        ├─ 마지막 지시 뒤 보고 있음 ──▶ waiting (또는 보고의 완료·실패·취소)
        └─ 보고 없음 10분 ──▶ 상태 보고 요청 1회 ──응답 없이 정지 10분──▶ broken
 ```
@@ -66,6 +66,7 @@ running ──활동 없음 10분──▶ unresponsive ──20분 더──▶
 | 압축 실패 횟수 | 실패한 차단형 `compaction_end`(hub와 같은 조건)를 마지막으로 적용된 압축(차단형이든 아니든) 뒤부터 연속으로 셈다. 새 실행이나 정상 응답은 횟수를 지우지 않는다. 작업 관찰 기록(`compaction_state`)으로 재시작 뒤에도 다시 센다(버그 383) | 경고·고장 판정 |
 | 하위 작업 | senpi-task 확장의 RPC 확장 이벤트 `extension_event` `omo.task.updated` | 하위 작업 대기, 보고 요청 보류 |
 | 보고·명령 | `work_updates`, `work_commands` | 보고 여부, 취소, 명령 수신 실패 |
+| 소유 실행 정지 증거 | 중단 취소의 엔진 정지 영수증(`interrupt { background: "session" }` 응답, `owned-stop:<명령 id>` 관찰 기록), 작업 세션의 `session_lifecycle` 이벤트와 재조정·영수증 뒤 `get_state.lifecycle` | 취소 완료 판정. 영수증에 멈추지 못한 실행이 있으면 고장(`cancel_stop_failed`), 영수증 뒤 lifecycle이 실행·하위 작업·배경 작업 없음을 보여야 `cancelled`. 경과 시간만으로는 취소 완료로 보지 않는다(agent isolation todo 18). Stop은 작업 세션의 자동 차례를 보류하고(멈춘 실행의 종료 알림도 보류), 게이트웨이는 main의 다음 지시를 보내기 직전에만 `resume_session {mode: "release"}`로 푼다(병합 알림·상태 요청·취소는 풀지 않음). 재조정 D1은 응답을 잃은 취소를 유휴 읽기만으로 닫지 않고, 그 읽기가 소유 실행이 모두 끝났음을 보일 때만 닫는다 |
 | 미해결 결정 | `decisions`(pending·submitted·needs_review), 작업 상태 `waiting_input` | 입력 대기 |
 
 ### 하위 작업 상태의 출처와 한계
@@ -125,7 +126,6 @@ OMO 5.1.10-zgw의 senpi-task 확장(`omo-ai/plugin/extensions/omo-task.js`)은 �
 | `ZGW_WATCH_BROKEN_AFTER_MS` | 20분 | 응답 없음을 한 번 더 기다려, 느린 공급자 응답을 고장으로 알리지 않는다. |
 | `ZGW_WATCH_REPORT_REQUEST_MS` | 10분 | 하위 작업 결과로 다시 깨는 작업, 터미널 모니터를 기다리는 작업에 여유를 준다. 기존 하위 작업 대기 유지(30초)보다 충분히 길다. |
 | `ZGW_WATCH_REPORT_RESPONSE_MS` | 10분 | 요청을 받은 작업은 다음 턴에서 보고한다. 정지한 채 10분이면 답할 수 없는 상태로 본다. |
-| `ZGW_WATCH_SETTLE_MS` | 1분 | 취소 명령 수신과 그 처리 턴 사이의 짧은 정지를 취소 완료로 보지 않는다. |
 
 하위 작업 대기 중 짧은 실행(30초 미만, `CHILD_WAIT_HOLD_MS`)은 기존처럼 "하위 작업 대기"로 유지해 깜박임을 막는다.
 

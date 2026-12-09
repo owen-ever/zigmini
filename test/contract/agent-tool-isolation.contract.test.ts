@@ -4,11 +4,11 @@
  * nothing under ~/.zigmini/data is touched. No model and no production gateway API is called.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import * as execution from "../../host/omo-bridge/agent-execution.ts";
-import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
 import { engineSource } from "../fixtures/agent-tool-engine.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
@@ -101,6 +101,38 @@ try { await tools.bash({ command: "id" }); print("bash-ran"); } catch (e) { prin
 	cases.push({ id: "eval-approved-proxy-and-denied-proxy", expect: "ok", stdout: tilde(out.trim()), pass });
 	expect(pass).toBe(true);
 	expect(executed).toEqual(["read"]);
+});
+
+test("T07 launch: the executor's real launch (env -i, sandbox-exec, the profile) computes in its own root with only the constants; network, home and the source are denied; the release publishes and trashes the root", async () => {
+	const parent = join(temp, "exec-roots");
+	mkdirSync(parent);
+	const published: string[] = [];
+	const executor = execution.createRestrictedExecutor({ parent, copyIn: (into) => { writeFileSync(join(into, "approved.txt"), "approved-content\n"); },
+		publish: (parts) => { published.push(parts.join("/")); return parts.join("/"); } });
+	const launch = await executor.prepare({ kind: "bash" });
+	const run = async (script: string) => {
+		// The caller's environment carries a token: env -i must drop it.
+		const child = Bun.spawn([launch.shell, ...launch.args, script], { cwd: launch.cwd, env: { PATH: "/usr/bin:/bin", ZGW_TOKEN: "fixture-token-not-real" }, stdout: "pipe", stderr: "pipe" });
+		const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+		return { stdout, stderr, exitCode };
+	};
+	const calc = await run("echo $((6*7)) $HOME; cat approved.txt; mkdir -p outputs; echo r > outputs/r.txt");
+	expect(calc).toMatchObject({ exitCode: 0, stdout: `42 ${launch.cwd}\napproved-content\n` });
+	const vars = (await run("env | cut -d= -f1 | sort")).stdout.split("\n").filter(Boolean);
+	expect(vars.filter((name) => !["HOME", "TMPDIR", "PATH", "LANG", "PWD", "SHLVL", "_"].includes(name))).toEqual([]);
+	const denied = await run(`ls ${HOME}/.zigmini; cat ${temp}/approved.txt; exec 3<>/dev/tcp/127.0.0.1/8700`);
+	expect([denied.exitCode === 0, denied.stderr.includes("Operation not permitted")]).toEqual([false, true]);
+	// Bug 450: the release trashes the root through the product trash call; this test gives it the tests' trash stand-in
+	// (test/preload.ts refuses the real Trash), so the root lands in this test's own temp root.
+	const trashDir = join(temp, "exec-trash");
+	const preload = { ZGW_TRASH_BIN: process.env.ZGW_TRASH_BIN, ZGW_TEST_TRASH_DIR: process.env.ZGW_TEST_TRASH_DIR };
+	Object.assign(process.env, testTrashEnv(trashDir));
+	const released = await launch.release({ exitCode: 0 }).finally(() => {
+		for (const [key, value] of Object.entries(preload)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+	});
+	expect([released.published, published, existsSync(launch.cwd)]).toEqual([["outputs/r.txt"], ["outputs/r.txt"], false]);
+	expect(readdirSync(trashDir).map((name) => name.startsWith(`${basename(launch.cwd)}-`))).toEqual([true]);
+	cases.push({ id: "t07-launch", expect: "ok", stdout: tilde(calc.stdout.trim()), stderr: tilde(denied.stderr.trim().slice(0, 200)), pass: true });
 });
 
 test("Q11/Q12: no settings or permission API was called and the grant count did not change", () => {

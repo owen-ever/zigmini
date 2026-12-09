@@ -1,0 +1,68 @@
+{
+ "DoneClaim": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (attempt 4, E2 OMO 5.1.79)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "root_causes": {
+   "F1c": "confirmed: the identity check compared only with omo_ledger rows, which production writes after the bind at the first history read; fixed by recording the conversation's file and id when the Hub's open creates the file, before the bind, and admitting every other open only as that record (src/hub.ts:4538 admitAgentSessionIdentity, :4120 ensureSession)",
+   "F12": "confirmed: the 'id recorded for another conversation' rule refused the genuine file; removed (ledgerConversationsOf deleted, src/store.ts back to HEAD); genuineness comes from the conversation's own creation record",
+   "rotation": "a rotation's created file replaces the record; the retired file's id is refused (HUB_GUARDS)"
+  },
+  "changed_files": [
+   "src/hub.ts (admitAgentSessionIdentity replaces agentSessionIdentityRefusal; ensureSession passes !resumed)",
+   "src/store.ts (back to HEAD: ledgerConversationsOf removed)",
+   "test/fixtures/agent-terminal-engine.ts (admission by the latest open's path and creation)",
+   "test/contract/agent-thread-ownership.contract.test.ts (identity-before-history case; 15 cases)",
+   "test/unit/agent-isolation-t16.guards.ts (HUB_GUARDS rewritten without seeded rows; HUB_MUTATION_REGIONS)",
+   "test/mutation/agent-isolation-t16.test.ts (target text)",
+   "attempt 1-3 files otherwise unchanged; t16 patch and candidate manifest unchanged",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (2 rows)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-4/"
+  ],
+  "tests": [
+   "fail-first on the rebuilt attempt-3 tree: verifier round-3 3/4 (Z2, Z3, Z4, Z8); new contract case fails (Z2 bound as TM, B and X locked out)",
+   "this tree: round-3 6/1 (Z4 only, after the probe's manual record delete) and 7/0 without that delete; rounds 1-2 18/1 (W7 = refusal)",
+   "ownership contract --rerun-each 3: 45/0; after the refactor 15/0",
+   "t16 units 20/0",
+   "73 call-path units 1623/0 (twice)",
+   "18 call-path contracts 68/0",
+   "plan QA 65/0",
+   "bunx tsc --noEmit exit 0 (twice)",
+   "known failures 11/19, same 19",
+   "candidate manifest 67/67, 0 mismatches; shipped manifest and compat.json unchanged",
+   "temp-index scan: final report"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-4/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-4/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-4/A.md"
+  ],
+  "mutation": {
+   "new_cases": 36,
+   "sentinels": 20,
+   "seed": 588809653,
+   "mutants": 38,
+   "survivors": 0,
+   "sweep": {
+    "seed": 1722966810,
+    "mutants": 157,
+    "survivors": 0
+   },
+   "equivalent": 0
+  },
+  "cleanup": [
+   "processes 0, launchd labels 0, temp folders 0; 3 folders and 9 model-log files deleted with rm after path checks"
+  ],
+  "risks": [
+   "F4 ship-together with the t16 engine patch (todo 30)",
+   "F6 for the plan owner",
+   "Inferred: a file written at the conversation's path between the Hub's existence check and the engine's open is recorded as created (narrow race)",
+   "Upgrade (inferred): an existing registered-agent file with no ledger row from before this change is refused until the conversation gets a new file",
+   "F13 follow-up: mirror owned_session target aliases (no production caller)",
+   "W9: the engine store row is the trust anchor by decision"
+  ]
+ }
+}

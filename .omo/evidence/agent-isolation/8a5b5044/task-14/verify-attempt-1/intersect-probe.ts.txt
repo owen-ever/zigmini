@@ -1,0 +1,17 @@
+import { join } from "node:path";
+const root = process.argv[2]!;
+const a = await import(join(root, "host/omo-bridge/agent-tool-adapters.ts"));
+const key = (name: string) => ({ sourceKind: "builtin", ownerId: "engine", originalName: name, registrationDigest: "e".repeat(64) });
+const g = (name: string, operations: string[], resources: string[]) => ({ id: `${name}-${operations}-${resources}`, agentId: "a", incarnation: 1, authorityEpoch: 1, toolKey: key(name), operations, state: "active", revision: 1, resources });
+const show = (label: string, out: { toolKey: { originalName: string }; operations: string[]; resources: string[] }[]) => console.log(label.padEnd(48), JSON.stringify(out.map((x) => [x.toolKey.originalName, x.operations, x.resources])));
+show("free x free, shared op", a.intersectGrants([g("task", ["control_owned", "x"], [])], [g("task", ["control_owned"], [])]));
+show("free x free, no shared op", a.intersectGrants([g("task", ["x"], [])], [g("task", ["control_owned"], [])]));
+show("free x free, other tool", a.intersectGrants([g("task", ["control_owned"], [])], [g("todo", ["control_owned"], [])]));
+show("scoped x scoped disjoint", a.intersectGrants([g("read", ["read"], ["path:/k/a"])], [g("read", ["read"], ["path:/k/b"])]));
+show("scoped x scoped narrower (ceiling)", a.intersectGrants([g("read", ["read"], ["path:/k"])], [g("read", ["read"], ["path:/k/a"])]));
+show("scoped x scoped narrower (own)", a.intersectGrants([g("read", ["read"], ["path:/k/a"])], [g("read", ["read"], ["path:/k"])]));
+show("scoped own x free ceiling", a.intersectGrants([g("read", ["read"], ["path:/k"])], [g("read", ["read"], [])]));
+show("free own x scoped ceiling", a.intersectGrants([g("read", ["read"], [])], [g("read", ["read"], ["path:/k"])]));
+show("prefix trap /k vs /kk", a.intersectGrants([g("read", ["read"], ["path:/kk"])], [g("read", ["read"], ["path:/k"])]));
+show("non-path exact", a.intersectGrants([g("task_send", ["control_owned"], ["child:st_1"])], [g("task_send", ["control_owned"], ["child:st_2", "child:st_1"])]));
+show("other digest", a.intersectGrants([g("task", ["control_owned"], [])], [{ ...g("task", ["control_owned"], []), toolKey: { ...key("task"), registrationDigest: "f".repeat(64) } }]));

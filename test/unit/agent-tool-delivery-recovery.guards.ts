@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Host from "../../src/agent/tool-delivery.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { T03_INPUT, withHeldInspection } from "../fixtures/agent-isolation-t03-held.ts";
 
 // Mutation guards for the 294 delivery fixes (plan C5): a reservation of a dead executor generation that never started is
 // taken over exactly once, a cancelled row wins over a racing delivery, and revoke/revoke-all publish the policy event.
@@ -42,7 +43,7 @@ export function world(m: Modules) {
 	store.createConversation("agent-conv", "agent");
 	let n = 0;
 	const allow = (agentId = "agent-a") => {
-		const req = store.createAgentToolRequest({ agentId, convId: "agent-conv", originInputSeq: 1, originKind: "user", durableSessionId: "durable-1",
+		const req = store.createAgentToolRequest({ agentId, convId: "agent-conv", originInputSeq: 1, originKind: "user", originClientInputId: T03_INPUT, durableSessionId: "durable-1",
 			logicalCallId: `call-${++n}`, sourceToolCallId: `tc-${n}`, toolKey: KEY, operation: "edit", args: { n }, scope: { n } });
 		const out = store.answerAgentToolDecision(req.decisionId, { expectedRevision: store.getDecision(req.decisionId)!.revision, submissionId: crypto.randomUUID(),
 			mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: req.proposalDigest } } } as never, OWNER).result!;
@@ -140,7 +141,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.restart();
 		const calls: string[] = [];
 		const command = engine(calls);
-		const deliverer = m.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => command, generation: 6 });
+		const deliverer = m.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => withHeldInspection(command, () => t.store), generation: 6 });
 		const first = await deliverer.deliverReady("agent-conv");
 		deepStrictEqual(first.map((outcome) => outcome.state), ["resumed"]);
 		deepStrictEqual(await deliverer.deliverReady("agent-conv"), []);
@@ -174,7 +175,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			if (type === "zgw.agent_tool_policy") t.revoke(grantId);
 			return out;
 		};
-		const deliverer = m.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => racing, generation: 2 });
+		const deliverer = m.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => withHeldInspection(racing, () => t.store), generation: 2 });
 		deepStrictEqual(await deliverer.deliver(invocationId), { state: "cancelled", reason: "cancelled" });
 		strictEqual(calls.includes("zgw.agent_tool_execute"), false);
 		const second = t.allow();
@@ -182,7 +183,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			? (t.store.toolPermissions.revokeGrant("agent-a", t.allow().grantId, { operationId: crypto.randomUUID(), expectedRevision: 1 }, OWNER), engine(calls)(type, params))
 			: engine(calls)(type, params);
 		let error = "resolved";
-		try { await m.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => stale, generation: 2 }).deliver(second.invocationId); }
+		try { await m.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => withHeldInspection(stale, () => t.store), generation: 2 }).deliver(second.invocationId); }
 		catch (caught) { error = caught instanceof m.src.tools.AgentToolPermissionError ? caught.code : String(caught); }
 		strictEqual(error, "policy_conflict");
 		strictEqual(t.store.toolPermissions.invocation(second.invocationId)!.state, "ready");

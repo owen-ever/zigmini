@@ -1,0 +1,25 @@
+// gfix2 verifier 1 scratch: why does guard 5 (agent turn / main tour) fail after guard 7 or 8 on BOTH trees? Runs guard <pre> of <tree>,
+// then the body of guard 5 with each assertion reported separately (a copy of its steps; diagnosis only, not a guard).
+import { join } from "node:path";
+const [tree, pre] = process.argv.slice(2) as [string, string];
+const guards = await import(join(tree, "test/unit/agent-isolation-t11.guards.ts"));
+const fx = await import(join(tree, "test/fixtures/agent-memory-identity.ts"));
+const m = await guards.load(join(tree, "src"), tree);
+if (pre !== "none") await guards.ENGINE_GUARDS[Number(pre)].run(m);
+const { world, host } = await m.engine();
+const id = tree.endsWith("final") ? "guard-own" : "guard-prompt";
+const { mkdirSync } = await import("node:fs");
+mkdirSync(world.knowledge(id), { recursive: true });
+const session = await host().open({ cwd: world.knowledge(id), context: fx.agentContext(world, id) });
+const wrote = await host().exec(session, "memory", { command: "create", file_path: "system/prompt.md", file_text: `${fx.MARK.a} prompt`, description: "d", reason: "t11 fixture", source: "user", user_quote: "yes" });
+const from = host().payloads.length;
+await host().prompt(session, "hello");
+const agentTurn = host().payloads.slice(from).map((p: unknown) => JSON.stringify(p));
+const main = await host().open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
+const mainFrom = host().payloads.length;
+await host().prompt(main, "hello");
+const mainTurn = host().payloads.slice(mainFrom).map((p: unknown) => JSON.stringify(p));
+console.log(`ORDER5 ${JSON.stringify({ tree: tree.split("/").pop(), pre, write_ok: wrote.isError === false, agent_has_own_memory: agentTurn.some((p: string) => p.includes(`${fx.MARK.a} prompt`)),
+	agent_has_tour: agentTurn.some((p: string) => p.includes("offer a one-line tour")), main_has_tour: mainTurn.some((p: string) => p.includes("offer a one-line tour")), mainPayloads: mainTurn.length })}`);
+await m.disposeEngine();
+process.exit(0);

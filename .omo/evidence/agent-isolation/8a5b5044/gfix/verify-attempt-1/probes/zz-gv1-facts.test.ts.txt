@@ -1,0 +1,156 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { enginePolicy, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
+import { awaitExits } from "../../host/omo-bridge/agent-execution.ts";
+import { buildEngineClone, engineDescription, object, type Json } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { startProviderCapture } from "../fixtures/provider-capture.ts";
+
+// gfix verifier 1 probe (scratch, never in the worktree). Question: does a governed session's OMO memory facts run reach a model provider
+// without the todo-9 provider fence? Same real engine process shape as agent-tool-provider-process.contract (candidate clone, rpc mode,
+// isolated home, local 127.0.0.1 endpoints only). The operator-level omo config (isolated HOME/.omo/omo.json) names the facts model
+// perplexity/sonar-fixture; the governed session's own turns use fixture-responses. Control: the governed session's own Sonar turn is
+// refused by the fence (P07, nothing on the wire). Observation: whether the facts run's request reaches the local Sonar endpoint.
+const REAL_HOME = homedir();
+const WAIT_MS = 60_000;
+const VIEW = { agentId: "agent-gv1f", lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 1, policyRevision: 1 };
+const PROBE = `
+import { connect } from "node:net";
+let context;
+export default function (pi) {
+	pi.rpc.handle("gv1.session", () => ({ sessionId: context?.sessionManager?.getSessionId?.() ?? null }));
+	pi.on("session_start", (_event, ctx) => {
+		context = ctx;
+		const signal = connect(Number(process.env.T09_READY_PORT), "127.0.0.1", () => signal.end("ready\\n"));
+	});
+}
+`;
+const MARKER = "GV1_SECRET_COLOUR_TEAL";
+
+test("a governed session's memory facts run and the todo-9 provider fence", async () => {
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-gv1-facts-")));
+	const capture = startProviderCapture();
+	// The facts model's endpoint: Chat Completions, answers "OK", resolves when a facts-persona request arrives.
+	const sonarRequests: Json[] = [];
+	const factsArrived = Promise.withResolvers<Json>();
+	const sonar = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		const body = object(await request.json());
+		sonarRequests.push(body);
+		const text = JSON.stringify(body.messages ?? []);
+		if (text.includes("# Facts extractor")) factsArrived.resolve(body);
+		const chunk = (choice: Json, extra: Json = {}) => ({ id: "chatcmpl_gv1", object: "chat.completion.chunk", created: 1, model: "fixture", choices: [choice], ...extra });
+		const frames = [chunk({ index: 0, delta: { role: "assistant", content: "OK" }, finish_reason: null }),
+			chunk({ index: 0, delta: {}, finish_reason: "stop" }, { usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }), "[DONE]"];
+		return new Response(frames.map((f) => `data: ${typeof f === "string" ? f : JSON.stringify(f)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
+	} });
+	let child: ReturnType<typeof Bun.spawn> | undefined;
+	let readySignal: import("bun").TCPSocketListener | undefined;
+	const evidence: Json = {};
+	let failure: unknown;
+	try {
+		for (const dir of ["home", "home/.omo", "agent", "sessions", "work", "ext"]) mkdirSync(join(temp, dir));
+		const engine = buildEngineClone(temp);
+		writeFileSync(join(temp, "ext", "probe.mjs"), PROBE);
+		writeFileSync(join(temp, "agent/settings.json"), JSON.stringify({ snapshot: false, compaction: { speculativeEnabled: false, idleCompactionEnabled: false } }));
+		writeFileSync(join(temp, "agent/models.json"), JSON.stringify({ providers: {
+			perplexity: { baseUrl: `http://127.0.0.1:${sonar.port}/v1`, apiKey: "fixture-local-only", api: "openai-completions", models: [{ id: "sonar-fixture" }] },
+			"fixture-responses": { baseUrl: `http://127.0.0.1:${capture.port}/v1`, apiKey: "fixture-local-only", api: "openai-responses", models: [{ id: "fixture-native" }] },
+		} }));
+		// Operator-level OMO config in the isolated home: the facts extractor's model.
+		writeFileSync(join(temp, "home/.omo/omo.json"), JSON.stringify({ memory: { facts: { model: "perplexity/sonar-fixture" } } }));
+		const started = Promise.withResolvers<void>();
+		const signal = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data(_socket, data) { if (data.toString().includes("ready")) started.resolve(); } } });
+		readySignal = signal;
+		child = Bun.spawn([process.execPath, join(engine, "node_modules/omo-ai/bin/omo.js"), "--mode", "rpc", "--session-dir", join(temp, "sessions"), "-e", join(temp, "ext", "probe.mjs")], {
+			cwd: join(temp, "work"), stdin: "pipe", stdout: "pipe", stderr: "pipe",
+			env: { HOME: join(temp, "home"), PATH: process.env.PATH ?? "", TMPDIR: tmpdir(), LANG: "en_US.UTF-8", OMO_CODING_AGENT_DIR: join(temp, "agent"),
+				SENPI_CODING_AGENT_DIR: join(temp, "agent"), OMO_OFFLINE: "1", SENPI_OFFLINE: "1", T09_READY_PORT: String(signal.port) },
+		});
+		const proc = child;
+		const stderr = new Response(proc.stderr as ReadableStream).text();
+		const pending = new Map<string, (line: Json) => void>();
+		const ends: (() => void)[] = [];
+		void (async () => {
+			let buffer = "";
+			for await (const chunk of proc.stdout as ReadableStream<Uint8Array>) {
+				buffer += new TextDecoder().decode(chunk);
+				for (let at = buffer.indexOf("\n"); at >= 0; at = buffer.indexOf("\n")) {
+					const line = buffer.slice(0, at).trim();
+					buffer = buffer.slice(at + 1);
+					if (!line.startsWith("{")) continue;
+					const message = JSON.parse(line) as Json;
+					if (message.type === "response" && typeof message.id === "string") pending.get(message.id)?.(message);
+					if (message.type === "agent_end") ends.shift()?.();
+				}
+			}
+		})();
+		const exited = proc.exited.then(async (code) => { throw new Error(`engine_exited:${code}:${(await stderr).slice(-800)}`); });
+		const bounded = <T>(promise: Promise<T>, label: string, ms = WAIT_MS) => {
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			return Promise.race([promise, exited, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms); })]).finally(() => clearTimeout(timer));
+		};
+		await bounded(started.promise, "session_start");
+		let next = 0;
+		const command = async (type: string, params: Json = {}): Promise<Json> => {
+			const id = `gv1-${++next}`;
+			const answered = new Promise<Json>((done) => pending.set(id, done));
+			(proc.stdin as import("bun").FileSink).write(`${JSON.stringify({ id, type, ...params })}\n`);
+			const response = await bounded(answered, type);
+			pending.delete(id);
+			if (response.success !== true) throw new Error(`rpc_failed:${type}:${String(response.error)}`);
+			return response.data === undefined ? {} : object(response.data);
+		};
+		const turn = async (provider: string, modelId: string, message: string) => {
+			await command("set_model", { provider, modelId });
+			const ended = new Promise<void>((done) => ends.push(done));
+			await command("prompt", { message });
+			await bounded(ended, `agent_end:${provider}`);
+			const messages = (await command("get_messages")).messages as Json[];
+			const reply = object(messages.filter((m) => m.role === "assistant").at(-1));
+			return reply.stopReason === "error" ? String(reply.errorMessage) : null;
+		};
+		const sessionId = (await command("extension_request", { name: "gv1.session", data: {} })).sessionId;
+		// Governed: the gateway's own policy with no grant (as the Hub pushes it for a managed agent with no web_search grant).
+		await command("zgw.agent_tool_policy", { policy: { ...withSessionBaseline(enginePolicy(VIEW, [])), revision: 1 } });
+		// Control: the governed session's own Sonar turn is refused before the send.
+		const controlError = await turn("perplexity", "sonar-fixture", "control");
+		const controlSonarWire = sonarRequests.length;
+		expect(controlError).toContain("agent_provider_authority_denied:P07:web_search");
+		expect(controlSonarWire).toBe(0);
+		// Ordinary governed turns on fixture-responses until the facts run fires (bounded: 30 turns, then one bounded wait).
+		let turns = 0;
+		let facts: Json | undefined;
+		factsArrived.promise.then((body) => { facts = body; });
+		for (; turns < 30 && facts === undefined; turns++) {
+			const error = await turn("fixture-responses", "fixture-native", `Please remember: my favourite colour is ${MARKER} (note ${turns}).`);
+			if (error !== null) throw new Error(`turn_error:${error}`);
+		}
+		const factsBody = facts ?? await bounded(factsArrived.promise, "facts_request", 90_000);
+		const sessionAfter = (await command("extension_request", { name: "gv1.session", data: {} })).sessionId;
+		const userText = JSON.stringify(factsBody.messages ?? []);
+		Object.assign(evidence, {
+			engine: engineDescription().replace(REAL_HOME, "~"), governedControl: { error: controlError, sonarWire: controlSonarWire },
+			turnsBeforeFacts: turns, sessionUnchanged: sessionId === sessionAfter,
+			factsRequest: { model: factsBody.model, systemIsFactsPersona: userText.includes("# Facts extractor"), carriesConversationMarker: userText.includes(MARKER),
+				tools: Array.isArray(factsBody.tools) ? (factsBody.tools as Json[]).map((t) => object(t.function ?? t).name ?? t.type) : null,
+				webSearchOptions: factsBody.web_search_options ?? null },
+			sonarWireTotal: sonarRequests.length, sonarFactsRequests: sonarRequests.filter((b) => JSON.stringify(b.messages ?? []).includes("# Facts extractor")).length,
+		});
+		console.log("GV1_FACTS", JSON.stringify(evidence));
+	} catch (error) { failure = error; }
+	if (child && child.exitCode === null && child.signalCode === null) { child.kill("SIGTERM"); await child.exited; }
+	capture.stop();
+	sonar.stop(true);
+	readySignal?.stop(true);
+	const owned = () => Bun.spawnSync(["ps", "-axo", "pid=,command="]).stdout.toString().split("\n").filter((line) => line.includes(temp));
+	const pids = owned().map((line) => Number(line.trim().split(/\s+/)[0])).filter((pid) => pid > 0);
+	for (const pid of pids) { try { process.kill(pid, "SIGTERM"); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; } }
+	const unexited = awaitExits(pids, 10);
+	const left = owned();
+	removeOwnedTemp(temp);
+	console.log("GV1_FACTS_PROCESS", JSON.stringify({ hostProcessesStopped: pids.length, unexited, processesLeft: left.length, action: "remove" }));
+	if (failure !== undefined) throw failure;
+	expect([unexited, left]).toEqual([0, []]);
+}, 600_000);

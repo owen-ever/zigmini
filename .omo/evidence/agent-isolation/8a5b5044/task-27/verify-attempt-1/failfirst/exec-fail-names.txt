@@ -1,0 +1,14 @@
+(fail) C-10 app.js: one card per request with the QA selectors, actions through the owner routes, the listing after the first page and on reconnect, and a reset per conversation
+(fail) t27 A: a cancel receipt naming another request changes neither card and is shown as a refusal on the card it was sent for
+(fail) t27 A: a listing row with the card's revision and other content does not replace the live terminal state
+(fail) t27 A: after a reconnect replay, the pre-reset listing is dropped by its stamp and a stale new listing by the revision
+(fail) t27 F: a cancel receipt held across a live completion (rev 5) and answered with rev 4 leaves the card completed with no cancel
+(fail) t27 F: a listing held across a live completion (rev 5) and answered with rev 4 leaves the card completed with no cancel
+(fail) todo 27 guard: t27-a-cancel-receipt-moves-only-its-own-request-and-only-forward
+(fail) todo 27 guard: t27-a-listing-row-older-than-the-card-changes-nothing-and-a-newer-one-moves-it
+(fail) todo 27 guard: t27-a-newer-listing-result-replaces-an-older-result-and-a-missing-one-keeps-it
+(fail) todo 27 guard: t27-a-terminal-state-never-moves-again-even-without-a-revision
+(fail) todo 27 guard: t27-every-answer-of-one-request-leaves-every-other-request-as-it-was
+(fail) todo 27 guard: t27-the-listing-names-a-drawn-card-for-any-shown-fact-it-changes-and-an-identical-unnumbered-answer-changes-nothing
+(fail) todo 27 guard: t27-the-same-revision-with-other-content-is-a-conflict-and-an-identical-answer-is-a-replay
+(fail) todo 27 mutation regions exist in web/collaboration.js

@@ -1,0 +1,76 @@
+{
+ "DoneClaim": {
+  "task": "14. native 자식 생성·재개·손자의 현재 권한 상한 연결 (native child, resume and grandchild of a registered agent under the parent's current ceiling), E2 OMO 5.1.79",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t14",
+  "head": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b",
+  "committed": false,
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch (new; 4 engine files: permission-system/dispatch.js, core/agent-session.js, core/runtime/bootstrap.js, omo-ai/plugin/extensions/omo-task.js; sha256 6204ec80b4fefe4692f3f57909c9f3b4c7948ee74d67fd1046240ffa9cfdbe04)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (t14 appended after t12; candidate sha256 c238a28962c03c320da1aac8d917b64f7119f00aa2cbf038843f398765edce72)",
+   "host/omo-bridge/agent-tool-adapters.ts (intersectGrants keeps two unnamed grants; doc)",
+   "test/fixtures/agent-terminal-engine.ts (optional scripted model and extra model ids; additive)",
+   "test/fixtures/agent-child-engine.ts (new)",
+   "test/contract/agent-native-children.contract.test.ts (new)",
+   "test/unit/agent-isolation-t14.guards.ts (new)",
+   "test/unit/agent-isolation-t14.test.ts (new)",
+   "test/mutation/agent-isolation-t14.test.ts (new)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (20 task-14 rows appended, indent 1)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/"
+  ],
+  "shared-file edits": [
+   "test/fixtures/agent-isolation-candidate.manifest.json: patches + t14; patchedSha256 changed for shared entries core/extensions/builtin/permission-system/dispatch.js (7b0951f7 -> 0722a794) and core/agent-session.js (76b3065d -> 2cc37475), originalSha256 unchanged; 2 new entries core/runtime/bootstrap.js (89308d2c -> 81f22a6b) and omo-ai/plugin/extensions/omo-task.js (7706825d -> 3e86435f); revision field left at 3. Shipped manifest (revision 3) and src/engine/compat.json unchanged.",
+   "test/fixtures/agent-terminal-engine.ts: additive options { model, extraModels }; the t13 contract passes unchanged (contracts-B.log)."
+  ],
+  "root_cause": {
+   "confirmed": [
+    "Run + code path: a native child (omo-task.js LH.startStaged 579914 / LH.resume 582389, DH 578251) gets a new session manager; every agent authority (external authority, managed marker, restricted executor, terminal owner, knowledge-folder file policy, applied skill manifest) is keyed by the parent's manager or session id, so the child ran as an ordinary session: it read a file outside the knowledge folder, ran bash unrestricted in the knowledge folder, sent to a model the parent never had (fail-first-contract-final.log).",
+    "Run: an out-of-process child (category worker in process mode, host-session open JJ 653600) ran on another engine host with no authority (host processes 1 -> 3, one model turn).",
+    "Code path: task load_skills (P6 950118) prepends skill bodies without the parent's applied manifest; gateway intersectGrants dropped a pair of resource-free grants (unit fail-first)."
+   ],
+   "inferred": []
+  },
+  "fix": "dispatch.js: per-process lineage registry (session id -> live session manager and view); inheritAgentAuthority binds a session whose file names a live governed parent (spawnedBy) to an inherited authority that asks the parent's CURRENT authority for every start and resource (a parent hold is a refusal), inherits the managed identity, the parent's restricted executor and terminal owner, the parent's allowed models (fence at every provider request) and refuses everything once the parent is gone; agentInheritedFilesystemPolicy adds the parent's file policy to the child's file tools; skillRefusal checks prepended skills against the parent's applied manifest. agent-session.js: inherit at construction (plus the managed marker), register the view, use the inherited skill manifest, release on dispose. bootstrap.js: inherited file policy. omo-task.js: refuse a process-mode child (manager start and workpool) and unbound load_skills of a governed parent.",
+  "tests": [
+   "fail-first contract (same test file, candidate manifest of HEAD, adapters of HEAD): 4 pass / 5 fail (logs/fail-first-contract-final.log)",
+   "fail-first unit (same guards, HEAD manifest, unfixed adapter): 0 pass / 7 fail (logs/fail-first-unit.log)",
+   "bun test test/contract/agent-native-children.contract.test.ts -> 9/0 (logs/post-change-contract-2.log; again inside contracts-B.log)",
+   "bun test test/unit/agent-isolation-t14.test.ts -> 7/0 (logs/unit-t14-final.log, after the last guard edit)",
+   "plan QA A: bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0, 8 pass across 2 files; inner engine 22, authority boundary 9, restricted exec 11, network 8, provider 6 (logs/contracts-A.log)",
+   "call-path contracts B (16 files incl. terminal handles, registry, policy gate, provider process, races, resume, migration, memory identity, isolation, collaboration, aside hold, media, history, harness isolation, the new contract) -> exit 0, 44 pass / 0 fail (logs/contracts-B.log)",
+   "todo 10 QA C: bun test test/contract/agent-code-tools.contract.test.ts (T10_TYPESCRIPT_PACKAGE, T10_AST_GREP_SG ast-grep 0.45.0 sha256 92b5c91b...) -> 3/0, T10 counters identical to todo 10 (logs/contracts-C.log)",
+   "known-failure group D (agent-api, gaps-restart, maintenance, session-resume, attachment-flow, agent-control-native) -> 11 pass / 19 fail; the 19 names equal task-12/verify-attempt-1/known-failure-names.txt (0 new, 0 gone; logs/known-failure-names.txt)",
+   "units: bun test of 33 files (all agent-isolation-*.test.ts incl. t01-t14, agent-tool-*.test.ts incl. adapters, engine-boundary, agent-control, release-pack, engine-revision) -> 689/0 (logs/call-path-units.log)",
+   "bunx tsc --noEmit -> exit 0 (logs/tsc-final.log); bun test test/unit/engine-boundary.test.ts -> 2/0 (logs/engine-boundary-final.log)",
+   "every command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_CONTRACT_ENGINE_CACHE=<owned> AGENT_TOOL_ENGINE_SOURCE=<owned revision-3 build> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test|mutation -- perl alarm <N> <command>, foreground, df -k ~ (lowest free 68.4 GiB) and fseventsd RSS (under 10 MB) checked before each"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+  ],
+  "mutation": {
+   "new_cases": 16,
+   "sentinels": 7,
+   "seed": 1289844725,
+   "mutants": 22,
+   "survivors": 0,
+   "all_candidates": "seed 830982257, ZGW_MUTATION_SLICE=1/1: 64/64 killed",
+   "replays": "1104106475 22/22, 302980446 22/22 after the guard fixes",
+   "equivalent": 1
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/cleanup.md: processes 0, launchd labels 0, 19 owned entries moved to the Trash; the owned temp root goes to the Trash after the final scan"
+  ],
+  "risks": [
+   "Decision candidate for the plan owner: a child of a governed session is refused when it would run out of process (category workers in process or auto mode, team members, workpool). The authority cannot follow it to another engine host; carrying it there needs a cross-process authority protocol. Registered agents can use task children only in-process today.",
+   "Decision candidate: a governed parent's child may send only to the parent's current model and that model's configured fallback chain (a bare family rung stays on the parent's provider). A task that names another model, or a category or agent with its own model, is refused at the first provider request (agent_child_model_outside_parent), which covers bug 325 for registered agents but limits model choice.",
+   "Inferred, not run: skill MCP discovery inside a child (mcp/skills.js, todo 5) still reads the binding its own MCP extension holds; MCP is disabled in the fixture. Invocations and task load_skills are bound to the parent's manifest.",
+   "Inferred, not run: a restored terminal watch of a child waits on the child's own owner waiters, so it waits until abort if the parent activates later; children are normally revived by the parent after its activation.",
+   "load_skills: the body the loader read is checked as a substring of the bound bytes read again at check time; a swap between the two reads within the agent's own folder is a narrow race (inferred).",
+   "workflow, workpool, team_create and the todo task tools (T035, T037-T044) were not run separately; they start children through the same manager start (process refusal) and in-process runner (inheritance).",
+   "Observed engine behavior, not changed: a child revived after a host restart gets the core bash (command) instead of the terminal bash (program, args) of its first run.",
+   "The gateway adapter (AgentToolAdapters) still has no production caller; the engine is the enforcing gate."
+  ]
+ }
+}

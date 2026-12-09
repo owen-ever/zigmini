@@ -1,0 +1,151 @@
+{
+  "target": "agent isolation todo 4: host/omo-bridge/agent-control.ts knowledge file I/O, apply_patch targets, MEMORY bootstrap and the grep/find/glob/ls descriptor copy; src/agent/file-core.ts move and list; src/agent/files.ts read, save and clone copy; src/agent/api.ts download, delete and restore",
+  "seed": 687652205,
+  "candidates": 164,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!read) throw new Error(\"native_read_definition_missing\");": "createReadOnlyTools of the native SDK always returns its read tool (the negation mutant of this line is killed because read is found), so the branch only names an impossible state; without it the same call still rejects, with a TypeError instead.",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return false;": "scanCopy's seen() then returns undefined instead of false; its only caller tests the result with `if (seen(parts)) return;`, where undefined and false take the same branch.",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of startScan; an arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#1#rmSync(copy, { recursive: true, force: true });": "force only changes what happens when the path is missing; `copy` was created by mkdtempSync in the same call and nothing else removes it before this line.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#1#rmSync(scan.copy, { recursive: true, force: true });": "force only changes what happens when the path is missing; endScan deletes the map entry before removing the copy, so each copy is removed exactly once, and only endScan removes it.",
+    "src/agent/file-core.ts#statement-deletion#0#if (fresh < 0) throw new AgentContentError(\"unsafe_path\", 400, errno());": "openat(fd, \".\") on the folder descriptor directory() just opened and checked cannot fail short of descriptor exhaustion, which no test (and no guard) can cause without breaking the runner itself.",
+    "src/agent/file-core.ts#statement-deletion#0#if (code !== 0) throw new AgentContentError(\"list_failed\", 503, code);": "readdir(3) fails only with EBADF on an invalid stream or on an I/O error of the device; the stream comes from a successful fdopendir and no test can inject a device error, so the branch is unreachable in a run.",
+    "src/agent/file-core.ts#statement-deletion#0#if (!(error instanceof AgentContentError)) throw error;": "In list() the guarded call is this.open, which throws only AgentContentError (component() and the openat failure both throw it), so the rethrow of any other error is unreachable."
+  },
+  "ms": 14880,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#else if (!regular(entry)) throw new AgentContentError(\"too_large\", 413);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 480,
+      "operator": "negation-removal",
+      "before": "\t\telse if (!regular(entry)) throw new AgentContentError(\"too_large\", 413);",
+      "after": "\t\telse if (regular(entry)) throw new AgentContentError(\"too_large\", 413);",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: ",
+      "verdict": "killed",
+      "ms": 891
+    },
+    {
+      "id": "src/agent/files.ts#logical-flip#1#if (!(error instanceof Error && \"code\" in error && error.code === \"ENOENT\")) throw error;",
+      "file": "src/agent/files.ts",
+      "line": 180,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!(error instanceof Error && \"code\" in error && error.code === \"ENOENT\")) throw error;",
+      "after": "\t\t\tif (!(error instanceof Error && \"code\" in error || error.code === \"ENOENT\")) throw error;",
+      "killedBy": "T04 D06: a definition that changes while its history snapshot is read is not saved over: false == true",
+      "verdict": "killed",
+      "ms": 930
+    },
+    {
+      "id": "src/agent/file-core.ts#logical-flip#0#if (input.expected !== undefined && contentIdentity(before) !== input.expected) throw new AgentContentError(\"file_changed\", 409);",
+      "file": "src/agent/file-core.ts",
+      "line": 472,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (input.expected !== undefined && contentIdentity(before) !== input.expected) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "\t\t\t\t\tif (input.expected !== undefined || contentIdentity(before) !== input.expected) throw new AgentContentError(\"file_changed\", 409);",
+      "killedBy": "T04 D09: a move never replaces its destination, creates no missing source folder and refuses an entry swapped before the rename: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 832
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#1#: grep && Array.isArray(given) && given.length > 0 && given.every((path): path is string => typeof path === \"string\" && path !== \"\") ? given : null;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1052,
+      "operator": "logical-flip",
+      "before": "\t\t\t: grep && Array.isArray(given) && given.length > 0 && given.every((path): path is string => typeof path === \"string\" && path !== \"\") ? given : null;",
+      "after": "\t\t\t: grep && Array.isArray(given) || given.length > 0 && given.every((path): path is string => typeof path === \"string\" && path !== \"\") ? given : null;",
+      "killedBy": "T04 F: a scan naming a hardlinked, linked or special file is refused before any read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1094
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#1#const regular = (entry: ContentEntry): boolean => entry.kind === \"file\" && entry.nlink === 1n && entry.size <= BigInt(MEDIA_MAX_BYTES);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 440,
+      "operator": "logical-flip",
+      "before": "\tconst regular = (entry: ContentEntry): boolean => entry.kind === \"file\" && entry.nlink === 1n && entry.size <= BigInt(MEDIA_MAX_BYTES);",
+      "after": "\tconst regular = (entry: ContentEntry): boolean => entry.kind === \"file\" && entry.nlink === 1n || entry.size <= BigInt(MEDIA_MAX_BYTES);",
+      "killedBy": "T04 F: grep over a folder holding a hardlink of an outside file returns none of its bytes and reports the skip: ",
+      "verdict": "killed",
+      "ms": 1084
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return loaded.get(path)!;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 368,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn loaded.get(path)!;",
+      "after": "",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined == true",
+      "verdict": "killed",
+      "ms": 778
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#let listing: ContentEntry[] = [], absent = false;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 461,
+      "operator": "boolean-flip",
+      "before": "\t\tlet listing: ContentEntry[] = [], absent = false;",
+      "after": "\t\tlet listing: ContentEntry[] = [], absent = true;",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: ",
+      "verdict": "killed",
+      "ms": 903
+    },
+    {
+      "id": "src/agent/file-core.ts#equality-flip#1#if (name !== \".\" && name !== \"..\") names.push(name);",
+      "file": "src/agent/file-core.ts",
+      "line": 417,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (name !== \".\" && name !== \"..\") names.push(name);",
+      "after": "\t\t\t\t\tif (name !== \".\" && name === \"..\") names.push(name);",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: No matches found",
+      "verdict": "killed",
+      "ms": 867
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (parts.length === 0) { folder(parts); continue; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 474,
+      "operator": "equality-flip",
+      "before": "\t\tif (parts.length === 0) { folder(parts); continue; }",
+      "after": "\t\tif (parts.length !== 0) { folder(parts); continue; }",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: ",
+      "verdict": "killed",
+      "ms": 880
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#if (done.has(key)) return true;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 431,
+      "operator": "boolean-flip",
+      "before": "\t\tif (done.has(key)) return true;",
+      "after": "\t\tif (done.has(key)) return false;",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: ",
+      "verdict": "killed",
+      "ms": 903
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!(error instanceof AgentContentError)) throw error;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1251,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!(error instanceof AgentContentError)) throw error;",
+      "after": "",
+      "killedBy": "T04 F: a hardlinked MEMORY.md is not injected at session start and is reported: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 834
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const entry = listing.find((candidate) => candidate.name === parts.at(-1));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 475,
+      "operator": "equality-flip",
+      "before": "\t\tconst entry = listing.find((candidate) => candidate.name === parts.at(-1));",
+      "after": "\t\tconst entry = listing.find((candidate) => candidate.name !== parts.at(-1));",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: ",
+      "verdict": "killed",
+      "ms": 929
+    }
+  ],
+  "survivors": []
+}

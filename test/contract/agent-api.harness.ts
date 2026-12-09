@@ -1,4 +1,5 @@
 import type { ServerWebSocket } from "bun";
+import { ENGINE_CAPABILITIES } from "../fixtures/engine-capabilities.ts";
 import { within } from "./question-notifications.harness.ts";
 
 /** Wire-level native fixture: records real gateway RPC requests without invoking any model. */
@@ -25,7 +26,8 @@ export function startAgentRpc() {
 				let data: unknown = {};
 				switch (frame.type) {
 					case "zgw_transport_info": data = { previousFailure: null }; break;
-					case "get_protocol_info": data = { mode: "multi" }; break;
+					// The shipped engine's capabilities: the Hub opens an agent's managed session only on an engine with the binding (todo 2).
+					case "get_protocol_info": data = { mode: "multi", capabilities: [...ENGINE_CAPABILITIES] }; break;
 					case "open_session": {
 						const context = frame.context;
 						const conv = typeof context === "object" && context !== null && "zgw_conv" in context ? String(context.zgw_conv) : "main";

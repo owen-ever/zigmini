@@ -195,7 +195,7 @@ memory: { maxBytes: 8192 }
 3. 게이트웨이는 진행 중인 턴이나 열린 질문이 있으면 삭제를 거절합니다.
 4. 게이트웨이가 세션을 닫고 대화를 숨김 상태로 바꿉니다. 대화 기록은 DB에 남습니다.
 5. 게이트웨이가 에이전트 폴더를 `~/.zigmini/agents/.trash/<id>-<UTC시각>/`로 옮깁니다.
-6. 30일이 지난 `.trash` 항목은 게이트웨이의 기존 정리 기능(`src/gc.ts`)이 지웁니다.
+6. 30일이 지난 `.trash` 항목은 정리 종류 `agent-trash`의 후보가 됩니다(`src/housekeeping/collectors/agent-trash.ts:10-26`). 자동으로 지우지 않습니다. 운영자가 설정의 정리 화면에서 골라 확인한 항목만 macOS 휴지통으로 옮깁니다(`src/housekeeping/collectors/shared.ts:126`). 이 수집기는 npm 설치에서만 돕니다(`agent-trash.ts:28`, `shared.ts:117`).
 
 - 30일 안에는 웹의 "보관함"에서 되살릴 수 있습니다. 되살리면 폴더를 되돌리고 대화 숨김을 풉니다.
 - 숨긴 대화의 기록은 30일 뒤에도 DB에서 지우지 않습니다. 화면에만 나오지 않습니다.
@@ -252,13 +252,28 @@ memory: { maxBytes: 8192 }
 개선 294가 위의 고정 도구 목록과 "bash 금지"를 사용자 허가 방식으로 바꿉니다. 계약 원문은 계획 `agent-tool-permissions-294`의 C1-C10입니다.
 
 - 새 에이전트와 복제본은 권한 0개로 시작합니다(managed 모드). 처음부터 쓸 수 있는 것은 제어 도구 `zgw_tool_catalog`, `zgw_tool_request`, `zgw_tool_status`와 질문뿐입니다. read, write, 기록 검색도 허가 대상입니다.
-- 허가는 확인함의 
+- 허가는 확인함의 **도구 사용 허가** 카드나 편집 화면의 **권한 검색**에서만 생깁니다. 권한 하나는 도구 하나의 모든 동작에 적용됩니다(운영자 결정 2026-11-13 "허가 단위 = 도구"). 사용자 흐름은 [사용 설명서](manual.ko.md#도구-권한), 운영 계약은 [운영 안내](operator.ko.md#에이전트-도구-권한)입니다.
+
+#### 에이전트 격리의 현재 계약 (작업 8a5b5044)
+
+아래는 에이전트 격리 작업이 끝난 뒤 등록 에이전트가 실제로 할 수 있는 일과 할 수 없는 일입니다. 각 항목은 코드에서 확인했습니다.
+
+- 요청할 수 있는 도구는 7개(`AGENT_TOOLS`), 운영자가 추가할 수 있는 도구는 그 7개와 `thread_close`, `thread_archive`입니다(`OWNER_GRANT_TOOLS`, `src/agent/tool-catalog.ts:134-154`). 그 밖의 이름은 `tool_not_found`입니다(`src/agent/tool-permissions.ts:1081`).
+- `thread_close`와 `thread_archive`는 에이전트가 만든 스레드에만 동작하고, 자기 세션은 `agent_thread_self_refused`로 거절합니다(t16 엔진 패치). OMO 5.1.79에 없는 스레드 연결 도구 4개는 허용할 수 없습니다(`NOT_PROVIDED_TOOLS`, `tool-catalog.ts:59`).
+- 사이트를 적지 않은 `webfetch`·`web_search` 권한은 모든 공개 대상에 적용되고, 보호 대상은 언제나 `protected_origin`입니다(t08 엔진 패치의 `UNNAMED_COVERS`와 `agentTargetRefusal`).
+- 저장과 적용을 구분합니다. 정책 개정은 설치 ACK 뒤 활성화 ACK까지 받아야 적용입니다(`src/agent/tool-permissions.ts:872-915`). 웹은 적용된 권한만 **허가됨**으로 보입니다(`web/agents.js:1627-1641`). 한 단계 `policy-ack` 경로는 없습니다(`test/unit/agent-tool-application.test.ts:14-18`).
+- `/` 메뉴와 `GET /api/agents/:id/runtime`의 `skills.menu`는 같은 규칙 하나(`menuSkillNames`, `src/hub.ts:411-418`)를 씁니다.
+- Cursor CLI·Cursor API 경로의 모델은 저장·선택·세션 시작에서 `agent_model_lane_unsupported`로 거절합니다(`src/agent/model-lanes.ts:5-15`). `devin-agent`는 도구 호출이 게이트웨이 검사로 돌아오므로 막지 않습니다(`test/unit/agent-model-lanes.guards.ts:40`).
+- 별도 프로세스 기억 작업자가 생길 때까지 등록 에이전트 세션의 자동 백그라운드 기억(사실 추출, 회고, 꿈)은 꺼져 있습니다(운영자 결정 2026-12-04·2026-12-05, t11 엔진 패치의 `zgwBg`). kibitzer, `MEMORY.md`, 기억 도구는 그대로입니다.
+- 에이전트 대화의 중단은 owner의 다음 메시지까지 유지되고, 그동안 협업 요청은 대기합니다(`src/hub.ts:3148-3245`).
+
 ### 4.3 장기 메모 MEMORY.md
 
 - 세션 시작 때 확장이 `MEMORY.md`를 읽어 고정 사본으로 시스템 프롬프트에 붙입니다. 세션 중에 파일이 바뀌어도 사본은 바뀌지 않습니다. 다음 세션(세션 교체, 새 세션)부터 새 내용이 붙습니다.
 - 크기 상한: 기본 8KB입니다. 정의 `memory.maxBytes`로 바꿀 수 있습니다(최대 32KB).
 - 상한을 넘는 쓰기는 거절합니다. 거절 메시지는 "MEMORY.md를 요약해 줄인 뒤 다시 쓰라"고 안내합니다. 파일을 자동으로 자르지 않습니다.
 - 파일이 이미 상한을 넘으면(사용자가 직접 고친 경우) 세션을 열되 사본을 붙이지 않고 대화에 경고를 남깁니다.
+- 엔진의 자동 백그라운드 기억은 등록 에이전트에서 꺼져 있습니다(4.2의 "에이전트 격리의 현재 계약"). 에이전트 대화의 `/reflect`와 `/dream`은 실행되지 않습니다.
 
 ### 4.4 날짜별 기록과 요약의 분리 규칙
 

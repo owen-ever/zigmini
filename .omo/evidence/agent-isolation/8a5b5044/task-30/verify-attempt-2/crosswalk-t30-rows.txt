@@ -1,0 +1,7 @@
+rows assigning todo 30: 6
+  audit roles-runtime:RR-09 tasks=[25, 30] verdict(excl.30)=not covered named-in-todo30-records=[] scen='QA-T25/roles-runtime:RR-09/{H,F,A}; QA-T30/roles-runtime:RR-09/{H,F,A}'
+  audit roles-runtime:RR-15 tasks=[2, 6, 30] verdict(excl.30)=covered named-in-todo30-records=[] scen='QA-T02/roles-runtime:RR-15/{H,F,A}; QA-T06/roles-runtime:RR-15/{H,F,A}; QA-T30/roles-runti'
+  audit runtime-browser:B07 tasks=[20, 30] verdict(excl.30)=not covered named-in-todo30-records=[] scen='QA-T20/runtime-browser:B07/{H,F,A}; QA-T30/runtime-browser:B07/{H,F,A}'
+  audit collaboration:G20 tasks=[5, 25, 30] verdict(excl.30)=partial named-in-todo30-records=[] scen='QA-T05/collaboration:G20/{H,F,A}; QA-T25/collaboration:G20/{H,F,A}; QA-T30/collaboration:G'
+  audit operator-contracts:H-R03 tasks=[25, 30] verdict(excl.30)=not covered named-in-todo30-records=[] scen='QA-T25/operator-contracts:H-R03/{H,F,A}; QA-T30/operator-contracts:H-R03/{H,F,A}'
+  audit operator-contracts:H-R08 tasks=[6, 30] verdict(excl.30)=covered named-in-todo30-records=[] scen='QA-T06/operator-contracts:H-R08/{H,F,A}; QA-T30/operator-contracts:H-R08/{H,F,A}'

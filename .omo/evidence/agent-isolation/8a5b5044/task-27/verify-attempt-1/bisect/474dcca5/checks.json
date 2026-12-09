@@ -1,0 +1,222 @@
+{
+  "task": "agent-collaboration-292 F3 fix (gap/f3fix-56c69b17) D1 live-engine browser QA: real gateway + real bridge + OMO + scripted fake provider; owner-typed start token in the real composer",
+  "engine": "Aside CLI repl (browser order 1); own tabs only, each closed in its step; aside guide repl read first",
+  "browser": {
+    "url": "http://localhost:55256",
+    "host": "localhost",
+    "why": "the agent-tool client cookie is host-scoped; 127.0.0.1 would share it with the operator's gateway in the same browser"
+  },
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "colorSchemes": [
+    "dark"
+  ],
+  "omo": {
+    "bin": "~/Developer/zigmini-gateway-wt/t27-verify1-root/engines/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo",
+    "omo": "5.1.79",
+    "senpi": "2026.11.18-3",
+    "pin": "5.1.79",
+    "pinned": true
+  },
+  "model": "test/fixtures/agent-collaboration-gaps-model.ts (scripted; only inference is scripted)",
+  "agent": {
+    "id": "ecede07f",
+    "convId": "cmxa72lq24"
+  },
+  "script": {
+    "main:Q1F3LIVE": [
+      {
+        "name": "zgw_agent_request",
+        "arguments": {
+          "agentId": "ecede07f",
+          "kind": "task",
+          "text": "올린 브리핑을 세 문장으로 요약해 주세요."
+        }
+      }
+    ],
+    "D:request": [
+      {
+        "name": "zgw_agent_result",
+        "arguments": {
+          "requestId": "$requestId",
+          "status": "completed",
+          "text": "요약: 세 문장 요약을 마쳤습니다."
+        }
+      }
+    ],
+    "main:reply": [
+      {
+        "text": "회신을 확인했습니다."
+      }
+    ]
+  },
+  "pass": false,
+  "viewportReset": {
+    "pass": true,
+    "before": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "dark": false,
+      "host": "localhost:55256"
+    },
+    "after": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "dark": false,
+      "host": "localhost:55256"
+    }
+  },
+  "steps": [
+    {
+      "name": "reference-before",
+      "ok": true,
+      "checks": [
+        {
+          "name": "reference tab before",
+          "pass": true,
+          "detail": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 1,
+            "dark": false,
+            "host": "localhost:55256"
+          }
+        }
+      ],
+      "shots": [],
+      "error": null,
+      "ms": 1498
+    },
+    {
+      "name": "D1-live",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 1,
+              "dark": true,
+              "host": "localhost:55256"
+            }
+          }
+        },
+        {
+          "name": "the observation hooks are installed",
+          "pass": true
+        },
+        {
+          "name": "D1 id",
+          "pass": true,
+          "detail": {
+            "requestId": "6a3b5981-2fe6-4d42-a051-66ffaa823be5",
+            "firstState": "unconfirmed",
+            "firstStateText": "상태 미확인",
+            "cards": 1
+          }
+        },
+        {
+          "name": "D1 main: the typed start created exactly one new sent card",
+          "pass": true,
+          "detail": {
+            "fresh": {
+              "id": "6a3b5981-2fe6-4d42-a051-66ffaa823be5",
+              "stateKey": "unconfirmed",
+              "state": "상태 미확인",
+              "kind": "",
+              "title": "보낸 협업 요청",
+              "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+              "result": null,
+              "notes": [
+                "게이트웨이가 이 요청의 상태를 아직 알려 주지 않았습니다. 다시 확인을 누르면 다시 읽습니다."
+              ],
+              "cancel": 0,
+              "recheck": 1,
+              "files": 0
+            }
+          }
+        }
+      ],
+      "shots": [
+        "F3fix-D1-desktop-dark-main-live-started.png"
+      ],
+      "error": "{\"name\":\"Error\",\"message\":\"timeout waiting for card 6a3b5981 in completed\",\"stack\":[\"    at until (repl.js:9:190)\",\"\"]}",
+      "ms": 77256
+    },
+    {
+      "name": "reference-after",
+      "ok": true,
+      "checks": [
+        {
+          "name": "reference tab after",
+          "pass": true,
+          "detail": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 1,
+            "dark": false,
+            "host": "localhost:55256"
+          }
+        }
+      ],
+      "shots": [],
+      "error": null,
+      "ms": 1517
+    }
+  ],
+  "model_observations": {
+    "observations": [
+      {
+        "actor": "main",
+        "phase": "Q1F3LIVE",
+        "ordinal": 0,
+        "requestId": null,
+        "toolResults": [],
+        "roles": "developer,user"
+      },
+      {
+        "actor": "main",
+        "phase": "Q1F3LIVE",
+        "ordinal": 1,
+        "requestId": null,
+        "toolResults": [
+          "{\"requestId\":\"6a3b5981-2fe6-4d42-a051-66ffaa823be5\",\"state\":\"queued\",\"revision\":1}"
+        ],
+        "roles": "developer,user,assistant,tool"
+      }
+    ]
+  },
+  "listing": {
+    "requests": [
+      {
+        "requestId": "6a3b5981-2fe6-4d42-a051-66ffaa823be5",
+        "rootId": "6a3b5981-2fe6-4d42-a051-66ffaa823be5",
+        "parentId": null,
+        "kind": "task",
+        "targetAgent": "ecede07f",
+        "state": "queued",
+        "revision": 1,
+        "resultId": null,
+        "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+        "files": []
+      }
+    ],
+    "nextCursor": null
+  },
+  "at": "2026-12-05T09:14:08.112Z"
+}

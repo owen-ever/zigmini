@@ -1,0 +1,22 @@
+#!/bin/sh
+# usage: scan.sh <n> - copy of finalg + the worktree's whole task-24 evidence (incl. verify-attempt-1); stage the changed/untracked
+# product+test files and the evidence (forced) in a TEMPORARY index; zigmini scan --scope tracked. The worktree's real index is hashed
+# before and after (must not change).
+R=$HOME/Developer/zigmini-gateway-wt/t24-verify1-root; T=$R/trees; W=$HOME/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t24; EV=.omo/evidence/agent-isolation/8a5b5044/task-24
+n=$1; S=$T/scancopy-$n; log=$R/logs/scan-$n.log
+case "$S" in "$R"/trees/scancopy-*) rm -rf "$S" ;; *) echo "refusing rm outside root"; exit 9 ;; esac
+cp -c -R $T/finalg $S && rm -f $S/node_modules
+mkdir -p $S/$(dirname $EV) && cp -c -R $W/$EV $S/$(dirname $EV)/
+IDX=$R/scan-index-$n; cp $S/.git/index $IDX
+FILES=$(cd $W && GIT_MASTER=1 git status --porcelain --untracked-files=all | grep -v '^?? .omo' | awk '{print $2}')
+(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git add -- $FILES && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git add -f -- $EV)
+staged=$(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git diff --cached --name-only d7b96066 | wc -l | tr -d ' ')
+ev=$(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git diff --cached --name-only d7b96066 -- $EV | wc -l | tr -d ' ')
+RI=$(cd $W && GIT_MASTER=1 git rev-parse --git-path index); case "$RI" in /*) ;; *) RI=$W/$RI ;; esac
+realbefore=$(shasum -a 256 $RI | cut -c1-16)
+env -u ZIGMINI_HOME -u ZGW_HOME GIT_INDEX_FILE=$IDX $HOME/.bun/bin/zigmini scan $S --scope tracked > $log.raw 2>&1; code=$?
+realafter=$(shasum -a 256 $RI | cut -c1-16)
+grep -E "SECURITY_FINDING_COUNTS|SECURITY_SCAN_SUMMARY|didScan|revision" $log.raw | sed "s|$HOME|~|g" > $log
+grep -E "credential|rule|\.(ts|md|json|log|txt):[0-9]+" $log.raw | grep -vE "SECURITY_FINDING_COUNTS|SECURITY_SCAN_SUMMARY" | sed -E "s|$HOME|~|g" | cut -c1-220 > $log.where
+echo "scan_exit=$code staged=$staged evidence_staged=$ev worktree-index before=$realbefore after=$realafter" >> $log
+rm -f $log.raw $IDX; rm -rf "$S"; cat $log; cat $log.where | head -20

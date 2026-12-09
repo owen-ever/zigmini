@@ -5,9 +5,12 @@ import { join } from "node:path";
 import { MessageGuard, SecurityChecker } from "../../src/security-check.ts";
 import { gapsRig, record } from "../fixtures/agent-collaboration-gaps-rig.ts";
 import { textPdf } from "../fixtures/collaboration-pdf.ts";
+import { t22World } from "../fixtures/agent-isolation-t22-contract.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const MARK = ["HOLD", "MARK", "482913"].join("");
+/** The gateway message security check with one fixture rule: any body carrying MARK is refused. */
+const markerGuard = () => new MessageGuard(new SecurityChecker([{ id: "fixture-marker", severity: "secret", pattern: "HOLDMARK[0-9]{6}" }], []), null);
 const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 function packagedReader(home: string) {
 	const assets = join(ROOT, "assets", "document-reader");
@@ -20,7 +23,7 @@ function packagedReader(home: string) {
 }
 
 test("F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once", async () => {
-	const guard = new MessageGuard(new SecurityChecker([{ id: "fixture-marker", severity: "secret", pattern: "HOLDMARK[0-9]{6}" }], []), null);
+	const guard = markerGuard();
 	const rig = await gapsRig("f3read", undefined, { guard, documentReader: packagedReader });
 	const receipts: unknown[] = [];
 	const receipt = (step: string, value: unknown) => receipts.push(JSON.parse(JSON.stringify({ step, ...record(value) ? value : { value } }).replaceAll(rig.h.home, "~fixture")));
@@ -97,3 +100,117 @@ test("F3 a peer's PDF text read is held, settles exactly, the owner allows it, a
 		await rig.stop();
 	}
 }, 300000);
+
+// Plan agent-isolation-review-20261114 todo 23 (Q2, operator decision A): the owner's answer to a stage that waited for transfer authority
+// resumes the source model once through the 292 dispatcher, and the resumed turn uses the sealed artifact. Real engine, bridge and Hub.
+test("T23-H stage: an owner-allowed stage resumes its source once, the resumed turn sends the sealed file, and the requester gets the reply", async () => {
+	const t = await t22World();
+	try {
+		const { agents, rig } = t;
+		const SENTINEL = "T23_STAGE_RESUME_SENTINEL";
+		const own = await t.select("A", "t23-stage.txt", SENTINEL);
+		await rig.script({
+			"A:Q23S_STAGE": [t.files("stage", { agentId: agents.B!.id, attachmentId: own }), { text: "A WAITS FOR THE OWNER" }],
+			"A:stage": [{ name: "zgw_agent_request", arguments: { agentId: agents.B!.id, kind: "question", text: "t23 read the staged file", files: ["$stagedArtifactId"] } },
+				{ text: "A ASKED WITH THE FILE" }],
+			"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "T23 B GOT THE FILE" } }, { text: "B DONE" }],
+			"A:reply": [{ text: "A DONE" }],
+		});
+		const pending = t.parse((await t.turn("A", "Q23S_STAGE", [own]))[0]);
+		const transferId = String(pending.transferId), submission = crypto.randomUUID();
+		const sessionA = await rig.sessionId(agents.A!.conv), promptMark = rig.prompts.length;
+		// When: the owner allows the transfer, and the identical answer (same revision and submission) arrives again.
+		const body = JSON.stringify({ choice: "allow", expectedRevision: rig.store.getDecision(String(pending.decisionId))!.revision, submissionId: submission,
+			scopeDigest: rig.store.agentStage(transferId)!.scopeDigest });
+		const send = async () => {
+			const response = await rig.ingress().handleOwner(new Request(`http://127.0.0.1/api/agent-collaboration/transfers/${encodeURIComponent(transferId)}`, { method: "POST", body }), true);
+			return { status: response.status, body: await response.json() as Record<string, unknown> };
+		};
+		const allowed = await send();
+		const replay = await send();
+		const asked = () => rig.store.listAgentRequests(agents.A!.conv).requests.find(r => r.requesterConv === agents.A!.conv);
+		const replied = () => rig.store.agentActivations(asked()?.id ?? "").some(a => a.direction === "reply" && a.quiesced);
+		let resumed = true;
+		try { await rig.waitUntil("A resumed after the allow and its request with the staged file was answered", () => asked()?.state === "completed" && replied(), 180_000); }
+		catch { resumed = false; }
+		await rig.settle();
+		const stageInputs = () => rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage");
+		const artifactId = String(allowed.body.artifactId);
+		const observed = (await rig.observations()).filter(o => o.actor === "A" && o.phase === "stage");
+		const row: Record<string, unknown> = { allowed: [allowed.status, allowed.body.state], replay: [replay.status, replay.body.artifactId === allowed.body.artifactId], resumed,
+			promptsToAAfterAllow: rig.prompts.slice(promptMark).filter(p => p.sessionId === sessionA).length, stageInputs: stageInputs().length,
+			stageTurnStarts: observed.filter(o => o.ordinal === 0).length, request: asked() ? { state: asked()!.state, files: asked()!.payload.files } : null,
+			artifact: rig.store.agentArtifact(artifactId) && { state: rig.store.agentArtifact(artifactId)!.state, bound: rig.store.agentArtifact(artifactId)!.requestId === asked()?.id },
+			stageState: rig.store.agentStage(transferId)?.state };
+		if (!resumed) {
+			// Today's end state: nothing resumed, so A's next owner input rebinds A and the staged file can no longer be used.
+			await rig.script({ "A:Q23S_NEXT": [{ text: "A NEXT" }] });
+			await t.turn("A", "Q23S_NEXT");
+			row.stageStateAfterNextInput = rig.store.agentStage(transferId)?.state;
+		}
+		t.record({ case: "T23-H-stage", ...row });
+		expect([allowed.status, allowed.body.state, row.replay]).toEqual([200, "staged", [200, true]]);
+		expect(resumed).toBe(true);
+		expect([row.stageInputs, row.stageTurnStarts]).toEqual([1, 1]);
+		expect(asked()?.payload.files).toEqual([artifactId]);
+		expect(row.artifact).toEqual({ state: "committed", bound: true });
+		expect(rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+		expect(rig.errors).toEqual([]);
+	} finally { await t.stop(); }
+}, 900_000);
+
+// Todo 23 attempt 2 (F9): after an owner-turn stage continuation's own turn has ended, the agent's next owner turn keeps its collaboration binding.
+test("T23-B stage: the owner's next turn after a finished stage continuation still has its collaboration binding", async () => {
+	const t = await t22World();
+	try {
+		const { agents, rig } = t;
+		const own = await t.select("A", "t23b-stage.txt", "T23B_STAGE_SENTINEL");
+		await rig.script({ "A:Q23B_STAGE": [t.files("stage", { agentId: agents.B!.id, attachmentId: own }), { text: "A WAITS" }], "A:stage": [{ text: "A RESUMED" }] });
+		const pending = t.parse((await t.turn("A", "Q23B_STAGE", [own]))[0]);
+		const sessionA = await rig.sessionId(agents.A!.conv), mark = rig.prompts.length;
+		expect((await t.answer(String(pending.transferId), "allow")).status).toBe(200);
+		const stageInput = () => rig.store.eventsAfter(agents.A!.conv, 0).find(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage");
+		await rig.waitUntil("A's stage continuation turn ended", () => rig.prompts.slice(mark).some(p => p.collaboration && p.sessionId === sessionA) &&
+			stageInput() !== undefined && rig.store.mainInputConsumed(stageInput()!) && rig.store.mainTurn(agents.A!.conv) === null, 180_000);
+		await rig.settle();
+		const second = await t.select("A", "t23b-next.txt", "T23B_NEXT_SENTINEL");
+		await rig.script({ "A:Q23B_NEXT": [t.files("stage", { agentId: agents.B!.id, attachmentId: second }), { text: "A STAGED AGAIN" }] });
+		const results = (await t.turn("A", "Q23B_NEXT", [second])).map(t.parse);
+		const blocked = rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => e.data);
+		t.record({ case: "T23-B", results, blocked });
+		expect(results[0]?.state).toBe("awaiting_transfer_authority");
+		expect(rig.errors).toEqual([]);
+	} finally { await t.stop(); }
+}, 900_000);
+
+test("T23-G stage: a definite refusal of an owner-turn stage continuation (its body fails the message check) ends that stage and never holds the agent's peer queue", async () => {
+	const t = await t22World({ guard: markerGuard() });
+	try {
+		const { agents, rig } = t;
+		const own = await t.select("A", `t23g-${MARK}.txt`, "T23G GUARD STAGE BODY");
+		await rig.script({
+			"A:Q23G_STAGE": [t.files("stage", { agentId: agents.B!.id, attachmentId: own }), { text: "A WAITS FOR THE OWNER" }],
+			"A:stage": [{ text: "A RESUMED" }],
+			"main:Q23G_MAIN": [{ name: "zgw_agent_request", arguments: { agentId: agents.A!.id, kind: "task", text: "t23g a later peer task for A" } }],
+			"A:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "T23G A DID THE LATER TASK" } }, { text: "A DONE" }],
+			"main:reply": [{ text: "MAIN GOT IT" }],
+		});
+		const pending = t.parse((await t.turn("A", "Q23G_STAGE", [own]))[0]);
+		const transferId = String(pending.transferId);
+		expect((await t.answer(transferId, "allow")).status).toBe(200);
+		await rig.settle();
+		// When: main asks A for a later task while A's allowed stage continuation is refused by the message check before it is sent.
+		await rig.owner("main", "Q23G_MAIN");
+		const later = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === agents.A!.conv);
+		await rig.waitUntil("main's later request to A completed", () => later()?.state === "completed", 90_000);
+		await rig.settle();
+		const events = rig.store.eventsAfter(agents.A!.conv, 0);
+		const row = { rejected: events.filter(e => e.type === "agent.collaboration.stage.rejected").length,
+			stageTurns: (await rig.observations()).filter(o => o.actor === "A" && o.phase === "stage").length,
+			nextStage: rig.store.nextStageInput(agents.A!.conv)?.stage.transferId === transferId, later: later()?.state };
+		t.record({ case: "T23-G", ...row });
+		// Then: the refused stage ended once and never ran; the later peer request ran.
+		expect(row).toEqual({ rejected: 1, stageTurns: 0, nextStage: false, later: "completed" });
+		expect(rig.errors).toEqual([]);
+	} finally { await t.stop(); }
+}, 900_000);

@@ -1,0 +1,115 @@
+{
+ "verify": "todo 17 (goal, todo, schedule and the real wake bound to a registered agent's own state), attempt 3 (fix of verify-attempt-2 F6/F7), independent adversarial verifier, last attempt",
+ "plan": "~/Developer/zigmini-gateway/.omo/plans/agent-isolation-review-20261114.md todo 17",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t17",
+ "head": "a9439d352863d7da08f61fcd3211afdbebdcb6f0 (merge of origin/dev 5d75a46d into e475e13d) + uncommitted todo 17 attempt 3 (patch sha256 362d25b5634611266880..., candidate manifest 6efb3528ce10b645d536..., equal to attempt-3/doneclaim.json)",
+ "model": "claude-opus-5-5",
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "F6 and F7 are fixed at their cause and hold on the real engine and through the real Hub and bridge (with the merged authority guard), with fail-first on the attempt-2 tree: the owner's /goal resume now releases a user stop (the resumed goal continues) and restarts the blocked audit (the next blocked is refused 1 of 3). F1 still holds (a peer's request releases nothing; owner -> peer -> owner counts 1, 2, 1). Every B1 bypass releases nothing on the message and the new command path; an RPC client cannot claim the extension source and a peer never reaches the command path. The two remaining items are decided not todo-17 defects: an owner '.' leaves a stop in place while its own turn runs (stricter than the plan), and the reported lost steer at run end was not reproduced (8/8 delivered) and is input-acceptance ground (todo 3 / IS-5). All attempt-1/2 cases, ownership x3, the task-16 probes and every gate pass; the one contract failure (provider-process :250) is the pre-t17 pattern. The --no-verify merge a9439d35 equals git's automatic merge of its parents apart from the removed CHANGELOG conflict markers.",
+ "trees": {
+  "POST": "~/Developer/zigmini-gateway-wt/.v17c-55d974/post: byte copy of every tracked and untracked worktree file (14207/14207 equal) + node_modules clone",
+  "PRE_fail_first": "my attempt-2 tree ~/Developer/zigmini-gateway-wt/.v17b-post-ff393e (patch 39e160ba..., attempt-2 code) with the executor's current agent-goal-wake / agent-goal-wake-hub contracts and my probes placed in it; removed after the run",
+  "engines": "rebuilt at 2026-11-27T18:58Z into ~/Developer/zigmini-gateway-wt/.v17c-55d974/zgw-contract-engine (outside $TMPDIR) from the read-only shared stock: revision 3 (5a774c7f patches, 5.1.79-4bd5aba13b689e01) and revision 7 (5.1.79-a08207ad32a97e5e, unchanged by the merge: it changed only 5.1.51 patch files), 31672 files each; candidate t02..t17 applied per world"
+ },
+ "findings": [
+  {
+   "id": "F6",
+   "severity": "resolved (was medium)",
+   "title": "The owner's /goal resume of a goal the agent blocked restarts the blocked audit",
+   "evidence": "Real Hub H4 (my probe; real Hub and bridge with the merged authority guard): blocked with a second blocker refused 1 of 3, 2 of 3, accepted at the third goal turn; owner /goal resume (Hub sends it as a native command with receipt human). PRE (attempt-2 tree): 0 releases, the next blocked accepted at once. POST: 1 release, the next attempt refused 'lasted 1 of 3' (pre.HUB.json, post.HUB.json). Real engine E4: PRE accepted at once, POST 'lasted 1 of 3'. Executor engine case 'T17-F owner /goal resume (attempt 3, F6)': PRE fail, POST pass.",
+   "cause_check": "Confirmed in the patched engine: core/agent-session.js prompt() awaits an extension event command_input {command, source (options.source, 'rpc' for every RPC prompt), originalOrigin (options.originalInput.origin)} right before _tryExecuteExtensionCommand; goal/index.js routes it to GoalDirectInputLifecycle.onCommandInput, which calls the same onUserInput -> releaseAgentWake as the message path, decided by dispatch.js agentOwnerInput (source not 'extension' and originalOrigin 'human')."
+  },
+  {
+   "id": "F7",
+   "severity": "resolved (was low)",
+   "title": "After an owner Stop, the owner's /goal resume releases the stop and the resumed goal continues",
+   "evidence": "Real Hub H3: PRE continuation refused agent_wake_stopped_by_user, 0 continuations; POST release written, 1 continuation, 0 refusals. Executor Hub case 'T17-A owner /goal resume after a Stop through the Hub (attempt 3, F7)': PRE fail, POST pass. Real engine E5: PRE releases 0, continuation refused, next job refused; POST releases 1, continued, next job delivered."
+  },
+  {
+   "id": "F1",
+   "severity": "resolved (still holds)",
+   "title": "A peer agent's collaboration request does not release the owner's Stop; the owner's own message does",
+   "evidence": "Real Hub H1 on PRE and POST: peer prompt receipt null, release after peer 0, after-peer prompt refused agent_wake_stopped_by_user; owner message receipt human released 1 and the next prompt was delivered. Executor Hub case 'T17-A owner stop through the Hub' passes on POST. H2 owner -> peer -> owner counts 1, 2, 1 of 3 on PRE and POST."
+  },
+  {
+   "id": "B1",
+   "severity": "info",
+   "kind": "point 2: bypasses on the message and the new command path (all failed)",
+   "evidence": "E1 POST after a user stop: peer prompt 0; delegated receipt 0; replayed receipt (inputId != clientInputId) and receipt without clientInputId rejected by the engine ('originalInput.inputId must equal clientInputId'); peer-shaped /goal resume (clientInputId, no receipt) 0; /goal resume with a delegated receipt 0; '.' 0 (its turn ran); queued peer steer 0. An RPC client cannot claim source 'extension': modes/rpc/client-input-handler.js:75,141 force source 'rpc' (my step that sent source 'extension' with a human receipt was the owner's command and released 1, as designed; my probe mislabeled it, which is the one failure of logs/post.log). In-process extension input (source 'extension') is refused by agentOwnerInput for messages and commands: executor guards 'T17 wiring (F1)' and 'T17 wiring (F6/F7)', mutation-watched. Peers never reach the command path: the Hub sends a native command only when !authored (src/hub.ts nativeCommand), a peer's wire text starts with 'ZGW_COLLABORATION_INPUT', and a peer input carries no receipt. E3 POST: the agent's own shell 0 releases (socket listed, no reply; agent dir and secrets 'Operation not permitted')."
+  },
+  {
+   "id": "D1",
+   "severity": "info (decided: not a todo-17 defect)",
+   "kind": "point 3a",
+   "title": "An owner's '.' manual continue does not release a user stop",
+   "plan_text": ["What to do: '실제 user input 때 audit를 초기화한다'", "QA-T17-A: '저장된 grant·deadline·사용자 중단을 무시한 무제한 재개를 허용하지 않는다'", "coverage.md F03: '사용자 stop·deadline·stale 제한 유지'"],
+   "evidence": "E1 PRE and POST: the owner's '.' (human receipt) writes no release and its manual-continue turn runs (ran true); the next scheduled prompt stays refused until the owner's next message or command. Code: agent-session.js prompt() handles '.' through the hidden manual-continue custom message before both the command path and the input event.",
+   "decision": "Not a todo-17 defect. The '.' turn itself is user-started and runs, so the user is never refused; only engine-started wakes stay held, which is stricter than QA-T17-A requires and keeps F03's '사용자 stop 제한 유지'. A '.' carries no information that could resolve a blocker, so keeping the blocked audit across it does not contradict '실제 user input 때 audit를 초기화한다' in substance. Optional follow-up: count the owner's '.' as a release if the operator wants '.' to lift a Stop."
+  },
+  {
+   "id": "D2",
+   "severity": "info (decided: out of todo-17 scope)",
+   "kind": "point 3b",
+   "title": "An owner steer sent while a run is ending is reported lost (executor, both trees)",
+   "plan_text": ["todo 17: 'goal·todo·예약과 실제 wake를 소유 상태로 연결' (goal, todo, schedule and the real wake)", "todo 3 (done): '원래 입력과 실행·결과·재개 수락의 단일 연결'", "IS-5: '실제 입력·목표·할 일·감시·취소·결과가 재시작 뒤에도 올바르게 이어진다'"],
+   "evidence": "Not reproduced: E7 sent the owner's steer (human receipt) on the held run's assistant message_end, before its agent_end, in 8 fresh sessions on POST: 8/8 became user messages (disposition started); a first variant on PRE: 8/8. The executor reports 1 loss in 3 runs on both the attempt-2 and the fixed tree, so attempt 3 did not introduce it.",
+   "decision": "Input acceptance is todo 3 / IS-5 ground, not todo 17; a lost input is not delivered at all, so todo 17's release correctly does not run for it. Carry as an engine/input-admission follow-up with the executor's reproduction."
+  },
+  {
+   "id": "I1",
+   "severity": "info",
+   "kind": "code read, not exercised",
+   "title": "An owner command held during a session hold runs later without command_input",
+   "evidence": "core/agent-session.js _takeHeldCommands -> _tryExecuteExtensionCommand(input.text) (line 6894) runs held extension commands when held input is delivered; no command_input is emitted there, so such a held /goal resume would neither release a stop nor restart the audit (fail closed). Holds (unattended, run_fence, inherited, interrupted-run) are rare for a governed agent; F6/F7 as reproduced go through prompt()."
+  },
+  {
+   "id": "C2",
+   "severity": "info (pre-existing, out of scope)",
+   "title": "An unauthenticated same-user client of the host socket can forge an owner receipt",
+   "evidence": "E3 PRE and POST: raw socket client prompt with a forged human receipt accepted and released 1; the agent itself cannot reach it (B1). Unchanged from verify-attempt-2 C2."
+  },
+  {
+   "id": "M1",
+   "severity": "info",
+   "kind": "point 5: merge a9439d35 (committed with --no-verify)",
+   "evidence": "logs/merge-check.txt: parents e475e13d and 5d75a46d; git merge-tree --write-tree of the two parents gives tree e3bab4bd... with one conflict (CHANGELOG.md); a9439d35's tree 45cfa4d3... differs from it only by the three removed CHANGELOG conflict markers (both sides' lines kept). docs/patch-notes-next.md and src/main.ts differ from both parents only by git's own clean merge. Nothing beyond the dev merge result. The scan result is under gates.scan."
+  },
+  {
+   "id": "ENV1",
+   "severity": "info (environment; cause not confirmed)",
+   "kind": "point 6: engine cache loss",
+   "evidence": "My attempt-2 builds in $TMPDIR/v17b-root lost the same 89 files as the executor's list (attempt-3/logs/a3-engine-missing-0337.txt) in each of rev 3 and rev 7, and 86 in my read clone; the pristine omo/5.1.79 folders were modified at 2026-11-27T18:37:12Z and 18:37:16Z. The shared stock (002aa45f..., 63344 files) and my home-folder scratch copies were not affected; housekeeping.jsonl of the production gateway has no entry then. All my attempt-2 runs (15:18-15:51Z) predate the loss; the damaged builds were not used and were removed. Inferred: a purge of large files under $TMPDIR (both roots were there); my attempt-3 builds live outside $TMPDIR and are hashed before and after (gates.engine_hash)."
+  },
+  {
+   "id": "C4",
+   "severity": "info",
+   "kind": "carried",
+   "evidence": "Ship note unchanged (verify-attempt-2 C4: the candidate set does not apply on revision 7; todo 30). Compiled bundle not patched; out-of-process schedule runner and loop ticks not gated (verify-attempt-1 C1). provider-process: see gates.contracts."
+  },
+  {
+   "id": "P1",
+   "severity": "info",
+   "kind": "verifier probe and setup defects (own)",
+   "evidence": "E1 step labeled 'source extension' expected 0 but the engine ignores an RPC source field (see B1). The first unit run had 3 load errors because my cache folder name lacked 'zgw-contract-engine' (engine-5179 guards require it); renamed and those 3 files rerun 18/0. My first E7 variant on PRE never reached the run-end window (all steers after agent_end)."
+  }
+ ],
+ "fix_at_cause": "Yes: the one owner decision (dispatch.js agentOwnerInput) now sees commands through one awaited event at the one place commands run before input events (agent-session.js prompt), and both paths call the same release. Ungoverned sessions unchanged (V7 PRE and POST; releaseAgentWake returns at agentGoverned).",
+ "manual_qa": "task-17/verify-attempt-3/task-17-manual-qa.md",
+ "gates": {
+  "fail_first_and_post": "PRE (attempt-2 tree) 22 pass / 6 fail, the 6 = F6/F7 cases (mine E4, E5, Hub H3/H4; executor Hub F7, engine F6, engine F7) (logs/pre.log); POST 27 pass / 1 fail, the 1 = my E1 mislabeled step (logs/post.log)",
+  "tsc": "bunx tsc --noEmit on POST (TypeScript 7.0.2) exit 0 (logs/tsc-post.log)",
+  "units": "28 call-path files (the executor's 20 + agent-tool-execution, compaction pin engine-compaction-preservation, engine-5148-compaction, engine-5179-account-hold-recheck/-resume-release-barrier/-settle-order, engine-request-rules, compaction-original-input, agent-authority-guard): 641 pass / 0 fail + 3 load errors from my cache name (logs/units-run1.log); the 3 files rerun 18/0 (logs/units-5179.log): 659 / 0",
+  "contracts": "20 call-path files on the rev-3 candidate (incl. agent-goal-wake, agent-goal-wake-hub, harness-cleanup, agent-authority-guard, agent-authority-guard-bridge, collaboration baseline and tool-permission on the real bridge with the guard): 91 pass / 1 fail (logs/contracts.log); the 1 = agent-tool-provider-process.contract.test.ts:250 sdkHidden with one extra main-stream HOST_CAPTURE send in an SDK turn window, the same pattern verify-attempt-1 found on the pre-t17 tree",
+  "rev7": "policy-gate + registry on my revision-7 build 2 / 0 (logs/rev7.log)",
+  "plan_qa": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/work-watch.test.ts on the home scratch copy: 37 / 0 (logs/qa-regress.log)",
+  "regressions": "ownership contract x3 (separate runs) 16/0 each = 48/0; task-16 round-5 probe + Hub probe 16/0 (F1, F12, F14, F15, H1-H4) (logs/qa-regress.log); todo 13/14/16 QA inside the contract run",
+  "known_failures": "agent-api, gaps-restart, maintenance, session-resume, attachment-flow, agent-control-native: 11 pass / 19 fail in 1002.3 s; the 19 names equal verify-attempt-1/logs/known-failure-names.txt and attempt-3/logs/a3-known-failures-names.txt: 0 new, 0 gone (logs/known-failures.log, logs/known-names.txt)",
+  "mutation": "fresh seed 1622958259: 30 candidates, 30 sampled, 30 killed, 0 survivors, 0 equivalent (logs/mutation.log, mutation-runs/); wiring reached and killed: the command_input emit (patch line 390, by 'T17 wiring (F6/F7): the command_input event carries...'), the release condition of the direct-input lifecycle (316, two mutants), the runner's originalOrigin field (429) and agentOwnerInput (40, three mutants incl. the extension-source term); sentinels 12 guards of 27 new cases (12 guards + 13 engine contract + 2 Hub contract) = 44%",
+  "manifest": "re-derive on my revision-3 build: 13 patches, 72 files, original 72/72, patched 72/72, 0 unlisted, manifest sha256 6efb3528... (logs/rederive-post.json)",
+  "engine_hash": "my home-cache builds hashed at 18:58Z and 20:05Z: revision 3 31672 files, digest 48952400eda4cc92 both times (unchanged); revision 7 31672 -> 31673 files: + senpi/.omo-engine-prepared (7 bytes, 19:27Z) and dist/modes/rpc/rpc-mode.js rewritten by OMO's own first-launch preparation (omo-ai/bin/lib/engine-prepare.js ensureEnginePrepared: prepareRpcStreamErrors + stamp) when the harness first ran the build in place; no file lost. Shared stock 002aa45f... (63344 files) unchanged (logs/engine-hash.txt). The earlier loss in $TMPDIR: finding ENV1.",
+  "scan": "temp-index (copy of the worktree index + intent-to-add of every untracked file; real index unchanged, 0 new objects) ~/.bun/bin/zigmini scan <worktree> --scope tracked, 14215 files (14157 tracked + 58 untracked incl. all todo-17 work and this evidence). First run: total 3 (private-term, private-list, user-home-path), all on line 3 of my own verify-attempt-3/heavy.sh.txt (my sed wrote the absolute home path into the copy); fixed to '~' and the evidence folder grep-checked; rerun after the last evidence write: result in the report (logs/scan-tracked.log keeps the first run). Default scope: exit 0, status complete, counts {\"total\":0,\"byRule\":{}} (logs/scan-default.log; bug 468 did not recur here)."
+ },
+ "environment": "every heavy command: verify-attempt-3/heavy.sh.txt (df -k ~ >= 28 GiB, lowest 110.8 GiB; fseventsd before and after, every 120 s during, manual samples) -> env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<own build> ZGW_CONTRACT_ENGINE_CACHE=<own home cache> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test|mutation -- perl alarm, foreground. fseventsd RSS 9.8-13.4 MB, CPU at most 56.3% in one sample, never two high samples in a row (logs/fsev-manual.txt).",
+ "cleanup": {"worlds": "every probe and contract world reported processesLeft 0", "processes_left": 0, "removed": ["~/Developer/zigmini-gateway-wt/.v17b-post-ff393e and .v17b-pre-ff393e (attempt-2 scratch, 15261 files each) after fail-first", "$TMPDIR/v17b-root (attempt-2 builds damaged at 18:37Z, logs, scripts; 95167 files)", "~/Developer/zigmini-gateway-wt/.v17c-55d974 (attempt-3 POST, PRE0, home engine cache, read clone, logs; 189157 files) after the evidence was copied", "two small notes of mine in $TMPDIR"], "shared_engine_folder": "read only, 002aa45f... before and after (63344 files)", "zigmini_home": "names only, data/ and heavy-slots/ not read: since 18:50Z new entries under cache/node-compile-cache (44; the profile points NODE_COMPILE_CACHE there; inferred: my non-isolated bun calls and concurrent tasks) and the production gateway logs gateway.log, bridge-b.log, housekeeping.jsonl (not mine). Nothing deleted."}
+}

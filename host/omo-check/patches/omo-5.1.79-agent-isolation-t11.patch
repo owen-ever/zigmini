@@ -1,0 +1,38 @@
+--- a/omo-ai/plugin/extensions/omo.js
++++ b/omo-ai/plugin/extensions/omo.js
+@@ replace @@
+-var tN="OMO_MEMORY_HOME",nN="agents",rN="repo",iN="runtime";
++var tN="OMO_MEMORY_HOME",nN="agents",rN="repo",iN="runtime";import{randomUUID as zgwUuid}from"node:crypto";var zgwIdentityKey="ZGW_AGENT_MEMORY_IDENTITY",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if("agent"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return""!==String(n??"").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}
+@@ replace @@
+-register(a,s){p4
++register(a,s,r=zgwMemoryEnv(a,e.env??process.env)){if(r===zgwClosed)return void s.logger.warn("omo-senpi memory component skipped: a registered agent session has no trusted memory root");p4
+@@ replace @@
+-v=GN(p.agent)?VN(m,r,p.auto_identity):ZN(p.agent,m,r),
++zgwI=r[zgwIdentityKey],v=void 0!==zgwI?ZN(zgwI,m,r):GN(p.agent)?VN(m,r,p.auto_identity):ZN(p.agent,m,r),
+@@ replace @@
+-({recorded:y,resolved:v,memoryRoot:g,configAgentValue:p.agent,
++({recorded:zgwRecorded(y,zgwI,v.id),resolved:v,memoryRoot:g,configAgentValue:p.agent,
+@@ replace @@
+-register(r,i){let o,a=e.stateDir??s_(process.env),
++register(r,i){let zgwAgent=void 0!==zgwAgentMemory(r),o,a=e.stateDir??s_(process.env),
+@@ replace @@
+-y=e=>c0(e)
++y=e=>!zgwAgent&&c0(e)
+@@ replace @@
+-r.registerTool({...iR({stateDir:a})})
++r.registerTool({...iR({stateDir:a,...zgwAgent?{scanOptions:{homes:[],omoSessionsRoots:[]}}:{}})})
+@@ replace @@
+-({scan:u,loadRuntime:zM,
++({scan:zgwAgent?async()=>({scanId:zgwUuid(),digests:[],projectRoots:[]}):u,loadRuntime:zM,
+@@ replace @@
+-factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return t.agents[n.identity]?.facts?.enabled??t.facts.enabled}
++factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return zgwBg&&(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}
+@@ replace @@
+-function lce(e,t,n,r={}){let i=new Map,
++function lce(e,t,n,r={}){let zgwBg=void 0===e.env?.[zgwIdentityKey],i=new Map,
+@@ replace @@
+-let a=(e.createRuntime??jee)(t,{
++let a=(zgwBg?e.createRuntime??jee:zgwNoRuntime)(t,{
+@@ replace @@
+-function g(e){let t=s(e);if(void 0===t)return;
++function g(e){let t=zgwBg?s(e):void 0;if(void 0===t)return;

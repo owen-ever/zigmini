@@ -1,0 +1,121 @@
+{
+  "target": "work 5e22b96e git security card allow (src/hub.ts allow line and answer, src/store.ts addSecurityRepoValues)",
+  "seed": 2075984976,
+  "count": 10,
+  "candidates": 14,
+  "excluded": {},
+  "ms": 2282,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#1#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3777,
+      "operator": "logical-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null && resolution.by === \"user\" || resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const existing = current.values.find((entry) => entry.value === value);",
+      "file": "src/store.ts",
+      "line": 2880,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst existing = current.values.find((entry) => entry.value === value);",
+      "after": "\t\t\t\tconst existing = current.values.find((entry) => entry.value !== value);",
+      "killedBy": "the store keeps allowed values for messages and the repository, once each, in one revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#(resolution) => this.onDialogResolved(owner, requestId, resolution, method === \"select\" ? allow : null),",
+      "file": "src/hub.ts",
+      "line": 3755,
+      "operator": "equality-flip",
+      "before": "\t\t\t(resolution) => this.onDialogResolved(owner, requestId, resolution, method === \"select\" ? allow : null),",
+      "after": "\t\t\t(resolution) => this.onDialogResolved(owner, requestId, resolution, method !== \"select\" ? allow : null),",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3777,
+      "operator": "equality-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow === null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.db.query(\"INSERT INTO security_allowed_values VALUES (?, ?, ?)\").run(entry.id, value, JSON.stringify(entry));",
+      "file": "src/store.ts",
+      "line": 2888,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tthis.db.query(\"INSERT INTO security_allowed_values VALUES (?, ?, ?)\").run(entry.id, value, JSON.stringify(entry));",
+      "after": "",
+      "killedBy": "the store keeps allowed values for messages and the repository, once each, in one revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3777,
+      "operator": "logical-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null || resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3777,
+      "operator": "equality-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind !== \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const { title: rawTitle, allow } = takeGuardAllow(typeof event.title === \"string\" ? event.title : \"\");",
+      "file": "src/hub.ts",
+      "line": 3733,
+      "operator": "equality-flip",
+      "before": "\t\tconst { title: rawTitle, allow } = takeGuardAllow(typeof event.title === \"string\" ? event.title : \"\");",
+      "after": "\t\tconst { title: rawTitle, allow } = takeGuardAllow(typeof event.title !== \"string\" ? event.title : \"\");",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (seen.has(value) || existing?.scopes?.includes(\"repo\")) continue;",
+      "file": "src/store.ts",
+      "line": 2881,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (seen.has(value) || existing?.scopes?.includes(\"repo\")) continue;",
+      "after": "\t\t\t\tif (seen.has(value) && existing?.scopes?.includes(\"repo\")) continue;",
+      "killedBy": "the store keeps allowed values for messages and the repository, once each, in one revision: UNIQUE constraint failed: security_allowed_values.value",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return { revision: current.revision + (changed > 0 ? 1 : 0), changed };",
+      "file": "src/store.ts",
+      "line": 2893,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { revision: current.revision + (changed > 0 ? 1 : 0), changed };",
+      "after": "",
+      "killedBy": "the store keeps allowed values for messages and the repository, once each, in one revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 180
+    }
+  ],
+  "survivors": []
+}

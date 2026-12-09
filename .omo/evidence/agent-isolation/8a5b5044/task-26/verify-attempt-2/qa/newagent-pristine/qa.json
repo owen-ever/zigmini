@@ -1,0 +1,86 @@
+[
+  {
+    "step": "gateway",
+    "mode": "newagent",
+    "port": "free port",
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify2-root/qa-homes/qa-home-newagent-5gcC0w",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin",
+    "engine": "wire-level double (install+activate, skills report, commands)"
+  },
+  {
+    "step": "agents",
+    "S": "e5b2b7c7",
+    "B": "5feb1306",
+    "N": "8a94f11a",
+    "A": null,
+    "C": null
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "NEW agent long wait",
+    "waitedMs": 5,
+    "previews": [
+      {
+        "path": "/api/agents/preview",
+        "status": 200,
+        "at": 2370
+      }
+    ],
+    "state": "ready",
+    "busy": "false",
+    "text": "CanRead files in its knowledge folderWrite to outputs/, notes/ and MEMORY.mdSearch its own conversation historyAsk you a confirmation questionCannotShell or code executionChange files in source/Files ",
+    "errors": []
+  },
+  {
+    "step": "NEW agent after typing a name",
+    "previews": [
+      {
+        "path": "/api/agents/preview",
+        "status": 200,
+        "at": 2370
+      },
+      {
+        "path": "/api/agents/preview",
+        "status": 200,
+        "at": 2948
+      }
+    ],
+    "state": "ready",
+    "text": "CanRead files in its knowledge folderWrite to outputs/, notes/ and MEMORY.mdSearch its own conversation historyAsk you a confirmation questionCannotShell or code executionChange files in source/Files ",
+    "errors": []
+  },
+  {
+    "step": "screenshot",
+    "name": "new-agent-longwait-newagent.png"
+  },
+  {
+    "step": "page errors at the end",
+    "pageErrors": []
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify2-root/qa-homes/qa-home-newagent-5gcC0w",
+    "scenarioFailures": []
+  }
+]

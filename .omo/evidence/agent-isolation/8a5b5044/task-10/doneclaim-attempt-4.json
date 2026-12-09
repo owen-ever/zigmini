@@ -1,0 +1,97 @@
+{
+ "DoneClaim": {
+  "task": "10. Connect LSP/AST and multi-file changes to the real scope (attempt 4: V1 digest-bound MCP exposure, V2 no process in the guard module)",
+  "changed_files": [
+   "src/agent/tool-catalog.ts",
+   "src/agent/tool-delivery.ts",
+   "host/omo-bridge/agent-control.ts",
+   "test/unit/agent-isolation-t10.guards.ts",
+   "test/unit/agent-isolation-t10.test.ts",
+   "test/contract/agent-code-tools.contract.test.ts",
+   "test/fixtures/agent-code-probe.ts",
+   "test/unit/agent-tool-request.guards.ts",
+   "test/unit/agent-collaboration-baseline.guards.ts",
+   "test/unit/agent-isolation-t01.guards.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/"
+  ],
+  "shared_file_edits": [
+   "test/unit/agent-tool-request.guards.ts, test/unit/agent-collaboration-baseline.guards.ts, test/unit/agent-isolation-t01.guards.ts: one call each, grantedToolNames(view, grants) instead of grantedToolNames(policy); same assertions",
+   "qa-index.json: 4 rows appended"
+  ],
+  "tests": [
+   "fail-first V1: bun test test/contract/agent-code-tools.contract.test.ts on attempt-3 product code: the re-registered shifty/lookup {cmd,target} ran under the old grant (logs/ffB-contract.log); after the fix 3 pass / 0 fail twice (logs/contract-after.log, logs/contract-final.log)",
+   "fail-first V2: spawn counter on attempt-3 guards 8 /usr/bin/trash spawns (logs/ffA-unit-spawn.log); after: 0",
+   "bun test test/unit/agent-isolation-t10.test.ts: 22/3 on attempt-3 product code (logs/ffC-unit-sentinels.log), 25 pass / 0 fail final (logs/unit-final.log)",
+   "plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts: 56 pass / 0 fail (engine 22, authority-boundary 9 todo 2, restricted-exec 11 incl. T07-F todo 7, network 8 todo 8)",
+   "unit call path 27 files: 557 pass / 0 fail",
+   "contract call path 17 files: 57 pass / 5 fail (3 agent-request-rules ZGW_OMO_BIN and policy-gate timeout:session_start pre-existing; agent-tool-races Q06/Q12 fs.watch timeout, passes alone 17/0); agent-tool-registry pass",
+   "known failures 5 files: 8 pass / 19 fail, the same 19 names as attempt 3 (agent_authority_unsupported)",
+   "bunx tsc --noEmit: exit 0, 0 errors (after fixing one TS2769 in the new guard)",
+   "bun test test/unit/engine-boundary.test.ts: 1 pass / 1 fail naming only host/omo-bridge/agent-execution.ts (inherited)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/A.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/non-mcp-finding.md"
+  ],
+  "mutation": {
+   "new_cases": 3,
+   "rewritten_cases": 1,
+   "sentinels": 2,
+   "seed": 1074807846,
+   "mutants": 24,
+   "survivors": 0,
+   "runs": [
+    {
+     "seed": 632691501,
+     "killed": "24/24",
+     "control_ms": 259
+    },
+    {
+     "seed": 140564727,
+     "killed": "24/24",
+     "control_ms": 235
+    },
+    {
+     "seed": 510090348,
+     "killed": "24/24",
+     "control_ms": 158
+    },
+    {
+     "seed": 1074807846,
+     "killed": "24/24",
+     "control_ms": 131
+    },
+    {
+     "exhaustive": "exposure regions",
+     "killed": "25/25"
+    },
+    {
+     "runner": "agent-isolation-t02",
+     "seed": 1415343081,
+     "killed": "32/32"
+    }
+   ]
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/cleanup.md: temp roots 0, engine clones 0, provisioned binaries 0, socket folders 0, node_modules copy 0, processes 0, monitors 0, attachment model-logs 0"
+  ],
+  "engine": {
+   "patches_changed": false,
+   "candidate_manifest_changed": false,
+   "compat_json_changed": false,
+   "shipped_manifest_changed": false,
+   "ast_grep": "0.45.0 sha256 92b5c91bad81864bc2f9ee223e9cf8579abc201fe4d1027b092b0227c472977b"
+  },
+  "risks": [
+   "Non-MCP grants are still exposed by name only (same cause as V1); not fixed because binding them to the digest would suspend every legacy:unbound grant and every builtin grant on engine schema changes without a re-grant path: non-mcp-finding.md",
+   "The engine authority's MCP policy grant carries no digest (todo 1/8 design); after this fix a changed registration is never active and the agent-control tool_call gate refuses it",
+   "A description-only re-registration keeps the registration digest (BC3 digest has no description) and stays granted",
+   "An owner grant of an uncatalogued MCP tool whose schema takes cmd/code-like arguments runs it: policyExclusion has no row for it (src/agent/tool-catalog.ts:320-323); pre-existing, outside V1",
+   "agent-tool-races Q06/Q12 timed out once in the shared batch (fs.watch wait), passed alone; attempt-3-code contract run had one harness drain timeout after all assertions passed; both inferred load-related",
+   "mutation region() stops at a signature whose object type closes on the same line; exposureOf uses an explicit line count"
+  ]
+ }
+}

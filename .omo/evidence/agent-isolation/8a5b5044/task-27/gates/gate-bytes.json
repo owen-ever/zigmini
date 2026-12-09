@@ -1,0 +1,13 @@
+{
+  "base": "d9c36fbc495d16c6dc2a356064031a07650c3e47",
+  "files": {
+    "web/collaboration.js": "a89d2356a85326eb5cd98c632cc8eda6395d639074b673a54f275e55d314cf5b",
+    "web/collaboration.d.ts": "e16b422ebf52e7470e77f29c7d462bdadc4bc10a4361a70dba6ed7d315dfee70",
+    "web/app.js": "aaf278cc1f2966b89c1d63c7aee86274295a31a157ebda55926b9b7fc8ffc321",
+    "test/unit/agent-collaboration-web.guards.ts": "e1f5beb23cd69d3992e592255fa8f5138bf2cc917005b64dc9bebffa6728ef74",
+    "test/unit/agent-collaboration-web.test.ts": "367585bcf252fbbe9c2bf3792376f42cff418c4910c8b2ad47d78110201cbcca",
+    "test/unit/agent-isolation-t27.guards.ts": "4803e49e59d94a3cddde7248df7577f37e615c4dd41f0afc3fef8f363619f97f",
+    "test/unit/agent-isolation-t27.test.ts": "e0d33ad44e559479305b384d4a533b4a75027b8e055d56e881bcca89dba7de03",
+    "test/mutation/agent-isolation-t27.test.ts": "263151b176fc51f3ea1aa287dbdb86a31e316aee55c100759be28ad7f00e3050"
+  }
+}

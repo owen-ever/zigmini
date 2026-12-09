@@ -1,0 +1,23 @@
+// gfix2 verifier 1 scratch: hand mutants of host/omo-bridge/agent-tool-adapters.ts lines 440-441 (the relocate_session target rule).
+// usage: bun mkmut.ts <tree dir to edit in place> <name>; the line text must match exactly before the edit.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const [tree, name] = process.argv.slice(2) as [string, string];
+const L440 = '\t\t\t\tif (name === "list_relocation_targets") return { resources: [] };';
+const L441 = '\t\t\t\treturn str(a.target) === null ? { deny: "invalid_target" } : { resources: [`relocation:${a.target}`] };';
+const edits: Record<string, [number, string, string]> = {
+	"440eq": [440, L440, L440.replace("===", "!==")],
+	"440del": [440, L440, ""],
+	"441eq": [441, L441, L441.replace("===", "!==")],
+	"441del": [441, L441, ""],
+	// extra adversarial mutants outside the runner's operator set
+	"x-prefix": [441, L441, L441.replace("`relocation:${a.target}`", "`relocation:`")],
+	"x-loose": [441, L441, L441.replace("str(a.target) === null", "a.target === undefined")],
+};
+const [line, before, after] = edits[name]!;
+const file = join(tree, "host/omo-bridge/agent-tool-adapters.ts");
+const lines = readFileSync(file, "utf8").split("\n");
+if (lines[line - 1] !== before) throw new Error(`line_moved ${line}`);
+lines[line - 1] = after;
+writeFileSync(file, lines.join("\n"));
+console.log(`MUTATED ${name} line ${line}: ${JSON.stringify(after.trim())}`);

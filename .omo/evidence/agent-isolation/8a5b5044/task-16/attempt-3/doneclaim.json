@@ -1,0 +1,71 @@
+{
+ "DoneClaim": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (attempt 3, E2 OMO 5.1.79)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "root_causes": {
+   "F1b": "confirmed (code flow + fail-first): the Hub bound a registered agent with the durable id read from the session file header; it never compared it with the conversation's stored id (history ledger omo_ledger). Fixed at src/hub.ts:4119 (check in ensureSession) and :4536 (agentSessionIdentityRefusal), src/store.ts:2676 (ledgerConversationsOf); engine side held by host/omo-bridge/agent-tool-permissions.ts:80",
+   "F10": "the mirror read thread_id, which the engine ignores; now only thread (agent-tool-adapters.ts:447)",
+   "W9": "trust anchor, no change"
+  },
+  "changed_files": [
+   "src/hub.ts (agentSessionIdentityRefusal, AGENT_SESSION_IDENTITY_MISMATCH, ensureSession identity check)",
+   "src/store.ts (ledgerConversationsOf)",
+   "host/omo-bridge/agent-tool-adapters.ts (F10)",
+   "test/fixtures/agent-terminal-engine.ts (conversation record at open, Hub check at bind, bind with a recorded id)",
+   "test/contract/agent-thread-ownership.contract.test.ts (identity case, 14 cases)",
+   "test/unit/agent-isolation-t16.guards.ts (HUB_GUARDS, HUB_MUTATION_REGIONS, F10 expectations)",
+   "test/unit/agent-isolation-t16.test.ts",
+   "test/mutation/agent-isolation-t16.test.ts (hub suite)",
+   "test/unit/agent-isolation-t02.guards.ts (withHub, bindCalls, Call exported; optional open answer)",
+   "test/unit/agent-isolation-t01.guards.ts (F10: runs 2)",
+   "attempt 1-2 files unchanged otherwise (patch and candidate manifest unchanged)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (2 rows)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-3/"
+  ],
+  "tests": [
+   "fail-first (fixture Hub check off): f1b-fail-first.log 13/1, identity case binds as main/B and reads TM",
+   "contract --rerun-each 3: contract-x3.log 42/0",
+   "verifier round-1 10/0; round-2 W1-W6 pass, W7/W8 refused (agent_session_identity_mismatch), W9 anchor",
+   "units 72 files: 1536/0",
+   "contracts 18 files: 67/0",
+   "plan QA home scratch: 65/0",
+   "bunx tsc --noEmit: exit 0 (tsc-2.log)",
+   "known failures: 11/19, same 19",
+   "item 7: HEAD 12/0 and this tree 12/0, 0 drain timeouts each",
+   "candidate manifest 67/67, 0 mismatches; shipped revision 3 and compat.json unchanged",
+   "temp-index scan: final report"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-3/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-3/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-3/A.md"
+  ],
+  "mutation": {
+   "new_cases": 35,
+   "sentinels": 20,
+   "seed": 1107582675,
+   "mutants": 38,
+   "survivors": 0,
+   "sweep": {
+    "seed": 1427195681,
+    "mutants": 159,
+    "survivors": 0
+   },
+   "equivalent": 0
+  },
+  "cleanup": [
+   "processes 0, launchd labels 0, temp folders 0; 4 folders and 9 model-log files deleted with rm after path checks (cleanup.md)"
+  ],
+  "risks": [
+   "F4 ship-together with the t16 engine patch (todo 30)",
+   "F6 for the plan owner (relocation carries no ceiling/workspace)",
+   "Inferred: before the Hub's first history read writes a conversation's ledger row, its first open has no stored id to compare",
+   "Follow-up: the mirror's owned_session path still accepts thread_id/threadId/session_id/target aliases (no production caller)",
+   "W9: the engine store row is the trust anchor by decision"
+  ]
+ }
+}

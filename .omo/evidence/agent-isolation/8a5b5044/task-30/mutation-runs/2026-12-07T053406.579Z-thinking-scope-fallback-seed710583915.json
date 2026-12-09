@@ -1,0 +1,35 @@
+{
+  "target": "bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts)",
+  "seed": 710583915,
+  "count": 12,
+  "candidates": 2,
+  "excluded": {
+    "src/thinking-scope.ts#statement-deletion#0#if (!path) return null;": "readFileSync on a null or empty path throws, and the catch right below returns null, so the result is null either way."
+  },
+  "ms": 662,
+  "results": [
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#return state.thinkingLevelSource === \"fallback\" ? sessionFileThinkingLevel(sessionPath) : requestedThinkingLevel(state);",
+      "file": "src/thinking-scope.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\treturn state.thinkingLevelSource === \"fallback\" ? sessionFileThinkingLevel(sessionPath) : requestedThinkingLevel(state);",
+      "after": "",
+      "killedBy": "a work stores main's live level at creation and its session starts there, also after a gateway restart: main_thinking_level_unavailable",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/thinking-scope.ts#equality-flip#0#return state.thinkingLevelSource === \"fallback\" ? sessionFileThinkingLevel(sessionPath) : requestedThinkingLevel(state);",
+      "file": "src/thinking-scope.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\treturn state.thinkingLevelSource === \"fallback\" ? sessionFileThinkingLevel(sessionPath) : requestedThinkingLevel(state);",
+      "after": "\treturn state.thinkingLevelSource !== \"fallback\" ? sessionFileThinkingLevel(sessionPath) : requestedThinkingLevel(state);",
+      "killedBy": "a work stores main's live level at creation and its session starts there, also after a gateway restart: main_thinking_level_unavailable",
+      "verdict": "killed",
+      "ms": 146
+    }
+  ],
+  "survivors": []
+}

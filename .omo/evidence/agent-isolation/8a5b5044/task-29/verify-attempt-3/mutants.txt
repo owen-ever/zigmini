@@ -1,0 +1,69 @@
+pre at=2026-12-05T12:33:49Z free_kib=71081664 fseventsd cpu=0.0 rss_kib=9536
+kind=test alarm=600 cwd=~/Developer/zigmini-gateway-wt/t29-verify3-root/repo cmd=sh ~/Developer/zigmini-gateway-wt/t29-verify3-root/tmp/mut.sh
+=== M-A line 7172
+-		// After revoke-all: the way back is the owner's own add below or an inbox allow; nothing is sent by itself.
++		// After revoke-all: the gateway refuses every agent request (agent_access_blocked), so the way back is the owner's own add below; nothing is sent by itself.
+-		if (page.policy?.accessState !== "blocked") section.append(make("p", "pe-empty", t("agents.tool.empty")));
++		if (true) section.append(make("p", "pe-empty", t("agents.tool.empty")));
+-		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8).
+-		const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
+-		why.id = `pe-tool-reallow-${row.id}`;
+-		toggle.setAttribute("aria-describedby", why.id);
+-		li.append(why);
++		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8). While all access is blocked the agent
++		// cannot ask, so the blocked help above the list is the only recovery line (todo 29 F1).
++		if (page.policy?.accessState !== "blocked") {
++			const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
++			why.id = `pe-tool-reallow-${row.id}`;
++			toggle.setAttribute("aria-describedby", why.id);
++			li.append(why);
++		}
+-/** C10 revoke-all after the inline confirmation: every grant revoked, new requests blocked until the inbox allows one. */
++/** C10 revoke-all after the inline confirmation: every grant revoked and pending cards closed; agent requests stay refused until the owner adds a tool from the search. */
+M-A exit=1
+      at <anonymous> (~/Developer/zigmini-gateway-wt/t29-verify3-root/repo/test/unit/agent-tool-web.test.ts:801:45)
+ 1 fail
+ 63 pass
+(fail) T26 H: blocked access explains the recovery and moves to the permission search; no request is sent by itself [4.01ms]
+801 | 	expect(section.querySelector(".pe-empty")).toBeNull();
+error: expect(received).toBeNull()
+Ran 64 tests across 1 file. [173.00ms]
+M-A restored f5fc22fd194b3ee3635b6bbb38bfac74906eaacb2b6e5de2d14f0e2cb4a768b1
+=== M-B line 7235
+-		// After revoke-all: the way back is the owner's own add below or an inbox allow; nothing is sent by itself.
++		// After revoke-all: the gateway refuses every agent request (agent_access_blocked), so the way back is the owner's own add below; nothing is sent by itself.
+-		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8).
+-		const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
+-		why.id = `pe-tool-reallow-${row.id}`;
+-		toggle.setAttribute("aria-describedby", why.id);
+-		li.append(why);
++		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8). While all access is blocked the agent
++		// cannot ask, so the blocked help above the list is the only recovery line (todo 29 F1).
++		if (true) {
++			const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
++			why.id = `pe-tool-reallow-${row.id}`;
++			toggle.setAttribute("aria-describedby", why.id);
++			li.append(why);
++		}
+-/** C10 revoke-all after the inline confirmation: every grant revoked, new requests blocked until the inbox allows one. */
++/** C10 revoke-all after the inline confirmation: every grant revoked and pending cards closed; agent requests stay refused until the owner adds a tool from the search. */
+M-B exit=1
+      at <anonymous> (~/Developer/zigmini-gateway-wt/t29-verify3-root/repo/test/unit/agent-tool-web.test.ts:814:52)
+ 1 fail
+ 63 pass
+(fail) T29 F1: blocked access with a revoked row offers no inbox way back, and the recovery line names only the permission search [4.11ms]
+813 | 	expect(section.querySelector(".pe-tool-row")).not.toBeNull();
+814 | 	expect(section.querySelector(".pe-tool-reallow")).toBeNull();
+error: expect(received).toBeNull()
+Ran 64 tests across 1 file. [169.00ms]
+M-B restored f5fc22fd194b3ee3635b6bbb38bfac74906eaacb2b6e5de2d14f0e2cb4a768b1
+=== control (unchanged final)
+control exit=0
+ 64 pass
+ 0 fail
+Ran 64 tests across 1 file. [172.00ms]
+(pass) T26 H: blocked access explains the recovery and moves to the permission search; no request is sent by itself [3.62ms]
+(pass) T29 F1: blocked access with a revoked row offers no inbox way back, and the recovery line names only the permission search [3.60ms]
+exit=0
+post at=2026-12-05T12:33:49Z free_kib=71081148 fseventsd cpu=0.2 rss_kib=9536
+HEAVY_DONE exit=0

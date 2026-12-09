@@ -1,0 +1,53 @@
+{
+ "DoneClaim": {
+  "task": "9 / D1-1: the gateway judges a registered agent's model by its connection kind (operator scope, command_seq 102, decision 90b9a45c)",
+  "status": "done",
+  "worktree": {
+   "path": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t09",
+   "branch": "feat/agent-isolation-8a5b5044-w2e2-t09",
+   "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+   "committed": false
+  },
+  "changed_files": [
+   "src/agent/model-lanes.ts (agentModelLaneIn, RegisteredModel; assertAgentModelLane removed)",
+   "src/hub.ts (agentModelLane, registry read/record/kept setting, setModel, setConversationModel, clearConversationModel, ensureSession, openSession, modelChoice)",
+   "src/agent/api.ts (assertModelLane at preview, POST, PUT, defaults PUT)",
+   "test/fixtures/agent-session.ts (addModels)",
+   "test/unit/agent-model-lanes.guards.ts (5 D1-1 guards, mutation regions)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-5/d1-1/**",
+   "qa-index.json rows"
+  ],
+  "root_cause": "gateway checks saw only {provider, modelId}; a user provider on api cursor-agent passed save, start and the global switch",
+  "fix": "one decision agentModelLaneIn(model, engine registry) used through Hub.agentModelLane at every registered-agent point; registry read through an already-open session and kept",
+  "tests": [
+   "fail-first identical inputs: before D1-1 save/edit/defaults/preview/start/follow-global accepted -> after all refused; other lanes, main and work unchanged (d1-1/H.md, outcomes.json)",
+   "unit fail-first 217 pass 5 fail -> 222/222",
+   "unit suite 5696 pass 1 fail (inherited engine-boundary)",
+   "contracts session-controls, agent-session, thinking-scope 23/23",
+   "bunx tsc --noEmit exit 0"
+  ],
+  "mutation": {
+   "new_cases": 5,
+   "sentinels": 5,
+   "all_lane_mutants": "67/67 killed",
+   "seeds": [
+    {
+     "engine": 1571333224,
+     "lanes": 1669536180,
+     "result": "14/14, 10/10"
+    }
+   ],
+   "replays": [
+    745463203,
+    1464204975,
+    715608981
+   ],
+   "survivors": 0,
+   "equivalent": {}
+  },
+  "risks": [
+   "Fresh install before any session opened: a user provider is judged by ids at the first agent open; the engine refuses it at send (D-1)",
+   "An open agent session that follows global keeps its model when the global model moves to a refused lane (by design; no notice event added)"
+  ]
+ }
+}

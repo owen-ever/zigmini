@@ -1,0 +1,3 @@
+#!/bin/sh
+# usage: san.sh <src> <dst>  copies a log with the home folder written as ~ and the user name removed (verifier scratch)
+sed -e "s|$HOME|~|g" -e "s|$USER|<user>|g" "$1" > "$2"

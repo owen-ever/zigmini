@@ -1,0 +1,7 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t20-verify-root; H=$R/scripts/heavy.sh; S=$R/logs/chain2-summary.txt
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=' $R/logs/$1.log | tail -5 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-110 | tr '\n' ';')" >> $S; }
+for f in security-check.backend host-selector hub-collaboration-closed attachment-api; do $H $R/fin test 900 tu-$f bun test test/unit/$f.test.ts >/dev/null 2>&1; s tu-$f; done
+for f in doc-links private-strings no-real-trash; do $H ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20 test 900 wt-$f bun test test/unit/$f.test.ts >/dev/null 2>&1; s wt-$f; done
+for f in android-build-lock decision-reconcile voice-host; do $H $R/fin test 900 tu-$f bun test test/unit/$f.test.ts >/dev/null 2>&1; s tu-$f; done
+echo CHAIN2-DONE >> $S

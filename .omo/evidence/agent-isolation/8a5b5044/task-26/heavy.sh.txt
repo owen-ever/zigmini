@@ -1,0 +1,24 @@
+#!/bin/sh
+# usage: heavy.sh <worktree> <kind> <alarm-seconds> <log> <command...>
+# Runs <command> in <worktree> through the shared heavy slot launcher, foreground, in a clean environment with this lane's own
+# engine copies, and writes the disk and fseventsd readings before and after into <log>.
+WT="$1"; KIND="$2"; ALARM="$3"; LOG="$4"; shift 4
+ROOT="$HOME/Developer/zigmini-gateway-wt/.t26-root"
+probe() { printf '%s: free=%sKiB fseventsd(rss KiB, cpu)=%s\n' "$1" "$(df -k ~ | tail -1 | awk '{print $4}')" "$(ps -A -o rss=,%cpu=,comm= | grep fseventsd | grep -v grep | head -1 | awk '{print $1, $2}')"; }
+FREE=$(df -k ~ | tail -1 | awk '{print $4}')
+if [ "$FREE" -lt 29360128 ]; then echo "disk below 28 GiB: $FREE KiB" > "$LOG"; exit 90; fi
+{
+  echo "cmd: $*"
+  echo "kind: $KIND"
+  probe pre
+} > "$LOG"
+cd "$WT" || exit 91
+perl -e 'alarm shift; exec @ARGV' "$ALARM" env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+  PI_SESSION_FILE="$PI_SESSION_FILE" AGENT_TOOL_ENGINE_SOURCE="$ROOT/engines/e2r3/5.1.79-zgw.3" ZGW_CONTRACT_ENGINE_CACHE="$ROOT/engines/zgw-contract-engine" \
+  ZGW_MUTATION_EVIDENCE_DIR="$WT/.omo/evidence/agent-isolation/8a5b5044/task-26/mutation-runs" \
+  bun "$HOME/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts" run "$KIND" -- "$@" >> "$LOG" 2>&1
+CODE=$?
+probe post >> "$LOG"
+echo "exit: $CODE" >> "$LOG"
+sed -i '' "s#$HOME#~#g" "$LOG"
+exit $CODE

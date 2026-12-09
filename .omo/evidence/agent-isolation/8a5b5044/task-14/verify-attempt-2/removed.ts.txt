@@ -1,0 +1,13 @@
+import { readdirSync, readFileSync } from "node:fs"; import { join } from "node:path";
+const [dir, patch] = process.argv.slice(2);
+const now = new Set(readFileSync(patch!, "utf8").split("\n").filter((l) => l.startsWith("+")).map((l) => l.slice(1).trim()));
+const gone = new Map<string, string[]>();
+for (const f of readdirSync(dir!).sort()) {
+	const j = JSON.parse(readFileSync(join(dir!, f), "utf8"));
+	for (const r of j.results ?? []) {
+		if (!String(r.file).endsWith("t14.patch")) continue;
+		const before = String(r.before).replace(/^\+/, "").trim();
+		if (!now.has(before)) gone.set(before, [...(gone.get(before) ?? []), `${f.slice(0, 17)} seed${j.seed} killedBy=${r.killedBy === null ? "SURVIVED" : "killed"}`]);
+	}
+}
+for (const [line, seen] of gone) console.log(JSON.stringify({ line, seen: [...new Set(seen)] }));

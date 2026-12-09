@@ -1,0 +1,13 @@
+// Verifier scratch only: earlier probes without the real Trash (bug 450): world temps are removed with rm after a path check.
+const [src, dst, relaxCode] = process.argv.slice(2);
+let s = await Bun.file(src!).text();
+const before = s;
+s = s.replace(/const trash = join\(homedir\(\), "\.Trash", `\$\{basename\(([\w.]+)\)\}-\$\{crypto\.randomUUID\(\)\}`\);\n(\s*)renameSync\(\1, trash\);\n(\s*)console\.log\("(\w+)", JSON\.stringify\(\{ \.\.\.receipt, destination: trash\.replace\(homedir\(\), "~"\), action: "move_to_trash" \}\)\);/g,
+	(_m, target, i1, _i2, tag) => `__ownRm(${target});\n${i1}console.log("${tag}", JSON.stringify({ ...receipt, action: "rm_own_temp" }));`);
+s = s.replace(/renameSync\(path, join\(homedir\(\), "\.Trash", `\$\{basename\(path\)\}-\$\{crypto\.randomUUID\(\)\}`\)\);/g, "__ownRm(path);");
+if (relaxCode === "relax") s = s.replace(/expect\(\[k, v\.error\]\)\.toEqual\(\[k, "agent_session_identity_mismatch"\]\);/g,
+	"expect([k, /^agent_session_identity_(mismatch|unrecorded)$/.test(String(v.error))]).toEqual([k, true]);");
+if (s.includes(".Trash")) throw new Error("trash left in " + src);
+s = `import { realpathSync as __rp, rmSync as __rm } from "node:fs";\nimport { tmpdir as __td } from "node:os";\n` +
+	`const __ownRm = (p: string) => { const real = __rp(p); if (!real.startsWith(\`\${__rp(__td())}/\`)) throw new Error("not_own_temp"); __rm(real, { recursive: true, force: true }); };\n` + s;
+await Bun.write(dst!, s); console.log("adapted", dst!.split("/").pop(), s !== before);

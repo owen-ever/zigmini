@@ -1,0 +1,39 @@
+#!/bin/sh
+# todo-20 verifier attempt 4 scratch: heavy4.sh <tree> <test|mutation> <alarm-s> <label> <cmd...>
+# Every command runs inside the deny-exec sandbox: exec of every real tailscale location is denied and tagged T20V4:<label> in the kernel log.
+# The only exception: /bin/ps (setuid; a sandboxed process cannot exec it) starts outside the sandbox. ZGW_TAILSCALE_ROOT is NOT set (default test env).
+R=~/Developer/zigmini-gateway-wt/t20-verify4-root
+LAUNCHER=$HOME/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts
+tree=$1; kind=$2; alarm=$3; name=$4; shift 4; log=$R/logs/$name.log; prof=$R/sb/$name.sb
+free=$(df -k ~ | tail -1 | awk '{print $4}')
+fse=$(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')
+echo "pre-check free_kib=$free fseventsd $fse at=$(date -u +%FT%TZ) tree=$(basename $tree) launcher=heavy-dev(origin/dev 1991df8f)" > $log
+if [ "$free" -lt 15728640 ]; then echo "STOP disk below 15 GiB" | tee -a $log; exit 4; fi
+if [ "$free" -lt 29360128 ]; then echo "WAIT disk below 28 GiB" | tee -a $log; exit 3; fi
+rss=$(ps -axo rss=,comm= | awk '/fseventsd$/ {print $1}'); if [ "${rss:-0}" -gt 512000 ]; then echo "STOP fseventsd rss above 500 MB" | tee -a $log; exit 6; fi
+m="(with message \"T20V4:$name\")"
+cat > $prof <<P
+(version 1)
+(allow default)
+(deny process-exec (subpath "/opt/homebrew/Cellar/tailscale") $m)
+(deny process-exec (literal "/opt/homebrew/bin/tailscale") $m)
+(deny process-exec (literal "/usr/local/bin/tailscale") $m)
+(deny process-exec (subpath "/Applications/Tailscale.app") $m)
+(allow process-exec (literal "/bin/ps") (with no-sandbox))
+P
+cd "$tree" || exit 5
+( while :; do sleep 60; echo "fsev-sample $(date -u +%FT%TZ) $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')" >> $R/logs/$name.fsev; done ) &
+sampler=$!
+T0=$(date '+%Y-%m-%d %H:%M:%S')
+env -i HOME="$HOME" PATH="$T20_PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+  AGENT_TOOL_ENGINE_SOURCE=${AGENT_SRC:-$R/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3} ZGW_CONTRACT_ENGINE_CACHE=$R/zgw-contract-engine $EXTRA \
+  env -u ZIGMINI_HOME -u ZGW_HOME bun "$LAUNCHER" run $kind -- perl -e 'alarm shift; exec @ARGV' $alarm /usr/bin/sandbox-exec -f $prof "$@" >> $log 2>&1
+code=$?
+kill $sampler 2>/dev/null; wait $sampler 2>/dev/null
+perl -e 'select(undef,undef,undef,3)'
+T1=$(date '+%Y-%m-%d %H:%M:%S')
+den=$(log show --start "$T0" --end "$T1" --style compact --predicate "eventMessage CONTAINS \"T20V4:$name\"" 2>/dev/null | grep -c 'deny(1) process-exec')
+dup=$(log show --start "$T0" --end "$T1" --style compact --predicate 'eventMessage CONTAINS "duplicate reports" AND eventMessage CONTAINS "process-exec" AND eventMessage CONTAINS[c] "tailscale"' 2>/dev/null | grep -c 'duplicate reports')
+echo "DENIED_TAILSCALE_EXEC=$den untagged_duplicate_report_lines_in_window=$dup window=$T0..$T1" >> $log
+echo "exit=$code" >> $log
+echo "post-check at=$(date -u +%FT%TZ) fseventsd $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}') free_kib=$(df -k ~ | tail -1 | awk '{print $4}')" >> $log

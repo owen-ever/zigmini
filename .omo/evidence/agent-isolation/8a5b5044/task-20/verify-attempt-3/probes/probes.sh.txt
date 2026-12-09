@@ -1,0 +1,9 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t20-verify3-root; H=$R/scripts/heavy.sh; S=$R/logs/probes-summary.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^Ran |^exit=|tailscale-exec' $R/logs/$1.log | tail -5 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-120 | tr '\n' ';')" >> $S; }
+for t in fin a2; do
+  ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/p-$t $H $R/probe-$t test 1500 v3probe-$t bun test $c/v3-aside-proxy.contract.test.ts -t V3PROBE >/dev/null 2>&1; s v3probe-$t
+  ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/hc-$t $H $R/probe-$t test 1200 hostcontract-$t bun test $c/gateway-host.contract.test.ts >/dev/null 2>&1; s hostcontract-$t
+  for v in stub none hang-wrapper bad-dns; do VP_TS=$v VP_OUT=$R/ev/hp-$t $H $R/probe-$t test 600 hp-$t-$v bun test $c/v2-host-probe.contract.test.ts >/dev/null 2>&1; s hp-$t-$v; done
+done
+echo PROBES-DONE >> $S

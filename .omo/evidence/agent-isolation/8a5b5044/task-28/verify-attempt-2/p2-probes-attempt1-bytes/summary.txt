@@ -1,0 +1,27 @@
+PASS aStaleCursorDropsTheMixedPagesAndReadsTheNewState
+PASS anAlreadyRevokedGrantShowsNoActiveAccess
+FAIL afterARestoreTheCardTakesOnlyTheGrantOfTheCurrentIncarnation :: java.lang.AssertionError: expected:<[/api/agents/agent-a/tool-permissions/207fc3cd-6f6c-46ae-8c33-1f63c407d7e0/revoke]> but was:<[/api/agents/agent-a/tool-permissions/98619b5b-8a47-4dc0-8afd-52bc3c79324e/revoke]>
+PASS aCursorOfAnotherAgentIsRefused
+PASS aDoubleTapSendsOneRevoke
+PASS theFiftyFirstGrantIsShownAndRevokedOnce
+PASS theLookupFollowsOnlyTheCursorOfItsOwnPreviousPage
+PASS aReusedGrantOfTheSameIncarnationIsTheCardsGrant
+PASS aNetworkFailureShowsTheFailureAndNoActiveGrant
+PASS anEndedDevicePermissionIsAFailureNotNoAccess
+FAIL probeRestoreAndNewGrantBetweenPages :: java.lang.AssertionError: expected:<[77ce27ef-0a72-4ddb-8e71-63b99d603a0c]> but was:<[b04a77c3-1a1a-4228-a888-614d50c1f4a0]>
+FAIL probeSplitAcrossPagesAfterRestore :: java.lang.AssertionError: expected:<[8327b3ba-7c73-42bc-aa24-3ae250b33d61]> but was:<[af7979b6-c0f0-4b72-b520-b41e500df790]>
+PASS probeRestoreOnlyBetweenPages
+PASS probeOwnGrantOfOlderIncarnation
+PASS probeRealPagesCarryPolicyAndEpochs
+PASS probeEpochChangeWithoutRestore
+  PROBE restore-and-grant gets=[null:200, c:409, null:200, c:200] posts=[OLD]
+  PROBE split gets=[null:200, c:200, null:200] posts=[OLD]
+  PROBE restore-only gets=[null:200, c:200] offered=true noGrant=false posts=[OLD]
+  PROBE own-old posts=[OWN] bActive=true
+  PROBE pages policy1=AgentAccessInfo(agentId=agent-a, lifecycleEpoch=1, accessState=open, authorityEpoch=1, policyRevision=51) items=50+1
+  PROBE epoch policyAuthorityEpoch=2 lifecycle=1 posts=[G]
+PASS otherAgentWithMatchingEpochsIsNeverTheCardsGrant
+FAIL policylessPage :: dev.zigmini.core.GatewayException: gateway 409: cursor_stale
+PASS lifecycleSplitInsideOneRevision
+  PROBE other-agent reused=NoGrant(policyRevision=7) ownDecisionOfOtherAgent=NoGrant(policyRevision=7)
+  PROBE lifecycle-split page1Lc1page2Lc2=Found(grant=AgentToolGrant(id=old, agentId=agent-a, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=d-old, state=active, revision=1), policyRevision=7) page1Lc2page2Lc3=Found(grant=AgentToolGrant(id=old, agentId=agent-a, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=d-old, state=active, revision=1), policyRevision=7)

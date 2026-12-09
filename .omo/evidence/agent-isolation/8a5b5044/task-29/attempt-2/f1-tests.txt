@@ -1,0 +1,12 @@
+test/unit/agent-tool-web.test.ts:483:	expect(section.querySelector(".pe-tool-all-confirm")).toBeNull();
+test/unit/agent-tool-web.test.ts:487:	const confirm = harness.document.body.querySelector("#pe-tools .pe-tool-all-confirm")!;
+test/unit/agent-tool-web.test.ts:489:	expect(confirm.querySelector(".inbox-dismiss-text")?.textContent).toBe("이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 아래 검색에서 도구를 추가하거나 확인함에서 새 요청을 허용해야 합니다.");
+test/unit/agent-tool-web.test.ts:497:	expect(harness.document.body.querySelector("#pe-tools .pe-tool-all-confirm")).toBeNull();
+test/unit/agent-tool-web.test.ts:713:	const go = harness.section().querySelectorAll(".pe-tool-all-confirm button")[1]!;
+test/unit/agent-tool-web.test.ts:798:	const help = section.querySelector(".pe-tool-blocked")!;
+test/unit/agent-tool-web.test.ts:799:	expect(help.querySelector("p")?.textContent ?? help.textContent).toContain(t("agents.tool.blocked.help"));
+test/unit/agent-tool-web.test.ts:805:	expect(t("agents.tool.reallow")).not.toBe(t("agents.tool.blocked.help"));
+web/app.js:7159:		const help = make("p", "pe-note pe-tool-pending pe-tool-blocked", t("agents.tool.blocked.help"));
+web/app.js:7184:		document.getElementById("pe-tools")?.querySelector(".pe-tool-all-confirm .text-btn")?.focus();
+web/app.js:7190:		const confirm = make("div", "inbox-dismiss mode-cancel pe-tool-all-confirm");
+web/app.js:7191:		confirm.append(make("p", "inbox-dismiss-text", t("agents.tool.all.confirm")));

@@ -1,0 +1,83 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { startTerminalWorld, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { childModel } from "../fixtures/agent-child-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+
+// Verifier probe (todo 18 verify-attempt-1, question 4): the T17-H/A restore scenario, with the agent's reopened session left unbound for
+// a measured window. Counted from outside the engine: file-system events in the schedule store's firing/ and pending/ folders (each
+// claim renames pending -> firing; each todo-17 deferral links firing -> pending and removes the firing record), how often the job was
+// seen in firing/, and the engine host's CPU. One claim per DEFERRED_RETRY_MS (15 s) is the designed rate; more is a re-claim loop.
+const AGENT = "agent-v18r";
+const CONV = "conv-v18r";
+const SELF = ["self"] as const;
+const WINDOW_MS = Number(process.env.V18_WINDOW_MS ?? 6000);
+const out: Record<string, unknown> = {};
+let w: TerminalWorld;
+const model = childModel();
+
+const jobOf = (details: unknown) => String((((details ?? {}) as { jobs?: { job?: { id?: string; dueAt?: number } }[] }).jobs ?? [])[0]?.job?.id ?? "");
+const dueOf = (details: unknown) => Number((((details ?? {}) as { jobs?: { job?: { dueAt?: number } }[] }).jobs ?? [])[0]?.job?.dueAt);
+const textOf = (content: unknown) => typeof content === "string" ? content : Array.isArray(content) ? content.map((p) => (p as { text?: unknown }).text ?? "").join("\n") : "";
+const delivered = (file: string, token: string) => existsSync(file) ? readFileSync(file, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as { type?: string; message?: { role?: string; content?: unknown } })
+	.filter((e) => e.type === "message" && e.message?.role === "user" && textOf(e.message.content).startsWith("[Scheduled prompt ") && textOf(e.message.content).includes(token)).length : 0;
+
+beforeAll(async () => {
+	w = await startTerminalWorld(AGENT, CONV, { model: model.respond });
+	await w.startHost();
+	w.grant([...["schedule_prompt", "schedule_wakeup"].map((tool) => [tool, SELF] as const), ["read", ["read", "list"]]]);
+}, 300_000);
+
+afterAll(async () => {
+	if (w) {
+		out.cleanup = await w.dispose();
+		removeOwnedTemp(w.temp);
+	}
+	const text = `V18_RESTORE_SPIN ${JSON.stringify({ engine: engineDescription(), ...out })}`.replaceAll(homedir(), "~");
+	console.log(text);
+	if (process.env.V18_OUT) writeFileSync(join(process.env.V18_OUT, `restore-spin-${process.env.V18_LABEL ?? "run"}.json`), text.slice("V18_RESTORE_SPIN ".length));
+}, 120_000);
+
+test("V18 probe: a due scheduled prompt of an unbound reopened agent session (todo-17 defer)", async () => {
+	const id0 = await w.open({ managed: true });
+	await w.bind(id0);
+	const file = (await w.identity(id0)).sessionFile as string;
+	const job = await w.exec(id0, "schedule_prompt", { action: "create", prompt: "v18-restore-wake", delaySeconds: 2 });
+	const id = jobOf(job.details);
+	const dueAt = dueOf(job.details);
+	await w.stopHost();
+	if (dueAt > Date.now()) await Bun.sleep(dueAt - Date.now() + 50);
+	const root = join(w.dirs.agentDir, "schedule");
+	for (const dir of ["pending", "firing"]) mkdirSync(join(root, dir), { recursive: true });
+	const counts = { firingEvents: 0, pendingEvents: 0, firingSeen: 0, samples: 0 };
+	const fw = watch(join(root, "firing"), (_e, name) => { if (String(name).includes(id)) counts.firingEvents += 1; });
+	const pw = watch(join(root, "pending"), (_e, name) => { if (String(name).includes(id)) counts.pendingEvents += 1; });
+	await w.startHost();
+	const reopened = await w.open({ managed: true, sessionPath: file });
+	const started = Date.now();
+	const cpu: number[] = [];
+	const host = () => Bun.spawnSync(["ps", "-axww", "-o", "pid=,%cpu=,command="]).stdout.toString().split("\n").filter((l) => l.includes("zgw-t13-") && l.includes("--mode rpc")).map((l) => Number(l.trim().split(/\s+/)[1]));
+	// Sampling the store's folders over the window is the measurement itself (a rate), not a wait for a state.
+	while (Date.now() - started < WINDOW_MS) {
+		counts.samples += 1;
+		if (readdirSync(join(root, "firing")).some((n) => n.includes(id))) counts.firingSeen += 1;
+		if (counts.samples % 20 === 0) cpu.push(...host());
+		await Bun.sleep(25);
+	}
+	const elapsed = Date.now() - started;
+	out.unboundWindowMs = elapsed;
+	out.beforeBind = { ...counts, wakes: delivered(file, "v18-restore-wake"), hostCpuSamples: cpu.slice(0, 40) };
+	const beforeBindEvents = counts.firingEvents;
+	await w.bind(reopened);
+	const deadline = Date.now() + 60_000;
+	while (delivered(file, "v18-restore-wake") < 1 && Date.now() < deadline) await Bun.sleep(100);
+	out.afterBind = { wakes: delivered(file, "v18-restore-wake"), firingEventsAfterBind: counts.firingEvents - beforeBindEvents };
+	fw.close();
+	pw.close();
+	// Designed: at most one claim (two firing/ events) per 15 s deferral.
+	out.claimsPerSecondBeforeBind = Number((beforeBindEvents / 2 / (elapsed / 1000)).toFixed(2));
+	expect(out.afterBind).toBeDefined();
+}, 300_000);

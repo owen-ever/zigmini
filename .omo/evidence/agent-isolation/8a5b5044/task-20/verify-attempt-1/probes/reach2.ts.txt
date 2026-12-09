@@ -1,0 +1,8 @@
+const s = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("reached") });
+const s6 = Bun.serve({ hostname: "::1", port: s.port, fetch: () => new Response("reached6") });
+for (const h of ["localhost", "localhost.", "localhost..", "a.localhost", "127.0.0.1", "[::7f00:1]", "[::ffff:0:7f00:1]", "[64:ff9b::7f00:1]"]) {
+  const p = Bun.spawn(["curl", "-s", "-m", "3", "-o", "-", "-w", " %{http_code}", `http://${h}:${s.port}/`], { stdout: "pipe", stderr: "pipe" });
+  const out = await new Response(p.stdout).text();
+  console.log(h.padEnd(20), JSON.stringify(out), "exit", await p.exited);
+}
+s.stop(true); s6.stop(true);

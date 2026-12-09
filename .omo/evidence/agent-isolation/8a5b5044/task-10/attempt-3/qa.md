@@ -1,0 +1,27 @@
+# Todo 10, attempt 3: plan QA, other todos' QA, call path, typecheck, boundary, known failures
+
+All on the final tree (HEAD `cf0ad1d8` + uncommitted changes), the command prefix of `H.md`, one heavy slot per command, foreground. Logs under `logs/` (home as `~`, temp roots as `$RUN` and `$SHORT`).
+
+Call path: `git grep` over `test/` for the changed exports and fixtures (`toolExposure`, `grantedToolNames`, `enginePolicy`, `installActiveTools`, `astGrepExecutable`, `writeInstructionsAllowed`, `knowledgeDisclosureAllowed`, `zgw.agent_tool_tools`, the t02 guard helpers, `agent-code-probe`, `agent-code-model`, `registrationOf`, the harness `mcpServers` option, the candidate manifest). The batches below cover every test file that runs those paths; guard and fixture files run through their test files.
+
+| Batch | Command | Result | Log |
+| --- | --- | --- | --- |
+| Unit call path (todo 1 catalog and t01 gate, todo 2 guards through the catalog/request tests, todo 3/4/5/7/8/10/11 unit QA, agent-control, collaboration, history, profile prompt) | `bun test test/unit/{agent-collaboration-extension,agent-control,agent-history,agent-isolation-t01-gate,agent-isolation-t03,agent-isolation-t04,agent-isolation-t05,agent-isolation-t08,agent-isolation-t10,agent-isolation-t11,agent-tool-adapters,agent-tool-catalog,agent-tool-execution,agent-tool-permissions,agent-tool-request,agent-tool-held,agent-tool-production,agent-tool-resume,agent-tool-continuation-action,agent-tool-delivery-recovery,profile-prompt}.test.ts` | 510 pass, 0 fail (21 files) | `unit-callpath.log` |
+| Plan QA (todo 10: `agent-tool-engine.contract.test.ts` wrapper with T08 and T07 inproc files), harness cleanup, isolation, t10 contract, todo 1 policy gate and registry, MCP isolation (the harness change) | `bun test test/contract/{agent-tool-engine,harness-cleanup,agent-tool-isolation,agent-code-tools,agent-tool-policy-gate,agent-tool-registry,mcp-isolation}.contract.test.ts` | 16 pass, 1 fail. Wrapper processes: engine 22/0, authority-boundary 9/0 (todo 2), restricted-exec 11/0 incl. 4 T07-F (todo 7), network 8/0 incl. MCP inner identity and the fence (todo 8); t10 2/0; registry 1/0; MCP isolation 1/0; harness cleanup 3/0. The 1 failure: todo 1's policy gate `timeout:session_start` (see below) | `contract-plan.log` |
+| Todo 1 policy gate, diagnosis | scratch copy of `agent-tool-policy-gate.contract.test.ts` (not committed): reports the ready file at the timeout; then the same copy with only the readiness wait replaced by a 100 ms file read | 0 pass / 3 fail, each with `PG_READY_FILE_AT_TIMEOUT "ready\n"` (the directory watch dropped the event); with the file read: 1 pass, 0 fail. See `finding-policy-gate-watch.md` | `pg-diag.log`, `pg-diag2.log` |
+| Contract consumers (todo 2 aside-hold, todo 11 memory identity, collaboration permission, attachment engine, research, rules, control native, request rules) | `bun test test/contract/{agent-collaboration-tool-permission,agent-control-native,agent-research,agent-tool-aside-hold,attachment-engine,agent-memory-identity,agent-rules,agent-request-rules}.contract.test.ts` | 43 pass, 3 fail. The 3 failures are `agent-request-rules` refusing to start without an explicit patched `ZGW_OMO_BIN` (its precondition; this attempt runs QA without `ZGW_OMO_BIN` as the brief requires; attempt 2 did not run it either). Its path (agent-control `before_provider_request`) is not changed by this attempt. The 3 attachment-engine shared-process failures did not occur | `contract-consumers.log` |
+
+## Resume after the disk pause (main command_seq 92), same command prefix, final code
+
+Owned roots re-created; engine re-cloned (91/91 on the shared source and the clone; notice sha256 unchanged); ast-grep 0.45.0 re-provisioned with the skill's install.sh in an isolated home (sg sha256 `92b5c91b...`, isolated home and cache empty after). Disk free before each heavy command: 19 to 62 GiB.
+
+| Check | Result | Log |
+| --- | --- | --- |
+| `bunx tsc --noEmit` (first run) | exit 1: `test/fixtures/agent-code-model.ts` used `findLastIndex` (not in the project's TypeScript lib). Fixed with a backward loop, same result | `resume-tsc.log` |
+| `bunx tsc --noEmit` | exit 0 (after the fixture fix, again after each later code change) | `resume-tsc-2.log`, `resume-tsc-3.log`, `resume-tsc-4.log` |
+| `bun test test/unit/engine-boundary.test.ts` | 1 pass, 1 fail naming only `host/omo-bridge/agent-execution.ts` (the inherited todo 7 key `senpi.restrictedExecution`, present at HEAD). The diff adds 0 engine-name lines to tracked host/src files; the only untracked host/src file is the t10 patch under the allowed `host/omo-check/` | `resume-boundary.log` |
+| t10 mutation, seeds 510802062 and 1222156617 | 19/24 and 23/24: every survivor was an unobservable line in code this attempt changed; removed (`mutation.md`) | `resume-mutation-t10.log`, `resume-mutation-t10-2.log` |
+| Unit call path (21 files), after each removal | 510 pass, 0 fail | `resume-unit-callpath.log`, `resume-unit-callpath-2.log` |
+| Affected contracts (t10, aside-hold for `cardRequest`, the engine wrapper with T02/T07/T08), after each removal | 11 pass, 0 fail; wrapper processes engine 22/0, authority-boundary 9/0, restricted-exec 11/0 incl. T07-F, network 8/0; t10 counters as before | `resume-contracts.log`, `resume-contracts-2.log` |
+| t10 mutation, seed 630151416 (final) | 23/23 killed, 0 survivors | `resume-mutation-t10-3.log` |
+| t02 mutation, seed 796207816 (final) | 32/32 killed, 0 survivors | `resume-mutation-t02.log` |

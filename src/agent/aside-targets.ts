@@ -20,7 +20,7 @@ export type AsideRequest =
 export type AsideRefusal =
 	| "invalid_input" | "protected_target" | "unknown_target" | "target_closed" | "target_suspended" | "target_changed"
 	| "origin_changed" | "account_changed" | "target_identity_unclear" | "borrowed_target" | "stale_ref" | "excluded_frame"
-	| "permission_denied" | "aside_cli_unavailable" | "aside_output_invalid" | "aside_failed";
+	| "permission_denied" | "aside_cli_unavailable" | "aside_output_invalid" | "aside_failed" | "stopped";
 
 export interface AsideTarget {
 	readonly handle: string;
@@ -87,17 +87,60 @@ export function originOf(url: string): string | null {
 	return parsed.origin;
 }
 
-const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
-const CREDENTIAL_PATH = /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\/|$|\?)/i;
+/**
+ * A credential page, matched on a URL's path and hash route (`pathname + hash`) decoded up to three times so `%6Cogin` and `%256Cogin`
+ * are `login` too. A page file (`/login.html`, `/login.php`), path parameters (`/login;jsessionid=1`) and a hash route (`#/login`) count.
+ * Self-contained on purpose: host/omo-bridge/agent-aside.ts embeds this function's source in its browser scripts, so the in-page check
+ * before any page access applies this same rule (agent isolation todo 20).
+ */
+export function credentialPath(pathAndHash: string): boolean {
+	let path = pathAndHash;
+	for (let round = 0; round < 3; round++) {
+		try { path = decodeURIComponent(path); } catch { break; }
+	}
+	return /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\.(html?|php|aspx?|jsp|cgi|do))?([/?;#]|$)/i.test(path);
+}
 
-/** Gateway origins, loopback/internal admin URLs and credential pages are never model targets. */
+/**
+ * Local names and every spelling of a loopback or unspecified address. The URL parser has already turned numeric and hex IPv4 forms
+ * into dotted ones and IPv4-mapped IPv6 into `::ffff:7f00:1`; a trailing dot names the same host.
+ */
+function loopbackHost(hostname: string): boolean {
+	const host = hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
+	if (host === "localhost" || [".localhost", ".local", ".internal"].some((suffix) => host.endsWith(suffix))) return true;
+	if (/^127\.\d+\.\d+\.\d+$/.test(host) || host === "0.0.0.0" || host === "::1" || host === "::") return true;
+	const mapped = /^::ffff:([0-9a-f]+):[0-9a-f]+$/.exec(host);
+	if (mapped === null) return false;
+	const high = Number.parseInt(mapped[1] as string, 16);
+	return high >> 8 === 0x7f || high === 0;
+}
+
+/** The host without a trailing dot, so `gw.example.` is the gateway `gw.example` too. */
+const bareHost = (url: URL): string => url.hostname.replace(/\.$/, "");
+
+/** A gateway origin entry with this port protects its host on every scheme and port (a proxy name in front of the gateway). */
+export const ANY_PORT = "0";
+export const anyPortOrigin = (name: string): string => `http://${name.includes(":") ? `[${name}]` : name}:${ANY_PORT}`;
+
+const portOf = (url: URL): number => Number(url.port || (url.protocol === "https:" ? 443 : 80));
+
+/**
+ * Gateway origins, any loopback or local spelling on a gateway port, and credential pages are never model targets. `gatewayOrigins` are
+ * the gateway's own origins (every name this Mac answers to, on every port the gateway serves); their ports are the gateway ports.
+ * Agent isolation todo 20 (operator decision 2026-12-01): a loopback address on another port (a local development server) is allowed.
+ */
 export function isProtectedUrl(url: string, gatewayOrigins: readonly string[]): boolean {
-	const origin = originOf(url);
-	if (origin === null) return true;
-	if (gatewayOrigins.includes(origin)) return true;
-	const host = new URL(url).hostname;
-	if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(".local") || host.endsWith(".internal")) return true;
-	return CREDENTIAL_PATH.test(new URL(url).pathname);
+	if (originOf(url) === null) return true;
+	const parsed = new URL(url);
+	const host = bareHost(parsed);
+	const port = portOf(parsed);
+	// Verifier V2-1: a gateway origin is its host and port on http and https (Tailscale Serve and other proxies answer https).
+	for (const entry of gatewayOrigins) {
+		const gateway = new URL(entry);
+		if (bareHost(gateway) === host && (gateway.port === ANY_PORT || portOf(gateway) === port)) return true;
+	}
+	const gatewayPort = gatewayOrigins.some((gateway) => portOf(new URL(gateway)) === port);
+	return (gatewayPort && loopbackHost(parsed.hostname)) || credentialPath(parsed.pathname + parsed.hash);
 }
 
 /** A main-document ref the host produced (e<n>). Frame-prefixed refs (f<n>e<n>) are iframe content and are refused. */

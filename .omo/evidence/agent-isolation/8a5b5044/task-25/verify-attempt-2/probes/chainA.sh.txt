@@ -1,0 +1,18 @@
+#!/bin/sh
+# todo-25 verifier attempt 2: sequential test-slot steps; each step its own slot (heavy.sh). Probes first, then gates on the final bytes.
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/finalg test 1800 a-planqa 'bun test test/unit/agent-tool-web.test.ts test/unit/agent-control.test.ts test/contract/agent-api.contract.test.ts test/unit/agent-tool-application.test.ts test/unit/agent-isolation-t05.test.ts test/contract/agent-tool-application.contract.test.ts'
+$H $T/finalg test 1800 a-rot-rerun5 'bun test --rerun-each 5 -t "wire-level rotation|/runtime reports" test/contract/agent-tool-application.contract.test.ts'
+$H $T/finalg test 3000 a-hand-mutants "mkdir -p $T/handmut && bun $R/probes/hand-mutants.ts $T/finalg $T/handmut"
+PROBE_TREE=final $H $T/qag test 1800 a-probe-final 'bun test test/contract/zz-t25v2-probe.test.ts'
+PROBE_TREE=pristine $H $T/headq test 1200 a-probe-compat-pristine 'bun test -t compat test/contract/zz-t25v2-probe.test.ts'
+$H $T/finalg test 1200 g-tsc './node_modules/.bin/tsc --version; ./node_modules/.bin/tsc --noEmit -p .; echo tsc_exit=$?'
+$H $T/finalg test 3600 g-units 'bun scripts/test-split.ts unit'
+$H $T/finalg test 2400 g-tool-contracts 'bun test test/contract/agent-tool-application.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-provider-process.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts'
+AGENT_SRC=$R/engines/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10 $H $T/finalg test 1800 g-current-engine 'bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts'
+$H $T/finalg test 2400 g-tool-engine 'bun test test/contract/agent-tool-engine.contract.test.ts'
+$H $T/finalg test 2400 g-affected 'bun test test/contract/agent-control-native.contract.test.ts test/unit/work-watch.test.ts test/unit/work.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/gateway-host.contract.test.ts'
+$H $T/finalg test 2400 g-ownership-x3 'bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts'
+$H $T/finalg test 2400 g-known 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+$H $T/headg test 2400 g-known-pristine 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+echo CHAIN_A_DONE > $R/logs/chainA.done

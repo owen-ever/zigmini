@@ -1,0 +1,44 @@
+{
+  "test": "test/contract/agent-tool-aside-hold.contract.test.ts",
+  "engine": "~/Developer/zigmini-gateway-wt/t20-verify2-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "evidence": {
+    "pushed": {
+      "state": "applied",
+      "revision": 0
+    },
+    "toolsOffered": [
+      "read",
+      "write",
+      "edit",
+      "ask_user_question",
+      "zgw_agent_history_search",
+      "zgw_agent_request",
+      "zgw_agent_result",
+      "zgw_agent_requests",
+      "zgw_agent_cancel",
+      "zgw_agent_files",
+      "zgw_aside",
+      "zgw_tool_catalog",
+      "zgw_tool_request",
+      "zgw_tool_status"
+    ],
+    "heldResult": "permission_pending",
+    "requestStatuses": [
+      200
+    ],
+    "decisions": 1,
+    "logicalCallId": "agent-op:call_aside_1",
+    "outcome": {
+      "state": "resumed",
+      "continuationId": "156b2fdd-b6a6-4ca4-a8ae-8bd912304dc3"
+    },
+    "repeat": {
+      "state": "duplicate",
+      "continuationId": "156b2fdd-b6a6-4ca4-a8ae-8bd912304dc3"
+    },
+    "toolRuns": 1,
+    "finals": 1,
+    "finalResult": "[agent_tool_permission] {\"origin\":\"agent_tool_permission\",\"operationId\":\"agent-op:call_aside_1\",\"continuationId\":\"156b2fdd-b6a6-4ca4-a8ae-8bd912304dc3\",\"requestId\":\"agent-tool-request:agent-op:call_aside_1\",\"toolName\":\"zgw_aside\",\"state\":\"succeeded\",\"result\":\"{\\\"ok\\\":false,\\\"refused\\\":\\\"target_ident"
+  }
+}

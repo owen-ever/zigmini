@@ -1,0 +1,6 @@
+#!/bin/sh
+# facts verifier 1: probe 2 control (quick category = the agents' own model), after chain D.
+R=$HOME/Developer/zigmini-gateway-wt/facts-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+until [ -f $R/logs/chainD.done ]; do perl -e 'select(undef,undef,undef,2)'; done
+PROBE_SET=allowed $H $T/probef test 7200 probe2-fv1-allowed 'bun test test/contract/zz-fv1-probe2.test.ts'
+echo CHAIN_E_DONE > $R/logs/chainE.done

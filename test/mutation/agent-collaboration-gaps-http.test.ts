@@ -17,7 +17,7 @@ const targets = [
 		values: ["this.store.ensureAgentLifecycle(id)", "void id"], guard: "Q-12 HTTP restore" },
 	{ file: "src/hub.ts", anchor: "const current = () => this.omoStatus === \"ready\"", match: /const current = \(\) => /g,
 		values: ["const current = () => true || ", "const current = () => rt.rotating || !rt.rotating || "], guard: "Q-12 a late frame" },
-	{ file: "src/store.ts", anchor: "if (!grant.revoked || this.agentReaders(grant.grantId).length > 0) throw new CollaborationStoreError(\"artifact_busy\");", match: /!grant\.revoked/g,
+	{ file: "src/store.ts", anchor: "if (!grant.revoked) return \"grant_live\";", match: /!grant\.revoked/g,
 		values: ["false", "grant.revoked === null"], guard: "Q-20 cleanup of a snapshot" },
 	{ file: "src/agent/collaboration.ts", anchor: "if (artifact?.state === \"trashed\") return Response.json({ error: \"artifact_revoked\" }", match: /artifact\?\.state === "trashed"/g,
 		values: ["false", "artifact?.state === \"committed\""], guard: "Q-20 after release" },

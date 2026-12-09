@@ -1,0 +1,36 @@
+// Verifier scratch: re-derive the test-only candidate manifest from the revision-3 build in memory; write the patched files to <out> for reading.
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+const [repo, engineRoot, outDir] = process.argv.slice(2);
+const { applyPatch } = await import(join(repo!, "src/engine/apply-patch.ts"));
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+const manifestText = readFileSync(join(repo!, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8");
+const candidate = JSON.parse(manifestText);
+const baseline = JSON.parse(readFileSync(join(repo!, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8"));
+const root = join(engineRoot!, candidate.patchRoot);
+const files = new Map<string, string>();
+const read = (path: string) => files.get(path) ?? readFileSync(join(root, path), "utf8");
+let originalMismatch = 0, baseMismatch = 0;
+for (const file of candidate.files) {
+	const rel = file.path.slice(candidate.patchRoot.length + 1);
+	if (sha(readFileSync(join(root, rel), "utf8")) !== file.originalSha256) { originalMismatch++; console.log("ORIGINAL_MISMATCH", file.path); }
+	const base = baseline.files.find((b: { path: string }) => b.path === file.path);
+	if (base && base.patchedSha256 !== file.originalSha256) { baseMismatch++; console.log("BASE_MISMATCH", file.path); }
+}
+const touched = new Set<string>(); const perPatch: Record<string, string[]> = {};
+for (const patch of candidate.patches) {
+	const out: Map<string, string> = applyPatch(readFileSync(join(repo!, "host/omo-check/patches", patch), "utf8"), read);
+	perPatch[patch] = [...out.keys()];
+	for (const [path, body] of out) { files.set(path, body); touched.add(path); }
+}
+let patchedMismatch = 0;
+const listed = new Set<string>(candidate.files.map((f: { path: string }) => f.path.slice(candidate.patchRoot.length + 1)));
+for (const file of candidate.files) {
+	const rel = file.path.slice(candidate.patchRoot.length + 1);
+	if (sha(read(rel)) !== file.patchedSha256) { patchedMismatch++; console.log("PATCHED_MISMATCH", file.path); }
+}
+for (const path of perPatch["omo-5.1.79-agent-isolation-t14.patch"] ?? []) { const p = join(outDir!, path); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, read(path)); }
+console.log(JSON.stringify({ patches: candidate.patches, last: candidate.patches.at(-1), patchCount: candidate.patches.length, files: candidate.files.length, originalMismatch, baseMismatch,
+	patchedMismatch, unlisted: [...touched].filter((p) => !listed.has(p)), untouched: [...listed].filter((p) => !touched.has(p)), t14Files: perPatch["omo-5.1.79-agent-isolation-t14.patch"],
+	revision: candidate.revision, manifestSha256: sha(manifestText) }, null, 1));

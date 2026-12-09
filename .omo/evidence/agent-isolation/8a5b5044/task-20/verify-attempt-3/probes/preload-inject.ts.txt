@@ -1,0 +1,18 @@
+// ---- t20 verifier attempt 3 (scratch copy only): every child a test starts with its own env gets the owned empty ZGW_TAILSCALE_ROOT,
+// so the product's tailscale lookup (src/cli/access.ts) never reaches a real CLI at a standard location. Product code is unchanged.
+{
+	const root = process.env.ZGW_TAILSCALE_ROOT;
+	if (root) {
+		const inject = (opts: unknown) => {
+			if (opts && typeof opts === "object" && "env" in opts && (opts as { env?: unknown }).env && typeof (opts as { env: unknown }).env === "object")
+				return { ...(opts as object), env: { ...(opts as { env: Record<string, string> }).env, ZGW_TAILSCALE_ROOT: root } };
+			return opts;
+		};
+		const wrap = (original: Function) => function (this: unknown, ...args: unknown[]) {
+			if (Array.isArray(args[0])) args[1] = inject(args[1]); else if (args[0] && typeof args[0] === "object") args[0] = inject(args[0]);
+			return original.apply(this, args);
+		};
+		const B = Bun as unknown as { spawn: Function; spawnSync: Function };
+		B.spawn = wrap(B.spawn); B.spawnSync = wrap(B.spawnSync);
+	}
+}

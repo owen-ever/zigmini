@@ -798,7 +798,9 @@ class AppModelTest {
     @Test
     fun toolAccessIsListedAndRevokedThroughTheGatewayAtTheShownRevision() {
         val grant = dev.zigmini.core.AgentToolGrant(id = "g1", agentId = "agent-1", originDecisionId = "t1", revision = 3)
-        val listed = mutableListOf<String>()
+        val others = (0 until 50).map { dev.zigmini.core.AgentToolGrant(id = "f$it", agentId = "agent-1", originDecisionId = "d$it") }
+        val policy = dev.zigmini.core.AgentAccessInfo(agentId = "agent-1", policyRevision = 7)
+        val listed = mutableListOf<Pair<String, String?>>()
         val revoked = mutableListOf<List<Any>>()
         val model = AppModel(
             app,
@@ -806,16 +808,21 @@ class AppModelTest {
                 initialState = initialState(ChatState(omo = "ready"), InboxState()),
                 decisions = { _, _ -> DecisionsPage() },
                 answerDecision = { _, _ -> error("answer is not used") },
-                toolPermissions = { agentId -> listed += agentId; dev.zigmini.core.AgentToolPermissions(items = listOf(grant)) },
+                toolPermissions = { agentId, cursor ->
+                    listed += agentId to cursor
+                    if (cursor == null) dev.zigmini.core.AgentToolPermissions(others, policy, nextCursor = "page-2")
+                    else dev.zigmini.core.AgentToolPermissions(listOf(grant), policy)
+                },
                 revokeToolGrant = { agentId, grantId, operationId, revision ->
                     revoked += listOf(agentId, grantId, operationId, revision)
                     dev.zigmini.core.ToolGrantRevokeResult.Revoked(grant.copy(state = "revoked", revision = 4), emptyList())
                 },
             ),
         )
-        val page = kotlinx.coroutines.runBlocking { model.toolPermissions("agent-1") }
-        assertEquals(listOf("g1"), page.items.map { it.id })
-        assertEquals(listOf("agent-1"), listed)
+        val proposal = dev.zigmini.core.ToolGrantProposal("agent_tool_grant", "agent-1", "read", "read", kotlinx.serialization.json.JsonNull, "a".repeat(64), "direct", null)
+        val lookup = kotlinx.coroutines.runBlocking { model.toolGrant("t1", proposal) }
+        assertEquals(dev.zigmini.core.ToolGrantLookup.Found(grant, 7), lookup)
+        assertEquals(listOf("agent-1" to null, "agent-1" to "page-2"), listed)
         val result = kotlinx.coroutines.runBlocking { model.revokeToolGrant("agent-1", "g1", "op-1", 3) }
         assertTrue(result is dev.zigmini.core.ToolGrantRevokeResult.Revoked)
         assertEquals(listOf(listOf<Any>("agent-1", "g1", "op-1", 3)), revoked)

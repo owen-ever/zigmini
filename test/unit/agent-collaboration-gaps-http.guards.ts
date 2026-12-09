@@ -8,7 +8,7 @@ import type { CollaborationBinding, CollaborationGate } from "../../src/agent/co
 /**
  * Q-12 and Q-20 through the real HTTP handlers: AgentApi.handle (/api/agents), AgentCollaboration.handle (the managed
  * agent wire) and handleOwner (/api/agent-collaboration), plus the housekeeping clean route that main.ts wires to
- * AgentCollaboration.cleanupRows/trashArtifact. Every module comes from `src` so the mutation watcher can swap a copy in.
+ * AgentCollaboration.cleanupRows/trashCleanup. Every module comes from `src` so the mutation watcher can swap a copy in.
  */
 export async function load(src: string) {
 	const api: typeof import("../../src/agent/collaboration.ts") = await import(join(src, "agent/collaboration.ts"));
@@ -43,7 +43,7 @@ function agentsHttp(m: Modules, w: World) {
 
 /** POST /api/housekeeping/clean with only the collaboration collector, wired as main.ts wires it. */
 function housekeepingHttp(m: Modules, w: World) {
-	const deps = { list: () => w.ingress.cleanupRows(), cleanup: async (id: string) => w.ingress.trashArtifact(id) };
+	const deps = { list: () => w.ingress.cleanupRows(), cleanup: async (key: string, identity: string) => w.ingress.trashCleanup(key, identity) };
 	const audit = m.createAudit(join(w.root, "housekeeping-audit.jsonl"));
 	const housekeeping = m.createHousekeeping({ collectors: [m.bind(m.agentCollaborationCleanup, deps)], audit, now: Date.now });
 	return async (artifactId: string) => {
@@ -236,7 +236,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// When: the operator selects it in housekeeping, and the Trash move is asked for directly.
 			const cleaned = await housekeepingHttp(m, w)(artifact.artifactId);
 			let refused: unknown;
-			try { w.ingress.trashArtifact(artifact.artifactId); } catch (error) { refused = error; }
+			const sealed = new m.AgentContentFiles(w.files.root).list([".collaboration", "artifacts"]).find((entry) => entry.name === s.sealed)?.identity ?? "";
+			try { w.ingress.trashCleanup(artifact.artifactId, sealed); } catch (error) { refused = error; }
 			// Then: housekeeping does not offer it, the move is refused with 409, and the bytes stay committed.
 			expect(cleaned.status).toBe(200);
 			expect(await cleaned.json()).toEqual({ cleaned: [], failed: [], kept: [], missing: [`agent-collaboration:${artifact.artifactId}`] });

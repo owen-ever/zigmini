@@ -1,0 +1,220 @@
+{
+ "variant": "stub",
+ "startupMs": 335,
+ "rows": [
+  {
+   "label": "alias",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "ALIAS upper",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "alias trailing dot",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "alias other port",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "alias no port",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "127.0.0.1",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "LOCALHOST",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "localhost.",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "127.0.0.1.",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "localhost port mismatch",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "[::1]",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "[::ffff:7f00:1]",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "machine name",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "machine .local",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "tailscale name",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "tailscale name trailing dot",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "tailscale name :443",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "access.json domain on web port",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "127.0.0.1.nip.io-style",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "xn--idn alias",
+   "browserProducible": true,
+   "health": 403,
+   "page": 403,
+   "pageHtml": false,
+   "ws": 403
+  },
+  {
+   "label": "lan address",
+   "browserProducible": true,
+   "health": 200,
+   "page": 200,
+   "pageHtml": true,
+   "ws": 101
+  },
+  {
+   "label": "userinfo alias@127.0.0.1",
+   "browserProducible": false,
+   "health": 500
+  },
+  {
+   "label": "127.0.0.1@alias",
+   "browserProducible": false,
+   "health": 403
+  },
+  {
+   "label": "path trick 127.0.0.1/x",
+   "browserProducible": false,
+   "health": 500
+  },
+  {
+   "label": "empty",
+   "browserProducible": false,
+   "health": 200
+  },
+  {
+   "label": "127.1",
+   "browserProducible": false,
+   "health": 200
+  },
+  {
+   "label": "decimal",
+   "browserProducible": false,
+   "health": 200
+  }
+ ],
+ "raw": {
+  "absAliasTarget": 200,
+  "absLocalTargetAliasHost": 403,
+  "dupHost": 403,
+  "dupHostRev": 403,
+  "noHost": 400,
+  "http10": 403
+ },
+ "app": {
+  "aliasPing": 403,
+  "localPing": 200,
+  "domainPing": 200,
+  "tsPing": 200,
+  "aliasWs": 403
+ },
+ "healthMs": 0
+}

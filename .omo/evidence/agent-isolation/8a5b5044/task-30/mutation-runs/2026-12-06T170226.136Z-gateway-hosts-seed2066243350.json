@@ -1,0 +1,233 @@
+{
+  "target": "gateway Host check (src/gateway-hosts.ts)",
+  "seed": 2066243350,
+  "count": 20,
+  "candidates": 75,
+  "excluded": {
+    "src/gateway-hosts.ts#number-shift#0#const parsed = parseTailscale(run.stdout, 1, \"en\");": "tailscaleName(): the port only completes the URL parseTailscale returns; the result is new URL(url).hostname, which no port value 1..65535 changes, so no input observes a different port."
+  },
+  "ms": 6261,
+  "results": [
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#0#if (typeof url === \"string\" && URL.canParse(url)) add(front, new URL(url).host);",
+      "file": "src/gateway-hosts.ts",
+      "line": 85,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof url === \"string\" && URL.canParse(url)) add(front, new URL(url).host);",
+      "after": "\t\t\tif (typeof url === \"string\" || URL.canParse(url)) add(front, new URL(url).host);",
+      "killedBy": "V20-1 machine names come from loopback, listener hosts (not wildcards), interfaces, the machine name and access.json only: {\"url\":[\"https://array.example\"]}",
+      "verdict": "killed",
+      "ms": 668
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "file": "src/cli/access.ts",
+      "line": 216,
+      "operator": "statement-deletion",
+      "before": "\treturn (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "after": "",
+      "killedBy": "V3-1 with a root the lookup finds only stand-ins inside it (on PATH or under a standard location); without one, PATH decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/gateway-hosts.ts#equality-flip#1#if (header === null || header === \"\") return false;",
+      "file": "src/gateway-hosts.ts",
+      "line": 26,
+      "operator": "equality-flip",
+      "before": "\tif (header === null || header === \"\") return false;",
+      "after": "\tif (header === null || header !== \"\") return false;",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#1#if (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "file": "src/gateway-hosts.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\t\tif (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "after": "\t\tif (name && name !== \"0.0.0.0\" || name !== \"::\") into.add(name);",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/gateway-hosts.ts#boolean-flip#0#if (allowed.has(header.toLowerCase())) return true;",
+      "file": "src/gateway-hosts.ts",
+      "line": 27,
+      "operator": "boolean-flip",
+      "before": "\tif (allowed.has(header.toLowerCase())) return true;",
+      "after": "\tif (allowed.has(header.toLowerCase())) return false;",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/gateway-hosts.ts#equality-flip#0#return url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\treturn url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "after": "\treturn url.pathname !== \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#0#if (header === null || header === \"\") return false;",
+      "file": "src/gateway-hosts.ts",
+      "line": 26,
+      "operator": "logical-flip",
+      "before": "\tif (header === null || header === \"\") return false;",
+      "after": "\tif (header === null && header === \"\") return false;",
+      "killedBy": "V20-1 owner APIs: only the exact web origin Hosts pass; listeners: a listed name passes on any port, an alias never: null is not an object (evaluating 'header.toLowerCase')",
+      "verdict": "killed",
+      "ms": 787
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#return (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "file": "src/cli/access.ts",
+      "line": 216,
+      "operator": "equality-flip",
+      "before": "\treturn (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "after": "\treturn (path !== \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "killedBy": "V3-1 with a root the lookup finds only stand-ins inside it (on PATH or under a standard location); without one, PATH decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/gateway-hosts.ts#negation-removal#0#if (!computer.includes(\".\")) add(machine, `${computer}.local`);",
+      "file": "src/gateway-hosts.ts",
+      "line": 79,
+      "operator": "negation-removal",
+      "before": "\tif (!computer.includes(\".\")) add(machine, `${computer}.local`);",
+      "after": "\tif (computer.includes(\".\")) add(machine, `${computer}.local`);",
+      "killedBy": "V20-1 machine names come from loopback, listener hosts (not wildcards), interfaces, the machine name and access.json only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 666
+    },
+    {
+      "id": "src/gateway-hosts.ts#number-shift#0#return Response.json({ error: \"forbidden_host\" }, { status: 403 });",
+      "file": "src/gateway-hosts.ts",
+      "line": 172,
+      "operator": "number-shift",
+      "before": "\treturn Response.json({ error: \"forbidden_host\" }, { status: 403 });",
+      "after": "\treturn Response.json({ error: \"forbidden_host\" }, { status: 404 });",
+      "killedBy": "V20-1 gateway origins pair every name with every port (IPv6 in brackets); the refusal is forbidden_host 403: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 675
+    },
+    {
+      "id": "src/gateway-hosts.ts#statement-deletion#0#return this.names;",
+      "file": "src/gateway-hosts.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.names;",
+      "after": "",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: undefined is not an object (evaluating 'names.machine')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/gateway-hosts.ts#equality-flip#3#return url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\treturn url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "after": "\treturn url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username !== \"\" ? url.hostname : null;",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/gateway-hosts.ts#equality-flip#0#if (typeof url === \"string\" && URL.canParse(url)) add(front, new URL(url).host);",
+      "file": "src/gateway-hosts.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof url === \"string\" && URL.canParse(url)) add(front, new URL(url).host);",
+      "after": "\t\t\tif (typeof url !== \"string\" && URL.canParse(url)) add(front, new URL(url).host);",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#0#if (force || this.now() - this.at >= this.ttlMs) {",
+      "file": "src/gateway-hosts.ts",
+      "line": 139,
+      "operator": "logical-flip",
+      "before": "\t\tif (force || this.now() - this.at >= this.ttlMs) {",
+      "after": "\t\tif (force && this.now() - this.at >= this.ttlMs) {",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#0#if (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "file": "src/gateway-hosts.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\t\tif (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "after": "\t\tif (name || name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/gateway-hosts.ts#negation-removal#0#if (!URL.canParse(`http://${header}`)) return null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 17,
+      "operator": "negation-removal",
+      "before": "\tif (!URL.canParse(`http://${header}`)) return null;",
+      "after": "\tif (URL.canParse(`http://${header}`)) return null;",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/gateway-hosts.ts#statement-deletion#0#return new Set(origins.map((origin) => new URL(origin).host.toLowerCase()));",
+      "file": "src/gateway-hosts.ts",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\treturn new Set(origins.map((origin) => new URL(origin).host.toLowerCase()));",
+      "after": "",
+      "killedBy": "V20-1 owner APIs: only the exact web origin Hosts pass; listeners: a listed name passes on any port, an alias never: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 653
+    },
+    {
+      "id": "src/gateway-hosts.ts#equality-flip#0#if (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "file": "src/gateway-hosts.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\t\tif (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "after": "\t\tif (name && name === \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#0#return url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 55,
+      "operator": "logical-flip",
+      "before": "\treturn url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "after": "\treturn url.pathname === \"/\" || url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "killedBy": "V2-5 a malformed Tailscale DNS name names nothing, and a refresh that throws (even synchronously) leaves no name and does not reject: a/b.example",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { code, stdout };",
+      "file": "src/cli/access.ts",
+      "line": 238,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { code, stdout };",
+      "after": "",
+      "killedBy": "V2-3/V2-4 the CLI is found at a standard install location with a launchd PATH; no CLI runs nothing; a hanging wrapper is stopped at the limit: undefined is not an object (evaluating 'run.code')",
+      "verdict": "killed",
+      "ms": 351
+    }
+  ],
+  "survivors": []
+}

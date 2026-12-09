@@ -1,0 +1,23 @@
+{
+ "label": "peer3-pa2-P3-all",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19c-cde351/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+ "rows": [
+  {
+   "case": "P3 peer eval write/edit + write tool",
+   "waited": "completed",
+   "state": "completed",
+   "peer": [
+    "",
+    "[{\"text\":\"Successfully wrote to outputs/v19-peer-tw.md\"},{\"text\":\"Successfully replaced 1 block(s) in outputs/v19-peer-tw.md.\",\"details\":{\"diff\":\"-1 V19_TW\\n+1 V19_TW_EDITED\",\"patch\":\"--- outputs/v19-peer-tw.md\\n+++ outputs/v19-peer-tw.md\\n@@ -1,1 +1,1 @@\\n-V19_TW\\n\\\\ No newline at end of file\\n+V19_TW_EDITED\\n\\\\ No newline at end of file\\n\",\"firstChangedLine\":1},\"images\":[],\"hasError\":false}]",
+    "Successfully wrote to outputs/v19-peer-wt.md",
+    "{\"requestId\":\"5033c83c-7b1f-4b9d-b737-f0a4bb52bb7b\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "publicNew": [],
+   "privateNew": [
+    "<agent>/<epoch>/<request>/outputs/v19-peer-tw.md",
+    "<agent>/<epoch>/<request>/outputs/v19-peer-wt.md"
+   ],
+   "notesNew": []
+  }
+ ]
+}

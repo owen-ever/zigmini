@@ -1,0 +1,231 @@
+{
+  "target": "agent isolation todo 1 (src/agent/tool-catalog.ts registrationOf/mcpOperation/describeTool/authorizeTool/toolStatus/toolContract/heldToolRequest/not-provided rows/adapterReadyOf, host/omo-bridge/agent-tool-adapters.ts browser_target/relocation_target+owned_thread)",
+  "seed": 1221841455,
+  "count": 20,
+  "candidates": 138,
+  "excluded": {},
+  "ms": 1706,
+  "results": [
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (grant.state !== \"active\") return { decision: \"deny\", reason: \"grant_not_active\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 399,
+      "operator": "statement-deletion",
+      "before": "\tif (grant.state !== \"active\") return { decision: \"deny\", reason: \"grant_not_active\" };",
+      "after": "",
+      "killedBy": "T01 metadata_only: the own registration runs; another key, actor, epoch or blocked access runs nothing: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#literal-swap#1#const owner = `${text(source.source) ?? \"unknown\"}:${path === null ? \"unknown\" : stableEntry(path, source.baseDir, source.scope)}`;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 230,
+      "operator": "literal-swap",
+      "before": "\tconst owner = `${text(source.source) ?? \"unknown\"}:${path === null ? \"unknown\" : stableEntry(path, source.baseDir, source.scope)}`;",
+      "after": "\tconst owner = `${text(source.source) ?? \"unknown\"}:${path === null ? \"live\" : stableEntry(path, source.baseDir, source.scope)}`;",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#boolean-flip#1#bootstrap: false, grantable: true, roleOnly: null };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 261,
+      "operator": "boolean-flip",
+      "before": "\t\tbootstrap: false, grantable: true, roleOnly: null };",
+      "after": "\t\tbootstrap: false, grantable: false, roleOnly: null };",
+      "killedBy": "T01-F: a re-registration under the same display name by another owner or schema runs zero times with the past grant: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (path !== null && (source.source === \"builtin\" || source.scope === \"system\")) {",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 225,
+      "operator": "equality-flip",
+      "before": "\tif (path !== null && (source.source === \"builtin\" || source.scope === \"system\")) {",
+      "after": "\tif (path === null && (source.source === \"builtin\" || source.scope === \"system\")) {",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#boolean-flip#0#return { discovered: true, active: input.active, granted, adapterReady: descriptor.adapterReady, runnable: input.active && granted && descriptor.adapterReady };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 309,
+      "operator": "boolean-flip",
+      "before": "\treturn { discovered: true, active: input.active, granted, adapterReady: descriptor.adapterReady, runnable: input.active && granted && descriptor.adapterReady };",
+      "after": "\treturn { discovered: false, active: input.active, granted, adapterReady: descriptor.adapterReady, runnable: input.active && granted && descriptor.adapterReady };",
+      "killedBy": "T01 status: discovery, activation, grant and adapter readiness are separate values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#return { discovered: true, active: input.active, granted, adapterReady: descriptor.adapterReady, runnable: input.active && granted && descriptor.adapterReady };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 309,
+      "operator": "statement-deletion",
+      "before": "\treturn { discovered: true, active: input.active, granted, adapterReady: descriptor.adapterReady, runnable: input.active && granted && descriptor.adapterReady };",
+      "after": "",
+      "killedBy": "T01 status: discovery, activation, grant and adapter readiness are separate values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#const mcp = path === MCP_EXTENSION_PATH ? mcpOperation(info.identity?.operation) : null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 226,
+      "operator": "equality-flip",
+      "before": "\t\tconst mcp = path === MCP_EXTENSION_PATH ? mcpOperation(info.identity?.operation) : null;",
+      "after": "\t\tconst mcp = path !== MCP_EXTENSION_PATH ? mcpOperation(info.identity?.operation) : null;",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#return server !== null && tool !== null ? [server, tool] : null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\treturn server !== null && tool !== null ? [server, tool] : null;",
+      "after": "",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: undefined is not an object (evaluating 'mcp[0]')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#number-shift#0#const outcome = authorizeTool({ descriptor, grant: input.grant, access: input.access, operation: descriptor.operations[0]!, role: input.role });",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 307,
+      "operator": "number-shift",
+      "before": "\tconst outcome = authorizeTool({ descriptor, grant: input.grant, access: input.access, operation: descriptor.operations[0]!, role: input.role });",
+      "after": "\tconst outcome = authorizeTool({ descriptor, grant: input.grant, access: input.access, operation: descriptor.operations[1]!, role: input.role });",
+      "killedBy": "T01 status: discovery, activation, grant and adapter readiness are separate values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (descriptor === null) return { discovered: false, active: false, granted: false, adapterReady: false, runnable: false };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 306,
+      "operator": "equality-flip",
+      "before": "\tif (descriptor === null) return { discovered: false, active: false, granted: false, adapterReady: false, runnable: false };",
+      "after": "\tif (descriptor !== null) return { discovered: false, active: false, granted: false, adapterReady: false, runnable: false };",
+      "killedBy": "T01 status: discovery, activation, grant and adapter readiness are separate values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#literal-swap#0#const owner = `${text(source.source) ?? \"unknown\"}:${path === null ? \"unknown\" : stableEntry(path, source.baseDir, source.scope)}`;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 230,
+      "operator": "literal-swap",
+      "before": "\tconst owner = `${text(source.source) ?? \"unknown\"}:${path === null ? \"unknown\" : stableEntry(path, source.baseDir, source.scope)}`;",
+      "after": "\tconst owner = `${text(source.source) ?? \"live\"}:${path === null ? \"unknown\" : stableEntry(path, source.baseDir, source.scope)}`;",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#number-shift#0#const operation = mapped !== null && descriptor.operations.includes(mapped) ? mapped : descriptor.operations[0]!;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 375,
+      "operator": "number-shift",
+      "before": "\tconst operation = mapped !== null && descriptor.operations.includes(mapped) ? mapped : descriptor.operations[0]!;",
+      "after": "\tconst operation = mapped !== null && descriptor.operations.includes(mapped) ? mapped : descriptor.operations[1]!;",
+      "killedBy": "T01 5.1.79 new: thread_close and thread_archive bind to their real registration and are grantable, but a grant runs them zero times: thread_close",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#logical-flip#0#if (descriptor.bootstrap || descriptor.roleOnly !== null) return { decision: \"allow\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 394,
+      "operator": "logical-flip",
+      "before": "\tif (descriptor.bootstrap || descriptor.roleOnly !== null) return { decision: \"allow\" };",
+      "after": "\tif (descriptor.bootstrap && descriptor.roleOnly !== null) return { decision: \"allow\" };",
+      "killedBy": "T01-A: MCP readOnly hints, wildcard names and borrowed role or bootstrap names yield no execution and no other role: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#: row.availability !== \"not_provided\" && ![\"relocation_target\", \"owned_thread\", \"not_grantable\"].includes(row.restrictionAdapter);",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 156,
+      "operator": "equality-flip",
+      "before": "\t: row.availability !== \"not_provided\" && ![\"relocation_target\", \"owned_thread\", \"not_grantable\"].includes(row.restrictionAdapter);",
+      "after": "\t: row.availability === \"not_provided\" && ![\"relocation_target\", \"owned_thread\", \"not_grantable\"].includes(row.restrictionAdapter);",
+      "killedBy": "T01-F: a re-registration under the same display name by another owner or schema runs zero times with the past grant: agent_tool_denied:adapter_not_ready",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#number-shift#0#const server = text(parsed[0]), tool = text(parsed[1]);",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 194,
+      "operator": "number-shift",
+      "before": "\tconst server = text(parsed[0]), tool = text(parsed[1]);",
+      "after": "\tconst server = text(parsed[1]), tool = text(parsed[1]);",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (descriptor.bootstrap || descriptor.roleOnly !== null) return { decision: \"allow\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 394,
+      "operator": "equality-flip",
+      "before": "\tif (descriptor.bootstrap || descriptor.roleOnly !== null) return { decision: \"allow\" };",
+      "after": "\tif (descriptor.bootstrap || descriptor.roleOnly === null) return { decision: \"allow\" };",
+      "killedBy": "T01 reload: the same registration keeps its key across installs; a schema or execution origin change holds as tool_changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#const asked = tool.name === \"zgw_aside\" && args !== null && typeof args === \"object\" ? (args as { operation?: unknown }).operation : undefined;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 373,
+      "operator": "equality-flip",
+      "before": "\tconst asked = tool.name === \"zgw_aside\" && args !== null && typeof args === \"object\" ? (args as { operation?: unknown }).operation : undefined;",
+      "after": "\tconst asked = tool.name !== \"zgw_aside\" && args !== null && typeof args === \"object\" ? (args as { operation?: unknown }).operation : undefined;",
+      "killedBy": "T01 held call: with the engine's source info the card key is the winning registration, not the catalog row of the name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { deny: d.adapterReady ? \"adapter_elsewhere\" : \"adapter_not_ready\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 291,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { deny: d.adapterReady ? \"adapter_elsewhere\" : \"adapter_not_ready\" };",
+      "after": "",
+      "killedBy": "T01 routes: every audited tool, the 5.1.79 additions and zgw_merge map to exactly one route; unready classes deny with zero effect: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#logical-flip#0#return server !== null && tool !== null ? [server, tool] : null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 195,
+      "operator": "logical-flip",
+      "before": "\treturn server !== null && tool !== null ? [server, tool] : null;",
+      "after": "\treturn server !== null || tool !== null ? [server, tool] : null;",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: [\"\",\"query-docs\"]",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#boolean-flip#0#opaque: false, adapterReady: false };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 264,
+      "operator": "boolean-flip",
+      "before": "\t\topaque: false, adapterReady: false };",
+      "after": "\t\topaque: true, adapterReady: false };",
+      "killedBy": "T01 execution: an unclassified tool taking a command or code is execution, not opaque, and stays closed without an adapter: command",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}

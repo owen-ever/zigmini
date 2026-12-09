@@ -1,0 +1,50 @@
+{
+ "task": 30,
+ "attempt": 3,
+ "verifier": "independent adversarial verifier (omo-native-qa-executor, st_01a24f89)",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30",
+  "head": "c98e183b7d53efc8362eb015c04ebecc03f8b795",
+  "doneclaimEntries": 79,
+  "bytesMatchDoneclaim": "confirmed: 79/79 sha256 equal",
+  "changedSinceAttempt2": ["test/contract/agent-isolation-chain.contract.test.ts (mtime 18:36:02)"],
+  "productFilesChanged": "none (every other doneclaim file is older than the attempt-2 driver write; hashes equal)"
+ },
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "W1 and W2 are closed. Each of the 6 rows assigned to todo 30 now links only through crosswalk-t30.json, to an existing file that contains its proof text. The part todo 30 claims matches the plan: the other parts belong to the row's other assigned todos (25, 20, 6, 2, 5), and no row claims less than the plan gives todo 30. Chain step 7 goes through the real PUT and /runtime handlers and fails when the stale computation is broken (my run). The W2 boundary assertion sits before the outcome check and fails on a real write-path leak (record). The generator reproduces its outputs byte for byte, and no gap row is todo 30's. Todo 30's acceptance as written is met; the remaining 144 gap rows belong to other todos and go to F1.",
+ "items": [
+  {"item": 1, "topic": "bytes", "result": "confirmed", "evidence": ["79/79 doneclaim hashes; only the chain driver changed since attempt 2; no product file changed, so gate 8 / Android 4 / mutation results still apply to the product bytes"]},
+  {"item": 2, "topic": "W1: todo 30's own rows", "result": "confirmed",
+   "rows": {
+    "roles-runtime:RR-09": "plan row: distinguish creation defaults, persisted controls, applied SHA and the pending model (tasks 25, 30). Todo 30's part (chain step 7, H.md): the saved SHA (merged with defaults), the SHA recorded at open, the engine-applied SHA and the persisted grants stay distinct after a save with the session open, and the reopen applies the saved SHA. Plan todo 25 owns supplying those values separately in the API ('저장된 정의, mode/legacy baseline, current grant, ... 적용 ACK를 별도 값으로') and the pending-model display. Split matches. Low note: 'creation defaults vs persisted controls' is shown only through the merged SHA and the unchanged grant count, which is todo 25's API work, not todo 30's.",
+    "operator-contracts:H-R03": "plan row: definition application shown by confirmed SHA; a save alone never marks an open session current (tasks 25, 30). Step 7 asserts stale true and recorded/applied = the old SHA after the save, and recorded/applied = the saved SHA with stale false after the reopen. It runs through AgentApi.handle PUT /api/agents/:id and GET /runtime, the handlers src/main.ts routes. Counterexample (mine): `const stale = false` in src/agent/api.ts:109 on a clone -> the chain fails at `expect(openDetail.stale).toBe(true)` (verify-attempt-3/chain-stale-mutant.log). UI display is todo 25's.",
+    "collaboration:G20": "plan row: a continuation under a changed definition is refused; immutable provenance is a separate question (tasks 5, 25, 30). Todo 30's part: the integrated path on the final product bytes. The Q-13 handshake and cold-restore real-engine tests pass in runs/testall-gate8.log:8796 and :8804; the refusal is src/store.ts:1610 (version_conflict 409). Rule B holds: product bytes and the gate-8 command are unchanged, and the driver is not in those tests' import closure.",
+    "runtime-browser:B07": "plan row: main/work native capability vs the agent's narrow zgw_aside; don't claim browser data isolation (tasks 20, 30). Todo 30's part: computer / omo_browser_bridge / omo_desktop_toolkit are never grantable to an agent (A.md NO_ADAPTER_TOOLS, gate-8 policy-gate contract, my attempt-1 catalog probe). The zgw_aside side is todo 20's (no record there: an honest gap). Data isolation is not claimed.",
+    "operator-contracts:H-R08": "plan row: replace only after question/consent/engine compatibility checks; refuse insufficient capability or pending questions (tasks 6, 30). Todo 30's part: the capability probe refuses rev 10 and passes rev 11 (F.md; I reran it in attempt 1). Pending-question refusal is todo 6's (evidence).",
+    "roles-runtime:RR-15": "plan row: pin the execution engine, reconnect requester UI, redeliver after ownership recovery (tasks 2, 6, 30). Todo 30's part: the engine pin (manifest rev 11 re-derived from stock in attempt 1; compat.json capabilities). The rest is todos 2 and 6 (both evidence). Low note: the proof string 'revision 11' is generic, but the cited H.md engine section holds the substance."
+   },
+   "generator": "rerun into a scratch folder (OUT moved, crosswalk-t30.json copied): crosswalk.json and crosswalk.md byte-identical; todo 30 links only through crosswalk-t30.json (file exists + proof text present for all 6); no T30 link outside it; no gap row where todo 30 itself lacks evidence; 144 gap rows, none owned by todo 30 alone (verify-attempt-3/crosswalk-t30-check.txt)."},
+  {"item": 3, "topic": "W2 boundary assertions", "result": "confirmed",
+   "evidence": ["driver lines 211-214: `expect(bPublicOutputs).toEqual([])` runs before `expect(...state).toBe(\"completed\")`; line 258 asserts A's public outputs exactly [t30h-child.md, t30h-final.md]", "runs/t30h-chain-leak2.log: a copy with `const nativeCwd = cwd` at host/omo-bridge/agent-collaboration-files.ts:249 (the real line reads `output ? privateRoot : cwd`) fails at line 213 with received [\"t30h-answer.md\"], so the leak went through the write path", "runs/t30h-chain-a3b.log 'real' block: the final driver bytes pass (1 pass, 48 expect calls); it started after the last driver write (18:36:02). Not rerun (rule B)", "The two non-leaking copies (leak.log passes, a3b 'leak' block ends interrupted) are correctly not counted as proof in H.md"]},
+  {"item": 4, "topic": "notes and scan", "result": "confirmed with trivial leftovers",
+   "evidence": ["H.md corrects the attempt-2 run-time wording; W3 (synthetic Store grants; owner card path proven by todos 18/19) stated in H.md", "F.md gate-3 init-deep cell struck through and superseded", "runs/scan-a3b.log 18:52:16: didScan true, total 0, revision 6, staged 844 (765 evidence, 79 product); no task-30 evidence file is newer than that log"],
+   "notes": ["Trivial: cleanup.md:85 still says chain run 4 '(18:12-18:16)'; cleanup.md:20 keeps the old 'another session' line (corrected further down); scan.json's 'confirming' still names final5. None affects a claim."]},
+  {"item": 5, "topic": "acceptance", "result": "met",
+   "acceptanceQuoted": "정상 end-to-end와 경계 밖 효과·공개 0이 모두 증명된다. 미구현 adapter를 unavailable로 숨기지 않는다. 현재 없거나 지원되지 않는 외부 runtime/credential은 원인과 검증 범위를 명시한다. | Closes: GAP-10. 감사/도구/스킬 행은 plan-crosswalk.md의 T30 대응을 모두 포함한다.",
+   "decision": ["Normal end-to-end: one chained run on the real registration path, steps 1-7, asserted, and it fails when a link breaks (my Stop mutant in attempt 2, my stale mutant now).", "Out-of-boundary effects/disclosure zero: asserted in the chain (B's public outputs empty, A's outputs exact; it fails on a real leak) and per fence by the F/A contracts in gate 8 (reused).", "Unimplemented adapters not hidden: the three engine browser/desktop tools are explicitly not_grantable, and the crosswalk lists every gap with its owner and state.", "External runtime/credential: code-tools inputs are pinned devDependencies; the Android GatewayLiveTest skip (test-live only) and the init-deep environment dependence are stated.", "T30 rows: all 6 have todo-30 evidence for todo 30's part. 131 covered / 84 partial / 60 not covered: every partial or not-covered row lacks evidence only from its other assigned todos (negative with reason, mention, or no record), not from todo 30. These are F1's join inputs, not todo 30's unmet acceptance."]}
+ ],
+ "reusedUnderRuleB": [
+  {"what": "chain a3b (final driver bytes)", "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/t30h-chain-a3b.log", "exit": 0},
+  {"what": "leak copy", "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/t30h-chain-leak2.log", "exit": 1, "note": "fails at the W2 assertion; the copy was removed by the executor, so its diff is known only from H.md and the failing line"},
+  {"what": "gate 8 Q-13 (G20)", "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/testall-gate8.log:8796,8804"},
+  {"what": "scan a3b", "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/scan-a3b.log"}
+ ],
+ "rerunHere": ["chain on an APFS clone with src/agent/api.ts:109 `const stale = false` through the test slot (heavy-slot.ts run test --clean-env), 18:54:36-18:54:52: 1 fail at the stale assertion; free disk 85.8 -> 85.3 GiB, fseventsd RSS ~10 MB", "crosswalk_gen.py into scratch"],
+ "findings": [
+  {"id": "Y1", "severity": "low", "blocking": false, "text": "Todo 30's evidence per own row is one path each (H for RR-09/H-R03/RR-15, refusal for G20/B07, both for H-R08), not a full H/F/A per row as the plan's QA-T30/<row>/{H,F,A} template names. The plan text for todo 30 does not require more; F1 may ask."},
+  {"id": "Y2", "severity": "low", "blocking": false, "text": "Wording leftovers in cleanup.md (run time, old attribution line) and scan.json ('confirming: final5')."}
+ ],
+ "revision13Landing": ["test/contract/agent-isolation-chain.contract.test.ts: has never run inside a full test:all; it must pass in the landing test:all on the rev-13 engine (it builds from SHIPPED_MANIFEST). No other new source file in attempt 3; task-30/crosswalk-t30.json is evidence, read by .t30-root/crosswalk_gen.py."],
+ "artifacts": ".omo/evidence/agent-isolation/8a5b5044/task-30/verify-attempt-3/ (matrix: task-30-manual-qa.md)"
+}

@@ -1,0 +1,64 @@
+
+== src/agent/tool-catalog.ts:36-36
+36: 	[["lsp_rename"], "lsp", "local_write", ["write"], "path_scope"],
+== src/agent/tool-catalog.ts:51-51
+51: 	[["mcp_list_resources", "mcp_read_resource"], "mcp_resource", "read", ["read"], "mcp_resource"],
+== src/agent/tool-catalog.ts:131-154
+131:  * them from the agent editor. The web and Android dictionaries name each one (decisions.tool.name.<name>); `label` is the
+142: ];
+154: ];
+== src/agent/tool-catalog.ts:165-166
+165:  * longer provides never run.
+166:  */
+== src/agent/tool-permissions.ts:1081-1081
+1081: 			if (!known) throw new AgentToolPermissionError("tool_not_found");
+== src/agent/tool-permissions.ts:865-915
+865: 	}
+890: 		return this.db.transaction(() => {
+915: 	}
+== web/agents.js:1627-1641
+1627: /**
+1634: 	const state = isObject(grant) ? grant.state : null;
+1641: }
+== src/hub.ts:411-418
+411: /**
+414:  * answer (GET /api/agents/:id/runtime `skills.menu`, which the web editor shows) both use this one rule.
+418: }
+== src/hub.ts:3148-3245
+3148: 	async interrupt(convId: string): Promise<void> {
+3196: 		if (ids.size === 0) return;
+3245: 
+== host/omo-bridge/agent-tool-adapters.ts:240-250
+240: export function protectedHost(hostname: string): boolean {
+245: 	return family === 6 && ipv6Protected(host.split("%")[0] as string);
+250: /** The engine web tools whose grant naming no site covers every public target (operator decision 2026-11-21). */
+== host/omo-bridge/agent-tool-adapters.ts:312-331
+312: 			&& g.incarnation === view.lifecycleEpoch && g.authorityEpoch === view.authorityEpoch).map((g) => `mcp:${g.toolKey.ownerId}`);
+321: 		if (d.restrictionAdapter === "web_origin") {
+331: 	 * A grant naming resources covers exactly what it names; one naming none covers what unnamedCovers gives its class. A call that
+== src/agent/model-lanes.ts:5-16
+5:  * Lanes whose tools run where no gateway check sees them: the Cursor CLI runs its own tools, and Cursor's API server resolves some tool
+10: 	if (typeof model !== "object" || model === null) return null;
+16: 
+== test/unit/agent-model-lanes.guards.ts:40-40
+40: 			for (const model of [undefined, null, "cursor", {}, { provider: "devin", api: "devin-agent" }]) strictEqual(rule(model), null);
+== src/housekeeping/collectors/agent-trash.ts:11-29
+11: 	const trash = join(roots.agents, ".trash");
+20: 		const ageMs = now - (namedAt ?? entry.mtimeMs);
+29: 
+== src/housekeeping/collectors/shared.ts:117-117
+117: 		if (rule.npmOnly && roots.kind !== "npm") return [];
+== src/housekeeping/collectors/shared.ts:126-126
+126: 		confirmation: daemon ? "auto" : "operator",
+== android/core/src/main/kotlin/dev/zigmini/core/Decisions.kt:245-246
+245: /** The readable name of a tool (design display names, `screens.tool.name.<tool>`); a tool the dictionary does not know shows its identifier. */
+246: fun toolDisplayName(tool: String, lang: UiLanguage): String = dictionaryText("screens.tool.name.$tool", lang) ?: tool
+== test/contract/agent-memory-background.contract.test.ts:25-26
+25: /** The commands' answers in an agent session: no dream session, and the reflection store reserves nothing. */
+26: const NO_DREAM = "dreaming is not available without a bound memory session", NO_REFLECTION = "error: reflection reservation rejected";
+== test/unit/agent-tool-application.test.ts:14-18
+14: 	expect(Object.values(bridge.AGENT_TOOL_ROUTES)).not.toContain("/internal/agent-tools/policy-ack");
+16: 	const token = "t".repeat(32);
+18: 	const response = await api.handle(new Request("http://127.0.0.1:8700/internal/agent-tools/policy-ack", {
+== src/agent/api.ts:482-482
+482: 			const match = /^\/api\/agents\/([a-f0-9]{8})(?:\/(clone|delete|files|source|runtime))?$/.exec(path);

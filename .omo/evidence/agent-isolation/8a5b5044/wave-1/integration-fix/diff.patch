@@ -1,0 +1,26 @@
+diff --git a/test/contract/agent-tool-engine.contract.inproc.ts b/test/contract/agent-tool-engine.contract.inproc.ts
+index 9a015930..d3ee4a94 100644
+--- a/test/contract/agent-tool-engine.contract.inproc.ts
++++ b/test/contract/agent-tool-engine.contract.inproc.ts
+@@ -52,11 +52,18 @@ describe("registered path: the shared candidate engine with the production bridg
+ 	/** Real executions of agent-control's zgw_agent_history_search for `query`: the history requests the fixture gateway answered. */
+ 	const searches = (query: string) => agent().gatewayCalls.filter((call) => call.path === "/internal/agent-history" && JSON.stringify(call.body).includes(query)).length;
+ 
+-	/** One user turn whose model answer calls `tool`; returns that call's tool result text. */
++	/**
++	 * One owner turn whose model answer calls `tool`; returns that call's tool result text. The owner message is recorded as the Hub
++	 * records it before the RPC write (message.user, then main.input with the native input id the prompt carries), so a card the
++	 * call makes maps to this owner input (BC10, Store.inputSeqOf).
++	 */
+ 	async function callTool(tool: string, args: Json): Promise<string> {
+-		h.store.appendEvent(CONV, "message.user", { text: `${tool} ${JSON.stringify(args)}` });
++		const inputId = `t06-input-${++inputs}`;
++		const seq = h.store.appendEvent(CONV, "message.user", { text: `${tool} ${JSON.stringify(args)}` }).seq;
++		h.store.appendEvent(CONV, "main.input", { origin: "user", input_ref: { message_seq: seq }, session_path: h.manager.getSessionFile(), handoff: null,
++			input_id: inputId, wire_message: inputId, native_identity: true });
+ 		const before = h.toolResults().length;
+-		await h.turn(`CALL ${tool} ${JSON.stringify(args)}`, `t06-input-${++inputs}`);
++		await h.turn(`CALL ${tool} ${JSON.stringify(args)}`, inputId);
+ 		const results = h.toolResults().slice(before);
+ 		expect(results).toHaveLength(1);
+ 		return String(object((object(results[0]).content as unknown[])[0]).text);

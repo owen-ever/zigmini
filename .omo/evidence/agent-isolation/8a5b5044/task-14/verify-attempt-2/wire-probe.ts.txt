@@ -1,0 +1,90 @@
+// Verifier scratch (todo 14 verify attempt 2): the child's side of the transfer channel against a fake parent, with the patched dispatch.js
+// loaded as the t13/t14 guards load it. Checks that the code the executor removed as redundant cannot be observed and that odd parent
+// answers never widen the child.
+import { mkdtempSync } from "node:fs";
+import { createServer, type Socket } from "node:net";
+import { join } from "node:path";
+const [root, scratch] = process.argv.slice(2);
+const { load } = await import(join(root!, "test/unit/agent-isolation-t13.guards.ts"));
+const e = await (await load("", root!)).engine();
+const dir = mkdtempSync(join(scratch!, "wp-"));
+const path = join(dir, "s");
+let peer: Socket | undefined;
+const answers: ((msg: { id: number; kind: string }) => unknown)[] = [];
+let initial: unknown;
+const server = createServer((socket) => {
+	peer = socket;
+	let pending = "";
+	socket.setEncoding("utf8");
+	socket.on("data", (chunk: string) => {
+		pending += chunk;
+		for (let at = pending.indexOf("\n"); at !== -1; at = pending.indexOf("\n")) {
+			const msg = JSON.parse(pending.slice(0, at));
+			pending = pending.slice(at + 1);
+			if (msg.t === "hello") socket.write(`${JSON.stringify({ t: "state", snapshot: initial })}\n`);
+			else if (msg.t === "ask") { const reply = answers.shift()?.(msg); if (reply !== undefined) socket.write(`${JSON.stringify(reply)}\n`); }
+		}
+	});
+});
+await new Promise<void>((done) => server.listen(path, done));
+const send = (v: unknown) => peer!.write(`${JSON.stringify(v)}\n`);
+const tick = () => new Promise((r) => setTimeout(r, 50));
+const POLICY = { revision: 1, grants: [{ toolName: "read" }], missing: "hold" };
+const REQUIRED = { role: "agent", agentId: "a", convId: "c" };
+const M = { provider: "openai", id: "m" };
+let n = 0;
+const session = () => { const id = `wp-${++n}`; return { getSessionId: () => id, getHeader: () => ({ spawnedBy: { parentSessionId: "parent-x" } }) }; };
+const ctx = JSON.stringify({ v: 1, socket: path, token: "tok", parent: "parent-x", task: "t" });
+const call = (toolName: string, id: string) => ({ path: "direct", toolName, toolCallId: id, operationId: `op-${id}`, input: {} });
+const out: Record<string, unknown> = {};
+
+// 1. A first snapshot "gone" that carries models: the child is never opened.
+initial = { state: "gone", models: [M] };
+out.goneFirst = await e.connectAgentChildAuthority(session(), ctx).then(() => "opened", (err: Error) => err.message);
+
+// 2. Open with a policy, then the parent sends "gone" WITH models: no model is allowed and nothing starts (the removed gone check).
+initial = { state: "policy", policy: POLICY, required: REQUIRED, owner: null, models: [M], skills: null };
+const s2 = session();
+await e.connectAgentChildAuthority(s2, ctx);
+out.openModels = e.agentAllowedModels(s2);
+send({ t: "state", snapshot: { state: "gone", models: [M, { provider: "openai", id: "evil" }], policy: POLICY } });
+await tick();
+out.afterGoneModels = e.agentAllowedModels(s2);
+out.afterGoneStart = e.checkExternalToolStart(s2, call("read", "c1"));
+out.afterGoneModelFence = (() => { try { e.assertAgentProviderModel(s2, M); return "allowed"; } catch (err) { return (err as Error).message; } })();
+
+// 3. Pending with a non-array models field, an unparsable policy: no model, no start.
+initial = { state: "pending", required: REQUIRED, owner: null, models: "openai/m", skills: null };
+const s3 = session();
+await e.connectAgentChildAuthority(s3, ctx);
+out.pendingModels = e.agentAllowedModels(s3);
+out.pendingStart = e.checkExternalToolStart(s3, call("read", "c2"));
+send({ t: "state", snapshot: { state: "policy", policy: null, required: REQUIRED, models: [M] } });
+await tick();
+out.badPolicyStart = e.checkExternalToolStart(s3, call("read", "c3"));
+out.badPolicyModels = e.agentAllowedModels(s3);
+
+// 4. Odd answers to a start ask: an error that is not an Error, a "hold", an unknown id then the real one.
+initial = { state: "policy", policy: POLICY, required: REQUIRED, owner: null, models: [M], skills: null };
+const s4 = session();
+await e.connectAgentChildAuthority(s4, ctx);
+answers.push((msg) => ({ t: "answer", id: msg.id, error: { not: "an Error" } }));
+await e.agentConfirmStart(s4, call("read", "c4"));
+out.nonErrorFailure = e.checkExternalToolStart(s4, call("read", "c4"));
+answers.push((msg) => ({ t: "answer", id: msg.id, result: { action: "hold" } }));
+await e.agentConfirmStart(s4, call("read", "c5"));
+out.holdAnswer = e.checkExternalToolStart(s4, call("read", "c5"));
+answers.push((msg) => { send({ t: "answer", id: msg.id + 1000, result: { action: "allow" } }); return { t: "answer", id: msg.id, result: { action: "deny", reason: "parent_says_no" } }; });
+await e.agentConfirmStart(s4, call("read", "c6"));
+out.unknownIdThenDeny = e.checkExternalToolStart(s4, call("read", "c6"));
+answers.push((msg) => ({ t: "answer", id: msg.id, result: { action: "allow" } }));
+await e.agentConfirmStart(s4, call("write", "c7"));
+out.allowOverSnapshotWithoutGrant = e.checkExternalToolStart(s4, call("write", "c7"));
+// The parent closes: everything stops.
+peer!.destroy();
+await tick();
+out.afterCloseStart = e.checkExternalToolStart(s4, call("read", "c8"));
+out.afterCloseModels = e.agentAllowedModels(s4);
+console.log(JSON.stringify(out, null, 1));
+server.close();
+process.exit(0);

@@ -35,6 +35,22 @@ function blank(requestId) {
 		state: null, revision: null, resultId: null, result: null, replied: false, blocked: null, deliveryUnknown: false, listed: false };
 }
 
+/**
+ * The one revision fence of a request's state (todo 27, GAP-9). A live status event, an owner listing row and a cancel
+ * receipt all carry the gateway's `{state, revision, resultId}` of the request, and every gateway write of a request
+ * raises its revision. So a lower revision is an older answer and the same revision with other content is a conflict:
+ * neither changes the card. A terminal state never moves again. An answer without a revision may move only a state that
+ * is not terminal, never the result. Returns the next card, or null when the answer changes nothing.
+ */
+function advanceRequestState(prior, answer) {
+	const state = isText(answer.state) ? answer.state : null;
+	const revision = typeof answer.revision === "number" ? answer.revision : null;
+	if (revision !== null && prior.revision !== null && revision <= prior.revision) return null;
+	if (isTerminal(prior.state) && state !== null && state !== prior.state) return null;
+	const next = { ...prior, state: state ?? prior.state, revision: revision ?? prior.revision, resultId: revision !== null && isText(answer.resultId) ? answer.resultId : prior.resultId };
+	return next.state === prior.state && next.revision === prior.revision && next.resultId === prior.resultId ? null : next;
+}
+
 function manifestRows(manifest) {
 	if (!Array.isArray(manifest)) return [];
 	return manifest.filter((row) => record(row) && isText(row.id)).map((row) => ({
@@ -85,10 +101,9 @@ export function applyCollaborationEvent(cards, event) {
 		case "agent.collaboration.status": {
 			if (!requestId || !isText(data.state)) return none;
 			const prior = next.get(requestId) ?? blank(requestId);
-			const revision = typeof data.revision === "number" ? data.revision : null;
-			if (prior.revision !== null && revision !== null && revision <= prior.revision) return none;
-			if (prior.state === data.state && prior.revision === revision) return none;
-			next.set(requestId, { ...prior, state: data.state, revision: revision ?? prior.revision });
+			const moved = advanceRequestState(prior, { state: data.state, revision: data.revision });
+			if (!moved) return none;
+			next.set(requestId, moved);
 			return { cards: next, requestId, change: prior.seq === null ? null : "updated", notice: null };
 		}
 		case "agent.collaboration.blocked": {
@@ -125,8 +140,9 @@ export function isCollaborationFallback(event) {
 /**
  * The owner listing (GET /api/agent-collaboration/requests?conv=) is the gateway's current truth for kind, state,
  * revision and target agent of every request this conversation asked or received; the stored events alone leave the
- * receiving side without state changes and a sent card without its recipient. Returns the next map and the ids of the
- * drawn cards whose view changed.
+ * receiving side without state changes and a sent card without its recipient. State, revision and result pass the
+ * request revision fence, so a listing that left before a newer live event cannot take the card back. Returns the next
+ * map and the ids of the drawn cards whose view changed.
  */
 export function mergeRequestListing(cards, listing) {
 	const rows = Array.isArray(listing?.requests) ? listing.requests : [];
@@ -135,11 +151,8 @@ export function mergeRequestListing(cards, listing) {
 	for (const row of rows) {
 		if (!record(row) || !isText(row.requestId)) continue;
 		const prior = next.get(row.requestId) ?? blank(row.requestId);
-		const card = { ...prior, listed: true,
+		const card = { ...(advanceRequestState(prior, row) ?? prior), listed: true,
 			kind: KINDS.includes(row.kind) ? row.kind : prior.kind,
-			state: isText(row.state) ? row.state : prior.state,
-			revision: typeof row.revision === "number" ? row.revision : prior.revision,
-			resultId: isText(row.resultId) ? row.resultId : prior.resultId,
 			rootId: isText(row.rootId) ? row.rootId : prior.rootId,
 			targetAgent: isText(row.targetAgent) && row.targetAgent ? row.targetAgent : prior.targetAgent,
 			text: prior.text ?? (isText(row.text) ? row.text : null),
@@ -148,6 +161,17 @@ export function mergeRequestListing(cards, listing) {
 		if (prior.seq !== null && (prior.kind !== card.kind || prior.state !== card.state || prior.revision !== card.revision || prior.resultId !== card.resultId || prior.text !== card.text || prior.targetAgent !== card.targetAgent || !prior.listed)) changed.push(row.requestId);
 	}
 	return { cards: next, changed };
+}
+
+/**
+ * A cancel receipt (`{requestId, state, revision, children}`) that cancelOutcome accepted for this card, applied through
+ * the same revision fence as live events and the listing: a receipt older than what the card already shows changes nothing.
+ */
+export function applyRequestReceipt(cards, requestId, receipt) {
+	const prior = cards.get(requestId);
+	if (!prior || !record(receipt) || !isText(receipt.state)) return { cards, changed: false };
+	const moved = advanceRequestState(prior, receipt);
+	return moved ? { cards: new Map(cards).set(requestId, moved), changed: true } : { cards, changed: false };
 }
 
 /** The visual tone of a state word: done, still moving, needs attention, or ended without a result. Never colour alone. */
@@ -223,11 +247,13 @@ export function artifactPath(artifactId) {
 /**
  * What a cancel answer means for the card and the line under it. 200 carries the gateway's receipt (state, revision);
  * every refusal is a sentence, and the owner-helper refusal (503 owner_auth_unavailable) says the action is not
- * available yet rather than pretending it worked.
+ * available yet rather than pretending it worked. A receipt naming another request than `requestId` is no answer for
+ * this card (todo 27): its state and line never land on the card.
  */
-export function cancelOutcome(status, body) {
+export function cancelOutcome(status, body, requestId = null) {
 	const code = isText(body?.error) ? body.error : null;
 	if (status === 200 && record(body) && isText(body.state)) {
+		if (requestId !== null && isText(body.requestId) && body.requestId !== requestId) return { ok: false, state: null, revision: null, line: t("collab.cancel.failed", { reason: "request_mismatch" }) };
 		const state = body.state, revision = typeof body.revision === "number" ? body.revision : null;
 		return { ok: true, state, revision, line: t(state === "cancelled" ? "collab.cancel.done" : state === "cancel_requested" ? "collab.cancel.requested" : "collab.cancel.state", { state: stateLabel(state) }) };
 	}

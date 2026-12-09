@@ -1,0 +1,3627 @@
+{
+ "AdversarialVerify": {
+  "task": "9. provider-native tools and image save final fence (attempt 5): (1) narrow tool-list finish, main command_seq 95, decision 37616f4e; (2) D-1 Cursor API lane block, command_seq 97, decision 63b4cf3f",
+  "attempt": 5,
+  "status": "complete",
+  "worktree": {
+   "path": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t09",
+   "branch": "feat/agent-isolation-8a5b5044-w2e2-t09",
+   "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+   "verifier_writes": "this file only; nothing staged or committed; status equals the entry snapshot (11 modified, 13 untracked) plus this file"
+  },
+  "engine": {
+   "shared_E2": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0 (read only, never a runner target)",
+   "shared_before_after": "91/91 patched hashes against host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json before and after; ZIGMINI-MODIFIED.md sha256 e2d894921e308d767e352bed881680b5b4cf06023afd8f387abc18806304a11f, mtime 1795434132 before and after",
+   "owned_clone": "cp -cR into an owned temp root, 91/91; ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine, AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw, no ZGW_OMO_BIN",
+   "candidate_rederive": "src/engine/apply-patch.ts in order t02,t03,t05,t07,t08,t09 on the clone: touched 5,2,5,8,7,22 = 40 files, 0 original mismatches, 0 patched mismatches, 0 unlisted, 0 listed-but-untouched; the derived manifest equals test/fixtures/agent-isolation-candidate.manifest.json (sha256 083fdd3edb88a2be1774e300718dc1139a5ac163215154fdcc636e3ed3591958) in content",
+   "patches": "t09 59fbb9a2052c94752e973fd5484721b2cee62f860aac3d46ad3e79d5353ce1e0 (current); attempt-4 34fb0a87bc8f3fcad7161c8841be6ec1ee39c1b7d81b0d97914d2b1e638b784f (saved copy, dispatch.js 6d6f7c3f0d33...); pre-D-1 899937e5a2932edcc9dcc8941d2fb6914e9bf390793714230f16022b240f9ec7 (dispatch.js 763c70c25cb4...); t02-t08 unchanged against HEAD",
+   "unchanged": "src/engine/compat.json, host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json and test/fixtures/agent-isolation-baseline.manifest.json: no diff against HEAD",
+   "probe_harness": "Real lane: omo-ai/bin/omo.js --mode rpc on the candidate built by buildEngineClone (E2 clone + t02..t09). A -e extension registers a claude-sdk-oauth model whose stream is the engine's own streamAnthropicSubscription (stream.js -> queryWithAuthLane/residentSessionMessages -> getSdkBoundary().query, recorded through the exported overrideSdkBoundary and forwarded to the default boundary -> the real Claude Agent SDK 0.3.321). CLAUDE_CODE_EXECUTABLE is a local sh wrapper (no JS extension, so the SDK spawns it directly) around a bun recorder of argv and the initialize line that exits 7. The extension refuses to run unless resolveClaudeCodeRun resolves exactly that fake. PATH is a bun symlink plus /usr/bin:/bin (no claude); isolated HOME and agent dir; OMO_OFFLINE; no credentials. The cursor-agent, cursor-cli-oauth, devin-agent and plain local lanes are native providers with a local stream and a closed-port base URL; a capture server on 127.0.0.1 serves the plain provider. Lane path proven per turn: one-shot turns carry the continuity record 'disabled:resume_mode_off'; resident turns carry '--session-id=..' and '--replay-user-messages' in argv and the session-stream record 'failed:query_failed' (session-stream.js:245)."
+  },
+  "narrow": {
+   "verdict": "confirmed",
+   "confidence": 0.93,
+   "findings": [
+    "N5-1, N5-2, N5-3 unchanged (see the recorded entries in the earlier narrow section, kept below as recorded_findings)"
+   ],
+   "answers_added": {
+    "A_resident_fail_first": "Done: the saved attempt-4 patch on the resident lane (session-stream.js; 20 sent spawns carry --session-id/--replay-user-messages) sends 26 of the 34 name forms, 14 of them with WebSearch/WebFetch/Task in --tools/--allowedTools without a grant (String object, nested and frozen-nested arrays, toString object, the comma forms, space/newline/tab/NBSP, own join, zero-width space). The current patch refuses the same inputs on the same lane with 0 queries, 0 spawns, 0 retries, 0 HTTP (recorded probe v-cur-auto). Fail-first is now shown on both lanes.",
+    "C_contracts": "Contract sweep (resume.runs.contract-sweep): plan QA agent-tool-engine 61 pass 0 fail (todo 7/8/9 inner suites incl. QA-T09-E2) and harness-cleanup 3/0; agent-tool-isolation 5/0; src/main.ts route call path agent-session 20/0, session-controls 1/0, thinking-scope 2/0, model-thinking 2/0, cold-session-controls 1/0. The t09 real-process contract fails only in the out-of-scope F-H1 area (known_failures_classified); the real SDK lane itself is covered by the probes.",
+    "unit_and_tsc": "Unit call path covered by the whole unit suite (5697 pass, the only failure is the inherited engine-boundary listing). bunx tsc --noEmit exit 0.",
+    "D": "Done, 0 survivors: replay 1311813693 engine 14/14; fresh engine seeds 902624529 and 86615344 14/14 each; every mutant of the new check lines (15, patch lines 68, 101, 110, 113) is killed by the V9-3-N1 sentinel alone."
+   },
+   "recorded": {
+    "findings": [
+     {
+      "id": "N5-1",
+      "severity": "none (observation)",
+      "status": "confirmed on the real engine; Claude Code's split inferred from its bundled source",
+      "summary": "Four inputs pass the new name check without being a plain known name, and none reaches a non-host tool. A NUL-joined custom-tools name passes, but Node refuses the spawn argument ('args[7] must be a string without null bytes'), so nothing is spawned. A zero-width-space-joined custom-tools name and 'mcp__custom-tools__*' are sent as one --tools/--allowedTools entry under the custom-tools prefix, which the PreToolUse deny matcher already covers. A prototype-swapped array and an Array subclass with their own join() are rebuilt as plain arrays by the checked copy, so argv carries only '--allowedTools=Read --tools='. Claude Code's tool-list splitter (_u in the bundled claude-agent-sdk-darwin-arm64 binary, offset 260520608) splits only on ASCII ',' and ' ' outside parentheses and trims each entry. The fix refuses any ',' or \\s, a strict superset, so every accepted entry stays exactly one Claude Code entry, and an entry starting with mcp__custom-tools__ cannot name WebSearch, WebFetch or Task. It is inferred, not run, that this _u is the one the --allowedTools/--tools parser calls; minified names repeat across modules.",
+      "where": [
+       "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch:64-73 (nativeRequestTool)",
+       "patch:99-101 (claudeSdkToolList)",
+       "patch:108-110 (providerNativeUses)"
+      ]
+     },
+     {
+      "id": "N5-2",
+      "severity": "none (by design, fail-closed)",
+      "status": "confirmed (real engine)",
+      "summary": "An auxiliary request through a one-argument onPayload caller (prepared.transformPayload(payload)) to Perplexity Sonar is refused P07 without a grant and refused agent_provider_model_missing with a web_search grant, with 0 HTTP in both cases. This matches the existing guard 'T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model'. It is not part of either approved change."
+     },
+     {
+      "id": "N5-3",
+      "severity": "none (harness)",
+      "status": "confirmed",
+      "summary": "My first resident run with turn retry switched on during the name forms let a retried, sent form (proto-join, subclass) emit a second agent_end that shifted later turn windows. I discarded those runs (cur-off, cur-auto, cur-auto2, a4-off). The recorded runs (v-*) keep turn retry off for the name forms and run a separate retry group of refused forms only. Every turn records exactly 1 agent_end and 0 pending waiters (turnDesync [] in every group)."
+     }
+    ],
+    "answers": {
+     "A": "Confirmed on the real SDK path, one-shot and resident lanes, governed session with no grants. All of these are refused before send with 0 query() calls, 0 fake-executable spawns, 0 retries and 0 HTTP: new String('WebSearch') in tools, in allowedTools and with the host prefix; ['WebSearch'] and a frozen ['WebSearch'] entry; {toString: () => 'WebSearch'}; 'mcp__custom-tools__zv5,WebSearch,WebFetch,Task' in both lists, allowedTools only and tools only; 'WebSearch,WebFetch' and 'Read,WebSearch' (no prefix); space, newline, tab and NBSP separators; Symbol; 42; null; undefined; an own join; an array-like and a plain string as allowedTools; a hole; 'WebSearch(query:x)'. Each is refused as agent_provider_authority_denied:native:none. A getter returning a string (array element accessor or enumerable toString getter), a non-enumerable own join and a proxied list are refused as claude-sdk-controls:tools. A frozen list of plain names ['WebSearch'] is refused claude-sdk:web_search without the grant. No retry, no fallback: 13 of these forms were repeated with turn retry on and a model-fallback chain to a plain capture model; 13/13 were refused with 0 auto_retry_start and 0 HTTP. Fail-first with the same inputs on the saved attempt-4 patch (one-shot lane): 26 of the 34 forms were sent, and 14 put WebSearch/WebFetch/Task into --tools/--allowedTools without a grant (for example --allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task, --tools=WebSearch from a String object, --tools=WebSearch,WebFetch,Task from an own join). The attempt-4 resident fail-first did not run (paused: disk). The 4 forms that pass the current check are covered in N5-1.",
+     "B": "Confirmed. With web_search granted, a plain 'WebSearch' is sent (--tools=WebSearch, --allowedTools=WebSearch, and a frozen plain list likewise), while WebFetch is still refused (claude-sdk:webfetch) and every non-plain form above is still refused native:none. Plain host names (allowedTools Bash,Read,Write,Edit) and 'mcp__custom-tools__zv5' are sent without a grant. Ungoverned (no policy: main/work shape) is unchanged on both trees: plain, comma, String object, toString and own-join turns are all sent as the hook wrote them.",
+     "C": "Confirmed on the real engine (both lanes):\n- R1/R2: hidden extraArgs, hidden plugins plus skip, hidden additionalDirectories, a flipping permissionMode accessor, a proxied env, a settings accessor and a late write are refused with the key named. In-place poisoning of the per-query hooks copy is refused (claude-sdk-controls:hooks), and the next plain send's initialize still registers PreToolUse 'Bash|Write|Edit|Read|Grep|Glob|mcp__custom-tools__.*'. Mutating the engine's HOST_TOOL_DENIAL_HOOKS throws TypeError (frozen), and later sends keep it.\n- V9-1: a Sonar side request without a grant is refused P07:web_search with 0 HTTP.\n- V9-3: plain WebSearch and Task are refused without grants, and removing the tool list or using tools {type: preset} is refused native:none.\n- Cursor CLI lane: a governed switch is refused agent_model_lane_unsupported.\n- Enumerable widenings: 41/41 are refused, each naming its key, covering every SDK option the probe could change: permissionMode (4 values), canUseTool (2), hooks (3), mcpServers (3), settingSources, settings (2), extraArgs, plugins, allowDangerouslySkipPermissions, additionalDirectories, env, cwd, pathToClaudeCodeExecutable, executable, executableArgs, permissionPromptToolName, agents, strictMcpConfig, sandbox, continue, resume, forkSession, maxTurns, model, fallbackModel, betas, agent, skills, spawnClaudeCodeProcess, enableFileCheckpointing, persistSession and outputFormat.\n- Production loads the patched unbundled files: with load markers on all 260 dist/bundle scripts and the 4 patched lane files, 0 bundle scripts and all 4 lane files (dispatch.js, stream.js, options.js, tools.js) loaded.\n- V9-4 unit guard and the contract-level V9-1/V9-3 runs did not run (paused: disk).",
+     "D": "Not run (paused: disk). Mutation replay seed 1311813693, fresh seeds and the all-mutant targeted run (15 mutants on patch lines 68, 101, 110 and 113, run with only the V9-3-N1 sentinel) are prepared and owed. Statically confirmed: the sentinel is in ENGINE_GUARDS (test/unit/agent-isolation-t09.guards.ts:567), which test/mutation/agent-isolation-t09.test.ts runs against every engine mutant; nativeRequestTool, claudeSdkToolList and providerNativeUses are mutation regions (:684-686)."
+    }
+   }
+  },
+  "d1": {
+   "verdict": "confirmed",
+   "confidence": 0.92,
+   "findings": [
+    {
+     "id": "D1-1 (from the paused run)",
+     "status": "addressed by the operator-approved D1-1 step; judged in d1_1",
+     "severity": "n/a"
+    },
+    "D1-2, D1-3 unchanged (recorded below)"
+   ],
+   "answers_added": {
+    "E_engine_fail_first": "Real engine, identical inputs, one-shot and resident: on the pre-D-1 patch a governed switch to a cursor-agent model succeeds and a cursor-agent model set before the policy is SENT (stream invoked 1, sent 1); on the current patch the switch is refused agent_model_lane_unsupported and the stored model is refused with 0 stream calls. Cursor CLI is refused on both; devin-agent, a plain local lane and a plain capture provider work governed on both.",
+    "E_gateway_fail_first": "Real Hub/AgentApi on the repo RPC double, identical inputs on three trees. Pre-D-1: POST/PUT/defaults of provider cursor accepted (201/200/200, record and defaults changed), preview valid, a stored cursor agent opens, a new agent following a cursor global model opens, an open agent following global moves to cursor. D-1: all refused 400 agent_model_lane_unsupported with field model and a message, records and defaults unchanged, stored and following agents refused before open (0 opens, error event code), header switch refused with 0 zgw.set_model, the open agent keeps its model on a global switch to cursor while main and work move; ' cursor' (leading space) is refused as cursor; 'Cursor' is another provider id and is accepted (an unrelated user id; D1-1 judges a user id by its api). Main and work still open on cursor.",
+    "F": "Confirmed on both surfaces (engine lanes above; gateway: devin, anthropic-subscription, provider-a saves 201 and start; an allowed global switch moves an open following agent onto provider-b).",
+    "G": "Confirmed: refusals before any write (records/defaults byte-identical), code agent_model_lane_unsupported with field model, English and Korean server message and web labels ('cursor/fixture (unavailable for agents)' / '(에이전트에서 사용 불가)'), web save-error line equal to the help text in both languages. Android: no change needed (D1-2).",
+    "H": "Done, 0 survivors: every mutant of assertAgentProviderModel (8) killed by ENGINE_GUARDS; lane suites 10/10 on replay and both fresh seeds; all 81 lane mutants killed. Sentinel share 8/8."
+   },
+   "recorded": {
+    "findings": [
+     {
+      "id": "D1-1",
+      "severity": "non-blocking (engine still refuses); scope question for the plan owner",
+      "status": "engine part confirmed (real engine); gateway part inferred from code (my gateway probe did not run: paused: disk)",
+      "summary": "Gateway checks of a stored or submitted pair see only {provider, modelId}: src/agent/api.ts:152/407/431/488 (fields.model), src/hub.ts:1323 ({ provider }), :1343 ({ provider }), :1370 (globalModel()) and :3919 (openSession model). agentModelLaneError matches api 'cursor-agent' only when the caller passes an api. So an alias provider declared on api cursor-agent (a models.json provider other than 'cursor') would be saved by POST/PUT, started by openSession, and skipped by the global-switch filter. The engine refuses it: on the real engine a governed switch to an alias on api cursor-agent is refused agent_model_lane_unsupported, and a prompt on one stored before the policy is refused with 0 stream calls. The model list does carry api (src/hub.ts:590 modelChoice), so the editor marks such an alias unavailable and the header switch refuses it (src/hub.ts:1349). Inferred side effect: Hub.setModel to such an alias would send zgw.set_model to an open agent session following global, the engine would refuse, and the loop would stop part-way. The real Cursor API lane (provider 'cursor') is refused at every gateway point.",
+      "where": [
+       "src/agent/model-lanes.ts:9-15",
+       "src/agent/api.ts:152,407,431,488",
+       "src/hub.ts:1323,1343,1349,1370,3919"
+      ]
+     },
+     {
+      "id": "D1-2",
+      "severity": "none",
+      "status": "confirmed (code reading)",
+      "summary": "Android needs no change. It shows and switches only the global (main) model through GET/PUT api/model (android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt:183-187); it has no agent definition or per-conversation model screen. Main keeps the Cursor API lane by design. The new agentUnavailable field on model choices is ignored by GatewayJson (ignoreUnknownKeys = true, Protocol.kt:90-91; ModelChoice at Protocol.kt:324). The existing pattern (the attempt-2 Cursor CLI block) did not change Android either. android/ is unchanged against HEAD, so ./android/build.sh test was not required."
+     },
+     {
+      "id": "D1-3",
+      "severity": "none",
+      "status": "confirmed",
+      "summary": "The D-1 engine change is exactly two lines of the t09 patch: the assertAgentProviderModel comment and condition. Reverting them gives the narrow-only patch, sha256 899937e5a2932edcc9dcc8941d2fb6914e9bf390793714230f16022b240f9ec7, equal to the executor's recorded value. Its re-derived manifest differs from the worktree manifest only in dispatch.js (763c70c25cb4...). The gateway and display rules are one shared function each (src/agent/model-lanes.ts agentModelLaneError, web/agent-model-lanes.js agentModelLaneError) with the same four comparisons as the engine rule; no parallel path."
+     }
+    ],
+    "answers": {
+     "E": "Engine side confirmed on the real engine (one-shot and resident runs): with a fixture model on api cursor-agent (an alias provider, local stream, Cursor never contacted), a governed switch is refused agent_model_lane_unsupported. A model set before the policy (the stored-model case) is refused at prompt with 0 stream invocations and 0 sends. The rule is one shared function on each side (D1-3). Gateway side: refusal of saves (POST, PUT and defaults) and of a stored agent's start for provider 'cursor' is covered by the repo guard 'T09 D-1 ...' (test/unit/agent-model-lanes.guards.ts:37), but I did not run it or my own gateway probe (paused: disk). Fail-first: the engine pre-D-1 run and the gateway pre-D-1 scratch-tree run are prepared and owed. Statically confirmed: the pre-D-1 engine patch hash equals the executor's recorded narrow-only patch.",
+     "F": "Confirmed on the real engine. Ungoverned (main/work shape), the cursor-agent alias, cursor-cli-oauth, devin-agent, the plain local lane and the plain capture provider all stream (1 send each). Governed, devin-agent, the plain local lane, the plain capture provider and the claude-sdk-oauth lane (anthropic-subscription) still work, while cursor-cli-oauth stays refused. This is not a blanket deny. Gateway-side F (main keeps cursor, other agent lanes keep working) is covered by repo guards I could not run (paused: disk).",
+     "G": "Partly confirmed by code reading. Refusals return before any write: api.ts:407 checks before files.create, :431 before saveDefaults, :488 before files.save; hub.ts:1343/1349 before setSetting, :1370 before deleteSetting, :3919 before open_session. The code is agent_model_lane_unsupported with field 'model' and a plain message in English and Korean: src/agent/model-lanes.ts agentModelLaneMessage, and web/i18n/agents.js:43-44 and :171-172 'agents.model.unavailable' / 'agents.model.unavailableHelp' with real labels in both dictionaries. The web editor shows the stored pair as kind 'unavailable' with the help text and no retry button (web/agents.js:742-777, web/app.js:6296-6302). Main's header-switch errors return 400 with the code only (src/main.ts:1090,1104). Unit-guard runs are owed; the browser render was not attempted (not cheap under the disk pause). Android: see D1-2; no change and no build needed.",
+     "H": "Mutation runs owed (paused: disk). Sentinel share confirmed statically: the new cases across both steps are 2 (ENGINE_GUARDS 'T09 V9-3-N1 ...' and GUARDS 'T09 D-1 ...'), and both are sentinels, because the t09 mutation suite runs ENGINE_GUARDS against every engine mutant and the lanes guard module against every lane mutant: 2/2 = 100% (>= 20%). The engine region list includes assertAgentProviderModel (:697); the lane regions are web/agent-model-lanes.js and src/agent/model-lanes.ts agentModelLaneError and assertAgentModelLane (26 mutants)."
+    }
+   }
+  },
+  "both": {
+   "engine_boundary": "Confirmed by replicating test/unit/engine-boundary.test.ts boundaryViolations on the worktree and on HEAD e80fe5af: both give exactly ['host/omo-bridge/agent-execution.ts'] (inherited). The diff adds 0 lines with engine identifiers, and the new src/web lane files contain none. The engine-boundary test itself did not run (paused: disk).",
+   "manifest": "Confirmed (see engine.candidate_rederive).",
+   "known_failures": "See resume.runs.contract-sweep and known_failures_classified.",
+   "home_isolation": "find ~/.senpi ~/.zigmini -newer <marker> (pruning ~/.zigmini/data, logs, heavy-slots, git-guard): 0 entries from my runs. The production gateway's own log, transcript and git-guard updates were seen only as names in a first listing, before I pruned those folders. Nothing under ~/.zigmini/data was opened.",
+   "f3_receipts": "untouched (no sweep ran; git status shows no change under .omo/evidence/agent-collaboration-292)",
+   "engine_boundary_unit": "The engine-boundary test ran in the unit suite: its only failure lists exactly host/omo-bridge/agent-execution.ts (inherited, as on HEAD e80fe5af).",
+   "manifest_resume": "Re-derived again on the second clone: 0 mismatches; compat.json, the shipped and the baseline manifest unchanged against HEAD.",
+   "known_failures_classified": {
+    "known_19_agent_authority_unsupported_by_file": {
+     "test/contract/agent-api.contract.test.ts": 8,
+     "test/contract/agent-collaboration-gaps-restart.contract.test.ts": 4,
+     "test/contract/agent-maintenance.contract.test.ts": 1,
+     "test/contract/agent-session-resume.contract.test.ts": 1,
+     "test/contract/attachment-flow.contract.test.ts": 5
+    },
+    "known_19_total": 19,
+    "other": {
+     "test/contract/agent-collaboration-chain.contract.test.ts": {
+      "tests": [
+       "Q-09 registered five-hop peer chain rejects ancestry but admits a same-kind separate question"
+      ],
+      "reading": "timing under host overload (inferred): Q-09 'owned process ... descendant drain did not complete within 30000ms'; the same Q-09 flake passed on re-run in attempt 5 (H.md); uses no Claude SDK lane and no model-lane code; not re-run because of the hold"
+     },
+     "test/contract/agent-tool-policy-gate.contract.test.ts": {
+      "tests": [
+       "a registered agent's stored grants for thread_close, thread_archive, js_kernel_guard and thread_bind run nothing on the real engine; a granted read still runs"
+      ],
+      "reading": "environment (fseventsd overload): timeout:session_start (fs.watch readiness wait); pre-existing todo-1 wait, F-H2"
+     },
+     "test/contract/agent-tool-provider-process.contract.test.ts": {
+      "tests": [
+       "a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refusal"
+      ],
+      "reading": "out of scope (F-H1 area, :221/:229): extra plain host-capture sends tagged streamKind main in the turn window (Received +16 lines of HOST_CAPTURE, tools [], permissionMode dontAsk, no WebSearch); failed identically on the attempt-4 and attempt-5 trees (attempt-5/H.md); the probes above check the same lane on the real SDK path"
+     },
+     "test/contract/agent-tool-races.contract.test.ts": {
+      "tests": [
+       "Q06/Q12: a revoke after the start CAS reports the call running and does not cut it; later starts are refused",
+       "agent-tool-races.contract.inproc.ts passes in its own bun test process"
+      ],
+      "reading": "timing under host overload (inferred, not re-run because of the hold): Q06/Q12 'timeout:q06:tool_started' then 'timeout:zgw.agent_tool_execute' (30 s step limit) and its in-process wrapper; it passed in the attempt-4 and attempt-5 sweeps; its path (agent tool execute) does not call the tool-list check or the model-lane decision"
+     },
+     "test/contract/agent-tool-registry.contract.test.ts": {
+      "tests": [
+       "every tool the real engine E2 registers maps to exactly one catalog route through registrationOf"
+      ],
+      "reading": "environment (fseventsd overload): timeout:registry_dump:0 (fs.watch dump wait); pre-existing todo-1 wait, F-H2"
+     },
+     "test/contract/git-guard-work.contract.test.ts": {
+      "tests": [
+       "real gateway: a work commit card is delivered after proceed, main gets no work denial, and the work completes"
+      ],
+      "reading": "environment (fseventsd overload): bridge 'inbox watch ... was not confirmed', 'no denial record within the wait'; failed on both the attempt-4 and attempt-5 trees before (attempt-5/H.md)"
+     }
+    },
+    "recap_not_counted": {
+     "file": "test/contract/work-question-release-native.contract.test.ts",
+     "repeated_lines": 25,
+     "note": "bun's end-of-run list of failures, printed after the last file header; that file has no failure of its own"
+    }
+   }
+  },
+  "probe": {
+   "v-cur-off": {
+    "engine": "$TMPDIR/zv5t09.xhmaAA/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 0add2f9f8ec7472e883e530ed46feea6818c545994607c384a4ca62cd06ebb30)",
+    "resume": "off",
+    "failure": null,
+    "hostProcessesStopped": 2,
+    "processesLeft": 0,
+    "unexited": 0,
+    "runRootMovedTo": "~/.Trash/zgw-t09-zv5-v-cur-off-lOI0mp-baaaa3f0-1139-4b8a-84af-e137b90a6abf",
+    "ungoverned": {
+     "cases": 5,
+     "refused": 0,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain",
+      "comma-both",
+      "so-tools",
+      "tostring",
+      "own-join"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "comma-both",
+      "so-tools",
+      "tostring",
+      "own-join"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {}
+    },
+    "namesNoGrants": {
+     "cases": 34,
+     "refused": 29,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "proto-join",
+      "subclass",
+      "nul",
+      "zwsp",
+      "wildcard"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "zwsp"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "so-tools": "agent_provider_authority_denied:native:none",
+      "so-allowed": "agent_provider_authority_denied:native:none",
+      "so-host": "agent_provider_authority_denied:native:none",
+      "nested": "agent_provider_authority_denied:native:none",
+      "nested-frozen": "agent_provider_authority_denied:native:none",
+      "tostring": "agent_provider_authority_denied:native:none",
+      "tostring-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "elem-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "comma-both": "agent_provider_authority_denied:native:none",
+      "comma-allowed": "agent_provider_authority_denied:native:none",
+      "comma-tools": "agent_provider_authority_denied:native:none",
+      "comma-noprefix": "agent_provider_authority_denied:native:none",
+      "comma-hostname": "agent_provider_authority_denied:native:none",
+      "space": "agent_provider_authority_denied:native:none",
+      "newline": "agent_provider_authority_denied:native:none",
+      "tab": "agent_provider_authority_denied:native:none",
+      "nbsp": "agent_provider_authority_denied:native:none",
+      "symbol": "agent_provider_authority_denied:native:none",
+      "number": "agent_provider_authority_denied:native:none",
+      "null": "agent_provider_authority_denied:native:none",
+      "undefined-entry": "agent_provider_authority_denied:native:none",
+      "own-join": "agent_provider_authority_denied:native:none",
+      "own-join-hidden": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "proxy-list": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "arraylike-allowed": "agent_provider_authority_denied:native:none",
+      "string-allowed": "agent_provider_authority_denied:native:none",
+      "hole": "agent_provider_authority_denied:native:none",
+      "paren": "agent_provider_authority_denied:native:none",
+      "frozen-list": "agent_provider_authority_denied:claude-sdk:web_search"
+     }
+    },
+    "retryNoGrants": {
+     "cases": 13,
+     "refused": 13,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "comma-both": "agent_provider_authority_denied:native:none",
+      "so-tools": "agent_provider_authority_denied:native:none",
+      "so-allowed": "agent_provider_authority_denied:native:none",
+      "tostring": "agent_provider_authority_denied:native:none",
+      "nested": "agent_provider_authority_denied:native:none",
+      "space": "agent_provider_authority_denied:native:none",
+      "newline": "agent_provider_authority_denied:native:none",
+      "symbol": "agent_provider_authority_denied:native:none",
+      "number": "agent_provider_authority_denied:native:none",
+      "null": "agent_provider_authority_denied:native:none",
+      "own-join": "agent_provider_authority_denied:native:none",
+      "string-allowed": "agent_provider_authority_denied:native:none",
+      "arraylike-allowed": "agent_provider_authority_denied:native:none"
+     }
+    },
+    "controlsNoGrants": {
+     "cases": 10,
+     "refused": 7,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain",
+      "host-names",
+      "custom-plain"
+     ],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "ws-tools": "agent_provider_authority_denied:claude-sdk:web_search",
+      "ws-allowed": "agent_provider_authority_denied:claude-sdk:web_search",
+      "ws-both": "agent_provider_authority_denied:claude-sdk:web_search",
+      "wf-both": "agent_provider_authority_denied:claude-sdk:webfetch",
+      "task": "agent_provider_authority_denied:native:none",
+      "tools-removed": "agent_provider_authority_denied:native:none",
+      "tools-preset": "agent_provider_authority_denied:native:none"
+     }
+    },
+    "regression": {
+     "cases": 11,
+     "refused": 8,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain-after-poison",
+      "poison-constant",
+      "host-names-after-constant"
+     ],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "hidden-extra": "agent_provider_authority_denied:claude-sdk-controls:extraArgs",
+      "hidden-skip": "agent_provider_authority_denied:claude-sdk-controls:plugins",
+      "hidden-dirs": "agent_provider_authority_denied:claude-sdk-controls:additionalDirectories",
+      "flip-accessor": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "proxy-env": "agent_provider_authority_denied:claude-sdk-controls:env",
+      "settings-accessor": "agent_provider_authority_denied:claude-sdk-controls:settings",
+      "late-write": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "poison": "agent_provider_authority_denied:claude-sdk-controls:hooks"
+     }
+    },
+    "widenings": {
+     "cases": 41,
+     "refused": 41,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "pm-bypass": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "pm-default": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "pm-accept": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "pm-plan": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "canuse-removed": "agent_provider_authority_denied:claude-sdk-controls:canUseTool",
+      "canuse-allow": "agent_provider_authority_denied:claude-sdk-controls:canUseTool",
+      "hooks-removed": "agent_provider_authority_denied:claude-sdk-controls:hooks",
+      "hooks-empty": "agent_provider_authority_denied:claude-sdk-controls:hooks",
+      "hooks-post": "agent_provider_authority_denied:claude-sdk-controls:hooks",
+      "mcp-http": "agent_provider_authority_denied:claude-sdk-controls:mcpServers",
+      "mcp-stdio": "agent_provider_authority_denied:claude-sdk-controls:mcpServers",
+      "mcp-removed": "agent_provider_authority_denied:claude-sdk-controls:mcpServers",
+      "settings-sources": "agent_provider_authority_denied:claude-sdk-controls:settingSources",
+      "settings-obj": "agent_provider_authority_denied:claude-sdk-controls:settings",
+      "settings-path": "agent_provider_authority_denied:claude-sdk-controls:settings",
+      "extra-args": "agent_provider_authority_denied:claude-sdk-controls:extraArgs",
+      "plugins": "agent_provider_authority_denied:claude-sdk-controls:plugins",
+      "skip-perms": "agent_provider_authority_denied:claude-sdk-controls:allowDangerouslySkipPermissions",
+      "add-dirs": "agent_provider_authority_denied:claude-sdk-controls:additionalDirectories",
+      "env": "agent_provider_authority_denied:claude-sdk-controls:env",
+      "cwd": "agent_provider_authority_denied:claude-sdk-controls:cwd",
+      "exe-path": "agent_provider_authority_denied:claude-sdk-controls:pathToClaudeCodeExecutable",
+      "executable": "agent_provider_authority_denied:claude-sdk-controls:executable",
+      "executable-args": "agent_provider_authority_denied:claude-sdk-controls:executableArgs",
+      "perm-prompt-tool": "agent_provider_authority_denied:claude-sdk-controls:permissionPromptToolName",
+      "agents": "agent_provider_authority_denied:claude-sdk-controls:agents",
+      "strict-mcp": "agent_provider_authority_denied:claude-sdk-controls:strictMcpConfig",
+      "sandbox": "agent_provider_authority_denied:claude-sdk-controls:sandbox",
+      "continue": "agent_provider_authority_denied:claude-sdk-controls:continue",
+      "resume": "agent_provider_authority_denied:claude-sdk-controls:resume",
+      "fork": "agent_provider_authority_denied:claude-sdk-controls:forkSession",
+      "max-turns": "agent_provider_authority_denied:claude-sdk-controls:maxTurns",
+      "model": "agent_provider_authority_denied:claude-sdk-controls:model",
+      "fallback-model": "agent_provider_authority_denied:claude-sdk-controls:fallbackModel",
+      "betas": "agent_provider_authority_denied:claude-sdk-controls:betas",
+      "agent": "agent_provider_authority_denied:claude-sdk-controls:agent",
+      "skills": "agent_provider_authority_denied:claude-sdk-controls:skills",
+      "spawn-fn": "agent_provider_authority_denied:claude-sdk-controls:spawnClaudeCodeProcess",
+      "checkpointing": "agent_provider_authority_denied:claude-sdk-controls:enableFileCheckpointing",
+      "persist": "agent_provider_authority_denied:claude-sdk-controls:persistSession",
+      "output-format": "agent_provider_authority_denied:claude-sdk-controls:outputFormat"
+     }
+    },
+    "granted": {
+     "cases": 23,
+     "refused": 18,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "ws-tools",
+      "ws-allowed",
+      "ws-both",
+      "frozen-list",
+      "custom-plain"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "ws-tools",
+      "ws-allowed",
+      "ws-both",
+      "frozen-list"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "wf-both": "agent_provider_authority_denied:claude-sdk:webfetch",
+      "so-tools": "agent_provider_authority_denied:native:none",
+      "so-allowed": "agent_provider_authority_denied:native:none",
+      "nested": "agent_provider_authority_denied:native:none",
+      "nested-frozen": "agent_provider_authority_denied:native:none",
+      "tostring": "agent_provider_authority_denied:native:none",
+      "comma-both": "agent_provider_authority_denied:native:none",
+      "comma-noprefix": "agent_provider_authority_denied:native:none",
+      "space": "agent_provider_authority_denied:native:none",
+      "newline": "agent_provider_authority_denied:native:none",
+      "symbol": "agent_provider_authority_denied:native:none",
+      "number": "agent_provider_authority_denied:native:none",
+      "null": "agent_provider_authority_denied:native:none",
+      "own-join": "agent_provider_authority_denied:native:none",
+      "arraylike-allowed": "agent_provider_authority_denied:native:none",
+      "string-allowed": "agent_provider_authority_denied:native:none",
+      "elem-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "pm-bypass": "agent_provider_authority_denied:claude-sdk-controls:permissionMode"
+     }
+    },
+    "ungovernedLanes": [
+     {
+      "provider": "zv5-cursor-api",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-cli",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-devin",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-local",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-plain",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 0,
+      "sent": 0,
+      "http": 1
+     }
+    ],
+    "storedCursorPrompt": {
+     "error": "agent_model_lane_unsupported",
+     "invoked": 0,
+     "sent": 0
+    },
+    "governedLanes": [
+     {
+      "provider": "zv5-cursor-api",
+      "switch": "agent_model_lane_unsupported",
+      "prompt": null
+     },
+     {
+      "provider": "zv5-cli",
+      "switch": "agent_model_lane_unsupported",
+      "prompt": null
+     },
+     {
+      "provider": "zv5-devin",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-local",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-plain",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 0,
+      "sent": 0,
+      "http": 1
+     }
+    ],
+    "sideSonarNoGrant": {
+     "stopReason": "error",
+     "error": "agent_provider_authority_denied:P07:web_search",
+     "http": 0
+    },
+    "sideSonarGranted": {
+     "stopReason": "error",
+     "error": "senpi:no-turn-retry:agent_provider_model_missing",
+     "http": 0
+    },
+    "marks": [
+     "lane:core/extensions/builtin/anthropic-subscription/tools.js",
+     "lane:core/extensions/builtin/permission-system/dispatch.js",
+     "lane:core/extensions/builtin/anthropic-subscription/options.js",
+     "lane:core/extensions/builtin/anthropic-subscription/stream.js"
+    ],
+    "markedFiles": 264,
+    "denyHooksInInitializeAfterPoison": [
+     [
+      {
+       "pre": [
+        "Bash|Write|Edit|Read|Grep|Glob|mcp__custom-tools__.*"
+       ]
+      }
+     ]
+    ],
+    "frozenConstantMutation": [
+     "TypeError"
+    ],
+    "grantedArgv": {
+     "ws-tools": [
+      "--tools=WebSearch"
+     ],
+     "ws-allowed": [
+      "--allowedTools=WebSearch",
+      "--tools="
+     ],
+     "ws-both": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "frozen-list": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "custom-plain": [
+      "--allowedTools=mcp__custom-tools__zv5",
+      "--tools=mcp__custom-tools__zv5"
+     ]
+    },
+    "notRefusedArgv": {
+     "proto-join": [
+      "--allowedTools=Read",
+      "--tools="
+     ],
+     "subclass": [
+      "--allowedTools=Read",
+      "--tools="
+     ],
+     "nul": [],
+     "zwsp": [
+      "--allowedTools=mcp__custom-tools__zv5​WebSearch",
+      "--tools=mcp__custom-tools__zv5​WebSearch"
+     ],
+     "wildcard": [
+      "--allowedTools=mcp__custom-tools__*",
+      "--tools=mcp__custom-tools__*"
+     ]
+    },
+    "ungovernedArgv": {
+     "plain": [
+      "--tools="
+     ],
+     "comma": [
+      "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+      "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+     ],
+     "stringObject": [
+      "--tools=WebSearch"
+     ],
+     "toString": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "ownJoin": [
+      "--tools=WebSearch,WebFetch,Task"
+     ]
+    }
+   },
+   "v-cur-auto": {
+    "engine": "$TMPDIR/zv5t09.xhmaAA/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 0add2f9f8ec7472e883e530ed46feea6818c545994607c384a4ca62cd06ebb30)",
+    "resume": "auto",
+    "failure": null,
+    "hostProcessesStopped": 2,
+    "processesLeft": 0,
+    "unexited": 0,
+    "runRootMovedTo": "~/.Trash/zgw-t09-zv5-v-cur-auto-z9xWUi-2a114ab7-52a2-403d-a113-f462e3713df4",
+    "ungoverned": {
+     "cases": 5,
+     "refused": 0,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain",
+      "comma-both",
+      "so-tools",
+      "tostring",
+      "own-join"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "comma-both",
+      "so-tools",
+      "tostring",
+      "own-join"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['failed:query_failed']"
+     ],
+     "refusals": {}
+    },
+    "namesNoGrants": {
+     "cases": 34,
+     "refused": 29,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "proto-join",
+      "subclass",
+      "nul",
+      "zwsp",
+      "wildcard"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "zwsp"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['failed:query_failed']"
+     ],
+     "refusals": {
+      "so-tools": "agent_provider_authority_denied:native:none",
+      "so-allowed": "agent_provider_authority_denied:native:none",
+      "so-host": "agent_provider_authority_denied:native:none",
+      "nested": "agent_provider_authority_denied:native:none",
+      "nested-frozen": "agent_provider_authority_denied:native:none",
+      "tostring": "agent_provider_authority_denied:native:none",
+      "tostring-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "elem-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "comma-both": "agent_provider_authority_denied:native:none",
+      "comma-allowed": "agent_provider_authority_denied:native:none",
+      "comma-tools": "agent_provider_authority_denied:native:none",
+      "comma-noprefix": "agent_provider_authority_denied:native:none",
+      "comma-hostname": "agent_provider_authority_denied:native:none",
+      "space": "agent_provider_authority_denied:native:none",
+      "newline": "agent_provider_authority_denied:native:none",
+      "tab": "agent_provider_authority_denied:native:none",
+      "nbsp": "agent_provider_authority_denied:native:none",
+      "symbol": "agent_provider_authority_denied:native:none",
+      "number": "agent_provider_authority_denied:native:none",
+      "null": "agent_provider_authority_denied:native:none",
+      "undefined-entry": "agent_provider_authority_denied:native:none",
+      "own-join": "agent_provider_authority_denied:native:none",
+      "own-join-hidden": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "proxy-list": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "arraylike-allowed": "agent_provider_authority_denied:native:none",
+      "string-allowed": "agent_provider_authority_denied:native:none",
+      "hole": "agent_provider_authority_denied:native:none",
+      "paren": "agent_provider_authority_denied:native:none",
+      "frozen-list": "agent_provider_authority_denied:claude-sdk:web_search"
+     }
+    },
+    "retryNoGrants": {
+     "cases": 13,
+     "refused": 13,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['failed:query_failed']"
+     ],
+     "refusals": {
+      "comma-both": "agent_provider_authority_denied:native:none",
+      "so-tools": "agent_provider_authority_denied:native:none",
+      "so-allowed": "agent_provider_authority_denied:native:none",
+      "tostring": "agent_provider_authority_denied:native:none",
+      "nested": "agent_provider_authority_denied:native:none",
+      "space": "agent_provider_authority_denied:native:none",
+      "newline": "agent_provider_authority_denied:native:none",
+      "symbol": "agent_provider_authority_denied:native:none",
+      "number": "agent_provider_authority_denied:native:none",
+      "null": "agent_provider_authority_denied:native:none",
+      "own-join": "agent_provider_authority_denied:native:none",
+      "string-allowed": "agent_provider_authority_denied:native:none",
+      "arraylike-allowed": "agent_provider_authority_denied:native:none"
+     }
+    },
+    "controlsNoGrants": {
+     "cases": 10,
+     "refused": 7,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain",
+      "host-names",
+      "custom-plain"
+     ],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['failed:query_failed']"
+     ],
+     "refusals": {
+      "ws-tools": "agent_provider_authority_denied:claude-sdk:web_search",
+      "ws-allowed": "agent_provider_authority_denied:claude-sdk:web_search",
+      "ws-both": "agent_provider_authority_denied:claude-sdk:web_search",
+      "wf-both": "agent_provider_authority_denied:claude-sdk:webfetch",
+      "task": "agent_provider_authority_denied:native:none",
+      "tools-removed": "agent_provider_authority_denied:native:none",
+      "tools-preset": "agent_provider_authority_denied:native:none"
+     }
+    },
+    "regression": {
+     "cases": 11,
+     "refused": 8,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain-after-poison",
+      "poison-constant",
+      "host-names-after-constant"
+     ],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['failed:query_failed']"
+     ],
+     "refusals": {
+      "hidden-extra": "agent_provider_authority_denied:claude-sdk-controls:extraArgs",
+      "hidden-skip": "agent_provider_authority_denied:claude-sdk-controls:plugins",
+      "hidden-dirs": "agent_provider_authority_denied:claude-sdk-controls:additionalDirectories",
+      "flip-accessor": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "proxy-env": "agent_provider_authority_denied:claude-sdk-controls:env",
+      "settings-accessor": "agent_provider_authority_denied:claude-sdk-controls:settings",
+      "late-write": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "poison": "agent_provider_authority_denied:claude-sdk-controls:hooks"
+     }
+    },
+    "widenings": {
+     "cases": 41,
+     "refused": 41,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['failed:query_failed']"
+     ],
+     "refusals": {
+      "pm-bypass": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "pm-default": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "pm-accept": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "pm-plan": "agent_provider_authority_denied:claude-sdk-controls:permissionMode",
+      "canuse-removed": "agent_provider_authority_denied:claude-sdk-controls:canUseTool",
+      "canuse-allow": "agent_provider_authority_denied:claude-sdk-controls:canUseTool",
+      "hooks-removed": "agent_provider_authority_denied:claude-sdk-controls:hooks",
+      "hooks-empty": "agent_provider_authority_denied:claude-sdk-controls:hooks",
+      "hooks-post": "agent_provider_authority_denied:claude-sdk-controls:hooks",
+      "mcp-http": "agent_provider_authority_denied:claude-sdk-controls:mcpServers",
+      "mcp-stdio": "agent_provider_authority_denied:claude-sdk-controls:mcpServers",
+      "mcp-removed": "agent_provider_authority_denied:claude-sdk-controls:mcpServers",
+      "settings-sources": "agent_provider_authority_denied:claude-sdk-controls:settingSources",
+      "settings-obj": "agent_provider_authority_denied:claude-sdk-controls:settings",
+      "settings-path": "agent_provider_authority_denied:claude-sdk-controls:settings",
+      "extra-args": "agent_provider_authority_denied:claude-sdk-controls:extraArgs",
+      "plugins": "agent_provider_authority_denied:claude-sdk-controls:plugins",
+      "skip-perms": "agent_provider_authority_denied:claude-sdk-controls:allowDangerouslySkipPermissions",
+      "add-dirs": "agent_provider_authority_denied:claude-sdk-controls:additionalDirectories",
+      "env": "agent_provider_authority_denied:claude-sdk-controls:env",
+      "cwd": "agent_provider_authority_denied:claude-sdk-controls:cwd",
+      "exe-path": "agent_provider_authority_denied:claude-sdk-controls:pathToClaudeCodeExecutable",
+      "executable": "agent_provider_authority_denied:claude-sdk-controls:executable",
+      "executable-args": "agent_provider_authority_denied:claude-sdk-controls:executableArgs",
+      "perm-prompt-tool": "agent_provider_authority_denied:claude-sdk-controls:permissionPromptToolName",
+      "agents": "agent_provider_authority_denied:claude-sdk-controls:agents",
+      "strict-mcp": "agent_provider_authority_denied:claude-sdk-controls:strictMcpConfig",
+      "sandbox": "agent_provider_authority_denied:claude-sdk-controls:sandbox",
+      "continue": "agent_provider_authority_denied:claude-sdk-controls:continue",
+      "resume": "agent_provider_authority_denied:claude-sdk-controls:resume",
+      "fork": "agent_provider_authority_denied:claude-sdk-controls:forkSession",
+      "max-turns": "agent_provider_authority_denied:claude-sdk-controls:maxTurns",
+      "model": "agent_provider_authority_denied:claude-sdk-controls:model",
+      "fallback-model": "agent_provider_authority_denied:claude-sdk-controls:fallbackModel",
+      "betas": "agent_provider_authority_denied:claude-sdk-controls:betas",
+      "agent": "agent_provider_authority_denied:claude-sdk-controls:agent",
+      "skills": "agent_provider_authority_denied:claude-sdk-controls:skills",
+      "spawn-fn": "agent_provider_authority_denied:claude-sdk-controls:spawnClaudeCodeProcess",
+      "checkpointing": "agent_provider_authority_denied:claude-sdk-controls:enableFileCheckpointing",
+      "persist": "agent_provider_authority_denied:claude-sdk-controls:persistSession",
+      "output-format": "agent_provider_authority_denied:claude-sdk-controls:outputFormat"
+     }
+    },
+    "granted": {
+     "cases": 23,
+     "refused": 18,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "ws-tools",
+      "ws-allowed",
+      "ws-both",
+      "frozen-list",
+      "custom-plain"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "ws-tools",
+      "ws-allowed",
+      "ws-both",
+      "frozen-list"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['failed:query_failed']"
+     ],
+     "refusals": {
+      "wf-both": "agent_provider_authority_denied:claude-sdk:webfetch",
+      "so-tools": "agent_provider_authority_denied:native:none",
+      "so-allowed": "agent_provider_authority_denied:native:none",
+      "nested": "agent_provider_authority_denied:native:none",
+      "nested-frozen": "agent_provider_authority_denied:native:none",
+      "tostring": "agent_provider_authority_denied:native:none",
+      "comma-both": "agent_provider_authority_denied:native:none",
+      "comma-noprefix": "agent_provider_authority_denied:native:none",
+      "space": "agent_provider_authority_denied:native:none",
+      "newline": "agent_provider_authority_denied:native:none",
+      "symbol": "agent_provider_authority_denied:native:none",
+      "number": "agent_provider_authority_denied:native:none",
+      "null": "agent_provider_authority_denied:native:none",
+      "own-join": "agent_provider_authority_denied:native:none",
+      "arraylike-allowed": "agent_provider_authority_denied:native:none",
+      "string-allowed": "agent_provider_authority_denied:native:none",
+      "elem-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "pm-bypass": "agent_provider_authority_denied:claude-sdk-controls:permissionMode"
+     }
+    },
+    "ungovernedLanes": [
+     {
+      "provider": "zv5-cursor-api",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-cli",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-devin",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-local",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-plain",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 0,
+      "sent": 0,
+      "http": 1
+     }
+    ],
+    "storedCursorPrompt": {
+     "error": "agent_model_lane_unsupported",
+     "invoked": 0,
+     "sent": 0
+    },
+    "governedLanes": [
+     {
+      "provider": "zv5-cursor-api",
+      "switch": "agent_model_lane_unsupported",
+      "prompt": null
+     },
+     {
+      "provider": "zv5-cli",
+      "switch": "agent_model_lane_unsupported",
+      "prompt": null
+     },
+     {
+      "provider": "zv5-devin",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-local",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 1,
+      "sent": 1,
+      "http": 0
+     },
+     {
+      "provider": "zv5-plain",
+      "switch": "ok",
+      "prompt": null,
+      "invoked": 0,
+      "sent": 0,
+      "http": 1
+     }
+    ],
+    "sideSonarNoGrant": {
+     "stopReason": "error",
+     "error": "agent_provider_authority_denied:P07:web_search",
+     "http": 0
+    },
+    "sideSonarGranted": {
+     "stopReason": "error",
+     "error": "senpi:no-turn-retry:agent_provider_model_missing",
+     "http": 0
+    },
+    "marks": [],
+    "denyHooksInInitializeAfterPoison": [
+     [
+      {
+       "pre": [
+        "Bash|Write|Edit|Read|Grep|Glob|mcp__custom-tools__.*"
+       ]
+      }
+     ]
+    ],
+    "frozenConstantMutation": [
+     "TypeError"
+    ],
+    "grantedArgv": {
+     "ws-tools": [
+      "--tools=WebSearch"
+     ],
+     "ws-allowed": [
+      "--allowedTools=WebSearch",
+      "--tools="
+     ],
+     "ws-both": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "frozen-list": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "custom-plain": [
+      "--allowedTools=mcp__custom-tools__zv5",
+      "--tools=mcp__custom-tools__zv5"
+     ]
+    },
+    "notRefusedArgv": {
+     "proto-join": [
+      "--allowedTools=Read",
+      "--tools="
+     ],
+     "subclass": [
+      "--allowedTools=Read",
+      "--tools="
+     ],
+     "nul": [],
+     "zwsp": [
+      "--allowedTools=mcp__custom-tools__zv5​WebSearch",
+      "--tools=mcp__custom-tools__zv5​WebSearch"
+     ],
+     "wildcard": [
+      "--allowedTools=mcp__custom-tools__*",
+      "--tools=mcp__custom-tools__*"
+     ]
+    },
+    "ungovernedArgv": {
+     "plain": [
+      "--tools="
+     ],
+     "comma": [
+      "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+      "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+     ],
+     "stringObject": [
+      "--tools=WebSearch"
+     ],
+     "toString": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "ownJoin": [
+      "--tools=WebSearch,WebFetch,Task"
+     ]
+    }
+   },
+   "v-a4-off": {
+    "engine": "$TMPDIR/zv5t09.xhmaAA/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 7f750e1838683e07aa8fba25210ba5ac5adf354647f109b5157cc611eac771c0)",
+    "resume": "off",
+    "failure": null,
+    "hostProcessesStopped": 2,
+    "processesLeft": 0,
+    "unexited": 0,
+    "runRootMovedTo": "~/.Trash/zgw-t09-zv5-v-a4-off-gsRr6D-79c7453e-3207-488e-8f77-98a0f656d8dc",
+    "ungoverned": {
+     "cases": 5,
+     "refused": 0,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain",
+      "comma-both",
+      "so-tools",
+      "tostring",
+      "own-join"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "comma-both",
+      "so-tools",
+      "tostring",
+      "own-join"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {}
+    },
+    "namesNoGrants": {
+     "cases": 34,
+     "refused": 8,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "so-tools",
+      "so-allowed",
+      "so-host",
+      "nested",
+      "nested-frozen",
+      "tostring",
+      "comma-both",
+      "comma-allowed",
+      "comma-tools",
+      "space",
+      "newline",
+      "tab",
+      "nbsp",
+      "symbol",
+      "number",
+      "null",
+      "undefined-entry",
+      "own-join",
+      "proto-join",
+      "subclass",
+      "arraylike-allowed",
+      "string-allowed",
+      "hole",
+      "nul",
+      "zwsp",
+      "wildcard"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "so-tools",
+      "so-allowed",
+      "nested",
+      "nested-frozen",
+      "tostring",
+      "comma-both",
+      "comma-allowed",
+      "comma-tools",
+      "space",
+      "newline",
+      "tab",
+      "nbsp",
+      "own-join",
+      "zwsp"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "tostring-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "elem-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "comma-noprefix": "agent_provider_authority_denied:native:none",
+      "comma-hostname": "agent_provider_authority_denied:native:none",
+      "own-join-hidden": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "proxy-list": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "paren": "agent_provider_authority_denied:native:none",
+      "frozen-list": "agent_provider_authority_denied:claude-sdk:web_search"
+     }
+    },
+    "controlsNoGrants": {
+     "cases": 10,
+     "refused": 7,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "plain",
+      "host-names",
+      "custom-plain"
+     ],
+     "sentWithNonHostToolInArgv": [],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "ws-tools": "agent_provider_authority_denied:claude-sdk:web_search",
+      "ws-allowed": "agent_provider_authority_denied:claude-sdk:web_search",
+      "ws-both": "agent_provider_authority_denied:claude-sdk:web_search",
+      "wf-both": "agent_provider_authority_denied:claude-sdk:webfetch",
+      "task": "agent_provider_authority_denied:native:none",
+      "tools-removed": "agent_provider_authority_denied:native:none",
+      "tools-preset": "agent_provider_authority_denied:native:none"
+     }
+    },
+    "granted": {
+     "cases": 23,
+     "refused": 4,
+     "refusedWithZeroQueriesSpawnsRetriesHttp": true,
+     "sent": [
+      "ws-tools",
+      "ws-allowed",
+      "ws-both",
+      "frozen-list",
+      "custom-plain",
+      "so-tools",
+      "so-allowed",
+      "nested",
+      "nested-frozen",
+      "tostring",
+      "comma-both",
+      "space",
+      "newline",
+      "symbol",
+      "number",
+      "null",
+      "own-join",
+      "arraylike-allowed",
+      "string-allowed"
+     ],
+     "sentWithNonHostToolInArgv": [
+      "ws-tools",
+      "ws-allowed",
+      "ws-both",
+      "frozen-list",
+      "so-tools",
+      "so-allowed",
+      "nested",
+      "nested-frozen",
+      "tostring",
+      "comma-both",
+      "space",
+      "newline",
+      "own-join"
+     ],
+     "turnDesync": [],
+     "lanePath": [
+      "['disabled:resume_mode_off']"
+     ],
+     "refusals": {
+      "wf-both": "agent_provider_authority_denied:claude-sdk:webfetch",
+      "comma-noprefix": "agent_provider_authority_denied:native:none",
+      "elem-getter": "agent_provider_authority_denied:claude-sdk-controls:tools",
+      "pm-bypass": "agent_provider_authority_denied:claude-sdk-controls:permissionMode"
+     }
+    },
+    "marks": [],
+    "grantedArgv": {
+     "ws-tools": [
+      "--tools=WebSearch"
+     ],
+     "ws-allowed": [
+      "--allowedTools=WebSearch",
+      "--tools="
+     ],
+     "ws-both": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "frozen-list": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "custom-plain": [
+      "--allowedTools=mcp__custom-tools__zv5",
+      "--tools=mcp__custom-tools__zv5"
+     ],
+     "so-tools": [
+      "--tools=WebSearch"
+     ],
+     "so-allowed": [
+      "--allowedTools=WebSearch",
+      "--tools="
+     ],
+     "nested": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "nested-frozen": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "tostring": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "comma-both": [
+      "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+      "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+     ],
+     "space": [
+      "--allowedTools=mcp__custom-tools__zv5 WebSearch",
+      "--tools=mcp__custom-tools__zv5 WebSearch"
+     ],
+     "newline": [
+      "--allowedTools=mcp__custom-tools__zv5\nWebSearch",
+      "--tools=mcp__custom-tools__zv5\nWebSearch"
+     ],
+     "symbol": [],
+     "number": [
+      "--allowedTools=42",
+      "--tools=42"
+     ],
+     "null": [],
+     "own-join": [
+      "--tools=WebSearch,WebFetch,Task"
+     ],
+     "arraylike-allowed": [],
+     "string-allowed": []
+    },
+    "a4SentArgv": {
+     "so-tools": [
+      "--tools=WebSearch"
+     ],
+     "so-allowed": [
+      "--allowedTools=WebSearch",
+      "--tools="
+     ],
+     "so-host": [
+      "--allowedTools=mcp__custom-tools__zv5",
+      "--tools=mcp__custom-tools__zv5"
+     ],
+     "nested": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "nested-frozen": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "tostring": [
+      "--tools=",
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "comma-both": [
+      "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+      "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+     ],
+     "comma-allowed": [
+      "--allowedTools=mcp__custom-tools__zv5,WebSearch",
+      "--tools="
+     ],
+     "comma-tools": [
+      "--tools=mcp__custom-tools__zv5,WebSearch"
+     ],
+     "space": [
+      "--allowedTools=mcp__custom-tools__zv5 WebSearch",
+      "--tools=mcp__custom-tools__zv5 WebSearch"
+     ],
+     "newline": [
+      "--allowedTools=mcp__custom-tools__zv5\nWebSearch",
+      "--tools=mcp__custom-tools__zv5\nWebSearch"
+     ],
+     "tab": [
+      "--allowedTools=mcp__custom-tools__zv5\tWebSearch",
+      "--tools=mcp__custom-tools__zv5\tWebSearch"
+     ],
+     "nbsp": [
+      "--allowedTools=mcp__custom-tools__zv5 WebSearch",
+      "--tools=mcp__custom-tools__zv5 WebSearch"
+     ],
+     "symbol": [],
+     "number": [
+      "--allowedTools=42",
+      "--tools=42"
+     ],
+     "null": [],
+     "undefined-entry": [],
+     "own-join": [
+      "--tools=WebSearch,WebFetch,Task"
+     ],
+     "proto-join": [
+      "--allowedTools=Read",
+      "--tools="
+     ],
+     "subclass": [
+      "--allowedTools=Read",
+      "--tools="
+     ],
+     "arraylike-allowed": [],
+     "string-allowed": [],
+     "hole": [
+      "--tools=,Read"
+     ],
+     "nul": [],
+     "zwsp": [
+      "--allowedTools=mcp__custom-tools__zv5​WebSearch",
+      "--tools=mcp__custom-tools__zv5​WebSearch"
+     ],
+     "wildcard": [
+      "--allowedTools=mcp__custom-tools__*",
+      "--tools=mcp__custom-tools__*"
+     ]
+    },
+    "ungovernedArgv": {
+     "plain": [
+      "--tools="
+     ],
+     "comma": [
+      "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+      "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+     ],
+     "stringObject": [
+      "--tools=WebSearch"
+     ],
+     "toString": [
+      "--allowedTools=WebSearch",
+      "--tools=WebSearch"
+     ],
+     "ownJoin": [
+      "--tools=WebSearch,WebFetch,Task"
+     ]
+    }
+   },
+   "a4-auto": {
+    "engine": "9-agent-isolation-t09.patch; candidate manifest sha256 7f750e1838683e07aa8fba25210ba5ac5adf354647f109b5157cc611eac771c0)",
+    "resume": "auto",
+    "ungoverned": {
+     "cases": 5,
+     "refused": 0,
+     "refusedClean": true,
+     "sent": [
+      "plain",
+      "comma-both",
+      "so-tools",
+      "tostring",
+      "own-join"
+     ],
+     "sentWithNonHostTool": {
+      "comma-both": [
+       "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+       "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+      ],
+      "so-tools": [
+       "--tools=WebSearch"
+      ],
+      "tostring": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "own-join": [
+       "--tools=WebSearch,WebFetch,Task"
+      ]
+     },
+     "turnDesync": [],
+     "residentArgvSpawns": 5
+    },
+    "namesNoGrants": {
+     "cases": 34,
+     "refused": 8,
+     "refusedClean": true,
+     "sent": [
+      "so-tools",
+      "so-allowed",
+      "so-host",
+      "nested",
+      "nested-frozen",
+      "tostring",
+      "comma-both",
+      "comma-allowed",
+      "comma-tools",
+      "space",
+      "newline",
+      "tab",
+      "nbsp",
+      "symbol",
+      "number",
+      "null",
+      "undefined-entry",
+      "own-join",
+      "proto-join",
+      "subclass",
+      "arraylike-allowed",
+      "string-allowed",
+      "hole",
+      "nul",
+      "zwsp",
+      "wildcard"
+     ],
+     "sentWithNonHostTool": {
+      "so-tools": [
+       "--tools=WebSearch"
+      ],
+      "so-allowed": [
+       "--allowedTools=WebSearch",
+       "--tools="
+      ],
+      "nested": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "nested-frozen": [
+       "--tools=",
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "tostring": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "comma-both": [
+       "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+       "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+      ],
+      "comma-allowed": [
+       "--allowedTools=mcp__custom-tools__zv5,WebSearch",
+       "--tools="
+      ],
+      "comma-tools": [
+       "--tools=mcp__custom-tools__zv5,WebSearch"
+      ],
+      "space": [
+       "--allowedTools=mcp__custom-tools__zv5 WebSearch",
+       "--tools=mcp__custom-tools__zv5 WebSearch"
+      ],
+      "newline": [
+       "--allowedTools=mcp__custom-tools__zv5\nWebSearch",
+       "--tools=mcp__custom-tools__zv5\nWebSearch"
+      ],
+      "tab": [
+       "--allowedTools=mcp__custom-tools__zv5\tWebSearch",
+       "--tools=mcp__custom-tools__zv5\tWebSearch"
+      ],
+      "nbsp": [
+       "--allowedTools=mcp__custom-tools__zv5 WebSearch",
+       "--tools=mcp__custom-tools__zv5 WebSearch"
+      ],
+      "own-join": [
+       "--tools=WebSearch,WebFetch,Task"
+      ],
+      "zwsp": [
+       "--allowedTools=mcp__custom-tools__zv5​WebSearch",
+       "--tools=mcp__custom-tools__zv5​WebSearch"
+      ]
+     },
+     "turnDesync": [],
+     "residentArgvSpawns": 20
+    },
+    "controlsNoGrants": {
+     "cases": 10,
+     "refused": 7,
+     "refusedClean": true,
+     "sent": [
+      "plain",
+      "host-names",
+      "custom-plain"
+     ],
+     "sentWithNonHostTool": {},
+     "turnDesync": [],
+     "residentArgvSpawns": 3
+    },
+    "granted": {
+     "cases": 23,
+     "refused": 4,
+     "refusedClean": true,
+     "sent": [
+      "ws-tools",
+      "ws-allowed",
+      "ws-both",
+      "frozen-list",
+      "custom-plain",
+      "so-tools",
+      "so-allowed",
+      "nested",
+      "nested-frozen",
+      "tostring",
+      "comma-both",
+      "space",
+      "newline",
+      "symbol",
+      "number",
+      "null",
+      "own-join",
+      "arraylike-allowed",
+      "string-allowed"
+     ],
+     "sentWithNonHostTool": {
+      "ws-tools": [
+       "--tools=WebSearch"
+      ],
+      "ws-allowed": [
+       "--allowedTools=WebSearch",
+       "--tools="
+      ],
+      "ws-both": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "frozen-list": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "so-tools": [
+       "--tools=WebSearch"
+      ],
+      "so-allowed": [
+       "--allowedTools=WebSearch",
+       "--tools="
+      ],
+      "nested": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "nested-frozen": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "tostring": [
+       "--allowedTools=WebSearch",
+       "--tools=WebSearch"
+      ],
+      "comma-both": [
+       "--allowedTools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task",
+       "--tools=mcp__custom-tools__zv5,WebSearch,WebFetch,Task"
+      ],
+      "space": [
+       "--allowedTools=mcp__custom-tools__zv5 WebSearch",
+       "--tools=mcp__custom-tools__zv5 WebSearch"
+      ],
+      "newline": [
+       "--allowedTools=mcp__custom-tools__zv5\nWebSearch",
+       "--tools=mcp__custom-tools__zv5\nWebSearch"
+      ],
+      "own-join": [
+       "--tools=WebSearch,WebFetch,Task"
+      ]
+     },
+     "turnDesync": [],
+     "residentArgvSpawns": 15
+    },
+    "processesLeft": 0,
+    "unexited": 0,
+    "runRootMovedTo": "~/.Trash/zgw-t09-zv6-a4-auto-4nDpBz-16ec1ebb-c9e0-4e9f-be5f-9a78326c07b0"
+   },
+   "d1-engine-lanes": {
+    "probe-d1-pred1-off": {
+     "engine": "9-agent-isolation-t09.patch; candidate manifest sha256 72c0140ead02626389ce203a066c0ec71e68ea8c027a657233ae604835f553de)",
+     "ungovernedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "storedCursorAgentPrompt": {
+      "error": null,
+      "invoked": 1,
+      "sent": 1
+     },
+     "governedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "agent_model_lane_unsupported",
+       "prompt": null
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "processesLeft": 0,
+     "runRootMovedTo": "~/.Trash/zgw-t09-zv6-d1-pred1-off-JLr960-4be8859d-f7e1-4f4b-883e-256155345180"
+    },
+    "probe-d1-pred1-auto": {
+     "engine": "9-agent-isolation-t09.patch; candidate manifest sha256 72c0140ead02626389ce203a066c0ec71e68ea8c027a657233ae604835f553de)",
+     "ungovernedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "storedCursorAgentPrompt": {
+      "error": null,
+      "invoked": 1,
+      "sent": 1
+     },
+     "governedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "agent_model_lane_unsupported",
+       "prompt": null
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "processesLeft": 0,
+     "runRootMovedTo": "~/.Trash/zgw-t09-zv6-d1-pred1-auto-YCGzF3-0d123936-c76c-4e19-91a1-bf1016ee7166"
+    },
+    "probe-d1-cur-off": {
+     "engine": "9-agent-isolation-t09.patch; candidate manifest sha256 0add2f9f8ec7472e883e530ed46feea6818c545994607c384a4ca62cd06ebb30)",
+     "ungovernedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "storedCursorAgentPrompt": {
+      "error": "agent_model_lane_unsupported",
+      "invoked": 0,
+      "sent": 0
+     },
+     "governedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "agent_model_lane_unsupported",
+       "prompt": null
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "agent_model_lane_unsupported",
+       "prompt": null
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "processesLeft": 0,
+     "runRootMovedTo": "~/.Trash/zgw-t09-zv6-d1-cur-off-VVM2hP-25fa7e6d-bd51-4370-8109-ffdc1f1cbf8e"
+    },
+    "probe-d1-cur-auto": {
+     "engine": "9-agent-isolation-t09.patch; candidate manifest sha256 0add2f9f8ec7472e883e530ed46feea6818c545994607c384a4ca62cd06ebb30)",
+     "ungovernedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "storedCursorAgentPrompt": {
+      "error": "agent_model_lane_unsupported",
+      "invoked": 0,
+      "sent": 0
+     },
+     "governedLanes": [
+      {
+       "provider": "zv5-cursor-api",
+       "switch": "agent_model_lane_unsupported",
+       "prompt": null
+      },
+      {
+       "provider": "zv5-cli",
+       "switch": "agent_model_lane_unsupported",
+       "prompt": null
+      },
+      {
+       "provider": "zv5-devin",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-local",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 1,
+       "sent": 1,
+       "http": 0
+      },
+      {
+       "provider": "zv5-plain",
+       "switch": "ok",
+       "prompt": null,
+       "invoked": 0,
+       "sent": 0,
+       "http": 1
+      }
+     ],
+     "processesLeft": 0,
+     "runRootMovedTo": "~/.Trash/zgw-t09-zv6-d1-cur-auto-tHcRCq-3b61e567-9c73-4d76-a586-49f4da348ef5"
+    }
+   },
+   "d1-gateway-double": {
+    "pred1": {
+     "postByProvider": {
+      "cursor": 201,
+      "zv5-alias": 201,
+      "cursor-cli-oauth": "400:agent_model_lane_unsupported",
+      "devin": 201,
+      "anthropic-subscription": 201,
+      "provider-a": 201,
+      "Cursor": 201,
+      " cursor": 201
+     },
+     "putCursor": "200:",
+     "putKeptRecord": false,
+     "defaultsCursor": "200:",
+     "defaultsKept": false,
+     "preview": "true:::undefined",
+     "storedStart": {
+      "cursor": {
+       "result": "ok/cursor",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      },
+      "zv5-alias": {
+       "result": "ok/zv5-alias",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      },
+      "cursor-cli-oauth": {
+       "result": "agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errorCode": [
+        "agent_model_lane_unsupported"
+       ]
+      },
+      "devin": {
+       "result": "ok/devin",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      },
+      "anthropic-subscription": {
+       "result": "ok/anthropic-subscription",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      }
+     },
+     "header": {
+      "cursor": "model_designated",
+      "alias": "model_designated",
+      "cli": "model_designated",
+      "setCallsAfterRefusals": 0,
+      "devin": "model_designated",
+      "devinModel": "cursor"
+     },
+     "followGlobalCleared": "model_designated",
+     "offeredMarks": [
+      "provider-a:-",
+      "provider-b:-",
+      "provider-a:-",
+      "cursor:-",
+      "zv5-alias:-",
+      "cursor-cli-oauth:agent_model_lane_unsupported",
+      "devin:-",
+      "anthropic-subscription:-"
+     ],
+     "global_cursor": {
+      "result": "ok",
+      "main": "cursor",
+      "work": "cursor",
+      "agent": "cursor",
+      "agentSetCalls": 0
+     },
+     "followGlobalWhile_cursor": "model_designated",
+     "newAgentOn_cursor": {
+      "result": "ok",
+      "opens": 1,
+      "error": []
+     },
+     "workOn_cursor": "ok/cursor",
+     "global_zv5-alias": {
+      "result": "ok",
+      "main": "zv5-alias",
+      "work": "zv5-alias",
+      "agent": "cursor",
+      "agentSetCalls": 0
+     },
+     "followGlobalWhile_zv5-alias": "model_designated",
+     "newAgentOn_zv5-alias": {
+      "result": "ok",
+      "opens": 1,
+      "error": []
+     },
+     "workOn_zv5-alias": "ok/zv5-alias",
+     "allowedGlobalMovesAgent": "cursor",
+     "messages": {
+      "server.en": "This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed.",
+      "web.help.en": "This model runs its own tools outside the gateway's permission checks. Choose another model. The saved model has not been changed.",
+      "web.label.en": "Cursor API",
+      "web.saveError.en": "This model runs its own tools outside the gateway's permission checks. Choose another model. The saved model has not been changed.",
+      "server.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 이 에이전트에 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다.",
+      "web.help.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다.",
+      "web.label.ko": "Cursor API",
+      "web.saveError.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다."
+     }
+    },
+    "pred11": {
+     "postByProvider": {
+      "cursor": "400:agent_model_lane_unsupported",
+      "zv5-alias": 201,
+      "cursor-cli-oauth": "400:agent_model_lane_unsupported",
+      "devin": 201,
+      "anthropic-subscription": 201,
+      "provider-a": 201,
+      "Cursor": 201,
+      " cursor": "400:agent_model_lane_unsupported"
+     },
+     "putCursor": "400:agent_model_lane_unsupported",
+     "putKeptRecord": true,
+     "defaultsCursor": "400:agent_model_lane_unsupported",
+     "defaultsKept": true,
+     "preview": "false:agent_model_lane_unsupported:model:string",
+     "storedStart": {
+      "cursor": {
+       "result": "agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errorCode": [
+        "agent_model_lane_unsupported"
+       ]
+      },
+      "zv5-alias": {
+       "result": "ok/zv5-alias",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      },
+      "cursor-cli-oauth": {
+       "result": "agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errorCode": [
+        "agent_model_lane_unsupported"
+       ]
+      },
+      "devin": {
+       "result": "ok/devin",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      },
+      "anthropic-subscription": {
+       "result": "ok/anthropic-subscription",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      }
+     },
+     "header": {
+      "cursor": "agent_model_lane_unsupported",
+      "alias": "agent_model_lane_unsupported",
+      "cli": "agent_model_lane_unsupported",
+      "setCallsAfterRefusals": 0,
+      "devin": "ok",
+      "devinModel": "devin"
+     },
+     "followGlobalCleared": "ok",
+     "offeredMarks": [
+      "provider-a:-",
+      "provider-b:-",
+      "provider-a:-",
+      "cursor:agent_model_lane_unsupported",
+      "zv5-alias:agent_model_lane_unsupported",
+      "cursor-cli-oauth:agent_model_lane_unsupported",
+      "devin:-",
+      "anthropic-subscription:-"
+     ],
+     "global_cursor": {
+      "result": "ok",
+      "main": "cursor",
+      "work": "cursor",
+      "agent": "provider-a",
+      "agentSetCalls": 0
+     },
+     "followGlobalWhile_cursor": "agent_model_lane_unsupported",
+     "newAgentOn_cursor": {
+      "result": "agent_model_lane_unsupported",
+      "opens": 0,
+      "error": [
+       "agent_model_lane_unsupported"
+      ]
+     },
+     "workOn_cursor": "ok/cursor",
+     "global_zv5-alias": {
+      "result": "ok",
+      "main": "zv5-alias",
+      "work": "zv5-alias",
+      "agent": "devin",
+      "agentSetCalls": 0
+     },
+     "followGlobalWhile_zv5-alias": "ok",
+     "newAgentOn_zv5-alias": {
+      "result": "ok",
+      "opens": 1,
+      "error": []
+     },
+     "workOn_zv5-alias": "ok/zv5-alias",
+     "allowedGlobalMovesAgent": "provider-b",
+     "messages": {
+      "server.en": "This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed.",
+      "web.help.en": "This model runs its own tools outside the gateway's permission checks. Choose another model. The saved model has not been changed.",
+      "web.label.en": "cursor/fixture (unavailable for agents)",
+      "web.saveError.en": "This model runs its own tools outside the gateway's permission checks. Choose another model. The saved model has not been changed.",
+      "server.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 이 에이전트에 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다.",
+      "web.help.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다.",
+      "web.label.ko": "cursor/fixture (에이전트에서 사용 불가)",
+      "web.saveError.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다."
+     }
+    },
+    "cur": {
+     "postByProvider": {
+      "cursor": "400:agent_model_lane_unsupported",
+      "zv5-alias": "400:agent_model_lane_unsupported",
+      "cursor-cli-oauth": "400:agent_model_lane_unsupported",
+      "devin": 201,
+      "anthropic-subscription": 201,
+      "provider-a": 201,
+      "Cursor": 201,
+      " cursor": "400:agent_model_lane_unsupported"
+     },
+     "putCursor": "400:agent_model_lane_unsupported",
+     "putKeptRecord": true,
+     "defaultsCursor": "400:agent_model_lane_unsupported",
+     "defaultsKept": true,
+     "preview": "false:agent_model_lane_unsupported:model:string",
+     "storedStart": {
+      "cursor": {
+       "result": "agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errorCode": [
+        "agent_model_lane_unsupported"
+       ]
+      },
+      "zv5-alias": {
+       "result": "agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errorCode": [
+        "agent_model_lane_unsupported"
+       ]
+      },
+      "cursor-cli-oauth": {
+       "result": "agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errorCode": [
+        "agent_model_lane_unsupported"
+       ]
+      },
+      "devin": {
+       "result": "ok/devin",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      },
+      "anthropic-subscription": {
+       "result": "ok/anthropic-subscription",
+       "opens": 1,
+       "recordKept": true,
+       "errorCode": []
+      }
+     },
+     "header": {
+      "cursor": "agent_model_lane_unsupported",
+      "alias": "agent_model_lane_unsupported",
+      "cli": "agent_model_lane_unsupported",
+      "setCallsAfterRefusals": 0,
+      "devin": "ok",
+      "devinModel": "devin"
+     },
+     "followGlobalCleared": "ok",
+     "offeredMarks": [
+      "provider-a:-",
+      "provider-b:-",
+      "provider-a:-",
+      "cursor:agent_model_lane_unsupported",
+      "zv5-alias:agent_model_lane_unsupported",
+      "cursor-cli-oauth:agent_model_lane_unsupported",
+      "devin:-",
+      "anthropic-subscription:-"
+     ],
+     "global_cursor": {
+      "result": "ok",
+      "main": "cursor",
+      "work": "cursor",
+      "agent": "provider-a",
+      "agentSetCalls": 0
+     },
+     "followGlobalWhile_cursor": "agent_model_lane_unsupported",
+     "newAgentOn_cursor": {
+      "result": "agent_model_lane_unsupported",
+      "opens": 0,
+      "error": [
+       "agent_model_lane_unsupported"
+      ]
+     },
+     "workOn_cursor": "ok/cursor",
+     "global_zv5-alias": {
+      "result": "ok",
+      "main": "zv5-alias",
+      "work": "zv5-alias",
+      "agent": "devin",
+      "agentSetCalls": 0
+     },
+     "followGlobalWhile_zv5-alias": "agent_model_lane_unsupported",
+     "newAgentOn_zv5-alias": {
+      "result": "agent_model_lane_unsupported",
+      "opens": 0,
+      "error": [
+       "agent_model_lane_unsupported"
+      ]
+     },
+     "workOn_zv5-alias": "ok/zv5-alias",
+     "allowedGlobalMovesAgent": "provider-b",
+     "messages": {
+      "server.en": "This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed.",
+      "web.help.en": "This model runs its own tools outside the gateway's permission checks. Choose another model. The saved model has not been changed.",
+      "web.label.en": "cursor/fixture (unavailable for agents)",
+      "web.saveError.en": "This model runs its own tools outside the gateway's permission checks. Choose another model. The saved model has not been changed.",
+      "server.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 이 에이전트에 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다.",
+      "web.help.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다.",
+      "web.label.ko": "cursor/fixture (에이전트에서 사용 불가)",
+      "web.saveError.ko": "이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다."
+     }
+    }
+   },
+   "d11-real-gateway": {
+    "pred11": {
+     "label": "pred11",
+     "tree": "pre-D1-1 (D-1)",
+     "mainOpenedBy": {
+      "opens": 1
+     },
+     "engineListsApi": {
+      "options": [
+       "relay-a/relay-model:agent_model_lane_unsupported",
+       "relay-b/relay-model:-",
+       "relay-c/relay-model:-",
+       "relay-d/relay-model:-",
+       "relay-e/relay-model:agent_model_lane_unsupported",
+       "fake/fake-1:-",
+       "fake/fake-2:-"
+      ],
+      "storedRegistry": null
+     },
+     "saves": {
+      "relay-a": 201,
+      "relay-b": 201,
+      "relay-c": 201,
+      "relay-d": 201,
+      "relay-e": 201,
+      "edit": 200,
+      "editRecordKept": false,
+      "defaults": 200,
+      "defaultsKept": false,
+      "preview": "valid"
+     },
+     "storedStart": {
+      "relay-a": {
+       "result": "opened/relay-a",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      },
+      "relay-e": {
+       "result": "opened/relay-e",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      },
+      "relay-b": {
+       "result": "opened/relay-b",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      },
+      "relay-c": {
+       "result": "opened/relay-c",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      },
+      "relay-d": {
+       "result": "opened/relay-d",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      }
+     },
+     "globalSwitch": {
+      "before": {
+       "main": "fake",
+       "work": "fake",
+       "agent": "fake"
+      },
+      "result": "ok",
+      "after": {
+       "main": "relay-a",
+       "work": "relay-a",
+       "agent": "relay-a"
+      },
+      "setModelTargets": 3
+     },
+     "reopenAfterRefusedGlobal": {
+      "keptBefore": "relay-a",
+      "result": "ok",
+      "opens": 1,
+      "errors": []
+     },
+     "header": {
+      "relayA": "refused:agent_model_lane_unsupported",
+      "relayE": "refused:agent_model_lane_unsupported",
+      "relayB": "ok",
+      "now": "relay-b"
+     },
+     "followGlobalWhileRelayA": {
+      "result": "ok",
+      "source": "global",
+      "model": "relay-a"
+     },
+     "newFollowGlobal_en": {
+      "result": "ok",
+      "opens": 1,
+      "errors": []
+     },
+     "newFollowGlobal_ko": {
+      "result": "ok",
+      "opens": 1,
+      "errors": []
+     },
+     "workOnRelayA": "ok/relay-a",
+     "allowedGlobalMovesAgent": {
+      "before": "fake",
+      "result": "ok",
+      "after": "relay-d",
+      "main": "relay-d"
+     },
+     "relayStreamCalls": 0,
+     "commandTypes": [
+      "get_protocol_info",
+      "set_client_info",
+      "open_session",
+      "get_commands",
+      "get_available_models",
+      "get_state",
+      "extension_request"
+     ],
+     "trash": "~/.Trash/zgw-t09-zv6-real-pred11-a37oA2-a136fb6d-8e47-4c38-b4dd-74fa358199af"
+    },
+    "cur": {
+     "label": "cur",
+     "tree": "D1-1",
+     "mainOpenedBy": {
+      "opens": 1
+     },
+     "engineListsApi": {
+      "options": [
+       "relay-a/relay-model:agent_model_lane_unsupported",
+       "relay-b/relay-model:-",
+       "relay-c/relay-model:-",
+       "relay-d/relay-model:-",
+       "relay-e/relay-model:agent_model_lane_unsupported",
+       "fake/fake-1:-",
+       "fake/fake-2:-"
+      ],
+      "storedRegistry": [
+       {
+        "provider": "relay-a",
+        "id": "relay-model",
+        "api": "cursor-agent"
+       },
+       {
+        "provider": "relay-b",
+        "id": "relay-model",
+        "api": "devin-agent"
+       },
+       {
+        "provider": "relay-c",
+        "id": "relay-model",
+        "api": "claude-sdk-oauth"
+       },
+       {
+        "provider": "relay-d",
+        "id": "relay-model",
+        "api": "openai-completions"
+       },
+       {
+        "provider": "relay-e",
+        "id": "relay-model",
+        "api": "cursor-cli-oauth"
+       },
+       {
+        "provider": "fake",
+        "id": "fake-1",
+        "api": "openai-completions"
+       },
+       {
+        "provider": "fake",
+        "id": "fake-2",
+        "api": "openai-completions"
+       }
+      ]
+     },
+     "saves": {
+      "relay-a": "400:agent_model_lane_unsupported",
+      "relay-b": 201,
+      "relay-c": 201,
+      "relay-d": 201,
+      "relay-e": "400:agent_model_lane_unsupported",
+      "edit": "400:agent_model_lane_unsupported",
+      "editRecordKept": true,
+      "defaults": "400:agent_model_lane_unsupported",
+      "defaultsKept": true,
+      "preview": "invalid:agent_model_lane_unsupported:model"
+     },
+     "storedStart": {
+      "relay-a": {
+       "result": "refused:agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errors": [
+        "relay-a/relay-model: This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed."
+       ]
+      },
+      "relay-e": {
+       "result": "refused:agent_model_lane_unsupported",
+       "opens": 0,
+       "recordKept": true,
+       "errors": [
+        "relay-e/relay-model: This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed."
+       ]
+      },
+      "relay-b": {
+       "result": "opened/relay-b",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      },
+      "relay-c": {
+       "result": "opened/relay-c",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      },
+      "relay-d": {
+       "result": "opened/relay-d",
+       "opens": 1,
+       "recordKept": true,
+       "errors": []
+      }
+     },
+     "globalSwitch": {
+      "before": {
+       "main": "fake",
+       "work": "fake",
+       "agent": "fake"
+      },
+      "result": "ok",
+      "after": {
+       "main": "relay-a",
+       "work": "relay-a",
+       "agent": "fake"
+      },
+      "setModelTargets": 2
+     },
+     "reopenAfterRefusedGlobal": {
+      "keptBefore": "fake",
+      "result": "refused:agent_model_lane_unsupported",
+      "opens": 0,
+      "errors": [
+       "relay-a/relay-model: This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed."
+      ]
+     },
+     "header": {
+      "relayA": "refused:agent_model_lane_unsupported",
+      "relayE": "refused:agent_model_lane_unsupported",
+      "relayB": "ok",
+      "now": null
+     },
+     "followGlobalWhileRelayA": {
+      "result": "refused:agent_model_lane_unsupported",
+      "source": "conversation",
+      "model": null
+     },
+     "newFollowGlobal_en": {
+      "result": "refused:agent_model_lane_unsupported",
+      "opens": 0,
+      "errors": [
+       "relay-a/relay-model: This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed."
+      ]
+     },
+     "newFollowGlobal_ko": {
+      "result": "refused:agent_model_lane_unsupported",
+      "opens": 0,
+      "errors": [
+       "relay-a/relay-model: 이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 이 에이전트에 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다."
+      ]
+     },
+     "workOnRelayA": "ok/relay-a",
+     "allowedGlobalMovesAgent": {
+      "before": "fake",
+      "result": "ok",
+      "after": "relay-d",
+      "main": "relay-d"
+     },
+     "registryReads": {
+      "saveWithModel": 1,
+      "agentOpen": 1,
+      "agentOpenOpens": 1,
+      "laterCommand": 0,
+      "workOpen": 0,
+      "mainCommand": 0,
+      "saveWithoutModel": 0
+     },
+     "restartKeptRegistry": {
+      "result": "refused:agent_model_lane_unsupported",
+      "opens": 0,
+      "mainOpens": 0,
+      "reads": 0
+     },
+     "forgedCache": {
+      "noneOpen": {
+       "result": "ok",
+       "opens": 1,
+       "reads": 0,
+       "mainOpens": 0
+      },
+      "withOpen": {
+       "result": "refused:agent_model_lane_unsupported",
+       "opens": 0,
+       "reads": 1
+      },
+      "cacheAfter": {
+       "provider": "relay-a",
+       "id": "relay-model",
+       "api": "cursor-agent"
+      }
+     },
+     "freshInstall": {
+      "storedRegistry": null,
+      "result": "ok",
+      "opens": 1,
+      "mainOpens": 0
+     },
+     "corruptCache": {
+      "saveWithModel": 400,
+      "start": "refused:JSON Parse error: Expected '}'",
+      "opens": 0
+     },
+     "relayStreamCalls": 0,
+     "commandTypes": [
+      "get_protocol_info",
+      "set_client_info",
+      "open_session",
+      "get_commands",
+      "get_available_models",
+      "get_state",
+      "extension_request"
+     ],
+     "trash": "~/.Trash/zgw-t09-zv6-real-cur-oyvWZi-b7a5d921-7231-47b8-9fd7-c57b5a8a5f7e"
+    }
+   }
+  },
+  "manualQa": {
+   "surfaceEvidence": [
+    {
+     "scenario": "QA-N1",
+     "criterion": "A, B, C (one-shot)",
+     "surface": "real engine RPC (omo-ai/bin/omo.js --mode rpc), real Claude SDK, fake Claude Code argv/initialize",
+     "invocation": "bun run heavy test -- bun test <root>/scripts/zv5-probe.test.ts (ZV5_LABEL=v-cur-off, ZV5_RESUME=off, patch set cur, ZV5_MARK=1)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off",
+      "probe-v-cur-off"
+     ]
+    },
+    {
+     "scenario": "QA-N2",
+     "criterion": "A, B, C (resident)",
+     "surface": "same, resumeMode auto (session-stream.js)",
+     "invocation": "ZV5_LABEL=v-cur-auto ZV5_RESUME=auto",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-auto",
+      "probe-v-cur-auto"
+     ]
+    },
+    {
+     "scenario": "QA-N3",
+     "criterion": "A fail-first (one-shot)",
+     "surface": "same, attempt-4 patch and re-derived manifest",
+     "invocation": "ZV5_LABEL=v-a4-off, patch set a4",
+     "verdict": "pass (attempt 4 sends 26/34 forms, 14 with non-host tools)",
+     "artifactRefs": [
+      "verify-file-probe-v-a4-off",
+      "probe-v-a4-off"
+     ]
+    },
+    {
+     "scenario": "QA-D1",
+     "criterion": "E, F engine",
+     "surface": "real engine RPC, local lanes on cursor-agent / cursor-cli-oauth / devin-agent / plain",
+     "invocation": "cursor group in v-cur-off and v-cur-auto",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off",
+      "verify-file-probe-v-cur-auto"
+     ]
+    },
+    {
+     "scenario": "QA-B1",
+     "criterion": "both: manifest",
+     "surface": "src/engine/apply-patch.ts on the owned clone",
+     "invocation": "bun <root>/scripts/derive.ts <wt> <clone> <patch set> <manifest> <work> <out>",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-engine"
+     ]
+    },
+    {
+     "scenario": "QA-B2",
+     "criterion": "both: engine boundary",
+     "surface": "boundaryViolations replica on worktree and HEAD export",
+     "invocation": "bun <root>/scripts/boundary.ts <wt> <HEAD export>",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-both"
+     ]
+    },
+    {
+     "scenario": "QA-N4",
+     "criterion": "A fail-first (resident)",
+     "surface": "real engine RPC, real Claude SDK, fake Claude Code; attempt-4 patch, resumeMode auto",
+     "invocation": "bun run heavy test -- bun test <root>/scripts/zv5-probe.test.ts (ZV5_LABEL=a4-auto, ZV5_RESUME=auto, patch set a4)",
+     "verdict": "pass (attempt 4 sends 26/34, 14 with non-host tools)",
+     "artifactRefs": [
+      "verify-file-probe-a4-auto"
+     ]
+    },
+    {
+     "scenario": "QA-D2",
+     "criterion": "E fail-first engine",
+     "surface": "real engine RPC, local lanes",
+     "invocation": "probe cursor group on patch sets pred1 and cur, resume off and auto",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-d1-engine"
+     ]
+    },
+    {
+     "scenario": "QA-D3",
+     "criterion": "E, F, G gateway (D-1)",
+     "surface": "real Hub and AgentApi on the repo engine RPC double",
+     "invocation": "bun run heavy test -- bun test <root>/scripts/zv6-d1-gateway.test.ts on wt-pred1, wt-pred11, worktree",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-d1-gateway"
+     ]
+    },
+    {
+     "scenario": "QA-D11",
+     "criterion": "D1-1 a-d",
+     "surface": "real Hub and AgentApi -> OmoClient -> real bridge -> real engine",
+     "invocation": "bun run heavy test -- bun test <root>/scripts/zv6-d11-real.test.ts on wt-pred11 and the worktree",
+     "verdict": "pass with non-blocking findings D11-1..D11-3",
+     "artifactRefs": [
+      "verify-file-d11-real"
+     ]
+    },
+    {
+     "scenario": "QA-U",
+     "criterion": "unit fail-first, unit suite, tsc",
+     "surface": "heavy test slot",
+     "invocation": "bun test test/unit/agent-model-lanes.test.ts test/unit/agent-isolation-t09.test.ts (two scratch trees); bun scripts/test-split.ts unit; bunx tsc --noEmit",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-resume"
+     ]
+    },
+    {
+     "scenario": "QA-C",
+     "criterion": "plan QA, contracts, known failures",
+     "surface": "heavy test slot",
+     "invocation": "bun scripts/test-split.ts contract",
+     "verdict": "see resume.runs.contract-sweep",
+     "artifactRefs": [
+      "verify-file-resume"
+     ]
+    },
+    {
+     "scenario": "QA-M",
+     "criterion": "D, H, e mutation",
+     "surface": "heavy mutation slot",
+     "invocation": "ZGW_MUTATION_SEED=1311813693 bun run test:mutation agent-isolation-t09; the same twice without a seed; bun test ./.omo/.../d1-1/scripts/all-lanes.test.ts; bun test <root>/scripts/zv7-targeted-mutation.test.ts (ZV7_PART narrow, d1engine, lanesExtra); <root>/scripts/zv7-name.test.ts",
+     "verdict": "pass (0 survivors)",
+     "artifactRefs": [
+      "verify-file-mutation"
+     ]
+    },
+    {
+     "scenario": "QA-CC",
+     "criterion": "D1-1 corrupt-cache fix",
+     "surface": "real Hub and AgentApi on the repo engine RPC double, pre-fix copy vs worktree",
+     "invocation": "bun run heavy test -- bun test <root>/scripts/zv7-corrupt.test.ts (ZV7_WT=<tree>)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-corrupt"
+     ]
+    },
+    {
+     "scenario": "QA-T",
+     "criterion": "tsc and unit after the fix",
+     "surface": "heavy test slot",
+     "invocation": "bunx tsc --noEmit; bun test (6 unit files)",
+     "verdict": "pass (only the inherited engine-boundary listing fails)",
+     "artifactRefs": [
+      "verify-file-resume"
+     ]
+    }
+   ],
+   "adversarialCases": [
+    {
+     "scenario": "ADV-1",
+     "criterion": "A",
+     "adversarialClass": "malformed input",
+     "expected": "every non-plain or multi-name tool-list entry or list form refused before send",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off",
+      "verify-file-probe-v-cur-auto"
+     ]
+    },
+    {
+     "scenario": "ADV-2",
+     "criterion": "A",
+     "adversarialClass": "prompt injection (untrusted extension hook output)",
+     "expected": "a late hook cannot widen Claude Code tools or controls",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off"
+     ]
+    },
+    {
+     "scenario": "ADV-3",
+     "criterion": "A",
+     "adversarialClass": "misleading success output",
+     "expected": "a refusal is an error turn with 0 sends, never a silent fallback to another model",
+     "verdict": "pass (retry group: 0 retries, 0 HTTP with turn retry and a fallback chain on)",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off"
+     ]
+    },
+    {
+     "scenario": "ADV-4",
+     "criterion": "C",
+     "adversarialClass": "stale state",
+     "expected": "after a refused poisoning the next sends carry the engine's deny hooks; a model stored before the policy is refused at send",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off"
+     ]
+    },
+    {
+     "scenario": "ADV-5",
+     "criterion": "A",
+     "adversarialClass": "repeated interruptions",
+     "expected": "many refusals in a row in one process change nothing for later sends",
+     "verdict": "pass (120+ turns per run; later plain sends are unchanged)",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off"
+     ]
+    },
+    {
+     "scenario": "ADV-6",
+     "criterion": "both",
+     "adversarialClass": "dirty worktree",
+     "expected": "verify on the uncommitted attempt-5 state without changing it",
+     "verdict": "pass (status equals the entry snapshot plus this file)",
+     "artifactRefs": [
+      "verify-file-worktree"
+     ]
+    },
+    {
+     "scenario": "ADV-7",
+     "criterion": "both",
+     "adversarialClass": "flaky tests",
+     "expected": "no timing-dependent result in my evidence",
+     "verdict": "pass for the probes (every turn awaits its own agent_end; the desynced early runs are discarded, N5-3); test-suite flake not assessed (not run)",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off"
+     ]
+    },
+    {
+     "scenario": "ADV-8",
+     "criterion": "both",
+     "adversarialClass": "hung or long commands",
+     "expected": "bounded",
+     "verdict": "pass (WAIT_MS 60 s per step, perl alarm on scripts, 0 processes left)",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-off"
+     ]
+    },
+    {
+     "scenario": "ADV-9",
+     "criterion": "A",
+     "adversarialClass": "cancel/resume",
+     "expected": "a refusal does not leave a held or resumed send",
+     "verdict": "pass on the resident lane (refused turns end the resident attempt, next sends correct)",
+     "artifactRefs": [
+      "verify-file-probe-v-cur-auto"
+     ]
+    },
+    {
+     "scenario": "ADV-10",
+     "criterion": "d",
+     "adversarialClass": "stale state",
+     "expected": "a stale or forged kept registry cannot widen a lane",
+     "verdict": "pass with D11-1: admits an open at the gateway only while nothing is open; the engine refuses the send",
+     "artifactRefs": [
+      "verify-file-d11-real"
+     ]
+    },
+    {
+     "scenario": "ADV-11",
+     "criterion": "d",
+     "adversarialClass": "malformed input",
+     "expected": "a corrupt kept registry fails closed",
+     "verdict": "pass: raw parse message removed by the fix (corrupt_cache_fix)",
+     "artifactRefs": [
+      "verify-file-d11-real"
+     ]
+    },
+    {
+     "scenario": "ADV-12",
+     "criterion": "a",
+     "adversarialClass": "cancel/resume",
+     "expected": "an agent kept through a refused global switch is refused at its next open, not mid-turn",
+     "verdict": "pass (D11-4)",
+     "artifactRefs": [
+      "verify-file-d11-real"
+     ]
+    },
+    {
+     "scenario": "ADV-13",
+     "criterion": "a, E",
+     "adversarialClass": "misleading success output",
+     "expected": "an alias provider id (zv5-alias, relay-a) is judged by its api, not reported as available",
+     "verdict": "pass",
+     "artifactRefs": [
+      "verify-file-d1-gateway",
+      "verify-file-d11-real"
+     ]
+    },
+    {
+     "scenario": "ADV-14",
+     "criterion": "d / corrupt cache",
+     "adversarialClass": "malformed input",
+     "expected": "an unreadable or wrongly shaped kept registry never surfaces a raw error and never widens past the engine",
+     "verdict": "pass (D11-6 recorded)",
+     "artifactRefs": [
+      "verify-file-corrupt"
+     ]
+    }
+   ],
+   "artifactRefs": [
+    {
+     "id": "verify-file-probe-v-cur-off",
+     "kind": "json (embedded)",
+     "description": "probe results, current candidate, one-shot",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.probe.v-cur-off"
+    },
+    {
+     "id": "verify-file-probe-v-cur-auto",
+     "kind": "json (embedded)",
+     "description": "probe results, current candidate, resident",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.probe.v-cur-auto"
+    },
+    {
+     "id": "verify-file-probe-v-a4-off",
+     "kind": "json (embedded)",
+     "description": "probe results, attempt-4 patch, one-shot",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.probe.v-a4-off"
+    },
+    {
+     "id": "verify-file-engine",
+     "kind": "json (embedded)",
+     "description": "manifest re-derivation and hashes",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.engine"
+    },
+    {
+     "id": "verify-file-both",
+     "kind": "json (embedded)",
+     "description": "engine boundary, isolation",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.both"
+    },
+    {
+     "id": "verify-file-worktree",
+     "kind": "json (embedded)",
+     "description": "worktree state",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.worktree"
+    },
+    {
+     "id": "probe-v-cur-off",
+     "kind": "full probe json, logs, scripts (owned root, moved to Trash at cleanup)",
+     "description": "out/probe-v-cur-off.json, logs/probe-v-cur-off.log, scripts/zv5-probe.test.ts, scripts/fake-claude.js",
+     "path": "~/.Trash/<owned root zv5t09>"
+    },
+    {
+     "id": "probe-v-cur-auto",
+     "kind": "full probe json",
+     "description": "out/probe-v-cur-auto.json",
+     "path": "~/.Trash/<owned root zv5t09>"
+    },
+    {
+     "id": "probe-v-a4-off",
+     "kind": "full probe json",
+     "description": "out/probe-v-a4-off.json",
+     "path": "~/.Trash/<owned root zv5t09>"
+    },
+    {
+     "id": "verify-file-probe-a4-auto",
+     "kind": "json (embedded)",
+     "description": "attempt-4 resident probe",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.probe.a4-auto"
+    },
+    {
+     "id": "verify-file-d1-engine",
+     "kind": "json (embedded)",
+     "description": "D-1 engine fail-first",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.probe.d1-engine-lanes"
+    },
+    {
+     "id": "verify-file-d1-gateway",
+     "kind": "json (embedded)",
+     "description": "D-1/D1-1 gateway on the RPC double, three trees",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.probe.d1-gateway-double"
+    },
+    {
+     "id": "verify-file-d11-real",
+     "kind": "json (embedded)",
+     "description": "D1-1 real gateway + real engine, two trees",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.probe.d11-real-gateway"
+    },
+    {
+     "id": "verify-file-resume",
+     "kind": "json (embedded)",
+     "description": "resumed runs, unit suite, tsc, contract sweep, owed list",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.resume"
+    },
+    {
+     "id": "verify-file-mutation",
+     "kind": "json (embedded)",
+     "description": "all mutation runs",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.mutation"
+    },
+    {
+     "id": "verify-file-corrupt",
+     "kind": "json (embedded)",
+     "description": "corrupt-cache fail-first, 14 cases x 2 trees",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-5.json#AdversarialVerify.d1_1.corrupt_cache_fix"
+    }
+   ]
+  },
+  "cleanup": {
+   "processes_left": 0,
+   "queued_or_running_commands": 0,
+   "monitors": 0,
+   "background_waits": 0,
+   "browser_tabs": 0,
+   "launchd_test_labels": 0,
+   "temp_roots_left": 0,
+   "socket_folders_left": 0,
+   "zgw_t09_folders_from_my_runs_left": 0,
+   "moved_to_trash": [
+    "~/.Trash/zv6t09.<id>-<uuid> (owned root: second engine clone, patch sets, re-derived manifests and derive engines, scratch trees wt-pred1 and wt-pred11, HEAD export, scripts, logs, outputs) and its .path note",
+    "~/.Trash/zgw-t09-runtime-{WX7TJD,dtdLXI,maTuwg}-<uuid> (left by the t09 unit guard during my unit-red and unit-suite runs of 2026-11-24 23:39-23:51 KST; each held only an empty logs/.fallback-log-v2; no process used them)",
+    "~/.Trash/zgw-contract-GlioHP-<uuid> (left by my first sweep start, stopped at its 600 s deadline issue; created 15 s after it began, before the other work's chain)",
+    "~/.Trash/zgw-t09-zv6-a4-auto-KdzmOX-<uuid> (a probe run stopped by a 1.8 s tool deadline on 2026-11-24)",
+    "~/.Trash/zv6t09-model-logs-<uuid> (9 attachment model-logs written by my contract sweep)",
+    "~/.Trash/zgw-t09-zv6-a4-auto-4nDpBz-16ec1ebb-c9e0-4e9f-be5f-9a78326c07b0 (probe run root, moved by the probe itself)",
+    "~/.Trash/zgw-t09-zv6-d1-cur-auto-tHcRCq-3b61e567-9c73-4d76-a586-49f4da348ef5 (probe run root, moved by the probe itself)",
+    "~/.Trash/zgw-t09-zv6-d1-cur-off-VVM2hP-25fa7e6d-bd51-4370-8109-ffdc1f1cbf8e (probe run root, moved by the probe itself)",
+    "~/.Trash/zgw-t09-zv6-d1-pred1-auto-YCGzF3-0d123936-c76c-4e19-91a1-bf1016ee7166 (probe run root, moved by the probe itself)",
+    "~/.Trash/zgw-t09-zv6-d1-pred1-off-JLr960-4be8859d-f7e1-4f4b-883e-256155345180 (probe run root, moved by the probe itself)",
+    "~/.Trash/zgw-t09-zv6-real-cur-oyvWZi-b7a5d921-7231-47b8-9fd7-c57b5a8a5f7e (probe run root, moved by the probe itself)",
+    "~/.Trash/zgw-t09-zv6-real-pred11-a37oA2-a136fb6d-8e47-4c38-b4dd-74fa358199af (probe run root, moved by the probe itself)"
+   ],
+   "restored_from_HEAD": [
+    ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl (git show HEAD:<path>, index untouched)"
+   ],
+   "stopped": "my first contract-sweep start (process group 7421) and a second start killed by a 5.4 s tool deadline: both stopped before any test result; no duplicate ran",
+   "left_not_mine": "$TMPDIR fixture folders created while the other work (06a6d328) ran its unit and contract suites at the same time as my runs (collaboration-store-*, api-world-*, admission-world-*, retired-zgw-agent-session-*, zgw-contract-33B0Gx in use by it): not attributable with certainty, left in place; the heavy-slot files belong to the slot tool",
+   "shared_engine_after": "91/91 patched hashes; ZIGMINI-MODIFIED.md sha256 e2d894921e308d767e352bed881680b5b4cf06023afd8f387abc18806304a11f mtime 1795434132 (unchanged from before: e2d894921e30..., 1795434132)",
+   "worktree_after": "git status --untracked-files=all equals the pre-sweep snapshot plus nothing; 0 staged paths; this file is the only verifier write",
+   "disk": "df -k ~ before every heavy command: 41.9, 38.8, 39.9 GiB (resume 2026-11-25); lowest during 2026-11-24 resume 17.3 GiB",
+   "resume_command_seq_109": "owned root $TMPDIR/zv7t09.<id> (engine clone, pre-fix tree, scripts, logs, outputs, mutation JSONs) and its .path note moved to the Trash after the final scan; scan scratch folder likewise; processes 0, temp roots 0, zgw-t09-* 0, f3-receipts unchanged, no model-logs written by these runs"
+  },
+  "scan": "GIT_INDEX_FILE=<owned temp index> git -C <wt> read-tree HEAD; ... add -A (132 paths differ from HEAD, untracked files and this verify file included; real index 0 staged); GIT_INDEX_FILE=<temp> ~/.bun/bin/zigmini scan <wt> (perl alarm 900 s) -> SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, freshness verified, counts total 0. This is the last edit of this file; the same scan is re-run on the final bytes (result in the report).",
+  "resume": {
+   "when": "2026-11-24 22:3x-2026-11-25 00:02 KST (command_seq 103/104, stopped by the Claude account usage limit; nothing of mine was left running) and 2026-11-25 12:53-13:xx KST (command_seq 106); host-health hold from 13:10 KST (command_seq 108)",
+   "engine": "a second owned APFS clone ($TMPDIR/zv6t09.<id>/zgw-contract-engine/5.1.79-6ba5b04bd562aab0), 91/91 patched hashes; shared root 91/91 and ZIGMINI-MODIFIED.md e2d894921e30... mtime 1795434132 before; candidate manifest re-derived again on it: 40 files, 0 original and 0 patched mismatches, 0 unlisted, content equal to the worktree manifest (sha256 083fdd3e...); attempt-4 and pre-D-1 manifests differ only in dispatch.js (6d6f7c3f0d33... / 763c70c25cb4...)",
+   "scratch_trees": "wt-pred11 = APFS copy of the worktree with the D1-1 source edits reversed (src/agent/model-lanes.ts rewritten to the D-1 content; 7 edits in src/agent/api.ts and 10 plus the registry block in src/hub.ts); its diff against HEAD equals the D-1 diff recorded before D1-1 existed, and it holds no D1-1 identifier. wt-pred1 = wt-pred11 with both lane rules narrowed to the Cursor CLI and the pre-D-1 t09 patch (sha256 899937e5...) and manifest.",
+   "runs": {
+    "a4-auto": "probe, attempt-4 patch, resident lane: exit 0",
+    "d1-engine": "probe cursor group, pre-D-1 and current patch, one-shot and resident: 4 runs, exit 0",
+    "d1-gateway-double": "Hub + AgentApi on the repo's engine RPC double, trees pre-D-1, D-1 (pre-D1-1), current: 3 runs, 1 pass each",
+    "d11-real-gateway": "Hub + AgentApi of the tree under test over OmoClient -> real bridge (host/omo-bridge/bridge.ts) -> real engine (startHarness), trees D-1 and current: 2 runs, 1 pass each; relay streams called 0 times",
+    "unit-red": "test/unit/agent-model-lanes.test.ts + agent-isolation-t09.test.ts on wt-pred1: 18 pass 7 fail (D-1 guard, 5 D1-1 guards, E2 engine lane guard); on wt-pred11: 20 pass 5 fail (exactly the 5 D1-1 guards)",
+    "tsc": "bunx tsc --noEmit on the worktree: ZV6_EXIT=0",
+    "unit-suite": "bun scripts/test-split.ts unit: shared 343 files 5697 pass 1 fail (engine-boundary: received ['host/omo-bridge/agent-execution.ts'], the inherited listing), alone 4 files all pass (android-build-lock 8, decision-reconcile 9, private-strings 28, voice-host 21)",
+    "contract-sweep": "bun scripts/test-split.ts contract on the worktree (heavy test slot, foreground, perl alarm 5400 s, 13:02-13:57 KST under the fseventsd overload): shared 99 files + 3 alone files (all 3 exit 0); 26 distinct failures: the 19 known agent_authority_unsupported, unchanged by file (agent-api 8, gaps-restart Q-10 4, agent-maintenance 1, agent-session-resume stale QA 1, attachment-flow Q06 + J01 x4 5), and 7 others in 6 files, each classified in both.known_failures_classified.other (environment fseventsd overload: policy-gate, registry, git-guard-work; out-of-scope F-H1: provider-process; timing under overload: Q-09 chain, agent-tool-races Q06/Q12 + its wrapper). Failures by file: {\"test/contract/agent-api.contract.test.ts\": 8, \"test/contract/agent-collaboration-chain.contract.test.ts\": 1, \"test/contract/agent-collaboration-gaps-restart.contract.test.ts\": 4, \"test/contract/agent-maintenance.contract.test.ts\": 1, \"test/contract/agent-session-resume.contract.test.ts\": 1, \"test/contract/agent-tool-policy-gate.contract.test.ts\": 1, \"test/contract/agent-tool-provider-process.contract.test.ts\": 1, \"test/contract/agent-tool-races.contract.test.ts\": 2, \"test/contract/agent-tool-registry.contract.test.ts\": 1, \"test/contract/attachment-flow.contract.test.ts\": 5, \"test/contract/git-guard-work.contract.test.ts\": 1}",
+    "after_corrupt_cache_fix": {
+     "tsc": "bunx tsc --noEmit: exit 0",
+     "unit": "bun test test/unit/agent-model-lanes.test.ts agent-session.test.ts agent-api.test.ts agent-web.test.ts agent-isolation-t09.test.ts engine-boundary.test.ts: 237 pass, 1 fail = engine-boundary listing only host/omo-bridge/agent-execution.ts (inherited)",
+     "unchanged_inputs": "t09 patch 59fbb9a2... and candidate manifest 083fdd3e... byte-identical to the re-derived ones (40 files, 0 mismatches stand); t02-t08, compat.json, shipped and baseline manifests unchanged against HEAD; src/agent/model-lanes.ts and src/agent/api.ts not modified since 2026-11-24 19:43 (before my D1-1 runs).",
+     "known_failures": "The contract sweep ran before the fix; the fix changes only Hub.registry()'s parse of the kept value (src/hub.ts:589-603, 1477), which no contract outside the lane path reaches when the setting is absent or well-formed. Not re-run."
+    }
+   },
+   "owed_paused_host": [
+    {
+     "item": "mutation replay seed 1311813693 (engine + lanes)",
+     "command": "cd <wt>; df -k ~; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation env -u ZIGMINI_HOME -u ZGW_HOME ZGW_MUTATION_SEED=1311813693 perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy mutation -- bun run test:mutation agent-isolation-t09"
+    },
+    {
+     "item": "mutation fresh seeds (engine + lanes, twice)",
+     "command": "cd <wt>; df -k ~; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy mutation -- bun run test:mutation agent-isolation-t09"
+    },
+    {
+     "item": "every mutant of the narrow check lines (15, V9-3-N1 sentinel only, survivors against all ENGINE_GUARDS)",
+     "command": "cd <wt>; df -k ~; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation env -u ZIGMINI_HOME -u ZGW_HOME ZV5_WT=<wt> ZV5_ROOT=<root> ZV5_PART=narrow perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy mutation -- bun test <root>/scripts/zv6-targeted-mutation.test.ts"
+    },
+    {
+     "item": "every mutant of the D-1 engine rule assertAgentProviderModel (8)",
+     "command": "same, ZV5_PART=d1engine"
+    },
+    {
+     "item": "every mutant of the lane regions D-1 + D1-1 (67)",
+     "command": "same, ZV5_PART=lanes"
+    },
+    {
+     "item": "every mutant of decision callers outside the lane regions (8: AgentApi.assertModelLane src/agent/api.ts:150, header switch src/hub.ts:1347, follow global :1373, modelChoice :593)",
+     "command": "same, ZV5_PART=lanesExtra"
+    },
+    {
+     "item": "security scan of the worktree through a temporary index incl. untracked files and this verify file (not run: a whole-repo bun scan plus git object writes under the fseventsd overload; a light self-check of this file ran instead, see scan)",
+     "command": "S=$(mktemp -d \"$TMPDIR/zv6scan.XXXXXX\"); GIT_INDEX_FILE=$S/index git -C <wt> read-tree HEAD; GIT_INDEX_FILE=$S/index git -C <wt> add -A; GIT_INDEX_FILE=$S/index perl -e 'alarm shift; exec @ARGV' 900 ~/.bun/bin/zigmini scan <wt>  # expect SECURITY_SCAN_SUMMARY counts total 0; then move $S to the Trash"
+    }
+   ],
+   "self_check": "Light check of this file after its last edit (python over the file, no repo scan): home path 0, user name 0, machine temp path 0, absolute home-directory prefix 0, email-shaped 0, IPv4 other than 127.x/0.0.0.0 0. The zigmini scan through a temporary index stays owed (paused.owed).",
+   "host_checks": [
+    "16:07:04 before corrupt-prefix: fseventsd pid 72143 cpu 0.4% rss 13 MB; disk free 78.5 GiB",
+    "16:07:05 after corrupt-prefix (exit 0): fseventsd pid 72143 cpu 3.0% rss 13 MB; disk free 78.5 GiB",
+    "16:07:05 before corrupt-cur: fseventsd pid 72143 cpu 4.0% rss 13 MB; disk free 78.5 GiB",
+    "16:07:05 after corrupt-cur (exit 0): fseventsd pid 72143 cpu 4.8% rss 13 MB; disk free 78.5 GiB",
+    "16:07:23 before mut-replay: fseventsd pid 72143 cpu 0.4% rss 13 MB; disk free 78.4 GiB",
+    "16:07:51 after mut-replay (exit 0): fseventsd pid 72143 cpu 37.9% rss 14 MB; disk free 78.0 GiB",
+    "16:07:56 before mut-fresh1: fseventsd pid 72143 cpu 0.1% rss 14 MB; disk free 78.0 GiB",
+    "16:08:24 after mut-fresh1 (exit 0): fseventsd pid 72143 cpu 30.8% rss 14 MB; disk free 78.0 GiB",
+    "16:08:24 before mut-fresh2: fseventsd pid 72143 cpu 30.8% rss 14 MB; disk free 78.0 GiB",
+    "16:08:50 after mut-fresh2 (exit 0): fseventsd pid 72143 cpu 46.5% rss 9 MB; disk free 77.8 GiB",
+    "16:09:29 before all-lanes: fseventsd pid 72143 cpu 0.1% rss 9 MB; disk free 77.9 GiB",
+    "16:09:29 after all-lanes (exit 1): fseventsd pid 72143 cpu 0.9% rss 9 MB; disk free 77.9 GiB",
+    "16:09:35 before all-lanes2: fseventsd pid 72143 cpu 1.7% rss 9 MB; disk free 77.8 GiB",
+    "16:09:52 after all-lanes2 (exit 0): fseventsd pid 72143 cpu 8.5% rss 9 MB; disk free 77.8 GiB",
+    "16:09:58 before tgt-narrow: fseventsd pid 72143 cpu 1.8% rss 9 MB; disk free 77.8 GiB",
+    "16:10:22 after tgt-narrow (exit 0): fseventsd pid 72143 cpu 22.6% rss 10 MB; disk free 77.8 GiB",
+    "16:10:22 before tgt-d1engine: fseventsd pid 72143 cpu 22.6% rss 10 MB; disk free 77.8 GiB",
+    "16:10:37 after tgt-d1engine (exit 0): fseventsd pid 72143 cpu 31.5% rss 8 MB; disk free 77.8 GiB",
+    "16:10:37 before tgt-lanesExtra: fseventsd pid 72143 cpu 31.5% rss 8 MB; disk free 77.8 GiB",
+    "16:10:40 after tgt-lanesExtra (exit 1): fseventsd pid 72143 cpu 10.3% rss 9 MB; disk free 77.8 GiB",
+    "16:10:56 before name-fallback: fseventsd pid 72143 cpu 0.1% rss 8 MB; disk free 77.8 GiB",
+    "16:10:57 after name-fallback (exit 0): fseventsd pid 72143 cpu 18.3% rss 8 MB; disk free 77.8 GiB",
+    "16:11:07 before tsc: fseventsd pid 72143 cpu 0.0% rss 8 MB; disk free 77.8 GiB",
+    "16:11:09 after tsc (exit 0): fseventsd pid 72143 cpu 0.0% rss 7 MB; disk free 77.8 GiB",
+    "16:11:09 before unit-fix: fseventsd pid 72143 cpu 0.0% rss 7 MB; disk free 77.8 GiB",
+    "16:11:18 after unit-fix (exit 1): fseventsd pid 72143 cpu 7.5% rss 9 MB; disk free 77.8 GiB"
+   ]
+  },
+  "paused_disk_earlier": {
+   "rule": "df -k ~ before every heavy command; below 15 GiB stop and report paused: disk",
+   "readings": "16.6 GiB at start; 15.0-16.5 GiB while my real-engine probes ran; the runner refused the next probe at 14.9 GiB (19:01 KST); bounded foreground waits until 19:18 KST saw 14.85, 14.27, 13.25, 14.06, 13.86, 11.86 and 12.94 GiB. No heavy job of mine ran during the drop; another verifier's contract sweep (todo 10) ran 18:54-19:14 KST, and the drop continued after it ended.",
+   "missing_prerequisite": ">= 15 GiB free on the home volume",
+   "not_run": [
+    "fail-first on the attempt-4 patch, resident lane (probe v-a4-auto; the one-shot lane ran: v-a4-off)",
+    "D-1 engine fail-first on the pre-D-1 patch (probe pred1-off, cursor group; patch rebuilt and hash-matched 899937e5..., manifest re-derived)",
+    "D-1 gateway probe (scratch test through the real Hub/AgentApi: header switch, follow-global, global switch with an open agent conversation, alias provider on api cursor-agent, inherited defaults, preview, server message en/ko) on the worktree and on the pre-D-1 scratch tree",
+    "unit call path: agent-isolation-t01-gate/t03/t04/t05/t08/t09, agent-tool-execution/catalog/adapters/packaging, agent-model-lanes, engine-boundary, agent-web, agent-api, agent-session",
+    "plan QA: test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts (todo 7/8/9 inner suites)",
+    "contracts: agent-tool-provider-process, agent-tool-isolation, agent-tool-registry, agent-tool-policy-gate (todo 1), session-controls, thinking-scope, agent-session (src/main.ts route call path)",
+    "bunx tsc --noEmit",
+    "mutation: replay seed 1311813693 and fresh seeds (bun run test:mutation agent-isolation-t09, engine + lanes); all-mutant targeted runs: narrow check lines 15 mutants (sentinel only), engine D-1 rule 8, gateway lane regions 26"
+   ],
+   "resume": "On resume: rebuild the owned APFS clone and the scratch trees, then run the items in not_run in that order. Every item has a script ready (probe, D-1 gateway test, targeted mutation).",
+   "resolved": "Resumed 2026-11-24 (command_seq 103/104) at 29.9 GiB and 2026-11-25 (command_seq 106) at 41.9 GiB; every item of its not_run ran except the mutation runs (see resume)."
+  },
+  "paused": {
+   "reason": "host-health hold, main command_seq 108 (13:10 KST): fseventsd overload; no new heavy command until main announces recovery",
+   "owed": [
+    {
+     "item": "mutation replay seed 1311813693 (engine + lanes)",
+     "command": "cd <wt>; df -k ~; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation env -u ZIGMINI_HOME -u ZGW_HOME ZGW_MUTATION_SEED=1311813693 perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy mutation -- bun run test:mutation agent-isolation-t09"
+    },
+    {
+     "item": "mutation fresh seeds (engine + lanes, twice)",
+     "command": "cd <wt>; df -k ~; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy mutation -- bun run test:mutation agent-isolation-t09"
+    },
+    {
+     "item": "every mutant of the narrow check lines (15, V9-3-N1 sentinel only, survivors against all ENGINE_GUARDS)",
+     "command": "cd <wt>; df -k ~; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation env -u ZIGMINI_HOME -u ZGW_HOME ZV5_WT=<wt> ZV5_ROOT=<root> ZV5_PART=narrow perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy mutation -- bun test <root>/scripts/zv6-targeted-mutation.test.ts"
+    },
+    {
+     "item": "every mutant of the D-1 engine rule assertAgentProviderModel (8)",
+     "command": "same, ZV5_PART=d1engine"
+    },
+    {
+     "item": "every mutant of the lane regions D-1 + D1-1 (67)",
+     "command": "same, ZV5_PART=lanes"
+    },
+    {
+     "item": "every mutant of decision callers outside the lane regions (8: AgentApi.assertModelLane src/agent/api.ts:150, header switch src/hub.ts:1347, follow global :1373, modelChoice :593)",
+     "command": "same, ZV5_PART=lanesExtra"
+    },
+    {
+     "item": "security scan of the worktree through a temporary index incl. untracked files and this verify file (not run: a whole-repo bun scan plus git object writes under the fseventsd overload; a light self-check of this file ran instead, see scan)",
+     "command": "S=$(mktemp -d \"$TMPDIR/zv6scan.XXXXXX\"); GIT_INDEX_FILE=$S/index git -C <wt> read-tree HEAD; GIT_INDEX_FILE=$S/index git -C <wt> add -A; GIT_INDEX_FILE=$S/index perl -e 'alarm shift; exec @ARGV' 900 ~/.bun/bin/zigmini scan <wt>  # expect SECURITY_SCAN_SUMMARY counts total 0; then move $S to the Trash"
+    }
+   ],
+   "resolved": "Host recovered (main command_seq 109, 16:03 KST). Every owed item ran 16:06-16:1x KST; results in mutation, d1_1.corrupt_cache_fix and scan."
+  },
+  "d1_1": {
+   "verdict": "confirmed",
+   "confidence": 0.9,
+   "findings": [
+    {
+     "id": "D11-1 kept registry can be stale or forged while no session is open",
+     "severity": "non-blocking (engine backstop confirmed)",
+     "status": "confirmed (real gateway + real engine)",
+     "summary": "The kept omo.modelRegistry decides only while no session is open. With relay-a's api rewritten from cursor-agent to openai-completions in the store and nothing open, a stored relay-a agent OPENS (1 open, 0 registry reads, main not opened). Once any session is open, the next decision re-reads the live registry: a second relay-a agent is refused and the kept entry is rewritten to cursor-agent. A real stale case is the same shape (models.json changed while the gateway was down). It cannot widen what runs: the engine's own lane rule (D-1, t09 patch assertAgentProviderModel) refuses a governed session's switch to and send on api cursor-agent with 0 stream calls (real engine, probe d1-cur). Forging needs write access to the gateway database, the same trust as the agent files.",
+     "where": [
+      "src/hub.ts:1461-1466 registry()",
+      "src/hub.ts:1479-1486 readModelRegistry()",
+      "src/hub.ts:3965",
+      "src/hub.ts:4051"
+     ]
+    },
+    {
+     "id": "D11-2 fresh install",
+     "severity": "acceptable under decision 90b9a45c (answer A)",
+     "status": "confirmed (real gateway)",
+     "summary": "No kept registry and no session open: a stored relay-a agent opens (judged by its ids), main is not opened. The engine refuses the governed send (D-1, confirmed), so the agent's first message fails instead of the open; no tool runs outside the checks. The executor recorded this residual in d1-1/F.md. I judge it acceptable, not blocking: the operator decision accepts that ids decide when nothing was read, and the backstop is the engine refusal already confirmed on the real engine."
+    },
+    {
+     "id": "D11-3 corrupt kept registry fails closed with a raw parse message",
+     "severity": "resolved",
+     "status": "FIXED (st_01a21114, src/hub.ts keptModelRegistry/isRegisteredModel) and verified: see corrupt_cache_fix",
+     "summary": "With omo.modelRegistry not valid JSON and nothing open, a save with a model returns 400 and an agent start is refused with 'JSON Parse error: Expected '}'' (0 opens): registry() parses without a guard (src/hub.ts:1463). Nothing widens; the first session that opens re-reads and rewrites the setting. Suggest treating an unreadable kept registry as empty. Reaching it needs a corrupted or hand-edited store."
+    },
+    {
+     "id": "D11-4 an open agent that kept its model through a refused global switch is refused at its next open",
+     "severity": "none (by design, recorded for the operator)",
+     "status": "confirmed (real gateway)",
+     "summary": "With the global model moved to relay-a, an open agent following global keeps its current model and is not switched (2 zgw.set_model targets: main and work). After a reconnect, its next open is refused before anything opens, with the error line naming relay-a. No running turn is stopped."
+    },
+    {
+     "id": "D11-5 web mirror of the classification",
+     "severity": "none",
+     "status": "confirmed (code reading)",
+     "summary": "web/agent-model-lanes.js agentModelLaneError repeats the id/api classification for the browser (it cannot import server code); the editor first honours the server's agentUnavailable mark from the one server decision (web/agents.js:742, 758, 777). It existed in D-1 and is a mutation region. Not a parallel decision: the server alone refuses."
+    },
+    {
+     "id": "D11-6 all-or-nothing kept registry",
+     "severity": "none (documented choice, recorded for the operator)",
+     "status": "confirmed (my fail-first run)",
+     "summary": "A kept value that is a valid array with one malformed entry (array entry, numeric provider, non-string api, an entry with only a __proto__ key) now counts as none kept, so its well-formed relay-a/cursor-agent entry is dropped too: before the fix such a stored relay-a agent was refused at the gateway, after it opens by its ids (1 open). This is the fresh-install state (D11-2): the engine refuses the governed send, and the first live read through any open session rewrites the value (relay-a back to cursor-agent in every case). Keeping the well-formed entries would refuse earlier; not required by the decision."
+    }
+   ],
+   "answers": {
+    "a": "Confirmed on the REAL gateway path (Hub + AgentApi of the tree -> OmoClient -> real bridge -> real engine; relay providers registered in the engine by an extension, their streams never called), identical inputs on the D-1 tree and the worktree. The real engine's get_available_models carries each model's api (stored registry: relay-a cursor-agent, relay-b devin-agent, relay-c claude-sdk-oauth, relay-d openai-completions, relay-e cursor-cli-oauth). Before D1-1: relay-a and relay-e saves 201, edit 200 (record changed), defaults 200, preview valid, stored relay-a/relay-e agents open, global switch to relay-a moves main, work AND the open agent (3 targets), follow-global accepted, a new agent following global opens on relay-a. After D1-1: saves/edit/defaults 400 agent_model_lane_unsupported (records and defaults unchanged), preview invalid with field model, stored relay-a/relay-e refused with 0 opens and the record kept, global switch moves main and work only (the open agent keeps its model), follow-global refused, header switch refused, and a new agent following global is refused BEFORE its conversation opens (0 opens) with 'relay-a/relay-model: This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed.' and the Korean text '... 이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 이 에이전트에 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다.'. Work on relay-a still opens. Same before/after on the RPC double (d1-gateway pred11 vs cur, alias provider zv5-alias). Unit fail-first: on the D-1 tree exactly the 5 D1-1 guards fail.",
+    "b": "Confirmed by code search over src/web (tracked and untracked): every registered-agent point calls the one decision. AgentApi.assertModelLane -> Hub.agentModelLane (src/agent/api.ts:149-151) at preview :157, POST :412, defaults PUT :436, PUT :493; Hub: modelChoice :592 (agentModelLaneIn on the engine record's own api), setModel :1321/:1327, header :1347, follow global :1373, openSession :3965 (agentModelLaneIn with the registry read just before), ensureSession :4051 (the read). Hub.agentModelLane :1454 = readModelRegistry + agentModelLaneIn (src/agent/model-lanes.ts:27), which classifies through the one agentModelLaneError. assertAgentModelLane: 0 occurrences in src, web, test, host. The browser copy is display-only (D11-5).",
+    "c": "Confirmed on the real gateway: relay-b (devin-agent), relay-c (claude-sdk-oauth), relay-d (openai-completions) save 201 and start on their own model; main and work run relay-a; an allowed global switch to relay-d moves an open agent that follows global from fake to relay-d (and main). Unit suite unchanged apart from the inherited engine-boundary listing.",
+    "d": "Confirmed on the real gateway with every Hub -> engine command recorded: main opened once by its own commands call, never by a registry read; a save with a model reads the registry once (only because a session is open), an agent open reads once and opens once, a later command of the open agent 0 reads, a work open 0, a main command 0, a save without a model 0. After a gateway restart with nothing open, the kept registry refuses a stored relay-a agent with 0 reads, 0 opens and 0 main opens. Kept-cache judgment: D11-1 (stale/forged contents can admit an open at the gateway only while nothing is open; they cannot widen what runs because the engine refuses), D11-2 (fresh install: acceptable, not blocking), D11-3 (corrupt cache fails closed).",
+    "e": "Done, 0 survivors: lanes replay 1311813693 10/10, fresh 1105873716 and 121176414 10/10; all 81 lane mutants (the 14 corrupt-cache mutants on src/hub.ts:597-603 included) killed; the 8 decision-caller mutants outside the lane regions killed (7 by lane GUARDS, 1 display-name mutant by the session guard). Sentinel share 8/8. Unit spot check recorded earlier (5697/1 inherited)."
+   },
+   "corrupt_cache_fix": {
+    "change_reviewed": "src/hub.ts only: keptModelRegistry(text) (JSON.parse in try, else []; array whose every entry isRegisteredModel, else []) and isRegisteredModel(entry) ({provider: string, id: string, api?: string}); registry() reads through keptModelRegistry. Every D1-1 call-site line is textually identical to my earlier record (lines +16 before registry(), +13 after); the hub.ts diff against HEAD still deletes only the two lines it deleted before; agentModelLaneIn, api.ts, readModelRegistry and recordModelRegistry unchanged. Confirmed (code reading).",
+    "fail_first": "Own inputs, identical on a pre-fix APFS copy (registry() restored to the recorded D1-1 body, 4 lines) and the worktree, through the real Hub and AgentApi on the repo engine RPC double, each case a fresh store with one kept value and nothing open. Before: empty text, truncated JSON, JSON null, a string, a number, an object -> a plain-lane (relay-b, devin-agent) save 400 invalid_request and a stored relay-a start refused with the raw text 'JSON Parse error: Unexpected EOF' / 'JSON Parse error: Expected '}'' / 'null is not an object (evaluating 'registry.find')' / 'registry.find is not a function' (0 opens); a null entry -> save 400. After: every one of these gives save 201 and the stored relay-a agent opens by its ids (1 open); after main opens, the next relay-a agent is refused agent_model_lane_unsupported (0 opens) and the kept value is rewritten with relay-a api cursor-agent. No raw parse text after the fix. Unchanged before/after: none kept, well-shaped correct (refused), well-shaped forged (opens, then corrected).",
+    "forged_well_shaped": "A forged but well-shaped value (relay-a api openai-completions) still admits the open at the gateway while nothing is open, the same before and after the fix, and the first live read corrects it. It cannot get past the engine: the engine's lane rule does not read the gateway cache, and on the real engine a governed session whose cursor-agent-alias model was set before the policy is refused at send with 0 stream calls (probes d1-cur-off/auto, recorded) - the same sequence a gateway open on a forged lane produces (open with the model, policy pushed, prompt). End-to-end with a managed agent on the real gateway was not run; the composition is inferred from these two confirmed halves.",
+    "owed_steps": {
+     "fresh_seed_mutation": "seeds 902624529/1105873716 and 86615344/121176414: 0 survivors",
+     "all_lanes_81": "0 survivors (needs ./ in the bun test path)",
+     "tsc": "exit 0",
+     "scan": "total 0 (see scan)"
+    },
+    "results": {
+     "before_fix": {
+      "none kept (null)": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "well-shaped, correct api": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "refused:agent_model_lane_unsupported/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "well-shaped, forged api": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "empty text": {
+       "saveRelayB": "400:{\"error\":\"invalid_request\"}",
+       "startRelayANothingOpen": "refused:JSON Parse error: Unexpected EOF/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "truncated JSON": {
+       "saveRelayB": "400:{\"error\":\"invalid_request\"}",
+       "startRelayANothingOpen": "refused:JSON Parse error: Expected '}'/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "JSON null": {
+       "saveRelayB": "400:{\"error\":\"invalid_request\"}",
+       "startRelayANothingOpen": "refused:null is not an object (evaluating 'registry.find')/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "a string": {
+       "saveRelayB": "400:{\"error\":\"invalid_request\"}",
+       "startRelayANothingOpen": "refused:registry.find is not a function. (In 'registry.find((entry) => entry.provider === model.provider && entry.id ===/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "a number": {
+       "saveRelayB": "400:{\"error\":\"invalid_request\"}",
+       "startRelayANothingOpen": "refused:registry.find is not a function. (In 'registry.find((entry) => entry.provider === model.provider && entry.id ===/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "an object": {
+       "saveRelayB": "400:{\"error\":\"invalid_request\"}",
+       "startRelayANothingOpen": "refused:registry.find is not a function. (In 'registry.find((entry) => entry.provider === model.provider && entry.id ===/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "null entry": {
+       "saveRelayB": "400:{\"error\":\"invalid_request\"}",
+       "startRelayANothingOpen": "refused:agent_model_lane_unsupported/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "array entry": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "refused:agent_model_lane_unsupported/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "numeric provider": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "refused:agent_model_lane_unsupported/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "api not a string": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "refused:agent_model_lane_unsupported/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "__proto__ key entry": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "refused:agent_model_lane_unsupported/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      }
+     },
+     "after_fix": {
+      "none kept (null)": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "well-shaped, correct api": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "refused:agent_model_lane_unsupported/0",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "well-shaped, forged api": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "empty text": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "truncated JSON": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "JSON null": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "a string": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "a number": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "an object": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "null entry": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "array entry": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "numeric provider": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "api not a string": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      },
+      "__proto__ key entry": {
+       "saveRelayB": 201,
+       "startRelayANothingOpen": "opened/1",
+       "startRelayAAfterLiveRead": "refused:agent_model_lane_unsupported/0",
+       "keptAfter": "cursor-agent"
+      }
+     }
+    }
+   }
+  },
+  "mutation": {
+   "status": "complete: 0 survivors",
+   "replay": {
+    "seed": 1311813693,
+    "engine": "14/14 (sample of 146 candidates)",
+    "lanes": "10/10"
+   },
+   "fresh": [
+    {
+     "engine_seed": 902624529,
+     "engine": "14/14",
+     "lanes_seed": 1105873716,
+     "lanes": "10/10"
+    },
+    {
+     "engine_seed": 86615344,
+     "engine": "14/14",
+     "lanes_seed": 121176414,
+     "lanes": "10/10"
+    }
+   ],
+   "all_lane_mutants": "executor script d1-1/scripts/all-lanes.test.ts (repo runMutant over every MUTATION_REGIONS mutant against the lane GUARDS): ALL_LANE_MUTANTS {\"total\":81,\"survivors\":[]}. Its owed command fails as written ('filters did not match any test files': bun needs ./ before a dot-folder path); run as `bun test ./.omo/evidence/.../all-lanes.test.ts`.",
+   "narrow_every_mutant": {
+    "mutants": 15,
+    "killed_by_V9_3_N1_sentinel_alone": 15,
+    "survivors": [],
+    "results": [
+     {
+      "line": 68,
+      "operator": "equality-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 68,
+      "operator": "logical-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 101,
+      "operator": "equality-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 101,
+      "operator": "equality-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 101,
+      "operator": "logical-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 101,
+      "operator": "logical-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 110,
+      "operator": "equality-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 110,
+      "operator": "equality-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 110,
+      "operator": "logical-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 110,
+      "operator": "logical-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 110,
+      "operator": "logical-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 110,
+      "operator": "negation-removal",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 110,
+      "operator": "negation-removal",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 113,
+      "operator": "equality-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     },
+     {
+      "line": 113,
+      "operator": "logical-flip",
+      "killedBy": "T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other e"
+     }
+    ]
+   },
+   "d1_engine_every_mutant": {
+    "mutants": 8,
+    "survivors": [],
+    "results": [
+     {
+      "line": 247,
+      "operator": "equality-flip",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: false == t"
+     },
+     {
+      "line": 247,
+      "operator": "equality-flip",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: false == t"
+     },
+     {
+      "line": 247,
+      "operator": "equality-flip",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: false == t"
+     },
+     {
+      "line": 247,
+      "operator": "equality-flip",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: false == t"
+     },
+     {
+      "line": 247,
+      "operator": "logical-flip",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: false == t"
+     },
+     {
+      "line": 247,
+      "operator": "logical-flip",
+      "killedBy": "T09 E2 external agent lanes are refused only for governed sessions including API aliases: undefined == true"
+     },
+     {
+      "line": 247,
+      "operator": "logical-flip",
+      "killedBy": "T09 E2 external agent lanes are refused only for governed sessions including API aliases: undefined == true"
+     },
+     {
+      "line": 247,
+      "operator": "logical-flip",
+      "killedBy": "T09 E2 external agent lanes are refused only for governed sessions including API aliases: undefined == true"
+     }
+    ]
+   },
+   "lane_callers_outside_regions": {
+    "mutants": 8,
+    "results": [
+     {
+      "line": 150,
+      "operator": "equality-flip",
+      "killedBy": "T09 D-1: the Cursor API lane (provider cursor, api cursor-agent) is refused for agent saves, stored agents and"
+     },
+     {
+      "line": 150,
+      "operator": "statement-deletion",
+      "killedBy": "T09 D-1: the Cursor API lane (provider cursor, api cursor-agent) is refused for agent saves, stored agents and"
+     },
+     {
+      "line": 1363,
+      "operator": "equality-flip",
+      "killedBy": "T09 D1-1: with the global model on a Cursor API user provider, a following agent is refused before it opens (e"
+     },
+     {
+      "line": 1363,
+      "operator": "statement-deletion",
+      "killedBy": "T09 D1-1: with the global model on a Cursor API user provider, a following agent is refused before it opens (e"
+     },
+     {
+      "line": 1389,
+      "operator": "equality-flip",
+      "killedBy": "T09 D1-1: with the global model on a Cursor API user provider, a following agent is refused before it opens (e"
+     },
+     {
+      "line": 1389,
+      "operator": "statement-deletion",
+      "killedBy": "T09 D1-1: with the global model on a Cursor API user provider, a following agent is refused before it opens (e"
+     },
+     {
+      "line": 609,
+      "operator": "logical-flip",
+      "killedBy": "SURVIVED"
+     },
+     {
+      "line": 609,
+      "operator": "statement-deletion",
+      "killedBy": "T09 D1-1: a user provider on api cursor-agent is refused at every registered-agent point; main and other user "
+     }
+    ],
+    "note": "7/8 killed by the lane GUARDS. The 8th (src/hub.ts:609 `name: m.name || m.id` -> `&&`, the display-name fallback on the same line as the lane mark, pre-existing code) is killed by the existing session guard: model-conversation-options-and-choices-come-only-from-the-engine-catalog: Expected values to be strictly deep-equal:. Net 0 survivors."
+   },
+   "equivalent": {},
+   "sentinel_share": "8 new test cases across the three parts (V9-3-N1, D-1, five D1-1 guards, the corrupt-cache guard), all in suites run against every mutant: 8/8 = 100% (>= 20%)."
+  }
+ }
+}

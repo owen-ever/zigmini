@@ -1,0 +1,233 @@
+{
+  "target": "improvement 66 resource cleanup (src/gc.ts)",
+  "seed": 759301950,
+  "count": 20,
+  "candidates": 150,
+  "excluded": {
+    "src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#return null;": "parseRpcUnits: without the catch's return, body stays undefined and the next line returns null for any non-array"
+  },
+  "ms": 2579,
+  "results": [
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (!kinds.every((kind) => (GC_KINDS as readonly unknown[]).includes(kind))) return null;",
+      "file": "src/gc.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\tif (!kinds.every((kind) => (GC_KINDS as readonly unknown[]).includes(kind))) return null;",
+      "after": "",
+      "killedBy": "selection-needs-known-kinds-or-string-ids: {\"kinds\":[\"bogus\"]}",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#number-shift#0#if (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 33,
+      "operator": "number-shift",
+      "before": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "after": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 2)) return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#return sized(found, deps);",
+      "file": "src/gc.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn sized(found, deps);",
+      "after": "",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: undefined is not an object (evaluating 'candidates.filter')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/housekeeping/collectors/shared.ts#logical-flip#0#return inside(root, full) && !PROTECTED_SEGMENTS.some((segment) => full.includes(segment));",
+      "file": "src/housekeeping/collectors/shared.ts",
+      "line": 75,
+      "operator": "logical-flip",
+      "before": "\treturn inside(root, full) && !PROTECTED_SEGMENTS.some((segment) => full.includes(segment));",
+      "after": "\treturn inside(root, full) || !PROTECTED_SEGMENTS.some((segment) => full.includes(segment));",
+      "killedBy": "paths-stay-inside-their-root-and-off-protected-folders: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#0#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{5}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "killedBy": "agent-trash-writer-round-trip-age-0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#return { cleaned, failed, missing };",
+      "file": "src/gc.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\treturn { cleaned, failed, missing };",
+      "after": "",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: undefined is not an object (evaluating 'cleaned.cleaned')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/housekeeping/collectors/db-backup.ts#statement-deletion#0#if (entries === null) return [];",
+      "file": "src/housekeeping/collectors/db-backup.ts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\tif (entries === null) return [];",
+      "after": "",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: null is not an object (evaluating 'deps.list(roots.backups).filter')",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/housekeeping/collectors/omo-version.ts#equality-flip#0#const folders = entries.filter((entry) => entry.type === \"dir\" && !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "file": "src/housekeeping/collectors/omo-version.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\tconst folders = entries.filter((entry) => entry.type === \"dir\" && !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "after": "\tconst folders = entries.filter((entry) => entry.type !== \"dir\" && !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/housekeeping/collectors/db-backup.ts#equality-flip#0#if (entries === null) return [];",
+      "file": "src/housekeeping/collectors/db-backup.ts",
+      "line": 11,
+      "operator": "equality-flip",
+      "before": "\tif (entries === null) return [];",
+      "after": "\tif (entries !== null) return [];",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: null is not an object (evaluating 'entries.filter')",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/gc.ts#number-shift#0#if (ids.length + kinds.length === 0) return null;",
+      "file": "src/gc.ts",
+      "line": 57,
+      "operator": "number-shift",
+      "before": "\tif (ids.length + kinds.length === 0) return null;",
+      "after": "\tif (ids.length + kinds.length === 1) return null;",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: null == true",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#logical-flip#1#if (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "after": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) || pid > 1)) return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: [{\"version\":\"5.1.10-zgw\",\"verdict\":\"stop\",\"pids\":[1],\"ageMs\":5,\"rssKb\":7,\"clients\":[]}]",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/housekeeping/collectors/db-backup.ts#equality-flip#0#const backups = entries.filter((entry) => entry.type === \"file\" && entry.name.endsWith(\".sqlite\")).sort((a, b) => b.mtimeMs - a.mtimeMs);",
+      "file": "src/housekeeping/collectors/db-backup.ts",
+      "line": 12,
+      "operator": "equality-flip",
+      "before": "\tconst backups = entries.filter((entry) => entry.type === \"file\" && entry.name.endsWith(\".sqlite\")).sort((a, b) => b.mtimeMs - a.mtimeMs);",
+      "after": "\tconst backups = entries.filter((entry) => entry.type !== \"file\" && entry.name.endsWith(\".sqlite\")).sort((a, b) => b.mtimeMs - a.mtimeMs);",
+      "killedBy": "backups-keep-the-newest-ten-and-thirty-days: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/housekeeping/collectors/temp-dir.ts#boolean-flip#0#if (await deps.openBy(target) !== false) continue;",
+      "file": "src/housekeeping/collectors/temp-dir.ts",
+      "line": 22,
+      "operator": "boolean-flip",
+      "before": "\t\tif (await deps.openBy(target) !== false) continue;",
+      "after": "\t\tif (await deps.openBy(target) !== true) continue;",
+      "killedBy": "temp-dirs-old-unused-and-named-by-no-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/housekeeping/collectors/omo-version.ts#logical-flip#1#const folders = entries.filter((entry) => entry.type === \"dir\" && !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "file": "src/housekeeping/collectors/omo-version.ts",
+      "line": 14,
+      "operator": "logical-flip",
+      "before": "\tconst folders = entries.filter((entry) => entry.type === \"dir\" && !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "after": "\tconst folders = entries.filter((entry) => entry.type === \"dir\" && !entry.name.startsWith(\".\") || entry.name !== \"current\");",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/housekeeping/collectors/omo-version.ts#equality-flip#0#const others = folders.filter((entry) => entry.name !== current).sort((a, b) => b.mtimeMs - a.mtimeMs);",
+      "file": "src/housekeeping/collectors/omo-version.ts",
+      "line": 17,
+      "operator": "equality-flip",
+      "before": "\tconst others = folders.filter((entry) => entry.name !== current).sort((a, b) => b.mtimeMs - a.mtimeMs);",
+      "after": "\tconst others = folders.filter((entry) => entry.name === current).sort((a, b) => b.mtimeMs - a.mtimeMs);",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/housekeeping/collectors/agent-trash.ts#equality-flip#0#if (namedAt !== null && !Number.isFinite(namedAt)) continue;",
+      "file": "src/housekeeping/collectors/agent-trash.ts",
+      "line": 19,
+      "operator": "equality-flip",
+      "before": "\t\tif (namedAt !== null && !Number.isFinite(namedAt)) continue;",
+      "after": "\t\tif (namedAt === null && !Number.isFinite(namedAt)) continue;",
+      "killedBy": "agent-trash-name-timestamp-boundary-and-mtime-fallback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/housekeeping/collectors/temp-dir.ts#equality-flip#0#if (await deps.openBy(target) !== false) continue;",
+      "file": "src/housekeeping/collectors/temp-dir.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (await deps.openBy(target) !== false) continue;",
+      "after": "\t\tif (await deps.openBy(target) === false) continue;",
+      "killedBy": "temp-dirs-old-unused-and-named-by-no-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/housekeeping/collectors/omo-version.ts#equality-flip#0#if (commands === null) return [];",
+      "file": "src/housekeeping/collectors/omo-version.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (commands === null) return [];",
+      "after": "\tif (commands !== null) return [];",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/housekeeping/collectors/update-file.ts#statement-deletion#0#return out;",
+      "file": "src/housekeeping/collectors/update-file.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "update-files-only-old-logs-and-requests: undefined is not an object (evaluating 'list.map')",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/housekeeping/collectors/update-file.ts#statement-deletion#0#if (entries === null) return [];",
+      "file": "src/housekeeping/collectors/update-file.ts",
+      "line": 12,
+      "operator": "statement-deletion",
+      "before": "\tif (entries === null) return [];",
+      "after": "",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: null is not an object (evaluating 'entry of entries')",
+      "verdict": "killed",
+      "ms": 78
+    }
+  ],
+  "survivors": []
+}

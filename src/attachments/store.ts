@@ -146,7 +146,8 @@ export class AttachmentStore {
 	}
 	private modelAccess(current: AttachmentCurrent, epoch?: number | null): void {
 		if (current.authority) {
-			if (!positive(current.authority.epoch) || !positive(current.authority.policyRevision) ||
+			// 294 starts every agent at policy revision 0 (no change yet), so 0 is a valid revision; the authority epoch starts at 1.
+			if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||
 				!["open", "blocked"].includes(current.authority.accessState)) fail("attachment_provider_invalid", 503);
 			if (current.authority.accessState === "blocked") fail("agent_access_blocked", 403);
 		}

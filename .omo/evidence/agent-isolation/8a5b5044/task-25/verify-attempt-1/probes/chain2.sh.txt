@@ -1,0 +1,9 @@
+#!/bin/sh
+# todo-25 verifier: mutation gates on the final tree with fresh random seeds (no ZGW_MUTATION_SEED); evidence JSON to my logs.
+H=~/Developer/zigmini-gateway-wt/t25-verify1-root/probes/heavy.sh
+export ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/t25-verify1-root/logs/mutation-evidence
+$H ~/Developer/zigmini-gateway-wt/t25-verify1-root/trees/finalg mutation 1800 m-application-1 'bun scripts/mutation-run.ts agent-tool-application'
+$H ~/Developer/zigmini-gateway-wt/t25-verify1-root/trees/finalg mutation 1800 m-application-2 'bun scripts/mutation-run.ts agent-tool-application'
+$H ~/Developer/zigmini-gateway-wt/t25-verify1-root/trees/finalg mutation 1800 m-tool-request 'bun scripts/mutation-run.ts agent-tool-request'
+$H ~/Developer/zigmini-gateway-wt/t25-verify1-root/trees/finalg mutation 2400 m-t05 'bun scripts/mutation-run.ts agent-isolation-t05'
+echo CHAIN2_DONE > ~/Developer/zigmini-gateway-wt/t25-verify1-root/logs/chain2.done

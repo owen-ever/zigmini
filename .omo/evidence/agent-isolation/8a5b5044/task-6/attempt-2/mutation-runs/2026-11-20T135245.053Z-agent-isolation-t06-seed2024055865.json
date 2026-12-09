@@ -1,0 +1,146 @@
+{
+  "target": "agent isolation todo 6: test/fixtures/agent-tool-engine.ts (buildEngineClone missing-patch and copy refusals, requireEngineCapabilities, guardedFetch, assertReleased, applySandbox, releaseRoute) and test/fixtures/agent-tool-engine-reaper.ts (reapable, readOrders, the reap loop)",
+  "seed": 2024055865,
+  "candidates": 29,
+  "sample": 12,
+  "excluded": {},
+  "ms": 7885,
+  "results": [
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#relational-flip#0#if (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 201,
+      "operator": "relational-flip",
+      "before": "\tif (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "after": "\tif (left.length >= 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "killedBy": "t06 start: a start that fails before the engine opens leaves no temp root and restores env, cwd and fetch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 464
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#negation-removal#0#if (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 177,
+      "operator": "negation-removal",
+      "before": "\t\tif (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "after": "\t\tif (url.hostname !== \"127.0.0.1\" || ports().includes(Number(url.port))) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: fixture_external_network_forbidden",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (libSystem().sandbox_init(ptr(Buffer.from(`${profile}\\0`)), 0n, ptr(error)) !== 0) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 250,
+      "operator": "equality-flip",
+      "before": "\tif (libSystem().sandbox_init(ptr(Buffer.from(`${profile}\\0`)), 0n, ptr(error)) !== 0) {",
+      "after": "\tif (libSystem().sandbox_init(ptr(Buffer.from(`${profile}\\0`)), 0n, ptr(error)) === 0) {",
+      "killedBy": "t06 home guard: the kernel kills a process at a read or write of the home's files and keeps the worktree, Trash, the read-only engine source, the ancestor listings and ps: 246 | /** Applies a profile to this process (and every child it starts later). macOS cannot remove it again. */",
+      "verdict": "killed",
+      "ms": 488
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#negation-removal#0#if (!existsSync(root)) continue;",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!existsSync(root)) continue;",
+      "after": "\t\t\tif (existsSync(root)) continue;",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 622
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\tif (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "after": "\tif (copy.exitCode === 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "killedBy": "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#logical-flip#0#return !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "after": "\treturn !name.includes(\"/\") || (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 892
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\t\tif (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "after": "\t\tif (url.hostname === \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: fixture_external_network_forbidden",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#relational-flip#0#for (let end = buffer.indexOf(\"\\n\"); end >= 0; end = buffer.indexOf(\"\\n\")) {",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 29,
+      "operator": "relational-flip",
+      "before": "\t\tfor (let end = buffer.indexOf(\"\\n\"); end >= 0; end = buffer.indexOf(\"\\n\")) {",
+      "after": "\t\tfor (let end = buffer.indexOf(\"\\n\"); end > 0; end = buffer.indexOf(\"\\n\")) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 931
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#boolean-flip#0#buffer += decoder.decode(chunk, { stream: true });",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 28,
+      "operator": "boolean-flip",
+      "before": "\t\tbuffer += decoder.decode(chunk, { stream: true });",
+      "after": "\t\tbuffer += decoder.decode(chunk, { stream: false });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 908
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#statement-deletion#0#return !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "after": "",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 614
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#statement-deletion#0#return released ? null : roots;",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\treturn released ? null : roots;",
+      "after": "",
+      "killedBy": "t06 start: a start that fails before the engine opens leaves no temp root and restores env, cwd and fetch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 453
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#const left = Object.entries(receipt).filter(([, count]) => count !== 0);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\tconst left = Object.entries(receipt).filter(([, count]) => count !== 0);",
+      "after": "\tconst left = Object.entries(receipt).filter(([, count]) => count === 0);",
+      "killedBy": "t06 start: a start that fails before the engine opens leaves no temp root and restores env, cwd and fetch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 464
+    }
+  ],
+  "survivors": [
+    "test/fixtures/agent-tool-engine-reaper.ts#relational-flip#0#for (let end = buffer.indexOf(\"\\n\"); end >= 0; end = buffer.indexOf(\"\\n\")) {",
+    "test/fixtures/agent-tool-engine-reaper.ts#boolean-flip#0#buffer += decoder.decode(chunk, { stream: true });"
+  ]
+}

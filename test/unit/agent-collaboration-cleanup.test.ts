@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+import { join } from "node:path";
 import * as storage from "../../src/store.ts";
 import { agentCollaborationCleanup, type AgentCollaborationCleanupRow } from "../../src/housekeeping/collectors/agent-collaboration.ts";
 import { admissionWorld } from "../fixtures/agent-collaboration-admission-world.ts";
+import { GUARDS, load } from "./agent-isolation-t24.guards.ts";
 
 const sealed = (name: string) => ({ sha256: "a".repeat(64), bytes: 4, mediaType: "text/plain", name: `${name}.txt`, sealedName: crypto.randomUUID() });
 
@@ -36,17 +38,21 @@ test("T10 cleanup lists only finished collaboration files that no live grant kee
 });
 
 test("T10 cleanup acts only on a still-listed selection and reports a refused move", async () => {
-	let rows: AgentCollaborationCleanupRow[] = [{ artifactId: "a1", target: "/fixture/a1", state: "staged", bytes: 4 }];
+	let rows: AgentCollaborationCleanupRow[] = [{ kind: "artifact", key: "a1", target: "/fixture/a1", identity: "1:2:3", bytes: 4, keep: null }];
 	const moved: string[] = [];
-	const deps = { list: () => rows, cleanup: async (id: string) => { if (id === "busy") throw new Error("artifact_busy"); moved.push(id); } };
+	const deps = { list: () => rows, cleanup: async (key: string) => { if (key === "busy") throw new Error("artifact_busy"); moved.push(key); } };
 	const [candidate] = await agentCollaborationCleanup.find(deps);
-	expect(candidate?.details?.artifactId).toBe("a1");
+	expect(candidate?.details?.key).toBe("a1");
 	expect(agentCollaborationCleanup.confirmation).toBe("operator");
 	expect((await agentCollaborationCleanup.judge(candidate!, deps)).kind).toBe("act");
 	expect(await agentCollaborationCleanup.act(candidate!, deps)).toEqual({ ok: true, method: "trash" });
 	expect(moved).toEqual(["a1"]);
 	rows = [];
 	expect((await agentCollaborationCleanup.judge(candidate!, deps)).kind).toBe("keep");
-	const busy = { ...candidate!, details: { artifactId: "busy" } };
+	const busy = { ...candidate!, details: { key: "busy", identity: "1:2:3" } };
 	expect(await agentCollaborationCleanup.act(busy, deps)).toEqual({ ok: false, method: "trash", error: "artifact_busy" });
 });
+
+// Todo 24: lock ownership and the cleanup of unbound and failed collaboration leftovers (test/unit/agent-isolation-t24.guards.ts).
+const t24 = await load(join(import.meta.dir, "../../src"));
+for (const guard of GUARDS) test(guard.name, () => guard.run(t24), 60_000);

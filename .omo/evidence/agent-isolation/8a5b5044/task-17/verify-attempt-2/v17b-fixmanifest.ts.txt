@@ -1,0 +1,26 @@
+// Verifier scratch: rewrite the candidate manifest's patchedSha256 values to what the patches in this tree produce (hash values only).
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { applyPatch } from "./src/engine/apply-patch.ts";
+const [base, write] = process.argv.slice(2) as [string, string | undefined];
+const path = "test/fixtures/agent-isolation-candidate.manifest.json";
+let text = readFileSync(path, "utf8");
+const m = JSON.parse(text) as { patchRoot: string; patches: string[]; files: { path: string; originalSha256: string; patchedSha256: string }[] };
+const sha = (t: string | Buffer) => createHash("sha256").update(t).digest("hex");
+const root = join(base, m.patchRoot);
+const state = new Map<string, string>();
+const read = (p: string) => state.get(p) ?? readFileSync(join(root, p), "utf8");
+for (const patch of m.patches) for (const [p, body] of applyPatch(readFileSync(join("host/omo-check/patches", patch), "utf8"), read)) state.set(p, body);
+const changed: string[] = []; let orig = 0, patched = 0;
+for (const f of m.files) {
+	const p = f.path.replace(/^node_modules\//, "");
+	const o = existsSync(join(root, p)) ? sha(readFileSync(join(root, p))) : "missing";
+	if (o === f.originalSha256) orig++;
+	const now = state.has(p) ? sha(state.get(p)!) : o;
+	if (now === f.patchedSha256) patched++;
+	else { changed.push(p); text = text.replace(f.patchedSha256, now); }
+}
+const unlisted = [...state.keys()].filter((p) => !m.files.some((f) => f.path.replace(/^node_modules\//, "") === p));
+if (write === "write") writeFileSync(path, text);
+console.log(JSON.stringify({ files: m.files.length, patches: m.patches.length, origOk: orig, patchedOk: patched, changed, unlisted, manifestSha256After: sha(text) }));

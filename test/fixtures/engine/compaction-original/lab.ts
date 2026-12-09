@@ -63,8 +63,9 @@ function cacheCandidate(env: Env): string | null {
 }
 
 async function cloneEngine(temp: string, source: string): Promise<string> {
-	const { buildEngineClone } = await import("../../agent-tool-engine.ts");
-	return buildEngineClone(temp, source);
+	const { buildEngineClone, SHIPPED_MANIFEST } = await import("../../agent-tool-engine.ts");
+	// Todo 30: the engine under test is a build of the shipped manifest (with the agent isolation patches); nothing is added.
+	return buildEngineClone(temp, source, undefined, null, SHIPPED_MANIFEST);
 }
 
 export interface LabEngine {

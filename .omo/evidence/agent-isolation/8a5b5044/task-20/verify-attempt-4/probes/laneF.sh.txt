@@ -1,0 +1,6 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t20-verify4-root; . $R/scripts/env.sh; export T20_PATH; H=$R/scripts/heavy4.sh; S=$R/logs/laneF.txt
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=|^DENIED' $R/logs/$1.log | tail -7 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-130 | tr '\n' ';')" >> $S; }
+$H $R/finp test 900 newguards-fin bun test test/unit/isolated-home.test.ts test/unit/gateway-hosts.test.ts >/dev/null 2>&1; s newguards-fin
+$H $R/fin test 900 tsc bunx tsc --noEmit -p . >/dev/null 2>&1; s tsc
+echo LANEF-DONE >> $S

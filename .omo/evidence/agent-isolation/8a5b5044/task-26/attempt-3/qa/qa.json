@@ -1,0 +1,117 @@
+[
+  {
+    "step": "gateway",
+    "port": 51730,
+    "home": "~/Developer/zigmini-gateway-wt/.t26-root/qa-home-HK47Qj",
+    "tailscaleRoot": "owned empty folder",
+    "engine": "wire-level double (install+activate, skills report)"
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "F1 new agent box (f1-new-agent-desktop)",
+    "state": "ready",
+    "can": [
+      "ask"
+    ],
+    "cannot": [
+      "shell",
+      "source",
+      "outside",
+      "works",
+      "others",
+      "read",
+      "write",
+      "history",
+      "web",
+      "skills"
+    ],
+    "readTip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+  },
+  {
+    "step": "screenshot",
+    "name": "f1-new-agent-desktop.png"
+  },
+  {
+    "step": "F1 new agent box (f1-new-agent-mobile)",
+    "state": "ready",
+    "can": [
+      "ask"
+    ],
+    "cannot": [
+      "shell",
+      "source",
+      "outside",
+      "works",
+      "others",
+      "read",
+      "write",
+      "history",
+      "web",
+      "skills"
+    ],
+    "readTip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+  },
+  {
+    "step": "screenshot",
+    "name": "f1-new-agent-mobile.png"
+  },
+  {
+    "step": "F2 missing_resource skill",
+    "commandsStatus": 200,
+    "menuSkills": [],
+    "runtimeMenu": [
+      "alpha",
+      "beta"
+    ],
+    "runtimeItems": [
+      {
+        "name": "alpha",
+        "state": "ready"
+      },
+      {
+        "name": "beta",
+        "state": "missing_resource"
+      }
+    ],
+    "skillLines": [
+      {
+        "key": "skills",
+        "text": "2 allowed skills: alpha, beta",
+        "tip": "Only the checked skills appear in this agent's / menu.",
+        "column": "can"
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-missing-resource-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-missing-resource-mobile.png"
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/.t26-root/qa-home-HK47Qj"
+  }
+]

@@ -67,6 +67,13 @@ export const GUARDS: readonly Guard<Module>[] = [
 		"src/node_modules/pkg/index.js": 'import "../../../extra/never.ts";\n',
 		"extra/never.ts": "export {};\n",
 	}, ["src"]), []) },
+	{ name: "todo 30: adds the files a module reads next to itself, by join(import.meta.dir) or new URL, never other strings", run: (m) => deepStrictEqual(closure(m, {
+		"src/a.ts": 'import "../host/exec.ts";\n',
+		"host/exec.ts": 'const p = join(import.meta.dir, "exec.sb");\nconst u = new URL("./data/rules.json", import.meta.url);\nconst s = "plain.sb";\nconst q = join(import.meta.dir, "missing.sb");\nconst root = join(import.meta.dir, "..");\nconst dir = join(import.meta.dir, "data");\n',
+		"host/exec.sb": "(version 1)\n",
+		"host/data/rules.json": "{}\n",
+		"host/plain.sb": "x\n",
+	}, ["src"]), ["host/data/rules.json", "host/exec.sb", "host/exec.ts"]) },
 	{ name: "returns nothing for a copy list without sources", run: (m) => deepStrictEqual(closure(m, {
 		"assets/readme.md": 'import x from "./y.js";\n',
 		"assets/y.js": "export {};\n",

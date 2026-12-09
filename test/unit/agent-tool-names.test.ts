@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { OWNER_GRANT_TOOLS } from "../../src/agent/tool-catalog.ts";
 import { join } from "node:path";
 import type { DecisionInfo } from "../../src/protocol.ts";
 import { createInbox, type Inbox } from "../../web/decisions.js";
@@ -276,8 +277,9 @@ test("item 2: the permission search lists one row per tool with 추가 or 허용
 	expect(section.querySelectorAll(".pe-tool-row")).toHaveLength(2);
 	expect(type(section, "   ").childNodes).toEqual([]);
 	const browser = type(section, "브라우저");
+	// Agent isolation todo 26 attempt 2: a granted tool's mark is its grant row's state (this fixture's sessions applied it).
 	expect(resultRows(browser)).toEqual([
-		["zgw_aside", "허용됨"],
+		["zgw_aside", "허가됨"],
 	]);
 	const rows = browser.querySelectorAll(".pe-tool-result");
 	expect(rows[0]!.querySelector(".pe-tool-name")?.text).toBe("Aside 브라우저 제어 zgw_aside");
@@ -295,7 +297,8 @@ test("item 2: the permission search lists one row per tool with 추가 or 허용
 	expect(harness.addToolGrant.calls[0]![1]).toEqual({ toolName: "web_search", operations: ["search"], tool: "웹 검색", about: t("decisions.tool.about.web_search"), granted: false });
 	expect(resultRows(type(section, "웹"))).toEqual([["web_search", "추가"], ["webfetch", "추가"]]);
 	expect(type(section, "웹").querySelectorAll(".pe-tool-sub").map((node) => node.textContent)).toEqual([t("decisions.tool.about.web_search"), t("decisions.tool.about.webfetch")]);
-	expect(resultRows(type(section, "파일"))).toEqual([["read", "허용됨"], ["write", "추가"], ["edit", "추가"]]);
+	// Agent isolation todo 26 attempt 2: the mark is the grant row's state; this fixture's read grant needs its target confirmed.
+	expect(resultRows(type(section, "파일"))).toEqual([["read", t("agents.tool.state.suspended")], ["write", "추가"], ["edit", "추가"]]);
 	expect(resultRows(type(section, "지식"))).toEqual(resultRows(type(section, "파일")));
 	const none = type(section, "zzz");
 	expect(none.querySelectorAll(".pe-tool-result")).toEqual([]);
@@ -356,7 +359,8 @@ test("item 2: the English search renders the English labels, and the empty state
 		const results = type(section, "browser");
 		const rows = results.querySelectorAll(".pe-tool-result");
 		expect(rows).toHaveLength(1);
-		expect(rows[0]!.querySelector(".inbox-chip")?.textContent).toBe("Allowed");
+		// The loaded list holds no grant of the tool, so its mark is unconfirmed (agent isolation todo 26 attempt 2).
+		expect(rows[0]!.querySelector(".inbox-chip")?.textContent).toBe("Not confirmed");
 		const add = type(section, "web").querySelector(".pe-tool-add")!;
 		expect(add.textContent).toBe("Add");
 		expect(add.getAttribute("aria-label")).toBe("Add Web search");
@@ -473,11 +477,12 @@ test("item 2 transport: 추가 posts every catalog operation under the owner hea
 	expect(body.toolName).toBe("zgw_aside");
 	expect(body.operations).toEqual(["read", "view", "open_owned", "navigate", "click", "fill", "close"]);
 	expect(harness.loadToolPermissions.calls).toEqual([["abcdef01"]]);
-	expect(harness.view.note).toEqual({ text: "Aside 브라우저 제어 권한을 추가했습니다. 바로 적용됩니다.", error: false });
+	expect(harness.view.note).toEqual({ text: t("agents.tool.search.added", { tool: "Aside 브라우저 제어" }), error: false });
 	await harness.until(() => harness.view.search.status === "ready");
 	expect(harness.view.search.catalog).toEqual(after);
 	expect(harness.view.search.adding.size).toBe(0);
-	expect(resultRows(harness.results)).toEqual([["zgw_aside", "허용됨"]]);
+	// The reloaded list holds the applied grant, so the mark is its row state (agent isolation todo 26 attempt 2).
+	expect(resultRows(harness.results)).toEqual([["zgw_aside", t("agents.tool.state.allowed")]]);
 	const missing = searchTransport([
 		clientIssue,
 		(url) => (url === GRANT_URL ? { status: 404, body: { error: "tool_not_found" } } : null),
@@ -536,8 +541,10 @@ test("every migration, about, alias and search key exists in both languages and 
 	const keys = (file: string, prefix: string) => [...new Set([...read(file).matchAll(new RegExp(`"(${prefix.replaceAll(".", "\\.")}[^"]+)"`, "g"))].map((match) => match[1]!))];
 	const migration = keys("web/i18n/decisions.js", "decisions.tool.migration.");
 	expect(migration.length).toBeGreaterThanOrEqual(20);
-	expect(keys("web/i18n/decisions.js", "decisions.tool.about.")).toHaveLength(7);
-	expect(keys("web/i18n/decisions.js", "decisions.tool.aliases.")).toHaveLength(7);
+	// One description and one alias list per tool the owner can add (src/agent/tool-catalog.ts OWNER_GRANT_TOOLS; agent isolation todo 26).
+	const owned = OWNER_GRANT_TOOLS.map((tool) => tool.name).sort();
+	expect(keys("web/i18n/decisions.js", "decisions.tool.about.").map((key) => key.slice("decisions.tool.about.".length)).sort()).toEqual(owned);
+	expect(keys("web/i18n/decisions.js", "decisions.tool.aliases.").map((key) => key.slice("decisions.tool.aliases.".length)).sort()).toEqual(owned);
 	expect(keys("web/i18n/agents.js", "agents.tool.search.").length).toBeGreaterThanOrEqual(8);
 	for (const key of [...migration, ...keys("web/i18n/decisions.js", "decisions.tool.about."), ...keys("web/i18n/agents.js", "agents.tool.search.")]) {
 		expect(inLanguage("ko", () => t(key)), key).not.toBe(key);

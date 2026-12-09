@@ -1,0 +1,24 @@
+// Todo-21 verifier probes on the real isolated gateway and Hub (scratch only). V21_ENGINE=isolation runs every listed scenario on
+// the agent isolation candidate (E2 + t02..t18, which carries agent_tool_authority_binding); default is each scenario's own engine.
+import { expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { configure, SCENARIOS } from "../fixtures/attachments/runtime/scenarios.ts";
+import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+
+const ids = (process.env.V21_IDS ?? "V21-HUB").split(",");
+let temp: string | undefined;
+if (process.env.V21_ENGINE === "isolation") {
+	temp = mkdtempSync(join(tmpdir(), "v21-engine-"));
+	configure({ omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo") } as never);
+}
+for (const id of ids) {
+	test(`${id} on ${process.env.V21_ENGINE ?? "default"} engine`, async () => {
+		const outcome = await SCENARIOS[id]!(() => undefined);
+		console.log(`V21_OUTCOME ${id} ${JSON.stringify(outcome).slice(0, 1500)}`);
+		expect(outcome).toMatchObject({ status: "passed" });
+	}, 400_000);
+}
+test("cleanup", () => { if (temp) removeOwnedTemp(temp); });

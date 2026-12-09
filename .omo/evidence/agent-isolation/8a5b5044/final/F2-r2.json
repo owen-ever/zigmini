@@ -1,0 +1,69 @@
+{
+  "gate": "F2",
+  "round": 2,
+  "work": "8a5b5044",
+  "reviewer": { "task": "st_01a25137", "model": "claude-opus-5-5", "panel": false },
+  "date": "2026-12-08",
+  "target": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int",
+    "branch": "feat/agent-isolation-8a5b5044",
+    "head": "466b9881d20b0861d77e61eb4cb576f8d8484835",
+    "since": "a9efac3454594b58904bc023f0939d3ceb778b25",
+    "newCommits": ["e34f5ccc", "b0d6a6de", "4a50113d", "24a800ed", "ac3bdb5a", "5d01c775", "72c4414e", "c6ad14a4", "3a9804fe", "695851c3", "466b9881"]
+  },
+  "verdict": "pass",
+  "blockers": [],
+  "round1": {
+    "B1": { "state": "closed", "basis": "removed-symbol search is empty outside engine patches; the retargeted guards killed 6/6 hand mutants of production fences" },
+    "N2": { "state": "closed", "basis": "toolStatus, PROVIDER_CAPABILITIES, machineHostNames removed; no remaining reference" },
+    "N4": { "state": "closed", "basis": "refreshTailscale logs one warning per distinct failure and still names nothing (fails closed)" },
+    "N1": "unchanged (operator deferred, bug 436)",
+    "N3": "unchanged", "N5": "unchanged", "N6": "unchanged", "N7": "unchanged", "N8": "unchanged", "N9": "unchanged"
+  },
+  "handMutants": {
+    "setup": "scratch worktree ~/Developer/zigmini-gateway-wt/f2-root at 466b9881 (removed); AGENT_TOOL_ENGINE_SOURCE = APFS clone of isolation base 5.1.79-zgw.14 from contract cache 5.1.79-eb37bf37507c7453; own ZGW_CONTRACT_ENGINE_CACHE; heavy-slot test --clean-env with env -i; one-line mutant at a time, restored after each run",
+    "controls": [
+      { "file": "test/unit/agent-isolation-t08.test.ts", "filter": "address classifier|QA-T08-A gateway targets|policy push", "result": "3 pass", "exit": 0 },
+      { "file": "test/unit/agent-isolation-t13.test.ts", "filter": "rpc target of a managed session", "result": "1 pass", "exit": 0 },
+      { "file": "test/unit/agent-isolation-t16.test.ts", "filter": "T16 refusal", "result": "1 pass", "exit": 0 },
+      { "file": "test/unit/agent-tool-catalog.test.ts", "filter": "T01 role|T01 policy gate|T01 routes", "result": "4 pass", "exit": 0 }
+    ],
+    "mutants": [
+      { "id": "M1", "fence": "src/agent/tool-catalog.ts policyExclusion", "mutant": "delete `if (row.roleOnly !== null) return \"role_only\";`", "guard": "T01 policy gate (2 guards)", "result": "killed", "exit": 1 },
+      { "id": "M2", "fence": "src/agent/aside-targets.ts isProtectedUrl", "mutant": "drop `|| credentialPath(parsed.pathname + parsed.hash)`", "guard": "QA-T08-A gateway targets", "result": "killed", "exit": 1 },
+      { "id": "M2b", "fence": "src/agent/aside-targets.ts credentialPath regex", "mutant": "drop `oauth|authorize|`", "guard": "QA-T08-A gateway targets", "result": "killed (AssertionError on docs example oauth/authorize URL)", "exit": 1 },
+      { "id": "M3", "fence": "t08 patch fetcher.js IPV4_PROTECTED", "mutant": "remove [[100, 64, 0, 0], 10]", "guard": "QA-T08 address classifier", "result": "killed (AssertionError 100.64.0.1)", "exit": 1 },
+      { "id": "M4", "fence": "t13 patch agentRpcTargetDecision", "mutant": "allow target.kind === \"all\"", "guard": "T13 engine: an rpc target of a managed session ...", "result": "killed", "exit": 1 },
+      { "id": "M5", "fence": "t16 patch agentThreadRefusal", "mutant": "`!owned.has(target)` -> `owned.size === 0`", "guard": "T16 refusal", "result": "killed", "exit": 1 }
+    ],
+    "killed": 6,
+    "total": 6
+  },
+  "nonBlocking": [
+    { "id": "R1", "severity": "low", "status": "confirmed", "finding": "Android screens.tool.error.network (Korean) has a typo: 바뀜 -> 바뀐 (the web's agents.tool.error.network)", "owner": "ffix-f3 (todo 28)" },
+    { "id": "R2", "severity": "low", "status": "confirmed", "finding": "t08 patch comments (lines 50, 116) name the removed gateway argsDigest/covers; left on purpose to keep the revision-15 hashes", "owner": "todo 30 at the next manifest revision" },
+    { "id": "R3", "severity": "info", "status": "confirmed by code flow", "finding": "engine argsCovered (args: resources) has no gateway producer; an opaque grant covers all arguments (consistent with one grant per tool); dormant branch", "owner": "follow-up" }
+  ],
+  "openOperatorDecisions": [
+    "G19 source_copy entry: src/agent/artifacts.ts:191 importSource has no production caller",
+    "P09 native bash in codemode sessions",
+    "X01 x_search send fence without a plugin fixture"
+  ],
+  "ruleB": {
+    "reused": "final-fix/merge/records.jsonl on HEAD 3a9804fe, tree 31484636, uncommitted diff 3b58d498: tsc 0; unit-lanes 1071/0; contracts skill-registry 59/0, collab 38/0, stop-goal 26/0, network 8/0, policy-gate 1/0, cc10 52/0; mutation t08 engine, t13, t14, t16 and the web specs with 0 survivors; android test exit 0",
+    "notIndependentlyRederived": "that uncommitted diff 3b58d498 equals 695851c3's code part (the record has no hash method); accepted from the record and the orchestrator",
+    "myRuns": "4 controls + 6 mutant runs on new trees; 2 earlier attempts stopped while waiting for a slot (no test ran, tree restored)",
+    "resources": { "before": { "dfFreeGiB": 77, "fseventsdRssMB": 10 }, "after": { "dfFreeGiB": 75, "fseventsdRssMB": 14 } },
+    "scratch": "removed; git worktree prune done",
+    "zigminiHome": "nothing read or listed under ~/.zigmini",
+    "network": false,
+    "stillOwed": "bun run test:all on 466b9881 (dev-merge gate, not F2)"
+  },
+  "f3f4CrossCheck": [
+    "Android KO tool-card network failure text (R1)",
+    "web skills line: five states readable without a tooltip on mobile (695851c3)",
+    "gateway log: N4 warning once per distinct Tailscale lookup failure; Serve name refused while the lookup fails",
+    "round-1 items: N1 not claimed for non-MCP, N5 main/work model switch, one grant per tool, revoke and 51st grant, process child, attachments after revoke-all"
+  ],
+  "report": "final/F2-r2.md"
+}

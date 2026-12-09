@@ -1,0 +1,246 @@
+{
+  "todo": 22,
+  "attempt": 1,
+  "work": "8a5b5044",
+  "verifier": "omo senpi-task child st_01a23647 (claude-opus-5-5)",
+  "date": "2026-12-02",
+  "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22",
+  "branch": "feat/agent-isolation-8a5b5044-w4-t22",
+  "head": "4810fd63d9049ea17c54faefb17b5a1d5f4c62d3",
+  "committed": false,
+  "finalBytes": "14 files of doneclaim.json: sha256 equal in the worktree and in every scratch copy; the scratch `final` copy (git archive 4810fd63 + those files) equals the worktree byte for byte (diff -rq without node_modules/.git/.omo)",
+  "preBytes": "`pre` = `final` with the 5 product files at 4810fd63 (git hash-object equal to the 4810fd63 blobs); `pred10` = `final` with only host/omo-bridge/agent-control.ts at 4810fd63",
+  "verdict": "needs-fix",
+  "confidence": 0.85,
+  "summary": "The collaboration stage wiring is correct and fails first. Attachment and scopedArtifact stages now run metadata preflight, then wait for the owner's transfer answer (no bytes before it), then the real AttachmentService exporter, then an independent seal. The plan QA fails on the pre-todo-22 tree with A's stage answering collaboration_http_503 (2/3) and passes on the final bytes (5/0). The 17 unit guards go 0/17 -> 17/0. The D10 fix holds for the scan tools: every grep/find/glob/ls variant I tried leaks no public content on the final bytes, and the same probe leaks public content on the pre-D10 tree. That covers eval and top-level calls, case and dot spellings, NBSP, an absolute path, arrays, line selectors, glob filters, and links and hardlinks in the request folder. Non-peer turns are unchanged. The beforeAll grant is needed and weakens nothing. Mutation with two fresh seeds kills 58/58 with 0 survivors, and the 5 equivalents hold on code flow. Every gate is green apart from the known groups. Blocking: D10 is still open through the code tools. A peer request turn's lsp_symbols on the recipient's public outputs returns that file's symbols on the final bytes, because runCode copies the whole knowledge folder for a peer. The same run proves peer mode: lsp_rename is refused with agent_code_peer_write_refused.",
+  "perCase": [
+    {
+      "case": "T22 unit guards (17; in-process real bridge tool, ingress, Store, AttachmentService)",
+      "pre": "0 pass / 17 fail",
+      "pred10": "14 / 3 (the 3 T22-D10 guards)",
+      "final": "17 / 0",
+      "logs": [
+        "verify-attempt-1/logs/units-t22-pre.log",
+        "verify-attempt-1/logs/units-t22-pred10.log",
+        "verify-attempt-1/logs/units-t22-post.log"
+      ]
+    },
+    {
+      "case": "Plan QA (agent-collaboration-api + -results contracts, real engine/bridge/Hub)",
+      "pre": "2 / 3: T22-H, T22-A, T22-F fail; A's stage tool result collaboration_http_503, another conversation's attachment 503 instead of 410",
+      "final": "5 / 0",
+      "logs": [
+        "verify-attempt-1/logs/g-planqa-pre.log",
+        "verify-attempt-1/logs/g-planqa-final.log"
+      ]
+    },
+    {
+      "case": "D10 contract T22-A peer scan (executor's case)",
+      "pred10": "fail: eval tool.grep returns T22_D10_PUBLIC_CONTENT from outputs/t22-public-secret.md",
+      "final": "pass",
+      "logs": [
+        "verify-attempt-1/logs/d10-probe-pred10.log",
+        "verify-attempt-1/logs/d10-probe-post.log"
+      ]
+    },
+    {
+      "case": "D10 bypass probe, real engine peer turn: glob x2, grep outputs/root/OUTPUTS/Outputs file/notes/../outputs/./outputs/./file/array/L1-L2 selector/glob filter/absolute/NBSP, ls ./Outputs, find source/../outputs and **/*, read of the public file, top-level ls . and find Outputs",
+      "pred10": "public content in 9 of my rows (grep outputs, root, dotdot, dotslash, array, selector, glob filter, absolute, NBSP), public names in glob and find",
+      "final": "no public content in any row; the public file name appears only as the model's own path echoed in a not-found answer",
+      "logs": [
+        "verify-attempt-1/logs/d10-probe-pred10.log",
+        "verify-attempt-1/logs/d10-probe-post.log"
+      ]
+    },
+    {
+      "case": "peerScanCopy direct probe: symlink file/dir in the request folder, hardlink, MEMORY.md hardlink, notes replaced by a link, case/dot spellings, outside paths",
+      "final": "5 / 0: links skipped or refused (unsafe_path, not_single_regular_file), no public bytes copied",
+      "logs": [
+        "verify-attempt-1/logs/d10-probe-post.log"
+      ]
+    },
+    {
+      "case": "Non-peer owner turn of B (control)",
+      "pred10": "reads its public outputs",
+      "final": "reads its public outputs (unchanged)",
+      "logs": [
+        "verify-attempt-1/logs/d10-probe-post.log"
+      ]
+    },
+    {
+      "case": "beforeAll grant necessity (B without grep/find/ls)",
+      "final": "eval tool.grep -> permission_pending, find inactive: the D10 case cannot reach startScan without the grant; no other test in the file uses B's scan tools; no_grant refusals stay tested in agent-tool-catalog unit and agent-tool-isolation contract",
+      "logs": [
+        "verify-attempt-1/logs/g-grantcheck.log"
+      ]
+    },
+    {
+      "case": "D10 via code tools: peer request lsp_symbols/lsp_diagnostics/lsp_find_references on the recipient's public outputs/v22pub.ts",
+      "pre": "lsp_symbols returns V22PUBLICSYMBOL and V22PUBLICOTHER",
+      "final": "lsp_symbols returns V22PUBLICSYMBOL and V22PUBLICOTHER (leak); peer mode proven in the same run by lsp_rename -> agent_code_peer_write_refused",
+      "logs": [
+        "verify-attempt-1/logs/code-probe-post-2.log",
+        "verify-attempt-1/logs/code-probe-pre.log"
+      ]
+    },
+    {
+      "case": "Manual mutants outside the executor's regions",
+      "final": "M3, M4, M6 killed by the unit guards; M2 (startScan ignores peer) survives the units but is killed by the T22-A D10 contract; M1 (delete call.assertCurrent() in stageScoped) survives the units; M5 (grantRevision 1) equivalent",
+      "logs": [
+        "verify-attempt-1/logs/manual-mutants.log"
+      ]
+    }
+  ],
+  "equivalentMutants": [
+    {
+      "mutant": "collaboration.ts stageReceipt `if (!artifact) throw artifact_missing` deletion",
+      "judgement": "accepted: artifactId is set only by sealAgentStage in the transaction that inserts the row; src has no DELETE of agent_artifacts; trashing keeps the tombstone"
+    },
+    {
+      "mutant": "service.ts exportBytes isDeepStrictEqual deletion",
+      "judgement": "accepted: grantReceipt rebuilds the same fields from the same rows; the only attachment_grants UPDATE is revocation, refused first; receipt fields of the attachment row do not change after a grant exists"
+    },
+    {
+      "mutant": "collaboration.ts answerTransfer provider check, deletion and logical flip",
+      "judgement": "accepted: AgentArtifacts.stage calls the provider only for agent_path and attachment; agent_path stages have no decision (stage_not_found); with no exporter the admission gate lacks assertSelectedExportEligible and the allow is refused 503 in answerAgentStage before any claim"
+    },
+    {
+      "mutant": "collaboration.ts stageScoped listConversations(true)",
+      "judgement": "accepted, low confidence: checkAgentAccess -> agentTarget (store.ts:1049, hidden=0) refuses with the same agent_not_found; the extra export-ledger row is read only by a retry of the same operation key, whose binding ends with any newer owner Send"
+    }
+  ],
+  "gates": [
+    {
+      "name": "tsc",
+      "command": "bunx tsc --noEmit (final)",
+      "result": "exit 0",
+      "log": "verify-attempt-1/logs/g-tsc.log"
+    },
+    {
+      "name": "call-path units",
+      "command": "bun test <96 files: executor's 76 + every unit test naming the changed modules or fixtures; attachment-api run alone>",
+      "result": "1564 / 0",
+      "log": "verify-attempt-1/logs/g-units.log"
+    },
+    {
+      "name": "attachment-api (timing list)",
+      "command": "bun test test/unit/attachment-api.test.ts",
+      "result": "35 / 0",
+      "log": "verify-attempt-1/logs/g-att-api.log"
+    },
+    {
+      "name": "plan QA todo 22 (fresh copy)",
+      "result": "5 / 0",
+      "log": "verify-attempt-1/logs/g-planqa-final.log"
+    },
+    {
+      "name": "collaboration batch 1",
+      "result": "14 / 4 (the 4 known Q-10 SIGKILL restart cases)",
+      "log": "verify-attempt-1/logs/g-collab-1.log"
+    },
+    {
+      "name": "collaboration batch 2",
+      "result": "17 / 3 in the archive copy; the 3 are agent-collaboration-fixture (fixture_source_sha_unavailable: needs a git checkout); that file in the worktree 3 / 0 with git status unchanged -> 20 / 0",
+      "log": "verify-attempt-1/logs/g-collab-2.log, verify-attempt-1/logs/g-fixture-wt.log"
+    },
+    {
+      "name": "todo 17-19 contracts (incl. T22-A D10)",
+      "result": "71 / 0",
+      "log": "verify-attempt-1/logs/g-t17-19.log"
+    },
+    {
+      "name": "attachment-engine",
+      "result": "27 / 0",
+      "log": "verify-attempt-1/logs/g-att-engine.log"
+    },
+    {
+      "name": "rev-7 policy-gate + registry",
+      "command": "AGENT_TOOL_ENGINE_SOURCE = own 5.1.79-zgw.7",
+      "result": "2 / 0",
+      "log": "verify-attempt-1/logs/g-rev7.log"
+    },
+    {
+      "name": "ownership x3",
+      "result": "48 / 0",
+      "log": "verify-attempt-1/logs/g-ownership-x3.log"
+    },
+    {
+      "name": "todo-16 probes (verify-attempt-5 probe files)",
+      "result": "16 / 0",
+      "log": "verify-attempt-1/logs/g-t16.log"
+    },
+    {
+      "name": "known-failure group",
+      "result": "9 / 19; the 19 failing names are identical to the executor's list (diff empty): agent-api 8, Q-10 x4, maintenance 1, session-resume 1, attachment-flow 5",
+      "log": "verify-attempt-1/logs/g-known.log, verify-attempt-1/logs/known-mine.txt"
+    },
+    {
+      "name": "todo 19/20/21 regressions",
+      "command": "agent-control unit, agent-control-native, agent-research, agent-tool-aside unit, agent-tool-aside-hold, gateway-host contract, gateway-hosts unit, isolated-home unit, agent-tool-engine",
+      "result": "206 / 0",
+      "log": "verify-attempt-1/logs/g-t19-21-qa.log"
+    },
+    {
+      "name": "mutation (fresh random seeds, ZGW_MUTATION_COUNT=1000)",
+      "result": "seed 1036163594: 58/58 killed; seed 767820637: 58/58 killed; 0 survivors; 5 excluded; sentinels 17 of 21 new tests (81%)",
+      "log": "verify-attempt-1/mutation-runs/"
+    },
+    {
+      "name": "candidate manifest re-derive",
+      "result": "16 patches, 83 files original/patched verified, 0 unlisted, sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; git diff 4810fd63 of host/omo-check, src/engine and the manifests: 0 lines",
+      "log": "verify-attempt-1/logs/g-rederive.log"
+    },
+    {
+      "name": "zigmini scan",
+      "command": "GIT_INDEX_FILE=<temp: HEAD + all changed and untracked paths> ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+      "result": "exit 0, didScan true, total 0, source baseline, revision 6, freshness verified; temp index held HEAD + 48 changed/untracked paths (the 14 files and the task-22 evidence including this report); real index unchanged; run again after this update with the same result (scan-2 in logs/scan.log)",
+      "log": "verify-attempt-1/logs/scan.log"
+    }
+  ],
+  "findings": [
+    {
+      "id": "V22-F1",
+      "severity": "high",
+      "blocking": true,
+      "title": "D10 is still open through the code tools: a peer request turn's LSP readers read the recipient's public outputs",
+      "detail": "host/omo-bridge/agent-control.ts runCode -> CodeProject.copy (agent-tool-adapters.ts codeFiles) copies the whole knowledge folder, public outputs/ included, and its check (pathDenial for a read) allows any path inside the knowledge root. There is no peer branch: peerScanCopy is used by copyIn and startScan only. Real engine, final bytes: in a peer request turn (the same binding method in which lsp_rename is refused with agent_code_peer_write_refused), lsp_symbols on outputs/v22pub.ts returns V22PUBLICSYMBOL and V22PUBLICOTHER. The pre-todo-22 tree behaves the same, so this is not a regression. It is the D10 class that todo 22 claims to close (crosswalk files-data:D10: the peer reads only its own notes/MEMORY/source and its request outputs; A.md row 'Peer request scans of the recipient's public outputs (D10): not reachable'). mcp__ast_grep_* take the same runCode path but were not run, because no pinned sg binary is available locally. That claim is inferred from the code, not observed.",
+      "fix": "Apply the one peer rule to the code copy as well. For a peer, build the code project from PEER_READABLE plus the request's own outputs (the peerScanCopy selection), and map the outputs/ argument paths to the request folder. Alternatively, refuse code tools in peer turns. Then add a real-engine case that peer lsp_symbols/lsp_find_references do not return a public output symbol, with fail-first on these bytes.",
+      "artifacts": [
+        "verify-attempt-1/logs/code-probe-post-2.log",
+        "verify-attempt-1/logs/code-probe-pre.log",
+        "verify-attempt-1/probes/v22-code.probe.test.ts.txt"
+      ]
+    },
+    {
+      "id": "V22-F2",
+      "severity": "low",
+      "blocking": false,
+      "title": "Some todo-22 lines sit outside the mutation regions",
+      "detail": "The stageScoped region (18 lines) and the next region skip lines 19-24 of that function, including `call.assertCurrent()`; its deletion (manual mutant M1) survives all 17 unit guards. The startScan peer branch is in no region (M2 survives the units and is killed only by the real-engine contract). The 0-survivor claim is true for the declared regions only.",
+      "fix": "Extend the regions to the whole stageScoped body and the startScan peer branch. Add a guard that kills the assertCurrent deletion (for example, a binding replaced between authenticate and begin), or record it as equivalent with a code-flow reason.",
+      "artifacts": [
+        "verify-attempt-1/logs/manual-mutants.log",
+        "verify-attempt-1/probes/manual-mutants.ts.txt"
+      ]
+    },
+    {
+      "id": "V22-F3",
+      "severity": "info",
+      "blocking": false,
+      "title": "Equivalent mutant #4 (listConversations(true)) leaves an export-ledger row",
+      "detail": "Accepted on code flow, but the mutant records an attachment_operations export row for a hidden target before beginAgentStage refuses. The executor's reason (a newer grant needs a newer owner Send, which ends the old binding) holds, but this verifier did not observe it."
+    },
+    {
+      "id": "V22-F4",
+      "severity": "info",
+      "blocking": false,
+      "title": "Environment notes",
+      "detail": "1) agent-collaboration-fixture.contract needs a git checkout. It was run in the worktree (3/0, git status unchanged). 2) My own revision-7 contract cache gained .omo-engine-prepared and a prepared rpc-mode.js on first use by the rev-7 gate, which is the fixture's preparation. The E2 revision-3 engine and the shared stock digests did not change. 3) $TMPDIR entries created during this run (zgw-adapters-* x3, zgw-agent-exec-* x2, zgw-t09-*, zgw-contract-*, zgw-test-no-tailscale-*) cannot be attributed to my runs or to another work's concurrent test:all, so they were left in place. One t19-engine temp folder and one orphaned lsp-daemon from my own interrupted probe run were removed."
+    }
+  ],
+  "notVerified": [
+    "mcp__ast_grep_* in a peer turn: not run (no pinned sg binary locally); same runCode copy path as LSP, so expected to leak the same way",
+    "A real browser was not used: todo 22 has no browser surface"
+  ],
+  "evidence": "verify-attempt-1/task-22-manual-qa.md (manualQa matrix), verify-attempt-1/notes.md, verify-attempt-1/probes/, verify-attempt-1/logs/, verify-attempt-1/mutation-runs/"
+}

@@ -250,7 +250,8 @@ export const BOUNDARIES: readonly Guard<Modules>[] = [
 		const accepted = w.store.acceptAgentRequest({ ...request(), files: [artifact.id] }, w.main, w.gate);
 		const target = consume(w, accepted.requestId);
 		const copy = w.artifacts.importSource({ requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "copy" }, target); ok(copy);
-		throws(() => w.artifacts.trash(artifact.id), { code: "artifact_busy" });
+		const sealed = w.files.list([".collaboration", "artifacts"]).find((entry) => entry.name === artifact.sealedName)?.identity ?? "";
+		throws(() => w.artifacts.trash(artifact.id, sealed), { code: "artifact_busy" });
 		const cancellation = w.store.cancelAgentRequest({ requestId: accepted.requestId, expectedRevision: w.store.getAgentRequest(accepted.requestId)?.revision ?? 0, reason: "test" }, w.main);
 		settle(w, target);
 		w.store.cancelAgentRequest({ requestId: accepted.requestId, expectedRevision: cancellation.revision, reason: "test" }, w.main);
@@ -258,10 +259,10 @@ export const BOUNDARIES: readonly Guard<Modules>[] = [
 		w.store.revokeAgentArtifactGrant({ requestId: accepted.requestId, artifactId: artifact.id, grantId: grant.grantId,
 			expectedRevision: grant.revision, operationId: "revoke", ownerPrincipalRef: "fixture-owner", granteeConv: target.convId });
 		// When explicit Trash runs after Store references have settled.
-		const tombstone = w.artifacts.trash(artifact.id);
+		const tombstone = w.artifacts.trash(artifact.id, sealed);
 		// Then retry keeps identity, read is gone, and the earlier independent source copy remains.
 		strictEqual(tombstone.state, "trashed");
-		strictEqual(w.artifacts.trash(artifact.id).sha256, artifact.sha256);
+		strictEqual(w.artifacts.trash(artifact.id, sealed).sha256, artifact.sha256);
 		throws(() => w.artifacts.readGranted({ requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "gone" }, target), { code: "artifact_revoked" });
 		strictEqual(fs.readFileSync(join(w.root, "A/knowledge", copy.path), "utf8"), "INPUT_292");
 		strictEqual(fs.readFileSync(join(w.root, ".collaboration/trash", artifact.sealedName), "utf8"), "INPUT_292");

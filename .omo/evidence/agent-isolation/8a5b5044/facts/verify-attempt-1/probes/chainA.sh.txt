@@ -1,0 +1,7 @@
+#!/bin/sh
+# facts verifier 1: fail-first (ffirst = d5d3db10 + the new contract and fixture helpers), the new contract x3 on the final bytes, my probe.
+R=$HOME/Developer/zigmini-gateway-wt/facts-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/ffirst test 2400 ff-facts-pristine 'bun test test/contract/agent-memory-facts.contract.test.ts'
+$H $T/finalf test 3600 g-facts-x3 'bun test --rerun-each 3 test/contract/agent-memory-facts.contract.test.ts'
+$H $T/probef test 5400 probe-fv1 'bun test test/contract/zz-fv1-probe.test.ts'
+echo CHAIN_A_DONE > $R/logs/chainA.done

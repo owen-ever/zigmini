@@ -1,0 +1,7 @@
+$ curl -i <base>/api/decisions/9bd2c954-08c1-418d-aa4d-bb0b2102dbfa
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Sat, 05 Dec 2026 12:17:05 GMT
+Content-Length: 1042
+
+{"id":"9bd2c954-08c1-418d-aa4d-bb0b2102dbfa","revision":2,"ownerConv":"cmxadngrk2","scope":"conv:cmxadngrk2","workId":null,"sourceSessionPath":null,"sourceRequestId":"agent-tool:4b0e5812-1db7-4ea7-a3cc-be9ade37b157","sourceCommandSeq":null,"legacyActionId":null,"method":"confirm","permission":false,"required":true,"payload":{"purpose":"agent_tool_grant","agentId":"50ab08f0","toolKey":{"sourceKind":"builtin","ownerId":"engine","originalName":"edit","registrationDigest":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"},"operation":"edit","scope":{"paths":["notes/v29-1.md"]},"proposalDigest":"b4109ab476ffe7bf7a960cc89e686ef777243180835ae9967ab930f4cb17e86d","originKind":"user"},"bindingState":"closed","deadlineAt":null,"status":"closed","submissionId":null,"submissionRevision":null,"submissionMode":null,"answer":null,"commandId":null,"answerRoute":null,"supersededBy":null,"reason":"agent_access_revoked","createdAt":"2026-12-05T12:17:02.475Z","updatedAt":"2026-12-05T12:17:06.058Z","work":null,"allowedActions":[]}

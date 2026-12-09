@@ -1,0 +1,33 @@
+{
+  "target": "agent isolation todo 8: src/agent/aside-targets.ts credentialPath, src/agent/tool-delivery.ts enginePolicy MCP grant shape",
+  "seed": 1005678099,
+  "suite": "gateway",
+  "candidates": 2,
+  "excluded": {},
+  "ms": 339,
+  "results": [
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (sourceKind === \"mcp\") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\t\tif (sourceKind === \"mcp\") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });",
+      "after": "\t\tif (sourceKind !== \"mcp\") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });",
+      "killedBy": "QA-T08-H policy push: an MCP grant reaches the engine once, as its server tool's dispatch identity; web grants keep their resources: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/aside-targets.ts#statement-deletion#0#return /\\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\\.(html?|php|aspx?|jsp|cgi|do))?([/?;#]|$)/i.test(path);",
+      "file": "src/agent/aside-targets.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\treturn /\\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\\.(html?|php|aspx?|jsp|cgi|do))?([/?;#]|$)/i.test(path);",
+      "after": "",
+      "killedBy": "QA-T08-A gateway targets: credential pages, also encoded, and the gateway's own origins are protected; other pages of a public site are not: https[:]//docs[.]example/%6Cogin",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": []
+}

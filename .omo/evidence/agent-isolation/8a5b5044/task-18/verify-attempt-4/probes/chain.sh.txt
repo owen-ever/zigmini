@@ -1,0 +1,23 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/.v18d-e8050d; H=$R/scripts/heavy.sh; S=$R/logs/SUMMARY.txt; export V18_OUT=$R/out
+until grep -q "^exit=" $R/logs/pre-strand.log 2>/dev/null; do sleep 10; done
+c() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$' $R/logs/$1.log | tail -2 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-70 | tr '\n' ';')" >> $S; }
+F="test/contract/agent-collaboration-gaps-race.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts"
+$H $R/post test 3000 post-t18 env V18_LABEL=post bun test test/contract/agent-stop-evidence.contract.test.ts test/contract/work-stop-evidence.contract.test.ts test/contract/v18b-bypass.contract.test.ts >/dev/null 2>&1; c post-t18
+$H $R/post test 1800 post-work bun test test/contract/v18b-work-turns.contract.test.ts -t "nothing sent afterwards|later instruct|back to back" >/dev/null 2>&1; c post-work
+$H $R/post test 1800 rev7-t18 bun test test/contract/work-stop-evidence.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts >/dev/null 2>&1; c rev7-t18
+$H $R/post test 1800 abort-rev7 bun test $F >/dev/null 2>&1; c abort-rev7
+ZGW_OMO_BIN=$R/clone-post/engine/node_modules/.bin/omo $H $R/post test 1800 abort-cand bun test $F >/dev/null 2>&1; c abort-cand
+$H $R/post test 1200 restore-spin env V18_LABEL=post V18_WINDOW_MS=30000 bun test test/contract/v18-restore-spin.contract.test.ts >/dev/null 2>&1; c restore-spin
+$H $R/post test 2400 restore-x10 bun test --rerun-each 10 test/contract/agent-goal-wake.contract.test.ts -t "T17-H/A restore" >/dev/null 2>&1; c restore-x10
+$H $R/post test 3000 units bun test $(cat $R/logs/units-main.txt | tr '\n' ' ') >/dev/null 2>&1; c units
+$H $R/post test 600 units-decision bun test test/unit/decision-reconcile.test.ts >/dev/null 2>&1; c units-decision
+for p in aa ab ac; do $H $R/post test 3600 contracts-$p bun test $(cat $R/logs/contracts-part-$p | tr '\n' ' ') >/dev/null 2>&1; c contracts-$p; done
+for f in reopened-rotation update-restart-continuity work-routing agent-research; do $H $R/post test 1800 ts-$f bun test test/contract/$f.contract.test.ts >/dev/null 2>&1; c ts-$f; done
+$H $R/post test 3000 known bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts >/dev/null 2>&1
+E=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t18/.omo/evidence/agent-isolation/8a5b5044; grep -E "^\(fail\)" $R/logs/known.log | sed -E 's/ \[[0-9.]+m?s\]$//' | sort -u > $R/logs/known-names.txt; sed -E 's/ \[[0-9.]+m?s\]$//' $E/task-16/verify-attempt-5/known-names.txt | sort -u > $R/logs/known-ref.txt
+echo "known: $(grep -E '^ +[0-9]+ (pass|fail)$' $R/logs/known.log | tail -2 | tr '\n' ' ') names=$(wc -l < $R/logs/known-names.txt) $(diff -q $R/logs/known-ref.txt $R/logs/known-names.txt >/dev/null && echo SAME)" >> $S
+$H $R/post test 2400 ownership-x3 bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts >/dev/null 2>&1; c ownership-x3
+$H $R/post test 1800 plan-qa bun test test/unit/work-watch.test.ts test/unit/work.test.ts test/contract/agent-collaboration-stop.contract.test.ts >/dev/null 2>&1; c plan-qa
+mkdir -p $R/mutation; for s in agent-isolation-t18 agent-isolation-t17 reconcile-work; do ZGW_MUTATION_EVIDENCE_DIR=$R/mutation $H $R/post mutation 2400 mut-$s env ZGW_MUTATION_COUNT=1000 bun test test/mutation/$s.test.ts >/dev/null 2>&1; echo "mut-$s: $(grep -E 'MUTATION_RESULT' $R/logs/mut-$s.log)" >> $S; done
+echo CHAIN-DONE >> $S

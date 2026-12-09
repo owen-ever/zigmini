@@ -1,0 +1,99 @@
+# verifier scratch: rebuilds the attempt-1 bytes of hub.ts, work.ts and the t18 patch from the attempt-2 files by removing the attempt-2 edits
+import hashlib, sys, re
+w, out = sys.argv[1], sys.argv[2]
+def rep(s, old, new, n=1):
+    if s.count(old) != n: raise SystemExit(f"anchor count {s.count(old)} != {n}: {old[:80]!r}")
+    return s.replace(old, new)
+h = open(f"{w}/src/hub.ts").read()
+h = rep(h, '''/** Operator decision q1 (todo 18): an agent's owner Stop marker, its lift, and the reason a waiting requester is told. */
+const OWNER_STOP = "agent.owner_stop";
+const OWNER_STOP_LIFTED = "agent.owner_stop.lifted";
+const OWNER_STOPPED_REASON = "target_owner_stopped";
+''', '')
+h = rep(h, '''	 * the conversation's current binding and run. An owner turn or a later activation is never aborted. `stoppedConv` is a conversation
+	 * whose whole session the caller stops itself (an owner's Stop of an agent), so its run gets no second stop.
+	 */
+	async interruptCancelledCollaboration(stoppedConv?: string): Promise<void> {
+		for (const { conv, activationId } of this.store.cancelRequestedExecutions()) {
+			if (conv === stoppedConv) continue;
+''', '''	 * the conversation's current binding and run. An owner turn or a later activation is never aborted.
+	 */
+	async interruptCancelledCollaboration(): Promise<void> {
+		for (const { conv, activationId } of this.store.cancelRequestedExecutions()) {
+''')
+h = rep(h, '''		// Operator decision q1: while the owner's Stop stands every peer and artifact-read input stays queued; the owner's next message lifts it.
+		if (this.ownerStopStands(convId)) {
+			this.noticeOwnerStopped(convId);
+			return Promise.resolve();
+		}
+''', '')
+h = rep(h, '''			// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
+			// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
+			if (!authored && originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
+''', '')
+h = rep(h, '''		const inFlight = [...rt.promptAdmissions];
+		// Operator decision q1 (one Stop state): an agent's Stop stands until the owner's next message. The durable marker names the
+		// owner's last message, so the next one lifts it; peer and artifact-read inputs for the agent wait (queued) while it stands.
+		const agent = Boolean(this.store.getConversation(convId)?.agentId);
+		if (agent) this.store.appendEvent(convId, OWNER_STOP, { owner_input_revision: this.store.lastSeq(convId, "message.user") });
+		if (!rt.sessionId || (!rt.running && this.store.mainTurn(convId) === null && inFlight.length === 0)) {
+			// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
+			if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
+			return;
+		}
+''', '''		const inFlight = [...rt.promptAdmissions];
+		if (!rt.sessionId || (!rt.running && this.store.mainTurn(convId) === null && inFlight.length === 0)) return;
+''')
+h = rep(h, '''			// An agent's session Stop ends this run first and then everything the session owns, in one command; every other running
+			// execution of a child cancelled with it is stopped on its own session. Main's run is aborted on the cancel path.
+			await this.interruptCancelledCollaboration(agent ? convId : undefined);
+			if (agent) await this.stopSession(convId, rt.sessionId, "owner");
+''', '''			// Aborts this run and any running execution of a child cancelled with it.
+			await this.interruptCancelledCollaboration();
+			// The owner's Stop also ends what the agent session still owns beyond that run.
+			if (this.store.getConversation(convId)?.agentId) await this.stopSession(convId, rt.sessionId, "owner");
+''')
+a = h.index("	/** Operator decision q1: the latest owner Stop of an agent conversation")
+b = h.index("	/**\n	 * Agent isolation todo 18. Main keeps its turn abort.")
+h = h[:a] + h[b:]
+open(f"{out}/hub.ts", "w").write(h)
+k = open(f"{w}/src/work.ts").read()
+k = rep(k, 'import { OWNED_STOP_KEY, ownedQuiet, ownedStopReceipt } from "./work-watch.ts";', 'import { OWNED_STOP_KEY, ownedStopReceipt } from "./work-watch.ts";')
+a = k.index("/** main's own instruct to a work (its owner input)"); b = k.index("export function sessionWaiting(state: State)")
+k = k[:a] + k[b:]
+k = rep(k, "type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };",
+          "type StateRead = { isStreaming: boolean; waiting: boolean; stateReadAt: string; matched: ReadonlySet<string> };")
+k = rep(k, '''			// execution the session owns (the turn, background shells, watches, eval cells, child tasks).
+			// Operator decision q1 (one Stop state): the Stop holds the work session's automatic turns until its owner's own input. main's
+			// controlling instruct is that input: the hold is released right before it is sent. A watcher status request, a merge notice or
+			// another cancel never releases it.
+			const lift = !interrupt && ownerInstruct(command) && stoppedSince(current, command);
+			const send = () => this.omo.command<RecordValue>("prompt", {
+				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
+				...(original ? { originalInput: original } : {}),
+			});
+			const call = interrupt ? stopEngineSession(this.omo, binding.sessionId, "session") as Promise<RecordValue>
+				: lift ? this.omo.command("resume_session", { sessionId: binding.sessionId, mode: "release" }).then(send) : send();
+''', '''			// execution the session owns (the turn, background shells, watches, eval cells, child tasks).
+			const call = interrupt ? stopEngineSession(this.omo, binding.sessionId, "session") as Promise<RecordValue> : this.omo.command<RecordValue>("prompt", {
+				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
+				...(original ? { originalInput: original } : {}),
+			});
+''')
+k = rep(k, "waiting: sessionWaiting(state), quiet: ownedQuiet(state.lifecycle), stateReadAt, matched", "waiting: sessionWaiting(state), stateReadAt, matched")
+k = rep(k, 'state ? { kind: "readable", isStreaming: state.isStreaming, waiting: state.waiting, quiet: state.quiet, stateReadAt: state.stateReadAt }',
+          'state ? { kind: "readable", isStreaming: state.isStreaming, waiting: state.waiting, stateReadAt: state.stateReadAt }')
+open(f"{out}/work.ts", "w").write(k)
+p = open(f"{w}/host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch").read()
+p = p[:p.index("--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js")]
+p = re.sub(r'''\+        // A user Stop holds automatic turns of every session.*?\+        this\.refreshLifecycle\(\);\n''', '''+        // A user Stop of a work or main session holds automatic turns until the user's next input or resume_session, as stop() does: the
++        // exit notices of the executions stopped below are delivered then, never as a wake of their own. A registered agent keeps the
++        // wake rules of todo 17 instead (its stop marker refuses goal and scheduled wakes; a peer agent's request still runs).
++        if (!hasExternalPermissionAuthority(this.sessionManager)) {
++            this._runHolds.stamp();
++            this.refreshLifecycle();
++        }
+''', p, count=1, flags=re.S)
+open(f"{out}/t18.patch", "w").write(p)
+for name in ["hub.ts", "work.ts", "t18.patch"]:
+    print(name, hashlib.sha256(open(f"{out}/{name}", "rb").read()).hexdigest())

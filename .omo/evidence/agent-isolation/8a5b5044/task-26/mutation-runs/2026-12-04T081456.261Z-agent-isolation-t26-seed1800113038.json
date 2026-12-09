@@ -1,0 +1,233 @@
+{
+  "target": "todo 26 owner pre-grant list + web permission editor state",
+  "seed": 1800113038,
+  "count": 20,
+  "candidates": 91,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (row.route === \"role_only\" || row.route === \"not_grantable\") return \"blocked\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 267,
+      "operator": "statement-deletion",
+      "before": "\tif (row.route === \"role_only\" || row.route === \"not_grantable\") return \"blocked\";",
+      "after": "",
+      "killedBy": "the contract marks exactly the nine tools owner-grantable and the catalog state follows it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#if (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "file": "web/agents.js",
+      "line": 1658,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "after": "\tif (!isObject(page) || !isObject(page.policy) && !Array.isArray(page.items)) return null;",
+      "killedBy": "the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart: null is not an object (evaluating 'page.policy.accessState')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (body.policy.agentId !== agentId) return { kind: \"foreign\" };",
+      "file": "web/agents.js",
+      "line": 1644,
+      "operator": "equality-flip",
+      "before": "\tif (body.policy.agentId !== agentId) return { kind: \"foreign\" };",
+      "after": "\tif (body.policy.agentId === agentId) return { kind: \"foreign\" };",
+      "killedBy": "every page is collected at one policy revision; a moved revision is stale and another agent's page is foreign: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "file": "web/agents.js",
+      "line": 1631,
+      "operator": "statement-deletion",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "after": "",
+      "killedBy": "the application line names the ACK state with its revisions; a page without one says it cannot be checked: null is not an object (evaluating 'page.application')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#if (isObject(policy) && typeof policy.appliedRevision === \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "file": "web/agents.js",
+      "line": 1625,
+      "operator": "logical-flip",
+      "before": "\tif (isObject(policy) && typeof policy.appliedRevision === \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "after": "\tif (isObject(policy) && typeof policy.appliedRevision === \"number\" || typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "killedBy": "a saved grant is allowed only on the applied ACK; pending, no session and unknown each show their own state: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/agents.js#logical-flip#2#if (isObject(grant) && grant.state === \"active\" && isObject(grant.toolKey) && typeof grant.toolKey.originalName === \"string\" && !granted.includes(grant.toolKey.originalName)) granted.push(grant.toolKey.originalName);",
+      "file": "web/agents.js",
+      "line": 1661,
+      "operator": "logical-flip",
+      "before": "\t\tif (isObject(grant) && grant.state === \"active\" && isObject(grant.toolKey) && typeof grant.toolKey.originalName === \"string\" && !granted.includes(grant.toolKey.originalName)) granted.push(grant.toolKey.originalName);",
+      "after": "\t\tif (isObject(grant) && grant.state === \"active\" && isObject(grant.toolKey) || typeof grant.toolKey.originalName === \"string\" && !granted.includes(grant.toolKey.originalName)) granted.push(grant.toolKey.originalName);",
+      "killedBy": "the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#return isObject(page) && isObject(page.policy) && typeof page.policy.policyRevision === \"number\" && page.policy.accessState === \"open\";",
+      "file": "web/agents.js",
+      "line": 1653,
+      "operator": "logical-flip",
+      "before": "\treturn isObject(page) && isObject(page.policy) && typeof page.policy.policyRevision === \"number\" && page.policy.accessState === \"open\";",
+      "after": "\treturn isObject(page) || isObject(page.policy) && typeof page.policy.policyRevision === \"number\" && page.policy.accessState === \"open\";",
+      "killedBy": "revoke-all needs open access only: an empty list and a pending-only list can block; blocked or unknown cannot: null is not an object (evaluating 'page.policy')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (isObject(policy) && policy.accessState === \"blocked\") return \"blocked\";",
+      "file": "web/agents.js",
+      "line": 1622,
+      "operator": "equality-flip",
+      "before": "\tif (isObject(policy) && policy.accessState === \"blocked\") return \"blocked\";",
+      "after": "\tif (isObject(policy) && policy.accessState !== \"blocked\") return \"blocked\";",
+      "killedBy": "a saved grant is allowed only on the applied ACK; pending, no session and unknown each show their own state: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (body.policy.agentId !== agentId) return { kind: \"foreign\" };",
+      "file": "web/agents.js",
+      "line": 1644,
+      "operator": "statement-deletion",
+      "before": "\tif (body.policy.agentId !== agentId) return { kind: \"foreign\" };",
+      "after": "",
+      "killedBy": "every page is collected at one policy revision; a moved revision is stale and another agent's page is foreign: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/agents.js#negation-removal#1#if (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "file": "web/agents.js",
+      "line": 1631,
+      "operator": "negation-removal",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "after": "\tif (!isObject(page) || isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "killedBy": "the application line names the ACK state with its revisions; a page without one says it cannot be checked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (!isObject(body) || !Array.isArray(body.items) || !isObject(body.policy) || typeof body.policy.policyRevision !== \"number\") return { kind: \"invalid\" };",
+      "file": "web/agents.js",
+      "line": 1643,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(body) || !Array.isArray(body.items) || !isObject(body.policy) || typeof body.policy.policyRevision !== \"number\") return { kind: \"invalid\" };",
+      "after": "\tif (!isObject(body) && !Array.isArray(body.items) || !isObject(body.policy) || typeof body.policy.policyRevision !== \"number\") return { kind: \"invalid\" };",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 51
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#return cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" && access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "file": "web/agents.js",
+      "line": 683,
+      "operator": "logical-flip",
+      "before": "\t\treturn cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" && access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "after": "\t\treturn cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" || access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 50
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (row.bootstrap) return \"baseline\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\tif (row.bootstrap) return \"baseline\";",
+      "after": "",
+      "killedBy": "the contract marks exactly the nine tools owner-grantable and the catalog state follows it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#return cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" && access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "file": "web/agents.js",
+      "line": 683,
+      "operator": "statement-deletion",
+      "before": "\t\treturn cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" && access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "after": "",
+      "killedBy": "the can/cannot box takes the tool lines from the permission list; the definition's web switch grants nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "file": "web/agents.js",
+      "line": 1658,
+      "operator": "negation-removal",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "after": "\tif (isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "killedBy": "the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!known) throw new AgentToolPermissionError(\"tool_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1081,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!known) throw new AgentToolPermissionError(\"tool_not_found\");",
+      "after": "\t\t\tif (known) throw new AgentToolPermissionError(\"tool_not_found\");",
+      "killedBy": "the owner adds thread_close and thread_archive; the grants reach the engine policy; js_kernel_guard and computer are refused: tool_not_found",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#if (!isObject(body) || !Array.isArray(body.items) || !isObject(body.policy) || typeof body.policy.policyRevision !== \"number\") return { kind: \"invalid\" };",
+      "file": "web/agents.js",
+      "line": 1643,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(body) || !Array.isArray(body.items) || !isObject(body.policy) || typeof body.policy.policyRevision !== \"number\") return { kind: \"invalid\" };",
+      "after": "\tif (!isObject(body) || !Array.isArray(body.items) && !isObject(body.policy) || typeof body.policy.policyRevision !== \"number\") return { kind: \"invalid\" };",
+      "killedBy": "every page is collected at one policy revision; a moved revision is stale and another agent's page is foreign: null is not an object (evaluating 'body.policy.policyRevision')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#negation-removal#2#if (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "file": "web/agents.js",
+      "line": 1658,
+      "operator": "negation-removal",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "after": "\tif (!isObject(page) || !isObject(page.policy) || Array.isArray(page.items)) return null;",
+      "killedBy": "the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (!known) throw new AgentToolPermissionError(\"tool_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1081,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!known) throw new AgentToolPermissionError(\"tool_not_found\");",
+      "after": "",
+      "killedBy": "the owner adds thread_close and thread_archive; the grants reach the engine policy; js_kernel_guard and computer are refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "file": "web/agents.js",
+      "line": 1631,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "after": "\tif (!isObject(page) && !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "killedBy": "the application line names the ACK state with its revisions; a page without one says it cannot be checked: null is not an object (evaluating 'page.policy')",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": [
+    "web/agents.js#logical-flip#0#if (!isObject(body) || !Array.isArray(body.items) || !isObject(body.policy) || typeof body.policy.policyRevision !== \"number\") return { kind: \"invalid\" };",
+    "web/agents.js#logical-flip#0#return cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" && access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));"
+  ]
+}

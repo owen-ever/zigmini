@@ -1,0 +1,143 @@
+{
+  "target": "agent-collaboration-292 T11-A4 web/agents.js editorUpdateAction",
+  "seed": 1164936681,
+  "count": 12,
+  "candidates": 20,
+  "excluded": {},
+  "ms": 781,
+  "results": [
+    {
+      "id": "web/agents.js#equality-flip#0#if (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "file": "web/agents.js",
+      "line": 1217,
+      "operator": "equality-flip",
+      "before": "\tif (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "after": "\tif (typeof data.definitionSha === \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "file": "web/agents.js",
+      "line": 1217,
+      "operator": "logical-flip",
+      "before": "\tif (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "after": "\tif (typeof data.definitionSha !== \"string\" && data.definitionSha === editor.definitionSha) return null;",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "file": "web/agents.js",
+      "line": 1217,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "after": "",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "file": "web/agents.js",
+      "line": 1216,
+      "operator": "equality-flip",
+      "before": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "after": "\tif (!isObject(editor) || editor.kind === \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#return editor.dirty === true ? \"changed\" : \"reload\";",
+      "file": "web/agents.js",
+      "line": 1218,
+      "operator": "equality-flip",
+      "before": "\treturn editor.dirty === true ? \"changed\" : \"reload\";",
+      "after": "\treturn editor.dirty !== true ? \"changed\" : \"reload\";",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#return editor.dirty === true ? \"changed\" : \"reload\";",
+      "file": "web/agents.js",
+      "line": 1218,
+      "operator": "boolean-flip",
+      "before": "\treturn editor.dirty === true ? \"changed\" : \"reload\";",
+      "after": "\treturn editor.dirty === false ? \"changed\" : \"reload\";",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/agents.js#negation-removal#1#if (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "file": "web/agents.js",
+      "line": 1216,
+      "operator": "negation-removal",
+      "before": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "after": "\tif (!isObject(editor) || editor.kind !== \"agent\" || isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#if (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "file": "web/agents.js",
+      "line": 1216,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "after": "\tif (!isObject(editor) || editor.kind !== \"agent\" && !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "killedBy": "only-a-changed-sha-of-the-open-agent-moves-the-editor: null is not an object (evaluating 'data.id')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#if (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "file": "web/agents.js",
+      "line": 1216,
+      "operator": "boolean-flip",
+      "before": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "after": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === false) return null;",
+      "killedBy": "only-a-changed-sha-of-the-open-agent-moves-the-editor: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#return-change#0#if (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "file": "web/agents.js",
+      "line": 1217,
+      "operator": "return-change",
+      "before": "\tif (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return null;",
+      "after": "\tif (typeof data.definitionSha !== \"string\" || data.definitionSha === editor.definitionSha) return \"context_changed\";",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "file": "web/agents.js",
+      "line": 1216,
+      "operator": "negation-removal",
+      "before": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "after": "\tif (isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "killedBy": "a-definition-changed-elsewhere-reloads-an-untouched-editor-and-warns-an-edited-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/agents.js#logical-flip#3#if (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "file": "web/agents.js",
+      "line": 1216,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;",
+      "after": "\tif (!isObject(editor) || editor.kind !== \"agent\" || !isObject(data) || data.id !== editor.id && data.hidden === true) return null;",
+      "killedBy": "only-a-changed-sha-of-the-open-agent-moves-the-editor: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

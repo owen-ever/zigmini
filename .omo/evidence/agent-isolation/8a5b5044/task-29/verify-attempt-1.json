@@ -1,0 +1,88 @@
+{
+  "task": 29,
+  "work": "8a5b5044",
+  "attempt": 1,
+  "verifier": "senpi-task st_01a245ff (omo-native-qa-executor, Claude Opus 5.5)",
+  "verdict": "needs-fix",
+  "confidence": 0.88,
+  "tree": {
+    "branch": "feat/agent-isolation-8a5b5044-w5-t29",
+    "head": "1d5eadac5e4219efa7739ae13aae96c6ac948f4f",
+    "docsUncommitted": true,
+    "bytesMatchDoneclaim": "9/9 sha256 equal"
+  },
+  "criteria": {
+    "1_merges": "PASS: both merge trees equal git merge-tree of their parents; 0 of 263 t28 files and 0 of 141 gfix-only files differ from their side; the one both-sided file (test/unit/agent-isolation-t05.guards.ts) keeps both hunk sets. tsc exit 0; t05/t11/t08 units 67/0 on the E2 r3 engine.",
+    "2_doc_vs_code": "FAIL (F1): 30 claims sampled, 29 match; the revoke-all recovery sentence names an inbox path the gateway refuses. devin-agent statement is correct (F5).",
+    "3_bilingual_labels_links_diagrams_privacy": "PASS with low F3 (two Korean typos) and F4 (ambiguous 'unmanaged sessions'): 83 UI labels verbatim in their language's dictionary, 36/36 links resolve, 5/5 manual diagrams render in EN and KO with the product parser, 0 dashes, 0 home paths, 0 names, 0 address/email/token literals in 414 added lines.",
+    "4_changelog": "PASS (info F6): entry accurate incl. /runtime skills.menu, application field, policy-ack removed, agents lose automatic background memory, owner adds Close/Archive session (9 tools), Cursor lanes, bug 522 release gate.",
+    "5_patch_notes": "FAIL (F2): fields present, numbers 522-553 unused on 980 refs and 40 worktrees, nothing marked fixed, 522 recorded as release gate for todo 30; but 546 duplicates the open bug 266 and over-marks its cause as confirmed.",
+    "6_android": "PASS: ./android/build.sh test from clean outputs, BUILD SUCCESSFUL in 5m 36s, core 203 (1 skipped), app 644 (10 skipped), 0 failures, 0 errors."
+  },
+  "gates": {
+    "tsc": "exit 0",
+    "touchedUnits": "67 pass / 0 fail (AGENT_TOOL_ENGINE_SOURCE = ~/Developer/zigmini-gateway-wt/gfix2-verify1-root/engines/e2r3/omo/5.1.79-zgw.3, read only)",
+    "docAndI18nUnits": "392 pass / 0 fail across 14 files",
+    "androidTest": "exit 0; core 203/0 (1 skipped), app 644/0 (10 skipped); run 1 was all UP-TO-DATE from cloned outputs and is not counted",
+    "scan": "zigmini scan <copy> --scope tracked with a temporary GIT_INDEX_FILE (HEAD + git add -A: the 9 docs + 43 task-29 evidence files): didScan true, baseline revision 6, total 0, exit 0 (scan.txt)"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "blocking": true,
+      "area": "docs/manual.md:447, docs/manual.ko.md:447 (also web/i18n/agents.js agents.tool.blocked.help EN/KO, in todo 29's dictionary scope); crosswalk operator-contracts:H-G03",
+      "summary": "After Revoke all tool access the manual says to use tools again you can 'add a tool with the search or allow the agent's next request in the inbox'. The second path cannot happen: while access is blocked the gateway refuses every new agent tool request with agent_access_blocked and creates no card (src/agent/tool-permissions.ts:591; engine-side test/unit/agent-isolation-t01.guards.ts:514-516), and Revoke all closes every pending card (tool-permissions.ts:1126-1146). Only the owner's search add re-opens access (tool-permissions.ts:1083).",
+      "evidence": "probes/blocked-probe.log: after revokeAll, createAgentToolRequest -> agent_access_blocked, 0 pending cards, 0 request rows; after ownerGrant access open and the next request creates 1 card.",
+      "fix": "Say the only way back is adding a tool from the search (after which the agent may ask again in the inbox), in both manual languages, and make agents.tool.blocked.help say the same (EN/KO). No code change needed."
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "blocking": true,
+      "area": "docs/patch-notes-next.md bug 546 vs existing bug 266",
+      "summary": "Bug 546 (ManualMutationTest manualResultOf$default mutants survive) restates the open bug 266 (same test, same Kotlin default-argument bridge method, status 미착수); 546 itself says it is the same function as 266, and the todo 28 verifier recorded it as pre-existing (ledger 989, B-t28-3). 546 also marks the cause 확인됨 although a re-run only proves survival; 266 correctly leaves open whether a guard is missing or the mutants are equivalent.",
+      "fix": "Drop 546 (and its table row) and add the seeds 1907890818400124 and 1912883953386024 and the 474dcca5 reproduction to bug 266 as a new observation; keep the cause 추정."
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "blocking": false,
+      "area": "docs/operator.ko.md:256, :267",
+      "summary": "Korean typos: '활성화 ACK만 적용으로 섷니다' ('섷니다' is not a word; '칩니다' or '셉니다') and '중단을 풀니다' ('풉니다'). The English twin is fine.",
+      "fix": "Correct both words with F1/F2."
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "blocking": false,
+      "area": "docs/operator.md:245, docs/operator.ko.md:266",
+      "summary": "'Main, work and unmanaged sessions keep them' / '관리하지 않는 세션': the engine gate is the agent memory identity the Hub sets for every registered-agent session (src/hub.ts:4358), and the contract test asserts the bare (no policy) agent also gets no reflection or dream. In a guide where 'managed agent' means an agent under the permission model, 'unmanaged sessions' reads as legacy agents keeping background memory.",
+      "fix": "Say 'sessions that are not registered agents (main, work, ordinary CLI)' or similar."
+    },
+    {
+      "id": "F5",
+      "severity": "info",
+      "blocking": false,
+      "area": "docs/operator.md:244, operator.ko.md:265, design 4.2, CHANGELOG",
+      "summary": "devin-agent statement is correct. Operator command 67 (ledger 805) blocks devin-agent only 'if same structure'. The engine adapter sends the host's tool definitions, returns tool calls to the host as toolUse and sends host tool results back (pi-ai api/devin-agent.js:92-93, devin-agent/request.js:46,72-77,91-92,140-148); nothing in it resolves tools server-side, unlike cursor-agent. The todo 9 verifier agreed (ledger 814). Residual: Devin's own server behaviour is inferred, not observable (ledger 813)."
+    },
+    {
+      "id": "F6",
+      "severity": "info",
+      "blocking": false,
+      "area": "CHANGELOG.md Unreleased",
+      "summary": "The replaced wave-2 line said 'Bug 434 (image switch was process-wide) is fixed'; the bundle entry now only says 'bugs 405, 410, 411 and 434-440 earlier', so the fixed status of 434 is no longer stated."
+    },
+    {
+      "id": "F7",
+      "severity": "info",
+      "blocking": false,
+      "area": "android/core/src/test/kotlin/dev/zigmini/core/AgentToolPermissionTest.kt:490-505",
+      "summary": "No Android test asserts the new screens.tool.name.thread_close / thread_archive entries (the readable-name test covers the 7 AGENT_TOOL_NAMES only). Not required by the plan; noted for todo 30."
+    }
+  ],
+  "measurements": "gates/measure.log: free disk 66-67 GiB before and after every heavy command (>= 28 GiB), fseventsd CPU 0.1-0.2, RSS 5-17 MiB",
+  "cleanup": "see verify-attempt-1/cleanup.md: scratch root removed, no worktree edit, no commit or push, only the scan revision probe touched production",
+  "evidence": "task-29/verify-attempt-1/ (notes.md, claims.md, task-29-manual-qa.md, merges.txt, labels.out, anchors.txt, diagrams.txt, numbers.txt, probes/, gates/, scan.txt)"
+}

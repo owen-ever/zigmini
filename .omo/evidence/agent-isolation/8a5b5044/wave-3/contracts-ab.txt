@@ -1,0 +1,17 @@
+test/contract/question-reissue.contract.test.ts
+test/contract/session-controls.contract.test.ts
+test/contract/work-card-models.contract.test.ts
+test/contract/agent-authority-guard-bridge.contract.test.ts
+test/contract/agent-stop-evidence.contract.test.ts
+test/contract/agent-authority-guard.contract.test.ts
+test/contract/thinking-scope.contract.test.ts
+test/contract/agent-goal-wake-hub.contract.test.ts
+test/contract/agent-media-tools.contract.test.ts
+test/contract/housekeeping.contract.test.ts
+test/contract/agent-subtask-inheritance.contract.test.ts
+test/contract/agent-tool-policy-gate.contract.test.ts
+test/contract/agent-collaboration-notice.contract.test.ts
+test/contract/agent-tool-engine.contract.test.ts
+test/contract/work-model.contract.test.ts
+test/contract/agent-tool-resume.contract.test.ts
+test/contract/provider-accounts.contract.test.ts

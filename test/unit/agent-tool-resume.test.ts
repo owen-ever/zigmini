@@ -23,8 +23,10 @@ function world(role: "agent" | "main" = "agent") {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-tool-resume-"));
 	const store = new Store(dir);
 	store.createConversation("agent-conv", "agent");
-	// The request route takes the original input from the conversation's latest accepted user message (C3).
+	// The request route takes the original input from the signed native input of the call's turn, which Hub.prompt recorded as this
+	// conversation's owner input (C3; agent isolation todo 3: message.user, then main.input with that input id).
 	const userSeq = store.appendEvent("agent-conv", "message.user", { text: "run it" }).seq;
+	store.appendEvent("agent-conv", "main.input", { origin: "user", input_ref: { message_seq: userSeq }, input_id: "input-1", wire_message: "run it", native_identity: true });
 	let live = true;
 	const bindings = new AgentToolBindings();
 	const issued = bindings.bind({ role, agentId: role === "agent" ? "agent-b" : null, convId: "agent-conv", convEpoch: 1, lifecycleEpoch: 1,
@@ -55,7 +57,13 @@ function world(role: "agent" | "main" = "agent") {
 			mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }, OWNER);
 		return { requested, invocationId: answered.result!.invocationId!, grantId: answered.result!.grantId! };
 	};
-	return { store, send, grant, requestBody, userSeq, retire: () => { live = false; } };
+	// The Hub records a managed session's two-step ACK (BC2): the install, then the activate of exactly that install.
+	const ack = (revision: number) => {
+		const acked = { revision, digest: "a".repeat(64), binding: "b".repeat(64) };
+		store.toolPermissions.installPolicy("durable-b", "agent-b", acked);
+		return store.toolPermissions.activatePolicy("durable-b", "agent-b", acked);
+	};
+	return { store, send, grant, ack, requestBody, userSeq, retire: () => { live = false; } };
 }
 
 test("D2: the request route stores the engine operation of the held call and the trusted original input, never the body's", async () => {
@@ -72,7 +80,7 @@ test("D2: the request route stores the engine operation of the held call and the
 	expect(w.store.toolPermissions.deliveryTarget(answered.result!.invocationId!)?.operationId).toBe("agent-op:call_held");
 });
 
-test("D2: a conversation without an accepted user message has no original input and the request is refused", async () => {
+test("D2: a conversation without an accepted owner input has no original input and the request is refused", async () => {
 	const w = world();
 	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-tool-noinput-"));
 	const store = new Store(dir);
@@ -88,8 +96,8 @@ test("D2: a conversation without an accepted user message has no original input 
 		{ method: "POST", route: resume.AGENT_TOOL_ROUTES.request, operation: "agent_tool.request", body: bytes }, content);
 	const response = await api.handle(new Request(`http://127.0.0.1:8700${resume.AGENT_TOOL_ROUTES.request}`, { method: "POST", body: bytes, headers: {
 		authorization: `Bearer ${TOKEN}`, "x-zigmini-managed-call": Buffer.from(JSON.stringify({ version: 1, identity, ...content, mac })).toString("base64") } }), true);
-	expect(response.status).toBe(400);
-	expect(await response.json()).toEqual({ error: "tool_request_invalid" });
+	expect(response.status).toBe(409);
+	expect(await response.json()).toEqual({ error: "tool_request_origin_unknown" });
 });
 
 test("D1: the policy read names each granted tool's operations so zgw_aside can refuse an operation the grant does not name", async () => {
@@ -118,7 +126,7 @@ test("policy -> ACK -> reserve -> start -> result stores the result and one cont
 	// The agent never answered a migration card (legacy), so its pre-294 tools stay allowed by name next to the grant.
 	expect(policy.body).toEqual({ revision: 1, grants: [{ toolName: "edit", resources: [] }], missing: "hold", operations: { edit: ["edit"] }, legacy: [...delivery.LEGACY_SESSION_TOOLS] });
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
-	expect((await w.send("policyAck", { revision: 1 })).body).toEqual({ revision: 1 });
+	expect(w.ack(1)).toEqual({ revision: 1, state: "applied" });
 	expect((await w.send("reserve", { invocationId, executorGeneration: 1 })).body.state).toBe("reserved");
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body).toEqual({ state: "started" });
 	const result = await w.send("result", { invocationId, executorGeneration: 1, state: "succeeded", resultRef: "sha256:r" });
@@ -133,11 +141,11 @@ test("start needs the ACK of the current revision; after a revoke the cancelled 
 	const { invocationId, grantId } = await w.grant();
 	expect((await w.send("reserve", { invocationId, executorGeneration: 1 })).status).toBe(200);
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
-	expect((await w.send("policyAck", { revision: 1 })).status).toBe(200);
+	w.ack(1);
 	w.store.toolPermissions.revokeGrant("agent-b", grantId, { operationId: crypto.randomUUID(), expectedRevision: 1 }, OWNER);
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body).toEqual({ state: "cancelled", reason: "cancelled" });
-	expect((await w.send("policyAck", { revision: 1 })).body.error).toBe("policy_conflict");
-	expect((await w.send("policyAck", { revision: 2 })).status).toBe(200);
+	expect(() => w.ack(1)).toThrow("policy_conflict");
+	w.ack(2);
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body).toEqual({ state: "cancelled", reason: "cancelled" });
 	expect(w.store.toolPermissions.invocation(invocationId)!.state).toBe("cancelled");
 });

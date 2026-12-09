@@ -1,0 +1,79 @@
+{
+  "VerifyScanFix": {
+    "task": "agent-isolation 8a5b5044 todo 8 - Git security check literal rewrite",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t08",
+    "branch": "feat/agent-isolation-8a5b5044-w2-t08",
+    "head": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+    "verdict": "confirmed",
+    "before_source": "Pre-fix versions recovered from unreachable git blobs in the shared object store (git fsck --unreachable; contents compared programmatically, never printed): adapters 138930ce8523, t08 patch a5c44abbd93e, manifest 387eb6c93fe9, guards d6969e241122, and one pre-redaction blob per evidence file. Authenticity: the old t08 patch blob applied after t02,t03,t05 reproduces the old fetcher.js patchedSha256 67fb103a... and the old manifest blob carries 67fb103a...; each blob differs from the current file only in the rewritten lines.",
+    "findings": [
+      {
+        "id": 1,
+        "status": "confirmed",
+        "where": "host/omo-bridge/agent-tool-adapters.ts:171-179",
+        "text": "IPV4_PROTECTED old (dotted strings) and new (numeric octets) give the same 15 [network, prefix] pairs in the same order. The old and new table code, extracted and run, agree on 2073 probes (each range's first, last, middle, first-1 and last+1, plus 2000 random addresses): 0 mismatches, every in-range first/last address protected. ipv4Number is algebraically the same (split('.') -> *256 + Number). The diff touches only the table, octetsNumber/ipv4Number and the base conversion in ipv4Protected."
+      },
+      {
+        "id": 2,
+        "status": "confirmed",
+        "where": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch (fetcher.js section, IPV4_PROTECTED table and ipv4Protected)",
+        "text": "Engine table old == new == gateway table (same 15 pairs); the same 2073-probe comparison over the old and new engine ipv4Protected gives 0 mismatches. The patch diff changes 3 table lines and 1 compare line; hunk headers are unchanged."
+      },
+      {
+        "id": 3,
+        "status": "confirmed",
+        "where": "test/fixtures/agent-isolation-candidate.manifest.json:57",
+        "text": "On a fresh copy of the 13 manifest files from E1 (~/.zigmini/omo/5.1.51-zgw.8, read only), src/engine/apply-patch.ts applied t02,t03,t05,t08 with no error: all 13 originalSha256 and patchedSha256 match; fetcher.js = a61a729c18a31b9b5400c3a9714199c51545083d5f219cff56805faf8e122c14. With the old t08 blob, only fetcher.js differs (67fb103a...). t08 patch sha256 02f2b1de211dfb3478f73b8c6ac8dd815162307e0d1c91966856505af4fd17f7 matches the report. Only the patchedSha256 line changed in the manifest."
+      },
+      {
+        "id": 4,
+        "status": "confirmed",
+        "where": "test/unit/agent-isolation-t08.guards.ts:39-46 and the 11 changed hunks (lines ~189-206, 217, 227, 233-236, 289-292, 580, 625-627, 642-648)",
+        "text": "Rewriting each runtime builder (dotted(...), [..].join(':'|'@'), template literals) back to its value and dropping shown() gives a line equal to the old line in all 11 changed hunks (0 differing lines); the only other hunk adds the dotted/shown helpers and comments. shown() is used only as the strictEqual message argument (or inside a message template). Counts old/new: strictEqual 108/108, deepStrictEqual 32/32, named cases 25/25, skip/todo/only 0/0."
+      },
+      {
+        "id": 5,
+        "status": "confirmed",
+        "where": "13 evidence files listed in task-8/attempt-3/cleanup.md",
+        "text": "Each file has the declared number of placeholders (24 total). With each placeholder used as a wildcard, the rest of the pre-redaction text matches byte for byte, and each replaced value is the declared kind (ipv4, email, ipv6). All 11 JSON files still parse; keys, numbers, booleans, seeds, mutant ids and verdicts are equal. The only string paths that changed are results[].killedBy in 10 mutation-run files and AdversarialVerify.answers.B_bc3_network in verify-attempt-3.json."
+      },
+      {
+        "id": 6,
+        "status": "inferred",
+        "where": "task-8/verify-attempt-3.json",
+        "text": "The executor edited a verifier-owned file (redaction only: 2 placeholders, 1 line, structure unchanged). This is not a behaviour issue; noted for the record only."
+      }
+    ],
+    "runs": [
+      {
+        "name": "t08-unit+network-contract",
+        "cmd": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/unit/agent-isolation-t08.test.ts ./test/contract/agent-tool-network.contract.inproc.ts",
+        "exit": 0,
+        "secs": 16,
+        "result": "33 pass, 0 fail, 84 expect() calls, 2 files (t08 unit 25, network contract 8)",
+        "matches_report": "yes: scanfix-t08-units.log has 25 passes for agent-isolation-t08.test.ts and an 8-test network contract sub-run",
+        "disk_free_gib_before": 85
+      },
+      {
+        "name": "zigmini-scan-plain",
+        "cmd": "~/.bun/bin/zigmini scan <worktree>",
+        "exit": 0
+      },
+      {
+        "name": "zigmini-scan-temp-index",
+        "cmd": "GIT_INDEX_FILE=<temp copy of worktree index> git add -A; GIT_INDEX_FILE=<same> ~/.bun/bin/zigmini scan <worktree>",
+        "exit": 0,
+        "files_in_temp_index": 12516,
+        "files_in_real_index": 12467,
+        "real_index_sha_unchanged": true,
+        "staged_after": "none"
+      }
+    ],
+    "scan_lines": {
+      "plain": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}",
+      "temp_index": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+    },
+    "side_effects": "git add -A into the temporary index wrote loose blobs to the shared object store (unreachable, same as the executor's procedure). Nothing written under ~/.zigmini; ~/.zigmini/data not opened; no gateway API used except the scan's own read-only baseline revision GET.",
+    "cleanup": "Temp folders created: 1 ($TMPDIR/zgw-vscanfix-*, E1 file copies, old blobs, temp index, test log); moved to ~/.Trash after an absolute-path check; left: 0. Processes left from my runs: 0. Worktree after: HEAD 6f449242, 15 status entries, nothing staged. A single-file zigmini scan of this verdict file is not supported (exit 2, not_scanned); a local regex check found no address or email values in it."
+  }
+}

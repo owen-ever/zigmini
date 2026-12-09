@@ -1,0 +1,5 @@
+#!/bin/sh
+# digest of (path, size, mtime) of every entry under the read-only shared engine
+S=$HOME/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine
+n=$(find "$S" | wc -l | tr -d ' '); d=$(find "$S" -exec stat -f '%N %z %m' {} + | sort | shasum -a 256 | cut -c1-16)
+echo "$1 $d $n entries"

@@ -1,0 +1,132 @@
+{
+ "task": "agent-isolation-review-20261114 todo 18 (work 8a5b5044)",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t18",
+ "branch": "feat/agent-isolation-8a5b5044-w3-t18",
+ "head": "56046f7f0a265d12b1385d0743767d4b420b9905",
+ "mergeCommit": {
+  "sha": "56046f7f0a265d12b1385d0743767d4b420b9905",
+  "parents": [
+   "4375088c",
+   "54101fd7"
+  ],
+  "conflicts": [
+   "CHANGELOG.md (both sides kept)"
+  ]
+ },
+ "todo18Committed": false,
+ "candidateSource": {
+  "files": {
+   "docs/work-watcher-design.md": "6755fb5167ffd195b23ccc49381b791ed2040f40acc551f515cea241b1cad59c",
+   "host/omo-bridge/agent-aside.ts": "44996b59f948e27eb2607f54453cf63a7971de5ad28104509c0a4cbf4f9a370a",
+   "host/omo-bridge/agent-control.ts": "045b8aef65dab6aedc861e818c692767be4d81a440c3caff2802444f010328bf",
+   "src/hub.ts": "c51af8616672f7c8bedc71dd8cefa64450bcdb492be77003851d114f45842701",
+   "src/store.ts": "2d2b4f2cbbb425915b710b11a94b021bf0537fbfc853e1e9eaa968a6c014254d",
+   "src/work-watch.ts": "98020744fd5803c8c833018bb1a6a3fa7190ff268c73de949a549b0870a248a8",
+   "src/work.ts": "82fdcf9bb8654b79cc1fba65d4708bb1e952f54bdb2902b4846bbc48e408a6d4",
+   "test/contract/housekeeping.contract.test.ts": "9a3004c49a4f660d3b4f8be5af9e7974a6dca6bc072052916413c1122da3ade9",
+   "test/fixtures/agent-isolation-candidate.manifest.json": "8a9d5e9effad97d3e752da636180547d9e0506ac8e90bdfa3348ac8ed2e54996",
+   "test/unit/rotation-hold.guards.ts": "6281edeed33dbef2fa19245796966e66e61e01d9600eea0db3a2b6f437453a8b",
+   "test/unit/settings-text.guards.ts": "f9afaccf54ff13646f470cf94068bb5d05e82bad2726eb6f610e8a466c86f1ff",
+   "test/unit/work-bounds.guards.ts": "1c5ef4717a63adb53442a0d22ea00771779cb80370b2ac94031d1d26d4eb002d",
+   "test/unit/work-watch.test.ts": "5fcc4c291199f3102b7430b042e5dfefe9ffc7f477a205b55479488541a808e9",
+   "test/unit/work.test.ts": "2121b23eeca1812a53a3d7b44589c000663e719f2ae3694a4aea281e08f2c17b",
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch": "866871430e57c02f593956775047d648c550c6c0e403bf458645d1b99cb83a7a",
+   "src/engine/owned-execution.ts": "917745dccff1fc7d4efff252e418d5da4d544ef08070ef8673e2f2e4eaf976a9",
+   "test/contract/agent-stop-evidence.contract.test.ts": "21a4286e6c765ea6ced29dad259758899f300585ef9840e354cd1a7939dcdcbc",
+   "test/contract/work-stop-evidence.contract.test.ts": "5e03aef1c77614f0d28949b694105edbd47508006cecc73677334a662683f869",
+   "test/fixtures/t18-failing-source.ts": "e30ec01704c041344a51b95b73edfc3947cff7a92753564dbaa967b3f4ceda99",
+   "test/fixtures/work-stop-model.ts": "764a6472f6893d9ac6cc3eda81a3023ae83b3f8da980ebc10bd733d4a6bb11f6",
+   "test/mutation/agent-isolation-t18.test.ts": "3d621ffc88e8c2750fd4e95087bef89c3f4fbd274ef0ba6be25e929a98cd3d73",
+   "test/unit/agent-isolation-t18.guards.ts": "76b12aba4b5289f980f018aa90fc2cab2951259a67f16f906282fd14e45f042d",
+   "test/unit/agent-isolation-t18.test.ts": "afffebe893ba7d4dc6b91aabb717dee56c7bd6f05a33207d533187fe6b097495"
+  },
+  "t18PatchSha256": "866871430e57c02f593956775047d648c550c6c0e403bf458645d1b99cb83a7a",
+  "candidateManifestSha256": "8a9d5e9effad97d3e752da636180547d9e0506ac8e90bdfa3348ac8ed2e54996"
+ },
+ "rederive": {
+  "patches": 14,
+  "files": 77,
+  "originalMatch": 77,
+  "patchedMatch": 77,
+  "mismatches": 0,
+  "unlisted": 0,
+  "shippedManifestAndCompat": "equal to origin/dev and HEAD"
+ },
+ "qa": {
+  "T18-H": {
+   "failFirst": "no receipt (abort only), run went on, never closed",
+   "postFix": "pass: one cancelled transition after receipt stopped[bash,terminal] and a quiet read; duplicate Stop and late completed changed nothing",
+   "log": "logs/t18-contracts-final.txt"
+  },
+  "T18-H child task": {
+   "failFirst": "child kept running",
+   "postFix": "pass: receipt includes task, closed after all jobs dead"
+  },
+  "T18-F failed termination": {
+   "failFirst": "no receipt",
+   "postFix": "pass: broken/cancel_stop_failed, never cancelled"
+  },
+  "T18-F lost answer": {
+   "failFirst": "no receipt",
+   "postFix": "pass: watcher never closes without receipt"
+  },
+  "T18-A elapsed time": {
+   "failFirst": "cancel_stopped after 60 s with live shell/watch/cell",
+   "postFix": "pass: closes only after receipt and quiet read"
+  },
+  "T18-F/A Stop before Hub saw agent_start (todo-17 carry a)": {
+   "failFirst": "no stop command, B finished normally",
+   "postFix": "pass: interrupt background session, B aborted, A untouched; peer request C->B ran and completed"
+  }
+ },
+ "gates": {
+  "tsc": "bunx tsc --noEmit exit 0 (after the last edit)",
+  "units": "112 call-path unit files 2300 pass / 0 fail (logs/units-final.txt)",
+  "contractsA": "19 files 75 pass / 1 fail: T17-H/A restore snapshot race, intermittent (goal-wake x3 39/0); provider-process passed (logs/contracts-final-a2.txt)",
+  "contractsB": "11 files 32/0 (logs/contracts-final-b.txt); t18 contracts on final bytes 6/6 (logs/t18-contracts-final.txt)",
+  "ownershipX3": "agent-thread-ownership --rerun-each 3: 48/0",
+  "todo17": "agent-goal-wake x3 39/0; agent-goal-wake-hub incl. T17-A owner stop through the Hub: pass in contracts A",
+  "task16": "process/native children contracts pass in contracts A",
+  "rev7Shipped": "work-card-models, session-waiting-human-background, agent-collaboration-stop 6/0; policy-gate + registry 2/0",
+  "knownFailures": "6 files 11 pass / 19 fail, same 19 names (new 0, gone 0) (logs/known-final.txt vs logs/known-names-reference.txt)",
+  "planQA": "fresh worktree clone: work-watch, work, agent-collaboration-stop 169/0 (logs/plan-qa-final.txt)",
+  "mutation": "seed 889222373 112/112, 0 survivors, 0 equivalent",
+  "rederive": "77/77 original, 77/77 patched, 0 mismatches, 0 unlisted",
+  "scan": "see scan field"
+ },
+ "mutation": {
+  "seed": 889222373,
+  "killed": "112/112",
+  "survivors": 0,
+  "equivalent": 0,
+  "newTests": 21,
+  "sentinelCases": 15,
+  "ratio": "71%",
+  "wiringReached": true,
+  "evidence": "mutation-runs/2026-11-27T214953.120Z-agent-isolation-t18-seed889222373.json"
+ },
+ "decision": {
+  "question": "todo 17 carry (b): may a peer agent's request run a turn after an owner Stop?",
+  "current": "yes (todo-17 contract kept): engine hold after a session Stop only for non-agent sessions; agent stop marker refuses goal/scheduled wakes only",
+  "residualRisk": "an exit notice of a stopped terminal/eval execution of a registered agent may wake one turn after Stop",
+  "owner": "plan owner"
+ },
+ "followUps": [
+  "T17-H/A restore snapshot race (todo-17 test/engine): job seen in firing before bind in 1 of 4 runs; transient claim confirmed by code flow, re-claim loop via pending watcher presumed",
+  "agent-tool-provider-process.contract.test.ts:250 intermittent (pre-existing, passed in contracts-final-a2)"
+ ],
+ "cleanup": {
+  "t18Root": "158522 files removed",
+  "qaClone": "15448 files removed",
+  "sharedEngineDigest": "fe02032d9c0e04aa before and after, 63344 files",
+  "processesLeft": 0
+ },
+ "scan": {
+  "command": "zigmini scan <worktree> --scope tracked with a temp index of every tracked and untracked file (git add -A)",
+  "exit": 0,
+  "listed": 14301,
+  "changedVsHEAD": 39,
+  "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"error\":null,\"probe\":{\"reason\":\"answered\",\"status\":200,\"code\":null,\"startMs\":117.6,\"connectMs\":2.8,\"responseMs\":3.5,\"elapsedMs\":4},\"allowedRepo\":0,\"hashes\":16}",
+  "stagedInRealIndex": 0
+ }
+}

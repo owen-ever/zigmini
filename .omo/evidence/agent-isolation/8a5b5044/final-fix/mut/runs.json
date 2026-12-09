@@ -1,0 +1,129 @@
+{
+ "note": "Run records of the ffix-mut lane (work 8a5b5044 final fix, mutation survivors). Logs were written outside the worktree under the lane scratch folder ~/Developer/zigmini-gateway-wt/ffix-mut-root/logs/<run>.log and removed with the scratch folder at lane end; the result lines below are copied from them. <scratch> is ~/Developer/zigmini-gateway-wt/ffix-mut-root. Every command ran inside `wrapper` with the alarm seconds 900 (mutation) or 600 (test), from the worktree (or the dev worktree for state dev).",
+ "wrapper": "perl -e 'alarm shift; exec @ARGV' <secs> env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts run <kind> --clean-env -- env -i HOME=$HOME PATH=$PATH USER=$USER LOGNAME=$LOGNAME SHELL=$SHELL TMPDIR=$TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE=$PI_SESSION_FILE",
+ "branch": "feat/agent-isolation-8a5b5044-ffix-mut",
+ "states": {
+  "clean": {
+   "head": "aa372c2e8d016b6fc2605d65fe77336c9d80ba18",
+   "tree": "07b7f6f3801b46070b2f18b747ebeef76ca8d261",
+   "uncommitted": [],
+   "diffSha256": null
+  },
+  "dev": {
+   "head": "6d14d9cbf1c3e03eb48e23baf52b43c05a58dba8",
+   "tree": "f028b536b2df6903db2a9376d5a12235d53e888a",
+   "uncommitted": [],
+   "diffSha256": null,
+   "worktree": "clean detached origin/dev worktree (scratch)"
+  },
+  "guards-only": {
+   "head": "aa372c2e8d016b6fc2605d65fe77336c9d80ba18",
+   "tree": "07b7f6f3801b46070b2f18b747ebeef76ca8d261",
+   "uncommitted": [
+    "test/unit/agent-api.guards.ts",
+    "test/unit/agent-tool-catalog.guards.ts"
+   ],
+   "diffSha256": "95866580f0a5573ffdff7ddd45bba817c21c3ab410beb08fee3dcca8c268d8bc",
+   "diffNote": "sha256 of git diff of the two guard files; they did not change after this run"
+  },
+  "guards+src": {
+   "head": "aa372c2e8d016b6fc2605d65fe77336c9d80ba18",
+   "tree": "07b7f6f3801b46070b2f18b747ebeef76ca8d261",
+   "uncommitted": [
+    "src/agent/files.ts",
+    "test/unit/agent-api.guards.ts",
+    "test/unit/agent-tool-catalog.guards.ts"
+   ],
+   "diffSha256": "e82ab6052e6db944798481ac5d23dd5cba21bde6eb470c3b9b208d323782c230"
+  }
+ },
+ "runs": {
+  "before-agent-api-seed1323315208": {
+   "state": "clean", "start": "2026-12-08T09:32:38+0900", "end": "2026-12-08T09:32:45+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_SEED=1323315208 ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence bun test test/mutation/agent-api.test.ts",
+   "exit": 1,
+   "result": ["0 pass", "1 fail", "(fail) agent API guards kill a fresh seeded sample of boundary mutants [6865.06ms]", "MUTATION_SEED seed=1323315208 sample=16 candidates=118 excluded=0"],
+   "mutation": { "seed": 1323315208, "sampled": 16, "killed": 15, "survivors": ["src/agent/files.ts:301 statement-deletion"], "targeted": ["src/agent/files.ts:301 statement-deletion -> SURVIVED"] }
+  },
+  "before-tool-catalog-seed440085398": {
+   "state": "clean", "start": "2026-12-08T09:32:38+0900", "end": "2026-12-08T09:32:48+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_SEED=440085398 ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence bun test test/mutation/agent-tool-catalog.test.ts",
+   "exit": 1,
+   "result": ["0 pass", "1 fail", "(fail) agent tool catalog guard tests kill a seeded sample of code mutants of the catalog and authorization [2505.20ms]", "MUTATION_RESULT seed=440085398 killed=18/20 ms=2503", "MUTATION_SEED seed=440085398 sample=20 candidates=60 excluded=0"],
+   "mutation": { "seed": 440085398, "sampled": 20, "killed": 18, "survivors": ["src/agent/tool-catalog.ts:407 logical-flip", "src/agent/tool-catalog.ts:408 logical-flip"], "targeted": ["src/agent/tool-catalog.ts:407 logical-flip -> SURVIVED", "src/agent/tool-catalog.ts:408 logical-flip -> SURVIVED"] }
+  },
+  "before-formal-verification-seed577395203": {
+   "state": "clean", "start": "2026-12-08T09:32:56+0900", "end": "2026-12-08T09:33:00+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_SEED=577395203 ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence bun test test/mutation/formal-verification.test.ts",
+   "exit": 1,
+   "result": ["0 pass", "1 fail", "(fail) improvement 250 guard tests kill a seeded sample of code mutants of the formal verification and repository security switches [2260.09ms]", "MUTATION_RESULT seed=577395203 killed=15/16 ms=2258", "MUTATION_SEED seed=577395203 sample=16 candidates=164 excluded=1"],
+   "mutation": { "seed": 577395203, "sampled": 16, "killed": 15, "survivors": ["src/formal-verification.ts:244 statement-deletion"], "targeted": ["src/formal-verification.ts:244 statement-deletion -> SURVIVED"] }
+  },
+  "dev-formal-verification-seed577395203": {
+   "state": "dev", "start": "2026-12-08T09:32:55+0900", "end": "2026-12-08T09:32:57+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_SEED=577395203 ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence/dev bun test test/mutation/formal-verification.test.ts",
+   "exit": 1,
+   "result": ["0 pass", "1 fail", "(fail) improvement 250 guard tests kill a seeded sample of code mutants of the formal verification and repository security switches [2151.09ms]", "MUTATION_RESULT seed=577395203 killed=15/16 ms=2149", "MUTATION_SEED seed=577395203 sample=16 candidates=164 excluded=1"],
+   "mutation": { "seed": 577395203, "sampled": 16, "killed": 15, "survivors": ["src/formal-verification.ts:244 statement-deletion"], "targeted": ["src/formal-verification.ts:244 statement-deletion -> SURVIVED"] },
+   "sameAsBranch": "sha256 of the [id, killed] list of all 16 sampled mutants is a2858a4bf6ab47596780e2561071d69e0298b6f09e7f9ce547f69080641fcf19 for both this run and before-formal-verification-seed577395203"
+  },
+  "unit-before-src-change": {
+   "state": "guards-only", "start": "2026-12-08T09:33:28+0900", "end": "2026-12-08T09:33:29+0900", "kind": "test",
+   "command": "bun test test/unit/agent-api.test.ts test/unit/agent-tool-catalog.test.ts",
+   "exit": 1,
+   "result": ["1 fail", "76 pass", "(fail) agent API guard: restore-conflict-never-overwrites-the-live-agent [31.08ms]"],
+   "note": "fail-before: the guard expects [400, {error: unsafe_path}] and the pre-check at src/agent/files.ts:301 still answered {error: path}"
+  },
+  "unit-after": {
+   "state": "guards+src", "start": "2026-12-08T09:33:38+0900", "end": "2026-12-08T09:33:38+0900", "kind": "test",
+   "command": "bun test test/unit/agent-api.test.ts test/unit/agent-tool-catalog.test.ts",
+   "exit": 0,
+   "result": ["0 fail", "77 pass"]
+  },
+  "after-agent-api-seed1323315208": {
+   "state": "guards+src", "start": "2026-12-08T09:33:38+0900", "end": "2026-12-08T09:33:45+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_SEED=1323315208 ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence/after bun test test/mutation/agent-api.test.ts",
+   "exit": 0,
+   "result": ["0 fail", "1 pass", "MUTATION_SEED seed=1323315208 sample=16 candidates=117 excluded=0"],
+   "mutation": { "seed": 1323315208, "sampled": 16, "killed": 16, "survivors": [], "targeted": [] },
+   "note": "the removed line is no longer a candidate (118 -> 117), so the same seed samples a different set"
+  },
+  "after-tool-catalog-seed440085398": {
+   "state": "guards+src", "start": "2026-12-08T09:33:38+0900", "end": "2026-12-08T09:33:48+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_SEED=440085398 ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence/after bun test test/mutation/agent-tool-catalog.test.ts",
+   "exit": 0,
+   "result": ["0 fail", "1 pass", "MUTATION_RESULT seed=440085398 killed=20/20 ms=2702", "MUTATION_SEED seed=440085398 sample=20 candidates=60 excluded=0"],
+   "mutation": { "seed": 440085398, "sampled": 20, "killed": 20, "survivors": [], "targeted": [
+    "src/agent/tool-catalog.ts:407 logical-flip -> killed by D2: a held call request names the catalog source and the operation the call needs: null is not an object (evaluating 'args.operation')",
+    "src/agent/tool-catalog.ts:408 logical-flip -> killed by D2: a held call request names the catalog source and the operation the call needs: Expected values to be strictly equal"
+   ] }
+  },
+  "fresh-agent-api": {
+   "state": "guards+src", "start": "2026-12-08T09:33:55+0900", "end": "2026-12-08T09:34:02+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence/fresh bun test test/mutation/agent-api.test.ts",
+   "exit": 0,
+   "result": ["0 fail", "1 pass", "MUTATION_SEED seed=919212101 sample=16 candidates=117 excluded=0"],
+   "mutation": { "seed": 919212101, "sampled": 16, "killed": 16, "survivors": [] }
+  },
+  "fresh-tool-catalog": {
+   "state": "guards+src", "start": "2026-12-08T09:33:56+0900", "end": "2026-12-08T09:34:05+0900", "kind": "mutation",
+   "command": "ZGW_MUTATION_EVIDENCE_DIR=<scratch>/evidence/fresh bun test test/mutation/agent-tool-catalog.test.ts",
+   "exit": 0,
+   "result": ["0 fail", "1 pass", "MUTATION_RESULT seed=1053918082 killed=20/20 ms=2425", "MUTATION_SEED seed=1053918082 sample=20 candidates=60 excluded=0"],
+   "mutation": { "seed": 1053918082, "sampled": 20, "killed": 20, "survivors": [] }
+  },
+  "tsc": {
+   "state": "guards+src", "start": "2026-12-08T09:34:17+0900", "end": "2026-12-08T09:34:17+0900", "kind": "test",
+   "command": "tsc --noEmit",
+   "exit": 127,
+   "result": ["env: tsc: No such file or directory"]
+  },
+  "tsc2": {
+   "state": "guards+src", "start": "2026-12-08T09:34:22+0900", "end": "2026-12-08T09:34:23+0900", "kind": "test",
+   "command": "./node_modules/.bin/tsc --noEmit",
+   "exit": 0,
+   "result": ["(no output)"],
+   "note": "node_modules was a temporary link to the main checkout's node_modules (typescript 7.0.2, package.json wants ^7.0.2), removed right after; the first attempt (run tsc) failed with exit 127 because the worktree has no node_modules"
+  }
+ }
+}

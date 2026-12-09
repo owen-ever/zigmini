@@ -1,0 +1,49 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "1500" bun test "test/contract/t14w-process.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/t14w-process.contract.test.ts:
+T14W_ENGINE post $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch; candidate manifest sha256 2757cea805ff6329b14a45d423ec15356f9fbf4fe25b36f4832fd13866f8cf1e)
+T14W post {"case":"W-P1 channel","firstMode":"process","first":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14w-p1-token\\n\\n[task_id: st_01a21406 - continue with task_send(to=\\\"st_01a21406\\\", ","socketDirs":1,"modes":[{"dir":"700","socket":"755","uidMatches":true}],"tokensOnDisk":0,"tokenFiles":[],"attacks":{"randomToken":{"closedByServer":true,"received":""},"askBeforeHello":{"closedByServer":true,"received":""},"garbage":{"closedByServer":true,"received":""},"idleNoHello":{"closedByServer":false,"received":""},"replayLiveToken":null},"afterAttacks":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14w-p1b-token\\n\\n[task_id: st_01a21407 - continue with task_send(to=\\\"st_01a21407\\\","}
+(pass) W-P1 channel: private folder, token not on disk, forged / unauthenticated / garbage clients refused, parent unaffected [12822.60ms]
+T14W post {"case":"W-P2 ceiling+skills","outside":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:agent_path_outside_knowledge\\n\\n[task_id: st_01a21408 - continue with task_send(to=\\\"st_01a21408\\\", message=\\\"...\\\")]\"}]","secretReachedModel":false,"loadSkills":"[{\"type\":\"text\",\"text\":\"skill_not_applied: t14-evil\"}]","skillTokenBodyReachedModel":false,"skillToken":"[{\"type\":\"text\",\"text\":\"Child prompt failed to start: the prompt was refused (host_refused).\"}]","ungovernedControlBody":true,"controlMode":"process"}
+(pass) W-P2 ceiling and skills: outside read, unbound load_skills and a skill token stay inside the parent's ceiling (process child) [3066.70ms]
+T14W post {"case":"W-P3 team boundary","team":"[{\"type\":\"text\",\"text\":\"member 'm1' failed to start: The task host refused the child session (agent_child_process_refused): a team member of a governed session cannot be given its parent's authority yet.\"}]","outcome":"ran","memberPromptReachedModel":false,"hosts":[5,5]}
+(pass) W-P3 todo-15 boundary: team_create from a governed parent is refused fail-closed (no member prompt reaches a model) [16077.31ms]
+T14W post {"case":"W-P4 main/work","mode":"process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a2140d - continue with task_send(to=\\\"st_01a2140d\\\", message=\\\"...\\\")]\"}]","childFiles":1,"carriesChildAuthority":false}
+(pass) W-P4 main/work unchanged: an ungoverned session's process child runs and carries no child-authority context [2607.49ms]
+T14W post {"case":"W-P5 model resume","mode":"process","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a2140e (run epoch 1).\"}]","oldModelRequests":0,"tokenSent":false,"output":"[{\"type\":\"text\",\"text\":\"st_01a2140e [running] transcript via event-log:\\nassistant: ACK\\nerror: senpi:no-turn-retry:agent_child_model_outside_parent:openai/fixture-terminal\"}]"}
+(pass) W-P5 model ceiling on resume: after the parent switches model a resumed process child sends nothing on its old model [197.84ms]
+T14W post {"case":"W-P6 live revoke","positive":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14w-grand-pos\\n\\n[task_id: st_01a21410 - continue with task_send(to=\\\"st_01a21410\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a2140f - continue with task_send","positiveRoot":true,"launchesBefore":1,"launchesAfter":1,"liveChild":"CHILD_DONE:agent_tool_denied: agent_child_no_grant:no_grant","grandchild":"CHILD_DONE:agent_tool_denied: agent_child_no_grant:no_grant"}
+(pass) W-P6 live revoke: a process child and a process grandchild held at their model run nothing after the owner revokes; before, the grandchild's command ran in the root parent's executor [1064.98ms]
+29 | 	for (let i = input.length - 1; i >= 0; i--) if (input[i]!.role === "user") return textOf(input[i]!);
+30 | 	return "";
+31 | };
+32 | function bounded<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+33 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+34 | 	return Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`t14w_timeout:${label}`)), ms); })]).finally(() => clearTimeout(timer));
+                                                                                                            ^
+error: t14w_timeout:both children held
+      at <anonymous> ($TMPDIR/t14w-root/wt/test/contract/t14w-process.contract.test.ts:34:104)
+(fail) W-P7 cross-child: two live process children of two parents; the second parent ends; each child gets only its own parent's answer; the ended channel's token cannot be replayed [45565.15ms]
+T14W post {"case":"W-P8 replacement","outsideSend":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a21416 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","outsideTurn":"NO_ANSWER:child_model_timeout:CHILD_DONE:","secretReachedModel":false,"insideSend":"[{\"type\":\"text\",\"text\":\"Revived st_01a21416 (run epoch 1).\"}]","insideTurn":"CHILD_DONE:t14w-p8-token"}
+(pass) W-P8 replacement: the parent is closed and reopened (a new incarnation); its earlier process child is not wider afterwards [26600.09ms]
+29 | 	for (let i = input.length - 1; i >= 0; i--) if (input[i]!.role === "user") return textOf(input[i]!);
+30 | 	return "";
+31 | };
+32 | function bounded<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+33 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+34 | 	return Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`t14w_timeout:${label}`)), ms); })]).finally(() => clearTimeout(timer));
+                                                                                                            ^
+error: t14w_timeout:p9 held
+      at <anonymous> ($TMPDIR/t14w-root/wt/test/contract/t14w-process.contract.test.ts:34:104)
+(fail) W-P9 parent killed mid-call: a process child held at its model gets nothing from the parent's folder after the parent host dies [45266.24ms]
+T14W post {"case":"W-L1 legacy revive","upgrades":["omo-5.1.79-agent-isolation-t14.patch"],"hashed":[true,true,true,true,true],"sentOut":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a21408 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","outTurn":"CHILD_DONE:agent_path_outside_knowledge","secretReachedModel":false,"sentBash":"[{\"type\":\"text\",\"text\":\"Delivered to st_01a21408 as steer.\"}]","bashTurn":"NO_ANSWER:child_model_timeout:CHILD_DONE:","bashInRestricted":false,"bashLaunchReleases":0,"output":"[{\"type\":\"text\",\"text\":\"st_01a21408 [completed] transcript via event-log:\\nassistant: ACK\\ntool[error]: read\\nassistant: CHILD_DONE:agent_path_outside_knowledge\"}]"}
+(pass) W-L1 F1 legacy process record revived after the upgrade: nothing wider than the parent [47002.35ms]
+T14W_CLEANUP post {"processesLeft":0,"destination":"~/.Trash/zgw-t13-hqmioO-602052b3-1c49-42a8-85a1-3d3c149b07b6"}
+T14W_CLEANUP post {"processesLeft":0,"destination":"~/.Trash/zgw-t13-uggPFV-e3f57bec-612d-4f2a-9b53-bcb21558d988"}
+
+ 8 pass
+ 2 fail
+ 30 expect() calls
+Ran 10 tests across 1 file. [230.06s]
+error: script "heavy" exited with code 1

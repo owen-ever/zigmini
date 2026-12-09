@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 639930522,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 36477,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#negation-removal#0#+y=e=>!zgwAgent&&c0(e)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 20,
+      "operator": "negation-removal",
+      "before": "+y=e=>!zgwAgent&&c0(e)",
+      "after": "+y=e=>zgwAgent&&c0(e)",
+      "killedBy": "t11 engine H: an agent's turn carries its own memory and no onboarding tour or operator data; a main turn keeps the tour: offer a one-line tour",
+      "verdict": "killed",
+      "ms": 14206
+    }
+  ],
+  "survivors": []
+}

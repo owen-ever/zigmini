@@ -1,0 +1,13 @@
+#!/bin/sh
+# reflect executor: gates once on the final bytes (the worktree), one command per slot, in the foreground.
+R=$HOME/Developer/zigmini-gateway-wt/.reflect-root; H=$R/probes/heavy.sh; W=$HOME/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix
+$H $W test 1800 g-tsc './node_modules/.bin/tsc --version; ./node_modules/.bin/tsc --noEmit -p .; echo tsc_exit=$?'
+$H $W test 5400 g-background-x3 'bun test --rerun-each 3 test/contract/agent-memory-background.contract.test.ts'
+$H $W test 5400 g-facts-x3 'bun test --rerun-each 3 test/contract/agent-memory-facts.contract.test.ts'
+$H $W test 3600 g-memory-t11 'bun test test/contract/agent-memory-identity.contract.test.ts'
+$H $W test 3600 g-todo9-engine 'bun test test/contract/agent-tool-engine.contract.test.ts'
+$H $W test 3600 g-provider-x3 'bun test --rerun-each 3 test/contract/agent-tool-provider-process.contract.test.ts'
+$H $W test 3600 g-ownership-x3 'bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts'
+$H $W test 3600 g-known 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+$H $W test 5400 g-units 'bun scripts/test-split.ts unit'
+echo CHAIN_GATES_DONE >> $R/logs/chain-gates.done

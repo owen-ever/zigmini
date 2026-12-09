@@ -1,0 +1,7 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t20-verify2-root; H=$R/scripts/heavy.sh; S=$R/logs/chain2-summary.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^Ran |^exit=' $R/logs/$1.log | tail -4 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-140 | tr '\n' ';')" >> $S; }
+ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/hc-a1 $H $R/a1 test 900 hostcontract-a1 bun test $c/gateway-host.contract.test.ts >/dev/null 2>&1; s hostcontract-a1
+ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/hc-pre $H $R/pre-amend test 900 hostcontract-pre bun test $c/gateway-host.contract.test.ts >/dev/null 2>&1; s hostcontract-pre
+$H $R/fin test 600 rederive bun $R/scripts/rederive.ts $R/fin $R/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 $R/rederive >/dev/null 2>&1; echo "rederive: $(grep -E '^\{|^exit=' $R/logs/rederive.log | tr '\n' ' ')" >> $S
+echo CHAIN2-DONE >> $S

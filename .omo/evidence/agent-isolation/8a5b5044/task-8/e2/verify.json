@@ -1,0 +1,234 @@
+{
+ "verdict": "confirmed",
+ "confidence": "high",
+ "task": "8 (phase B: E2 port, merge of 15615539 into c7ffbc63)",
+ "verifier": "independent; no product code, test, patch or executor evidence edited",
+ "tree": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+  "head": "c7ffbc6305c55801fd69eeef0639d00749403a0a",
+  "mergeHead": "1561553972fc31b6338f3d311ee3c20ef1886e4e",
+  "state": "merge in progress, 68 staged paths vs HEAD, unstaged diff empty, before and after every run; real index never written"
+ },
+ "engine": {
+  "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+  "shippedManifestSha256": "6ba5b04bd562aab08cf1b82c4634cbcfe5ebf446b976a5519df348a06d1e3435",
+  "files": 91,
+  "missing": 0,
+  "mismatchBefore": 0,
+  "mismatchAfterRuns": 0
+ },
+ "answers": {
+  "1_merge_resolution": {
+   "result": "confirmed",
+   "detail": [
+    "qa-index.json: base 165 rows are in both sides; ours 201 + theirs-new 51 = 252, index rows 0-251 equal that union in order, then exactly 2 phase rows (e2-port:T08, e2-port:T08-browser-routes); 254 rows, 0 duplicates, 0 rows lost from either side; plan/runId keys unchanged.",
+    "agent-tool-engine.contract.test.ts: vs c7ffbc63 only the todo 8 comment + isolatedContract(network) added; vs 15615539 only the todo 7 restricted-exec lines added (and the todo 8 comment says \"same candidate engine\" instead of E1). Both lines kept, todo 7 first.",
+    "Candidate manifest: patches = t02, t03, t05, t07, t08 (all 5.1.79), other fields identical to c7ffbc63; 15 old files unchanged except patchedSha256 of permission-system/dispatch.js and mcp/index.js; 5 new files (webfetch fetcher.js, tool.js, websearch search.js, tool.js, mcp/resources.js). Fresh APFS clone of the E2 source: 20/20 originalSha256 match, base/candidate overlap consistent, the five patches applied with src/engine/apply-patch.ts touch exactly the 20 listed files, 20/20 patchedSha256 match (0 mismatches).",
+    "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch absent from the index and working tree; omo-5.1.79-agent-isolation-t08.patch present (sha256 700fa4fa1a48...); git grep (outside .omo) finds no 5.1.51 t08 reference.",
+    "src/engine/compat.json (9c70c267...), omo-5.1.79-gateway-port.manifest.json (6ba5b04b...), agent-isolation-baseline.manifest.json (66264356...): no diff vs c7ffbc63.",
+    "Path classification vs both sides: 530 paths = ours, 48 = theirs, 20 merged/edited (10 are this phase's e2 evidence; the rest are the files listed in port-notes.md)."
+   ]
+  },
+  "2_tool_delivery": {
+   "result": "confirmed",
+   "detail": [
+    "src/agent/tool-delivery.ts:49-51 usable() = own/active/current epochs && policyExclusion(grant.toolKey) === null (todo 1); enginePolicy loop at :100 skips any non-usable grant before the todo 8 branch; :104-106 pushes an MCP grant once as {toolName: originalName, owner: ownerId, operation: JSON [ownerId, originalName], resources}. grantedOperations (:84) and the recipient check (:131) keep the same gate.",
+    "Real engine, production start (repo contract agent-tool-policy-gate, omo-ai/bin/omo.js --mode rpc): thread_close/thread_archive/js_kernel_guard blocked, thread_bind unknown, 0 executions, granted read runs (2/0). Note: that contract clones the raw E2 source (shipped manifest), not the candidate.",
+    "Verifier probe on the E2 candidate (E2 + t02, t03, t05, t07, t08; candidate patched hashes re-checked in the probe clone), omo-ai/bin/omo.js --mode rpc, stored Store grants pushed by the production pushSessionPolicy: pushed policy has exactly one context7 entry [\"query-docs\",\"context7\",\"[\\\"context7\\\",\\\"query-docs\\\"]\"] and no thread_close/thread_archive/js_kernel_guard; those three -> blocked (permission_pending), executions 0; mcp_context7_query-docs ran (\"context7:query-docs answered\"); ungranted sibling resolve-library-id blocked; fixture server log exactly [{context7, call query-docs}]."
+   ]
+  },
+  "3_t01_guard_edit": {
+   "result": "confirmed",
+   "detail": [
+    "git diff c7ffbc63 -- test/unit/agent-isolation-t01.guards.ts: one hunk at :430-436; only the expected tuple of the MCP grant changed (\"query\" -> JSON.stringify([\"context7\",\"query-docs\"])) plus one comment line. The six-grant list, its order, grantedOperations keys, the excluded-name loop, recipient, blocked and stale-epoch assertions are untouched.",
+    "Fresh-seed mutation with the todo 1 filter (agent-isolation-t01.test.ts, ZGW_MUTATION_COUNT=500 = every candidate): seed 249950217, 161/161 killed, survivors 0, excluded 0; regions include policyExclusion and the usable() span of tool-delivery.ts."
+   ]
+  },
+  "4_port_semantics": {
+   "result": "confirmed",
+   "browserRouteDecision": "confirmed-required",
+   "detail": [
+    "webfetch/tool.js block 1 (imports): both 5.1.79 content imports (looksLikeAppShell, stripScripts) and t08 agentToolGuard kept.",
+    "webfetch/tool.js block 2: agentToolGuard(_ctx,\"webfetch\",_toolCallId) is taken before any route (patched tool.js:77); governed fetchUrl gets {agent} (E1 send-time path: requestAgentUrl, every hop, pinned lookup); 5.1.79 structure kept (createWebfetchTool options, signed-in settings, shared timeout budget, leftSeconds, app-shell detection, notices). The only renderer.render call sites (readSignedIn :246, readRendered :206) are reached only under browserOff === undefined (:84, :146).",
+    "websearch/search.js block 1: 5.1.79 public provider branch first; it sends nothing itself (providers/public.js:165) and re-enters performProviderSearch, so every inner engine reads the same AsyncLocalStorage searchSend store. Block 2: 5.1.79 pagination loop kept, its fetch replaced by send; the handshake also uses send. No bare fetch( left in websearch; webfetch network sinks are fetcher.js send/request/transport.request and the gated renderer only.",
+    "Browser routes off for governed sessions: required by BC3. A browser follows redirects and loads subresources (and runs page JS) that the per-hop check and the pinned DNS never see, so first-URL/every-hop/connected-address/no-auto-redirect cannot hold; the signed-in read also uses the operator's own browser session, which no agent grant covers. Ungoverned sessions: agentToolGuard returns undefined when the session has no external authority (dispatch.js:264-268), so browserOff reduces to the original isBrowserEnabled() test; guard \"QA-T08-F webfetch governed on E2\" passed (governed: renders [], route http, both skips agent_network_fence, 1 lookup, 1 request; ungoverned: signed-in-browser and incognito render). No narrower correct option exists in this engine: BrowserSkill has no fenced proxy/pinned connector, so neither route could be checked hop by hop; refusing the whole call would be broader (the fenced fetch is within the grant)."
+   ]
+  },
+  "5_send_time_rules": {
+   "result": "confirmed",
+   "detail": [
+    "First URL and every redirect hop with auto-redirect off: network contract QA-T08-H/F registered webfetch (real engine session) passed; guards \"webfetch governed: allowed same-origin redirect\", \"provider fetch: each hop is checked\", \"redirect to the gateway, to a loopback literal or outside the grant is refused before any connection\" passed on the E2 candidate modules.",
+    "DNS bound to connection / rebinding: guard \"QA-T08-F DNS\" passed: mixed and private answers refused with 0 requests; a name whose second answer is private is resolved once (answers 1) and the connection uses only the checked address (requests 1); fetcher.js:330-332 checks every answer, :348 pins the connection lookup to it.",
+    "Gateway admin / loopback / internal always denied, even for a grant naming no site: guard \"a grant naming no origin\" and network QA-T08-F (redirect to gateway, private answer) passed with gateway requests 0.",
+    "Siteless web grant = public web (BC3 2026-11-21): guards and network QA-T08-H (product-built grant naming no site reads a public page) passed.",
+    "MCP final inner tool identity: network document MCP and proxy MCP cases and guard \"MCP grant identity\" passed; verifier probe above shows the product-pushed identity runs and the sibling never reaches the server.",
+    "Server-omitted mcp_list_resources = allowed servers only: network \"registered MCP resources\" and guards (list without server, MCP resource grant naming no server) passed."
+   ]
+  },
+  "6_reruns": {
+   "result": "confirmed",
+   "detail": "tsc exit 0; todo 8 plan QA + t08 unit + resume unit + todo 7 plan QA (incl. engine contract with T07-F x4) + harness-cleanup: 156/0; registry + policy-gate 2/0; call-path sweep 1459/3 with exactly the 3 known attachment-engine cases (executor 1458/4 = same 3 + the T01 case now fixed); known-19 sample agent-api + agent-maintenance: 9 fail, exactly their known names (8 + 1). Nothing else failed."
+  },
+  "7_mutation_t08": {
+   "result": "confirmed",
+   "gateway": {
+    "seed": 81688671,
+    "sample": 60,
+    "candidates": 101,
+    "killed": 60,
+    "survivors": 0
+   },
+   "engine": {
+    "seed": 516878112,
+    "sample": 60,
+    "candidates": 126,
+    "killed": 60,
+    "survivors": 0
+   },
+   "excluded": 0
+  },
+  "8_scan": {
+   "result": "confirmed",
+   "command": "GIT_INDEX_FILE=<temp> git -C <wt> read-tree HEAD; GIT_INDEX_FILE=<temp> git -C <wt> add -A; GIT_INDEX_FILE=<temp> ~/.bun/bin/zigmini scan <wt>",
+   "paths": 69,
+   "line": "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}; summary complete, source baseline, revision 6, freshness verified, exit 0",
+   "realIndexUnchanged": true
+  }
+ },
+ "findings": [
+  {
+   "id": "V-E2-1",
+   "severity": "info",
+   "status": "confirmed",
+   "where": "test/contract/agent-tool-policy-gate.contract.test.ts:58-60",
+   "text": "The todo 1 policy-gate contract clones the raw E2 source checked against the shipped manifest, not the candidate (t02..t08), so on its own it does not exercise the merged t08 engine; covered here by the verifier probe on the candidate. Not a defect of this phase."
+  },
+  {
+   "id": "V-E2-2",
+   "severity": "info",
+   "status": "inferred",
+   "where": "patched webfetch/tool.js:78",
+   "text": "isBrowserEnabled() is now read once per call instead of at each of the two route decisions; differs only if the env setting changes during one call."
+  },
+  {
+   "id": "V-E2-3",
+   "severity": "info",
+   "status": "confirmed",
+   "where": "host/omo-bridge/agent-tool-adapters.ts (mcpToolServers)",
+   "text": "Executor note confirmed: no policyExclusion on the adapter side; equivalent today because no MCP catalog row is excluded."
+  }
+ ],
+ "seeds": {
+  "t08Gateway": 81688671,
+  "t08Engine": 516878112,
+  "t01": 249950217
+ },
+ "survivors": 0,
+ "runs": [
+  {
+   "label": "tsc",
+   "slot": "test",
+   "command": "bunx tsc --noEmit",
+   "exit": 0,
+   "ms": 1404,
+   "freeGiBBefore": 47,
+   "result": "exit 0"
+  },
+  {
+   "label": "qa-t08-t07",
+   "slot": "test",
+   "command": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts test/unit/agent-isolation-t08.test.ts test/unit/agent-tool-resume.test.ts test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "exit": 0,
+   "ms": 97446,
+   "freeGiBBefore": 47,
+   "result": "156 pass / 0 fail (7 files; inner: engine contract 22/0, authority boundary 9/0, restricted exec 11/0 incl. 4 T07-F cases, network 8/0); candidate manifest sha256 777d44e1a1f1... reported by the clone"
+  },
+  {
+   "label": "registry-policy-gate",
+   "slot": "test",
+   "command": "bun test test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 0,
+   "ms": 18398,
+   "freeGiBBefore": 46.8,
+   "result": "2 pass / 0 fail"
+  },
+  {
+   "label": "sweep",
+   "slot": "test",
+   "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+   "exit": 1,
+   "ms": 312027,
+   "freeGiBBefore": 46.6,
+   "result": "1459 pass / 3 fail (82 files): exactly the 3 known attachment-engine shared-sweep cases"
+  },
+  {
+   "label": "known19-sample",
+   "slot": "test",
+   "command": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-maintenance.contract.test.ts",
+   "exit": 1,
+   "ms": 6289,
+   "freeGiBBefore": 44.3,
+   "result": "4 pass / 9 fail: agent-api 8 + agent-maintenance 1, the same names as the known 19 list"
+  },
+  {
+   "label": "mutation-t08",
+   "slot": "mutation",
+   "command": "env ZGW_MUTATION_COUNT=60 ZGW_MUTATION_FILE_S=1800 ZGW_MUTATION_TOTAL_S=2000 ZGW_MUTATION_EVIDENCE_DIR='$TMPDIR/zgw-t08e2-vfy/mut' bun run test:mutation agent-isolation-t08.test.ts",
+   "exit": 0,
+   "ms": 379423,
+   "freeGiBBefore": 44.3,
+   "result": "gateway seed 81688671 60/60 of 101, engine seed 516878112 60/60 of 126, survivors 0"
+  },
+  {
+   "label": "mutation-t01",
+   "slot": "mutation",
+   "command": "env ZGW_MUTATION_COUNT=500 ZGW_MUTATION_FILE_S=900 ZGW_MUTATION_TOTAL_S=1000 ZGW_MUTATION_EVIDENCE_DIR='$TMPDIR/zgw-t08e2-vfy/mut' bun run test:mutation agent-isolation-t01.test.ts",
+   "exit": 0,
+   "ms": 13977,
+   "freeGiBBefore": 43.6,
+   "result": "seed 249950217 161/161 (every candidate), survivors 0"
+  },
+  {
+   "label": "probe-gate-mcp",
+   "slot": "test",
+   "command": "env T08V_WT='~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2' T08V_CLONE='$TMPDIR/zgw-t08e2-vfy/clone' bun test '$TMPDIR/zgw-t08e2-vfy/probe/gate-mcp.test.ts'",
+   "exit": 0,
+   "ms": 11936,
+   "freeGiBBefore": 43.6,
+   "result": "1 pass / 0 fail (verifier scratch probe, below)"
+  }
+ ],
+ "envPrefix": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2 source> ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/zgw-t08e2-vfy-cache/zgw-contract-engine (owned symlink to the E2 engine folder) env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy <test|mutation> -- <command>; foreground, one command per slot, df -k ~ before each (lowest free 43.6 GiB)",
+ "sideEffects": {
+  "homeMarkers": "ls -A ~ and ~/.zigmini (without data) before/after: +0/-0",
+  "zigminiData": "never opened",
+  "productionApi": "none except the scan's read-only revision GET",
+  "f3Receipts": "unchanged (git status clean)",
+  "attachmentModelLogs": "not created",
+  "mergeIndex": "unchanged"
+ },
+ "scan": {
+  "line": "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}; summary complete, source baseline, revision 6, freshness verified, exit 0",
+  "paths": "69 (68 staged + this verify.json)",
+  "realIndexUnchanged": "ls-files -s digest and count identical before/after; MERGE_HEAD unchanged",
+  "rerunAfterFinalWrite": "same result (see report); temporary index moved to the Trash afterwards"
+ },
+ "cleanup": {
+  "movedToTrash": [
+   "$TMPDIR/zgw-t08e2-vfy (E2 candidate clone, logs, probe, mutation records, first scan index)",
+   "$TMPDIR/zgw-t08e2-vfy-cache (only the symlink; the E2 engine folder it pointed to is intact)",
+   "worktree node_modules (locked install, gitignored)",
+   "probe temp root (moved by the probe itself)",
+   "final scan index folder $TMPDIR/zgw-t08e2-vfy-scan"
+  ],
+  "checks": "absolute path, no \"..\", realpath resolved before move",
+  "processesLeft": 0,
+  "ownedTempRootsLeft": 0,
+  "heavySlotsHeld": 0,
+  "queuedCommands": 0,
+  "launchdLabels": 0,
+  "untrackedAddedToWorktree": [
+   "this verify.json"
+  ]
+ }
+}

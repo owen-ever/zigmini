@@ -1,0 +1,12 @@
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/agent-isolation-t05.guards.ts";
+const gateway = { module: join(import.meta.dir, "../unit/agent-isolation-t05.guards.ts"), copy: ["src", "host/omo-bridge", "assets"], timeoutMs: 60_000 };
+test("A2 231", async () => {
+	const pick = enumerateMutants(MUTATION_REGIONS).filter((m) => m.file === "host/omo-bridge/agent-control.ts" && (m.line === 231 || m.line === 978 || m.line === 988) && (m.operator === "boolean-flip" || m.operator === "logical-flip"));
+	console.log("A2_231 count=" + pick.length);
+	await runControl(pick[0]!, gateway);
+	for (const m of pick) { const r = await runMutant(m, gateway); console.log("A2_231_RESULT " + JSON.stringify({ line: r.line, operator: r.operator, after: r.after.trim().slice(0, 160), killedBy: r.killedBy })); }
+	expect(pick.length).toBeGreaterThan(0);
+}, 600_000);

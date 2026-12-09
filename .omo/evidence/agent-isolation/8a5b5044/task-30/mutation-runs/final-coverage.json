@@ -1,0 +1,3200 @@
+{
+ "specs": {
+  "agent-android.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1036544093",
+    "1036544093"
+   ]
+  },
+  "agent-api.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2092799681"
+   ]
+  },
+  "agent-authority-guard.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2011080777",
+    "2011080777"
+   ]
+  },
+  "agent-collaboration-admission.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "3866111086"
+   ]
+  },
+  "agent-collaboration-api.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-artifacts.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "3002664106"
+   ]
+  },
+  "agent-collaboration-baseline.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-cancel.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "236001939"
+   ]
+  },
+  "agent-collaboration-extension.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-f3.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-f4.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-final-reply.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-fixture.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2511814186"
+   ]
+  },
+  "agent-collaboration-gaps-counterexample.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "3971627000"
+   ]
+  },
+  "agent-collaboration-gaps-engine.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1746051375"
+   ]
+  },
+  "agent-collaboration-gaps-http.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "598570142"
+   ]
+  },
+  "agent-collaboration-gaps-race.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1594978154"
+   ]
+  },
+  "agent-collaboration-gaps-restart.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1749191855"
+   ]
+  },
+  "agent-collaboration-hold-web.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1452726881",
+    "1452726881"
+   ]
+  },
+  "agent-collaboration-lineage.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2184259846"
+   ]
+  },
+  "agent-collaboration-mutable-core.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1933569541"
+   ]
+  },
+  "agent-collaboration-notice.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1017798847",
+    "2056113120",
+    "3695267975",
+    "832314386"
+   ]
+  },
+  "agent-collaboration-questions.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1816279057"
+   ]
+  },
+  "agent-collaboration-read.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2209129562"
+   ]
+  },
+  "agent-collaboration-recovery.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2195745842"
+   ]
+  },
+  "agent-collaboration-results.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "334592620"
+   ]
+  },
+  "agent-collaboration-stop.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "4016247826"
+   ]
+  },
+  "agent-collaboration-store.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-terminal.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-tool-permission.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "agent-collaboration-web.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "454075267",
+    "454075267"
+   ]
+  },
+  "agent-compaction.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "15628507"
+   ]
+  },
+  "agent-control.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "532130792"
+   ]
+  },
+  "agent-definition.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "807196516"
+   ]
+  },
+  "agent-draft-reopen.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1385092214",
+    "1385092214"
+   ]
+  },
+  "agent-editor-update.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "120999447",
+    "120999447"
+   ]
+  },
+  "agent-files.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1764644391"
+   ]
+  },
+  "agent-history.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1130516347"
+   ]
+  },
+  "agent-isolation-t01.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "790955416",
+    "790955416"
+   ]
+  },
+  "agent-isolation-t02.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "52570343",
+    "52570343",
+    "52570343",
+    "52570343"
+   ]
+  },
+  "agent-isolation-t03.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "328109143",
+    "328109143"
+   ]
+  },
+  "agent-isolation-t04.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1800304459",
+    "1800304459"
+   ]
+  },
+  "agent-isolation-t05.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "529757470",
+    "529757470",
+    "1303414110",
+    "1303414110"
+   ]
+  },
+  "agent-isolation-t06.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1823684906",
+    "1823684906"
+   ]
+  },
+  "agent-isolation-t07.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1710708398",
+    "1710708398",
+    "1710708398"
+   ]
+  },
+  "agent-isolation-t08.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1958350691",
+    "1958350691",
+    "596941764",
+    "596941764"
+   ]
+  },
+  "agent-isolation-t09.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1710464746",
+    "1710464746",
+    "518989107",
+    "518989107"
+   ]
+  },
+  "agent-isolation-t10.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1308433431",
+    "1308433431"
+   ]
+  },
+  "agent-isolation-t11.test.ts": {
+   "last": [
+    "inv4",
+    "pass"
+   ],
+   "seeds": [
+    "560497618",
+    "560497618",
+    "360492955",
+    "360492955"
+   ]
+  },
+  "agent-isolation-t12.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1451917356",
+    "1451917356"
+   ]
+  },
+  "agent-isolation-t13.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2061756947",
+    "2061756947",
+    "2061756947"
+   ]
+  },
+  "agent-isolation-t14.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "430555344",
+    "430555344",
+    "430555344"
+   ]
+  },
+  "agent-isolation-t15.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1878032190",
+    "1878032190"
+   ]
+  },
+  "agent-isolation-t16.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1708385754",
+    "1708385754",
+    "1708385754",
+    "1708385754"
+   ]
+  },
+  "agent-isolation-t17.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1627882555",
+    "1627882555"
+   ]
+  },
+  "agent-isolation-t18.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "434502574",
+    "434502574",
+    "434502574"
+   ]
+  },
+  "agent-isolation-t19.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1240661509",
+    "1240661509"
+   ]
+  },
+  "agent-isolation-t21.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "252181093",
+    "252181093"
+   ]
+  },
+  "agent-isolation-t22.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "258808887",
+    "258808887"
+   ]
+  },
+  "agent-isolation-t23.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "363595678",
+    "363595678"
+   ]
+  },
+  "agent-isolation-t24.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "625815358",
+    "625815358"
+   ]
+  },
+  "agent-isolation-t26.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1379955030",
+    "1379955030"
+   ]
+  },
+  "agent-isolation-t27.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "828459081",
+    "828459081"
+   ]
+  },
+  "agent-list-tool.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "513001696",
+    "513001696"
+   ]
+  },
+  "agent-maintenance.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "315956249"
+   ]
+  },
+  "agent-migration.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "271164721"
+   ]
+  },
+  "agent-model-web.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1796146796",
+    "1796146796",
+    "620914043",
+    "620914043"
+   ]
+  },
+  "agent-name.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "235921215",
+    "235921215"
+   ]
+  },
+  "agent-request-rules.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1970546863",
+    "1970546863"
+   ]
+  },
+  "agent-rules-ids.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1720231442",
+    "1720231442"
+   ]
+  },
+  "agent-rules.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1417341589",
+    "1417341589"
+   ]
+  },
+  "agent-session.test.ts": {
+   "last": [
+    "inv4",
+    "pass"
+   ],
+   "seeds": [
+    "1108406310",
+    "2091060231",
+    "2091060231"
+   ]
+  },
+  "agent-store-columns.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1329226596"
+   ]
+  },
+  "agent-tool-adapters.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1253806193",
+    "1253806193"
+   ]
+  },
+  "agent-tool-application.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1543918508"
+   ]
+  },
+  "agent-tool-aside.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2043078819",
+    "2043078819"
+   ]
+  },
+  "agent-tool-blocked-web.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1033412690",
+    "1033412690"
+   ]
+  },
+  "agent-tool-catalog.test.ts": {
+   "last": [
+    "inv4",
+    "pass"
+   ],
+   "seeds": [
+    "2090079554",
+    "2090079554"
+   ]
+  },
+  "agent-tool-client-origin.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "619399228",
+    "619399228"
+   ]
+  },
+  "agent-tool-continuation-action.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "544260609",
+    "544260609"
+   ]
+  },
+  "agent-tool-delivery-recovery.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1990448600",
+    "1990448600"
+   ]
+  },
+  "agent-tool-edit.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "612891916",
+    "612891916"
+   ]
+  },
+  "agent-tool-execution.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "898781627",
+    "898781627"
+   ]
+  },
+  "agent-tool-held.test.ts": {
+   "last": [
+    "inv4",
+    "pass"
+   ],
+   "seeds": [
+    "1263207085",
+    "1263207085"
+   ]
+  },
+  "agent-tool-migration.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1875947026",
+    "1875947026"
+   ]
+  },
+  "agent-tool-packaging.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "607142577",
+    "607142577"
+   ]
+  },
+  "agent-tool-permissions-ledger.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1447924906",
+    "1447924906"
+   ]
+  },
+  "agent-tool-request.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1410160885",
+    "1410160885"
+   ]
+  },
+  "agent-tool-resume.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "334177821",
+    "334177821"
+   ]
+  },
+  "agent-tool-web-names.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1551884005",
+    "1551884005"
+   ]
+  },
+  "agent-tool-web.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "639239398",
+    "639239398"
+   ]
+  },
+  "agent-web.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1925674839",
+    "1925674839",
+    "1038692665",
+    "1038692665"
+   ]
+  },
+  "android-build-lock-cleanup.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "588787101",
+    "588787101"
+   ]
+  },
+  "android-build-lock.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "294495396",
+    "294495396"
+   ]
+  },
+  "android-release-signing.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "799156792",
+    "799156792"
+   ]
+  },
+  "app-download-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "316046016",
+    "316046016"
+   ]
+  },
+  "app-download.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "725934330",
+    "725934330"
+   ]
+  },
+  "attachment-admission.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-api-b.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-api.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-candidate.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-compose.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1874421560"
+   ]
+  },
+  "attachment-contract.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-engine.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-lifecycle.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-live-q03-auth.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "871928554"
+   ]
+  },
+  "attachment-live-q03-bootstrap.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1431285572"
+   ]
+  },
+  "attachment-live-q03-cli.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1755975686"
+   ]
+  },
+  "attachment-live-q03-coverage.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1734589038"
+   ]
+  },
+  "attachment-live-q03-env.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "457171999"
+   ]
+  },
+  "attachment-live-q03-evidence.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "130803705"
+   ]
+  },
+  "attachment-live-q03-host-network.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1302317144"
+   ]
+  },
+  "attachment-live-q03-relay.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "241821108"
+   ]
+  },
+  "attachment-live-q03-runtime.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2013458781"
+   ]
+  },
+  "attachment-live-q03-sdk.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2128077464"
+   ]
+  },
+  "attachment-live-q03-secret.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-live-q03-spawn.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1395405594"
+   ]
+  },
+  "attachment-live-q03-tool-guard.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-live-q03-transport.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1431273854"
+   ]
+  },
+  "attachment-live-q03.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1830551564"
+   ]
+  },
+  "attachment-pdf-budget.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-protocol.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-q03-offline-host.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "935925665"
+   ]
+  },
+  "attachment-q03-ps-broker.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "946425661"
+   ]
+  },
+  "attachment-q03-sdk-broker.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "516574529"
+   ]
+  },
+  "attachment-q03-sdk-proxy.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "940016359"
+   ]
+  },
+  "attachment-read-ocr.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "attachment-store.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "blocked-main-question.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1971807800",
+    "1971807800"
+   ]
+  },
+  "bridge-ascii-json.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "348342136",
+    "348342136"
+   ]
+  },
+  "card-bind-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "773821687",
+    "773821687"
+   ]
+  },
+  "chat-labels-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "87716332",
+    "87716332"
+   ]
+  },
+  "chat-order-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "439866670",
+    "439866670"
+   ]
+  },
+  "chat-overflow-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "556703113",
+    "556703113"
+   ]
+  },
+  "ci-workflow.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "886650537",
+    "886650537"
+   ]
+  },
+  "cli-access.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "53322345",
+    "53322345"
+   ]
+  },
+  "cli-doctor.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "753617182",
+    "753617182"
+   ]
+  },
+  "cli-launchd.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1431586732",
+    "1431586732"
+   ]
+  },
+  "cli-migrate.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1880622082",
+    "1880622082"
+   ]
+  },
+  "cli-pair.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1551921784",
+    "1551921784"
+   ]
+  },
+  "cli-setup.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "817968660",
+    "817968660"
+   ]
+  },
+  "client-topics.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "915212405",
+    "915212405"
+   ]
+  },
+  "commands-text.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "149081375",
+    "149081375"
+   ]
+  },
+  "compaction-deadlock.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1290653557",
+    "1290653557"
+   ]
+  },
+  "compaction-failure-log.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1301289898",
+    "1301289898"
+   ]
+  },
+  "compaction-live.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "235606298",
+    "235606298"
+   ]
+  },
+  "compaction-notices.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1605941102",
+    "1605941102"
+   ]
+  },
+  "compaction-original-input.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1890862909",
+    "1890862909"
+   ]
+  },
+  "compile-cache.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1901076043",
+    "1901076043"
+   ]
+  },
+  "consent.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1011314409",
+    "1011314409"
+   ]
+  },
+  "contract-engine.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "734985780",
+    "734985780"
+   ]
+  },
+  "decision-recheck-answer.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1842273762",
+    "1842273762"
+   ]
+  },
+  "decision-reconcile.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1063402900",
+    "1063402900"
+   ]
+  },
+  "deploy-script.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1246866013",
+    "1246866013"
+   ]
+  },
+  "device-list-refresh.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1095672683",
+    "1095672683"
+   ]
+  },
+  "diagram-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1848935392",
+    "1848935392"
+   ]
+  },
+  "dialog-reopen.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1807100270",
+    "1807100270"
+   ]
+  },
+  "docker-image-check.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "387993347",
+    "387993347"
+   ]
+  },
+  "docker-timeout.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "document-package.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1825715653",
+    "1825715653"
+   ]
+  },
+  "document-prepare.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "document-reader.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "empty-main-model.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1631403436",
+    "1631403436"
+   ]
+  },
+  "engine-5148-compaction.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "542024153",
+    "542024153"
+   ]
+  },
+  "engine-5148-provenance.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1279237477",
+    "1279237477"
+   ]
+  },
+  "engine-5148-recovery.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "850765488",
+    "850765488"
+   ]
+  },
+  "engine-5151-failover.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "34106798",
+    "34106798"
+   ]
+  },
+  "engine-5151-memory-receipts.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "281331669",
+    "281331669"
+   ]
+  },
+  "engine-5151-terra.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1175236637",
+    "1175236637"
+   ]
+  },
+  "engine-5151-thinking-scope.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2020439519",
+    "2020439519",
+    "1903327760",
+    "1903327760"
+   ]
+  },
+  "engine-5179-account-hold-recheck.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1622180939",
+    "1622180939"
+   ]
+  },
+  "engine-5179-compile-cache-env.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "254573975",
+    "254573975"
+   ]
+  },
+  "engine-5179-failover.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "937740748",
+    "937740748"
+   ]
+  },
+  "engine-5179-git-guard-env.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "522937667",
+    "522937667"
+   ]
+  },
+  "engine-5179-init-deep-advisor.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "20125131",
+    "20125131"
+   ]
+  },
+  "engine-5179-memory-receipts.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "607563584",
+    "607563584"
+   ]
+  },
+  "engine-5179-required-question.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "3448519782"
+   ]
+  },
+  "engine-5179-restart-contract.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "82497456",
+    "82497456"
+   ]
+  },
+  "engine-5179-resume-release-barrier.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1658030628",
+    "1658030628"
+   ]
+  },
+  "engine-5179-settle-order.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1085579321",
+    "1085579321"
+   ]
+  },
+  "engine-adapter.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "826628881",
+    "826628881"
+   ]
+  },
+  "engine-apply-replace.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "7701451",
+    "7701451"
+   ]
+  },
+  "engine-compaction-intent.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "3912018351",
+    "3912018351"
+   ]
+  },
+  "engine-compaction-model.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "4252224105",
+    "4252224105"
+   ]
+  },
+  "engine-compaction-original-claude.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1671508732",
+    "1671508732"
+   ]
+  },
+  "engine-compaction-original-fallback.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1231459107",
+    "1231459107"
+   ]
+  },
+  "engine-compaction-original-gaps.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1876128763",
+    "1876128763"
+   ]
+  },
+  "engine-compaction-original-lab.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1357993524",
+    "1357993524",
+    "1339773590",
+    "1339773590"
+   ]
+  },
+  "engine-compaction-original-payload.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1491452340",
+    "1491452340"
+   ]
+  },
+  "engine-compaction-original-summary.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "57023397",
+    "57023397"
+   ]
+  },
+  "engine-compaction-original.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "397993194",
+    "397993194"
+   ]
+  },
+  "engine-compaction-package.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1227231420",
+    "1227231420"
+   ]
+  },
+  "engine-compaction-preservation.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "3096964234",
+    "3096964234"
+   ]
+  },
+  "engine-compaction-refusal.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1156129701",
+    "1156129701"
+   ]
+  },
+  "engine-image-replay.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1500937040",
+    "1500937040"
+   ]
+  },
+  "engine-install.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1423884715",
+    "1423884715"
+   ]
+  },
+  "engine-phantom-attach.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1535391184",
+    "1535391184"
+   ]
+  },
+  "engine-question-capability.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "728292436",
+    "728292436"
+   ]
+  },
+  "engine-request-rules.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "810196177",
+    "810196177"
+   ]
+  },
+  "engine-revision.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1332397440",
+    "1332397440"
+   ]
+  },
+  "engine-rpc-socket.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1667119851",
+    "1667119851"
+   ]
+  },
+  "engine-turn-stats.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "603807837",
+    "603807837"
+   ]
+  },
+  "enroll-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "264015034",
+    "264015034"
+   ]
+  },
+  "enroll.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1890800198",
+    "1890800198"
+   ]
+  },
+  "event-type-index.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1952221287",
+    "1952221287"
+   ]
+  },
+  "forced-rotation.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1353091948",
+    "1353091948"
+   ]
+  },
+  "formal-verification.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1284730581",
+    "1284730581"
+   ]
+  },
+  "frame-socket.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "523928964",
+    "523928964"
+   ]
+  },
+  "freeze-tree.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1267572017",
+    "1267572017"
+   ]
+  },
+  "fresh-install-check.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "830006294",
+    "830006294"
+   ]
+  },
+  "gateway-hosts.test.ts": {
+   "last": [
+    "inv4",
+    "pass"
+   ],
+   "seeds": [
+    "1424687191",
+    "1424687191"
+   ]
+  },
+  "gc-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "795759060",
+    "795759060"
+   ]
+  },
+  "gc.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "759301950",
+    "759301950"
+   ]
+  },
+  "generation-recovery.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "147230298",
+    "147230298"
+   ]
+  },
+  "generation-snapshot-load.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1519462352",
+    "1519462352"
+   ]
+  },
+  "git-guard-allow.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2075984976",
+    "2075984976"
+   ]
+  },
+  "git-guard.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "669693767",
+    "669693767"
+   ]
+  },
+  "harness-mcp-isolation.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1038645807",
+    "1038645807"
+   ]
+  },
+  "heavy-slot.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1989147810",
+    "1989147810"
+   ]
+  },
+  "heavy-slots.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2013693993",
+    "2013693993"
+   ]
+  },
+  "host-selector.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "housekeeping-collectors.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1025941376",
+    "1025941376"
+   ]
+  },
+  "housekeeping-engine.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1244287398",
+    "1244287398"
+   ]
+  },
+  "hub-collaboration-closed.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": []
+  },
+  "hub-text.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1537721163",
+    "1537721163"
+   ]
+  },
+  "inbox-chat-question.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "362393563",
+    "362393563"
+   ]
+  },
+  "isolated-home.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "450078182",
+    "450078182"
+   ]
+  },
+  "main-question-guard.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2116615515",
+    "2116615515"
+   ]
+  },
+  "main-question-release.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1421589322",
+    "1421589322"
+   ]
+  },
+  "managed-call.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "4294419684"
+   ]
+  },
+  "manual-compact.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "985236282",
+    "985236282"
+   ]
+  },
+  "manual-layout.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "679840625",
+    "679840625"
+   ]
+  },
+  "manual.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "875613991",
+    "875613991"
+   ]
+  },
+  "merge-check.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "3746147629",
+    "3746147629"
+   ]
+  },
+  "merge-notice-decision.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1929074823",
+    "1929074823"
+   ]
+  },
+  "merge-turn.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1539727166",
+    "1539727166"
+   ]
+  },
+  "misc-text.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1561820252",
+    "1561820252"
+   ]
+  },
+  "mutation-closure.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1913581893",
+    "1913581893"
+   ]
+  },
+  "mutation-runner.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "102317304",
+    "102317304",
+    "1126825254",
+    "1126825254"
+   ]
+  },
+  "mutation-safe.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "915990464",
+    "915990464"
+   ]
+  },
+  "notification-server.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "398542915",
+    "398542915"
+   ]
+  },
+  "notification-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "122029282",
+    "122029282"
+   ]
+  },
+  "omo-check-failure.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1870036378",
+    "1870036378"
+   ]
+  },
+  "omo-check-output.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1287941438",
+    "1287941438"
+   ]
+  },
+  "omo-status-notify.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "725462417",
+    "725462417"
+   ]
+  },
+  "onboarding-bootstrap.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "538251968",
+    "538251968"
+   ]
+  },
+  "overlap-policy.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1935058885",
+    "1935058885"
+   ]
+  },
+  "owned-temp.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "3381110065",
+    "3381110065"
+   ]
+  },
+  "package-shape.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1829655134",
+    "1829655134"
+   ]
+  },
+  "pending-main-users.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1927757254",
+    "1927757254"
+   ]
+  },
+  "private-dex.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2370932487",
+    "2370932487"
+   ]
+  },
+  "private-git-scope.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "2042000538",
+    "2042000538"
+   ]
+  },
+  "private-strings.test.ts": {
+   "last": [
+    "inv5",
+    "pass"
+   ],
+   "seeds": [
+    "1518999602",
+    "1518999602"
+   ]
+  },
+  "profile-icon.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "789182068",
+    "789182068"
+   ]
+  },
+  "profile-prompt.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1543358137",
+    "1543358137"
+   ]
+  },
+  "profile-text.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1703219175",
+    "1703219175"
+   ]
+  },
+  "profile-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1869034754",
+    "1869034754"
+   ]
+  },
+  "provider-retry.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "768479296",
+    "768479296"
+   ]
+  },
+  "question-card-markdown-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1146957248",
+    "1146957248"
+   ]
+  },
+  "question-deadlock.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1455839663",
+    "1455839663"
+   ]
+  },
+  "question-input-split-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1154561609",
+    "1154561609"
+   ]
+  },
+  "question-multiline-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "701050602",
+    "701050602"
+   ]
+  },
+  "question-rebind.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "656645915",
+    "656645915"
+   ]
+  },
+  "reconcile-stall.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "776979240",
+    "776979240"
+   ]
+  },
+  "reconcile-store.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1581664634",
+    "1581664634"
+   ]
+  },
+  "reconcile-work.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1985097740",
+    "1985097740"
+   ]
+  },
+  "release-pack.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1129306486",
+    "1129306486"
+   ]
+  },
+  "release-publish.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "1617378582",
+    "1617378582"
+   ]
+  },
+  "replacement-question-ids.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1331919990",
+    "1331919990"
+   ]
+  },
+  "required-question-resume.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1047007347",
+    "1047007347"
+   ]
+  },
+  "rotate-main.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "902808952",
+    "902808952"
+   ]
+  },
+  "rotation-hold.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2067517340",
+    "2067517340"
+   ]
+  },
+  "rotation-ownership.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1260207781",
+    "1260207781"
+   ]
+  },
+  "rotation-recovery.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1072786612",
+    "1072786612"
+   ]
+  },
+  "rotation-retry.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "637310186",
+    "637310186"
+   ]
+  },
+  "rpc-host-gc.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1263858884",
+    "1263858884"
+   ]
+  },
+  "runtime-generations.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2027269446",
+    "2027269446"
+   ]
+  },
+  "runtime-paths.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "882515247",
+    "882515247"
+   ]
+  },
+  "scan-cache.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1483418630",
+    "1483418630"
+   ]
+  },
+  "scan-memory.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "898138176",
+    "898138176",
+    "1218367451",
+    "1218367451"
+   ]
+  },
+  "schema-guard.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "661639614",
+    "661639614"
+   ]
+  },
+  "secret-scan.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "27770356",
+    "27770356"
+   ]
+  },
+  "security-baseline.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "889014781",
+    "889014781"
+   ]
+  },
+  "security-check.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1015831354",
+    "1015831354"
+   ]
+  },
+  "security-scan-cli.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "530540606",
+    "530540606"
+   ]
+  },
+  "security-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "594388762",
+    "594388762"
+   ]
+  },
+  "server-text.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1001466458",
+    "1001466458"
+   ]
+  },
+  "settings-i18n-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1197841343",
+    "1197841343"
+   ]
+  },
+  "settings-text.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1030949455",
+    "1030949455"
+   ]
+  },
+  "setup-hint.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "348750961",
+    "348750961"
+   ]
+  },
+  "setup-wizard.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1588032050",
+    "1588032050"
+   ]
+  },
+  "shortcuts-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "383982938",
+    "383982938"
+   ]
+  },
+  "slash-ime.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "543604788",
+    "543604788"
+   ]
+  },
+  "stale-report.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "111259589",
+    "111259589"
+   ]
+  },
+  "test-split.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1992121211",
+    "1992121211"
+   ]
+  },
+  "thinking-scope.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "609146538",
+    "609146538",
+    "1902797098",
+    "1902797098"
+   ]
+  },
+  "thread-gateway-schema.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1333171196",
+    "1333171196"
+   ]
+  },
+  "tooltip-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1417750630",
+    "1417750630"
+   ]
+  },
+  "tour-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1551176936",
+    "1551176936"
+   ]
+  },
+  "tree-check.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "697364379",
+    "697364379"
+   ]
+  },
+  "turn-stats-extension.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1796287365",
+    "1796287365"
+   ]
+  },
+  "turn-stats-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1951680062",
+    "1951680062"
+   ]
+  },
+  "turn-stats.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "768039744",
+    "768039744"
+   ]
+  },
+  "ui-language.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1203020520",
+    "1203020520"
+   ]
+  },
+  "update-check.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "998851256",
+    "998851256"
+   ]
+  },
+  "update-handoff-health.test.ts": {
+   "last": [
+    "inv3",
+    "pass"
+   ],
+   "seeds": [
+    "823234385",
+    "823234385"
+   ]
+  },
+  "update-handoff.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1396445337",
+    "1396445337"
+   ]
+  },
+  "update-helper.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "342549116",
+    "342549116"
+   ]
+  },
+  "update-text.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1094155127",
+    "1094155127"
+   ]
+  },
+  "update-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1019605859",
+    "1019605859"
+   ]
+  },
+  "usage-command.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1554784754",
+    "1554784754"
+   ]
+  },
+  "version.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1549416614",
+    "1549416614"
+   ]
+  },
+  "voice-host.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1252267752",
+    "1252267752"
+   ]
+  },
+  "voice-install.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "543179335",
+    "543179335"
+   ]
+  },
+  "voice-setting.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1759393074",
+    "1759393074"
+   ]
+  },
+  "voice-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "414455173",
+    "414455173"
+   ]
+  },
+  "web-card-lines.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1860734066",
+    "1860734066"
+   ]
+  },
+  "web-i18n-c.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1707115883",
+    "1707115883"
+   ]
+  },
+  "work-bounds.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1495027102",
+    "1495027102"
+   ]
+  },
+  "work-heavy-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "2043185326",
+    "2043185326"
+   ]
+  },
+  "work-id-copy-web.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "484156156",
+    "484156156"
+   ]
+  },
+  "work-model.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1200982649",
+    "1200982649"
+   ]
+  },
+  "work-notice.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "576352723",
+    "576352723"
+   ]
+  },
+  "work-question-handoff.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "99960129",
+    "99960129"
+   ]
+  },
+  "work-question-release.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1227421988",
+    "1227421988"
+   ]
+  },
+  "work-reconnect.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1433535594",
+    "1433535594"
+   ]
+  },
+  "work-retitle.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "889027441",
+    "889027441"
+   ]
+  },
+  "work-watch-compaction-log.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "1056090309",
+    "1056090309"
+   ]
+  },
+  "work-watch-interrupt.test.ts": {
+   "last": [
+    "inv2",
+    "pass"
+   ],
+   "seeds": [
+    "892880963",
+    "892880963"
+   ]
+  }
+ }
+}

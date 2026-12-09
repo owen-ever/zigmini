@@ -1,0 +1,7 @@
+Deny-profile calibration (2026-12-02 14:00, inert stub only; the real CLI was never targeted):
+- profile: (allow default) (deny process-exec (literal "<root>/cal/tailscale") (with message "T20V4-CAL"))
+- sandbox-exec -f <profile> <root>/cal/tailscale  -> exit 71, "execvp() ... failed: Operation not permitted"
+- kernel log: "Sandbox: sandbox-exec(<pid>) deny(1) process-exec* <root>/cal/tailscale" followed by the tag line "T20V4-CAL"
+- /bin/ps inside the same profile -> exit 71 (setuid exec refused inside a sandbox)
+- sandbox-exec inside the same profile -> "sandbox_apply: Operation not permitted", kernel "deny(1) forbidden-sandbox-reinit"
+Consequence: heavy4.sh gives /bin/ps (only) a no-sandbox exception; denials are counted per run by the run's tag.

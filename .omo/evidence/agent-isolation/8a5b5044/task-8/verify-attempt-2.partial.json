@@ -1,0 +1,239 @@
+{
+  "AdversarialVerify": {
+    "status": "stopped: superseded",
+    "verdict": "none (superseded before the final verdict; the evidence below was complete and green when the stop arrived)",
+    "failure_class": "none so far for todo 8's own files; the remaining gap is a product contract decision outside todo 8",
+    "confidence": 0.75,
+    "task": "8. 웹·문서 MCP의 실제 송신과 redirect 범위 강제 (attempt 2)",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t08",
+    "branch": "feat/agent-isolation-8a5b5044-w2-t08 (verified)",
+    "head": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8 (verified; lane changes uncommitted)",
+    "engine_source": "~/.zigmini/omo/5.1.51-zgw.8 (read only)",
+    "pause_reason": "Free disk fell to 13 GiB (df -g ~ at 05:14 KST), below the 15 GiB floor. Following the orchestrator's note, I started no further heavy command after the last probe and moved my temp root to the Trash.",
+    "checks_done": {
+      "1_F1_mention": {
+        "result": "confirmed fixed on the registered path",
+        "code": [
+          "t08 patch, mcp/resources.js expandMcpResourceMentions(text, servers, ctx): agentToolGuard(ctx, 'mcp_read_resource', 'mcp-mention') + readable() filtering each server by agentResourceAllowed(agent, 'mcp:<server>'), the same check mcp_read_resource uses; a refused server is treated as unknown, so the mention stays as typed and nothing is read",
+          "t08 patch, mcp/index.js:81 now passes the input hook's ctx (the only hunk in that file)",
+          "CLI/main/work: agentToolGuard returns undefined when no external authority governs the session (patch dispatch.js agentToolGuard), so readable() keeps every server"
+        ],
+        "fail_before": "Scratch copy (worktree untouched): the t08 patch with the mcp/index.js hunk and the two mention hunks of resources.js removed, and the candidate manifest re-derived (mcp/index.js goes back to exactly HEAD's t05 value 7712ceb..., resources.js 4ed593f9...). t08 unit: 17 pass / 1 fail; the only failure is 'QA-T08-F MCP mentions', where the private body was inlined (guards.ts:593). Registered network contract: 7 pass / 1 fail; the only failure is the registered @mcp mention case, where the owner's input inlined 'private body of private://r1' (contract :264). The first contract attempt died during MCP discovery because my scratch symlinked node_modules into the home and the fixture's kernel home sandbox SIGKILLs such reads. That was a harness artifact of mine; the run was repeated with a cloned node_modules.",
+        "green_side": "My own probe on the real candidate engine: with a resource-less mcp_read_resource grant, the owner's '@mcp:context7/...' input was not expanded (mentionExpanded false). The 8/8 green network contract on the worktree is the executor's log (attempt-2/logs/final-contract-network.log); I did not re-run it before the disk pause."
+      },
+      "2_F4_registered_MCP": {
+        "result": "confirmed by code reading; a run is still owed (see checks_remaining)",
+        "code": [
+          "test/contract/agent-tool-network.contract.inproc.ts: startAgentToolEngine(... registered, mcpServers {context7, private, docsproxy(exposure proxy)}) with local stdio servers (test/fixtures/agent-tool-mcp-server.ts, no network, call/read log); readiness waits on the engine's senpi.rpc.mcp_inventory.changed event with a bounded STEP_TIMEOUT",
+          "document MCP via h.session.executeTool (the session's preflight, authority and MCP dispatch); proxy MCP, MCP resources and mentions via model turns and owner input; effects counted from the server log, not helper return values",
+          "test/fixtures/agent-tool-engine.ts diff (+7/-1): new optional mcpServers option; the one changed line is disabledBuiltinExtensions: options.mcpServers ? [] : ['mcp'] plus writing agent/mcp.json only when set; mcpServers is used nowhere else in test/, so every other contract keeps MCP disabled"
+        ],
+        "note": "My probe used the same option and reached the engine's real MCP dispatch on both engines (engineShapedMcp answered by the fixture server)."
+      },
+      "3_F2_F3_one_rule": {
+        "result": "confirmed",
+        "code": [
+          "t08 patch dispatch.js resourceDecision: matching grants must list the exact resource; no whole-tool kind (WHOLE_TOOL_RESOURCE_KINDS is gone)",
+          "t08 patch fetcher.js NETWORK_RESOURCES: webfetch origin:<hop origin>, web_search provider:engine/web_search, any other tool refused (agent_network_tool_unclassified)",
+          "src/agent/tool-permissions.ts:436-437 (a scoped tool class denies a grant without resources) and plan line 84 BC3 (empty intersection of a scoped tool is deny) state the same rule",
+          "host/omo-bridge/agent-tool-adapters.ts covered(): exact match, no resources covers nothing"
+        ],
+        "runs": "Probe on the candidate, through the real policy push (engineCommands().policy(enginePolicy(...))): managed resource-less webfetch -> agent_tool_denied: scope_not_granted; mcp_read_resource -> scope_not_granted; legacy webfetch and web_search -> scope_not_granted. The candidate refuses before any lookup."
+      },
+      "4_gap_claims": {
+        "i_cards_and_requests_scope_null": "CONFIRMED: host/omo-bridge/agent-control.ts:632 (zgw_aside held operation) and :710 (engine-held call card) send scope: null; host/omo-bridge/agent-tool-request.ts:159 (zgw_tool_request) sends scope: null. The card answer stores the proposal's scope: src/agent/tool-permissions.ts:650-654 sets resources_json = resourcesJson(row.scope_json), and approvedResources(null) = null (:191-197).",
+        "ii_owner_add_no_resources": "CONFIRMED: src/agent/tool-permissions.ts:1058 scope = canonicalJson(null), :1071 resourcesJson(null).",
+        "iii_web_editor": "CONFIRMED: web/agents.js:1647-1652 cloneScope(null) returns {}; :1663-1670 scopeDraft only makes text fields for keys the scope already has; web/app.js:7201-7215 renders one textarea per draft.text key, so a null-scope grant shows no field; editRequest (web/agents.js:1655-1659) sends only cloneScope(draft.scope). The only web caller of the edit route is this editor (grep: agents.js:1654-1657; app.js:7194, :7446 submitScopeEdit). Android has no edit call (only GET tool-permissions and revoke: AppModel.kt:340, Screens.kt:293). The API itself can add scope.resources (tool-permissions.ts:1128-1177, a new key is a narrowing that applies at once), but no UI sends it.",
+        "iv_policy_push_same_shape": "CONFIRMED: src/agent/tool-delivery.ts:91 resources = grant.resources ?? [] (managed resource-less -> []); :66 legacy names (LEGACY_SESSION_TOOLS :61, which include web_search and webfetch) and SESSION_BASELINE_TOOLS -> { toolName, resources: [] }. Probe policy5 = {grants: [], legacy: [...]} reached the engine as the same {toolName:'webfetch', resources:[]} shape as the managed grant (policy4). The engine cannot tell them apart. tool-delivery.ts:33 still documents resources as 'informational for the engine', which t08 makes false (a stale comment in a file outside todo 8).",
+        "v_consequence": "CONFIRMED by probe on the registered path, same pushes on both engines: candidate (t02+t03+t05+t08): managed webfetch, mcp_read_resource, legacy webfetch and legacy web_search -> all scope_not_granted, mention not expanded. Clean base 6f449242 (t02+t03+t05): managed mcp_read_resource read the resource, the mention expanded, and managed and legacy webfetch were allowed by the authority (they failed only at DNS for the reserved probe.invalid name). So t08 turns these from working into refused for every card-approved, owner-added or legacy web/MCP-resource grant. Exception: the migration card's web item stores provider:engine/web_search (src/agent/definition.ts:209), so a migrated agent's web_search still works; there is no webfetch or MCP item. Not run end to end through a real card answer: the grant shape is traced from code (i, ii)."
+      },
+      "4b_gap_owner": "NONE. No plan todo is assigned to carry a resource from approval into the grant, or to make legacy baseline names distinguishable at the engine. Checked: todo 1 (catalog/key), 2 (policy boundary, tool-delivery.ts), 3 (input binding), 9 (provider fences; files are engine sdk/runner patches only), 14 (child intersection, uses the same BC3 rule), 25 (API state; supplies 'mode/legacy baseline' as display state only, files include tool-permissions.ts), 26 (web list/block/recovery UX, not adding scope), 28 (Android list), 30 (integration and canonical manifest). Crosswalk rows T017 web_search, T019 webfetch and T081-T083 docs MCP (plan-crosswalk.md:191-193, :255-257) require 'registration -> grant -> call -> result/resume' through the real web_origin adapter and assign it to todos 8 and 9, but neither todo's file list contains the grant producers (agent-control.ts, agent-tool-request.ts, tool-permissions.ts, tool-delivery.ts, web/). That crosswalk demand cannot be met inside todo 8's files.",
+      "5_mcp_grant_shape_defect": {
+        "result": "CONFIRMED and PRE-EXISTING (not introduced by this lane)",
+        "code": [
+          "gateway: src/agent/tool-delivery.ts:92 pushes { toolName: toolKey.originalName ('query-docs'), owner: toolKey.ownerId ('context7', a string), operation: <catalog operation 'query'> } (catalog src/agent/tool-catalog.ts:57-58, :71)",
+          "engine E1: mcp/invocation.js:9-11 identity = { owner: scope.owner, operation: JSON.stringify([server, tool]) }, with owner = entry, an object (mcp/service-register.js:12-13); core/agent-session.js:1322-1326 passes that identity to the authority under the exposed tool name",
+          "engine E1: permission-system/dispatch.js:66-68 policyGrantMatches compares toolName, owner and operation with ===; :81 accepts only a string owner, so no pushed grant can ever equal the object owner. An MCP grant can match only by omitting owner"
+        ],
+        "probe": "Same result on the clean base and the candidate: engineIdentity {ownerType 'object', operation '[\"context7\",\"query-docs\"]'}. The gateway-built grant (policy1: {toolName 'query-docs', owner 'context7', operation 'query'}) left the call held (permission_pending, a new card). The engine-shaped grant {toolName 'mcp_context7_query-docs', operation '[\"context7\",\"query-docs\"]'} ran it on the fixture server.",
+        "consequence": "Inferred, not run end to end: every card approval of an MCP tool re-pushes a grant of the same unmatchable shape, so the call is held again. The t08 contract's MCP cases pass only because they push the engine's identity shape by hand. tool-delivery.ts is unchanged in this lane (git status) and dispatch.js:66-81 is in the installed E1."
+      },
+      "7_shared_files": {
+        "result": "confirmed",
+        "evidence": "Re-derived with src/engine/apply-patch.ts over the installed E1: all 13 candidate entries match their originalSha256 and patchedSha256, and all 8 HEAD-manifest entries match. dispatch.js is touched by t02 and t08 only, and mcp/index.js by t05 and t08 only, so the two in-place patchedSha256 changes (dispatch.js 4ef003dc... -> d01686d2..., mcp/index.js 7712ceb... -> e0b4afe0...) are required by this lane alone. Removing t08's mcp/index.js hunk restores exactly 7712ceb.... The manifest diff is +29/-3: the removed lines are the t05 line (comma only) and the two hashes. src/engine/compat.json, host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json and test/fixtures/agent-isolation-baseline.manifest.json have no diff. resources.js is touched by t08 only. After todo 7 merges, both shared entries must be re-derived."
+      },
+      "8_home_and_cleanup": {
+        "home": "Marker made at 04:50:46+0900 before my first run. find ~/.senpi ~/.zigmini -newer marker (names and stat times only, no contents, nothing under ~/.zigmini/data opened) found 8 entries, all born before the marker (2026-09-25 .. 2026-11-21 00:05), so 0 new names. Modified: production gateway/bridge logs, DB, WAL/SHM and transcript, plus ~/.senpi/agent and logs/config-reload.log. My test processes ran inside the fixture's kernel home sandbox, which SIGKILLs any write under the real home outside the repo, ~/.Trash and Bun folders, so these writes came from other processes (inferred: the production gateway/bridge and another senpi host).",
+        "cleanup": "Processes from my runs: 0 (ps). Fixture roots: trashed by the fixtures themselves (AGENT_TOOL_FIXTURE_CLEANUP receipts); 0 left. My temp root $TMPDIR/zgw-t08v2-RGvk9j (scratch, logs, manifests) -> ~/.Trash/zgw-t08v2-RGvk9j-4bcd45ce-716a-474e-a377-60cbcf78a4c5, so 0 left. One mistake of mine: a tool call created an empty file /tmp/placeholder-never-used (0 bytes); it was moved to ~/.Trash. launchd test labels: none created."
+      }
+    },
+    "checks_remaining": [
+      "none for attempt 2; superseded"
+    ],
+    "runs": [
+      {
+        "name": "red-unit (scratch, pre-F1-fix patch)",
+        "cmd": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent-isolation-t08.test.ts",
+        "exit": 1,
+        "result": "17 pass / 1 fail (mention case only)",
+        "disk_gb": 19
+      },
+      {
+        "name": "red-contract (scratch, symlinked node_modules)",
+        "exit": 1,
+        "result": "setup timeout:mcp_inventory, a harness artifact of mine (home-sandbox SIGKILL of reads through the symlink); discarded",
+        "disk_gb": 19
+      },
+      {
+        "name": "probe-candidate attempt 1",
+        "exit": 137,
+        "result": "SIGKILL by the fixture home sandbox: my probe inputs sat under the home; discarded",
+        "disk_gb": 19
+      },
+      {
+        "name": "red-contract-2 (scratch, cloned node_modules)",
+        "cmd": "same env -- bun test ./test/contract/agent-tool-network.contract.inproc.ts",
+        "exit": 1,
+        "result": "7 pass / 1 fail (registered mention case only: private body inlined)",
+        "disk_gb": 19
+      },
+      {
+        "name": "probe-candidate (t02+t03+t05+t08)",
+        "exit": 0,
+        "result": "3/3; see 4_gap_claims.v and 5",
+        "disk_gb": 18
+      },
+      {
+        "name": "probe-base (clean 6f449242 manifest, t02+t03+t05)",
+        "exit": 0,
+        "result": "3/3; see 4_gap_claims.v and 5",
+        "disk_gb": 15
+      }
+    ],
+    "gap_summary_for_operator": "With todo 8, a registered agent's webfetch, web_search and MCP resource tools work only with a grant that names its exact origin, provider or server (BC3). Today no product path creates such a grant: cards and agent requests propose scope null, the owner's add stores no resources, the web editor cannot add an origin or server to a grant without one, and legacy pre-294 web tools reach the engine in the same resource-less shape. So once todo 8 ships, those tools stop working for every card-approved, owner-added or legacy grant (the migration card's web_search is the one exception). Closing it needs a decision plus code outside todo 8: cards/requests that propose the held call's exact resource (host/omo-bridge/agent-control.ts, agent-tool-request.ts), a distinguishable legacy-baseline entry in the pushed policy with a matching engine rule (src/agent/tool-delivery.ts plus an engine patch), and/or an owner UI to add origins and servers (web/agents.js, web/app.js). No plan todo owns this. Separately, and pre-existing: gateway-built MCP tool grants never match a real MCP call (name, owner and operation shapes differ; src/agent/tool-delivery.ts:92 vs engine mcp/invocation.js:9-11 and dispatch.js:66-81), so approved MCP tools stay held.",
+    "superseded": "superseded by operator decision 2026-11-21 (command_seq 36): option B - a webfetch/web_search grant that names no site allows all public sites; protected targets stay blocked. Attempt 2's strict BC3 rule will be replaced in attempt 3, so no final verdict is written for attempt 2.",
+    "checks_6_reruns_verifier3": {
+      "result": "all exit 0, clean env -i, heavy test slot, worktree at 6f449242 with the lane's uncommitted changes",
+      "runs": [
+        {
+          "name": "qa-plan",
+          "cmd": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ... bun run heavy test -- bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+          "exit": 0,
+          "summary": [
+            "8 pass",
+            "0 fail",
+            "Ran 8 tests across 1 file. [6.40s]",
+            "55 pass",
+            "0 fail",
+            "Ran 55 tests across 2 files. [58.78s]"
+          ],
+          "secs": 59,
+          "disk_gb": 31
+        },
+        {
+          "name": "t08-unit",
+          "cmd": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ... bun run heavy test -- bun test test/unit/agent-isolation-t08.test.ts",
+          "exit": 0,
+          "summary": [
+            "18 pass",
+            "0 fail",
+            "Ran 18 tests across 1 file. [12.99s]"
+          ],
+          "secs": 13,
+          "disk_gb": 30
+        },
+        {
+          "name": "network-contract",
+          "cmd": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ... bun run heavy test -- bun test ./test/contract/agent-tool-network.contract.inproc.ts",
+          "exit": 0,
+          "summary": [
+            "8 pass",
+            "0 fail",
+            "Ran 8 tests across 1 file. [6.90s]"
+          ],
+          "secs": 10,
+          "disk_gb": 30
+        },
+        {
+          "name": "todo6-harness",
+          "cmd": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ... bun run heavy test -- bun test test/contract/harness-cleanup.contract.test.ts",
+          "exit": 0,
+          "summary": [
+            "3 pass",
+            "0 fail",
+            "Ran 3 tests across 1 file. [9.13s]"
+          ],
+          "secs": 9,
+          "disk_gb": 30
+        },
+        {
+          "name": "t03-t05",
+          "cmd": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ... bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts",
+          "exit": 0,
+          "summary": [
+            "68 pass",
+            "0 fail",
+            "Ran 68 tests across 3 files. [18.71s]"
+          ],
+          "secs": 19,
+          "disk_gb": 30
+        },
+        {
+          "name": "agent-web",
+          "cmd": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ... bun run heavy test -- bun test test/unit/agent-web.test.ts test/unit/agent-tool-web.test.ts",
+          "exit": 0,
+          "summary": [
+            "150 pass",
+            "0 fail",
+            "Ran 150 tests across 2 files. [322.00ms]"
+          ],
+          "secs": 0,
+          "disk_gb": 29
+        },
+        {
+          "name": "tsc",
+          "cmd": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ... bun run heavy test -- bunx tsc --noEmit",
+          "exit": 0,
+          "summary": [],
+          "secs": 3,
+          "disk_gb": 29
+        }
+      ],
+      "note": "todo-6 QA: harness-cleanup ran on its own; test/contract/agent-tool-engine.contract.test.ts ran in the identical plan-QA run (55/0, includes the T08 network contract 8/8 in its own process) and was reused, not run twice."
+    },
+    "checks_6_mutation_verifier3": {
+      "cmd": "env -i ... ZGW_MUTATION_COUNT=40 ZGW_MUTATION_TOTAL_S=2000 ZGW_MUTATION_FILE_S=1800 ZGW_MUTATION_EVIDENCE_DIR=<verifier temp> bun run heavy mutation -- bun run test:mutation agent-isolation-t08.test.ts",
+      "exit": 0,
+      "seconds": 253,
+      "disk_gb": 29,
+      "gateway": {
+        "seed": 1125393519,
+        "killed": "40/40",
+        "candidates": 72
+      },
+      "engine": {
+        "seed": 504120173,
+        "killed": "40/40",
+        "candidates": 95
+      },
+      "survivors": 0,
+      "equivalent_excluded": 0,
+      "equivalent_audit": "EQUIVALENT is empty in test/mutation/agent-isolation-t08.test.ts, so there is nothing to justify.",
+      "sentinels": "17 guards (GUARDS 4 + ENGINE_GUARDS 13 in test/unit/agent-isolation-t08.guards.ts) of 26 new cases (t08 unit 18 + registered network contract 8) = 65% >= 20%",
+      "evidence": [
+        ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/verify-mutation-runs/2026-11-21T032450.431Z-agent-isolation-t08-gateway-seed1125393519.json",
+        ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/verify-mutation-runs/2026-11-21T032748.939Z-agent-isolation-t08-engine-seed504120173.json"
+      ]
+    },
+    "checks_7_scope_grep": "Done: no .skip/.only/.todo, no sleeps in the lane's new test files; the one setTimeout is the bounded mcp_inventory readiness timer (contract :78, cleared in finally); webfetch 'timeout: 10' in guards.ts:365 is a tool argument; mutation per-suite budgets are new-file values.",
+    "cleanup_verifier3": {
+      "processes": 0,
+      "temp_roots_moved_to_trash": 1,
+      "trash_name": "~/.Trash/zgw-t08v3-sff5gb20-7c4d7f77-9f97-484b-8c9e-204ad5ee4f0b",
+      "temp_folders_left": 0,
+      "home_new_names": [],
+      "home_note": "find ~/.senpi ~/.zigmini -newer <marker> (names and birth times only; nothing under ~/.zigmini/data opened)",
+      "launchd_test_labels": 0
+    }
+  }
+}

@@ -1,0 +1,746 @@
+// Todo 26 independent verifier, attempt 2: real-surface QA (scratch, outside the repository). One foreground run under the test slot:
+// an isolated gateway (own home under the scratch root, own free port, PATH without tailscale, ZGW_TAILSCALE_ROOT an owned empty folder)
+// wired to a wire-level engine double (todo 25's two-step policy boundary: install, then activate - held, acknowledged or refused - plus
+// a controllable zgw.agent_skills report and get_commands list), the real owner API, and the Aside browser through one persistent
+// `aside repl` on one tab this run opens and closes. In-page fetch wrappers only count or hold requests/responses (no answer invented).
+// argv: <tree> <out dir> <scratch dir> <mode: final | pristine | racemut>. Writes qa.json and PNGs.
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import type { ServerWebSocket } from "bun";
+
+const [WT, OUT, SCRATCH, MODE] = process.argv.slice(2) as [string, string, string, "final" | "pristine" | "racemut" | "newagent"];
+const FINAL = MODE === "final";
+const ONLY_NEW = MODE === "newagent";
+const H = process.env.HOME!;
+const LOOP = "<loopback>";
+const tilde = (text: string) => text.replaceAll(H, "~").replaceAll(LOOP, "<loopback>");
+const { freePort, within } = await import(join(WT, "test/contract/question-notifications.harness.ts"));
+const { Store } = await import(join(WT, "src/store.ts"));
+const { testTrashEnv } = await import(join(WT, "test/fixtures/owned-temp.ts"));
+const { bindingDigest, enginePolicyDigest } = await import(join(WT, "src/agent/tool-delivery.ts"));
+const catalogMod = await import(join(WT, "src/agent/tool-catalog.ts"));
+
+mkdirSync(OUT, { recursive: true });
+const root = mkdtempSync(join(SCRATCH, `qa-home-${MODE}-`));
+const tsRoot = join(root, "ts-empty");
+mkdirSync(tsRoot, { recursive: true });
+const log: Record<string, unknown>[] = [];
+const failures: string[] = [];
+const note = (step: string, data: Record<string, unknown> = {}) => { log.push({ step, ...data }); console.log(`QA ${step} ${tilde(JSON.stringify(data)).slice(0, 1200)}`); };
+
+// ---- wire-level engine double ----
+type Frame = Record<string, unknown>;
+const AUTHORITY = "agent_tool_authority_binding";
+type Skills = { ready: unknown; appliedSha: string | null; manifest: string; fingerprint: string; prompt: null; skills: unknown };
+function startEngine() {
+	const frames: Frame[] = [];
+	const mode = {
+		activate: "ack" as "ack" | "hold" | "fail",
+		skills: { ready: true, appliedSha: null, manifest: "m".repeat(64), fingerprint: "f".repeat(64), prompt: null, skills: [] } as Skills,
+		commands: [] as { name: string; description: string; source: string }[],
+	};
+	let held = Promise.withResolvers<void>();
+	const durable = new Map<string, string>();
+	let opened = 0;
+	const answer = (ws: ServerWebSocket<undefined>, frame: Frame, data: unknown, error?: string): void => {
+		ws.send(JSON.stringify(error === undefined ? { type: "response", id: frame.id, command: frame.type, success: true, data }
+			: { type: "response", id: frame.id, command: frame.type, success: false, error }));
+	};
+	const server = Bun.serve<undefined>({
+		hostname: LOOP, port: 0,
+		fetch(req, srv) { return srv.upgrade(req) ? undefined : new Response(null, { status: 400 }); },
+		websocket: {
+			async message(ws, raw) {
+				const frame: Frame = JSON.parse(String(raw));
+				frames.push(frame);
+				if (typeof frame.id !== "string" || typeof frame.type !== "string") return;
+				switch (frame.type) {
+					case "zgw_transport_info": return answer(ws, frame, { previousFailure: null });
+					case "get_protocol_info": return answer(ws, frame, { mode: "multi", capabilities: [AUTHORITY] });
+					case "open_session": {
+						const path = String(frame.sessionPath);
+						if (typeof frame.durableSessionId === "string") durable.set(path, frame.durableSessionId);
+						return answer(ws, frame, { sessionId: `rpc-${++opened}`, state: { isStreaming: false, autoCompactionEnabled: true, pendingQuestions: [], sessionId: durable.get(path) ?? `durable-${opened}` } });
+					}
+					case "zgw.agent_tool_policy": {
+						const policy = frame.policy as { revision: number };
+						return answer(ws, frame, { revision: policy.revision, digest: enginePolicyDigest(policy), binding: bindingDigest(frame.binding), phase: "installed" });
+					}
+					case "zgw.agent_tool_activate": {
+						if (mode.activate === "hold") await held.promise;
+						if (mode.activate === "fail") return answer(ws, frame, null, "fixture_activate_refused");
+						return answer(ws, frame, { phase: "active", revision: frame.revision, digest: frame.digest, binding: bindingDigest(frame.binding) });
+					}
+					case "extension_request":
+						if (frame.name === "zgw.agent_skills") return answer(ws, frame, mode.skills);
+						if (frame.name === "zgw.continuity_readiness" || frame.name === "zgw.continuity_readiness_forced") return answer(ws, frame, { version: 1, status: "not_ready", reason: "fixture" });
+						if (frame.name === "zgw.agent_warnings") return answer(ws, frame, { warnings: [] });
+						return answer(ws, frame, {});
+					case "get_commands": return answer(ws, frame, { commands: mode.commands });
+					case "get_entries": return answer(ws, frame, { entries: [], leafId: null });
+					case "list_sessions": return answer(ws, frame, { sessions: [] });
+					default: return answer(ws, frame, {});
+				}
+			},
+		},
+	});
+	return { url: `ws://${LOOP}:${server.port}`, mode, frames, release() { held.resolve(); held = Promise.withResolvers<void>(); }, stop() { held.resolve(); server.stop(true); } };
+}
+
+const port = freePort();
+const lanPort = freePort();
+const base = `http://${LOOP}:${port}`;
+const engine = startEngine();
+type Proc = ReturnType<typeof Bun.spawn>;
+let gateway: Proc | null = null;
+let tabId: string | null = null;
+let original: { w: number; h: number } | null = null;
+
+async function startGateway(): Promise<void> {
+	const tokenFile = join(root, "secrets", "omo-ws-token");
+	for (const dir of ["secrets", "data", "sessions", "work"]) mkdirSync(join(root, dir), { recursive: true });
+	writeFileSync(tokenFile, "<fixture-token>");
+	const bunDir = dirname(process.execPath);
+	const child = Bun.spawn(["bun", "src/main.ts"], {
+		cwd: WT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		env: {
+			HOME: root, ZIGMINI_HOME: root, PATH: `${bunDir}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: process.env.TMPDIR ?? "/tmp", LANG: "en_US.UTF-8",
+			USER: process.env.USER ?? "", LOGNAME: process.env.LOGNAME ?? "", ZGW_TAILSCALE_ROOT: tsRoot,
+			ZGW_HOST: LOOP, ZGW_PORT: String(port), ZGW_LAN_HOST: LOOP, ZGW_LAN_PORT: String(lanPort),
+			ZGW_DATA_DIR: join(root, "data"), ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_WEB_DIR: join(WT, "web"),
+			ZGW_OMO_URL: engine.url, ZGW_OMO_TOKEN_FILE: tokenFile, ZGW_OMO_CWD: join(root, "work"), ZGW_OMO_SESSION_DIR: join(root, "sessions"),
+			ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
+			ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"), ...testTrashEnv(join(root, "test-trash")),
+		},
+	});
+	const ready = Promise.withResolvers<void>();
+	let output = "";
+	const decoder = new TextDecoder();
+	for (const stream of [child.stdout as ReadableStream<Uint8Array>, child.stderr as ReadableStream<Uint8Array>]) {
+		void (async () => { for await (const chunk of stream) { output = (output + decoder.decode(chunk)).slice(-20_000); if (output.includes("zigmini-gateway listening on")) ready.resolve(); } })();
+	}
+	void child.exited.then(() => ready.reject(new Error(`gateway exited: ${output.slice(-1500)}`)));
+	await within(ready.promise, "gateway startup", 30_000);
+	gateway = child;
+}
+async function stopGateway(): Promise<void> {
+	if (!gateway) return;
+	if (gateway.exitCode === null) gateway.kill("SIGTERM");
+	await within(gateway.exited, "gateway exit", 15_000);
+	gateway = null;
+}
+
+let client: { cookie: string; nonce: string } | null = null;
+async function issue(): Promise<void> {
+	const res = await fetch(`${base}/api/agent-tool-client`, { method: "POST", headers: { origin: base, "x-zigmini-agent-tool-client": "1" } });
+	if (res.status !== 200) throw new Error(`client issue ${res.status} ${await res.text()}`);
+	client = { cookie: res.headers.get("set-cookie")!.split(";")[0]!, nonce: ((await res.json()) as { pageNonce: string }).pageNonce };
+}
+type Json = Record<string, unknown>;
+async function owner(path: string, method = "GET", body?: unknown): Promise<{ status: number; body: Json }> {
+	if (!client) await issue();
+	const res = await fetch(`${base}${path}`, { method, headers: { origin: base, cookie: client!.cookie, "x-zigmini-agent-tool-client": "1", "x-zigmini-page-nonce": client!.nonce,
+		"x-zigmini-features": "agent-tool-permissions-v1", ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+	return { status: res.status, body: await res.json().catch(() => ({})) as Json };
+}
+async function web(path: string, method = "GET", body?: unknown) {
+	const res = await fetch(`${base}${path}`, { method, headers: { origin: base, "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+	return { status: res.status, body: await res.json().catch(() => ({})) as Json };
+}
+type Grant = { id: string; state: string; toolKey: { originalName: string }; revision: number };
+async function allGrants(agentId: string) {
+	const items: Grant[] = [];
+	let cursor: string | null = null;
+	let first: Json | null = null;
+	let pages = 0;
+	do {
+		const page = await owner(`/api/agents/${agentId}/tool-permissions${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+		if (page.status !== 200) throw new Error(`list ${page.status} ${JSON.stringify(page.body)}`);
+		first ??= page.body;
+		pages += 1;
+		items.push(...page.body.items as Grant[]);
+		cursor = (page.body.nextCursor as string | null) ?? null;
+	} while (cursor);
+	return { items, pages, policy: first!.policy as { policyRevision: number; accessState: string }, application: first!.application as { state: string; appliedRevision: number | null } | undefined, pending: (first!.pending as unknown[]).length };
+}
+async function allow(card: { decisionId: string; proposalDigest: string }) {
+	const decision = (await web(`/api/decisions/${card.decisionId}`)).body as { revision?: number; decision?: { revision: number } };
+	const revision = decision.revision ?? decision.decision?.revision ?? 1;
+	return owner(`/api/decisions/${card.decisionId}/answer`, "POST", { expectedRevision: revision, submissionId: crypto.randomUUID(), mode: "answer",
+		response: { toolGrant: { choice: "allow", proposalDigest: card.proposalDigest } } });
+}
+const ownerAdd = (agentId: string, toolName: string, operations: string[]) => owner(`/api/agents/${agentId}/tool-permissions/grant`, "POST", { operationId: crypto.randomUUID(), toolName, operations });
+async function untilApi<T>(label: string, read: () => Promise<T>, ok: (value: T) => boolean): Promise<T> {
+	// Bounded wait on the gateway's own answer (the activate ACK lands asynchronously on the engine connection).
+	for (let i = 0; i < 100; i += 1) { const value = await read(); if (ok(value)) return value; await Bun.sleep(100); }
+	throw new Error(`${label}: state not reached`);
+}
+
+// ---- Aside: one persistent `aside repl` (stdin-driven) ----
+const repl = Bun.spawn(["aside", "repl"], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+const replReader = (repl.stdout as ReadableStream<Uint8Array>).getReader();
+const replDecoder = new TextDecoder();
+let replBuffer = "";
+let replSeq = 0;
+async function aside(body: string): Promise<string> {
+	const seq = ++replSeq;
+	const code = `try {\n${body}\n} catch (error) { console.log("QA_ERROR " + String(error?.message ?? error).slice(0, 500)); } finally { console.log("QA_END " + ${seq}); }`;
+	repl.stdin.write(`await (new (async function(){}.constructor)(Buffer.from(${JSON.stringify(Buffer.from(code, "utf8").toString("base64"))}, "base64").toString("utf8")))()\n`);
+	void repl.stdin.flush();
+	const out: string[] = [];
+	const deadline = Date.now() + 110_000;
+	for (;;) {
+		const newline = replBuffer.indexOf("\n");
+		if (newline >= 0) {
+			const line = replBuffer.slice(0, newline).replace(/\u001b\[[0-9;]*m/g, "");
+			replBuffer = replBuffer.slice(newline + 1);
+			if (line.endsWith(`QA_END ${seq}`)) break;
+			if (!/^(account|sessionDir):|^type 'help'/.test(line)) out.push(line);
+			continue;
+		}
+		if (Date.now() > deadline) throw new Error(`aside timeout ${seq}`);
+		const { done, value } = await replReader.read();
+		if (done) throw new Error(`aside repl ended: ${out.join("\n").slice(-1500)}`);
+		replBuffer += replDecoder.decode(value);
+	}
+	const error = out.find((line) => line.includes("QA_ERROR "));
+	if (error) throw new Error(`aside: ${error}`);
+	return out.join("\n");
+}
+const value = (out: string, tag: string) => {
+	const line = out.split("\n").map((entry) => entry.slice(Math.max(0, entry.indexOf(`${tag} `)))).find((entry) => entry.startsWith(`${tag} `));
+	if (!line) throw new Error(`aside output has no ${tag}: ${out.slice(-2000)}`);
+	return JSON.parse(line.slice(tag.length + 1));
+};
+async function shot(name: string, selector = "#pe-tools"): Promise<void> {
+	const out = await aside(`await page.locator(${JSON.stringify(selector)}).first().scrollIntoViewIfNeeded();
+const b1 = await page.screenshot();
+console.log("SHOT " + JSON.stringify(Buffer.from(b1).toString("base64")));`);
+	writeFileSync(join(OUT, `${name}.png`), Buffer.from(value(out, "SHOT") as string, "base64"));
+	note("screenshot", { name: `${name}.png` });
+}
+/** The editor's tool section and the can/cannot box (items with their key and tooltip) as the DOM shows them now. */
+async function section(): Promise<Json> {
+	const out = await aside(`const s1 = await page.evaluate(() => {
+	const box = document.getElementById("pe-tools");
+	const rows = box ? [...box.querySelectorAll(".pe-tool-row")] : [];
+	const all = box?.querySelector("#pe-tool-revoke-all");
+	const caps = document.getElementById("pe-capabilities");
+	const capList = (kind) => caps ? [...caps.querySelectorAll(".pe-cap." + kind + " li")].map((li) => ({ key: li.dataset.cap, text: li.textContent.trim(), tip: li.getAttribute("data-tip") })) : null;
+	return { rows: rows.length, lastGrant: rows.at(-1)?.dataset.grant ?? null,
+		chips: rows.map((row) => (row.querySelector(".pe-tool-name")?.firstChild?.textContent ?? "") + "=" + (row.querySelector(".inbox-chip")?.textContent ?? "")).slice(0, 6),
+		chipSet: [...new Set(rows.map((row) => row.querySelector(".inbox-chip")?.textContent ?? ""))],
+		status: box?.querySelector(".pe-tool-status")?.textContent ?? "", applied: box?.querySelector(".pe-tool-applied")?.textContent ?? null,
+		summary: box?.querySelector(".pe-tool-summary")?.textContent ?? null, blocked: box?.querySelector(".pe-tool-blocked")?.textContent ?? null,
+		notes: [...(box?.querySelectorAll(".pe-note, .pe-tool-note, [role=status]") ?? [])].map((p) => p.textContent).filter(Boolean).slice(0, 8),
+		empty: box?.querySelector(":scope > .pe-empty")?.textContent ?? null,
+		revokeAllDisabled: all ? all.disabled : null, retry: !!box?.querySelector(".pe-tool-retry"), switchesEnabled: rows.filter((row) => { const s = row.querySelector('button[role="switch"]'); return s && !s.disabled; }).length,
+		capState: caps?.dataset.state ?? null, capBusy: caps?.getAttribute("aria-busy") ?? null, can: capList("can"), cannot: capList("cannot") };
+});
+console.log("SECTION " + JSON.stringify(s1));`);
+	return value(out, "SECTION");
+}
+const skillLines = (dom: Json) => [...((dom.can as Json[] | null) ?? []).map((x) => ({ col: "can", ...x })), ...((dom.cannot as Json[] | null) ?? []).map((x) => ({ col: "cannot", ...x }))].filter((x) => String(x.key).startsWith("skills"));
+const toolLines = (dom: Json) => [...((dom.can as Json[] | null) ?? []).map((x) => ({ col: "can", ...x })), ...((dom.cannot as Json[] | null) ?? []).map((x) => ({ col: "cannot", ...x }))].filter((x) => ["read", "write", "history", "web"].includes(String(x.key)));
+async function until(label: string, ready: string, timeout = 15000): Promise<void> {
+	await aside(`await page.waitForFunction(() => { const box = document.getElementById("pe-tools"); const caps = document.getElementById("pe-capabilities"); return ${ready}; }, null, { timeout: ${timeout} });`)
+		.catch((error: Error) => { throw new Error(`${label}: ${error.message}`); });
+}
+async function openEditor(agentId: string): Promise<void> {
+	await aside(`if (await page.evaluate(() => document.getElementById("agents").hidden)) await page.locator("#toggle-agents").click();
+await page.locator("#agents-nav-list").click();
+await page.locator(${JSON.stringify(`#pe-agent-list li[data-agent="${agentId}"] .pe-list-actions button`)}).nth(1).click();
+await page.waitForSelector("#pe-tools", { timeout: 15000 });`);
+}
+async function setView(w: number, h: number, scheme: "light" | "dark"): Promise<void> {
+	await aside(`await page.setViewportSize({ width: ${w}, height: ${h} });
+await page.emulateMedia({ colorScheme: ${JSON.stringify(scheme)} });`);
+}
+/** In-page request log (observation only), holds on matching requests (before sending) or responses (after the answer arrived), and page errors. */
+const INSTRUMENT = `await page.evaluate(() => {
+	if (window.__vLog) return;
+	window.__vLog = []; window.__vHolds = []; window.__vErrors = [];
+	window.addEventListener("error", (e) => window.__vErrors.push("error: " + String(e.message)));
+	window.addEventListener("unhandledrejection", (e) => window.__vErrors.push("rejection: " + String(e.reason && (e.reason.stack || e.reason.message) || e.reason).slice(0, 400)));
+	const f = window.fetch;
+	window.fetch = async (u, i) => {
+		const url = String(u); const method = (i && i.method) || "GET";
+		const watched = url.includes("/tool-permissions") || url.includes("/api/agent-tool-client") || url.includes("/runtime");
+		const h = watched ? window.__vHolds.find((x) => !x.used && x.match(method, url)) : null;
+		if (h) h.used = true;
+		if (h && h.phase === "request") { h.seen = true; await h.gate; }
+		try {
+			const r = await f(u, i);
+			if (h && h.phase === "response") { h.seen = true; await h.gate; }
+			if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: r.status });
+			return r;
+		} catch (e) { if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: "network-error" }); throw e; }
+	};
+});`;
+async function logReset() { await aside(`await page.evaluate(() => { window.__vLog = []; });`); }
+async function logRead(): Promise<{ method: string; path: string; status: number | string }[]> { return value(await aside(`console.log("VLOG " + JSON.stringify(await page.evaluate(() => window.__vLog)));`), "VLOG"); }
+async function errorsRead(): Promise<string[]> { return value(await aside(`console.log("VERR " + JSON.stringify(await page.evaluate(() => window.__vErrors)));`), "VERR"); }
+let holdSeq = 0;
+async function hold(match: string, phase: "request" | "response" = "request"): Promise<number> {
+	const id = holdSeq++;
+	await aside(`await page.evaluate(() => { let release; const gate = new Promise((r) => { release = r; }); window.__vHolds.push({ id: ${id}, match: ${match}, phase: ${JSON.stringify(phase)}, gate, release, seen: false, used: false }); });`);
+	return id;
+}
+async function heldSeen(id: number): Promise<void> { await aside(`await page.waitForFunction(() => window.__vHolds.find((x) => x.id === ${id})?.seen, null, { timeout: 15000 });`); }
+async function releaseHold(id: number): Promise<void> { await aside(`await page.evaluate(() => { window.__vHolds.find((x) => x.id === ${id}).release(); });`); }
+const posts = (entries: { method: string }[]) => entries.filter((entry) => entry.method === "POST").length;
+const runtimeReads = (entries: { path: string }[]) => entries.filter((entry) => entry.path.includes("/runtime"));
+async function scenario(name: string, fn: () => Promise<void>): Promise<void> {
+	try { await fn(); } catch (error) { failures.push(name); note(`SCENARIO FAILED ${name}`, { error: tilde(String((error as Error).stack ?? error)).slice(0, 2000) }); }
+}
+
+const source = (name: string, extra = "") => `---\nschema: 1\nname: ${name}\ndescription: Tool permission editor verifier QA\n${extra}---\nVerifier QA agent of todo 26.\n`;
+const mk = async (name: string, extra = "") => { const r = await web("/api/agents", "POST", { source: source(name, extra) }); if (r.status !== 201) throw new Error(`create ${r.status}`); return r.body as { id: string; convId: string; definitionSha: string }; };
+const SKILL_CMDS = [{ name: "skill:alpha", description: "alpha", source: "skill" }, { name: "skill:beta", description: "beta", source: "skill" }, { name: "help", description: "help", source: "builtin" }];
+
+let fatal: unknown = null;
+try {
+	await startGateway();
+	note("gateway", { mode: MODE, port: "free port", home: tilde(root), tailscaleRoot: "owned empty folder", path: "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin", engine: "wire-level double (install+activate, skills report, commands)" });
+	const S = await mk("V26b Skills", "skills:\n  - alpha\n  - beta\n");
+	const B = await mk("V26b Empty");
+	const N = await mk("V26b NoSession");
+	let A: { id: string; convId: string } | null = null, C: { id: string; convId: string } | null = null;
+	let cardsA: { decisionId: string; proposalDigest: string }[] = [];
+	let cardC: { decisionId: string; proposalDigest: string } | null = null;
+	let g51: Grant | null = null;
+	let pageOne: { status: number; body: Json } | null = null;
+	if (FINAL) {
+		A = await mk("V26b Many");
+		C = await mk("V26b PendingOnly");
+		await stopGateway();
+		const store = new Store(join(root, "data"));
+		const card = (agentId: string, convId: string, n: number) => store.createAgentToolRequest({ agentId, convId, originInputSeq: n, originKind: "user", durableSessionId: `durable-v-${agentId.slice(0, 4)}`,
+			logicalCallId: `v-call-${agentId.slice(0, 4)}-${n}`, sourceToolCallId: `v-tc-${agentId.slice(0, 4)}-${n}`,
+			toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "edit", registrationDigest: "e".repeat(64) }, operation: "edit", args: { n }, scope: { paths: [`notes/v-${n}.md`] } });
+		cardsA = Array.from({ length: 52 }, (_, i) => card(A!.id, A!.convId, i + 1));
+		cardC = card(C.id, C.convId, 1);
+		store.close();
+		await startGateway();
+		client = null;
+		for (const c of cardsA.slice(0, 51)) { const r = await allow(c); if (r.status !== 200) throw new Error(`allow ${r.status} ${JSON.stringify(r.body)}`); }
+		const seeded = await allGrants(A.id);
+		g51 = seeded.items.at(-1)!;
+		note("seeded A", { listed: seeded.items.length, pages: seeded.pages, policy: seeded.policy, application: seeded.application, pending: seeded.pending, lastGrant: g51.id });
+	}
+	note("agents", { S: S.id, B: B.id, N: N.id, A: A?.id ?? null, C: C?.id ?? null });
+
+	// ---------------- API (final only): owner list of 9, excluded tools, request side 7, foreign cursor ----------------
+	if (FINAL) await scenario("API", async () => {
+		const cat = await owner(`/api/agents/${B.id}/tool-permissions/catalog`);
+		const allRows = cat.body.all as { toolName: string; sourceKind: string; state: string }[];
+		const stateOf = (name: string) => allRows.filter((row) => row.toolName === name && row.sourceKind !== "mcp").map((row) => row.state);
+		note("API catalog", { status: cat.status, tools: (cat.body.tools as { toolName: string }[]).map((t) => t.toolName),
+			states: Object.fromEntries(["thread_close", "thread_archive", "js_kernel_guard", "computer", "omo_browser_bridge", "omo_desktop_toolkit", "read"].map((n) => [n, stateOf(n)])) });
+		const refused: Json = {};
+		for (const name of ["js_kernel_guard", "computer", "omo_browser_bridge", "omo_desktop_toolkit"]) {
+			const ops = (catalogMod.toolContract().find((row: { name: string; sourceKind: string }) => row.name === name && row.sourceKind !== "mcp")?.operations as string[] | undefined) ?? ["execute"];
+			const r = await ownerAdd(B.id, name, ops.length ? ops : ["execute"]);
+			refused[name] = { status: r.status, error: r.body.error };
+		}
+		const afterRefused = await allGrants(B.id);
+		note("API excluded tools refused", { refused, grantsAfter: afterRefused.items.length, revisionAfter: afterRefused.policy.policyRevision });
+		note("request side list", { AGENT_TOOLS: catalogMod.AGENT_TOOLS.map((t: { name: string }) => t.name), OWNER_GRANT_TOOLS: catalogMod.OWNER_GRANT_TOOLS.map((t: { name: string }) => t.name),
+			agentToolKeyThreadClose: catalogMod.agentToolKey("thread_close"), ownerKeyThreadClose: !!catalogMod.agentToolKey("thread_close", catalogMod.OWNER_GRANT_TOOLS) });
+		pageOne = await owner(`/api/agents/${A!.id}/tool-permissions`);
+		const foreign = await owner(`/api/agents/${B.id}/tool-permissions?cursor=${encodeURIComponent(String(pageOne.body.nextCursor))}`);
+		note("A foreign cursor (API)", { status: foreign.status, error: foreign.body.error, pageOneItems: (pageOne.body.items as unknown[]).length });
+	});
+
+	// ---------------- Browser ----------------
+	const opened = await aside(`await openTab(${JSON.stringify(base + "/")});
+console.log("TAB " + JSON.stringify((await listBrowserTabs()).find((tab) => tab.url.startsWith(${JSON.stringify(base)}))?.targetId ?? null));
+console.log("SIZE " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))));`);
+	tabId = value(opened, "TAB");
+	original = value(opened, "SIZE");
+	note("browser", { engine: "Aside CLI (persistent aside repl)", tab: "own", originalViewport: original });
+	await aside(INSTRUMENT);
+	await setView(1280, 900, "light");
+
+	// ---------------- New agent create screen (can/cannot box) ----------------
+	if (MODE === "newagent") await scenario("NEW agent long wait", async () => {
+		await aside(`await page.evaluate(() => { window.__vPrev = []; const f2 = window.fetch; window.fetch = async (u, i) => { const url = String(u); const r = await f2(u, i); if (url.includes("/agents/preview")) window.__vPrev.push({ path: url.replace(location.origin, ""), status: r.status, at: Math.round(performance.now()) }); return r; }; });`);
+		await aside(`if (await page.evaluate(() => document.getElementById("agents").hidden)) await page.locator("#toggle-agents").click();
+await page.locator("#agents-nav-list").click();
+await page.locator("#pe-new").click();
+await page.waitForSelector("#pe-capabilities", { timeout: 15000 });
+const t0 = await page.evaluate(() => performance.now());
+await page.waitForFunction(() => window.__vPrev.length > 0, null, { timeout: 15000 });
+await page.waitForFunction(() => document.getElementById("pe-capabilities")?.dataset.state !== "loading", null, { timeout: 30000 }).catch(() => {});
+console.log("NW " + JSON.stringify(await page.evaluate((t) => ({ waitedMs: Math.round(performance.now() - t), previews: window.__vPrev, state: document.getElementById("pe-capabilities")?.dataset.state, busy: document.getElementById("pe-capabilities")?.getAttribute("aria-busy"), text: document.getElementById("pe-capabilities")?.textContent.trim().slice(0, 200), errors: window.__vErrors }), t0)));`).then((o) => note("NEW agent long wait", value(o, "NW")));
+		await aside(`await page.locator("#pe-field-name, input[name=name], #pe-name").first().fill("V26b New").catch(() => {});`);
+		await aside(`await page.waitForFunction(() => window.__vPrev.length > 1, null, { timeout: 15000 }).catch(() => {});
+await page.waitForFunction(() => document.getElementById("pe-capabilities")?.dataset.state !== "loading", null, { timeout: 10000 }).catch(() => {});
+console.log("NW2 " + JSON.stringify(await page.evaluate(() => ({ previews: window.__vPrev, state: document.getElementById("pe-capabilities")?.dataset.state, text: document.getElementById("pe-capabilities")?.textContent.trim().slice(0, 200), errors: window.__vErrors }))));`).then((o) => note("NEW agent after typing a name", value(o, "NW2")));
+		await shot(`new-agent-longwait-${MODE}`, "#pe-capabilities");
+	});
+	if (MODE !== "racemut" && MODE !== "newagent") await scenario("NEW agent create screen", async () => {
+		await aside(`if (await page.evaluate(() => document.getElementById("agents").hidden)) await page.locator("#toggle-agents").click();
+await page.locator("#agents-nav-list").click();
+await page.locator("#pe-new").click();
+await page.waitForSelector("#pe-capabilities", { timeout: 15000 });`);
+		await aside(`await page.waitForFunction(() => { const c = document.getElementById("pe-capabilities"); return (c && c.dataset.state !== "loading") || window.__vErrors.length > 0; }, null, { timeout: 15000 }).catch(() => {});`);
+		const dom = await section();
+		note("NEW agent box", { capState: dom.capState, capBusy: dom.capBusy, can: dom.can, cannot: dom.cannot, pageErrors: await errorsRead() });
+		await shot("new-agent-desktop", "#pe-capabilities");
+		await setView(390, 844, "light");
+		await shot("new-agent-mobile", "#pe-capabilities");
+		await setView(1280, 900, "light");
+		await aside(`await page.evaluate(() => { window.__vErrors = []; });`);
+	});
+
+	if (!ONLY_NEW) {
+	// ---------------- V2: fresh agent wording ----------------
+	if (MODE !== "racemut") await scenario("V2 fresh agent", async () => {
+		await openEditor(B.id);
+		await until("B ready", `box && box.querySelector(".pe-tool-summary") && box.getAttribute("aria-busy") === "false"`);
+		const dom = await section();
+		const style = value(await aside(`console.log("ST " + JSON.stringify(await page.evaluate(() => { const b = document.getElementById("pe-tool-revoke-all"); const s = getComputedStyle(b); return { disabled: b.disabled, bg: s.backgroundColor, opacity: s.opacity, cursor: s.cursor }; })));`), "ST");
+		note("V2 fresh agent B", { applied: dom.applied, summary: dom.summary, empty: dom.empty, revokeAll: style, tools: toolLines(dom) });
+		await shot("v2-fresh-desktop");
+	});
+
+	// ---------------- N1 / H-G02: saved vs applied skills ----------------
+	const skillsState = async (label: string, extra: Json = {}) => {
+		await logReset();
+		await openEditor(S.id);
+		await until(`${label} skill line`, `caps && caps.dataset.state === "ready" && window.__vLog.some((e) => e.path.includes("/runtime")) === ${MODE === "pristine" ? "false" : "true"} && caps.querySelector('li[data-cap^="skills"]')`, 15000)
+			.catch(async (error) => { if (MODE !== "pristine") throw error; await until(`${label} skill line (pristine)`, `caps && caps.dataset.state === "ready" && caps.querySelector('li[data-cap^="skills"]')`); });
+		const dom = await section();
+		const requests = await logRead();
+		const runtime = await web(`/api/agents/${S.id}/runtime`);
+		const menu = await web(`/api/commands?conv=${encodeURIComponent(S.convId)}`).catch(() => null);
+		note(`N1 ${label}`, { savedSkills: ["alpha", "beta"], runtimeApi: runtime.body, menuApi: Array.isArray(menu?.body) ? (menu!.body as unknown as { name: string }[]).map((c) => c.name) : menu?.body, skillLines: skillLines(dom), pageRuntimeReads: runtimeReads(requests), ...extra });
+		return dom;
+	};
+	await scenario("N1 no session", async () => {
+		const runtime = await web(`/api/agents/${S.id}/runtime`);
+		await logReset();
+		await openEditor(S.id);
+		await until("S no-session skill line", `caps && caps.dataset.state === "ready" && caps.querySelector('li[data-cap^="skills"]') && (${MODE === "pristine"} || window.__vLog.some((e) => e.path.includes("/runtime")))`);
+		const dom = await section();
+		note("N1 no session", { runtimeApi: runtime.body, skillLines: skillLines(dom), pageRuntimeReads: runtimeReads(await logRead()) });
+		await shot("n1-nosession-desktop", "#pe-capabilities");
+	});
+	// Open S's session: the engine applied alpha only; the engine lists both skill commands, the gateway's / menu filters them.
+	engine.mode.skills = { ...engine.mode.skills, ready: true, appliedSha: S.definitionSha, skills: [{ name: "alpha", state: "ready" }] };
+	engine.mode.commands = SKILL_CMDS;
+	let openS = await web(`/api/commands?conv=${encodeURIComponent(S.convId)}`);
+	for (let i = 0; i < 50 && openS.status !== 200; i += 1) { await Bun.sleep(200); openS = await web(`/api/commands?conv=${encodeURIComponent(S.convId)}`); }
+	note("S session open", { commands: openS.status, menu: Array.isArray(openS.body) ? (openS.body as unknown as { name: string }[]).map((c) => c.name) : openS.body });
+	await scenario("N1 applied alpha of alpha+beta", async () => {
+		await skillsState("applied alpha (saved alpha+beta)");
+		await shot("n1-applied-desktop-light", "#pe-capabilities");
+		await setView(1280, 900, "dark");
+		await shot("n1-applied-desktop-dark", "#pe-capabilities");
+		await setView(390, 844, "light");
+		await shot("n1-applied-mobile-light", "#pe-capabilities");
+		await setView(390, 844, "dark");
+		await shot("n1-applied-mobile-dark", "#pe-capabilities");
+		await setView(1280, 900, "light");
+	});
+	if (MODE === "racemut") {
+		await scenario("N1 race same agent (mutant)", async () => raceSame());
+	} else {
+		await scenario("N1 missing_resource", async () => {
+			engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }, { name: "beta", state: "missing_resource" }] };
+			await skillsState("beta missing_resource");
+			await shot("n1-missing-resource-desktop", "#pe-capabilities");
+		});
+		if (FINAL) {
+			await scenario("N1 not_ready", async () => { engine.mode.skills = { ...engine.mode.skills, ready: false, skills: [] }; await skillsState("not_ready"); });
+			await scenario("N1 unknown (malformed report)", async () => { engine.mode.skills = { ...engine.mode.skills, ready: true, skills: "malformed" }; await skillsState("unknown"); await shot("n1-unknown-desktop", "#pe-capabilities"); });
+			await scenario("N1 race same agent", async () => raceSame());
+			await scenario("N1 race other agent", async () => {
+				engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }] };
+				await openEditor(B.id);
+				await until("B box", `caps && caps.dataset.state === "ready"`);
+				await logReset();
+				const h = await hold(`(m, u) => m === "GET" && u.includes(${JSON.stringify(`/agents/${S.id}/runtime`)})`, "response");
+				await openEditor(S.id);
+				await heldSeen(h);
+				await openEditor(B.id);
+				await until("B runtime read", `caps && caps.dataset.state === "ready" && window.__vLog.some((e) => e.path.includes(${JSON.stringify(`/agents/${B.id}/runtime`)}))`);
+				const before = await section();
+				await releaseHold(h);
+				await aside(`await page.waitForFunction(() => window.__vLog.some((e) => e.path.includes(${JSON.stringify(`/agents/${S.id}/runtime`)})), null, { timeout: 15000 });`);
+				await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+				const after = await section();
+				note("N1 race other agent (S read answered late while B is open)", { requests: await logRead(), bBefore: skillLines(before), bAfterLateSRead: skillLines(after), editorTitle: await aside(`console.log("T " + JSON.stringify(await page.evaluate(() => document.querySelector("#pe-tools")?.closest("form, section, div")?.querySelector("h2, h3")?.textContent ?? null)));`).then((o) => value(o, "T")).catch(() => null) });
+			});
+		}
+	}
+	async function raceSame(): Promise<void> {
+		// The old read leaves while the session is not_ready; its answer is held in the page until a newer read (applied alpha) has painted.
+		engine.mode.skills = { ...engine.mode.skills, ready: false, skills: [] };
+		await openEditor(B.id);
+		await until("B box", `caps && caps.dataset.state === "ready"`);
+		await logReset();
+		const h = await hold(`(m, u) => m === "GET" && u.includes(${JSON.stringify(`/agents/${S.id}/runtime`)})`, "response");
+		await openEditor(S.id);
+		await heldSeen(h);
+		engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }] };
+		await openEditor(S.id);
+		await until("newer read painted", `caps && caps.dataset.state === "ready" && caps.querySelector('li[data-cap="skills.waiting"]')`);
+		const newer = await section();
+		await releaseHold(h);
+		await aside(`await page.waitForFunction(() => window.__vLog.filter((e) => e.path.includes("/runtime")).length >= 2, null, { timeout: 15000 });`);
+		await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+		const after = await section();
+		note("N1 race same agent (old not_ready answer released after the newer applied read)", { requests: await logRead(), newer: skillLines(newer), afterOldAnswer: skillLines(after) });
+		await shot(`n1-race-after-old-${MODE}`, "#pe-capabilities");
+	}
+
+	// ---------------- N2 / N3: search mark, add note, can/cannot box by application state ----------------
+	if (MODE !== "racemut") {
+		engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }] };
+		const addViaSearch = async (agentId: string, query: string, tool: string) => {
+			await logReset();
+			await aside(`await page.locator("#pe-tool-search").fill(${JSON.stringify(query)});
+await page.waitForSelector(${JSON.stringify(`li.pe-tool-result[data-tool="${tool}"] .pe-tool-add`)}, { timeout: 15000 });
+await page.locator(${JSON.stringify(`li.pe-tool-result[data-tool="${tool}"] .pe-tool-add`)}).click();
+await page.waitForSelector(${JSON.stringify(`li.pe-tool-result[data-tool="${tool}"] .inbox-chip`)}, { timeout: 15000 });`);
+			await until(`${tool} row`, `box && box.getAttribute("aria-busy") === "false" && box.querySelectorAll(".pe-tool-row").length > 0`);
+			const chip = value(await aside(`console.log("CH " + JSON.stringify(await page.evaluate(() => { const c = document.querySelector(${JSON.stringify(`li.pe-tool-result[data-tool="${tool}"] .inbox-chip`)}); return { text: c?.textContent, cls: c?.className }; })));`), "CH");
+			return { chip, requests: await logRead() };
+		};
+		await scenario("N2/N3 pending (activate held)", async () => {
+			engine.mode.activate = "hold";
+			await openEditor(S.id);
+			await until("S tools", `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-summary")`);
+			const added = await addViaSearch(S.id, "knowledge", "read");
+			const dom = await section();
+			const api = await allGrants(S.id);
+			note("N2/N3 pending", { api: { application: api.application, revision: api.policy.policyRevision, grants: api.items.map((g) => g.toolKey.originalName) }, searchChip: added.chip, posts: posts(added.requests),
+				rowChips: dom.chips, notes: dom.notes, status: dom.status, applied: dom.applied, toolLines: toolLines(dom) });
+			await shot("n2-pending-desktop");
+			await shot("n3-pending-capabilities-desktop", "#pe-capabilities");
+			await setView(390, 844, "light");
+			await shot("n2-pending-mobile");
+			await setView(1280, 900, "light");
+		});
+		await scenario("N2/N3 applied", async () => {
+			engine.release();
+			engine.mode.activate = "ack";
+			const api = await untilApi("S applied", () => allGrants(S.id), (v) => v.application?.state === "applied" || MODE === "pristine");
+			await openEditor(B.id);
+			await until("B", `box && box.querySelector(".pe-tool-summary")`);
+			await openEditor(S.id);
+			await until("S reloaded", `box && box.getAttribute("aria-busy") === "false" && box.querySelectorAll(".pe-tool-row").length >= 1 && caps && caps.dataset.state === "ready"`);
+			await aside(`await page.locator("#pe-tool-search").fill("knowledge");
+await page.waitForSelector('li.pe-tool-result[data-tool="read"] .inbox-chip', { timeout: 15000 });`);
+			const chip = value(await aside(`console.log("CH " + JSON.stringify(await page.evaluate(() => { const c = document.querySelector('li.pe-tool-result[data-tool="read"] .inbox-chip'); return { text: c?.textContent, cls: c?.className }; })));`), "CH");
+			const dom = await section();
+			note("N2/N3 applied (after reopen)", { api: api.application, searchChip: chip, rowChips: dom.chips, applied: dom.applied, toolLines: toolLines(dom) });
+			await shot("n2-applied-desktop");
+			await aside(`await page.locator("#pe-tool-search").fill("");`);
+		});
+		await scenario("N2/N3 refused activate", async () => {
+			engine.mode.activate = "fail";
+			const added = await addViaSearch(S.id, "history", "zgw_agent_history_search");
+			await Bun.sleep(0);
+			const api = await allGrants(S.id);
+			await openEditor(B.id);
+			await until("B", `box && box.querySelector(".pe-tool-summary")`);
+			await openEditor(S.id);
+			await until("S after refused", `box && box.getAttribute("aria-busy") === "false" && caps && caps.dataset.state === "ready"`);
+			await aside(`await page.locator("#pe-tool-search").fill("history");
+await page.waitForSelector('li.pe-tool-result[data-tool="zgw_agent_history_search"] .inbox-chip', { timeout: 15000 });`);
+			const chip = value(await aside(`console.log("CH " + JSON.stringify(await page.evaluate(() => { const c = document.querySelector('li.pe-tool-result[data-tool="zgw_agent_history_search"] .inbox-chip'); return { text: c?.textContent, cls: c?.className }; })));`), "CH");
+			const dom = await section();
+			note("N2/N3 refused activate", { api: { application: api.application, revision: api.policy.policyRevision }, searchChipRightAfterAdd: added.chip, searchChipAfterReopen: chip, rowChips: dom.chips, applied: dom.applied, toolLines: toolLines(dom) });
+			await shot("n3-refused-capabilities-desktop", "#pe-capabilities");
+			await aside(`await page.locator("#pe-tool-search").fill("");`);
+			engine.mode.activate = "ack";
+		});
+		await scenario("N2/N3 no session", async () => {
+			await openEditor(N.id);
+			await until("N tools", `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-summary")`);
+			const added = await addViaSearch(N.id, "knowledge", "read");
+			const dom = await section();
+			const api = await allGrants(N.id);
+			note("N2/N3 no session", { api: { application: api.application, revision: api.policy.policyRevision }, searchChip: added.chip, rowChips: dom.chips, notes: dom.notes, status: dom.status, applied: dom.applied, toolLines: toolLines(dom) });
+			await shot("n2-nosession-desktop");
+			await aside(`await page.locator("#pe-tool-search").fill("");`);
+		});
+	}
+
+	// ---------------- Attempt-1 regression set (final only) ----------------
+	if (FINAL) await scenario("H 51 listed + stale cursor + revoke 51st + thread search", async () => {
+		await logReset();
+		await openEditor(A!.id);
+		await until("51 rows", `box && box.querySelectorAll(".pe-tool-row").length === 51`);
+		note("H 51 listed", { dom: await section(), expectedLast: g51!.id, requests: await logRead() });
+		await shot("h-51-desktop-light");
+		await setView(390, 844, "dark");
+		await shot("h-51-mobile-dark");
+		await setView(1280, 900, "light");
+		await openEditor(B.id);
+		await until("B loaded", `box && box.querySelector(".pe-tool-summary")`);
+		await logReset();
+		const h = await hold(`(m, u) => m === "GET" && u.includes(${JSON.stringify(`/agents/${A!.id}/tool-permissions?cursor=`)})`);
+		await openEditor(A!.id);
+		await heldSeen(h);
+		const concurrent = await ownerAdd(A!.id, "thread_archive", ["control_owned"]);
+		await releaseHold(h);
+		await until("A reloaded after stale page", `box && box.querySelectorAll(".pe-tool-row").length === 52 && box.getAttribute("aria-busy") === "false"`);
+		const afterStale = await allGrants(A!.id);
+		note("F stale cursor (DOM)", { concurrentAdd: concurrent.status, requests: await logRead(), apiRevision: afterStale.policy.policyRevision, apiActive: afterStale.items.length, dom: await section() });
+		await logReset();
+		await aside(`await page.locator(${JSON.stringify(`li[data-grant="${g51!.id}"] button[role="switch"]`)}).click();`);
+		await until("51st revoked", `box && box.getAttribute("aria-busy") === "false" && (box.querySelector(${JSON.stringify(`li[data-grant="${g51!.id}"] .chip-revoked`)}) || !box.querySelector(${JSON.stringify(`li[data-grant="${g51!.id}"]`)}))`);
+		const afterRevoke = await allGrants(A!.id);
+		note("H 51st revoked", { apiActive: afterRevoke.items.length, stillListed: afterRevoke.items.some((i) => i.id === g51!.id), apiRevision: afterRevoke.policy.policyRevision, requests: await logRead(), posts: posts(await logRead()) });
+		const staleApi = await owner(`/api/agents/${A!.id}/tool-permissions?cursor=${encodeURIComponent(String(pageOne!.body.nextCursor))}`);
+		note("F stale cursor (API)", { status: staleApi.status, error: staleApi.body.error });
+		await aside(`await page.locator("#pe-tool-search").fill("session");
+await page.waitForSelector('li.pe-tool-result[data-tool="thread_close"]', { timeout: 15000 });`);
+		const found = value(await aside(`console.log("FOUND " + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("li.pe-tool-result")].map((li) => ({ tool: li.dataset.tool, name: li.querySelector(".pe-tool-name")?.firstChild?.textContent ?? "", about: li.querySelector(".pe-tool-sub")?.textContent ?? "", chip: li.querySelector(".inbox-chip")?.textContent ?? null })))));`), "FOUND");
+		note("H search session (thread tools)", { found });
+		const hidden: Json = {};
+		for (const q of ["js_kernel", "kernel", "computer", "browser", "desktop", "bridge"]) {
+			hidden[q] = value(await aside(`await page.locator("#pe-tool-search").fill(${JSON.stringify(q)});
+await page.waitForFunction(() => { const r = document.getElementById("pe-tool-search-results"); return r && (r.querySelector("li.pe-tool-result") || r.querySelector(".pe-tool-search-empty")); }, null, { timeout: 15000 });
+console.log("HID " + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("li.pe-tool-result")].map((li) => li.dataset.tool))));`), "HID");
+		}
+		note("A excluded tools not offered in the search", { results: hidden });
+		await aside(`await page.locator("#pe-tool-search").fill("");`);
+	});
+	if (MODE !== "racemut") await scenario("H-G06 empty list block + V1", async () => {
+		await openEditor(B.id);
+		await until("B ready", `box && box.querySelector(".pe-tool-summary") && box.getAttribute("aria-busy") === "false"`);
+		const styleOf = async () => value(await aside(`console.log("ST " + JSON.stringify(await page.evaluate(() => { const b = document.getElementById("pe-tool-revoke-all"); const s = getComputedStyle(b); return { disabled: b.disabled, bg: s.backgroundColor, color: s.color, opacity: s.opacity, cursor: s.cursor }; })));`), "ST");
+		const before = await styleOf();
+		if (before.disabled) { note("H-G06 empty list: revoke-all disabled before (cannot block)", { style: before, dom: await section() }); await shot("v1-empty-disabled-desktop"); return; }
+		await logReset();
+		await aside(`await page.locator("#pe-tool-revoke-all").click();
+await page.evaluate(() => { const go = document.querySelectorAll(".pe-tool-all-confirm button")[1]; go.click(); go.click(); });`);
+		await until("B blocked", `box && box.querySelector(".pe-tool-blocked") && box.getAttribute("aria-busy") === "false"`);
+		const api = await allGrants(B.id);
+		const after = await styleOf();
+		const hover = value(await aside(`await page.locator("#pe-tool-revoke-all").hover({ force: true });
+console.log("HV " + JSON.stringify(await page.evaluate(() => { const b = document.getElementById("pe-tool-revoke-all"); const s = getComputedStyle(b); return { bg: s.backgroundColor, cursor: s.cursor, opacity: s.opacity }; })));`), "HV");
+		const reqs = await logRead();
+		note("H-G06 empty list blocked + V1", { api: { accessState: api.policy.accessState, revision: api.policy.policyRevision }, posts: posts(reqs), requests: reqs, dom: await section(), revokeAllBefore: before, disabledRevokeAll: after, disabledHover: hover });
+		await shot("v1-blocked-desktop-light");
+		await setView(1280, 900, "dark");
+		await shot("v1-blocked-desktop-dark");
+		await setView(390, 844, "light");
+		await shot("v1-blocked-mobile-light");
+		await setView(1280, 900, "light");
+		// Clicking the disabled control sends nothing.
+		await logReset();
+		await aside(`await page.locator("#pe-tool-revoke-all").click({ force: true, timeout: 3000 }).catch(() => {});`);
+		await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+		const confirmShown = value(await aside(`console.log("CF " + JSON.stringify(await page.evaluate(() => !!document.querySelector(".pe-tool-all-confirm"))));`), "CF");
+		note("V1 disabled click", { requests: await logRead(), confirmShown });
+		if (FINAL) {
+			await logReset();
+			const focus = value(await aside(`await page.locator(".pe-tool-blocked button").click();
+console.log("FOCUS " + JSON.stringify(await page.evaluate(() => document.activeElement?.id ?? null)));`), "FOCUS");
+			note("H-G03 recovery focus, nothing sent", { focus, requests: await logRead() });
+		}
+	});
+	if (FINAL) await scenario("H-G06 pending-only + late card", async () => {
+		await openEditor(C!.id);
+		await until("C ready", `box && box.querySelector(".pe-tool-summary") && box.getAttribute("aria-busy") === "false"`);
+		await logReset();
+		await aside(`await page.locator("#pe-tool-revoke-all").click();
+await page.locator(".pe-tool-all-confirm button").nth(1).click();`);
+		await until("C blocked", `box && box.querySelector(".pe-tool-blocked") && box.getAttribute("aria-busy") === "false"`);
+		const cBlocked = await allGrants(C!.id);
+		const lateC = await allow(cardC!);
+		const cAfter = await allGrants(C!.id);
+		note("H-G06 pending-only blocked + late card", { requests: await logRead(), blocked: { access: cBlocked.policy.accessState, pending: cBlocked.pending }, lateAllow: { status: lateC.status, error: lateC.body.error }, after: { access: cAfter.policy.accessState, grants: cAfter.items.length } });
+	});
+	if (FINAL) await scenario("A concurrent change + old switch + late card", async () => {
+		await openEditor(A!.id);
+		await until("A ready", `box && box.querySelectorAll(".pe-tool-row").length >= 49 && box.getAttribute("aria-busy") === "false"`);
+		await logReset();
+		const h1 = await hold(`(m, u) => m === "POST" && u.endsWith("/revoke-all")`);
+		await aside(`await page.locator("#pe-tool-revoke-all").click();
+await page.locator(".pe-tool-all-confirm button").nth(1).click();`);
+		await heldSeen(h1);
+		const concurrentAdd = await ownerAdd(A!.id, "web_search", ["search"]);
+		await releaseHold(h1);
+		await until("A after refused revoke-all", `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-status") && box.querySelector(".pe-tool-status").textContent.length > 0`);
+		const aAfter = await allGrants(A!.id);
+		const r1 = await logRead();
+		note("A concurrent change vs revoke-all", { concurrentAdd: [concurrentAdd.status, concurrentAdd.body.error ?? null], requests: r1, posts: posts(r1), api: { access: aAfter.policy.accessState, revision: aAfter.policy.policyRevision }, status: (await section()).status });
+		await logReset();
+		const keep = (await allGrants(A!.id)).items[0]!;
+		const h2 = await hold(`(m, u) => m === "POST" && u.includes(${JSON.stringify(`/${keep.id}/revoke`)})`);
+		await aside(`await page.locator(${JSON.stringify(`li[data-grant="${keep.id}"] button[role="switch"]`)}).click();`);
+		await heldSeen(h2);
+		const apiBlock = await owner(`/api/agents/${A!.id}/tool-permissions/revoke-all`, "POST", { operationId: crypto.randomUUID(), expectedPolicyRevision: aAfter.policy.policyRevision });
+		await releaseHold(h2);
+		await until("A blocked in DOM", `box && box.querySelector(".pe-tool-blocked") && box.getAttribute("aria-busy") === "false"`, 20000);
+		const late52 = await allow(cardsA[51]!);
+		const aBlocked = await allGrants(A!.id);
+		const r2 = await logRead();
+		note("A old switch + late old card after block", { apiRevokeAll: apiBlock.status, requests: r2, posts: posts(r2), late52: { status: late52.status, error: late52.body.error }, api: { access: aBlocked.policy.accessState, grants: aBlocked.items.length }, dom: { blocked: (await section()).blocked } });
+		await shot("a-blocked-after-race-desktop");
+	});
+
+	// ---------------- F: session expiry, list unavailable and a failed runtime read (final only) ----------------
+	if (FINAL) await scenario("F expiry + unavailable + failed runtime read", async () => {
+		await stopGateway();
+		await startGateway();
+		await logReset();
+		await openEditor(B.id);
+		await until("B after restart", `box && box.getAttribute("aria-busy") === "false" && (box.querySelector(".pe-tool-summary") || box.querySelector(".pe-tool-retry"))`, 20000);
+		note("F session expiry (new gateway process)", { requests: await logRead() });
+		await logReset();
+		const h1 = await hold(`(m, u) => m === "GET" && u.includes(${JSON.stringify(`/agents/${S.id}/tool-permissions`)})`);
+		const h2 = await hold(`(m, u) => m === "GET" && u.includes(${JSON.stringify(`/agents/${S.id}/runtime`)})`);
+		await openEditor(S.id);
+		await heldSeen(h1);
+		await heldSeen(h2);
+		await stopGateway();
+		await releaseHold(h1);
+		await releaseHold(h2);
+		await until("S unavailable", `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-retry") && window.__vLog.some((e) => e.path.includes("/runtime"))`, 40000);
+		await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+		const dom = await section();
+		note("F list unavailable + failed runtime read (gateway down mid-load)", { requests: await logRead(), retry: dom.retry, rows: dom.rows, skillLines: skillLines(dom), toolLines: toolLines(dom), status: dom.status });
+		await shot("f-unavailable-desktop");
+		await shot("f-runtime-failed-capabilities-desktop", "#pe-capabilities");
+		await setView(390, 844, "light");
+		await shot("f-unavailable-mobile");
+		await setView(1280, 900, "light");
+		await startGateway();
+		await logReset();
+		await aside(`await page.locator(".pe-tool-retry").first().click();`);
+		await until("S retry loaded", `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-summary")`, 20000);
+		const r = await logRead();
+		note("F retry after gateway back", { requests: r, posts: posts(r) });
+	});
+	}
+	note("page errors at the end", { pageErrors: await errorsRead() });
+} catch (error) {
+	fatal = error;
+	note("FATAL", { error: tilde(String((error as Error).stack ?? error)).slice(0, 3000) });
+} finally {
+	if (tabId) {
+		const restored = await aside(`await page.evaluate(() => { for (const h of window.__vHolds ?? []) h.release(); }).catch(() => {});
+await page.emulateMedia({ colorScheme: null });
+${original ? `await page.setViewportSize({ width: ${original.w}, height: ${original.h} });` : ""}
+console.log("RESTORED " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight, dark: matchMedia("(prefers-color-scheme: dark)").matches }))));
+await closeTab(page);
+console.log("OPEN " + JSON.stringify((await listBrowserTabs()).filter((tab) => tab.url.startsWith(${JSON.stringify(base)})).length));`).catch((error: Error) => `RESTORED null\nOPEN null\nERR ${error.message}`);
+		note("browser cleanup", { restored: restored.split("\n").filter((line) => /(RESTORED|OPEN|ERR) /.test(line)) });
+	}
+	repl.stdin.end();
+	await within(repl.exited, "aside repl exit", 15_000).catch(() => { repl.kill(); });
+	note("aside repl", { exited: repl.exitCode });
+	await stopGateway().catch((error: Error) => note("gateway stop failed", { error: error.message }));
+	engine.stop();
+	note("cleanup", { gatewayStopped: gateway === null, home: tilde(root), scenarioFailures: failures });
+	writeFileSync(join(OUT, "qa.json"), `${tilde(JSON.stringify(log, null, 2))}\n`);
+}
+if (fatal || (FINAL && failures.length > 0)) process.exit(1);

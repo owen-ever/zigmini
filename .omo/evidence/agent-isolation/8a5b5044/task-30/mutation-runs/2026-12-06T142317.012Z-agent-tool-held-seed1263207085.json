@@ -1,0 +1,242 @@
+{
+  "target": "294 D1/D2 session side (host/omo-bridge/agent-aside-tool.ts)",
+  "seed": 1263207085,
+  "count": 20,
+  "candidates": 55,
+  "excluded": {},
+  "ms": 3071,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#aside-signal-drop#0#result = await deps.scope.run(asideGrantedOperations(policy), () => adapter.invoke(deps.context(), params, signal));",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 73,
+      "operator": "aside-signal-drop",
+      "before": "\t\t\tresult = await deps.scope.run(asideGrantedOperations(policy), () => adapter.invoke(deps.context(), params, signal));",
+      "after": "\t\t\tresult = await deps.scope.run(asideGrantedOperations(policy), () => adapter.invoke(deps.context(), params));",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#logical-flip#1#if (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 106,
+      "operator": "logical-flip",
+      "before": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "after": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" && value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#if (typeof operation !== \"string\" || !Object.hasOwn(ASIDE_OPERATIONS, operation)) return \"refuse\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif (typeof operation !== \"string\" || !Object.hasOwn(ASIDE_OPERATIONS, operation)) return \"refuse\";",
+      "after": "\tif (typeof operation === \"string\" || !Object.hasOwn(ASIDE_OPERATIONS, operation)) return \"refuse\";",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#if (decision === \"refuse\") result = { ok: false, refused: \"permission_denied\" };",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\t\tif (decision === \"refuse\") result = { ok: false, refused: \"permission_denied\" };",
+      "after": "\t\tif (decision !== \"refuse\") result = { ok: false, refused: \"permission_denied\" };",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#held-literal-flip#0#if (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 106,
+      "operator": "held-literal-flip",
+      "before": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "after": "\tif (value?.state !== \"denied\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#2#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 102,
+      "operator": "number-shift",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[1] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: undefined is not an object (evaluating 'content[1].text')",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#return Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation === \"string\") : [];",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\treturn Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation === \"string\") : [];",
+      "after": "\treturn Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation !== \"string\") : [];",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#return-change#0#if (!event.isError) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 100,
+      "operator": "return-change",
+      "before": "\tif (!event.isError) return null;",
+      "after": "\tif (!event.isError) return \"context_changed\";",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return { content: [{ type: \"text\" as const, text: JSON.stringify(result) }], details: result };",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 75,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { content: [{ type: \"text\" as const, text: JSON.stringify(result) }], details: result };",
+      "after": "",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#if (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 41,
+      "operator": "number-shift",
+      "before": "\tif (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "after": "\tif (asideGrantedOperations(policy).length > 1) return \"run\";",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#negation-removal#0#if (typeof operation !== \"string\" || !Object.hasOwn(ASIDE_OPERATIONS, operation)) return \"refuse\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 40,
+      "operator": "negation-removal",
+      "before": "\tif (typeof operation !== \"string\" || !Object.hasOwn(ASIDE_OPERATIONS, operation)) return \"refuse\";",
+      "after": "\tif (typeof operation !== \"string\" || Object.hasOwn(ASIDE_OPERATIONS, operation)) return \"refuse\";",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#return operations.length > 0;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 24,
+      "operator": "number-shift",
+      "before": "\treturn operations.length > 0;",
+      "after": "\treturn operations.length > 1;",
+      "killedBy": "tool unit: any held zgw_aside operation allows every permission class; none allows nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (!exists(bin)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 89,
+      "operator": "statement-deletion",
+      "before": "\tif (!exists(bin)) return null;",
+      "after": "",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: ENOENT: no such file or directory, posix_spawn '/nonexistent/aside'",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "after": "",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#held-literal-flip#0#return { content: [{ type: \"text\" as const, text: JSON.stringify(result) }], details: result };",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 75,
+      "operator": "held-literal-flip",
+      "before": "\t\treturn { content: [{ type: \"text\" as const, text: JSON.stringify(result) }], details: result };",
+      "after": "\t\treturn { content: [{ type: \"image\" as const, text: JSON.stringify(result) }], details: result };",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#else if (decision === \"hold\") result = await deps.hold(toolCallId, params);",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\t\telse if (decision === \"hold\") result = await deps.hold(toolCallId, params);",
+      "after": "\t\telse if (decision !== \"hold\") result = await deps.hold(toolCallId, params);",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#logical-flip#0#const listed = operations !== null && typeof operations === \"object\" ? (operations as Record<string, unknown>)[ASIDE_TOOL] : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\tconst listed = operations !== null && typeof operations === \"object\" ? (operations as Record<string, unknown>)[ASIDE_TOOL] : undefined;",
+      "after": "\tconst listed = operations !== null || typeof operations === \"object\" ? (operations as Record<string, unknown>)[ASIDE_TOOL] : undefined;",
+      "killedBy": "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked: undefined is not an object (evaluating 'operations[ASIDE_TOOL]')",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return (policy as { missing?: unknown } | null)?.missing === \"hold\" ? \"hold\" : \"refuse\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 42,
+      "operator": "statement-deletion",
+      "before": "\treturn (policy as { missing?: unknown } | null)?.missing === \"hold\" ? \"hold\" : \"refuse\";",
+      "after": "",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return { operationId: value.operationId, requestId: value.requestId };",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 107,
+      "operator": "statement-deletion",
+      "before": "\treturn { operationId: value.operationId, requestId: value.requestId };",
+      "after": "",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#return-change#0#try { parsed = JSON.parse(String(text)); } catch { return null; }",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 104,
+      "operator": "return-change",
+      "before": "\ttry { parsed = JSON.parse(String(text)); } catch { return null; }",
+      "after": "\ttry { parsed = JSON.parse(String(text)); } catch { return \"context_changed\"; }",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return code === 0 ? parseAsideAccount(stdout) : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\treturn code === 0 ? parseAsideAccount(stdout) : null;",
+      "after": "",
+      "killedBy": "D1: the account comes from a successful `aside account status` run only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169
+    }
+  ],
+  "survivors": []
+}

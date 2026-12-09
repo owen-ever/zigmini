@@ -1,0 +1,36 @@
+// t29 verifier scratch probe (lives only in the verifier's copy): after Revoke all, can the agent's next request reach the inbox?
+import { expect, test } from "bun:test";
+import * as store from "../../src/store.ts";
+import * as decisions from "../../src/decisions.ts";
+import * as tools from "../../src/agent/tool-permissions.ts";
+import { OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
+
+const codeOf = (run: () => unknown): string => {
+	try { run(); } catch (error) { return (error as { code?: string }).code ?? String(error); }
+	return "no_error";
+};
+
+test("T29-VERIFY H-G03: after Revoke all, an agent request creates no inbox card; only the owner's search add re-opens access", () => {
+	withWorld({ store, decisions, tools } as never, (t) => {
+		const ledger = t.store.toolPermissions;
+		ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "read", operations: ["read"] }, OWNER);
+		const pendingBefore = t.count("decisions", "status = 'pending'");
+		ledger.revokeAll("agent-a", { operationId: crypto.randomUUID(), expectedPolicyRevision: ledger.policyEvent("agent-a").policyRevision }, OWNER);
+		const blockedState = ledger.policyEvent("agent-a").accessState;
+		const blockedRequest = codeOf(() => t.request());
+		const pendingWhileBlocked = t.count("decisions", "status = 'pending'");
+		const requestsWhileBlocked = t.count("agent_tool_requests");
+		ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "web_search", operations: ["search"] }, OWNER);
+		const reopenedState = ledger.policyEvent("agent-a").accessState;
+		const afterAdd = codeOf(() => t.request());
+		const result = { pendingBefore, blockedState, blockedRequest, pendingWhileBlocked, requestsWhileBlocked, reopenedState, afterAdd,
+			pendingAfterAdd: t.count("decisions", "status = 'pending'") };
+		console.log("T29_VERIFY_BLOCKED_PROBE", JSON.stringify(result));
+		expect(result.blockedState).toBe("blocked");
+		expect(result.blockedRequest).toBe("agent_access_blocked");
+		expect(result.pendingWhileBlocked).toBe(0);
+		expect(result.reopenedState).toBe("open");
+		expect(result.afterAdd).toBe("no_error");
+		expect(result.pendingAfterAdd).toBe(1);
+	});
+});

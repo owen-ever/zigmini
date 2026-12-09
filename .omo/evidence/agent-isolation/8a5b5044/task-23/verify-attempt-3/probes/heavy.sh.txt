@@ -1,0 +1,34 @@
+#!/bin/sh
+# usage: heavy.sh <tree> <test|mutation> <alarm-s> <logname> <command string>   (todo-23 verifier attempt 3 scratch only)
+# Dev slot launcher (foreground, perl alarm), clean env, disk and fseventsd checks before and after (bounded 300 s wait for CPU < 50%).
+R=$HOME/Developer/zigmini-gateway-wt/t23-verify3-root
+SLOT=$HOME/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts
+tree=$1; kind=$2; alarm=$3; name=$4; cmd=$5; log=$R/logs/$name.log
+measure() { echo "$1 at=$(date -u +%FT%TZ) free_kib=$(df -k ~ | tail -1 | awk '{print $4}') fseventsd $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')"; }
+fsewait() {
+  waited=0; while [ $waited -lt 300 ]; do c=$(ps -axo %cpu=,comm= | awk '/fseventsd$/ {print int($1)}'); [ "${c:-0}" -lt 50 ] && break; perl -e 'select(undef,undef,undef,3)'; waited=$((waited+3)); done
+  echo "$1 fseventsd wait ${waited}s" >> $log
+  n=0; while :; do rss=$(ps -axo rss=,comm= | awk '/fseventsd$/ {print $1}'); [ "${rss:-0}" -le 512000 ] && break; n=$((n+1)); echo "$1 fseventsd rss ${rss} kib above 500 MB (sample $n)" >> $log; if [ $n -ge 12 ]; then echo "STOP fseventsd rss above 500 MB for 12 samples over 60 s" | tee -a $log; echo "fseventsd rss $rss kib sustained at $1 of $name" > $R/STOP; exit 6; fi; perl -e 'select(undef,undef,undef,5)'; done
+  if [ $waited -ge 300 ]; then echo "STOP fseventsd stayed at or above 50% for 300 s" | tee -a $log; echo "fseventsd cpu high 300 s at $1 of $name" > $R/STOP; exit 6; fi
+}
+[ -f $R/STOP ] && { echo "SKIPPED: $R/STOP present ($(cat $R/STOP))" > $log; exit 7; }
+measure pre-check > $log
+echo "tree=$(echo $tree | sed "s|$HOME|~|") kind=$kind alarm=$alarm env-extra=${V23C_ONLY:+V23C_ONLY=$V23C_ONLY}${AGENT_SRC:+ AGENT_SRC=$(echo $AGENT_SRC | sed "s|$HOME|~|")} cmd=$(echo "$cmd" | sed "s|$HOME|~|g")" >> $log
+free=$(df -k ~ | tail -1 | awk '{print $4}')
+if [ "$free" -lt 15728640 ]; then echo "STOP disk below 15 GiB" | tee -a $log; echo "disk below 15 GiB at $name" > $R/STOP; exit 4; fi
+if [ "$free" -lt 29360128 ]; then echo "WAIT disk below 28 GiB" | tee -a $log; exit 3; fi
+fsewait pre
+cd "$tree" || exit 5
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 PI_SESSION_FILE="$PI_SESSION_FILE" \
+  ZGW_CONTRACT_ENGINE_CACHE=$R/engines/zgw-contract-engine ATTACHMENT_ENGINE_CACHE=$R/engines/attachment \
+  AGENT_TOOL_ENGINE_SOURCE=${AGENT_SRC:-$R/engines/e2r3/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3} \
+  ${V23C_ONLY:+V23C_ONLY=$V23C_ONLY} \
+  ${ZGW_MUTATION_EVIDENCE_DIR:+ZGW_MUTATION_EVIDENCE_DIR=$ZGW_MUTATION_EVIDENCE_DIR} ${ZGW_MUTATION_COUNT:+ZGW_MUTATION_COUNT=$ZGW_MUTATION_COUNT} \
+  ${ZGW_MUTATION_SEED:+ZGW_MUTATION_SEED=$ZGW_MUTATION_SEED} ${ZGW_MUTATION_BUDGET_MS:+ZGW_MUTATION_BUDGET_MS=$ZGW_MUTATION_BUDGET_MS} \
+  perl -e 'alarm shift; exec @ARGV' "$alarm" env -u ZIGMINI_HOME -u ZGW_HOME bun "$SLOT" run "$kind" -- sh -c "$cmd" >> $log 2>&1
+code=$?
+echo "exit=$code" >> $log
+measure post-check >> $log
+fsewait post
+measure post-wait >> $log
+exit $code

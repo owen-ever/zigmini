@@ -1,0 +1,140 @@
+// Todo-26 verifier attempt 3 scratch: derive qa.ts from the attempt-2 verifier's QA script (verify-attempt-2/probes/qa.ts.txt).
+// Each replacement must match exactly once. argv: <source> <target>.
+import { readFileSync, writeFileSync } from "node:fs";
+const [src, dst] = process.argv.slice(2) as [string, string];
+let text = readFileSync(src, "utf8");
+const rep = (from: string, to: string) => {
+	const n = text.split(from).length - 1;
+	if (n !== 1) throw new Error(`expected 1 match, got ${n}: ${from.slice(0, 120)}`);
+	text = text.replace(from, () => to);
+};
+rep(`// Todo 26 independent verifier, attempt 2:`, `// Todo 26 independent verifier, attempt 3 (derived from the attempt-2 verifier's script; F1/F2 scenarios added):`);
+rep(`const [WT, OUT, SCRATCH, MODE] = process.argv.slice(2) as [string, string, string, "final" | "pristine" | "racemut" | "newagent"];`,
+	`// MODE final: final server + final web. a2: attempt-2 bytes (fail-first). oldserver: attempt-2 server (no skills.menu) + final web.
+// oldweb: final server + attempt-2 web (an older client of GET /runtime).
+const [WT, WEB, OUT, SCRATCH, MODE] = process.argv.slice(2) as [string, string, string, string, "final" | "pristine" | "racemut" | "newagent" | "a2" | "oldserver" | "oldweb"];`);
+rep(`const LOOP = "<loopback>";`, `const LOOP = "<loopback>";`);
+rep(`ZGW_WEB_DIR: join(WT, "web"),`, `ZGW_WEB_DIR: WEB,`);
+// Watch /api/commands too (the / menu's own read), and let a scenario forge a /runtime answer in the page (adversarial, labelled).
+rep(`const watched = url.includes("/tool-permissions") || url.includes("/api/agent-tool-client") || url.includes("/runtime");`,
+	`const watched = url.includes("/tool-permissions") || url.includes("/api/agent-tool-client") || url.includes("/runtime") || url.includes("/api/commands") || url.includes("/agents/preview");`);
+rep(`			if (h && h.phase === "response") { h.seen = true; await h.gate; }
+			if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: r.status });
+			return r;`,
+	`			if (h && h.phase === "response") { h.seen = true; await h.gate; }
+			if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: r.status });
+			if (window.__vForge && url.includes("/runtime")) { const body = window.__vForge(await r.clone().json()); window.__vLog.push({ method, path: "FORGED " + url.replace(location.origin, ""), status: r.status }); return new Response(JSON.stringify(body), { status: r.status, headers: { "content-type": "application/json" } }); }
+			return r;`);
+// New scenarios after the attempt-2 missing_resource case.
+rep(`			await shot("n1-missing-resource-desktop", "#pe-capabilities");
+		});`,
+	`			await shot("n1-missing-resource-desktop", "#pe-capabilities");
+			await setView(390, 844, "light");
+			await shot("n1-missing-resource-mobile", "#pe-capabilities");
+			await setView(1280, 900, "light");
+		});
+		await scenario("F2 menu = skills.menu = box (matrix)", async () => f2Matrix());
+		if (FINAL) await scenario("F2 forged runtime answers (in-page)", async () => f2Forged());`);
+rep(`	async function raceSame(): Promise<void> {`, `	async function curlI(label: string, path: string): Promise<{ status: number; body: Json }> {
+		// Faithful HTTP channel: curl -i against the isolated gateway; the raw transcript is kept (loopback address and home masked).
+		const out = Bun.spawn(["curl", "--max-time", "20", "-i", "-sS", "-H", \`origin: \${base}\`, \`\${base}\${path}\`], { stdout: "pipe", stderr: "pipe" });
+		const raw = await new Response(out.stdout as ReadableStream).text(); await out.exited;
+		writeFileSync(join(OUT, \`curl-\${label}.txt\`), tilde(\`$ curl -i -sS -H 'origin: <base>' '<base>\${path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "<id>")}'\\n\${raw}\`).replaceAll(base, "<base>"));
+		const status = Number(/^HTTP\\/[0-9.]+ (\\d+)/.exec(raw)?.[1] ?? 0);
+		const body = JSON.parse(raw.slice(raw.indexOf("\\r\\n\\r\\n") + 4) || "{}") as Json;
+		return { status, body };
+	}
+	/** The real / menu: the agent conversation selected in the sidebar, "/" typed in the composer, the skill rows read from #slash-menu. */
+	async function slashSkills(convId: string, otherConv: string): Promise<{ rows: string[]; requests: unknown }> {
+		await logReset();
+		const out = await aside(\`if (!(await page.evaluate(() => document.getElementById("agents").hidden))) await page.locator("#agents-close").click();
+await page.waitForFunction(() => document.getElementById("agents").hidden, null, { timeout: 15000 });
+await page.locator(\${JSON.stringify(\`#agent-list li[data-conv="\${otherConv}"]\`)}).click();
+await page.locator(\${JSON.stringify(\`#agent-list li[data-conv="\${convId}"]\`)}).click();
+await page.locator("#input").fill("/");
+await page.waitForFunction((c) => window.__vLog.some((e) => e.path.startsWith("/api/commands?conv=" + c)), \${JSON.stringify(convId)}, { timeout: 30000 });
+await page.waitForFunction(() => { const m = document.getElementById("slash-menu"); return m && !m.hidden && m.querySelector(".slash-item"); }, null, { timeout: 15000 });
+await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+console.log("SLASH " + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("#slash-menu .slash-item .slash-name")].map((n) => n.textContent))));\`);
+		const rows = (value(out, "SLASH") as string[]).filter((name) => name.startsWith("/skill:"));
+		const requests = await logRead();
+		return { rows, requests };
+	}
+	async function closeSlash(name: string): Promise<void> {
+		await shot(name, "#composer");
+		await aside(\`await page.locator("#input").fill("");\`);
+	}
+	async function f2Matrix(): Promise<void> {
+		const cases: { name: string; skills: { name: string; state: string }[]; commands: string[] }[] = [
+			{ name: "ready+missing_resource", skills: [{ name: "alpha", state: "ready" }, { name: "beta", state: "missing_resource" }], commands: ["alpha", "beta"] },
+			{ name: "missing_resource+pending", skills: [{ name: "alpha", state: "missing_resource" }, { name: "beta", state: "pending" }], commands: ["alpha", "beta"] },
+			{ name: "all 8 SkillStates", skills: ["ready", "missing_resource", "changed", "rebound", "unavailable", "untrusted", "over_cap", "pending"].map((s) => ({ name: \`s-\${s}\`, state: s })),
+				commands: ["alpha", "beta", "s-ready", "s-missing_resource", "s-changed", "s-rebound", "s-unavailable", "s-untrusted", "s-over_cap", "s-pending"] },
+		];
+		for (const c of cases) {
+			engine.mode.skills = { ...engine.mode.skills, ready: true, skills: c.skills };
+			engine.mode.commands = [...c.commands.map((n) => ({ name: \`skill:\${n}\`, description: n, source: "skill" })), { name: "help", description: "help", source: "builtin" }];
+			const tag = c.name.replace(/[^a-z0-9]+/gi, "-");
+			const runtime = await curlI(\`runtime-\${tag}-\${MODE}\`, \`/api/agents/\${S.id}/runtime\`);
+			const commands = await curlI(\`commands-\${tag}-\${MODE}\`, \`/api/commands?conv=\${encodeURIComponent(S.convId)}\`);
+			const menuApi = Array.isArray(commands.body) ? (commands.body as unknown as { name: string; source: string }[]).filter((x) => x.source === "skill").map((x) => x.name.replace(/^skill:/, "")) : commands.body;
+			await logReset();
+			await openEditor(S.id);
+			await until(\`F2 \${c.name} box\`, \`caps && caps.dataset.state === "ready" && window.__vLog.some((e) => e.path.includes("/runtime")) && caps.querySelector('li[data-cap^="skills"]')\`);
+			const dom = await section();
+			await shot(\`f2-\${tag}-box-\${MODE}\`, "#pe-capabilities");
+			const slash = await slashSkills(S.convId, B.convId).catch((error: Error) => ({ rows: [\`ERROR \${error.message.slice(0, 300)}\`], requests: null }));
+			await closeSlash(\`f2-\${tag}-slash-\${MODE}\`).catch(() => {});
+			const skills = runtime.body.skills as Json | null;
+			note(\`F2 \${c.name}\`, { runtimeStatus: runtime.status, runtimeKeys: Object.keys(runtime.body).sort(), skillsKeys: skills ? Object.keys(skills).sort() : null, runtimeMenu: skills?.menu ?? "(absent)",
+				runtimeItems: skills?.items, menuApi, slashSkillRows: slash.rows, skillLines: skillLines(dom), pageErrors: await errorsRead() });
+		}
+		engine.mode.commands = SKILL_CMDS;
+		engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }] };
+	}
+	async function f2Forged(): Promise<void> {
+		// The page receives a /runtime answer rewritten in the page (labelled FORGED in the request log): an older gateway's applied answer
+		// without skills.menu, a malformed menu, and a menu naming a skill the items do not hold. The editor must not claim applied.
+		engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }, { name: "beta", state: "ready" }] };
+		const forms: [string, string][] = [
+			["menu absent", "(b) => { const s = { ...b.skills }; delete s.menu; return { ...b, skills: s }; }"],
+			["menu not a list", "(b) => ({ ...b, skills: { ...b.skills, menu: \\"alpha,beta\\" } })"],
+			["menu with a non-string", "(b) => ({ ...b, skills: { ...b.skills, menu: [\\"alpha\\", 5] } })"],
+			["menu null", "(b) => ({ ...b, skills: { ...b.skills, menu: null } })"],
+			["menu beta only (items alpha+beta ready)", "(b) => ({ ...b, skills: { ...b.skills, menu: [\\"beta\\"] } })"],
+		];
+		for (const [label, fn] of forms) {
+			await aside(\`await page.evaluate(() => { window.__vForge = \${fn}; });\`);
+			await logReset();
+			await openEditor(B.id);
+			await until("B", \`caps && caps.dataset.state === "ready"\`);
+			await openEditor(S.id);
+			await until(\`forged \${label}\`, \`caps && caps.dataset.state === "ready" && window.__vLog.some((e) => e.path.startsWith("FORGED") && e.path.includes(\${JSON.stringify(\`/agents/\${S.id}/runtime\`)})) && caps.querySelector('li[data-cap^="skills"]')\`);
+			await aside(\`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));\`);
+			const dom = await section();
+			note(\`F2 forged: \${label}\`, { forge: fn, requests: await logRead(), skillLines: skillLines(dom) });
+			if (label === "menu absent") await shot("f2-forged-menu-absent-desktop", "#pe-capabilities");
+		}
+		await aside(\`await page.evaluate(() => { window.__vForge = null; });\`);
+		engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }] };
+	}
+	async function raceSame(): Promise<void> {`);
+// The new-agent box: also record every tool tip, and the box after typing a name (a second preview).
+rep(`		note("NEW agent box", { capState: dom.capState, capBusy: dom.capBusy, can: dom.can, cannot: dom.cannot, pageErrors: await errorsRead() });`,
+	`		note("NEW agent box", { capState: dom.capState, capBusy: dom.capBusy, can: dom.can, cannot: dom.cannot, pageErrors: await errorsRead() });
+		await aside(\`await page.evaluate(() => { window.__vLog = []; });
+await page.locator("#pe-field-name, input[name=name], #pe-name").first().fill("V26c New").catch(() => {});
+await page.waitForFunction(() => window.__vLog.some((e) => e.path.includes("/agents/preview")), null, { timeout: 15000 }).catch(() => {});
+await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));\`);
+		const typed = await section();
+		note("NEW agent box after typing a name", { capState: typed.capState, capBusy: typed.capBusy, can: typed.can, cannot: typed.cannot, pageErrors: await errorsRead() });`);
+writeFileSync(dst, text);
+console.log("patched", dst);
+// Count only the tool-permission POSTs (the preview POST of the editor is watched for the new-agent box only).
+{
+	let t2 = readFileSync(dst, "utf8");
+	const from = `const posts = (entries: { method: string }[]) => entries.filter((entry) => entry.method === "POST").length;`;
+	if (t2.split(from).length !== 2) throw new Error("posts() not found once");
+	t2 = t2.replace(from, `const posts = (entries: { method: string; path?: string }[]) => entries.filter((entry) => entry.method === "POST" && !String(entry.path).includes("/agents/preview")).length;`);
+	writeFileSync(dst, t2);
+}

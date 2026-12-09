@@ -1,0 +1,7 @@
+#!/bin/sh
+# t29 verifier attempt 2: tsc and the doc/i18n/agent web unit files on the final bytes.
+R=$HOME/Developer/zigmini-gateway-wt/t29-verify2-root; cd $R/repo || exit 5
+echo "=== TSC"; bun run typecheck > $R/logs/tsc.out 2>&1; echo "tsc exit=$?"; tail -3 $R/logs/tsc.out
+F=""; for f in agent-tool-web agent-web agent-tool-names agent-editor-update agent-collaboration-web settings-i18n-web ui-language web-i18n-c manual manual-layout manual-compact doc-links diagram-web misc-text agent-model-lanes agent-tool-application agent-tool-request agent-tool-catalog agent-isolation-t26; do F="$F ./test/unit/$f.test.ts"; done
+echo "=== UNITS"; bun test $F > $R/logs/units.out 2>&1; echo "units exit=$?"; grep -E "^\(fail\)|^ [0-9]+ (pass|fail|skip)|^Ran" $R/logs/units.out
+shasum -a 256 web/app.js web/i18n/agents.js test/unit/agent-tool-web.test.ts docs/manual.md docs/manual.ko.md docs/operator.md docs/operator.ko.md CHANGELOG.md docs/patch-notes-next.md

@@ -13,6 +13,9 @@ const LITERAL_FLIP: MutationOperator = {
 		"\"view\"": "\"fill\"", "\"text\"": "\"image\"" })[m]!,
 };
 
+/** Agent isolation todo 20 (verifier V20-7): the executor drops the engine's abort signal; always run, never sampled away. */
+const SIGNAL_DROP: MutationOperator = { name: "aside-signal-drop", pattern: /, signal\)/g, replace: () => ")" };
+
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-held.guards.ts"), copy: ["src", "host/omo-bridge"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
@@ -23,8 +26,10 @@ test("agent tool held-call guard tests kill a seeded sample of code mutants of t
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 20);
 	const budgetMs = 120_000;
 	const candidates = enumerateMutants(MUTATION_REGIONS, [LITERAL_FLIP, RELATIONAL_FLIP, NUMBER_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
-	const sample = sampleMutants(candidates, seed, count);
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
+	const fixed = enumerateMutants(MUTATION_REGIONS, [SIGNAL_DROP]).filter((mutant) => mutant.operator === SIGNAL_DROP.name);
+	if (fixed.length === 0) throw new Error("agent_tool_held_signal_mutant_missing");
+	const sample = [...fixed, ...sampleMutants(candidates, seed, count)];
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} fixed=${fixed.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const first = sample[0];
 	if (!first) throw new Error("agent_tool_held_mutation_sample_empty");
 	const started = performance.now();

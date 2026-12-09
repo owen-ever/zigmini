@@ -1,0 +1,19 @@
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/agent-isolation-t05.guards.ts";
+
+// Todo-25 verifier probe (scratch): runs exactly the t05 gateway mutant the executor reported surviving (agent-control.ts late-binding
+// equality flip `entry.name === name` -> `!==`) against this tree's t05 gateway guards, with the spec's own copy list.
+test("B-t25-2: the late-binding equality-flip mutant against the t05 gateway guards", async () => {
+	const spec = { module: join(import.meta.dir, "../unit/agent-isolation-t05.guards.ts"), copy: ["src", "host/omo-bridge", "assets"], timeoutMs: 60_000 };
+	const all = enumerateMutants(MUTATION_REGIONS);
+	const target = all.filter((m) => m.file === "host/omo-bridge/agent-control.ts" && m.operator === "equality-flip" && m.before.includes("registrations.some((entry) => entry.name === name)"));
+	console.log(`B2_CANDIDATES total=${all.length} matching=${target.length} ${JSON.stringify(target.map((m) => ({ id: m.id, line: m.line, after: m.after.trim() })))}`);
+	expect(target.length).toBeGreaterThan(0);
+	await runControl(target[0]!, spec);
+	for (const mutant of target) {
+		const result = await runMutant(mutant, spec);
+		console.log(`B2_RESULT ${JSON.stringify({ line: result.line, operator: result.operator, after: result.after.trim(), killedBy: result.killedBy })}`);
+	}
+}, 240_000);

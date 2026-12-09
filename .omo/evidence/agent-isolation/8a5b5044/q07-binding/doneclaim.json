@@ -1,0 +1,68 @@
+{
+  "task": "8a5b5044 q07-binding",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-q07",
+  "branch": "feat/agent-isolation-8a5b5044-q07",
+  "head": "5968833b183287d3cb6a588d025932d4b896824b",
+  "committed": false,
+  "decision": "main option A: keep todo 3 rule; guards follow the real path",
+  "changedFiles": [
+    "test/unit/agent-collaboration-tool-permission.guards.ts"
+  ],
+  "diffStat": ".../agent-collaboration-tool-permission.guards.ts  | 60 ++++++++++++++--------\n 1 file changed, 40 insertions(+), 20 deletions(-)",
+  "step1_consumers": {
+    "result": "none",
+    "evidence": "consumers.md"
+  },
+  "step2_overlap292": {
+    "result": "no conflict",
+    "evidence": "overlap-292.md"
+  },
+  "step3": {
+    "oldAssertionsCurrentCode": "T11 409!==400, T8 409!==200 (fail)",
+    "newAssertionsCurrentCode": "12/12 pass",
+    "revertA3f9d8b2HubOrigin": "T11 400!==409 fail; T8 origin row fail",
+    "cases": 12,
+    "skips": 0,
+    "evidence": [
+      "fail-first-old-assertions.log",
+      "guards-full-current-code.log",
+      "revert-a3f9d8b2-origin.diff",
+      "revert-a3f9d8b2-new-assertions.log"
+    ]
+  },
+  "step4": {
+    "unit": "273 pass 0 fail (11 files)",
+    "contract": {
+      "agent-tool-engine": 0,
+      "agent-tool-resume": 0,
+      "agent-tool-aside-hold": 0,
+      "agent-collaboration-tool-permission": 0
+    },
+    "tsc": 0,
+    "engine": "~/.zigmini/omo/5.1.51-zgw.8",
+    "android": "not run (no Android change)",
+    "evidence": "runs.md"
+  },
+  "step5_mutation": {
+    "seed": 2400947646,
+    "sampled": 6,
+    "candidates": 15,
+    "survivors": [],
+    "evidence": "mutation.log"
+  },
+  "step6_scan": {
+    "command": "GIT_INDEX_FILE=<temp> git read-tree HEAD; git add -A; ~/.bun/bin/zigmini scan <wt>",
+    "line": "SECURITY_SCAN_SUMMARY {\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"counts\":{\"total\":0}}",
+    "exit": 0,
+    "realIndexTouched": false,
+    "note": "*.log evidence files are gitignored, so the temp index (and any commit) excludes them; their home paths were replaced with ~ and temp paths with $TMPDIR"
+  },
+  "cleanup": {
+    "tempFolders": "1 created (scratch revert), 1 trashed, 0 left",
+    "processes": 0,
+    "tempIndex": "created and trashed per scan run, 0 left"
+  },
+  "notes": [
+    "bun install --frozen-lockfile created gitignored node_modules in the worktree so tsc could resolve bun types; first tsc attempt TS2688 recorded in runs.md"
+  ]
+}

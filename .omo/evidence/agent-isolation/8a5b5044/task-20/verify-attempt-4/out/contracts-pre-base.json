@@ -1,0 +1,845 @@
+{
+ "a3": {
+  "pass": 471,
+  "fail": 108,
+  "denied": 168,
+  "deniedPerBatch": [
+   22,
+   53,
+   40,
+   13,
+   40
+  ]
+ },
+ "fin": {
+  "pass": 472,
+  "fail": 107,
+  "denied": 0,
+  "deniedPerBatch": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "finFailCount": 107,
+ "a3FailCount": 108,
+ "finOnly": [],
+ "a3Only": [
+  "(fail) a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refu"
+ ],
+ "known19": {
+  "present": [
+   "(fail) J01-isolation holds on a real isolated gateway",
+   "(fail) J01-revoke holds on a real isolated gateway",
+   "(fail) J01-traversal holds on a real isolated gateway",
+   "(fail) J01-ux holds on a real isolated gateway",
+   "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+   "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+   "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+   "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once",
+   "(fail) Q06 holds on a real isolated gateway",
+   "(fail) agent session opens when startup warnings response is missing",
+   "(fail) agent session opens when startup warnings response is non-array",
+   "(fail) agent session opens when startup warnings response is null",
+   "(fail) agent session opens when startup warnings response is rejected",
+   "(fail) delete with an open native question returns 409 even without user input",
+   "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+   "(fail) main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed",
+   "(fail) native close refusal preserves visibility and the source folder",
+   "(fail) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults",
+   "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation"
+  ],
+  "missing": []
+ },
+ "executor44NotFailingHere": [
+  "(fail) a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refu"
+ ],
+ "baseRun": false,
+ "rows": [
+  {
+   "test": "(fail) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation",
+   "file": "test/contract/attachment-engine.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit",
+   "file": "test/contract/attachment-engine.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once",
+   "file": "test/contract/agent-collaboration-read-engine.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) J01-isolation holds on a real isolated gateway",
+   "file": "test/contract/attachment-flow.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) J01-revoke holds on a real isolated gateway",
+   "file": "test/contract/attachment-flow.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) J01-traversal holds on a real isolated gateway",
+   "file": "test/contract/attachment-flow.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) J01-ux holds on a real isolated gateway",
+   "file": "test/contract/attachment-flow.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+   "file": "test/contract/agent-collaboration-gaps-restart.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+   "file": "test/contract/agent-collaboration-gaps-restart.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+   "file": "test/contract/agent-collaboration-gaps-restart.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once",
+   "file": "test/contract/agent-collaboration-gaps-restart.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) Q06 holds on a real isolated gateway",
+   "file": "test/contract/attachment-flow.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) Q11 bash: a normal calculation and the approved file copy work inside the work root",
+   "file": "test/contract/agent-tool-isolation.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-ast-grep-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restore",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-browser-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-bun-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; no",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-coding-agent-sessions-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out ",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-computer-use-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until res",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-dag-library-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until rest",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-data-scientist-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until r",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-debugging-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restor",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-eval-integrity-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until r",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-frontend-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restore",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-git-master-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until resto",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-give-me-tips-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until res",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-gpt-image-gen-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until re",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-hyperplan-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restor",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-init-deep-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restor",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-lsp-setup-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restor",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-mass-ulw-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restore",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-memory-discipline-F/A (memory_identity): not registered in an agent session, so it binds nothing, gets no workspace or package, and writes",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-onboarding-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until resto",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-programming-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until rest",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-refactor-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restore",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-remove-ai-slops-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until ",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-review-work-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until rest",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-ultimate-browsing-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out unti",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-ultrawork-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restor",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-ulw-execute-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until rest",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-ulw-loop-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restore",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-ulw-plan-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restore",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-ulw-research-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until res",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-visual-qa-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restor",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-visualize-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restor",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-S-x-search-F/A (xai_credential): not registered in an agent session, so it binds nothing, gets no workspace or package, and writes there are",
+   "file": "test/contract/agent-skill-registry.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart",
+   "file": "test/contract/agent-terminal-handles.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable",
+   "file": "test/contract/agent-terminal-handles.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started",
+   "file": "test/contract/agent-terminal-handles.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill",
+   "file": "test/contract/agent-terminal-handles.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill",
+   "file": "test/contract/agent-terminal-handles.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events",
+   "file": "test/contract/agent-terminal-handles.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding",
+   "file": "test/contract/agent-terminal-handles.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing",
+   "file": "test/contract/agent-native-children.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) QA-T14-F rotation: after the parent's session is reopened and bound again, a resumed child keeps today's ceiling",
+   "file": "test/contract/agent-native-children.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, th",
+   "file": "test/contract/agent-tool-engine.contract.inproc.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07 launch: the executor's real launch (env -i, sandbox-exec, the profile) computes in its own root with only the constants; network, home and ",
+   "file": "test/contract/agent-tool-isolation.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-A shell: network, the runtime home, the knowledge folder outside the copy, another interpreter, inherited variables and a planted link get ",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-F: a descendant that leaves its session, its working folder and its parents is stopped at release and counted; its root is gone and the lau",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-F: a failed copy and an aborted launch start nothing and leave no root; a publication without the write grant is refused and reported",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-F: a timeout and a surviving descendant are stopped, and their roots trashed",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-H bash: a granted shell computes in its own scratch root (a copy of the readable knowledge, the only home and cwd) and publishes its output",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-H eval: a granted eval runs JavaScript in QuickJS only, with no OS API, and its proxy calls pass the agent authority",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-H monitor: a granted command monitor runs in its own restricted root and its result file is published",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T07-H raw RPC bash: the host's raw bash command of the managed session runs in the same restricted executor",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T10 a granted MCP tool its server re-registers with another schema is suspended as tool_changed: never offered or run until the owner grants th",
+   "file": "test/contract/agent-code-tools.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T10 real registered engine answers every granted LSP tool from model turns over the confined copy and keeps other scopes out",
+   "file": "test/contract/agent-code-tools.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T10 registered _ast_grep and MCP tools run from model turns only as granted, inside the knowledge scope, and ungranted ones never reach the mod",
+   "file": "test/contract/agent-code-tools.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream)",
+   "file": "test/contract/agent-process-children.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T17-F live channel: blocked is refused while a scheduled prompt or a monitor can still wake the goal",
+   "file": "test/contract/agent-goal-wake.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once",
+   "file": "test/contract/agent-stop-evidence.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T19-A peer code write: a collaboration request's lsp_rename is refused and changes no knowledge file (F6: no write outside its private outputs)",
+   "file": "test/contract/agent-code-tools.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never publi",
+   "file": "test/contract/agent-skill-workspace.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host g",
+   "file": "test/contract/agent-skill-workspace.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace",
+   "file": "test/contract/agent-skill-workspace.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes",
+   "file": "test/contract/agent-skill-workspace.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace",
+   "file": "test/contract/agent-skill-workspace.contract.test.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are push",
+   "file": "test/contract/agent-tool-policy-gate.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) agent session opens when startup warnings response is missing",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) agent session opens when startup warnings response is non-array",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) agent session opens when startup warnings response is null",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) agent session opens when startup warnings response is rejected",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+   "file": "test/contract/agent-tool-engine.contract.inproc.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": true
+  },
+  {
+   "test": "(fail) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process",
+   "file": "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+   "inExecutor44": false,
+   "class": "same on attempt-3",
+   "wrapper": true
+  },
+  {
+   "test": "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held",
+   "file": "test/contract/session-held-open.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+   "file": "test/contract/turn-stats.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) controlled diagrams through real native, bridge, gateway and authenticated clients > (unnamed)",
+   "file": "test/contract/diagrams.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) delete with an open native question returns 409 even without user input",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+   "file": "test/contract/turn-stats.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) every tool the real engine E2 registers maps to exactly one catalog route through registrationOf",
+   "file": "test/contract/agent-tool-registry.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed",
+   "file": "test/contract/agent-maintenance.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) native close refusal preserves visibility and the source folder",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) openai-completions main: request-only rules survive tools, next turn, steering, retry and normal compaction",
+   "file": "test/contract/agent-request-rules.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) openai-completions work: request-only rules survive tools, next turn, steering, retry and normal compaction",
+   "file": "test/contract/agent-request-rules.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) oversized original-user provenance rejects before summary dispatch and preserves records",
+   "file": "test/contract/agent-request-rules.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused",
+   "file": "test/contract/init-deep-work.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) real gateway: an explicit init-deep run that starts while another explicit run holds the repository waits and takes its result",
+   "file": "test/contract/init-deep-run-claim.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) real gateway: an explicit init-deep run that starts while the advisor's Run now run holds the repository waits and takes its result",
+   "file": "test/contract/init-deep-run-claim.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands",
+   "file": "test/contract/agent-tool-engine.contract.inproc.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) reusable QA entrypoint announces loopback controls and cleans its native children on SIGTERM",
+   "file": "test/contract/diagrams.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults",
+   "file": "test/contract/agent-session-resume.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call",
+   "file": "test/contract/turn-stats-live-boundary.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation",
+   "file": "test/contract/agent-api.contract.test.ts",
+   "inExecutor44": true,
+   "class": "known-19",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none",
+   "file": "test/contract/turn-stats.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) web off: the same fake-model call is blocked with no fetch or note",
+   "file": "test/contract/agent-research.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  },
+  {
+   "test": "(fail) web on: fake-model webfetch and native write create a sourced company note",
+   "file": "test/contract/agent-research.contract.test.ts",
+   "inExecutor44": true,
+   "class": "same on attempt-3",
+   "wrapper": false
+  }
+ ],
+ "failFilesFin": [
+  "test/contract/agent-api.contract.test.ts",
+  "test/contract/agent-code-tools.contract.test.ts",
+  "test/contract/agent-collaboration-gaps-restart.contract.test.ts",
+  "test/contract/agent-collaboration-read-engine.contract.test.ts",
+  "test/contract/agent-goal-wake.contract.test.ts",
+  "test/contract/agent-maintenance.contract.test.ts",
+  "test/contract/agent-native-children.contract.test.ts",
+  "test/contract/agent-process-children.contract.test.ts",
+  "test/contract/agent-request-rules.contract.test.ts",
+  "test/contract/agent-research.contract.test.ts",
+  "test/contract/agent-session-resume.contract.test.ts",
+  "test/contract/agent-session.contract.test.ts",
+  "test/contract/agent-skill-registry.contract.test.ts",
+  "test/contract/agent-skill-workspace.contract.test.ts",
+  "test/contract/agent-stop-evidence.contract.test.ts",
+  "test/contract/agent-terminal-handles.contract.test.ts",
+  "test/contract/agent-tool-engine.contract.inproc.ts",
+  "test/contract/agent-tool-isolation.contract.test.ts",
+  "test/contract/agent-tool-policy-gate.contract.test.ts",
+  "test/contract/agent-tool-registry.contract.test.ts",
+  "test/contract/agent-tool-restricted-exec.contract.inproc.ts",
+  "test/contract/attachment-engine.contract.test.ts",
+  "test/contract/attachment-flow.contract.test.ts",
+  "test/contract/compaction-recovery.contract.test.ts",
+  "test/contract/continuity-ownership.contract.test.ts",
+  "test/contract/diagrams.contract.test.ts",
+  "test/contract/init-deep-run-claim.contract.test.ts",
+  "test/contract/init-deep-work.contract.test.ts",
+  "test/contract/reopened-question.contract.test.ts",
+  "test/contract/session-held-open.contract.test.ts",
+  "test/contract/turn-stats-live-boundary.contract.test.ts",
+  "test/contract/turn-stats.contract.test.ts"
+ ]
+}

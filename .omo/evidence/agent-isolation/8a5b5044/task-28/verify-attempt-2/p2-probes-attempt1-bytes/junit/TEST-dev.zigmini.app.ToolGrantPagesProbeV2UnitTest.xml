@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" tests="3" skipped="0" failures="1" errors="0" timestamp="2026-12-04T11:39:02.868Z" hostname="8f8f244f3b78" time="0.032">
+  <properties/>
+  <testcase name="otherAgentWithMatchingEpochsIsNeverTheCardsGrant" classname="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" time="0.024"/>
+  <testcase name="policylessPage" classname="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" time="0.002">
+    <failure message="dev.zigmini.core.GatewayException: gateway 409: cursor_stale" type="dev.zigmini.core.GatewayException">dev.zigmini.core.GatewayException: gateway 409: cursor_stale
+	at app//dev.zigmini.core.ProtocolKt.readToolGrant(Protocol.kt:94)
+	at app//dev.zigmini.core.ProtocolKt.findToolGrant(Protocol.kt:79)
+	at app//dev.zigmini.app.ToolGrantPagesProbeV2UnitTest.policylessPage(ToolGrantPagesProbeV2Test.kt:266)
+	at java.base@<jdk-version>/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@<jdk-version>/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@<jdk-version>/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@<jdk-version>/java.lang.reflect.Method.invoke(Method.java:569)
+	at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at app//org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at app//org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base@<jdk-version>/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@<jdk-version>/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@<jdk-version>/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@<jdk-version>/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="lifecycleSplitInsideOneRevision" classname="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" time="0.006"/>
+  <system-out><![CDATA[PROBE other-agent reused=NoGrant(policyRevision=7) ownDecisionOfOtherAgent=NoGrant(policyRevision=7)
+PROBE lifecycle-split page1Lc1page2Lc2=Found(grant=AgentToolGrant(id=old, agentId=agent-a, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=d-old, state=active, revision=1), policyRevision=7) page1Lc2page2Lc3=Found(grant=AgentToolGrant(id=old, agentId=agent-a, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=d-old, state=active, revision=1), policyRevision=7)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

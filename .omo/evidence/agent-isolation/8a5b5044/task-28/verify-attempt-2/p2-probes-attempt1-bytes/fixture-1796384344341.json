@@ -1,0 +1,59 @@
+[
+  {
+    "at": "2026-12-04T11:35:49.429Z",
+    "self": {
+      "agentAFirstPage": 50,
+      "agentASecondPage": [
+        "393aa6ac-d751-479f-ac5e-22cc0f06c168"
+      ],
+      "targetIsFiftyFirst": true,
+      "otherOnFirstPage": true,
+      "allActive": true,
+      "agentBTotal": 51
+    }
+  },
+  {
+    "at": "2026-12-04T11:39:04.305Z",
+    "command": "bash android/build.sh app-test dev.zigmini.app.ToolGrantPages*",
+    "status": 1,
+    "lastAudit": [
+      {
+        "method": "GET",
+        "path": "/api/agents/agent-a/tool-permissions",
+        "cursor": null,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/decisions/b9d1d807-f276-4ed8-9490-ea0a06b7d5b4",
+        "cursor": null,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/agent-a/tool-permissions",
+        "cursor": null,
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/agent-a/tool-permissions/31494f26-4aca-4a4b-979c-0747f12f2ea6/revoke",
+        "cursor": null,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/agent-a/tool-permissions",
+        "cursor": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "at": "2026-12-04T11:39:04.341Z",
+    "cleanup": {
+      "serverStopped": true,
+      "tempRemoved": true
+    }
+  }
+]

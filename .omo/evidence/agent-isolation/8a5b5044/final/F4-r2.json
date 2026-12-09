@@ -1,0 +1,129 @@
+{
+  "gate": "F4",
+  "round": 2,
+  "work": "8a5b5044",
+  "reviewer": "senpi-task st_01a251a5 (Claude Opus 5.5), verify-only",
+  "verdict": "pass",
+  "finalAcceptance": {
+    "state": "pending",
+    "waitsOn": [
+      "F4-B4: full test:all and test:mutation on the final tree (orchestrator's final gate, cmd 449 B)",
+      "operator decisions G19 (IS-4), P09 (IS-2), X01 (IS-2)"
+    ]
+  },
+  "tree": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int",
+    "branch": "feat/agent-isolation-8a5b5044",
+    "head": "f63282ff",
+    "commitTree": "758d26e394faff5b729909ae7722c4db5ffd788e",
+    "manifestRevision": 16,
+    "engine": "5.1.79-zgw.16",
+    "mergeBaseOriginDev": "6d14d9cb",
+    "onRemote": false,
+    "clean": true
+  },
+  "ruleB": {
+    "records": "final-fix/merge2/records.jsonl",
+    "recordHead": "be468f841b2067dc027dabc5d4985b99945ed278",
+    "recordTree": "b341f1a3a9119ffe9816ecad104dd5b7917a5a03",
+    "recordUncommitted": [],
+    "headVsRecordOutsideOmo": "git diff --stat b341f1a3 HEAD -- . ':!.omo' -> empty",
+    "reran": "nothing",
+    "runs": {
+      "build-engine-rev16": "exit 0, cache key 5.1.79-fb16ea40801f06a2, hashes verified",
+      "installer-smoke-rev16": "zgw.16 ok with agent_tool_authority, agent_tool_authority_binding; zgw.14 base refused (expected)",
+      "tsc": "exit 0",
+      "unit": "484 pass, 0 fail (20 files)",
+      "contracts": "119 pass, 0 fail (agent-skill-registry, agent-skill-workspace, agent-goal-wake, agent-goal-wake-hub, agent-stop-evidence, work-stop-evidence, agent-collaboration-stop, agent-isolation-chain, agent-tool-aside-hold)",
+      "mutation": "MUTATION_RUN files=6 passed=6; survivors [] in t05-gateway (2137888871), t05-engine (762477733), t17 (1072216750), t19 (789685542), t26 (287544201), agent-skill-sdk-readiness (1661530252), agent-tool-copy (1844515965)",
+      "android-test": "BUILD SUCCESSFUL in 4m 36s"
+    },
+    "engineDelta": {
+      "manifest": "rev 15 -> 16: permission-system/dispatch.js patched hash changed; new loop/index.js, loop/scheduler.js",
+      "dispatchJsChange": "t08: 2 comment lines; t17: agentWakeAdmission (AGENT_WAKE_TOOLS + loop_wakeup/loop, toolName===null branch) and comments",
+      "agentWakeAdmissionCallers": ["goal continuation (t17 patch :308)", "scheduled prompt (:371)", "loop tick dispatchTick (:482)"],
+      "conclusion": "rev-15 records of tool-call, child, file, network, attachment, collaboration and resume paths stay valid (they never call the changed code); wake, skill, stop and chain paths reran on rev 16"
+    },
+    "f4b3BytesMerged": "git diff --stat 07a29477 be468f84 -- web src/agent/skill-requirements.ts host/omo-bridge/agent-control.ts src/hub.ts android/.../Chat.kt -> empty"
+  },
+  "blockers": [
+    {"id": "F4-B1", "status": "closed", "is": "IS-2", "fix": "ffix-r2 cases + ffix-r4 loop ticks through agentWakeAdmission (rev 16)",
+     "evidence": ["merge2 contracts.log: T17-H T066, T17-A T066 outside a loop, T17-F T066 after Stop, T17-H/A T066 restart, T17-H/A T066 owner fixed /loop, T17-A T066 main session (stock), T17-A T066 revoked", "final-fix/F1-r4/README.md fail-before 3 fail on rev 15", "merge2 mutation t17 35/35", "crosswalk tools 87/9/0"]},
+    {"id": "F4-B2", "status": "closed", "is": "IS-3", "fix": "ffix-r2: zgw_aside browser steps in H flows via the production Aside adapter on the fake official CLI",
+     "evidence": ["merge2 contracts.log: QA-S-{ulw-research,frontend,ultimate-browsing,browser,visual-qa,review-work,computer-use}-H flow pass", "test/contract/agent-skill-registry.contract.test.ts:290-318,363-366,486", "final-fix/F1-r2/skill-flow-rows.json"],
+     "recordedLimits": ["S15 viewport sizes (todo 20)", "S30 desktop computer (line 975 decision)"]},
+    {"id": "F4-B3", "status": "closed", "is": "IS-3/IS-7", "fix": "ffix-r3: missing_sdk via unapprovedSdkRoots; not usable -> no menu, refused invocation, no package, not in prompt, coded notice; toolkit SDK stays unapproved",
+     "evidence": ["merge2 contracts.log: T19-H ulw-research (F4-B3), T19 registry, QA-S-ulw-loop-H/F/A, QA-S-ulw-research-H/F/A", "merge2 unit 484/0, android-test pass", "mutation agent-skill-sdk-readiness 40/40, t19 105/105, t26 20/20", "final-fix/F4-B3/screens/report.json all checks true; PNGs (ffix-r3 worktree, git-ignored) viewed: editor Can't column 'ulw-loop', menu only ulw-plan, plain-words chat notice, 390 px fits"]},
+    {"id": "F4-B4", "status": "pending final gate", "is": "IS-8", "what": "full test:all and test:mutation on the final tree", "owner": "orchestrator (todo 30 gate)"}
+  ],
+  "isRows": [
+    {"is": "IS-1", "result": "met", "changed": "none on identity paths", "evidence": ["final/F4.md IS-1", "merge2 chain QA-T30-H on rev 16", "merge2 stop contracts on rev 16"]},
+    {"is": "IS-2", "result": "met except open operator decisions P09, X01", "changed": "T066 wake admission", "evidence": ["crosswalk tools 87 covered, 9 handed off to todo 10 with records, 0 not covered", "merge2 T066 cases", "round-1 Q02/Q05/Q07, Q06, F3 CC-2, F2-r2 M1-M5"]},
+    {"is": "IS-3", "result": "met", "changed": "browser steps, missing_sdk", "evidence": ["merge2 skill-registry, skill-workspace on rev 16", "final-fix/F4-B3/screens/report.json", "crosswalk skills 20 covered, 11 partial = recorded limits with owners (S01 network, S03/S28 image credential, S11 web_search_exa, S30 computer, S27/S31 cmd 318, S02/S05/S24/S29 joined by F1-r2)"]},
+    {"is": "IS-4", "result": "met except open operator decision G19", "changed": "none on these paths", "evidence": ["final/F4.md IS-4 (attachment-engine 26/0, attachment-flow 10/0, collab 38/0)", "merge2 chain on rev 16 (bPublicOutputs [])"]},
+    {"is": "IS-5", "result": "met", "changed": "loop tick admission", "evidence": ["merge2 goal-wake incl. T066 restart/revoked, goal-wake-hub, agent/work stop evidence, collaboration-stop on rev 16", "round-1 resume/origin (unchanged path)"]},
+    {"is": "IS-6", "result": "met", "changed": "none on these paths", "evidence": ["final/F4.md IS-6", "merge2 chain steps 3 and 4b on rev 16"]},
+    {"is": "IS-7", "result": "met", "changed": "missing_sdk display, coded running-session warnings, Android KO typo", "evidence": ["final-fix/F4-B3/screens/report.json", "merge2 unit (t26 web, agent-control warning payload)", "merge2 android-test", "agent-tool-copy mutation 20/20", "round-1 QA-T25, F3 B1/B2c/C1/D1"], "nonBlocking": ["N1", "N2"]},
+    {"is": "IS-8", "result": "pending final gate", "changed": "qa-index 718 entries, F4-B3 supersedes 3 todo-19 ready records, patch notes 575-577, 549 updated", "evidence": ["final-fix/merge2/README.md", "docs/patch-notes-next.md 575, 576, 577, 549"], "note": "no final/F1-r3 existed when written; judged from lane evidence"}
+  ],
+  "openOperatorDecisions": [
+    {"id": "G19", "keepsOpen": "IS-4", "what": "importSource (src/agent/artifacts.ts:191) has no production caller; manual says a copy appears"},
+    {"id": "P09", "keepsOpen": "IS-2", "what": "native bash schema advertised in codemode sessions; call answers Tool bash not found; nothing runs"},
+    {"id": "X01", "keepsOpen": "IS-2", "what": "x_search send fence has no omo-ai plugin fixture proof"}
+  ],
+  "deferredByOperator": [{"id": "bug 436", "ledger": "cmd 126"}],
+  "nonBlocking": [
+    {"id": "N1", "is": "IS-7", "what": "startup notices 'skill_unavailable:ulw-loop / ulw-plan' with raw code although ulw-plan binds on the first turn; predates F4-B3; patch-note bug 576", "evidence": "f4b3-mobile-390-chat-notice.png (ffix-r3 worktree)"},
+    {"id": "N2", "is": "IS-3/IS-7", "what": "before a session opens the editor cannot show missing_sdk (bug 577); after open it is correct and the skill is never offered or run"},
+    {"id": "N3", "is": "IS-8", "what": "run evidence spans rev 16 (wake, skill, stop, chain) and rev 15 (paths shown not to touch the changed code); the final gate runs everything on one tree"}
+  ],
+  "statusReport": {
+    "codeReview": "F2 round 2 pass on 466b9881; no F2 round 3 file at writing time",
+    "tests": "targeted sets pass on the final bytes (merge2); full test:all / test:mutation pending final gate",
+    "devIntegration": "not done by this work (HEAD on no remote)",
+    "productionDeployment": "not done (production /api/health 200)",
+    "omoReplacement": "not done (production engine link 5.1.79-zgw.12)",
+    "appInstall": "not done"
+  },
+  "checks": {
+    "productionHealth": "200",
+    "productionEngineLink": "5.1.79-zgw.12",
+    "remoteContainsHead": 0,
+    "mergeRecordsTree": "be468f84^{tree} = b341f1a3",
+    "worktreeClean": true
+  },
+  "manualQa": {
+    "surfaceEvidence": [
+      {"scenario": "R2-S1", "criterion": "rule B", "surface": "git CLI", "invocation": "git diff --stat b341f1a3 HEAD -- . ':!.omo'", "verdict": "pass", "artifactRefs": ["B1"]},
+      {"scenario": "R2-S2", "criterion": "F4-B1 / IS-2, IS-5", "surface": "CLI test runner, real engine host rev 16", "invocation": "merge2 contracts: bun test test/contract/agent-goal-wake.contract.test.ts ...", "verdict": "pass", "artifactRefs": ["B2"]},
+      {"scenario": "R2-S3", "criterion": "F4-B2 / IS-3", "surface": "same", "invocation": "merge2 contracts: bun test test/contract/agent-skill-registry.contract.test.ts ...", "verdict": "pass", "artifactRefs": ["B2", "B4"]},
+      {"scenario": "R2-S4", "criterion": "F4-B3 / IS-3, IS-7", "surface": "same plus real web screen via Aside CLI", "invocation": "merge2 contracts; F4-B3 web-qa-5", "verdict": "pass", "artifactRefs": ["B2", "B3"]},
+      {"scenario": "R2-S5", "criterion": "engine delta scope", "surface": "patch and manifest diff", "invocation": "git diff 466b9881 be468f84 -- host/omo-check/patches/; grep -n agentWakeAdmission *.patch", "verdict": "pass", "artifactRefs": ["B5"]},
+      {"scenario": "R2-S6", "criterion": "status report", "surface": "HTTP", "invocation": "curl /api/health; readlink ~/.zigmini/omo/current", "verdict": "pass", "artifactRefs": ["B6"]}
+    ],
+    "adversarialCases": [
+      {"scenario": "R2-X1", "criterion": "IS-2", "class": "revoked grant with armed wake", "expected": "no turn", "verdict": "pass", "artifactRefs": ["B2"]},
+      {"scenario": "R2-X2", "criterion": "IS-5", "class": "overdue tick before the bind after restart", "expected": "waits for bind, then once", "verdict": "pass", "artifactRefs": ["B2"]},
+      {"scenario": "R2-X3", "criterion": "IS-1", "class": "ungoverned session altered", "expected": "stock behaviour", "verdict": "pass", "artifactRefs": ["B2"]},
+      {"scenario": "R2-X4", "criterion": "IS-4", "class": "skill browser step on the user's tab", "expected": "refused, 0 effects there", "verdict": "pass", "artifactRefs": ["B2", "B4"]},
+      {"scenario": "R2-X5", "criterion": "IS-3", "class": "selected but not runnable shown ready", "expected": "not ready, not offered, not run", "verdict": "pass", "artifactRefs": ["B2", "B3"]},
+      {"scenario": "R2-X6", "criterion": "F4 Acceptance", "class": "permission widened to make a skill run", "expected": "none", "verdict": "pass", "artifactRefs": ["B3"]},
+      {"scenario": "R2-X7", "criterion": "rule B", "class": "reuse from a different tree", "expected": "refused", "verdict": "pass", "artifactRefs": ["B1"]}
+    ],
+    "artifactRefs": [
+      {"id": "B1", "kind": "jsonl", "description": "merge round 2 run records", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/merge2/records.jsonl"},
+      {"id": "B2", "kind": "md + logs", "description": "merge2 run table and logs (logs git-ignored, worktree only)", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/merge2/README.md"},
+      {"id": "B3", "kind": "md, json", "description": "F4-B3 lane evidence", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/"},
+      {"id": "B4", "kind": "md, json", "description": "F1-r2 browser rows", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-r2/skill-flow-rows.json"},
+      {"id": "B5", "kind": "md", "description": "F1-r4 loop admission and revision 16", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-r4/README.md"},
+      {"id": "B6", "kind": "json", "description": "this round's checks", "path": "final/F4-r2.json checks"}
+    ]
+  },
+  "cleanup": {
+    "testsRun": 0,
+    "scratch": "none created",
+    "zigminiHome": "listed only heavy-slots; one readlink of omo/current",
+    "production": "GET /api/health only",
+    "intWrites": ["final/F4-r2.md", "final/F4-r2.json"]
+  }
+}

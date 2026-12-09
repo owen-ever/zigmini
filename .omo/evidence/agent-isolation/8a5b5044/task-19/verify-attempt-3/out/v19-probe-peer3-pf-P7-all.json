@@ -1,0 +1,26 @@
+{
+ "label": "peer3-pf-P7-all",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19c-cde351/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+ "rows": [
+  {
+   "case": "P7 closed request late child write",
+   "parked": true,
+   "late": [
+    "",
+    "binding_missing"
+   ],
+   "publicLate": [],
+   "privateLate": [],
+   "waited": "completed",
+   "state": "completed",
+   "peer": [
+    "",
+    "Started task st_01a229f3 (running). Completion is automatically delivered. End your turn if no independent work remains; otherwise keep working. Use task_send only to steer it.",
+    "{\"requestId\":\"efb682ef-0570-4f6a-80bf-f5702a826188\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "publicNew": [],
+   "privateNew": [],
+   "notesNew": []
+  }
+ ]
+}

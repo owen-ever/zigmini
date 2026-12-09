@@ -1,0 +1,7 @@
+272,274c272,273
+< 		writeFileSync(join(knowledge, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, module: "esnext", target: "es2022" }, include: ["source/*.ts"] }));
+< 		// The files are in source/, which a peer request reads (todo 22, D10: the public outputs/ are not in a peer's copy at all).
+< 		const a = join(knowledge, "source/a.ts"), b = join(knowledge, "source/b.ts");
+---
+> 		writeFileSync(join(knowledge, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, module: "esnext", target: "es2022" }, include: ["outputs/*.ts"] }));
+> 		const a = join(knowledge, "outputs/a.ts"), b = join(knowledge, "outputs/b.ts");

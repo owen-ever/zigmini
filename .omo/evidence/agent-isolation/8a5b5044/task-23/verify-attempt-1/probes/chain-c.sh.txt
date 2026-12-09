@@ -1,0 +1,8 @@
+#!/bin/sh
+# Todo-23 verifier attempt 1: the gate list on the final bytes, one heavy command at a time (scratch only).
+R=$HOME/Developer/zigmini-gateway-wt/t23-verify1-root; H=$R/probes/heavy.sh
+REV7=$R/engines/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7
+step() { echo "STEP $1 exit=$2 $(date -u +%T)" >> $R/logs/chain-gates.out; }
+for i in 1 2; do $H $R/final test 2400 g-t22a-rerun-final-$i "bun test test/contract/agent-collaboration-api.contract.test.ts -t 'T22 collaboration stage on the real engine' 2>&1"; step t22a-final-$i $?; done
+$H $R/pre test 2400 g-t22a-rerun-pre "bun test test/contract/agent-collaboration-api.contract.test.ts -t 'T22 collaboration stage on the real engine' 2>&1"; step t22a-pre $?
+echo "CHAIN_C_DONE $(date -u +%T)" >> $R/logs/chain-gates.out

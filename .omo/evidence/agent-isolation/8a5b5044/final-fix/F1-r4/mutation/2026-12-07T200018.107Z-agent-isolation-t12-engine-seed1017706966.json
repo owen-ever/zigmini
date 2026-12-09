@@ -1,0 +1,187 @@
+{
+  "target": "agent isolation todo 12: omo-5.1.79-agent-isolation-t12.patch media scope (dispatch.js), look_at, read_video, generate_image, show_html_page and host tool routing",
+  "seed": 1017706966,
+  "suite": "engine",
+  "candidates": 67,
+  "excluded": {},
+  "ms": 18941,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+    if (scope === undefined) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 696,
+      "operator": "equality-flip",
+      "before": "+    if (scope === undefined) {",
+      "after": "+    if (scope !== undefined) {",
+      "killedBy": "T12 show_html_page inlines copy images only, publishes its page under outputs/, hands it with the policy and never routes a governed call: false == true",
+      "verdict": "killed",
+      "ms": 1057
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+        return bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 1 && (bytes[3] === 0xba || bytes[3] === 0xb3);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 233,
+      "operator": "equality-flip",
+      "before": "+        return bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 1 && (bytes[3] === 0xba || bytes[3] === 0xb3);",
+      "after": "+        return bytes[0] !== 0 && bytes[1] === 0 && bytes[2] === 1 && (bytes[3] === 0xba || bytes[3] === 0xb3);",
+      "killedBy": "T12 read_video attaches the copy's clip and refuses a renamed, empty or outside video; the container check matches each type: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1007
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+    const launch = await prepareRestrictedLaunch(executor, { kind: \"media\", ...(signal === undefined ? {} : { signal }) });",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 35,
+      "operator": "equality-flip",
+      "before": "+    const launch = await prepareRestrictedLaunch(executor, { kind: \"media\", ...(signal === undefined ? {} : { signal }) });",
+      "after": "+    const launch = await prepareRestrictedLaunch(executor, { kind: \"media\", ...(signal !== undefined ? {} : { signal }) });",
+      "killedBy": "T12 an ordinary session gets no media scope; a managed session without its executor and an aborted call start nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 945
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+            const shown = (file) => (scope === undefined ? displayPath(ctx.cwd, file) : scope.shown(file));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 416,
+      "operator": "equality-flip",
+      "before": "+            const shown = (file) => (scope === undefined ? displayPath(ctx.cwd, file) : scope.shown(file));",
+      "after": "+            const shown = (file) => (scope !== undefined ? displayPath(ctx.cwd, file) : scope.shown(file));",
+      "killedBy": "T12 generate_image sends references from the copy and publishes under outputs/ only, never over an existing file or without the write grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1027
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#logical-flip#2#+            const inside = part !== \"\" && part !== \"..\" && !part.startsWith(`..${sep}`) && !isAbsolute(part);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "+            const inside = part !== \"\" && part !== \"..\" && !part.startsWith(`..${sep}`) && !isAbsolute(part);",
+      "after": "+            const inside = part !== \"\" && part !== \"..\" && !part.startsWith(`..${sep}`) || !isAbsolute(part);",
+      "killedBy": "T12 a media scope maps knowledge paths into its copy and refuses outside, dot-dot, empty, NUL and non-outputs targets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 946
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#logical-flip#0#+        return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 227,
+      "operator": "logical-flip",
+      "before": "+        return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;",
+      "after": "+        return bytes[0] === 0x1a || bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;",
+      "killedBy": "T12 read_video attaches the copy's clip and refuses a renamed, empty or outside video; the container check matches each type: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1014
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#negation-removal#0#+                    if (!videoBytesMatch(mimeType, data))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 252,
+      "operator": "negation-removal",
+      "before": "+                    if (!videoBytesMatch(mimeType, data))",
+      "after": "+                    if (videoBytesMatch(mimeType, data))",
+      "killedBy": "T12 read_video attaches the copy's clip and refuses a renamed, empty or outside video; the container check matches each type: \"notes/clip.mp4\" does not hold the video/mp4 video its name says.",
+      "verdict": "killed",
+      "ms": 1011
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#boolean-flip#0#+        await mkdir(dirname(target), { recursive: true });",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 704,
+      "operator": "boolean-flip",
+      "before": "+        await mkdir(dirname(target), { recursive: true });",
+      "after": "+        await mkdir(dirname(target), { recursive: false });",
+      "killedBy": "T12 show_html_page inlines copy images only, publishes its page under outputs/, hands it with the policy and never routes a governed call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1093
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#logical-flip#1#+    if (named !== undefined && (named.startsWith(\"image/\") || named === \"application/pdf\") && detected !== named)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 145,
+      "operator": "logical-flip",
+      "before": "+    if (named !== undefined && (named.startsWith(\"image/\") || named === \"application/pdf\") && detected !== named)",
+      "after": "+    if (named !== undefined && (named.startsWith(\"image/\") && named === \"application/pdf\") && detected !== named)",
+      "killedBy": "T12 look_at reads its files from the copy, refuses a renamed image, and opens no launch for an attachment or inline data: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 979
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+    if (named !== undefined && (named.startsWith(\"image/\") || named === \"application/pdf\") && detected !== named)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "+    if (named !== undefined && (named.startsWith(\"image/\") || named === \"application/pdf\") && detected !== named)",
+      "after": "+    if (named === undefined && (named.startsWith(\"image/\") || named === \"application/pdf\") && detected !== named)",
+      "killedBy": "T12 look_at reads its files from the copy, refuses a renamed image, and opens no launch for an attachment or inline data: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 998
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#boolean-flip#0#+            return { ok: true, image: { type: \"image\", data: bytes.toString(\"base64\"), mimeType } };",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 289,
+      "operator": "boolean-flip",
+      "before": "+            return { ok: true, image: { type: \"image\", data: bytes.toString(\"base64\"), mimeType } };",
+      "after": "+            return { ok: false, image: { type: \"image\", data: bytes.toString(\"base64\"), mimeType } };",
+      "killedBy": "T12 generate_image sends references from the copy and publishes under outputs/ only, never over an existing file or without the write grant: [[{\"type\":\"text\"}],{\"model\":\"gpt-image-2.6-sunburst\",\"size\":\"auto\",\"quality\":\"auto\",\"background\":\"auto\",\"outputFormat\":\"png\",\"requested\":1,\"source\":\"provider-config:fixture-images\",\"paths\":[],\"generated\":0,\"revisedPrompts\":[],\"reason\":\"invalid_params\"}]",
+      "verdict": "killed",
+      "ms": 1011
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+            if (mimeType === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 287,
+      "operator": "equality-flip",
+      "before": "+            if (mimeType === undefined)",
+      "after": "+            if (mimeType !== undefined)",
+      "killedBy": "T12 generate_image sends references from the copy and publishes under outputs/ only, never over an existing file or without the write grant: [[{\"type\":\"text\",\"text\":\"Error: reference image \\\"notes/a.png\\\": must be a PNG, JPEG, or WEBP image (invalid magic bytes)\"}],{\"model\":\"gpt-image-2.6-sunburst\",\"size\":\"auto\",\"quality\":\"auto\",\"background\":\"auto\",\"outputFormat\":\"png\",\"requested\":1,\"source\":\"provider-config:fixture-images\",\"paths\":[],\"generated\":0,\"revisedPrompts\":[],\"error\":\"Error: reference image \\\"notes/a.png\\\": must be a PNG, JPEG, or WEBP image (invalid magic bytes)\",\"reason\":\"invalid_params\"}]",
+      "verdict": "killed",
+      "ms": 1030
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+            return scope === undefined ? handed : { ...handed, details: { ...handed.details, html: injectHtmlRenderBootstrap(handed.details.html) } };",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 732,
+      "operator": "equality-flip",
+      "before": "+            return scope === undefined ? handed : { ...handed, details: { ...handed.details, html: injectHtmlRenderBootstrap(handed.details.html) } };",
+      "after": "+            return scope !== undefined ? handed : { ...handed, details: { ...handed.details, html: injectHtmlRenderBootstrap(handed.details.html) } };",
+      "killedBy": "T12 show_html_page inlines copy images only, publishes its page under outputs/, hands it with the policy and never routes a governed call: false == true",
+      "verdict": "killed",
+      "ms": 1092
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#logical-flip#0#+        return ascii(bytes, 0, \"RIFF\") && ascii(bytes, 8, \"AVI \");",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 229,
+      "operator": "logical-flip",
+      "before": "+        return ascii(bytes, 0, \"RIFF\") && ascii(bytes, 8, \"AVI \");",
+      "after": "+        return ascii(bytes, 0, \"RIFF\") || ascii(bytes, 8, \"AVI \");",
+      "killedBy": "T12 read_video attaches the copy's clip and refuses a renamed, empty or outside video; the container check matches each type: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1032
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#logical-flip#1#+            if (inside && (area === undefined || part.startsWith(`${area}${sep}`)))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "+            if (inside && (area === undefined || part.startsWith(`${area}${sep}`)))",
+      "after": "+            if (inside && (area === undefined && part.startsWith(`${area}${sep}`)))",
+      "killedBy": "T12 a media scope maps knowledge paths into its copy and refuses outside, dot-dot, empty, NUL and non-outputs targets: agent_path_outside_knowledge: notes/a.png",
+      "verdict": "killed",
+      "ms": 974
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch#equality-flip#0#+        if (typeof raw !== \"string\" || raw.length === 0 || raw.includes(\"\\0\"))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch",
+      "line": 44,
+      "operator": "equality-flip",
+      "before": "+        if (typeof raw !== \"string\" || raw.length === 0 || raw.includes(\"\\0\"))",
+      "after": "+        if (typeof raw === \"string\" || raw.length === 0 || raw.includes(\"\\0\"))",
+      "killedBy": "T12 a media scope maps knowledge paths into its copy and refuses outside, dot-dot, empty, NUL and non-outputs targets: agent_media_path_invalid",
+      "verdict": "killed",
+      "ms": 971
+    }
+  ],
+  "survivors": []
+}

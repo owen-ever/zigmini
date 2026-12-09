@@ -1,0 +1,27 @@
+// Verifier scratch only: re-derives the candidate manifest from my revision-3 build and the candidate patches in manifest order.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { applyPatch } from "./src/engine/apply-patch.ts";
+const [base] = process.argv.slice(2) as [string];
+const m = JSON.parse(readFileSync("test/fixtures/agent-isolation-candidate.manifest.json", "utf8")) as { revision: number; patchRoot: string; patches: string[]; files: { path: string; originalSha256: string; patchedSha256: string }[] };
+const sha = (t: string | Buffer) => createHash("sha256").update(t).digest("hex");
+const root = join(base, m.patchRoot);
+const state = new Map<string, string>(); const chain = new Map<string, string[]>();
+const read = (p: string) => state.get(p) ?? readFileSync(join(root, p), "utf8");
+for (const patch of m.patches) {
+	const out = applyPatch(readFileSync(join("host/omo-check/patches", patch), "utf8"), read);
+	for (const [p, text] of out) { state.set(p, text); chain.set(p, [...(chain.get(p) ?? []), patch.replace("omo-5.1.79-agent-isolation-", "")]); }
+}
+const listed = new Map(m.files.map((f) => [f.path.replace(/^node_modules\//, ""), f]));
+let origOk = 0, patchedOk = 0; const mismatches: string[] = [];
+for (const [p, f] of listed) {
+	const orig = existsSync(join(root, p)) ? sha(readFileSync(join(root, p))) : "missing";
+	if (orig === f.originalSha256) origOk++; else mismatches.push(`original:${p}`);
+	const now = state.has(p) ? sha(state.get(p)!) : orig;
+	if (now === f.patchedSha256) patchedOk++; else mismatches.push(`patched:${p}`);
+}
+const unlisted = [...state.keys()].filter((p) => !listed.has(p));
+const i14 = m.patches.indexOf("omo-5.1.79-agent-isolation-t14.patch"), i16 = m.patches.indexOf("omo-5.1.79-agent-isolation-t16.patch");
+console.log(JSON.stringify({ revision: m.revision, patches: m.patches.length, t16AfterT14: i16 > i14 && i14 >= 0, files: m.files.length, origOk, patchedOk, mismatches, unlisted,
+	t16files: [...chain].filter(([, c]) => c.includes("t16.patch")).map(([p, c]) => `${p} <- ${c.join(">")}`) }, null, 1));

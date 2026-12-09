@@ -1,0 +1,11 @@
+# zigmini scan (verify attempt 2)
+Command: GIT_INDEX_FILE=<temp index: git read-tree HEAD, git add -A in the git clone with the 12 changed files and all task-29 evidence> ~/.bun/bin/zigmini scan <clone> --scope tracked (env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG; no baseline override; revision check against the production gateway's read-only route).
+Index: 141 paths beyond HEAD (12 changed files + 129 task-29 evidence files; *.log and *.png are gitignored and not part of the index).
+Run 1 (before scan.txt and cleanup.md had their final text):
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":67.5,"connectMs":2.8,"responseMs":3.7,"elapsedMs":4.4},"allowedRepo":0,"hashes":16}
+exit=0
+Run 2 (final evidence bytes incl. scan.txt run 1 and cleanup.md; index 141 paths beyond HEAD):
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":63.8,"connectMs":2.6,"responseMs":3.4,"elapsedMs":4},"allowedRepo":0,"hashes":16}
+exit=0

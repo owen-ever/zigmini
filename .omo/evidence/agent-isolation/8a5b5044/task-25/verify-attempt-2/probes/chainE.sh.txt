@@ -1,0 +1,8 @@
+#!/bin/sh
+# todo-25 verifier attempt 2: the two unit-suite failures checked alone and on pristine; starts after chain D (no slot held while waiting).
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+until [ -f $R/logs/chainD.done ]; do perl -e 'select(undef,undef,undef,5)'; done
+$H $T/finalg test 1200 g-t12-alone 'bun test test/unit/agent-isolation-t12.test.ts'
+$H $T/headg test 1200 c418-pristine 'bun test test/unit/engine-compaction-original-lab.test.ts'
+$H $T/finalg test 1200 c418-final 'bun test test/unit/engine-compaction-original-lab.test.ts'
+echo CHAIN_E_DONE > $R/logs/chainE.done

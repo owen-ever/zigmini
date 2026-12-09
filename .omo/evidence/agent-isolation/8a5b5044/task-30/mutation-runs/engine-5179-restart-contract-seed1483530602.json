@@ -1,0 +1,29 @@
+{
+  "seed": 1483530602,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#0#+        if (entry.residentWriter !== undefined) {",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#resident-drop-skipped#0#+        if (entry.residentWriter !== undefined) {",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+            await clearHandoverParkedSession(daemonDir, entry.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+            continue;",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#1#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#logical-flip#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#logical-flip#1#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#drain-check-dropped#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#drain-check-negated#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+        keepParkedRecord: true,",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#keep-ignored#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#resident-write-restored#0#+    // zigmini restart-contract: an open session is never recorded as resident (senpi#6190 restore off). The record",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#parks-check-negated#0#+        if (await holdsHandoverParks(dir))",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+            return { removed: false, reason: \"parked_sessions\" };",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#keep-reason-changed#0#+            return { removed: false, reason: \"parked_sessions\" };",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+    return names.some((name) => name.endsWith(\".json\"));",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#some-to-every#0#+    return names.some((name) => name.endsWith(\".json\"));",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#record-suffix-changed#0#+    return names.some((name) => name.endsWith(\".json\"));"
+  ],
+  "results": [],
+  "survivors": []
+}

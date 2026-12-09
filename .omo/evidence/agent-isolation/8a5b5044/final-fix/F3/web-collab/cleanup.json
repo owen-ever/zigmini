@@ -1,0 +1,19 @@
+{
+  "gatewayPid": 77008,
+  "gatewayStopped": true,
+  "stopError": null,
+  "controlStopped": true,
+  "restarts": 1,
+  "tabs": "each step closed its own tab in finally",
+  "overrides": "viewport and colour scheme are per tab and end with it; a fresh tab was measured against the reference",
+  "downloadsFolder": {
+    "checked": "~/Downloads",
+    "browserSavedFilesTrashed": [
+      "~/Downloads/summary.md",
+      "~/Downloads/summary (1).md",
+      "~/Downloads/summary (2).md"
+    ],
+    "newFilesSinceStartAfterTrash": 0
+  },
+  "at": "2026-12-07T16:29:54.782Z"
+}

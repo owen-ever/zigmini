@@ -1,0 +1,234 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 342549116,
+  "count": 20,
+  "candidates": 342,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });": "Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result"
+  },
+  "ms": 2984,
+  "results": [
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (pkg.name !== \"zigmini\") throw new TargetError(say(NOT_ZIGMINI));",
+      "file": "src/update/target.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\tif (pkg.name !== \"zigmini\") throw new TargetError(say(NOT_ZIGMINI));",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#force: body.force, confirmSchema: body.confirmSchema, running: false, store: deps.store(), globalEngine: deps.globalEngine() });",
+      "file": "src/update/request.ts",
+      "line": 183,
+      "operator": "boolean-flip",
+      "before": "\t\tforce: body.force, confirmSchema: body.confirmSchema, running: false, store: deps.store(), globalEngine: deps.globalEngine() });",
+      "after": "\t\tforce: body.force, confirmSchema: body.confirmSchema, running: true, store: deps.store(), globalEngine: deps.globalEngine() });",
+      "killedBy": "a-forced-incompatible-request-answers-409-before-backup-request-file-or-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/update/request.ts#negation-removal#0#if (input.busy && !input.force && input.target.handoff !== true) return refuse(\"busy\", say(BUSY_MESSAGE));",
+      "file": "src/update/request.ts",
+      "line": 114,
+      "operator": "negation-removal",
+      "before": "\tif (input.busy && !input.force && input.target.handoff !== true) return refuse(\"busy\", say(BUSY_MESSAGE));",
+      "after": "\tif (input.busy && input.force && input.target.handoff !== true) return refuse(\"busy\", say(BUSY_MESSAGE));",
+      "killedBy": "a-busy-gateway-answers-409-unless-forced: false == true",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#fromRegistry = before !== null && registrySpec(before.spec);",
+      "file": "src/update/helper.ts",
+      "line": 189,
+      "operator": "equality-flip",
+      "before": "\t\tfromRegistry = before !== null && registrySpec(before.spec);",
+      "after": "\t\tfromRegistry = before === null && registrySpec(before.spec);",
+      "killedBy": "an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#rolledBack: false, logPath: \"\", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: now.toISOString() } });",
+      "file": "src/update/request.ts",
+      "line": 201,
+      "operator": "boolean-flip",
+      "before": "\t\t\trolledBack: false, logPath: \"\", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: now.toISOString() } });",
+      "after": "\t\t\trolledBack: true, logPath: \"\", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: now.toISOString() } });",
+      "killedBy": "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/request.ts#return-change#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "src/update/request.ts",
+      "line": 131,
+      "operator": "return-change",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body !== \"object\") return \"context_changed\";",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: null",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#1#if (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "file": "src/update/request.ts",
+      "line": 135,
+      "operator": "equality-flip",
+      "before": "\tif (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "after": "\tif (confirmSchema !== undefined && typeof confirmSchema === \"boolean\") return null;",
+      "killedBy": "a-forced-incompatible-request-answers-409-before-backup-request-file-or-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#if (input.busy && !input.force && input.target.handoff !== true) return refuse(\"busy\", say(BUSY_MESSAGE));",
+      "file": "src/update/request.ts",
+      "line": 114,
+      "operator": "logical-flip",
+      "before": "\tif (input.busy && !input.force && input.target.handoff !== true) return refuse(\"busy\", say(BUSY_MESSAGE));",
+      "after": "\tif (input.busy || !input.force && input.target.handoff !== true) return refuse(\"busy\", say(BUSY_MESSAGE));",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (probe?.omo !== \"ready\" || probe.version !== request.to) {",
+      "file": "src/update/helper.ts",
+      "line": 250,
+      "operator": "equality-flip",
+      "before": "\t\tif (probe?.omo !== \"ready\" || probe.version !== request.to) {",
+      "after": "\t\tif (probe?.omo === \"ready\" || probe.version !== request.to) {",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#return { status: 200, body: { ok: true } };",
+      "file": "src/update/request.ts",
+      "line": 223,
+      "operator": "boolean-flip",
+      "before": "\treturn { status: 200, body: { ok: true } };",
+      "after": "\treturn { status: 200, body: { ok: false } };",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (text === null) return null;",
+      "file": "src/update/target.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\tif (text === null) return null;",
+      "after": "\tif (text !== null) return null;",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return { status: 502, body: { ok: false, code: \"target_unavailable\", message: error instanceof Error ? error.message : String(error) } };",
+      "file": "src/update/request.ts",
+      "line": 219,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { status: 502, body: { ok: false, code: \"target_unavailable\", message: error instanceof Error ? error.message : String(error) } };",
+      "after": "",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: undefined is not an object (evaluating 'target.notice')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (typeof version !== \"string\" || parseVersion(version) === null) throw new TargetError(say(NO_LATEST));",
+      "file": "src/update/target.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\tif (typeof version !== \"string\" || parseVersion(version) === null) throw new TargetError(say(NO_LATEST));",
+      "after": "\tif (typeof version === \"string\" || parseVersion(version) === null) throw new TargetError(say(NO_LATEST));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 레지스트리에 latest 버전이 없습니다",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#mkdirSync(deps.backups, { recursive: true });",
+      "file": "src/update/request.ts",
+      "line": 187,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(deps.backups, { recursive: true });",
+      "after": "\tmkdirSync(deps.backups, { recursive: false });",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: ENOENT: no such file or directory, mkdir '/tmp/zgw-mutant-run-k6M2MY/zgw-update-guard-NlAF9X/data/backups'",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#return { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "file": "src/update/request.ts",
+      "line": 136,
+      "operator": "equality-flip",
+      "before": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "after": "\treturn { version: version !== undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#return createHash(\"sha512\").update(bytes).digest(\"base64\") === integrity.slice(\"sha512-\".length);",
+      "file": "src/update/target.ts",
+      "line": 107,
+      "operator": "statement-deletion",
+      "before": "\treturn createHash(\"sha512\").update(bytes).digest(\"base64\") === integrity.slice(\"sha512-\".length);",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (prev !== \"\" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);",
+      "file": "src/update/helper.ts",
+      "line": 286,
+      "operator": "equality-flip",
+      "before": "\tif (prev !== \"\" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);",
+      "after": "\tif (prev === \"\" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/update/install-list.ts#statement-deletion#0#if (list.resolved !== null && !registrySpec(list.resolved)) return { state: \"tangled\", problem: \"file_resolution\" };",
+      "file": "src/update/install-list.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\tif (list.resolved !== null && !registrySpec(list.resolved)) return { state: \"tangled\", problem: \"file_resolution\" };",
+      "after": "",
+      "killedBy": "bug-513-the-install-list-is-read-from-the-raw-lock-and-judged: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (judged.state !== \"tangled\") return list;",
+      "file": "src/update/helper.ts",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "\t\tif (judged.state !== \"tangled\") return list;",
+      "after": "\t\tif (judged.state === \"tangled\") return list;",
+      "killedBy": "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#0#if (state.result !== null) {",
+      "file": "src/update/state.ts",
+      "line": 161,
+      "operator": "equality-flip",
+      "before": "\t\tif (state.result !== null) {",
+      "after": "\t\tif (state.result === null) {",
+      "killedBy": "the-watcher-publishes-each-phase-once-and-a-recent-result-once: null is not an object (evaluating 'state.result.finishedAt')",
+      "verdict": "killed",
+      "ms": 137
+    }
+  ],
+  "survivors": []
+}

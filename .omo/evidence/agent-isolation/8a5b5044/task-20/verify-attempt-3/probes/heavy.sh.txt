@@ -1,0 +1,29 @@
+#!/bin/sh
+# usage: [SB=1] heavy.sh <tree> <test|mutation> <alarm-s> <logname> <cmd...>   (todo-20 verifier attempt 3 scratch only)
+# PATH has no tailscale; ZGW_TAILSCALE_ROOT is an owned empty folder; SB=1 also denies exec of every real tailscale location (kernel sandbox).
+R=~/Developer/zigmini-gateway-wt/t20-verify3-root
+tree=$1; kind=$2; alarm=$3; name=$4; log=$R/logs/$name.log; fsev=$R/logs/$name.fsev; shift 4
+free=$(df -k ~ | tail -1 | awk '{print $4}')
+fse=$(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')
+echo "pre-check free_kib=$free fseventsd $fse at=$(date -u +%FT%TZ) sb=${SB:-0}" > $log
+if [ "$free" -lt 15728640 ]; then echo "STOP disk below 15 GiB" | tee -a $log; exit 4; fi
+if [ "$free" -lt 29360128 ]; then echo "WAIT disk below 28 GiB" | tee -a $log; exit 3; fi
+rss=$(ps -axo rss=,comm= | awk '/fseventsd$/ {print $1}'); if [ "${rss:-0}" -gt 512000 ]; then echo "STOP fseventsd rss above 500 MB" | tee -a $log; exit 6; fi
+cd "$tree" || exit 5
+( while :; do sleep 60; echo "fsev-sample $(date -u +%FT%TZ) $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')" >> "$fsev"; done ) &
+sampler=$!
+# Safety net: every 0.1 s, any process running a tailscale binary is recorded (none is expected).
+perl -e 'open(my $o, ">>", shift); select((select($o), $|=1)[0]); while (1) { for (split /\n/, `ps -axo pid=,command=`) { print $o "$_\n" if m{/[Tt]ailscale( |$)} && !m{perl -e} } select(undef, undef, undef, 0.1) }' $R/logs/$name.tshits &
+tssampler=$!
+NOTS_PATH=/opt/homebrew/Cellar/bun/1.4.2/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.nvm/versions/node/v25.5.0/bin
+if [ "${SB:-0}" = 1 ]; then WRAP="/usr/bin/sandbox-exec -f $R/scripts/no-tailscale.sb"; else WRAP=""; fi
+env -i HOME="$HOME" PATH="$NOTS_PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 ${NOROOT:+NOROOT_MARK=1} $( [ -z "$NOROOT" ] && echo ZGW_TAILSCALE_ROOT=$R/tsempty ) \
+  AGENT_TOOL_ENGINE_SOURCE=${AGENT_SRC:-$R/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3} ZGW_CONTRACT_ENGINE_CACHE=$R/zgw-contract-engine \
+  ${ZGW_MUTATION_EVIDENCE_DIR:+ZGW_MUTATION_EVIDENCE_DIR=$ZGW_MUTATION_EVIDENCE_DIR} ${ZGW_MUTATION_COUNT:+ZGW_MUTATION_COUNT=$ZGW_MUTATION_COUNT} ${ZGW_AGENT_TOOL_EVIDENCE_DIR:+ZGW_AGENT_TOOL_EVIDENCE_DIR=$ZGW_AGENT_TOOL_EVIDENCE_DIR} ${T10_TYPESCRIPT_PACKAGE:+T10_TYPESCRIPT_PACKAGE=$T10_TYPESCRIPT_PACKAGE} ${T10_AST_GREP_SG:+T10_AST_GREP_SG=$T10_AST_GREP_SG} ${VP_TS:+VP_TS=$VP_TS} ${VP_OUT:+VP_OUT=$VP_OUT} \
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy $kind -- perl -e 'alarm shift; exec @ARGV' $alarm $WRAP "$@" >> $log 2>&1
+code=$?
+kill $sampler $tssampler 2>/dev/null
+echo "tailscale-exec-samples=$(wc -l < $R/logs/$name.tshits 2>/dev/null | tr -d ' ')" >> $log
+echo "exit=$code" >> $log
+echo "post-check at=$(date -u +%FT%TZ) fseventsd $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}') free_kib=$(df -k ~ | tail -1 | awk '{print $4}')" >> $log
+grep -E '^\(fail\)|^ +[0-9]+ (pass|fail)$|^Ran |^exit=|MUTATION_RESULT|ENGINE|built' $log | tail -30

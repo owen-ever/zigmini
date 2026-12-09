@@ -1,0 +1,8 @@
+(fail) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F baseline: a source whose revision-8 hash differs is refused before the clone; no temp root is left
+(fail) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F capability: an engine without the managed binding capability (E1 without the candidate patches) is refused after its first open; no temp root is left
+(fail) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F copy: a clone that fails part way is refused as engine_clone_failed and its partial copy goes with the temp root
+(fail) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F missing patch: a candidate patch absent from the patch folder is refused before the clone; no temp root is left
+(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process
+(fail) agent-tool-network.contract.inproc.ts passes in its own bun test process
+(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands ~ to the operator's home (Bun's os.homedir ignores HOME) is killed by the kernel at that read; nothing is read, and its reaper leaves no root and no process
+(fail) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > (unnamed)

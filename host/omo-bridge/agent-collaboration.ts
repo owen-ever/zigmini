@@ -176,17 +176,18 @@ export class CollaborationControl {
 		if (data.inputEvidence === "client_entry" && (this.retiredClientInputs.has(identity.inputId) ||
 			this.bound?.identity.inputId === identity.inputId)) return fail("binding_conflict");
 		const b = data.binding;
-		if (data.inputEvidence === "client_entry" && (identity.activationId !== null || b.readContinuationId !== undefined) &&
-			!text(reservationId)) return fail("reservation_required");
-		if (reservationId !== undefined && (data.inputEvidence !== "client_entry" ||
-			(identity.activationId === null && b.readContinuationId === undefined))) return fail("invalid_binding");
+		// A peer, read or stage continuation input is reserved before it is armed; the owner's own input is not.
+		const continuation = identity.activationId !== null || b.readContinuationId !== undefined || b.stageContinuationId !== undefined;
+		if (data.inputEvidence === "client_entry" && continuation && !text(reservationId)) return fail("reservation_required");
+		if (reservationId !== undefined && (data.inputEvidence !== "client_entry" || !continuation)) return fail("invalid_binding");
 		if (identity.role !== this.role || identity.sessionPath !== runtime.sessionManager.getSessionFile() ||
 			identity.durableSessionId !== runtime.sessionManager.getSessionId()) return fail("native_context_mismatch");
 		for (const key of ["convId", "agentId", "lifecycleEpoch", "inputId", "activationId", "sessionPath", "durableSessionId", "gatewayGeneration"] as const) {
 			if (identity[key] !== b[key]) return fail("binding_conflict");
 		}
 		if (!text(b.definitionSha) || b.definitionSha !== this.snapshot.definitionSha) return fail("version_conflict");
-		if (!integer(b.ownerInputRevision) || (b.readContinuationId !== undefined && !text(b.readContinuationId))) return fail("invalid_binding");
+		if (!integer(b.ownerInputRevision) || (b.readContinuationId !== undefined && !text(b.readContinuationId)) ||
+			(b.stageContinuationId !== undefined && (!text(b.stageContinuationId) || b.readContinuationId !== undefined))) return fail("invalid_binding");
 		if (b.readContinuationId !== undefined) {
 			if (!record(data.read) || data.read.operation !== "read") return fail("invalid_binding");
 			payload("files", data.read);
@@ -194,7 +195,9 @@ export class CollaborationControl {
 		const binding: CollaborationBinding = Object.freeze({ convId: identity.convId, agentId: identity.agentId, lifecycleEpoch: identity.lifecycleEpoch,
 			inputId: identity.inputId, activationId: identity.activationId, sessionPath: identity.sessionPath, durableSessionId: identity.durableSessionId,
 			gatewayGeneration: identity.gatewayGeneration, definitionSha: b.definitionSha, ownerInputRevision: b.ownerInputRevision,
-			...(typeof b.readContinuationId === "string" ? { readContinuationId: b.readContinuationId } : {}) });
+			...(typeof b.readContinuationId === "string" ? { readContinuationId: b.readContinuationId } : {}),
+			// Todo 23: a stage continuation stays writable (it may send the sealed file); only a read continuation is read-only.
+			...(typeof b.stageContinuationId === "string" ? { stageContinuationId: b.stageContinuationId } : {}) });
 		this.revoke();
 		this.retiredPeer = false;
 		this.bound = Object.freeze({ identity, binding, requestId: data.requestId, rootId: data.rootId,
@@ -240,7 +243,17 @@ export class CollaborationControl {
 		if (this.bound?.inputEvidence === "client_entry") this.retiredClientInputs.add(this.bound.identity.inputId);
 		this.retiredPeer = this.isPeer(); this.bound = undefined; this.consumed = false; this.consumedEntry = undefined; this.frozen = undefined;
 	}
-	settle(): void { this.revoke(); }
+	/**
+	 * A run's settle ends its binding, including a late client binding for an input that already ran. Only a client-entry binding whose
+	 * input has not reached the session yet stays: its prompt was bound while this run was finishing and the next run consumes it
+	 * (todo 23 F9: an owner input queued behind a stage continuation run).
+	 */
+	settle(): void {
+		const bound = this.bound;
+		if (bound?.inputEvidence === "client_entry" && !this.consumed && !this.runtime?.sessionManager.getEntries().some(entry =>
+			record(entry) && entry.type === "message" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) return;
+		this.revoke();
+	}
 	/** Tool admission runs after native persisted the real input and assistant tool call. */
 	observeClientInput(): void {
 		const bound = this.bound, runtime = this.runtime;
@@ -278,7 +291,9 @@ export class CollaborationControl {
 		if (native(ctx).sessionManager !== this.runtime?.sessionManager) return fail("native_context_mismatch");
 		return this.capture();
 	}
-	isPeer(): boolean { return this.retiredPeer || Boolean(this.bound?.identity.activationId || this.bound?.binding.readContinuationId); }
+	isPeer(): boolean {
+		return this.retiredPeer || Boolean(this.bound?.identity.activationId || this.bound?.binding.readContinuationId || this.bound?.binding.stageContinuationId);
+	}
 	private assertReservationArmed(): void {
 		if (this.bound?.reservationId && this.reservations.get(this.bound.reservationId)?.state !== "armed") fail("binding_unarmed");
 	}

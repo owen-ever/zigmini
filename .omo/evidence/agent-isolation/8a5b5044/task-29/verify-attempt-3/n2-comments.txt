@@ -1,0 +1,22 @@
+# N2 comment-only check
+## attempt-2 snapshot -> final: web/app.js (lines 8133 -> 8133)
+7554c7554
+< /** C10 revoke-all after the inline confirmation: every grant revoked, new requests blocked until the inbox allows one. */
+---
+> /** C10 revoke-all after the inline confirmation: every grant revoked and pending cards closed; agent requests stay refused until the owner adds a tool from the search. */
+## attempt-2 snapshot -> final: src/agent/tool-permissions.ts (lines 1639 -> 1639)
+1072c1072
+< 	 * or a new grant of the whole tool starts. Like an inbox allow it re-opens access after a revoke-all. The same operation id returns the
+---
+> 	 * or a new grant of the whole tool starts. It is the only way to re-open access after a revoke-all (agent requests are refused while blocked). The same operation id returns the
+
+## references to the old or new comment text in test/ host/ scripts/ src/ web/
+until the inbox allows one: 
+Like an inbox allow it re-opens: 
+only way to re-open access: src/agent/tool-permissions.ts 
+pending cards closed; agent requests stay refused: web/app.js 
+
+## access_state writers (src)
+src/agent/tool-permissions.ts:652 access_state = 'open'
+src/agent/tool-permissions.ts:1083 access_state = 'open'
+src/agent/tool-permissions.ts:1137 access_state = 'blocked'
