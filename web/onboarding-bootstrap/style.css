@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+body { margin: 0; background: Canvas; color: CanvasText; }
+main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 0.75rem; }
+#steps { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; list-style: none; padding: 0; margin: 0 0 0.5rem; font-size: 0.9rem; opacity: 0.8; }
+#steps li.current, #phases li.current { font-weight: 600; opacity: 1; }
+#steps li.done::before, #phases li.done::before { content: "✓ "; }
+#phases { padding-left: 1.25rem; }
+pre { white-space: pre-wrap; word-break: break-word; max-height: 50vh; overflow: auto; padding: 0.75rem; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); border-radius: 8px; font: inherit; font-size: 0.9rem; }
+label { display: block; margin: 0.75rem 0 0.25rem; }
+input { font: inherit; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid color-mix(in srgb, CanvasText 30%, transparent); min-width: 12rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+button { font: inherit; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid transparent; background: #0a66d8; color: #fff; cursor: pointer; }
+button.quiet { background: transparent; color: inherit; border-color: color-mix(in srgb, CanvasText 30%, transparent); }
+button:disabled { opacity: 0.5; cursor: default; }
+.error { color: #c62828; }
+@media (prefers-color-scheme: dark) { .error { color: #ff8a80; } }

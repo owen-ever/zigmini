@@ -1,0 +1,208 @@
+web-onboarding-login todo 6 - browser bootstrap page for `zigmini setup`
+Lane: feat/web-onboarding-login-8bd0f0d8-t6, base 9a474a0a. Status: DONE on the final tree (see "Final results"). A block on fseventsd
+RSS (07:2x KST) was lifted by main command_seq 24 with new limits (fseventsd RSS 1 GB, load 14, fseventsd CPU 50%, free 15 GiB).
+Logs (outside the repository): ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t6/
+
+== What changed (uncommitted, in the lane worktree)
+- src/cli/onboarding-server.ts (new): loopback page server on 127.0.0.1 port 0. One-time token URL -> 303 + `zgw_setup` cookie
+  (HttpOnly; SameSite=Strict). Every request goes through macOnly (todo 3: loopback Host, no proxy header), then the page's owner proof:
+  Host and Origin exactly this port, Sec-Fetch-Site same-origin (none only for the token and page loads), cookie, and `x-zigmini-setup: 1`
+  on /api/. Steps: language -> consent (`동의`, acceptConsent) -> license -> install (onPhase/AbortSignal) -> start (runs the rest of setup).
+  Lock: <os tmp>/zigmini-setup-<sha256(home)[:16]>.pid (never under the install home). stop() aborts the install and removes .smoke-* and
+  *-install-* under <home>/omo.
+- web/onboarding-bootstrap/{index.html,app.js,style.css} (new): the page.
+- src/cli/setup.ts: interactive setup (no --non-interactive, no --engine-only) = browserSetup: skip page when consent valid (or checkout),
+  license receipt valid and pinned engine current -> finish + open gateway /setup; else serve the page, print URL, `open` unless --no-open,
+  ssh -L / --non-interactive hint on SSH_CONNECTION or failed open, SIGINT/SIGTERM -> exit 130. Removed: language prompt (except interactive
+  --engine-only), global omo install and login loop (D4), Notion and access prompts. --non-interactive keeps flags, stdin consent, exit codes,
+  `Engine:` line; prints the gateway /setup URL instead of the omo /login hint. New flag --no-open.
+- src/cli/messages.ts: removed prompt texts; added page texts; help lists --no-open (en/ko).
+- src/cli/doctor.ts: no provider -> warn item `accounts` with the /setup URL and the pinned-launcher login as terminal alternative (G20).
+- src/consent/consent.ts: gateMessage names `zigmini setup` (browser page) and keeps `zigmini consent`; acceptConsent() shared by
+  ensureConsent, consentCommand and the page (same bytes).
+- src/engine/install.ts: installEngine onPhase (download, license, check, ready) and signal; installStock/smokeEngine take the signal;
+  bounded() exported with abort; engineLicenseAccepted() and ENGINE_LICENSE_PATH extracted from acceptEngineLicense (receipt check reused by
+  the page's skip test). auth_rpc probe unchanged.
+- test/fixtures/setup-wizard-pty.ts: deleted (PTY capture of the removed terminal wizard prompts; no test imported it).
+
+== Replaced guards (old -> new)
+test/unit/setup-wizard.guards.ts
+- "interactive setup asks language first and persists either selection before service start"
+  -> "the setup page takes the language instead of a terminal question and setup saves either choice before the service start"
+- "an explicit language bypasses the language question and a later automatic run reuses it"
+  -> "--lang sets the page's first language and a later automatic run reuses the saved choice"
+- "invalid language answers retry and Enter or EOF keeps the selected fallback"
+  -> "interactive --engine-only keeps the terminal language question: a wrong answer asks again, Enter or EOF keeps the fallback"
+- "a missing global OMO installs the stock pin ...", "a different global version is replaced only after interactive y",
+  "non-interactive setup never overwrites a different global OMO", "global install and probe failures retain setup ..."
+  -> "no setup mode installs or reports a global omo (D4)"
+- "the same global version skips installation and logged-in accounts skip the login prompt"
+  -> "logged-in accounts print the provider count once and no login line"
+- "Enter rechecks auth until one provider exists ...", "s and EOF skip login with a warning in the selected language"
+  -> "without an account setup checks once, points to the gateway /setup page and never waits, in either language and either path"
+- "non-interactive login prints the simple command or the dedicated agent assignment without waiting"
+  -> "non-interactive setup prints the same /setup address for the shared and the dedicated agent folder"
+- "the global probe and login hint use the same binary when another OMO precedes BUN_INSTALL on PATH"
+  -> "the terminal login hint (doctor's alternative) uses the pinned launcher or ZGW_OMO_BIN with the agent folder"
+test/unit/cli-setup.guards.ts
+- "the interactive language question ..." -> "the interactive --engine-only language question ..." (same assertions, engine-only run)
+- "interactive setup asks for the engine license and the notion token; y accepts, anything else declines"
+  -> "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines"
+   + "the browser setup asks nothing in the terminal and takes the Notion token only from --notion-token-file"
+- "with no provider setup prints the global login command for the agent folder and no account count"
+  -> "with no provider setup points to the gateway /setup page for the agent folder and prints no account count or terminal login"
+- "a rerun without --agent-dir keeps the dedicated folder ...": expectation `/login` -> gateway /setup URL
+- sandbox: global omo deps removed; engineReady, onboarding, openUrl, onInterrupt, tempDir added; fake installer reports phases and
+  accepts a valid receipt like the real one.
+test/unit/cli-access.guards.ts
+- "interactive setup asks for the access choice (and a domain) only when none is saved; a wrong answer exits 2"
+  -> "setup asks no access question: the browser setup leaves access off without --access, takes --access lan, and a later run keeps the saved choice"
+test/unit/consent.guards.ts:108 exact gateMessage text -> the new text (consent.test.ts:110-117,157-163 unedited, green).
+test/unit/setup-hint.*: no guard there pins a removed prompt; unedited.
+New: test/unit/onboarding-server.{guards,test}.ts (19 guards + 1 real-CLI SIGINT test), test/mutation/onboarding-server.test.ts.
+
+== Fail-before (base 9a474a0a + new and replaced tests)
+- log: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t6/fail-before.log: 0 pass, 5 fail, 5 errors:
+  "Cannot find module '../../src/cli/onboarding-server.ts'" (every suite imports the page server through its guards).
+
+== Pass-after (heavy test slot, --clean-env)
+- unit-run2.log: `bunx tsc --noEmit` exit 0; 17 unit files 378 pass 0 fail.
+- unit-run4/5.log: tsc exit 0; 6 files 141 pass 0 fail (after mutation fixes round 2).
+- final-run.log (last code but one line): 17 files 379 pass 0 fail; tsc exit 1 at onboarding-server.guards.ts:373
+  (deepStrictEqual(requests, []) narrows to never). Fixed to strictEqual(requests.length, 0). Re-run started, then STOPPED by the
+  fseventsd rule before tsc finished: NOT verified on the final tree.
+
+== Manual QA (qa-run.sh in a test slot; isolated /tmp root, HOME, ZIGMINI_HOME, ports 18941-18945, ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-wol6,
+   engine stock copied from the contract engine cache, ZIGMINI_REGISTRY_URL closed port: no download into ~/.zigmini)
+- qa-run3.log (code before the last mutation fixes), QA_STATUS=0 printed, BUT the SIGINT step is NOT valid evidence: it ended only because
+  the orchestrator sent SIGTERM to the setup process at 05:58:11 (see "QA hangs" below). The failure, happy and non-interactive steps of
+  that run are valid:
+  failure: state without cookie 403; /start without token 403; Host example.com 403; no custom header 403;
+           POST consent with Origin http://evil.example 403 and `test ! -e ZIGMINI_HOME` -> 0; decline -> exit 3, no home.
+  happy:   language, 동의 (home = consent.json only), license, install phases download/check/ready, start -> {"ok":true,"code":0},
+           setup exit 0, /api/health omo "ready"; launchd qa labels gateway+bridge, then stop --uninstall.
+  non-interactive: `printf '동의\n' | setup --non-interactive --accept-license --access lan` exit 0, "Engine: 5.1.79-zgw.18 installed and
+           smoke-tested.", /setup URL printed, no global omo line, no page URL (page server not constructed).
+  SIGINT:  INVALID (ended by the orchestrator's SIGTERM, not by the script's SIGINT). Not yet shown on a delivered SIGINT.
+- Earlier QA failure (qa-run.log, qa-happy.log), root cause confirmed from the kept bridge.log: `env: node: No such file or directory`, omo
+  rpc host exit 127. launchCommand (src/engine/omo-ai.ts:46-53) runs the engine through Bun only for an npm install; the launchd services in
+  this QA run as a checkout (they do not inherit BUN_INSTALL_GLOBAL_DIR) and run the .bin/omo node shebang. QA PATH then got this Mac's node
+  folder. Not a todo 6 defect (the unchanged --non-interactive path failed the same way).
+- Browser rendering of web/onboarding-bootstrap was not checked (QA scope was curl); todo 7/11 cover the browser.
+
+== QA hangs (rounds 1 and 3)
+Round 1 = unit-run2 (SIGINT step 03:17 -> 04:25), round 3 = unit-run3 (SIGINT step 04:58 -> 05:58). Both ended only when the
+orchestrator sent SIGTERM straight to the setup process (04:24:56 and 05:58:11); both printed exit 130 then.
+Cause (QA harness, CONFIRMED):
+- The script started setup with `cli ... &` inside a function. $! is the background bash subshell, which keeps the script's command
+  line; Bun runs as its child. Round 3 record: 64002 bash qa-run.sh -> 66074 bash qa-run.sh -> 66076 bun setup. Round 1 record: 13012
+  bash qa-run.sh -> 13014 bun setup. `kill -INT $!` went to the subshell, and a non-interactive bash runs background jobs with SIGINT
+  ignored, so nothing happened. Reproduced in the same shape (shape.sh): $! = subshell, Bun child still alive 3 s after kill -INT $!.
+- sigint.err was empty at 05:58:11 (before the SIGTERM): the setup's SIGINT handler had not run. The "Setup stopped" line appeared only
+  after the SIGTERM.
+- The .5.1.79-install-* folder was gone by 05:58 because the download's own deadline ended it, not because the handler ran:
+  src/engine/install.ts command() combines the abort signal with AbortSignal.timeout(120_000), which kills `bun add` after 120 s, and
+  installStock's finally removes the partial folder. The page then waited for a retry, as designed.
+- Nothing bounded the script's `wait $SETUP_PID`, so it held the slot.
+- Rejected: "Bun ignores an inherited SIG_IGN". A Bun probe with process.on("SIGINT") exits 130 with the default and with an inherited
+  ignored disposition (sh -c "trap '' INT; exec bun ...").
+- Not shown yet (needs the next run): a SIGINT that does reach setup during a stalled download ends it with 130 and no leftovers.
+  Code flow: handler -> page.stop(): controller.abort() -> installStock command() spawn signal kills `bun add` -> Promise.all of
+  stdout/stderr/exited resolves when the child exits -> installStock finally removes the partial folder -> stop() removes .smoke-* and
+  *-install-* -> outcome stopped -> browserSetup returns 130 after page.close() (server.stop()). The new real-CLI test asserts exactly
+  this; if it fails, the defect is in todo 6 and gets a code fix.
+Fix (QA harness):
+- setup starts as `( exec env -i ... bun main.ts setup ... ) &`, so $! is the setup process; the script checks its command line.
+- every step has its own bound: curl --max-time 30 (start 720 s: the product waits up to 600 s for readiness), install progress 360 s,
+  health 300 s, wait_pid per process (decline 30 s, exit after start 60 s, non-interactive 900 s, exit after SIGINT 60 s); a timeout
+  fails the step with its label and ends only that process.
+- the whole QA runs under perl alarm 2700 s; traps on EXIT, ALRM, TERM, INT and HUP boot out the qa labels, end only processes under
+  the QA root and remove it.
+Product test (fail-before is not possible for a harness defect; it proves the product path): test/unit/onboarding-server.test.ts
+"SIGINT during a stalled engine download ends setup with 130, removes .smoke-* and *-install-*, and releases the lock" (real CLI
+spawned from Bun, registry that never answers, SIGINT sent once the registry got the download request).
+
+== Root causes of the three unit-run2 QA failures (orchestrator request 04:02 KST)
+Failing outputs kept: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t6/qa-run.log (unit-run2, ended 04:25:05), qa-happy.log and
+qa-logs/happy/bridge.log (04:56).
+1. Happy path start {"ok":false,"code":1}, health omo "disconnected": QA harness. CONFIRMED by log and by fix-and-pass.
+   bridge.log: "env: node: No such file or directory", "omo rpc host exited with 127" every 10 s. Code flow: src/engine/omo-ai.ts:46-53
+   launchCommand runs `bun .../omo-ai/bin/omo.js` only for installKind npm; the launchd services did not get BUN_INSTALL_GLOBAL_DIR, so
+   they ran as a checkout and started node_modules/.bin/omo (node shebang) with a PATH without node. Harness fix: QA PATH carries this
+   Mac's node folder; qa-run3 then reached omo "ready". Not a todo 6 defect (a real npm install runs the engine through Bun).
+2. --non-interactive exit 1: same harness cause (auto.err "The gateway was not ready within 600s"); same fix, qa-run3 exit 0.
+3. SIGINT step stalled 03:17 -> 04:25 (pid 13014 idle): QA harness. CONFIRMED by a probe of the same shell structure:
+   `cli ... &` makes $! the background bash subshell, not the setup process (probe: $!=46761 bash, child 46763 the real process), and a
+   non-interactive bash starts background jobs with SIGINT ignored; after `kill -INT $!` both stayed alive. So setup never received
+   SIGINT, `bun add` waited on the stub registry that never answers, and the script's unbounded `wait` held the slot. What ended it at
+   04:25 with exit 130 is not known (a SIGINT sent straight to the bun process; sender unknown).
+   Harness fixes (qa-run.sh): setup starts via `( exec env -i ... bun main.ts setup ... ) &`, so $! is the setup process (checked against
+   its command line); every curl has --max-time; every process wait is wait_pid <pid> <bound> <label> that fails with the label, ends the
+   process and returns 124; the stub registry start is checked; a trap always boots out the qa labels, ends QA processes and removes the
+   QA root.
+   Orchestrator record ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t6/hang-13014-evidence.txt: 13014 = bun setup, parent 13012 shown as
+   `bash .../qa-run.sh`; SIGTERM sent to 13014 itself at 04:24:56 ended it within 5 s.
+   Reproduction in the exact QA shape (sigint-probe/shape.sh: script file, function, env -i, background job, `kill -INT $!`):
+   $!=52914 shown as `bash .../shape.sh` (the background subshell, same command line as the script), Bun probe 52916 is its child;
+   after `kill -INT $!` the probe was still alive 3 s later. So 13012 was that subshell and the SIGINT never reached Bun. CONFIRMED.
+   Orchestrator hypothesis "Bun inherits SIG_IGN and its handler never runs": REJECTED for Bun 1.4.2. Probe: a Bun process with
+   process.on("SIGINT") ran its handler and exited 130 both with the default disposition and when started by
+   `sh -c "trap '' INT; exec bun probe.ts"`. The product needs no change for an inherited ignored SIGINT.
+   Product proof (requested test 1): test/unit/onboarding-server.test.ts "SIGINT during a stalled engine download ends setup with 130,
+   removes .smoke-* and *-install-*, and releases the lock": real CLI spawned from Bun (default disposition), registry that never
+   answers, SIGINT sent after the exact signal that the registry got the request (bun add running, .<version>-install-* present); asserts
+   exit 130, no .smoke-*/*-install-*, no lock file in TMPDIR, the stop line on stderr, the page closed. Not yet run (fseventsd block).
+
+== Mutation (heavy mutation slot)
+- seed 756297819: 21/24 killed; survivors: lock race return, lock rm force, consent_not_needed. Fixed (lock loop, tests).
+- seed 2047078652: 22/24; survivors: engineLicenseAccepted && -> ||, unused `closed` flag. Fixed (stale receipt test, flag removed).
+- seed 897768653: 22/24; survivors: unused removeInstallLeftovers return, token route check. Fixed (void, token tests).
+- seed 169408754 (all 191 candidates, raised count/file limit): 172/191; 19 survivors -> tests added (bodies, methods, unknown paths, order,
+  invalid language, cookie list, lock pid 0/-5/missing dir/dir, acceptLicense report, bounded abort) or unobservable code removed (force on
+  just-listed paths, once on a one-shot event, signal ternary, conditional removeEventListener).
+- The full-count rerun on the fixed code was stopped by the orchestrator (count cap rule); the default-count fresh-seed run was started and
+  STOPPED by the fseventsd rule. Zero survivors NOT yet shown on the final tree.
+- JSON records: .omo/evidence/mutation/*-onboarding-server-seed{756297819,2047078652,897768653,169408754}.json
+
+== Blocker
+- fseventsd RSS 497024 -> 514288 KB within 30 s after starting the last two heavy commands, then 525024, 545776, 548400 KB.
+  Rule: over 500 MB -> stop and report. Both commands killed (kill_bash); a QA gateway they had started was booted out and its root removed.
+
+== Final results (final tree, after main command_seq 24)
+Limits before and after each heavy command: fseventsd RSS 349120 -> 717312 KB (< 1 GB), load1 2.97 -> 5.37 (< 14), fseventsd CPU
+short peaks (94.9% in one 30 s sample, 0.0-27.8% otherwise; not sustained), free 93.1 -> 93.0 GiB.
+- `bun run heavy test --clean-env -- bash ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t6/final-run.sh` (08:20-08:22 KST), exit 0:
+  `bunx tsc --noEmit` exit 0; 17 unit files 380 pass 0 fail, including "SIGINT during a stalled engine download ends setup with 130,
+  removes .smoke-* and *-install-*, and releases the lock" (real CLI spawned from Bun); bounded QA exit 0 (qa-final.log):
+  missing token 403, /start without token 403, Host example.com 403, no custom header 403, consent with Origin http://evil.example 403
+  and `test ! -e ZIGMINI_HOME` -> 0, decline exit 3 and no home; happy page path: consent leaves only consent.json, install phases
+  download/check/ready, start {"ok":true,"code":0}, setup exit 0, /api/health omo "ready", qa labels gateway+bridge then stop;
+  `printf '동의\n' | setup --non-interactive --accept-license --access lan` exit 0, "Engine: 5.1.79-zgw.18 installed and smoke-tested.",
+  /setup URL, no global omo line, no page URL; SIGINT sent to the setup process itself (command-line check passed) during a stalled
+  download (.5.1.79-install-* present) -> exit 130 within the 60 s bound, leftovers 0, stop line on stderr; cleanup receipt all zero.
+- `bun run heavy mutation --clean-env -- bun run test:mutation onboarding-server` (default count, fresh seed): seed 1749928661,
+  24 sampled of 187 candidates, 24 killed, 0 survivors, excluded none; .omo/evidence/mutation/2026-12-09T232423.982Z-onboarding-server-
+  seed1749928661.json. Sentinels: the 19 guards of test/unit/onboarding-server.guards.ts run against each mutant: 19 of 34 new or replaced
+  test cases in this todo (19 + 1 real-CLI test + 8 setup-wizard + 4 cli-setup + 1 cli-access + 1 consent) = 56%, over the 20% rule.
+
+== Earlier plan for the rest (kept for the record)
+1. `bun run heavy test --clean-env -- bash ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t6/final-run.sh` (tsc + 17 unit files + fixed
+   QA with bounded waits) green; this also shows whether SIGINT aborts a stalled download within 60 s.
+2. `bun run heavy mutation --clean-env -- bun run test:mutation onboarding-server` once, default count, fresh seed, zero survivors.
+3. zigmini scan, commit "feat(setup): finish setup in a browser page instead of terminal prompts", DoneClaim.
+
+== Final cleanup receipt (08:25 KST, after the final runs)
+- processes matching the t6 worktree, t6 log folder or /tmp/zgw-wol6-qa: none; qa launchd labels 0; listeners 18941-18949 and
+  18961-18965: 0; /tmp/zgw-wol6-qa.* and /tmp/zgw-setup-sigint-*: none
+- ~/Library/LaunchAgents: unchanged (11 entries); ls -A ~/.zigmini names: unchanged (heavy-slots content excepted)
+- stat -f %m ~/.omo/agent/auth.json: 1796817319 (2026-12-09 20:55:19 KST) before, 1796857652 (2026-12-10 08:07:32 KST) after.
+  Not this work: between 07:33 and 08:20:19 (first heavy command after the resume) this work ran only ps/sysctl/df checks, and no run
+  of this work points at ~/.omo/agent (QA and the SIGINT test use a temp HOME and --agent-dir; unit sandboxes use temp homes). The
+  file was not read. The writer is not identified (estimate: the production engine refreshing a login; /api/health omo "ready").
+
+== Cleanup receipt (read back after the stop)
+- processes matching the t6 worktree, t6 log folder or /tmp/zgw-wol6-qa: none
+- launchctl list | grep -c com.zigmini.qa-wol6: 0; listeners on 18941-18949: 0; /tmp/zgw-wol6-qa.*: none
+- ~/Library/LaunchAgents names: unchanged (11 entries before and after)
+- ls -A ~/.zigmini names (heavy-slots content excepted): unchanged; stat -f %m ~/.omo/agent/auth.json: unchanged (1796817319)
+- base copy for fail-before (~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t6/base-9a474a0a): removed by its script
