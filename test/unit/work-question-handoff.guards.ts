@@ -154,14 +154,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const over of [{ method: "question" as const }, { permission: true }]) {
 			const card = rechecked(s, over);
 			throws(() => consumedReport(s, card), { code: "invalid_decision" });
-			strictEqual(s.store.getDecision(card.decision.id)!.status, "submitted");
+			// Bug 591: the refused report shows on the card instead of leaving it waiting for a recheck result.
+			deepStrictEqual(statusOf(s, card.decision.id), ["needs_review", "replacement_rejected"]);
 		}
 	}) },
 	{ name: "bug-401-answer-consumed-is-refused-for-an-unanswered-or-follow-up-answered-card", run: (m) => within(m, (s) => {
 		for (const over of [{ answered: false }, { live: false }]) {
 			const card = rechecked(s, over);
 			throws(() => consumedReport(s, card), { code: "invalid_decision" });
-			strictEqual(s.store.getDecision(card.decision.id)!.status, "submitted");
+			deepStrictEqual(statusOf(s, card.decision.id), ["needs_review", "replacement_rejected"]);
 		}
 	}) },
 	{ name: "bug-401-answer-consumed-must-be-true-and-alone", run: (m) => within(m, (s) => {
@@ -170,7 +171,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ replacement_decision_id: card.decision.id }]) {
 			throws(() => consumedReport(s, card, "progress", extra), { code: "invalid_decision" });
 		}
-		strictEqual(s.store.getDecision(card.decision.id)!.status, "submitted");
+		deepStrictEqual(statusOf(s, card.decision.id), ["needs_review", "replacement_rejected"]);
+		// The refusals never close the card: the work's valid report on the same recheck still does.
+		consumedReport(s, card);
+		deepStrictEqual(statusOf(s, card.decision.id), ["closed", "dialog_answer_consumed"]);
 	}) },
 	// The guard's receipt can still arrive after the recheck: a card it already delivered (or one already closed) is never
 	// closed again by answer_consumed.
@@ -406,7 +410,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			bindingState: "live", deadlineAt: null,
 		});
 		const target = card("g1");
-		const expired = s.store.setDecisionBinding(target.id, target.revision, { state: "expired", reason: "timeout" });
+		// Bug 591: a card whose dialog timed out closes as expired at once; an unanswered card left by its session (park,
+		// restart) is the one a later pass of the same call and title closes.
+		const expired = s.store.setDecisionBinding(target.id, target.revision, { state: "unknown", reason: "owner_disconnected" });
 		const others = [card("g2", { toolCallId: "call_b" }), card("g3", { title: "Init-deep" }), card("g4", { permission: true }),
 			card("g5", { sessionPath: join(dirname(s.work.sessionPath), "other.jsonl") })];
 		const open = card("g6");
