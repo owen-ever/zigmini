@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { entryNotFound, PAGE_BYTES, readBackward, readForward, type TailRead } from "./omo/session-entries.ts";
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
@@ -14,7 +15,7 @@ import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/r
 import { say } from "./server-text.ts";
 import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
-import { classifyStall, sessionRecord, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
+import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 import { homedir } from "node:os";
 import { branchFiles } from "./merge/classify.ts";
 import { isMergeNotice } from "./merge/notice.ts";
@@ -134,7 +135,7 @@ export interface WorkRouterOptions {
 	/** Agent isolation todo 18: the engine lifecycle a state read returned (the watcher's evidence that owned execution stopped). */
 	onLifecycle?(workId: string, lifecycle: unknown): void;
 	onProviderRetry?(workId: string, value: ProviderRetryDisplay): void;
-	/** The Hub's incremental main ledger. Without it, a main report is checked against one whole-session read. */
+	/** The Hub's incremental main ledger. Without it, a main report is checked against the session read from its end. */
 	mainLedger?(conv: string, sessionId: string): Promise<LedgerState | null>;
 	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
 	ackTimeoutMs?: number;
@@ -326,7 +327,8 @@ export class WorkRouter {
 	private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly stallKept = new Map<string, string>();
 	private readonly providerRetries = new ProviderRetryQueue((id, at) => this.options.onProviderRetry?.(id, at));
-	private wholeReads: Promise<unknown> = Promise.resolve();
+	// The longest reads this router asks for (a history from its first entry, or from the end back): one at a time, across works.
+	private walks: Promise<unknown> = Promise.resolve();
 	private readonly merges: MergeQueue;
 	private readonly branches: WorkBranches;
 	// Improvement 470: works whose bound session started a turn (agent_start) that has not settled yet.
@@ -539,7 +541,7 @@ export class WorkRouter {
 				if (!old || old.ownerConv !== owner.conv || old.workId !== null) throw new RoutingError("decision_owner_mismatch", 403);
 				const live = () => !this.stopped && this.ready && generation === this.generation &&
 					this.store.getConversation(owner.conv)?.threadId === request.sourceSessionPath;
-				const found = await this.mainReport(owner.conv, owner.sessionId, request.sourceSessionPath, p.entry_id, live);
+				const found = await this.mainReport(owner.conv, owner.sessionId, request.sourceSessionPath, p.entry_id, p.report.command_id, live);
 				if (!found || !live()) throw new RoutingError("source_session_not_current", 403);
 				const entry = found.entry;
 				if (!entry || entry.type !== "custom" || entry.customType !== "zgw.work_report" || !record(entry.data) ||
@@ -558,12 +560,11 @@ export class WorkRouter {
 			if (p.work_id !== owner.work.id) throw new RoutingError("work_owner_mismatch", 403);
 			const live = () => !this.stopped && this.bindings.get(owner.work.id)?.sessionId === owner.sessionId;
 			const reported = (e: Entry) => e.id === p.entry_id && e.type === "custom" && e.customType === "zgw.work_report";
-			const cursor = this.store.workEntryCursor(owner.work.id);
-			let entries = await this.entriesAfter(owner.sessionId, cursor, live);
-			// Recovery can already have read past this entry; only then is the whole session read.
-			if (entries && cursor !== null && !entries.some(reported)) entries = await this.wholeSession(owner.sessionId, live);
-			if (!entries || !live()) throw new RoutingError("source_session_not_current", 403);
+			const read = await this.reportEntries(owner.sessionId, this.store.workEntryCursor(owner.work.id), reported, live);
+			if (!read || !live()) throw new RoutingError("source_session_not_current", 403);
+			const { entries } = read;
 			const entry = entries.find(reported);
+			if (!entry && read.stop === "limit") throw new RoutingError("report_entry_unread");
 			if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey || !isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
 			const sessionOwner: WorkSessionOwner = { conv: owner.work.ownerConv, scope: `work:${owner.work.id}`, sessionPath: owner.work.sessionPath, sessionId: owner.sessionId };
 			for (const native of entries) {
@@ -993,36 +994,66 @@ export class WorkRouter {
 			});
 	}
 
-	/** The one unbounded response this router asks for: one whole-session read in flight at a time, across works. */
-	private wholeSession(sessionId: string, live: () => boolean): Promise<Entry[] | null> {
-		const read = this.wholeReads.then(() => live()
-			? this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId }).then((result) => result.entries)
-			: null);
-		this.wholeReads = read.catch(() => undefined);
-		return read;
-	}
-
-	/** Entries appended after `since`; the whole session when there is no cursor yet or native no longer has it. */
+	/**
+	 * Entries appended after `since`, read forward in pages (bug 573); from the first entry when there is no cursor yet or native
+	 * no longer has it.
+	 */
 	private async entriesAfter(sessionId: string, since: string | null, live: () => boolean): Promise<Entry[] | null> {
 		if (since !== null) {
 			try {
-				return (await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId, since })).entries;
+				return await readForward<Entry>(this.omo, sessionId, since, live);
 			} catch (error) {
-				if (!(error instanceof OmoCommandError) || !error.code.startsWith("Entry not found")) throw error;
+				if (!entryNotFound(error)) throw error;
 			}
 		}
-		return this.wholeSession(sessionId, live);
+		return this.walk(() => readForward<Entry>(this.omo, sessionId, null, live));
 	}
 
-	/** A main report entry and main's user texts, from the Hub's ledger when one is attached. Null when stale. */
-	private async mainReport(conv: string, sessionId: string, sessionPath: string, entryId: unknown, live: () => boolean): Promise<{ entry: Entry | undefined; userMessages: string[] } | null> {
+	private walk<T>(read: () => Promise<T>): Promise<T> {
+		const run = this.walks.then(read);
+		this.walks = run.catch(() => undefined);
+		return run;
+	}
+
+	/**
+	 * Bug 573: the entries a live work report is checked against. The page after the cursor when it holds the report (the usual
+	 * case); otherwise the newest pages back to the report: recovery may already have read past it, or the cursor is missing,
+	 * unknown to native, or more than one page old. `stop` is "limit" when the report was not within TAIL_READ_BYTES of the end.
+	 */
+	private async reportEntries(sessionId: string, cursor: string | null, reported: (entry: Entry) => boolean, live: () => boolean): Promise<{ entries: Entry[]; stop: TailRead } | null> {
+		if (cursor !== null) {
+			try {
+				const page = await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId, since: cursor, maxBytes: PAGE_BYTES });
+				if (page.entries.some(reported)) return { entries: page.entries, stop: "enough" };
+			} catch (error) {
+				if (!entryNotFound(error)) throw error;
+			}
+		}
+		const pages: (readonly Entry[])[] = [];
+		const stop = await this.walk(() => readBackward<Entry>(this.omo, sessionId, (page) => { pages.push(page); return page.some(reported); }, live));
+		return stop && { entries: pages.reverse().flat(), stop };
+	}
+
+	/**
+	 * A main report entry and main's user texts, from the Hub's ledger when one is attached. Null when stale. Without a ledger the
+	 * session is read from the end (bug 573) until the entry and the user message that carried its decision command are read: the
+	 * store accepts the report only when one user message has that command's text as a line, and that message precedes the report.
+	 */
+	private async mainReport(conv: string, sessionId: string, sessionPath: string, entryId: unknown, commandId: unknown, live: () => boolean): Promise<{ entry: Entry | undefined; userMessages: string[] } | null> {
 		if (!this.options.mainLedger) {
-			const entries = await this.wholeSession(sessionId, live);
-			return entries && {
-				entry: entries.find((candidate) => candidate.id === entryId),
-				userMessages: entries.filter((candidate) => candidate.type === "message" && candidate.message?.role === "user")
-					.map((candidate) => messageText(candidate.message?.content)),
-			};
+			const operation = typeof commandId === "string" ? this.store.decisionOperation(commandId) : null;
+			const input = typeof operation?.data.mainInputSeq === "number" ? this.store.getEvent(operation.data.mainInputSeq) : null;
+			const expected = record(input?.data) && typeof input.data.text === "string" ? input.data.text : null;
+			let entry: Entry | undefined;
+			const userMessages: string[] = [];
+			const stop = await this.walk(() => readBackward<Entry>(this.omo, sessionId, (page) => {
+				for (const candidate of page) {
+					if (candidate.id === entryId) entry = candidate;
+					if (candidate.type === "message" && candidate.message?.role === "user") userMessages.push(messageText(candidate.message?.content));
+				}
+				return entry !== undefined && expected !== null && userMessages.some((message) => message.split("\n").includes(expected));
+			}, live));
+			return stop && { entry, userMessages };
 		}
 		const ledger = await this.options.mainLedger(conv, sessionId);
 		if (!ledger || ledger.sessionPath !== sessionPath) return null;
@@ -1363,8 +1394,8 @@ export class WorkRouter {
 				for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
 			} catch (error) { this.fail(error); }
 		}
-		// One whole-session read at a time: concurrent reads of large work sessions overflow
-		// the native per-connection queue and the bridge frontend budget, dropping this connection.
+		// One work at a time: concurrent reads of large work sessions overflow the native
+		// per-connection queue and the bridge frontend budget, dropping this connection.
 		for (const work of works) {
 			if (!this.ready || generation !== this.generation) return;
 			// A completed report may precede the final assistant reply. Enabled notifications
@@ -1484,7 +1515,8 @@ export class WorkRouter {
 
 	/**
 	 * Bug 335: a stalled work no evidence row decides. Before the stall time one timer re-runs the evaluation; after it the
-	 * whole work session is read (one whole-session read at a time) and decides (src/housekeeping/reconcile/stall.ts).
+	 * work session is read from its newest entry back until the record is known (bug 573) and decides
+	 * (src/housekeeping/reconcile/stall.ts). A record not known within TAIL_READ_BYTES is unread: the work is kept, nothing is sent.
 	 */
 	private async stallCheck(workId: string, generation: number, evidence: ReconcileEvidence, verdict: ReconcileVerdict): Promise<void> {
 		const stallMs = this.options.stallMs ?? STALL_MS;
@@ -1498,8 +1530,10 @@ export class WorkRouter {
 		let readError: string | null = null;
 		try {
 			const binding = await this.ensure(this.work(workId));
-			const entries = await this.wholeSession(binding.sessionId, () => this.current(workId, binding));
-			if (entries) record = sessionRecord(entries, workId);
+			const reader = sessionRecordReader(workId);
+			const stop = await this.walk(() => readBackward<Entry>(this.omo, binding.sessionId, (page) => reader.page(page), () => this.current(workId, binding)));
+			if (stop === "limit") readError = "session_read_limit";
+			else if (stop) record = reader.record();
 		} catch (error) { readError = errorText(error); }
 		if (!this.ready || generation !== this.generation) return;
 		// The read takes time: decide from the evidence as it is now, and only while it is still a stall candidate.
