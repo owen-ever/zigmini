@@ -1,12 +1,14 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { isatty } from "node:tty";
 import { dirname, join, resolve } from "node:path";
-import { engine, ENGINE_PACKAGE } from "../engine/index.ts";
-import { installEngine } from "../engine/install.ts";
+import { engine } from "../engine/index.ts";
+import { engineBuildId } from "../engine/build-id.ts";
+import { ENGINE_LICENSE_PATH, engineLicenseAccepted, type EnginePhase, installEngine, manifestOf, readEngineLicense } from "../engine/install.ts";
 import { ensureInstallRules, INSTALL_RULES_FILE } from "../agent-rules.ts";
-import { ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice } from "../consent/consent.ts";
+import { ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice, startRefusal } from "../consent/consent.ts";
+import { type DoneStep, type Onboarding, type OnboardingSpec, pidAlive, startOnboarding } from "./onboarding-server.ts";
 import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts";
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
@@ -15,7 +17,7 @@ import { parseConfigEnv, startCommand, systemContext, systemDeps } from "./launc
 import { isLanguage, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
 import {
-	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, isAccessChoice, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
+	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
 	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
 
@@ -24,12 +26,16 @@ export { ACCESS_CHOICES, type AccessChoice };
 /**
  * `zigmini setup` (plan Todo 10): one idempotent pass over the install steps. The platform, Bun, the engine
  * installer, launchd start and the terminal come in through `SetupDeps`, so tests drive the same code.
+ * Plan web-onboarding-login todo 6: an interactive setup asks nothing in the terminal; the language, consent, license and
+ * engine install happen on a browser page (onboarding-server.ts), model login on the gateway's /setup page, and no global
+ * omo is installed (D4). `--non-interactive` and `--engine-only` keep their terminal behavior.
  */
 
 export const MIN_BUN = [1, 4] as const;
 export const PERMISSION_PRESET = "full-access";
 export const EXIT_FAILED = 1;
 export const EXIT_USAGE = 2;
+export const EXIT_INTERRUPTED = 130;
 
 export interface SetupOptions {
 	readonly nonInteractive: boolean;
@@ -40,6 +46,7 @@ export interface SetupOptions {
 	readonly notionTokenFile?: string;
 	readonly agentDir?: string;
 	readonly lang?: Language;
+	readonly noOpen?: boolean;
 }
 
 export interface Platform { readonly platform: string; readonly arch: string; readonly bunVersion: string }
@@ -50,11 +57,19 @@ export interface SetupDeps {
 	readonly env: Env;
 	readonly paths: RuntimePaths;
 	readonly bunPath: string;
-	readonly installEngine: (options: { home: string; agentDir: string; acceptLicense: boolean; engineOnly: boolean; confirmLicense?: (summary: string, path: string) => Promise<boolean> }) => Promise<string>;
-	readonly globalOmoVersion: () => Promise<string | null>;
-	readonly installGlobalOmo: (version: string) => Promise<void>;
-	/** The executable checked or installed above; injected installers may keep the plain omo command. */
-	readonly globalOmoCommand?: () => string;
+	readonly installEngine: (options: {
+		home: string; agentDir: string; acceptLicense: boolean; engineOnly: boolean; confirmLicense?: (summary: string, path: string) => Promise<boolean>;
+		onPhase?: (phase: EnginePhase) => void; signal?: AbortSignal;
+	}) => Promise<string>;
+	/** Whether <home>/omo/current is the pinned engine build, so an interactive setup can skip its page. */
+	readonly engineReady: (home: string) => boolean;
+	readonly onboarding: (spec: OnboardingSpec) => Onboarding | { readonly busy: number };
+	/** macOS `open`; false when it failed. */
+	readonly openUrl: (url: string) => Promise<boolean>;
+	/** Runs the handler on SIGINT/SIGTERM until the returned function removes it. */
+	readonly onInterrupt: (handler: () => void) => () => void;
+	/** Where the setup page's lock lives: never the install home, which is off limits before consent (G1). */
+	readonly tempDir: string;
 	readonly providerCount: (agent: string) => number;
 	readonly start: () => Promise<number>;
 	readonly prompt: (question: string) => Promise<string | null>;
@@ -72,7 +87,7 @@ export interface SetupDeps {
 }
 
 const VALUE_FLAGS = { "--access": "access", "--domain": "domain", "--notion-token-file": "notionTokenFile", "--agent-dir": "agentDir", "--lang": "lang" } as const;
-const BOOLEAN_FLAGS = { "--non-interactive": "nonInteractive", "--accept-license": "acceptLicense", "--engine-only": "engineOnly" } as const;
+const BOOLEAN_FLAGS = { "--non-interactive": "nonInteractive", "--accept-license": "acceptLicense", "--engine-only": "engineOnly", "--no-open": "noOpen" } as const;
 
 export function parseSetupArgs(argv: readonly string[], lang: Language = "en"): SetupOptions | string {
 	const options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };
@@ -146,62 +161,24 @@ function quote(text: string): string {
 	return /^[\w./=:-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-/** Never throws: the engine's pinned launcher path (or the ZGW_OMO_BIN test candidate), whether or not it exists yet. */
+/** Never throws: the engine's pinned launcher path (or the ZGW_OMO_BIN test candidate), whether or not it exists yet. `zigmini doctor` shows it as the terminal alternative to the web login. */
 export function loginHint(agent: string, home: string, bunPath: string, env: Env, lang: Language = "en"): string {
 	const assignments = Object.entries(engine.env(agent)).map(([key, value]) => `${key}=${quote(value)}`).join(" ");
 	const bin = env.ZGW_OMO_BIN || join(home, "omo", "current", "node_modules", ".bin", "omo");
 	return message(lang, "loginHint", { command: `env ${assignments} ${quote(bunPath)} ${quote(bin)}` });
 }
 
-/** Login uses stock OMO; the gateway continues to use its separate, patched engine. */
-export function stockOmoVersion(version = engine.pinnedVersion()): string {
-	return version.replace(/-zgw(?:\.\d+)?$/, "");
+/** The gateway's page where model accounts are signed in (todo 7 serves it). */
+export function setupPageUrl(webPort: number): string {
+	return `http://127.0.0.1:${webPort}/setup`;
 }
 
-async function loginStep(options: SetupOptions, deps: SetupDeps, agent: string, dedicated: boolean): Promise<void> {
+/** Model login moved to the gateway web page (todo 6, D4): setup reports the accounts or points there, and never waits. */
+function accountStep(deps: SetupDeps, agent: string): void {
 	const lang = deps.lang ?? "en";
-	const version = stockOmoVersion();
-	let global = true;
-	try {
-		const current = await deps.globalOmoVersion();
-		let install = current === null;
-		if (current !== null && current !== version) {
-			if (!options.nonInteractive) {
-				const answer = await deps.prompt(message(lang, "globalOverwrite", { current, version }));
-				install = answer?.trim().toLowerCase() === "y";
-			}
-			if (!install) deps.out(message(lang, "globalKeep", { current, version }));
-		}
-		if (install) await deps.installGlobalOmo(version);
-		if (current === version || install) deps.out(message(lang, "globalDone", { version }));
-	} catch (error) {
-		global = false;
-		deps.err(message(lang, "globalFailed", { error: error instanceof Error ? error.message : String(error) }));
-	}
-	let providers = deps.providerCount(agent);
-	if (providers >= 1) {
-		deps.out(message(lang, "providers", { count: providers }));
-		return;
-	}
-	const command = quote(deps.globalOmoCommand?.() ?? "omo");
-	const hint = global
-		? message(lang, "loginHint", { command: dedicated ? `env OMO_CODING_AGENT_DIR=${quote(agent)} ${command}` : command })
-		: loginHint(agent, deps.paths.home, deps.bunPath, deps.env, lang);
-	deps.out(message(lang, "loginBlock", { hint }));
-	if (options.nonInteractive) return;
-	for (;;) {
-		const answer = await deps.prompt(message(lang, "loginWait"));
-		if (answer === null || answer.trim().toLowerCase() === "s") {
-			deps.out(message(lang, "loginWarning"));
-			return;
-		}
-		providers = deps.providerCount(agent);
-		if (providers >= 1) {
-			deps.out(message(lang, "providers", { count: providers }));
-			return;
-		}
-		deps.out(message(lang, "loginPending"));
-	}
+	const providers = deps.providerCount(agent);
+	if (providers >= 1) deps.out(message(lang, "providers", { count: providers }));
+	else deps.out(message(lang, "loginBlock", { hint: message(lang, "setupLogin", { url: setupPageUrl(deps.paths.ports.web) }) }));
 }
 
 function ensureDir(path: string, mode?: number): void {
@@ -214,6 +191,13 @@ function writeSecret(path: string, value: string): void {
 	chmodSync(path, 0o600);
 }
 
+/** Findings 214-217: the candidate is checked against the store of the agent folder the bridge will use. */
+function engineAgentDir(options: SetupOptions, deps: SetupDeps): string {
+	const configFile = join(deps.paths.home, "config.env");
+	const dedicated = options.agentDir ?? (existsSync(configFile) ? parseConfigEnv(readFileSync(configFile, "utf8")).ZGW_OMO_AGENT_DIR : undefined);
+	return dedicated ? resolve(dedicated) : defaultAgentDir(deps.env);
+}
+
 async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<number> {
 	const lang = deps.lang ?? "en";
 	const confirmLicense = options.nonInteractive ? undefined : async (summary: string) => {
@@ -222,10 +206,7 @@ async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 		return answer?.trim().toLowerCase() === "y";
 	};
 	try {
-		// Findings 214-217: the candidate is checked against the store of the agent folder the bridge will use.
-		const configFile = join(deps.paths.home, "config.env");
-		const dedicated = options.agentDir ?? (existsSync(configFile) ? parseConfigEnv(readFileSync(configFile, "utf8")).ZGW_OMO_AGENT_DIR : undefined);
-		const agentDir = dedicated ? resolve(dedicated) : defaultAgentDir(deps.env);
+		const agentDir = engineAgentDir(options, deps);
 		const target = await deps.installEngine({ home: deps.paths.home, agentDir, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense });
 		deps.out(message(lang, "engineDone", { target }));
 		return 0;
@@ -249,8 +230,6 @@ async function notionStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 			deps.err(message(lang, "notionFile", { path: options.notionTokenFile }));
 			return EXIT_FAILED;
 		}
-	} else if (!options.nonInteractive && !existsSync(file)) {
-		token = (await deps.prompt(message(lang, "notionPrompt")))?.trim() ?? "";
 	}
 	if (token) {
 		ensureDir(dirname(file), 0o700);
@@ -260,31 +239,17 @@ async function notionStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 	return 0;
 }
 
-/** The "외부 접속" step: a new choice is resolved and saved; without one, the saved choice is kept (or asked for interactively). */
+/** The "외부 접속" step: a new choice (--access) is resolved and saved; without one, the saved choice is kept. The web chooses it later (todo 12). */
 async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<AccessRecord | null | number> {
 	const lang = deps.lang ?? "en";
-	let choice = options.access;
-	let domain = options.domain;
+	const choice = options.access;
 	if (choice === undefined) {
 		const saved = readAccess(deps.paths.home);
-		if (saved !== null && saved !== "invalid") {
-			deps.out(message(lang, "accessSaved", { ...saved }));
-			return saved;
-		}
-		if (options.nonInteractive) return null;
-		const answer = (await deps.prompt(message(lang, "accessPrompt", { choices: ACCESS_CHOICES.join("/") })))?.trim() ?? "";
-		if (answer === "") {
-			deps.out(message(lang, "accessNone"));
-			return null;
-		}
-		if (!isAccessChoice(answer)) {
-			deps.err(message(lang, "accessInvalid", { choices: ACCESS_CHOICES.join(", "), answer }));
-			return EXIT_USAGE;
-		}
-		choice = answer;
-		if (choice === "domain") domain = (await deps.prompt(message(lang, "domainPrompt")))?.trim() ?? "";
+		if (saved === null || saved === "invalid") return null;
+		deps.out(message(lang, "accessSaved", { ...saved }));
+		return saved;
 	}
-	const resolved = resolveAccess(choice, domain, deps.paths.ports.app, deps, lang);
+	const resolved = resolveAccess(choice, options.domain, deps.paths.ports.app, deps, lang);
 	if (!resolved.ok) {
 		deps.err(message(lang, "accessFailed", { error: resolved.message }));
 		return EXIT_FAILED;
@@ -308,7 +273,8 @@ async function domainCheckStep(access: AccessRecord | null, deps: SetupDeps): Pr
 
 export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<number> {
 	let lang = options.lang ?? resolveLanguage(deps.paths.home, deps.env);
-	if (!options.nonInteractive && options.lang === undefined) {
+	// The setup page asks for the language itself; only the interactive engine-only run keeps the terminal question.
+	if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {
 		for (;;) {
 			const answer = await deps.prompt(LANGUAGE_QUESTION);
 			if (answer === null || answer.trim() === "") break;
@@ -323,6 +289,7 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 		deps.err(`${problem}\n`);
 		return EXIT_USAGE;
 	}
+	if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);
 	const { paths } = deps;
 	const consent = { home: paths.home, kind: deps.installKind, notice: deps.notice, zigminiVersion: deps.zigminiVersion, now: deps.now };
 	if (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {
@@ -336,18 +303,101 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 		return code;
 	}
 
+	prepareHome(deps);
+	const engineCode = await engineStep(options, deps);
+	if (engineCode !== 0) return engineCode;
+	saveLanguage(paths.home, lang);
+	return await finishSetup(options, deps);
+}
+
+function prepareHome(deps: SetupDeps): void {
+	const lang = deps.lang ?? "en";
+	const { paths } = deps;
 	for (const dir of [paths.home, paths.data, paths.logs, paths.omo, paths.sessions]) ensureDir(dir);
 	for (const dir of [paths.secrets, paths.run]) ensureDir(dir, 0o700);
 	deps.out(message(lang, "home", { path: paths.home }));
 	if (ensureInstallRules(paths.home)) deps.out(message(lang, "rules", { path: join(paths.home, INSTALL_RULES_FILE) }));
-
 	if (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());
 	chmodSync(paths.omoTokenFile, 0o600);
+}
 
-	const engineCode = await engineStep(options, deps);
-	if (engineCode !== 0) return engineCode;
-	saveLanguage(paths.home, lang);
+/** Prints the page address and opens it; over SSH, or when `open` failed, also how to reach it another way (G5). */
+async function showPage(options: SetupOptions, deps: SetupDeps, url: string, port: number, line: string): Promise<void> {
+	const lang = deps.lang ?? "en";
+	deps.out(line);
+	const opened = options.noOpen === true ? true : await deps.openUrl(url);
+	if (!opened || Boolean(deps.env.SSH_CONNECTION)) deps.out(message(lang, "pageRemote", { port }));
+}
 
+const DONE_LABEL = { consent: "stepConsent", license: "stepLicense", engine: "stepEngine" } as const satisfies Record<DoneStep, string>;
+
+/**
+ * The interactive path: consent, license and engine on the setup page, then the remaining steps without prompts. A home that
+ * already has a valid consent, license receipt and the pinned engine skips the page and goes to the gateway's /setup page.
+ */
+async function browserSetup(options: SetupOptions, deps: SetupDeps): Promise<number> {
+	let lang = deps.lang ?? "en";
+	const { paths } = deps;
+	const webUrl = setupPageUrl(paths.ports.web);
+	const consentNeeded = startRefusal(paths.home, deps.installKind, deps.notice) !== null;
+	const licenseNeeded = !options.acceptLicense && !engineLicenseAccepted(paths.home);
+	const finish = async (chosen: Language): Promise<number> => {
+		lang = chosen;
+		deps = { ...deps, lang };
+		prepareHome(deps);
+		saveLanguage(paths.home, lang);
+		return await finishSetup(options, deps);
+	};
+	if (!consentNeeded && !licenseNeeded && deps.engineReady(paths.home)) {
+		const code = await finish(lang);
+		if (code === 0) await showPage(options, deps, webUrl, paths.ports.web, message(lang, "setupPage", { url: webUrl }));
+		return code;
+	}
+	const page = deps.onboarding({
+		home: paths.home,
+		lang,
+		consent: consentNeeded ? { home: paths.home, kind: deps.installKind, notice: deps.notice, zigminiVersion: deps.zigminiVersion, now: deps.now } : null,
+		licenseNeeded,
+		licenseSummary: (chosen) => localize(message("ko", "engineSummary", { path: ENGINE_LICENSE_PATH }), chosen),
+		licenseText: () => readEngineLicense(),
+		install: async (request) => await deps.installEngine({ home: paths.home, agentDir: engineAgentDir(options, deps), acceptLicense: options.acceptLicense || request.acceptLicense,
+			engineOnly: false, onPhase: request.onPhase, signal: request.signal }),
+		finish,
+		webUrl,
+		randomToken: deps.randomToken,
+		lock: { dir: deps.tempDir, pid: process.pid, alive: pidAlive },
+	});
+	if ("busy" in page) {
+		deps.err(message(lang, "pageBusy", { pid: page.busy }));
+		return EXIT_FAILED;
+	}
+	const off = deps.onInterrupt(() => { void page.stop(); });
+	try {
+		await showPage(options, deps, page.url, page.port, message(lang, "pageOpen", { url: page.url }));
+		const outcome = await page.outcome;
+		const chosen = outcome.lang;
+		if (outcome.kind === "finished") return outcome.code;
+		if (outcome.kind === "declined") {
+			deps.err(`${message(chosen, "consentDeclined")}\n`);
+			return EXIT_DECLINED;
+		}
+		if (outcome.kind === "license_declined") {
+			deps.err(message(chosen, "pageLicenseDeclined"));
+			return EXIT_FAILED;
+		}
+		const steps = outcome.done.map((step) => message(chosen, DONE_LABEL[step])).join(", ");
+		deps.err(message(chosen, "pageStopped", { steps: steps === "" ? message(chosen, "stepNone") : steps }));
+		return EXIT_INTERRUPTED;
+	} finally {
+		off();
+		await page.close();
+	}
+}
+
+/** The steps after the engine: config.env, Notion, access, voice, launchd start, and where to go next. */
+async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<number> {
+	const lang = deps.lang ?? "en";
+	const { paths } = deps;
 	const configFile = join(paths.home, "config.env");
 	const text = existsSync(configFile) ? readFileSync(configFile, "utf8") : "";
 	let config: Record<string, string>;
@@ -362,7 +412,7 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 	const agent = dedicated ? resolve(dedicated) : defaultAgentDir(deps.env);
 	if (options.agentDir !== undefined) ensureDir(agent, 0o700);
 	deps.out(message(lang, "agent", { path: agent, kind: message(lang, dedicated ? "dedicated" : "shared") }));
-	await loginStep(options, deps, agent, Boolean(dedicated));
+	accountStep(deps, agent);
 
 	const notionCode = await notionStep(options, deps);
 	if (notionCode !== 0) return notionCode;
@@ -455,32 +505,42 @@ export function stdinPrompt(): (question: string) => Promise<string | null> {
 	return linePrompt(() => Bun.stdin.stream(), (text) => { process.stdout.write(text); }, isatty(0));
 }
 
+/** The pinned engine build is what <home>/omo/current points at and its launcher exists. */
+export function pinnedEngineReady(home: string, version = engine.pinnedVersion()): boolean {
+	const current = join(home, "omo", "current");
+	try {
+		return readlinkSync(current) === engineBuildId(version, manifestOf(version)?.revision) && existsSync(join(current, "node_modules", ".bin", "omo"));
+	} catch {
+		return false;
+	}
+}
+
 export function systemSetupDeps(zigminiVersion: string, env: Env = process.env): SetupDeps {
 	const ctx = systemContext(env);
-	let globalBin: string | null = null;
 	return {
 		platform: { platform: process.platform, arch: process.arch, bunVersion: Bun.version },
 		env,
 		paths: ctx.paths,
 		bunPath: ctx.bunPath,
 		installEngine: (options) => installEngine(options),
-		globalOmoVersion: async () => {
-			const bin = env.BUN_INSTALL ? join(env.BUN_INSTALL, "bin/omo") : Bun.which("omo", { PATH: env.PATH });
-			if (!bin || !existsSync(bin)) return null;
-			const proc = Bun.spawn([ctx.bunPath, bin, "--version"], { env: { ...env }, stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(10_000) });
-			const [code, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
-			const version = /^omo\s+(\S+)/.exec(stdout.trim())?.[1];
-			if (code !== 0 || version === undefined) throw new Error(stderr.trim() || "global_omo_version_unknown");
-			globalBin = bin;
-			return version;
+		engineReady: (home) => pinnedEngineReady(home),
+		onboarding: startOnboarding,
+		openUrl: async (url) => {
+			try {
+				return await Bun.spawn(["open", url], { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited === 0;
+			} catch {
+				return false;
+			}
 		},
-		installGlobalOmo: async (version) => {
-			const proc = Bun.spawn([ctx.bunPath, "add", "-g", `${ENGINE_PACKAGE}@${version}`], { env: { ...env }, stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(180_000) });
-			const [code, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
-			if (code !== 0) throw new Error(stderr.trim() || stdout.trim() || `bun_add_exit_${code}`);
-			globalBin = join(env.BUN_INSTALL || join(env.HOME || homedir(), ".bun"), "bin/omo");
+		onInterrupt: (handler) => {
+			process.on("SIGINT", handler);
+			process.on("SIGTERM", handler);
+			return () => {
+				process.off("SIGINT", handler);
+				process.off("SIGTERM", handler);
+			};
 		},
-		globalOmoCommand: () => globalBin === null || Bun.which("omo", { PATH: env.PATH }) === globalBin ? "omo" : globalBin,
+		tempDir: tmpdir(),
 		providerCount,
 		start: () => {
 			const deps = systemDeps();

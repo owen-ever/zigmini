@@ -8,7 +8,8 @@ import type * as SetupModule from "../../src/cli/setup.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
-import { engine } from "../../src/engine/index.ts";
+import { acceptEngineLicense, ENGINE_PHASES, engineLicenseAccepted } from "../../src/engine/install.ts";
+import { startOnboarding } from "../../src/cli/onboarding-server.ts";
 import { providerCount } from "../../src/model-accounts.ts";
 import { LANGUAGE_FILE, LANGUAGE_QUESTION, message } from "../../src/cli/messages.ts";
 
@@ -29,7 +30,10 @@ export interface Sandbox {
 	readonly user: string;
 	readonly agent: string;
 	readonly deps: Deps;
-	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; prompts: string[]; pings: string[] };
+	readonly calls: {
+		engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; prompts: string[]; pings: string[];
+		opened: string[]; interrupts: (() => void)[];
+	};
 	readonly out: string[];
 	readonly err: string[];
 	cleanup(): void;
@@ -56,7 +60,7 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 	for (const dir of [user, agent, join(root, "bin1"), join(root, "bin2"), join(user, ".omo/bin")]) mkdirSync(dir, { recursive: true });
 	if (options.auth !== undefined) writeFileSync(join(agent, "auth.json"), options.auth);
 	const answers = [...(options.answers ?? [])];
-	const calls: Sandbox["calls"] = { engine: [], start: 0, prompts: [], pings: [] };
+	const calls: Sandbox["calls"] = { engine: [], start: 0, prompts: [], pings: [], opened: [], interrupts: [] };
 	const lanIp = options.lanIp === undefined ? "192.168.1.20" : options.lanIp;
 	const out: string[] = [];
 	const err: string[] = [];
@@ -68,7 +72,8 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 		bunPath: join(root, "bun/bin/bun"),
 		installEngine: async (request) => {
 			let asked = false;
-			if (!request.acceptLicense) {
+			// As the real installer: a receipt for the shipped license accepts without a flag or a question.
+			if (!request.acceptLicense && !engineLicenseAccepted(request.home)) {
 				asked = request.confirmLicense !== undefined;
 				if (!asked || !await request.confirmLicense!("summary", "license")) {
 					calls.engine.push({ acceptLicense: request.acceptLicense, engineOnly: request.engineOnly, asked });
@@ -77,13 +82,22 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 			}
 			calls.engine.push({ acceptLicense: request.acceptLicense, engineOnly: request.engineOnly, asked });
 			if (options.engineError) throw new Error(options.engineError);
+			for (const phase of ENGINE_PHASES) request.onPhase?.(phase);
 			const bin = join(request.home, "omo", "current", "node_modules", ".bin");
 			mkdirSync(bin, { recursive: true });
 			writeFileSync(join(bin, "omo"), "");
+			// The real receipt, so a later setup sees the license as accepted (web onboarding todo 6 skips its page then).
+			if (!request.engineOnly) await acceptEngineLicense(request.home, "", { acceptLicense: true });
 			return "9.9.9-zgw";
 		},
-		globalOmoVersion: async () => engine.pinnedVersion(),
-		installGlobalOmo: async () => { throw new Error("unexpected_global_install"); },
+		engineReady: (home) => existsSync(join(home, "omo", "current", "node_modules", ".bin", "omo")),
+		onboarding: startOnboarding,
+		openUrl: async (url) => { calls.opened.push(url); return true; },
+		onInterrupt: (handler) => {
+			calls.interrupts.push(handler);
+			return () => { calls.interrupts.splice(calls.interrupts.indexOf(handler), 1); };
+		},
+		tempDir: root,
 		providerCount,
 		start: async () => {
 			calls.start++;
@@ -212,8 +226,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const access of setup.ACCESS_CHOICES) strictEqual(typeof setup.parseSetupArgs(["--access", access, ...(access === "domain" ? ["--domain", "https://d"] : [])]), "object", access);
 		for (const lang of ["en", "ko"]) deepStrictEqual(setup.parseSetupArgs(["--lang", lang]), { nonInteractive: false, acceptLicense: false, engineOnly: false, lang });
 	} },
-	{ name: "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose", run: async ({ setup }) => {
-		const { lang: _lang, ...ask } = { ...BASE, nonInteractive: false };
+	{ name: "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose", run: async ({ setup }) => {
+		const { lang: _lang, ...ask } = { ...BASE, nonInteractive: false, engineOnly: true };
 		const asked = (box: Sandbox) => box.calls.prompts.filter((question) => question === LANGUAGE_QUESTION).length;
 		for (const answer of ["", "  ", null]) {
 			await withSandbox({ answers: [answer] }, async (box) => {
@@ -375,26 +389,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(existsSync(join(box.home, LANGUAGE_FILE)), false);
 		});
 	} },
-	{ name: "interactive setup asks for the engine license and the notion token; y accepts, anything else declines", run: async ({ setup }) => {
-		await withSandbox({ answers: ["Y", "s", "secret-token \n"] }, async (box) => {
-			strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false }, box.deps), 0);
+	{ name: "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines", run: async ({ setup }) => {
+		await withSandbox({ answers: ["Y"] }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false, engineOnly: true }, box.deps), 0);
 			strictEqual(box.calls.engine[0]!.asked, true);
-			strictEqual(box.calls.prompts.length, 4);
-			strictEqual(existsSync(join(box.home, "access.json")), false);
-			strictEqual(readFileSync(box.deps.paths.notionTokenFile, "utf8"), "secret-token");
-			strictEqual(mode(box.deps.paths.notionTokenFile), 0o600);
-			ok(!box.out.join("").includes("secret-token"));
+			deepStrictEqual(box.calls.prompts, [message("ko", "engineLicense")]);
 		});
 		for (const answer of ["n", "", null]) {
 			await withSandbox({ answers: [answer] }, async (box) => {
-				strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false }, box.deps), 1);
+				strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false, engineOnly: true }, box.deps), 1);
 				strictEqual(box.calls.start, 0);
 			});
 		}
-		await withSandbox({ answers: ["y", "s", ""] }, async (box) => {
-			strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false }, box.deps), 0);
-			strictEqual(existsSync(box.deps.paths.notionTokenFile), false);
-			ok(box.out.join("").includes("꺼짐(토큰 없음)"));
+	} },
+	{ name: "the browser setup asks nothing in the terminal and takes the Notion token only from --notion-token-file", run: async ({ setup }) => {
+		for (const withToken of [false, true]) await withSandbox({ answers: ["Y", "secret-token"] }, async (box) => {
+			const file = join(box.root, "notion");
+			writeFileSync(file, " secret-token \n");
+			const opened = Promise.withResolvers<string>();
+			const run = setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: true, noOpen: true, ...(withToken ? { notionTokenFile: file } : {}) },
+				{ ...box.deps, onboarding: (spec) => { const page = startOnboarding(spec); if (!("busy" in page)) opened.resolve(page.url); return page; } });
+			const url = new URL(await opened.promise);
+			const exchanged = await fetch(url, { redirect: "manual" });
+			const headers = { cookie: exchanged.headers.get("set-cookie")!.split(";")[0]!, "x-zigmini-setup": "1", "content-type": "application/json" };
+			const post = (path: string, body: unknown) => fetch(`${url.origin}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+			strictEqual((await post("/api/setup/language", { lang: "ko" })).status, 200);
+			strictEqual((await post("/api/setup/install", {})).status, 202);
+			await fetch(`${url.origin}/api/setup/state`, { headers });
+			const started = await post("/api/setup/start", {});
+			strictEqual(started.status, 200, await started.clone().text());
+			strictEqual(await run, 0);
+			deepStrictEqual(box.calls.prompts, []);
+			strictEqual(box.calls.engine[0]!.asked, false);
+			strictEqual(existsSync(box.deps.paths.notionTokenFile), withToken);
+			if (withToken) {
+				strictEqual(readFileSync(box.deps.paths.notionTokenFile, "utf8"), "secret-token");
+				strictEqual(mode(box.deps.paths.notionTokenFile), 0o600);
+			}
+			ok(box.out.join("").includes(withToken ? "켜짐(토큰 있음)" : "꺼짐(토큰 없음)"));
+			ok(!box.out.join("").includes("secret-token"));
 		});
 	} },
 	{ name: "a notion token file is trimmed into secrets with 0600 and non-interactive setup never prompts", run: async ({ setup }) => {
@@ -408,13 +441,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(box.calls.prompts, []);
 		});
 	} },
-	{ name: "with no provider setup prints the global login command for the agent folder and no account count", run: async ({ setup }) => {
+	{ name: "with no provider setup points to the gateway /setup page for the agent folder and prints no account count or terminal login", run: async ({ setup }) => {
 		await withSandbox({ auth: "{}" }, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, agentDir: box.agent }, box.deps), 0);
 			const text = box.out.join("");
-			ok(text.includes("/login"));
-			ok(text.includes(`=${box.agent}`));
-			ok(text.includes(" omo`"));
+			ok(text.includes(message("ko", "loginBlock", { hint: message("ko", "setupLogin", { url: "http://127.0.0.1:18200/setup" }) })), text);
+			strictEqual(setup.setupPageUrl(18200), "http://127.0.0.1:18200/setup");
+			ok(!text.includes("/login"));
+			ok(!text.includes(" omo`"));
 			ok(!text.includes("로그인됨"));
 		});
 		await withSandbox({}, async (box) => {
@@ -439,7 +473,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(join(box.home, "config.env"), `ZGW_OMO_AGENT_DIR=${join(box.root, "absent")}\n`);
 			strictEqual(await setup.runSetup(BASE, box.deps), 0);
 			ok(box.out.join("").includes(`에이전트 폴더: ${join(box.root, "absent")} (전용)`));
-			ok(box.out.join("").includes("/login"));
+			ok(box.out.join("").includes("http://127.0.0.1:18200/setup"));
 			strictEqual(existsSync(join(box.root, "absent")), false);
 		});
 	} },
@@ -530,6 +564,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "async function engineStep(" },
 	{ file: "src/cli/setup.ts", anchor: "async function notionStep(" },
 	{ file: "src/cli/setup.ts", anchor: "export async function runSetup(" },
+	{ file: "src/cli/setup.ts", anchor: "async function finishSetup(" },
+	{ file: "src/cli/setup.ts", anchor: "function prepareHome(" },
 	{ file: "src/cli/setup.ts", anchor: "function phoneStep(" },
 	{ file: "src/cli/setup.ts", anchor: "export function linePrompt(" },
 	{ file: "src/model-accounts.ts", anchor: "export function agentDir(" },
