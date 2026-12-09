@@ -1,0 +1,289 @@
+{
+  "target": "owner-guard",
+  "seed": 1155389083,
+  "count": 24,
+  "candidates": 34,
+  "excluded": {},
+  "control": {
+    "id": "control-src/owner-guard.ts",
+    "file": "src/owner-guard.ts",
+    "line": 15,
+    "operator": "name-break",
+    "before": "const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+    "after": "const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 84
+  },
+  "ms": 3386,
+  "results": [
+    {
+      "id": "src/owner-guard.ts#name-break#1#const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+      "file": "src/owner-guard.ts",
+      "line": 15,
+      "operator": "name-break",
+      "before": "const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+      "after": "const BROWSER_HEADERS = [\"origin\", \"zgw-mutant-referer\", \"sec-fetch-site\"];",
+      "killedBy": "mac-only-decides-every-case-of-the-table: Referer only (a browser POST without Origin)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/owner-guard.ts#logical-flip#0#if (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\tif (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "after": "\tif (name === null && !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/owner-guard.ts#status-shift#0#return Response.json({ ok: false, code: MAC_ONLY, error, message: say(MESSAGE) }, { status: 403, headers: { \"Cache-Control\": \"no-store\" } });",
+      "file": "src/owner-guard.ts",
+      "line": 25,
+      "operator": "status-shift",
+      "before": "\treturn Response.json({ ok: false, code: MAC_ONLY, error, message: say(MESSAGE) }, { status: 403, headers: { \"Cache-Control\": \"no-store\" } });",
+      "after": "\treturn Response.json({ ok: false, code: MAC_ONLY, error, message: say(MESSAGE) }, { status: 409, headers: { \"Cache-Control\": \"no-store\" } });",
+      "killedBy": "mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/owner-guard.ts#statement-deletion#0#if (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 33,
+      "operator": "statement-deletion",
+      "before": "\tif (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "after": "",
+      "killedBy": "mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/owner-guard.ts#statement-deletion#0#return refusal(typeof error === \"string\" ? error : MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\treturn refusal(typeof error === \"string\" ? error : MAC_ONLY);",
+      "after": "",
+      "killedBy": "mac-only-decides-every-case-of-the-table: undefined is not an object (evaluating 'denied.json')",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/owner-guard.ts#equality-flip#0#if (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 33,
+      "operator": "equality-flip",
+      "before": "\tif (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "after": "\tif (name !== null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/owner-guard.ts#negation-removal#0#if (!trusted) return refusal(MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 30,
+      "operator": "negation-removal",
+      "before": "\tif (!trusted) return refusal(MAC_ONLY);",
+      "after": "\tif (trusted) return refusal(MAC_ONLY);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/owner-guard.ts#name-break#2#const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"::1\"]);",
+      "file": "src/owner-guard.ts",
+      "line": 14,
+      "operator": "name-break",
+      "before": "const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"::1\"]);",
+      "after": "const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"zgw-mutant-::1\"]);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: IPv6 loopback Host without browser headers",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/owner-guard.ts#name-break#2#const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"x-forwarded-host\", \"forwarded\"]);",
+      "file": "src/owner-guard.ts",
+      "line": 16,
+      "operator": "name-break",
+      "before": "const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"x-forwarded-host\", \"forwarded\"]);",
+      "after": "const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"x-forwarded-host\", \"zgw-mutant-forwarded\"]);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host with Forwarded",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/owner-guard.ts#logical-flip#1#if (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\tif (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "after": "\tif (name === null || !LOOPBACK.has(name) && proxied(req.headers)) return refusal(MAC_ONLY);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/owner-guard.ts#name-break#0#const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"x-forwarded-host\", \"forwarded\"]);",
+      "file": "src/owner-guard.ts",
+      "line": 16,
+      "operator": "name-break",
+      "before": "const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"x-forwarded-host\", \"forwarded\"]);",
+      "after": "const PROXY_HEADERS = new Set([\"zgw-mutant-x-forwarded-for\", \"x-forwarded-host\", \"forwarded\"]);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-For",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/owner-guard.ts#name-break#0#const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"::1\"]);",
+      "file": "src/owner-guard.ts",
+      "line": 14,
+      "operator": "name-break",
+      "before": "const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"::1\"]);",
+      "after": "const LOOPBACK = new Set([\"zgw-mutant-localhost\", \"127.0.0.1\", \"::1\"]);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: localhost Host with the owner's browser headers",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/owner-guard.ts#logical-flip#0#for (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\")) return true;",
+      "file": "src/owner-guard.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tfor (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\")) return true;",
+      "after": "\tfor (const name of headers.keys()) if (PROXY_HEADERS.has(name) && name.startsWith(\"tailscale-user-\")) return true;",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-For",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/owner-guard.ts#statement-deletion#0#return Response.json({ ok: false, code: MAC_ONLY, error, message: say(MESSAGE) }, { status: 403, headers: { \"Cache-Control\": \"no-store\" } });",
+      "file": "src/owner-guard.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ ok: false, code: MAC_ONLY, error, message: say(MESSAGE) }, { status: 403, headers: { \"Cache-Control\": \"no-store\" } });",
+      "after": "",
+      "killedBy": "mac-only-decides-every-case-of-the-table: undefined is not an object (evaluating 'denied.json')",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/owner-guard.ts#negation-removal#0#if (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 33,
+      "operator": "negation-removal",
+      "before": "\tif (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "after": "\tif (name === null || LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/owner-guard.ts#return-change#0#if (!BROWSER_HEADERS.some((header) => req.headers.has(header))) return null;",
+      "file": "src/owner-guard.ts",
+      "line": 34,
+      "operator": "return-change",
+      "before": "\tif (!BROWSER_HEADERS.some((header) => req.headers.has(header))) return null;",
+      "after": "\tif (!BROWSER_HEADERS.some((header) => req.headers.has(header))) return \"context_changed\";",
+      "killedBy": "mac-only-decides-every-case-of-the-table: denied.json is not a function. (In 'denied.json()', 'denied.json' is undefined)",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/owner-guard.ts#equality-flip#0#return refusal(typeof error === \"string\" ? error : MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "\treturn refusal(typeof error === \"string\" ? error : MAC_ONLY);",
+      "after": "\treturn refusal(typeof error !== \"string\" ? error : MAC_ONLY);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: foreign Origin",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/owner-guard.ts#equality-flip#0#if (owner === null) return null;",
+      "file": "src/owner-guard.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\tif (owner === null) return null;",
+      "after": "\tif (owner !== null) return null;",
+      "killedBy": "mac-only-decides-every-case-of-the-table: null is not an object (evaluating 'owner.json')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/owner-guard.ts#negation-removal#0#if (!BROWSER_HEADERS.some((header) => req.headers.has(header))) return null;",
+      "file": "src/owner-guard.ts",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "\tif (!BROWSER_HEADERS.some((header) => req.headers.has(header))) return null;",
+      "after": "\tif (BROWSER_HEADERS.some((header) => req.headers.has(header))) return null;",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host without browser headers (CLI, curl)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/owner-guard.ts#name-break#2#const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+      "file": "src/owner-guard.ts",
+      "line": 15,
+      "operator": "name-break",
+      "before": "const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+      "after": "const BROWSER_HEADERS = [\"origin\", \"referer\", \"zgw-mutant-sec-fetch-site\"];",
+      "killedBy": "mac-only-decides-every-case-of-the-table: Sec-Fetch-Site only (a browser POST without Origin)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/owner-guard.ts#name-break#1#const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"::1\"]);",
+      "file": "src/owner-guard.ts",
+      "line": 14,
+      "operator": "name-break",
+      "before": "const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"::1\"]);",
+      "after": "const LOOPBACK = new Set([\"localhost\", \"zgw-mutant-127.0.0.1\", \"::1\"]);",
+      "killedBy": "mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/owner-guard.ts#name-break#0#const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+      "file": "src/owner-guard.ts",
+      "line": 15,
+      "operator": "name-break",
+      "before": "const BROWSER_HEADERS = [\"origin\", \"referer\", \"sec-fetch-site\"];",
+      "after": "const BROWSER_HEADERS = [\"zgw-mutant-origin\", \"referer\", \"sec-fetch-site\"];",
+      "killedBy": "mac-only-decides-every-case-of-the-table: foreign Origin only (no other browser header)",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/owner-guard.ts#statement-deletion#0#if (owner === null) return null;",
+      "file": "src/owner-guard.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\tif (owner === null) return null;",
+      "after": "",
+      "killedBy": "mac-only-decides-every-case-of-the-table: null is not an object (evaluating 'owner.json')",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/owner-guard.ts#statement-deletion#0#if (!trusted) return refusal(MAC_ONLY);",
+      "file": "src/owner-guard.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\tif (!trusted) return refusal(MAC_ONLY);",
+      "after": "",
+      "killedBy": "mac-only-decides-every-case-of-the-table: app listener without browser headers",
+      "verdict": "killed",
+      "ms": 76
+    }
+  ],
+  "survivors": [],
+  "watched": [
+    "mac-only-decides-every-case-of-the-table"
+  ]
+}

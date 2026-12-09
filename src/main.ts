@@ -18,6 +18,7 @@ import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, setServerLanguage } from "./server-text.ts";
+import { macOnly } from "./owner-guard.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -863,6 +864,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
 		if (url.pathname === ACCESS_PATH) {
+			const denied = req.method === "POST" ? await macOnly(req, trusted, agentToolClients) : null;
+			if (denied) return denied;
 			return handleAccessApi(req, {
 				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
@@ -981,12 +984,17 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === MANUAL_PATH) return serveManual(req, url);
 	// Plan Todo 23: the update button. The app port may ask too, but never for an update that needs a new consent.
 	if (url.pathname === UPDATE_PATH && req.method === "POST") {
-		const body = await req.json().catch(() => null) as { origin?: unknown } | null;
+		const body = await req.json().catch(() => null) as { origin?: unknown; confirmSchema?: unknown } | null;
+		// Plan web-onboarding-login todo 3: confirming the schema change is a consent, taken only on the Mac (src/owner-guard.ts).
+		const denied = body?.confirmSchema === true ? await macOnly(req, trusted, agentToolClients) : null;
+		if (denied) return denied;
 		const answer = await requestUpdate(body, trusted ? (body?.origin === "cli" ? "cli" : "web") : "app", updateApi);
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
 		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say({ en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다" }) }, { status: 403 });
+		const denied = await macOnly(req, trusted, agentToolClients);
+		if (denied) return denied;
 		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
 		return Response.json(answer.body, { status: answer.status });
 	}
