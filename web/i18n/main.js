@@ -253,6 +253,7 @@ const STRINGS = [
 	["decision.userDismissed", "Deleted from the inbox.", "확인함에서 삭제했습니다."],
 	["decision.superseded", "Replaced by a new question.", "새 질문으로 대체됐습니다."],
 	["decision.closed", "The request has ended.", "요청이 종료됐습니다."],
+	["decision.gitGuardExpired", "No answer came in time, so the git command stayed blocked. Run it again to get a new card.", "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다."],
 	["decision.offline.answer", "Disconnected, so the answer cannot be sent. Please send it once reconnected.", "연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요."],
 	["decision.offline.send", "Disconnected, so it cannot be sent. Try again once connected.", "연결이 끊겨 보낼 수 없습니다. 연결된 뒤 다시 시도하세요."],
 	["decision.offline.kept", "Could not reach the server. Your draft is kept; send it again once connected.", "서버에 연결할 수 없습니다. 작성 내용은 남아 있으니 연결된 뒤 다시 보내 주세요."],

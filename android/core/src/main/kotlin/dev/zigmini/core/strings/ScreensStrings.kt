@@ -145,6 +145,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.reason.request_permission_requested" to ("A new approval request was sent" to "새 승인 요청을 보냈습니다"),
     "screens.reason.command_pending" to ("A follow-up instruction is on its way" to "후속 지시를 보내는 중입니다"),
     "screens.reason.owner_unavailable" to ("The work session cannot take it yet" to "작업 세션이 아직 받을 수 없습니다"),
+    "screens.reason.git_guard_expired" to ("No answer came in time, so the git command stayed blocked. Run it again to get a new card" to "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다"),
     "screens.reason.replacement_rejected" to ("The gateway refused the recheck result the work sent" to "작업이 보낸 재확인 결과를 게이트웨이가 받지 않았습니다"),
 
     "screens.inbox.close" to ("Close the inbox" to "확인함 닫기"),
