@@ -39,6 +39,7 @@ const NAMES = [
 ] as const;
 
 const FAKE_DOCKER = `#!/bin/sh
+[ "$1" = info ] && exit 0
 [ "$1" = image ] && exit 0
 [ "$1" = ps ] && exit 0
 echo "docker $*" >>"$FAKE_DIR/docker.log"

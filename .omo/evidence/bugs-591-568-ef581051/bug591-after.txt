@@ -1,0 +1,10 @@
+PASS the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end
+PASS a later main instruction leaves a work's waiting guard card answerable, and the answer goes live to the waiting tool call
+PASS an ordinary select card without the guard mark still becomes recheck-only after a main instruction
+PASS a guard card from before the mark (a work card with the guard's tool call id) is a guard card too
+PASS the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command
+PASS main's guard card stays answerable after a chat message and closes when its dialog times out
+PASS no path but the live answer carries a choice on a guard card: no resume, no answer without the waiting tool call, and a recheck never answers
+PASS a replacement report the gateway refuses shows on the rechecked card instead of leaving it waiting
+PASS the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it
+RESULT failed=0/9

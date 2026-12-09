@@ -1,0 +1,119 @@
+Bug 591 web check on an isolated gateway (test/fixtures/inbox-server.ts, own temp home and ports, fake model), browser: Aside CLI repl (rank 1), own tab only, closed at the end (CLOSED_LEFT 0).
+Seeded: a main git guard card whose owner session is gone (binding unknown, gitGuard mark) with its chat card, and a work card in needs_review / replacement_rejected.
+Step: press "Check the current situation" on the guard chat card (first run), then read the chat card and the inbox in English and Korean.
+Result: the guard card closed (inbox 5 -> 4), its chat card shows the expired notice in both languages; the rejected card shows the new reason in the inbox.
+
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:53954/)
+RECHECK_BUTTONS 0
+=== EN CHAT CARD
+- title: "zigmini gateway" [url=http://127.0.0.1:53954/]
+- main:
+  - banner:
+    - button "Show work status" [ref=e1]
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "New session" [ref=e3]
+    - button "Voice on" [ref=e4]
+    - button "Clap detection off" [ref=e5]
+    - button "Wake word off" [ref=e6]
+    - button "Spoken replies off" [ref=e7]
+    - button "Inbox, 4 need attention" [ref=e8]: "Inbox 4"
+    - button "Events" [ref=e9]
+    - button "Agents" [ref=e10]
+    - button "Settings" [ref=e11]
+  - region:
+    - text: "Zig 17:01 Question Git security check: commit refused Repository: qa-repo\n Original choices"
+    - list:
+      - listitem "Fix and try again" [ref=e12]
+      - listitem "Proceed this time" [ref=e13]
+    - text: "No deadline · select · Request ended"
+    - status: "No answer came in time, so the git command stayed blocked. Run it again to get a new card."
+  - button "To my previous message" [ref=e14] [disabled]: "▲"
+  - button "To my next message, double-click for the bottom" [ref=e15] [disabled]: "▼"
+  - form:
+    - button "Memo" [ref=e16]
+    - button "Image" [ref=e17]
+    - button "Mic" [ref=e18]
+    - textbox "Send a message" [ref=e19] [placeholder="Send a message"]
+    - button "Send" [ref=e20]
+=== KO CHAT CARD
+- title: "zigmini gateway" [url=http://127.0.0.1:53954/]
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e1]
+    - text: "thread <isolated temp>"
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e3]
+    - button "음성 켜짐" [ref=e4]
+    - button "박수 감지 꺼짐" [ref=e5]
+    - button "호출어 꺼짐" [ref=e6]
+    - button "음성 답변 꺼짐" [ref=e7]
+    - button "확인함, 확인 필요 4건" [ref=e8]: "확인함 4"
+    - button "이벤트" [ref=e9]
+    - button "에이전트" [ref=e10]
+    - button "설정" [ref=e11]
+  - region:
+    - text: "Zig 17:01 질문 Git security check: commit refused Repository: qa-repo\n 원래 선택지"
+    - list:
+      - listitem "Fix and try again" [ref=e12]
+      - listitem "Proceed this time" [ref=e13]
+    - text: "기한 없음 · select · 요청 종료"
+    - status: "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다."
+  - button "이전 내 메시지로" [ref=e14] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e15] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e16]
+    - button "이미지" [ref=e17]
+    - button "마이크" [ref=e18]
+    - textbox "메시지 보내기" [ref=e19] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e20]
+=== KO INBOX
+- title: "zigmini gateway" [url=http://127.0.0.1:53954/]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2] [focused]
+    - text: "확인 필요 4 · 전달 중 0"
+    - button "확인함 닫기" [ref=e21]: "×"
+  - list "미결정 항목" [ref=e22] [scrollable]:
+    - listitem "Which branch should I merge into?" [ref=e23]:
+      - text: "QA work for bug 591 확인 필요 Which branch should I merge into?원래 선택지"
+      - list:
+        - listitem "dev" [ref=e24]
+        - listitem "main" [ref=e25]
+      - text: "생성 17:01 상태 상태 불명 · 필수 대기 이유 작업이 보낸 재확인 결과를 게이트웨이가 받지 않았습니다. 현재 상황을 확인해 주세요. 작업 상태: 상태 불명 (omo_disconnected)."
+      - button "현재 상황 확인" [ref=e26]
+      - button "확인함에서 삭제" [ref=e27]: "삭제"
+      - button "원문 보기" [ref=e28]
+    - listitem "Required permission display fixture" [ref=e29]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e30]
+        - listitem "항상 승인" [ref=e31]
+        - listitem "거절" [ref=e32]
+      - text: "생성 17:01 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Expired ordinary fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 17:01 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e40]
+      - button "현재 상황 확인" [ref=e41]
+      - button "확인함에서 삭제" [ref=e42]: "삭제"
+      - button "원문 보기" [ref=e43]
+    - listitem "Pending display fixture" [ref=e44]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e45]
+      - button "B" [ref=e46]
+      - text: "생성 17:01 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e47]
+      - button "확인함에서 삭제" [ref=e48]: "삭제"
+      - button "원문 보기" [ref=e49]
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED_LEFT 0
+[ok | 11402ms]

@@ -414,19 +414,22 @@ export function guardCard(denial: GuardDenial, lang: GuardLanguage): { readonly 
 }
 
 /**
- * The last line of a card title that hands "allow and proceed" to the gateway in the same request as the card. The gateway
- * removes it before it shows the card (takeGuardAllow) and keeps the values when the user picks that option.
+ * The last line of every git guard card title. It marks the card as the guard's (bug 591: the gateway ties the card to the
+ * waiting git tool call, not to the conversation) and hands "allow and proceed" to the gateway in the same request as the
+ * card when the card offers it (an empty line value otherwise; a gateway before bug 591 removes that line as an invalid
+ * allow). The gateway removes it before it shows the card (takeGuardAllow) and keeps the values when the user picks that
+ * option.
  */
 export const GUARD_ALLOW_PREFIX = "zgw-git-guard-allow:";
 export function withGuardAllow(title: string, allow: GuardAllow | null): string {
-	return allow === null ? title : `${title}\n${GUARD_ALLOW_PREFIX}${Buffer.from(JSON.stringify(allow)).toString("base64url")}`;
+	return `${title}\n${GUARD_ALLOW_PREFIX}${allow === null ? "" : Buffer.from(JSON.stringify(allow)).toString("base64url")}`;
 }
 
-/** The card title without its allow line, and the allow it holds when that has the shape withGuardAllow writes. */
-export function takeGuardAllow(title: string): { readonly title: string; readonly allow: GuardAllow | null } {
+/** The card title without its guard line, whether it had one (guard), and the allow it holds when that has the shape withGuardAllow writes. */
+export function takeGuardAllow(title: string): { readonly title: string; readonly allow: GuardAllow | null; readonly guard: boolean } {
 	const at = title.lastIndexOf("\n");
-	if (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null };
-	const rest = { title: title.slice(0, at), allow: null };
+	if (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };
+	const rest = { title: title.slice(0, at), allow: null, guard: true };
 	let input: unknown;
 	try { input = JSON.parse(Buffer.from(title.slice(at + 1 + GUARD_ALLOW_PREFIX.length), "base64url").toString("utf8")); }
 	catch { return rest; }
@@ -436,7 +439,7 @@ export function takeGuardAllow(title: string): { readonly title: string; readonl
 	const entries = values.map((entry) => typeof entry === "object" && entry !== null ? entry as Record<string, unknown> : {});
 	const valid = entries.every(({ value, rule }) => typeof value === "string" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&
 		!/[\r\n]/.test(value) && typeof rule === "string" && /^[a-z0-9-]{1,64}$/.test(rule));
-	return valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) } } : rest;
+	return valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) }, guard: true } : rest;
 }
 
 /** Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items. */

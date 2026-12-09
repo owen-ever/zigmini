@@ -1338,8 +1338,9 @@
 - **고칠 방향 후보(정하지 않음):**
   - 102행 앞에서 `docker info`로 데몬 상태를 먼저 보고, "Docker가 꺼져 있음(Docker Desktop을 켜세요)"과 "이미지 없음(setup.sh)"을 나눠 알립니다.
   - 또는 inspect의 오류 출력을 보고 이유를 나눕니다. 어느 쪽이든 `release-pack.ts`의 `apk_build_failed` 앞 줄이 바른 원인을 보이는지 시험으로 확인합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `android/build.sh:22,102`, `scripts/release-pack.ts:202`, `test/unit/agent-android.guards.ts:22`, `scripts/mutation-run.ts:28`(origin/dev 5630c511). Docker Desktop 기록 2026-12-07T01:04:13Z~01:04:18Z. 15:3x KST의 `docker info`, `docker image inspect` 실행 결과(종료 코드 1, 데몬 연결 실패). `.omo/evidence/bug565-7beaa335/mutation-full-run-stopped.raw.txt`, `.omo/evidence/release/2.3.0-beta/android-build-test-a8849114.txt`.
+- **수정(작업 ef581051, 커밋 8bd1a2ad):** `android/build.sh`가 이미지 확인 전에 `docker info`로 데몬을 먼저 봅니다(`start.sh`, `stop.sh`, `doctor.sh`와 같은 판정). 데몬에 닿지 못하면 "Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요."로 알리고, setup.sh 안내는 실제로 이미지가 없을 때만 납니다. `scripts/release-pack.ts`는 `build.sh release`를 부모의 표준 출력·오류로 돌려 새 문장이 `apk_build_failed` 앞에 그대로 나옵니다(코드 확인, release-pack은 돌리지 않음). 고치기 전 재현은 `DOCKER_HOST`를 없는 소켓으로 줌(`.omo/evidence/bugs-591-568-ef581051/bug568-before.txt`), 고친 뒤 세 경우는 `bug568-after.txt`, 뮤테이션은 `bug568-mutation.txt`입니다.
+- **담당 / 예정 버전 / 상태:** 작업 ef581051 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 커밋 8bd1a2ad. `android/build.sh:22,102`, `scripts/release-pack.ts:202`, `test/unit/agent-android.guards.ts:22`, `scripts/mutation-run.ts:28`(origin/dev 5630c511). Docker Desktop 기록 2026-12-07T01:04:13Z~01:04:18Z. 15:3x KST의 `docker info`, `docker image inspect` 실행 결과(종료 코드 1, 데몬 연결 실패). `.omo/evidence/bug565-7beaa335/mutation-full-run-stopped.raw.txt`, `.omo/evidence/release/2.3.0-beta/android-build-test-a8849114.txt`.
 
 ### 591. 작업의 Git 보안검사 카드가 git이 끝난 뒤 main 지시로 현재 상황 확인만 남고 눌러도 바뀌지 않음
 
@@ -1371,8 +1372,16 @@
   3. 가드 카드의 재확인은 작업 세션에 보내지 않고 게이트웨이가 판단합니다. 도구 호출이 살아 있으면 원래 카드로 되돌리고, 끝났으면 만료로 닫습니다.
   4. 재확인·교체가 실패하면(400 포함) 그 사실을 카드에 보입니다.
   5. 위 경과 1~6을 재현하는 시험을 먼저 넣고, 고치기 전 실패와 고친 뒤 통과를 보입니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 위 파일:줄(origin/dev 38ad0564), `web/i18n/main.js:241`("현재 상황 확인" 문구). 다른 맥 자료 `git-guard-recheck-bug-20261208.md`(4663바이트, 결정 312b1db6, 22aa7bb2, 작업 명령 seq 124, 127, 128, 131, 133).
+- **수정(작업 ef581051, 커밋 e2ccad82·655afdc2):** 이 맥에서 실제 저장소 코드 경로로 경과 1~6을 재현했습니다(확인됨, `.omo/evidence/bugs-591-568-ef581051/bug591-before-trace.txt`: 시간 초과 → main 지시로 `context_changed` → 재확인이 작업 명령으로 감 → 교체 보고 `invalid_decision` → 다시 `context_changed`·재확인만 남음). main 세션 분기도 같은 원인이라 함께 고쳤습니다.
+  1. 확장이 모든 가드 카드 제목 끝에 가드 줄(`zgw-git-guard-allow:`, 허용 값이 없으면 빈 값)을 붙이고, 게이트웨이가 `payload.gitGuard`로 저장합니다. 그 전에 저장된 작업 카드는 가드의 `toolCallId`로 알아봅니다(`gitGuardCard`).
+  2. 가드 카드는 `decisionContextReason`의 `context_changed` 대상에서 빠집니다(작업·main).
+  3. 도구 호출이 답 없이 끝난(`expired`) 가드 카드는 바로 `git_guard_expired`로 닫고, 채팅 카드에 "다시 실행하면 새 카드가 뜹니다"를 보입니다.
+  4. 가드 카드의 재확인은 게이트웨이가 판단합니다. 도구 호출이 기다리면 답할 수 있는 카드로 되돌리고, 끝났으면 닫습니다. 세션에는 명령을 보내지 않습니다.
+  5. 가드 카드의 `resume`과 기다리는 도구 호출 없는 `answer`는 거절합니다. 선택은 기다리는 도구 호출에 바로 가는 답으로만 전달됩니다.
+  6. 작업의 교체 보고를 거절하면(400) 카드가 `needs_review`/`replacement_rejected`로 바뀌어 웹·Android 확인함에 사유가 보입니다.
+  - 시험: `test/unit/git-guard-recheck.guards.ts`(9개, 모두 뮤테이션 감시). 고치기 전 8개 실패, 고친 뒤 9개 통과(`bug591-before.txt`, `bug591-after.txt`).
+- **담당 / 예정 버전 / 상태:** 작업 ef581051 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 커밋 e2ccad82, 655afdc2(뮤테이션 감시 보강, `bug591-mutation.txt`). 위 파일:줄(origin/dev 38ad0564), `web/i18n/main.js:241`("현재 상황 확인" 문구). 다른 맥 자료 `git-guard-recheck-bug-20261208.md`(4663바이트, 결정 312b1db6, 22aa7bb2, 작업 명령 seq 124, 127, 128, 131, 133).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
