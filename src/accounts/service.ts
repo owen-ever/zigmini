@@ -65,6 +65,8 @@ interface Login {
 	message?: string;
 	stopDeadline?: () => void;
 	readonly ended: ReturnType<typeof Promise.withResolvers<void>>;
+	/** The engine reported success; the login no longer needs its session while the gateway finishes it. */
+	ending?: boolean;
 }
 
 interface ProviderRow {
@@ -371,6 +373,7 @@ export class AccountsService {
 
 	/** A login shows done only after the open sessions got a model, so its next turn already answers (todo 14). */
 	private async completeLogin(login: Login): Promise<void> {
+		login.ending = true;
 		await this.handOff();
 		if (this.login === login && RUNNING.has(login.phase)) this.finish(login, { phase: "done" });
 		await this.release();
@@ -402,6 +405,12 @@ export class AccountsService {
 		let pick: Model | null | undefined;
 		for (const { sessionId, role } of waiting) {
 			let wanted = saved !== null && await this.offers(sessionId, saved) ? saved : null;
+			// Verifier finding 1: the engine's pick needs a reopened accounts session, and closing it under a running login would send
+			// that login's later answers and cancel to a session that does not run it. completeLogin hands off again at the login's end.
+			if (wanted === null && pick === undefined && this.loginHoldsSession()) {
+				this.deps.log("accounts model handoff deferred: a login is running");
+				return;
+			}
 			wanted ??= pick === undefined ? (pick = await this.enginePick()) : pick;
 			if (wanted === null) {
 				this.deps.log(`accounts model handoff: no usable model for ${role}`);
@@ -600,6 +609,11 @@ export class AccountsService {
 
 	private async accountRows(sessionId: string, provider: string): Promise<Row[]> {
 		return (await this.deps.rpc.command<{ accounts?: Row[] }>("get_provider_accounts", { sessionId, provider })).accounts ?? [];
+	}
+
+	private loginHoldsSession(): boolean {
+		const login = this.running();
+		return login !== null && login.ending !== true;
 	}
 
 	private running(): Login | null {

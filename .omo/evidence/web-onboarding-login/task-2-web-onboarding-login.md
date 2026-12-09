@@ -195,3 +195,34 @@ Lane total (todos 2 and 14): 32 unit guards + 8 contract tests, 18 sentinels: 18
   and the first resumed command at 08:20:23); every test of this lane runs on an isolated agent folder. Presumed cause (not checked):
   the production engine refreshing a sign-in token. The file was only stat-ed, never read.
 - After the runs: no `/tmp/zgw-test-t2-*`, no process of this lane.
+
+## Verifier finding 1: the accounts session closed under a running login
+
+Finding (independent verifier, `~/Documents/zigmini-output/tmp/wol-8bd0f0d8/waves/w2/v2-verdict.json`, probe
+`~/Documents/zigmini-output/tmp/wol-8bd0f0d8/v2/probe-close-during-login.log`): `enginePick` closed the accounts session whenever no
+operation was in flight, also while an OAuth login ran in it. A key set or an `auth_accounts_changed` event during that login, at the
+first-account moment, closed the login's session and reopened another; the view still showed `url`/`prompt`, but later answers and
+`login_cancel` (also the deadline cancel) went to the new session, which runs no login (engine `connection-handler.js:408,942,1958`).
+
+Cause (confirmed by the guard below and by the verifier's probe): the todo 14 handoff needs the engine's pick from a reopened accounts
+session, and its only check was `users === 0`; a running login holds the session without being an in-flight operation.
+
+Fix: a handoff that would need the engine's pick while a login holds the session logs `accounts model handoff deferred: a login is
+running` and stops; nothing closes or reopens the session. When the engine reports the login's success, `completeLogin` marks it
+`ending` (it no longer needs the session) and runs the handoff again, so the pick happens at the login's end. The saved-model path
+needs no session and is not deferred.
+
+| Run | Command (one slot each) | Result |
+| --- | --- | --- |
+| 16 (fail-before, guard added, service unchanged) | `./test/unit/accounts-service.test.ts` | 32 pass, 1 fail: `close_session` sent for `acc-1` (the login's session) and `acc-2` while the login ran |
+| 17 (pass-after) | `./test/unit/accounts-service.test.ts ./test/contract/accounts-model-handoff.contract.test.ts ./test/contract/accounts-service.contract.test.ts tsc` | 33 pass, 2 pass, 6 pass, tsc exit 0 |
+| mutation 7 | `bun run heavy mutation --clean-env -- bun run test:mutation accounts-service` | seed 432409605, 225 mutants in 18 regions (`handoff` now includes `loginHoldsSession`), 0 survived, 0 EQUIVALENT; `.omo/evidence/mutation/web-onboarding-login-task-2-seed432409605.json` |
+
+Guard `handoff: a key set or an account change during a running login never closes the login's session; the pick waits for the
+login's end` (a sentinel of the `handoff` region): during a running login with a main session without a model, a key set and an
+account change event send no `close_session`, open no second session, set no model and log the deferral twice; the later answer and
+the deadline's `login_cancel` go to `acc-1`; in a second rig the login's success then sets the main session's model from the
+reopened session and the view shows `done`.
+
+Resources (rule of main command_seq 24): fseventsd RSS 803,120 to 861,328 KiB, load average at most 7.42, free disk about 97.5 million
+KiB; one fseventsd CPU reading of 110.1% between runs 17 and 7, 0.1% after (a single sample, not sustained).
