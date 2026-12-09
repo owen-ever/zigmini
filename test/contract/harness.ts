@@ -9,6 +9,7 @@ import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
 import { withoutProductionInstall } from "../fixtures/production-env.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
+import { FAKE_AUTH_MODEL, FAKE_KEY_PROVIDER } from "../fixtures/fake-oauth-provider.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const FAKE_PROVIDER = "fake";
@@ -43,6 +44,8 @@ export interface Harness {
 		tools: string[];
 	}[];
 	processLog(): string;
+	/** `fakeAuth` only: every request the auth gate saw, with the credential it carried as a label (`key`, `access-<n>`, `rejected`). */
+	fakeAuthRequests(): { at: number; method: string; path: string; credential: string }[];
 	/** Improvement 77: one more bridge on the same home (a runtime slot); it is stopped with the harness. */
 	spawnBridge(env: Readonly<Record<string, string>>, label: string): Promise<{ readonly url: string; readonly exited: Promise<number> }>;
 	/** Resolves when any harness process prints a line matching `pattern` (already printed output counts). */
@@ -91,6 +94,11 @@ export interface HarnessOptions {
 	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
 	/** Test-only fault injection for the bridge stdout reader. */
 	readonly injectedBridgeStdoutReadFailure?: Promise<never>;
+	/**
+	 * Web onboarding todo 1: no usable provider at start (no `fake` provider, empty auth.json), the fake sign-in providers of
+	 * test/fixtures/fake-oauth-provider.ts behind their auth gate, and no provider credential from the inherited environment.
+	 */
+	readonly fakeAuth?: boolean;
 	/** Q03 only: a sandboxed candidate host with in-memory subscription credentials. */
 	readonly q03?: {
 		readonly candidateRoot: string;
@@ -108,6 +116,22 @@ export function isolatedBridgeEnvironment(inherited: Readonly<Record<string, str
 		if (RPC_CONTROL_ENV.test(key)) delete env[key];
 	}
 	return env;
+}
+
+/**
+ * Web onboarding todo 1: `env` without any provider credential the engine reads from its environment. The names come from the
+ * engine itself (pi-ai env-api-keys.js providerCredentialEnvNames), with their numbered slots (`OPENAI_API_KEY_2`) and the Claude
+ * CLI tokens (`CLAUDE_CODE_OAUTH_TOKEN`, `_2`, ...; anthropic-subscription/oauth-login.js ENV_TOKEN_NAMES).
+ */
+export async function withoutProviderCredentials(env: Readonly<Record<string, string | undefined>>, omoBin: string): Promise<Record<string, string | undefined>> {
+	const engineRoot = dirname(dirname(dirname(omoBin)));
+	const keys = await import(join(engineRoot, "node_modules/@earendil-works/pi-ai/dist/env-api-keys.js")) as { providerCredentialEnvNames(): string[] };
+	const names = new Set([...keys.providerCredentialEnvNames(), "CLAUDE_CODE_OAUTH_TOKEN"]);
+	const copy = { ...env };
+	for (const key of Object.keys(copy)) {
+		if (names.has(key) || names.has(key.replace(/_\d+$/, ""))) delete copy[key];
+	}
+	return copy;
 }
 
 export function freePort(): number {
@@ -177,6 +201,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	const workDir = join(root, "work");
 	const sessionDir = join(legacyAgentDir, "sessions");
 	const fakeModelLog = join(root, "fake-model.jsonl");
+	const fakeAuthLog = join(root, "fake-auth.jsonl");
 	// gateway-data/ marks ZGW_HOME as a legacy-layout home (src/runtime/paths.ts), so the bridge keeps omo-agent/sessions.
 	for (const dir of [agentDir, legacyAgentDir, workDir, sessionDir, userHome, join(home, "gateway-data")]) mkdirSync(dir, { recursive: true });
 	if (options.omoConfig !== undefined) {
@@ -185,7 +210,8 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	}
 
 	const modelPort = freePort();
-	const canonicalModels = JSON.stringify(options.q03 ? { providers: {} } : {
+	const fakeAuthPort = options.fakeAuth ? freePort() : undefined;
+	const canonicalModels = JSON.stringify(options.q03 || options.fakeAuth ? { providers: {} } : {
 		providers: {
 			[FAKE_PROVIDER]: {
 				baseUrl: `http://127.0.0.1:${modelPort}/v1`,
@@ -206,10 +232,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	});
 	const extensions = options.q03
 		? [...(options.extensions ?? []), join(ROOT, "test/fixtures/attachments/runtime/live-q03-tool-guard.ts")]
-		: options.extensions;
+		: options.fakeAuth ? [...(options.extensions ?? []), join(ROOT, "test/fixtures/fake-oauth-provider.ts")] : options.extensions;
 	const canonicalSettings = JSON.stringify({
-		defaultProvider: options.q03 ? "anthropic-subscription" : FAKE_PROVIDER,
-		defaultModel: options.q03 ? "claude-opus-5-5" : FAKE_MODEL,
+		defaultProvider: options.q03 ? "anthropic-subscription" : options.fakeAuth ? FAKE_KEY_PROVIDER : FAKE_PROVIDER,
+		defaultModel: options.q03 ? "claude-opus-5-5" : options.fakeAuth ? FAKE_AUTH_MODEL : FAKE_MODEL,
 		permissionPreset: "read-only",
 		...(options.q03 ? {
 			anthropicSubscriptionProvider: { tokenInjection: "oauth-slots", accountFallback: false, resumeMode: "off", settingSources: [] },
@@ -225,7 +251,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
 		...(options.defaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.defaultThinkingLevel }),
 	});
-	const canonicalAuth = JSON.stringify(options.q03 ? {} : { [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
+	const canonicalAuth = JSON.stringify(options.q03 || options.fakeAuth ? {} : { [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
 	const legacySettings = JSON.stringify({ defaultProvider: "legacy", defaultModel: "legacy-1", permissionPreset: "read-only" });
 	const legacyAuth = JSON.stringify({ legacy: { type: "api_key", key: "legacy-key" } });
 	const legacyModels = JSON.stringify({
@@ -390,11 +416,28 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			drains.set(fake, fakeMonitor.drained.finally(() => { drainedProcesses.add(fake); }));
 			await fakeMonitor.ready;
 		}
+		if (fakeAuthPort !== undefined) {
+			const gate = Bun.spawn(["bun", join(ROOT, "test/fixtures/fake-oauth-provider.ts")], {
+				env: { ...process.env, FAKE_AUTH_PORT: String(fakeAuthPort), FAKE_AUTH_UPSTREAM: `http://127.0.0.1:${modelPort}`, FAKE_AUTH_LOG: fakeAuthLog },
+				stdin: "ignore",
+				stdout: "pipe",
+				stderr: "pipe",
+			});
+			procs.push(gate);
+			const gateMonitor = waitForLine(gate, /fake auth gate listening/, "fake auth gate", 10_000, (text) => processOutput.push(`[fake-auth] ${text}`));
+			drains.set(gate, gateMonitor.drained.finally(() => { drainedProcesses.add(gate); }));
+			await gateMonitor.ready;
+		}
 
 		const bridgePort = freePort();
+		const inheritedBridgeEnv = options.q03 ? isolatedQ03Environment(options.inheritedEnv ?? process.env) :
+			isolatedBridgeEnvironment(options.inheritedEnv ?? process.env);
 		const bridgeEnv: Record<string, string | undefined> = {
-			...(options.q03 ? isolatedQ03Environment(options.inheritedEnv ?? process.env) :
-				isolatedBridgeEnvironment(options.inheritedEnv ?? process.env)),
+			...(fakeAuthPort === undefined ? inheritedBridgeEnv : {
+				...await withoutProviderCredentials(inheritedBridgeEnv, options.omoBin ?? omoUnderTest()),
+				ZGW_FAKE_AUTH_URL: `http://127.0.0.1:${fakeAuthPort}`,
+				ZGW_FAKE_AUTH_STATE: join(root, "fake-auth-state.json"),
+			}),
 			HOME: userHome,
 			ZGW_HOME: home,
 			ZIGMINI_HOME: home,
@@ -591,6 +634,12 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			waitForEvent,
 			fakeModelRequests,
 			processLog: () => processOutput.join(""),
+			fakeAuthRequests: () =>
+				(existsSync(fakeAuthLog) ? readFileSync(fakeAuthLog, "utf8") : "")
+					.trim()
+					.split("\n")
+					.filter(Boolean)
+					.map((l) => JSON.parse(l) as ReturnType<Harness["fakeAuthRequests"]>[number]),
 			spawnBridge,
 			waitForOutput,
 			stop,

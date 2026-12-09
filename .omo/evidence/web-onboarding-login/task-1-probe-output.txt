@@ -1,0 +1,86 @@
+PROBE main.open.model {"id":"unknown","name":"unknown","api":"unknown","provider":"unknown","baseUrl":"","reasoning":false,"input":[],"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0},"contextWindow":0,"maxTokens":0}
+PROBE fact1.list_sessions [{"id":"accounts","kind":"interactive","role":null,"conv":null},{"id":"main","kind":"interactive","role":"main","conv":"conv-main"}]
+PROBE fact2.ids ["anthropic-subscription:oauth","chatgpt-subscription:oauth","cursor:oauth","cursor-cli-oauth:oauth","devin:oauth","github-copilot:oauth","kimi-coding:oauth","meta:oauth","openrouter:oauth","radius:oauth","xai:oauth","zgw-fake-oauth:oauth","alibaba-token-plan:api_key","amazon-bedrock:api_key","ant-ling:api_key","anthropic:api_key","anthropic-subscription:api_key","azure-openai-responses:api_key","cerebras:api_key","chatgpt-subscription:api_key","cloudflare-ai-gateway:api_key","cloudflare-workers-ai:api_key","cursor-cli-oauth:api_key","deepseek:api_key","fireworks:api_key","google:api_key","google-vertex:api_key","groq:api_key","huggingface:api_key","kimi-coding:api_key","minimax:api_key","minimax-cn:api_key","moonshotai:api_key","moonshotai-cn:api_key","nvidia:api_key","openai:api_key","opencode-go:api_key","opencode:api_key","opengateway:api_key","openrouter:api_key","together:api_key","venice:api_key","vercel-ai-gateway:api_key","vertex-garden:api_key","xai:api_key","xiaomi:api_key","xiaomi-token-plan-ams:api_key","xiaomi-token-plan-cn:api_key","xiaomi-token-plan-sgp:api_key","zai:api_key","zai-coding-cn:api_key","zgw-fake-key:api_key"]
+PROBE fact2.fake [{"id":"zgw-fake-oauth","name":"ZGW Fake OAuth","authType":"oauth","status":{"configured":false},"origin":"extension"},{"id":"zgw-fake-key","name":"zgw-fake-key","authType":"api_key","status":{"configured":false},"origin":"extension"}]
+PROBE fact2.configured []
+PROBE s0.model "unknown/unknown"
+PROBE t1-no-credential.prompt.error "prompt: No API key found for the selected model.\n\nUse /login to log into a provider via OAuth or API key. See:\n  <os-C>/zgw-contract-engine/5.1.79-e552e78c1429dc5d.gen-EmMuZQ/omo/5.1.79-zgw.17/node_modules/@code-yeongyu/senpi/docs/providers.md\n  /pri"
+PROBE t1-no-credential.turn {"disposition":null,"gate":[],"lastError":null}
+PROBE verify.wrong {"ok":false,"reason":"rejected","status":401}
+PROBE verify.right {"ok":true}
+PROBE login_api_key "ok-empty"
+PROBE t2-first-key-no-model-change.prompt.error "prompt: No API key found for the selected model.\n\nUse /login to log into a provider via OAuth or API key. See:\n  <os-C>/zgw-contract-engine/5.1.79-e552e78c1429dc5d.gen-EmMuZQ/omo/5.1.79-zgw.17/node_modules/@code-yeongyu/senpi/docs/providers.md\n  /pri"
+PROBE t2-first-key-no-model-change.turn {"disposition":null,"gate":[],"lastError":null}
+PROBE s2.model "unknown/unknown"
+PROBE main.available ["zgw-fake-key/fake-auth-1"]
+PROBE set_model.key "ok"
+PROBE t3-key-after-set-model.turn {"disposition":"started","gate":["POST /v1/chat/completions key"],"lastError":null}
+PROBE login1-manual.dialog0.shape {"method":"select","title":"Select ZGW fake login method:","placeholder":null,"options":["Browser login (default)","Paste code login (headless)"],"secret":null,"keys":["id","method","nativePermission","options","sessionId","title","type"]}
+PROBE login1-manual.dialog1.shape {"method":"input","title":"Paste the code shown after you sign in:","placeholder":null,"options":null,"secret":null,"keys":["id","method","sessionId","title","type"]}
+PROBE login1-manual.end {"success":true,"error":null,"keys":["provider","sessionId","success","type"]}
+PROBE login1-manual.events ["auth_login_url","auth_login_progress","entry_appended","session_lifecycle","extension_ui_request/select","entry_appended","session_lifecycle","extension_ui_request/input","auth_accounts_changed","auth_login_end"]
+PROBE login1-manual.url {"url":"https://example.com/fake-login?state=1","onAccounts":true}
+PROBE accounts.after-login1 {"accounts":[{"name":"default","source":"login","blocked":false,"pinned":false}],"ordered":false}
+PROBE set_model.oauth "ok"
+PROBE t4-oauth-new-provider.turn {"disposition":"started","gate":["POST /v1/chat/completions access-1"],"lastError":null}
+PROBE login2-relogin-name.dialog0.shape {"method":"select","title":"Select ZGW fake login method:","placeholder":null,"options":["Browser login (default)","Paste code login (headless)"],"secret":null,"keys":["id","method","nativePermission","options","sessionId","title","type"]}
+PROBE login2-relogin-name.dialog1.shape {"method":"input","title":"Paste the code shown after you sign in:","placeholder":null,"options":null,"secret":null,"keys":["id","method","sessionId","title","type"]}
+PROBE login2-relogin-name.dialog2.shape {"method":"input","title":"Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it)","placeholder":"account-2","options":null,"secret":null,"keys":["id","method","placeholder","sessionId","title","type"]}
+PROBE login2-relogin-name.end {"success":true,"error":null,"keys":["provider","sessionId","success","type"]}
+PROBE login2-relogin-name.events ["auth_login_url","auth_login_progress","entry_appended","session_lifecycle","extension_ui_request/select","entry_appended","session_lifecycle","extension_ui_request/input","entry_appended","session_lifecycle","extension_ui_request/input","auth_accounts_changed","auth_login_end"]
+PROBE login2-relogin-name.url {"url":"https://example.com/fake-login?state=2","onAccounts":true}
+PROBE t5-after-relogin.turn {"disposition":"started","gate":["POST /v1/chat/completions access-1"],"lastError":null}
+PROBE login3-slot.dialog0.shape {"method":"select","title":"Select ZGW fake login method:","placeholder":null,"options":["Browser login (default)","Paste code login (headless)"],"secret":null,"keys":["id","method","nativePermission","options","sessionId","title","type"]}
+PROBE login3-slot.dialog1.shape {"method":"input","title":"Paste the code shown after you sign in:","placeholder":null,"options":null,"secret":null,"keys":["id","method","sessionId","title","type"]}
+PROBE login3-slot.dialog2.shape {"method":"input","title":"Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it)","placeholder":"account-2","options":null,"secret":null,"keys":["id","method","placeholder","sessionId","title","type"]}
+PROBE login3-slot.end {"success":true,"error":null,"keys":["provider","sessionId","success","type"]}
+PROBE login3-slot.events ["auth_login_url","auth_login_progress","entry_appended","session_lifecycle","extension_ui_request/select","entry_appended","session_lifecycle","extension_ui_request/input","entry_appended","session_lifecycle","extension_ui_request/input","auth_accounts_changed","auth_accounts_changed","auth_accounts_changed","auth_login_end"]
+PROBE login3-slot.url {"url":"https://example.com/fake-login?state=3","onAccounts":true}
+PROBE t6-after-slot-relogin.turn {"disposition":"started","gate":["POST /v1/chat/completions access-3"],"lastError":null}
+PROBE login4-browser-redirect.dialog0.shape {"method":"select","title":"Select ZGW fake login method:","placeholder":null,"options":["Browser login (default)","Paste code login (headless)"],"secret":null,"keys":["id","method","nativePermission","options","sessionId","title","type"]}
+PROBE login4-browser-redirect.dialog1.shape {"method":"input","title":"Complete login in your browser, or paste the authorization code / redirect URL here:","placeholder":"http://localhost:1455/auth/callback","options":null,"secret":null,"keys":["id","method","placeholder","sessionId","title","type"]}
+PROBE login4-browser-redirect.dialog2.shape {"method":"input","title":"Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it)","placeholder":"account-2","options":null,"secret":null,"keys":["id","method","placeholder","sessionId","title","type"]}
+PROBE login4-browser-redirect.end {"success":true,"error":null,"keys":["provider","sessionId","success","type"]}
+PROBE login4-browser-redirect.events ["auth_login_url","auth_login_progress","entry_appended","session_lifecycle","extension_ui_request/select","entry_appended","session_lifecycle","extension_ui_request/input","entry_appended","session_lifecycle","extension_ui_request/input","auth_accounts_changed","auth_login_end"]
+PROBE login4-browser-redirect.url {"url":"https://example.com/fake-login?state=4","onAccounts":true}
+PROBE t7-after-browser-redirect.turn {"disposition":"started","gate":["POST /v1/chat/completions access-3"],"lastError":null}
+PROBE login5-wrong-code.dialog0.shape {"method":"select","title":"Select ZGW fake login method:","placeholder":null,"options":["Browser login (default)","Paste code login (headless)"],"secret":null,"keys":["id","method","nativePermission","options","sessionId","title","type"]}
+PROBE login5-wrong-code.dialog1.shape {"method":"input","title":"Paste the code shown after you sign in:","placeholder":null,"options":null,"secret":null,"keys":["id","method","sessionId","title","type"]}
+PROBE login5-wrong-code.end {"success":false,"error":"The pasted code was not accepted","keys":["error","provider","sessionId","success","type"]}
+PROBE login5-wrong-code.events ["auth_login_url","auth_login_progress","entry_appended","session_lifecycle","extension_ui_request/select","entry_appended","session_lifecycle","extension_ui_request/input","auth_login_end"]
+PROBE login5-wrong-code.url {"url":"https://example.com/fake-login?state=5","onAccounts":true}
+PROBE accounts.after-wrong {"accounts":[{"name":"default","source":"login","blocked":false,"pinned":false},{"name":"login-2","source":"login","blocked":false,"pinned":false},{"name":"login-3","source":"login","blocked":false,"pinned":false}],"ordered":false}
+PROBE t8-after-wrong-code.turn {"disposition":"started","gate":["POST /v1/chat/completions access-3"],"lastError":null}
+PROBE login6-cancel-select.dialog0.shape {"method":"select","title":"Select ZGW fake login method:","placeholder":null,"options":["Browser login (default)","Paste code login (headless)"],"secret":null,"keys":["id","method","nativePermission","options","sessionId","title","type"]}
+PROBE login6-cancel-select.end {"success":false,"error":"Login cancelled","keys":["error","provider","sessionId","success","type"]}
+PROBE login6-cancel-select.events ["auth_login_url","auth_login_progress","entry_appended","session_lifecycle","extension_ui_request/select","auth_login_end"]
+PROBE login6-cancel-select.url {"url":"https://example.com/fake-login?state=5","onAccounts":true}
+PROBE login6-cancel-select.late-answer.error "extension_ui_response: unknown_extension_ui_request"
+PROBE login6-cancel-select.late-answer "refused"
+PROBE login6-cancel-select.pendingDialogs []
+PROBE login7-cancel-paste.dialog0.shape {"method":"select","title":"Select ZGW fake login method:","placeholder":null,"options":["Browser login (default)","Paste code login (headless)"],"secret":null,"keys":["id","method","nativePermission","options","sessionId","title","type"]}
+PROBE login7-cancel-paste.dialog1.shape {"method":"input","title":"Paste the code shown after you sign in:","placeholder":null,"options":null,"secret":null,"keys":["id","method","sessionId","title","type"]}
+PROBE login7-cancel-paste.end {"success":false,"error":"Login cancelled","keys":["error","provider","sessionId","success","type"]}
+PROBE login7-cancel-paste.events ["auth_login_url","auth_login_progress","entry_appended","session_lifecycle","extension_ui_request/select","entry_appended","session_lifecycle","extension_ui_request/input","auth_login_end"]
+PROBE login7-cancel-paste.url {"url":"https://example.com/fake-login?state=5","onAccounts":true}
+PROBE login7-cancel-paste.late-answer.error "extension_ui_response: unknown_extension_ui_request"
+PROBE login7-cancel-paste.late-answer "refused"
+PROBE login7-cancel-paste.pendingDialogs []
+PROBE blocker.idle-accounts-open "native_owner_unverified"
+PROBE parallel.gpt.select {"title":"Sign in to ChatGPT Subscription:","options":["Continue with ChatGPT","Legacy sign-in (existing users)"]}
+PROBE parallel.gpt.end {"success":false,"error":"Login cancelled"}
+PROBE parallel.fake.alive {"ended":false}
+PROBE parallel.fake.end {"success":true,"error":null}
+PROBE t9-after-parallel.turn {"disposition":"started","gate":["POST /v1/chat/completions access-3"],"lastError":null}
+PROBE logout.oauth "ok-empty"
+PROBE t10-oauth-after-removal.prompt.error "prompt: No API key found for zgw-fake-oauth.\n\nUse /login to log into a provider via OAuth or API key. See:\n  <os-C>/zgw-contract-engine/5.1.79-e552e78c1429dc5d.gen-EmMuZQ/omo/5.1.79-zgw.17/node_modules/@code-yeongyu/senpi/docs/providers.md\n  /private"
+PROBE t10-oauth-after-removal.turn {"disposition":null,"gate":[],"lastError":null}
+PROBE set_model.key2 "ok"
+PROBE t11-key-before-removal.turn {"disposition":"started","gate":["POST /v1/chat/completions key"],"lastError":null}
+PROBE logout.key "ok-empty"
+PROBE t12-key-after-removal.prompt.error "prompt: No API key found for zgw-fake-key.\n\nUse /login to log into a provider via OAuth or API key. See:\n  <os-C>/zgw-contract-engine/5.1.79-e552e78c1429dc5d.gen-EmMuZQ/omo/5.1.79-zgw.17/node_modules/@code-yeongyu/senpi/docs/providers.md\n  /private/v"
+PROBE t12-key-after-removal.turn {"disposition":null,"gate":[],"lastError":null}
+PROBE fact2.final-configured []
+PROBE blocker.after-close null
+PROBE secrets {"processLog":false,"harnessEvents":false,"gatewayEvents":false,"gateLog":false,"sessionFiles":[],"checkedFiles":3,"inherited":false}
+PROBE stopped true
