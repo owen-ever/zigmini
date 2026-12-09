@@ -1,0 +1,30 @@
+Bugs 591 and 568 (work ef581051): final test:all verdict on fed92a91 (unit branch + origin/dev 8515459e)
+
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all (logs outside the worktree)
+
+Run 3: unit  TEST_SPLIT result shared=399 alone=5 failed=none
+       contract TEST_SPLIT result shared=139 alone=3 failed=shared
+       only failure: (fail) (unnamed) [5256.16ms] "a beforeEach/afterEach hook timed out", printed right after the last
+       shared file test/contract/work-stop-evidence.contract.test.ts (its last test T18-H passed); TREE_CHECK clean; exit 1
+Run 4: same tree, same result: unit failed=none, contract only (unnamed) [5013.69ms] at the same place; TREE_CHECK clean; exit 1
+work-stop-evidence alone (bun test test/contract/work-stop-evidence.contract.test.ts): 6 pass, 0 fail
+
+Verdict (main command_seq 7 and 9): all unit and contract tests pass; test:all exits 1 only because of the known bug 572
+(unnamed hook timeout). The origin/dev baseline run was skipped because of the heavy slot queue; the verdict rests on the diff
+and the records below. Bug 572 is not fixed in this work.
+
+Diff check (git diff origin/dev...fed92a91):
+- test/preload.ts: unchanged (global afterAll at test/preload.ts:18 useTestCompileCache(afterAll) and :24 Tailscale dir rmSync)
+- test/fixtures/test-compile-cache.ts: unchanged (useTestCompileCache at :25)
+- scripts/test-split.ts: unchanged
+- shared contract group: the only changed contract file is test/contract/git-guard-recommit.contract.test.ts (12+/14-):
+  comments, the bug 591 expectations (closed/git_guard_expired) and the removal of the 30 s CLOSE_WAIT_MS race; still 1 test,
+  no gateway or engine start added, so the group's engine children do not grow.
+
+Record (docs/patch-notes-next.md):
+- 572 heading at line 1158; line 1160: found 2026-12-07 KST in the agent isolation work 8a5b5044 todo 30, test:all gate 5b,
+  a tree without this branch (this branch was created 2026-12-09 from origin/dev 5e52050e).
+- line 1161: the same "(unnamed) ... hook timed out" after the last shared contract file work-stop-evidence; the file passes alone 6/0.
+- test/contract/work-stop-evidence.contract.test.ts last changed by 5a65e57e (2026-11-29, agent isolation todo 18).
+
+Android (./android/build.sh test) on fed92a91: BUILD SUCCESSFUL. Mutation on fed92a91: 5 files, 0 survivors (commit f973bcb5).
