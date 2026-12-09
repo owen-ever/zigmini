@@ -1,0 +1,41 @@
+test:all on ea53d419 (bug 597 + origin/dev a0270553), command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all, exit 0
+  21  0 fail
+   3 SECURITY_BASELINE_SOURCE baseline
+   3  9 pass
+   3  8 pass
+   2  3 pass
+   2  2 pass
+   1 TEST_SPLIT shared files=403 exit=0
+   1 TEST_SPLIT shared files=143 exit=0
+   1 TEST_SPLIT result shared=403 alone=5 failed=none
+   1 TEST_SPLIT result shared=143 alone=3 failed=none
+   1 TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+   1 TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+   1 TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+   1 TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+   1 TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+   1 TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+   1 TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+   1 TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+   1 Ran 6554 tests across 403 files. [422.67s]
+   1 Ran 565 tests across 143 files. [3853.17s]
+   1 (pass) every file git tracks has no private string, home folder path or user name of this Mac [28501.98ms]
+   1  6554 pass
+   1  6 pass
+   1  564 pass
+   1  4 pass
+   1  35 pass
+   1  28 pass
+   1  22 pass
+   1  21 pass
+   1  17 pass
+   1  13 pass
+   1  11 pass
+(pass) broken work card guard: the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one [12.35ms]
+(pass) broken work card guard: a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume [10.54ms]
+(pass) broken work card guard: the operator's answer goes to main as a ZGW_DECISION_COMMAND with the broken-work instructions, and a recheck is refused [11.64ms]
+(pass) broken work card guard: keep waiting: the same breakage is not asked again, also after a restart; life after the answer and a new breakage ask again [11.41ms]
+(pass) broken work card guard: a work that shows life again closes its open card, and breaking again on the same command opens a new one [10.39ms]
+(pass) broken work card guard: a restart while broken keeps the one open card until the work shows life, and a report is life [9.48ms]
+(pass) broken work card guard: a newer command closes the open card of the older one, and a work that ends closes its open card [10.86ms]
+(pass) real gateway: a broken work keeps its card, the gateway asks the operator, and the answer reaches main as a decision command [11380.84ms]

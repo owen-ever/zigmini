@@ -229,8 +229,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const first = t.cards()[0]!;
 			const next = t.store.addWorkCommand(t.work.id, { kind: "instruct", requestKey: JSON.stringify([MAIN_PATH, crypto.randomUUID()]), sourceSessionPath: MAIN_PATH, payload: { instructions: "try again" } });
 			t.store.setWorkCommandDelivery(next.id, "accepted");
-			t.watcher.evaluate();
-			strictEqual(t.store.getDecision(first.id)!.status, "closed");
+			// The work also shows life: the older command's card closes once, as replaced.
+			t.revive();
+			deepStrictEqual([t.store.getDecision(first.id)!.status, t.store.getDecision(first.id)!.reason], ["closed", "work_broken_replaced"]);
 			t.breakWork();
 			const second = t.cards()[1]!;
 			deepStrictEqual(m.brokenCardRef(second), { workId: t.work.id, commandSeq: next.seq, number: 1 });
