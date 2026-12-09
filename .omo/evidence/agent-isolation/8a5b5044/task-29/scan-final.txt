@@ -1,0 +1,2 @@
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":122.4,"connectMs":2.8,"responseMs":4.7,"elapsedMs":5.3},"allowedRepo":0,"hashes":16}

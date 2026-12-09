@@ -154,19 +154,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const two = merged.cards.get("req-2");
 		deepStrictEqual([two?.kind, two?.state, two?.revision, two?.resultId, two?.text, two?.files, two?.rootId, two?.seq, two?.listed], ["task", "queued", 1, "r", "목록 본문", ["art-9"], "req-1", null, true]);
 		deepStrictEqual(m.mergeRequestListing(merged.cards, listing).changed, []);
-		const assigned = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", targetAgent: "agent-b" }] }).cards;
+		const assignedOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", targetAgent: "agent-b" }] });
+		deepStrictEqual(assignedOnly.changed, ["req-1"]);
+		const assigned = assignedOnly.cards;
+		const replyStub = m.mergeRequestListing(m.applyCollaborationEvent(m.emptyCards(), reply({}, 9)).cards, { requests: [{ requestId: "req-1", kind: "task", state: "running", revision: 3 }] }).cards;
+		deepStrictEqual([replyStub.get("req-1")?.text, replyStub.get("req-1")?.listed], [null, true]);
+		deepStrictEqual(m.mergeRequestListing(replyStub, { requests: [{ requestId: "req-1", kind: "task", state: "running", revision: 3, text: "목록 본문" }] }).changed, ["req-1"]);
 		for (const targetAgent of ["", 7]) {
 			const refreshed = m.mergeRequestListing(assigned, { requests: [{ requestId: "req-1", targetAgent }] });
 			strictEqual(refreshed.cards.get("req-1")?.targetAgent, "agent-b");
 			deepStrictEqual(refreshed.changed, []);
 		}
-		const stateOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "question", state: "completed", revision: 3, resultId: null }] });
+		const stateOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "question", state: "completed", revision: 4, resultId: null }] });
 		deepStrictEqual([stateOnly.changed, stateOnly.cards.get("req-1")?.state], [["req-1"], "completed"]);
 		const kindOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "task", state: "running", revision: 3, resultId: null }] });
 		deepStrictEqual([kindOnly.changed, kindOnly.cards.get("req-1")?.kind], [["req-1"], "task"]);
 		const revisionOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "question", state: "running", revision: 4, resultId: null }] });
 		deepStrictEqual([revisionOnly.changed, revisionOnly.cards.get("req-1")?.revision], [["req-1"], 4]);
-		const resultOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "question", state: "running", revision: 3, resultId: "res-9" }] });
+		const resultOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "question", state: "running", revision: 4, resultId: "res-9" }] });
 		deepStrictEqual([resultOnly.changed, resultOnly.cards.get("req-1")?.resultId], [["req-1"], "res-9"]);
 		const nothingNew = m.mergeRequestListing(drawn, { requests: [{ requestId: "req-1", kind: "bogus", state: 4, revision: "3", resultId: 7, text: 9, files: "x" }] });
 		deepStrictEqual([nothingNew.changed, nothingNew.cards.get("req-1")?.listed, nothingNew.cards.get("req-1")?.kind, nothingNew.cards.get("req-1")?.state], [["req-1"], true, null, null]);
@@ -247,6 +252,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.cancelOutcome(400, { error: "invalid_payload" }), { ok: false, state: null, revision: null, line: "취소하지 못했습니다: invalid_payload" });
 		deepStrictEqual(m.cancelOutcome(500, { error: 3 }).line, "취소하지 못했습니다: HTTP 500");
 		for (const status of [0, 401, 404, 409, 500, 503]) strictEqual(m.cancelOutcome(status, { error: "owner_auth_unavailable" }).ok, false, String(status));
+		deepStrictEqual(m.cancelOutcome(200, { requestId: "req-2", state: "cancelled", revision: 9 }, "req-1"), { ok: false, state: null, revision: null, line: "취소하지 못했습니다: request_mismatch" });
+		deepStrictEqual(m.cancelOutcome(200, { requestId: "req-1", state: "cancelled", revision: 9 }, "req-1"), { ok: true, state: "cancelled", revision: 9, line: "요청을 취소했습니다." });
+		strictEqual(m.cancelOutcome(200, { state: "cancelled" }, "req-1").ok, true);
 	} },
 	{ name: "a-download-is-saved-only-when-the-digests-agree-and-every-refusal-names-its-reason", run: ({ collaboration: m }) => {
 		const sha = "a".repeat(64), other = "b".repeat(64);

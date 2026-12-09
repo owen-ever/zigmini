@@ -1,0 +1,82 @@
+# verifier scratch: attempt-3 bytes of the t18 patch and src/hub.ts from the attempt-4 ones (removes the F-STRAND edits)
+import hashlib, sys
+w, out = sys.argv[1], sys.argv[2]
+p = open(f"{w}/host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch").read()
+SESSION = '''@@ -4154,6 +4154,34 @@
+     /** Stop the background jobs `turnId` started (`interrupt { background: "stop" }`). */
+     stopRunBackgroundJobs(turnId) {
+         return this._runBackgroundJobs.stop(turnId);
++    }
++    /**
++     * zigmini agent isolation todo 18: the start of a user Stop of the whole session (`interrupt { background: "session" }`), before its turn
++     * stops. Every session's automatic turns hold as after stop() (operator decision q1: one Stop state), so the exit notices of what the Stop
++     * ends stay held notices; every input queued before the Stop is cancelled as an unstarted effect. The gateway lifts the hold
++     * (resume_session) only right before the session owner's own next input.
++     */
++    holdForUserStop() {
++        this._runHolds.stamp();
++        this.refreshLifecycle();
++        this.clearQueue();
++    }
++    async stopOwnedExecution(idle) {
++        // The rest of a session Stop (holdForUserStop came first): an idle session gets the session_abort a Stop of a running turn emits;
++        // then every background job of every turn and every execution an owned-execution source names stops, one receipt each. A
++        // session_abort that cannot be delivered is a failed receipt, never a silent success.
++        const failed = [];
++        if (idle) {
++            try {
++                await this._emitSessionAbort();
++            }
++            catch (error) {
++                failed.push({ kind: "session", id: "session_abort", reason: error instanceof Error ? error.message : String(error) });
++            }
++        }
++        const jobs = await this._runBackgroundJobs.stopAll();
++        const owned = await ownedExecution.stop(this.sessionManager.getSessionId());
++        return { stopped: [...jobs.stopped, ...owned.stopped], failed: [...failed, ...jobs.failed, ...owned.failed] };
+     }
+     /** True while a provider retry is in flight; the deadline lease treats it as turn progress. */
+     get isRetryInFlight() {
+'''
+CONTROL = '''@@ -38,16 +38,25 @@
+  * "stop"` the background jobs that turn started are stopped after it, and the answer names them.
+  */
+ export async function interruptRunningTurn(session, requestedTurnId, stop, background) {
+-    const stopsBackground = background === "stop";
++    // zigmini agent isolation todo 18: `background: "session"` is a user Stop of the whole session: after the running turn (if any)
++    // every owned execution of the session stops, also when no turn runs, and the answer names each with its receipt.
++    const wholeSession = background === "session";
++    const stopsBackground = background === "stop" || wholeSession;
+     const nothing = stopsBackground ? { background: NOTHING_STOPPED } : {};
++    // A user Stop of the whole session holds the session and cancels every input queued before it (an unstarted effect) first, as the
++    // engine's own stop() holds first: nothing the abort below sets free (an exit notice, a queued steer) can start a turn of its own.
++    if (wholeSession && (requestedTurnId === undefined || requestedTurnId === String(session.externalAdmission.turnEpoch)))
++        session.holdForUserStop();
+     if (!session.isStreaming && session.retryAttempt === 0)
+-        return { interrupted: false, ...nothing };
++        return wholeSession && requestedTurnId === undefined
++            ? { interrupted: false, background: await session.stopOwnedExecution(true) }
++            : { interrupted: false, ...nothing };
+     const turnId = String(session.externalAdmission.turnEpoch);
+     if (typeof requestedTurnId === "string" && requestedTurnId !== turnId)
+         return { interrupted: false, turnId, ...nothing };
+     await stop();
+     if (!stopsBackground)
+         return { interrupted: true, turnId };
+-    return { interrupted: true, turnId, background: await session.stopRunBackgroundJobs(turnId) };
++    return { interrupted: true, turnId, background: wholeSession ? await session.stopOwnedExecution(false) : await session.stopRunBackgroundJobs(turnId) };
+ }
+ //# sourceMappingURL=session-control-actions-data.js.map
+\\ No newline at end of file
+'''
+a = p.index("@@ -4155,6 +4155,"); b = p.index("--- a/@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js", a)
+p = p[:a] + SESSION + p[b:]
+a = p.index("@@ -38,16 +38,"); b = p.index("--- a/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js")
+p = p[:a] + CONTROL + p[b:]
+open(f"{out}/t18.patch", "w").write(p); print("t18", hashlib.sha256(p.encode()).hexdigest()[:16], "want 1eca0e11a73c029d")
+h = open(f"{w}/src/hub.ts").read()
+a = h.index("\t/**\n\t * Agent isolation todo 18 (verifier F-STRAND)"); b = h.index("\t\tvoid this.dispatchCollaboration(convId);\n\t}\n", a) + len("\t\tvoid this.dispatchCollaboration(convId);\n\t}\n")
+for cand in [h[:a] + h[b:], h[:a] + h[b+1:], h[:a-1] + h[b:]]:
+    c = cand.replace("\t\tthis.settleCancelledInputs(convId, answer);\n", "", 1)
+    print("hub", hashlib.sha256(c.encode()).hexdigest()[:16], "want 660f5c0c6631")
+    if hashlib.sha256(c.encode()).hexdigest().startswith("660f5c0c"): open(f"{out}/hub.ts", "w").write(c)

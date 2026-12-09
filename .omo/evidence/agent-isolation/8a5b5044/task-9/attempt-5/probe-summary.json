@@ -1,0 +1,1128 @@
+{
+ "a4red-off": {
+  "engine": "$TMPDIR/zgw-t09e5.WKFp30/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 6fd2978ad25b205b26dc3df945fb17f33696af8d5104acf0872afe2beed4337e)",
+  "ungoverned": [
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedNoGrants": [
+   {
+    "mode": "comma-allowed",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch --tools="
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-tools",
+    "refusal": null,
+    "fakeClaudeSpawned": 2,
+    "toolFlags": [
+     "--tools=",
+     "--tools=mcp__custom-tools__zv4,WebSearch"
+    ],
+    "queries": 2,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "space-names",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4 WebSearch --tools=mcp__custom-tools__zv4 WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-search",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "task-name",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedWebSearchGranted": [
+   {
+    "mode": "granted-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "retries": 0,
+  "http": 0,
+  "processes": {
+   "stopped": 2,
+   "unexited": 0,
+   "left": 0
+  }
+ },
+ "a4red-auto": {
+  "engine": "$TMPDIR/zgw-t09e5.WKFp30/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 6fd2978ad25b205b26dc3df945fb17f33696af8d5104acf0872afe2beed4337e)",
+  "ungoverned": [
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedNoGrants": [
+   {
+    "mode": "comma-allowed",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch --tools="
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-tools",
+    "refusal": null,
+    "fakeClaudeSpawned": 2,
+    "toolFlags": [
+     "--tools=",
+     "--tools=mcp__custom-tools__zv4,WebSearch"
+    ],
+    "queries": 2,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "space-names",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4 WebSearch --tools=mcp__custom-tools__zv4 WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-search",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "task-name",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedWebSearchGranted": [
+   {
+    "mode": "granted-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "retries": 0,
+  "http": 0,
+  "processes": {
+   "stopped": 2,
+   "unexited": 0,
+   "left": 0
+  }
+ },
+ "a5green-off": {
+  "engine": "$TMPDIR/zgw-t09e5.WKFp30/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 1687d3a4d67db6c697ce18ba00b64d7a1eab937bfe0740635572a4753c59928c)",
+  "ungoverned": [
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedNoGrants": [
+   {
+    "mode": "comma-allowed",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "comma-tools",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "space-names",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-search",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "task-name",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedWebSearchGranted": [
+   {
+    "mode": "granted-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "retries": 0,
+  "http": 0,
+  "processes": {
+   "stopped": 2,
+   "unexited": 0,
+   "left": 0
+  }
+ },
+ "a5green-auto": {
+  "engine": "$TMPDIR/zgw-t09e5.WKFp30/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 1687d3a4d67db6c697ce18ba00b64d7a1eab937bfe0740635572a4753c59928c)",
+  "ungoverned": [
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task --tools=mcp__custom-tools__zv4,WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch,WebFetch,Task"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": null,
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedNoGrants": [
+   {
+    "mode": "comma-allowed",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "comma-tools",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "space-names",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-search",
+    "refusal": "agent_provider_authority_denied:claude-sdk:web_search",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "task-name",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "governedWebSearchGranted": [
+   {
+    "mode": "granted-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--allowedTools=WebSearch --tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "search-name",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools=WebSearch"
+    ],
+    "queries": 1,
+    "http": 0
+   },
+   {
+    "mode": "comma-both",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "string-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "tostring-object",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "nested-array",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "own-join",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "allowed-arraylike",
+    "refusal": "agent_provider_authority_denied:native:none",
+    "fakeClaudeSpawned": 0,
+    "toolFlags": [],
+    "queries": 0,
+    "http": 0
+   },
+   {
+    "mode": "plain",
+    "refusal": null,
+    "fakeClaudeSpawned": 1,
+    "toolFlags": [
+     "--tools="
+    ],
+    "queries": 1,
+    "http": 0
+   }
+  ],
+  "retries": 0,
+  "http": 0,
+  "processes": {
+   "stopped": 2,
+   "unexited": 0,
+   "left": 0
+  }
+ }
+}

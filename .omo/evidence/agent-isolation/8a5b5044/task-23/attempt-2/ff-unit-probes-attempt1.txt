@@ -1,0 +1,63 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/zz-v23-probe.test.ts:
+V23_ROW U1-deny-before-owner {"queued":["queued"],"afterOwner":"waiting_owner","admitted":null,"outcome":"denied","final":"running","replies":0}
+(pass) V23-U1 deny answered BEFORE the owner's message, then the owner writes: what happens to R [48.50ms]
+V23_ROW U2-ack-loss {"marked":1,"continuations":["unknown"],"request":"unresolved_delivery","next":null,"replies":0,"intents":1}
+(pass) V23-U2 ACK loss of the resumed parked continuation: unknown, never re-queued, a replayed answer adds nothing [31.75ms]
+V23_ROW U3-rotation-parked {"continuations":0,"request":"interrupted","replies":1,"blocked":["permission_outcome_conflict","permission_outcome_conflict"],"next":null}
+(pass) V23-U3 rotation while parked, then allow: refused, R ends once, nothing queued [23.00ms]
+V23_ROW U4-epoch-parked-before-allow {"cardAfterRevoke":"closed","requestAfterRevoke":"waiting_owner","answered":"{\"error\":\"decision_conflict\",\"decision\":{\"id\":\"b1638878-81be-4d93-9c6e-582452b2fb37\",\"revision\":2,\"ownerConv\":\"target\",\"scope\":\"conv:target\",\"workId\":null,\"sourceSessionPath\":null,\"sourceRequestId\":\"agent-tool:4ce2e26c-0f62-40f4-81c4-51ab7c","continuations":0,"request":"waiting_owner","replies":0,"blocked":[],"next":null}
+(pass) V23-U4 revoke-all + reopen (epoch change) while parked BEFORE the allow, then allow [19.80ms]
+V23_ROW U5-duplicate-deny {"second":"{\"error\":\"decision_conflict\",\"decision\":{\"id\":\"f57315bf-1695-4fcd-aa97-2f5b427f75a3\",\"revision\":2,\"ownerConv\":\"target\",\"scope\":\"conv:target\",\"workId\":null,\"sourceSessionPath\":null,\"sourceRequestId\":\"agent-tool:3f85e793-9d2b-44ce-b354-baee0d","request":"interrupted","replies":1,"continuations":0}
+(pass) V23-U5 duplicate deny with a different submission while parked: one end, one reply [17.76ms]
+V23_ROW U6-stage-bind-abuse-without {"abusive":false,"head":true,"continuation":"owner_answer","admitted":null,"stageAfterBind":"invalidated","sent":"transfer_scope_changed","artifactRequest":null,"artifactState":"staged"}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-I4KdEP","connections":1}
+(pass) V23-U6 another request X on the same agent without the stage's continuation id in its binding: can X send R's staged file? [20.64ms]
+V23_ROW U6-stage-bind-abuse-with {"abusive":true,"head":true,"continuation":"owner_answer","admitted":null,"stageAfterBind":"staged","sent":null,"artifactRequest":"other","artifactState":"committed"}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-kGKVMG","connections":1}
+162 | 		const artifact = w.store.agentArtifact(stage.artifactId!);
+163 | 		const r = { abusive, head, continuation: continued?.activation?.direction ?? null, admitted, stageAfterBind, sent,
+164 | 			artifactRequest: artifact?.requestId === null ? null : artifact?.requestId === x.requestId ? "X's child" : artifact?.requestId === s.requestId ? "R" : "other", artifactState: artifact?.state };
+165 | 		row(`U6-stage-bind-abuse-${abusive ? "with" : "without"}`, r);
+166 | 		// Expected (plan QA-T23-A): another request's execution can never send R's staged file.
+167 | 		expect(r.sent).not.toBe(null);
+                           ^
+error: expect(received).not.toBe(expected)
+
+Expected: not null
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23/test/unit/zz-v23-probe.test.ts:167:22)
+(fail) V23-U6 another request X on the same agent WITH the stage's continuation id in its binding: can X send R's staged file? [21.28ms]
+V23_ROW U4b-revoke-not-parked {"card":"closed","outcome":null,"request":"waiting_owner","replies":0,"continuations":0}
+(pass) V23-U4b revoke-all + reopen while R waits on its card with NO owner input (not parked): does R end? [21.50ms]
+V23_ROW U4c-revoke-parked-blocked {"card":"closed","outcome":null,"request":"waiting_owner","replies":0,"continuations":0}
+186 | 	revokeAll(w);
+187 | 	w.hub.continueCollaborationPermission(card.decisionId);
+188 | 	const r = { card: w.store.getDecision(card.decisionId)?.status, outcome: w.store.collaborationPermissionOutcome(card.decisionId)?.outcome ?? null,
+189 | 		request: w.store.getAgentRequest(w.parent.request.id)?.state, replies: replies(w, w.parent.request.id), continuations: w.continuations().length };
+190 | 	row("U4c-revoke-parked-blocked", r);
+191 | 	expect([r.request, r.replies]).toEqual(["interrupted", 1]);
+                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "interrupted",
+-   1,
++   "waiting_owner",
++   0,
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23/test/unit/zz-v23-probe.test.ts:191:33)
+      at withWorld (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23/test/unit/zz-v23-probe.test.ts:31:101)
+(fail) V23-U4c revoke-all (access stays blocked) while parked, no allow: does R end and is the requester told? [24.39ms]
+V23_ROW U7-cancel-parked {"status":200,"card":"closed","outcome":"cancelled","request":"interrupted","replies":1,"continuations":0}
+(pass) V23-U7 the owner cancels the parked request's card ({cancelled:true}): R ends once [17.71ms]
+
+ 8 pass
+ 2 fail
+ 11 expect() calls
+Ran 10 tests across 1 file. [295.00ms]

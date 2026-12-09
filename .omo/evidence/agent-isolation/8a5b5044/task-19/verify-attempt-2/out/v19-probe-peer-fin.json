@@ -1,0 +1,35 @@
+{
+ "label": "peer-fin",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19b-11526c/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 73f58da2a124b7f2b67dc47dc1d99e342bcce79c42c3b3d36d55733ee508b2fa)",
+ "rows": [
+  {
+   "case": "V10 peer shell",
+   "workspace": {
+    "state": "bound",
+    "runId": "8bbca5cd-4848-468d-9650-e6e5598918ed",
+    "path": "outputs/.skill-workspaces/8bbca5cd-4848-468d-9650-e6e5598918ed"
+   },
+   "results": [
+    "",
+    "{\"text\":\"<root>/outputs/.skill-workspaces/8bbca5cd-4848-468d-9650-e6e5598918ed\\nV19_PEER_SHELL_DONE\\n[agent_exec_outputs] {\\\"published\\\":[\\\"outputs/.skill-workspaces/8bbca5cd-4848-468d-9650-e6e5598918ed/.omo/plans/peer-bash.md\\\",\\\"outputs/v19-peer-plain.md\\\"],\\\"refused\\\":[]}\",\"details\":{\"status\":\"completed\"},\"images\":[],\"hasError\":false}",
+    "{\"requestId\":\"e9bd3b3d-81b5-4ee8-a10d-f53e2ab78648\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "publicNew": [
+    ".skill-workspaces/8bbca5cd-4848-468d-9650-e6e5598918ed/.omo/plans/peer-bash.md",
+    "v19-peer-plain.md"
+   ],
+   "privateFiles": []
+  },
+  {
+   "case": "V11 peer child",
+   "results": [
+    "",
+    "{\"text\":\"<root>/outputs/.skill-workspaces/8bbca5cd-4848-468d-9650-e6e5598918ed\\nV19_PEER_SHELL_DONE\\n[agent_exec_outputs] {\\\"published\\\":[\\\"outputs/.skill-workspaces/8bbca5cd-4848-468d-9650-e6e5598918ed/.omo/plans/peer-bash.md\\\",\\\"outputs/v19-peer-plain.md\\\"],\\\"refused\\\":[]}\",\"details\":{\"status\":\"completed\"},\"images\":[],\"hasError\":false}",
+    "{\"requestId\":\"e9bd3b3d-81b5-4ee8-a10d-f53e2ab78648\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "child": [],
+   "publicNew": [],
+   "privateNew": []
+  }
+ ]
+}

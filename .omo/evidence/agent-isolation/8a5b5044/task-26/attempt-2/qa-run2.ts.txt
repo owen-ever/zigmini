@@ -1,0 +1,430 @@
+// Todo 26 attempt 2 (adapted from the verifier st_01a2411e QA script) independent verifier, real-surface QA (scratch, outside the repository). One foreground run under the test slot:
+// an isolated gateway (own home under the scratch root, own free port, PATH without tailscale, ZGW_TAILSCALE_ROOT an owned empty
+// folder) wired to a wire-level engine double that answers the two-step policy boundary (copied from todo 25's
+// agent-tool-application contract: install, then activate; activate can be held or refused), the real owner API, and the Aside
+// browser through one persistent `aside repl` on one tab this run opens and closes. In-page fetch wrappers only count or hold
+// requests (no answer is invented). Writes qa.json and PNGs.
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import type { ServerWebSocket } from "bun";
+
+const [WT, OUT, SCRATCH] = process.argv.slice(2) as [string, string, string];
+const H = process.env.HOME!;
+const tilde = (text: string) => text.replaceAll(H, "~");
+const { freePort, within } = await import(join(WT, "test/contract/question-notifications.harness.ts"));
+const { Store } = await import(join(WT, "src/store.ts"));
+const { testTrashEnv } = await import(join(WT, "test/fixtures/owned-temp.ts"));
+const { bindingDigest, enginePolicyDigest } = await import(join(WT, "src/agent/tool-delivery.ts"));
+const catalogMod = await import(join(WT, "src/agent/tool-catalog.ts"));
+
+mkdirSync(OUT, { recursive: true });
+const root = mkdtempSync(join(SCRATCH, "qa-home-"));
+const tsRoot = join(root, "ts-empty");
+mkdirSync(tsRoot, { recursive: true });
+const log: Record<string, unknown>[] = [];
+const note = (step: string, data: Record<string, unknown> = {}) => { log.push({ step, ...data }); console.log(`QA ${step} ${tilde(JSON.stringify(data)).slice(0, 900)}`); };
+
+// ---- wire-level engine double (from test/contract/agent-tool-application.contract.test.ts, todo 25) ----
+type Frame = Record<string, unknown>;
+const AUTHORITY = "agent_tool_authority_binding";
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+function startEngine() {
+	const frames: Frame[] = [];
+	const mode = {
+		activate: "ack" as "ack" | "hold" | "fail",
+		skills: { ready: true, appliedSha: null as string | null, manifest: "m".repeat(64), fingerprint: "f".repeat(64), prompt: null, skills: [] as { name: string; state: string }[] },
+	};
+	let held = Promise.withResolvers<void>();
+	const durable = new Map<string, string>();
+	let opened = 0;
+	const answer = (ws: ServerWebSocket<undefined>, frame: Frame, data: unknown, error?: string): void => {
+		ws.send(JSON.stringify(error === undefined ? { type: "response", id: frame.id, command: frame.type, success: true, data }
+			: { type: "response", id: frame.id, command: frame.type, success: false, error }));
+	};
+	const server = Bun.serve<undefined>({
+		hostname: "127.0.0.1", port: 0,
+		fetch(req, srv) { return srv.upgrade(req) ? undefined : new Response(null, { status: 400 }); },
+		websocket: {
+			async message(ws, raw) {
+				const frame: Frame = JSON.parse(String(raw));
+				frames.push(frame);
+				if (typeof frame.id !== "string" || typeof frame.type !== "string") return;
+				switch (frame.type) {
+					case "zgw_transport_info": return answer(ws, frame, { previousFailure: null });
+					case "get_protocol_info": return answer(ws, frame, { mode: "multi", capabilities: [AUTHORITY] });
+					case "open_session": {
+						const path = String(frame.sessionPath);
+						if (typeof frame.durableSessionId === "string") durable.set(path, frame.durableSessionId);
+						return answer(ws, frame, { sessionId: `rpc-${++opened}`, state: { isStreaming: false, autoCompactionEnabled: true, pendingQuestions: [], sessionId: durable.get(path) ?? `durable-${opened}` } });
+					}
+					case "zgw.agent_tool_policy": {
+						const policy = frame.policy as { revision: number };
+						return answer(ws, frame, { revision: policy.revision, digest: enginePolicyDigest(policy), binding: bindingDigest(frame.binding), phase: "installed" });
+					}
+					case "zgw.agent_tool_activate": {
+						if (mode.activate === "hold") await held.promise;
+						if (mode.activate === "fail") return answer(ws, frame, null, "fixture_activate_refused");
+						return answer(ws, frame, { phase: "active", revision: frame.revision, digest: frame.digest, binding: bindingDigest(frame.binding) });
+					}
+					case "extension_request":
+						if (frame.name === "zgw.agent_skills") return answer(ws, frame, mode.skills);
+						if (frame.name === "zgw.continuity_readiness" || frame.name === "zgw.continuity_readiness_forced") return answer(ws, frame, { version: 1, status: "not_ready", reason: "fixture" });
+						if (frame.name === "zgw.agent_warnings") return answer(ws, frame, { warnings: [] });
+						return answer(ws, frame, {});
+					case "get_commands": return answer(ws, frame, { commands: [] });
+					case "get_entries": return answer(ws, frame, { entries: [], leafId: null });
+					case "list_sessions": return answer(ws, frame, { sessions: [] });
+					default: return answer(ws, frame, {});
+				}
+			},
+		},
+	});
+	return { url: `ws://127.0.0.1:${server.port}`, mode, frames, release() { held.resolve(); held = Promise.withResolvers<void>(); }, stop() { held.resolve(); server.stop(true); } };
+}
+void sha;
+
+const port = freePort();
+const lanPort = freePort();
+const base = `http://127.0.0.1:${port}`;
+const engine = startEngine();
+type Proc = ReturnType<typeof Bun.spawn>;
+let gateway: Proc | null = null;
+let tabId: string | null = null;
+let original: { w: number; h: number } | null = null;
+
+async function startGateway(): Promise<void> {
+	const tokenFile = join(root, "secrets", "omo-ws-token");
+	for (const dir of ["secrets", "data", "sessions", "work"]) mkdirSync(join(root, dir), { recursive: true });
+	writeFileSync(tokenFile, "qa-token");
+	const bunDir = dirname(process.execPath);
+	const child = Bun.spawn(["bun", "src/main.ts"], {
+		cwd: WT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		env: {
+			HOME: root, ZIGMINI_HOME: root, PATH: `${bunDir}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: process.env.TMPDIR ?? "/tmp", LANG: "en_US.UTF-8",
+			USER: process.env.USER ?? "", LOGNAME: process.env.LOGNAME ?? "", ZGW_TAILSCALE_ROOT: tsRoot,
+			ZGW_HOST: "127.0.0.1", ZGW_PORT: String(port), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(lanPort),
+			ZGW_DATA_DIR: join(root, "data"), ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_WEB_DIR: join(WT, "web"),
+			ZGW_OMO_URL: engine.url, ZGW_OMO_TOKEN_FILE: tokenFile, ZGW_OMO_CWD: join(root, "work"), ZGW_OMO_SESSION_DIR: join(root, "sessions"),
+			ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
+			ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"), ...testTrashEnv(join(root, "test-trash")),
+		},
+	});
+	const ready = Promise.withResolvers<void>();
+	let output = "";
+	const decoder = new TextDecoder();
+	for (const stream of [child.stdout as ReadableStream<Uint8Array>, child.stderr as ReadableStream<Uint8Array>]) {
+		void (async () => { for await (const chunk of stream) { output = (output + decoder.decode(chunk)).slice(-20_000); if (output.includes("zigmini-gateway listening on")) ready.resolve(); } })();
+	}
+	void child.exited.then(() => ready.reject(new Error(`gateway exited: ${output.slice(-1500)}`)));
+	await within(ready.promise, "gateway startup", 30_000);
+	gateway = child;
+}
+async function stopGateway(): Promise<void> {
+	if (!gateway) return;
+	if (gateway.exitCode === null) gateway.kill("SIGTERM");
+	await within(gateway.exited, "gateway exit", 15_000);
+	gateway = null;
+}
+
+let client: { cookie: string; nonce: string } | null = null;
+async function issue(): Promise<void> {
+	const res = await fetch(`${base}/api/agent-tool-client`, { method: "POST", headers: { origin: base, "x-zigmini-agent-tool-client": "1" } });
+	if (res.status !== 200) throw new Error(`client issue ${res.status} ${await res.text()}`);
+	client = { cookie: res.headers.get("set-cookie")!.split(";")[0]!, nonce: ((await res.json()) as { pageNonce: string }).pageNonce };
+}
+type Json = Record<string, unknown>;
+async function owner(path: string, method = "GET", body?: unknown): Promise<{ status: number; body: Json }> {
+	if (!client) await issue();
+	const res = await fetch(`${base}${path}`, { method, headers: { origin: base, cookie: client!.cookie, "x-zigmini-agent-tool-client": "1", "x-zigmini-page-nonce": client!.nonce,
+		"x-zigmini-features": "agent-tool-permissions-v1", ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+	return { status: res.status, body: await res.json().catch(() => ({})) as Json };
+}
+async function web(path: string, method = "GET", body?: unknown) {
+	const res = await fetch(`${base}${path}`, { method, headers: { origin: base, "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+	return { status: res.status, body: await res.json().catch(() => ({})) as Json };
+}
+type Grant = { id: string; state: string; toolKey: { originalName: string }; revision: number };
+async function allGrants(agentId: string) {
+	const items: Grant[] = [];
+	let cursor: string | null = null;
+	let first: Json | null = null;
+	let pages = 0;
+	do {
+		const page = await owner(`/api/agents/${agentId}/tool-permissions${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+		if (page.status !== 200) throw new Error(`list ${page.status} ${JSON.stringify(page.body)}`);
+		first ??= page.body;
+		pages += 1;
+		items.push(...page.body.items as Grant[]);
+		cursor = page.body.nextCursor as string | null;
+	} while (cursor);
+	return { items, pages, policy: first!.policy as { policyRevision: number; accessState: string }, application: first!.application as { state: string; appliedRevision: number | null }, pending: (first!.pending as unknown[]).length };
+}
+async function allow(card: { decisionId: string; proposalDigest: string }) {
+	const decision = (await web(`/api/decisions/${card.decisionId}`)).body as { revision?: number; decision?: { revision: number } };
+	const revision = decision.revision ?? decision.decision?.revision ?? 1;
+	return owner(`/api/decisions/${card.decisionId}/answer`, "POST", { expectedRevision: revision, submissionId: crypto.randomUUID(), mode: "answer",
+		response: { toolGrant: { choice: "allow", proposalDigest: card.proposalDigest } } });
+}
+const ownerAdd = (agentId: string, toolName: string, operations: string[]) => owner(`/api/agents/${agentId}/tool-permissions/grant`, "POST", { operationId: crypto.randomUUID(), toolName, operations });
+
+// ---- Aside: one persistent `aside repl` (stdin-driven) ----
+const repl = Bun.spawn(["aside", "repl"], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+const replReader = (repl.stdout as ReadableStream<Uint8Array>).getReader();
+const replDecoder = new TextDecoder();
+let replBuffer = "";
+let replSeq = 0;
+async function aside(body: string): Promise<string> {
+	const seq = ++replSeq;
+	const code = `try {\n${body}\n} catch (error) { console.log("QA_ERROR " + String(error?.message ?? error).slice(0, 500)); } finally { console.log("QA_END " + ${seq}); }`;
+	repl.stdin.write(`await (new (async function(){}.constructor)(Buffer.from(${JSON.stringify(Buffer.from(code, "utf8").toString("base64"))}, "base64").toString("utf8")))()\n`);
+	void repl.stdin.flush();
+	const out: string[] = [];
+	const deadline = Date.now() + 110_000;
+	for (;;) {
+		const newline = replBuffer.indexOf("\n");
+		if (newline >= 0) {
+			const line = replBuffer.slice(0, newline).replace(/\u001b\[[0-9;]*m/g, "");
+			replBuffer = replBuffer.slice(newline + 1);
+			if (line.endsWith(`QA_END ${seq}`)) break;
+			if (!/^(account|sessionDir):|^type 'help'/.test(line)) out.push(line);
+			continue;
+		}
+		if (Date.now() > deadline) throw new Error(`aside timeout ${seq}`);
+		const { done, value } = await replReader.read();
+		if (done) throw new Error(`aside repl ended: ${out.join("\n").slice(-1500)}`);
+		replBuffer += replDecoder.decode(value);
+	}
+	const error = out.find((line) => line.includes("QA_ERROR "));
+	if (error) throw new Error(`aside: ${error}`);
+	return out.join("\n");
+}
+const value = (out: string, tag: string) => {
+	const line = out.split("\n").map((entry) => entry.slice(Math.max(0, entry.indexOf(`${tag} `)))).find((entry) => entry.startsWith(`${tag} `));
+	if (!line) throw new Error(`aside output has no ${tag}: ${out.slice(-2000)}`);
+	return JSON.parse(line.slice(tag.length + 1));
+};
+async function shot(name: string, selector = "#pe-tools"): Promise<void> {
+	const out = await aside(`await page.locator(${JSON.stringify(selector)}).first().scrollIntoViewIfNeeded();
+const b1 = await page.screenshot();
+console.log("SHOT " + JSON.stringify(Buffer.from(b1).toString("base64")));`);
+	writeFileSync(join(OUT, `${name}.png`), Buffer.from(value(out, "SHOT") as string, "base64"));
+	note("screenshot", { name: `${name}.png` });
+}
+/** The editor section and the can/cannot box as the DOM shows them now. */
+async function section(): Promise<Json> {
+	const out = await aside(`const s1 = await page.evaluate(() => {
+	const box = document.getElementById("pe-tools");
+	const rows = box ? [...box.querySelectorAll(".pe-tool-row")] : [];
+	const all = box?.querySelector("#pe-tool-revoke-all");
+	const caps = document.getElementById("pe-capabilities");
+	const capList = (kind) => caps ? [...caps.querySelectorAll(".pe-cap." + kind + " li")].map((li) => li.textContent.trim()) : null;
+	return { rows: rows.length, lastGrant: rows.at(-1)?.dataset.grant ?? null,
+		chips: rows.map((row) => (row.querySelector(".pe-tool-name")?.firstChild?.textContent ?? "") + "=" + (row.querySelector(".inbox-chip")?.textContent ?? "")).slice(0, 6),
+		chipSet: [...new Set(rows.map((row) => row.querySelector(".inbox-chip")?.textContent ?? ""))],
+		status: box?.querySelector(".pe-tool-status")?.textContent ?? "", applied: box?.querySelector(".pe-tool-applied")?.textContent ?? null,
+		summary: box?.querySelector(".pe-tool-summary")?.textContent ?? null, blocked: box?.querySelector(".pe-tool-blocked")?.textContent ?? null,
+		pending: [...(box?.querySelectorAll(".pe-tool-pending") ?? [])].map((p) => p.textContent).filter((t) => !t.includes("blocked") && !t.includes("막아")),
+		empty: box?.querySelector(":scope > .pe-empty")?.textContent ?? null,
+		revokeAllDisabled: all ? all.disabled : null, retry: !!box?.querySelector(".pe-tool-retry"), switchesEnabled: rows.filter((row) => { const s = row.querySelector('button[role="switch"]'); return s && !s.disabled; }).length,
+		can: capList("can"), cannot: capList("cannot") };
+});
+console.log("SECTION " + JSON.stringify(s1));`);
+	return value(out, "SECTION");
+}
+async function until(label: string, ready: string, timeout = 15000): Promise<void> {
+	await aside(`await page.waitForFunction(() => { const box = document.getElementById("pe-tools"); return ${ready}; }, null, { timeout: ${timeout} });`)
+		.catch((error: Error) => { throw new Error(`${label}: ${error.message}`); });
+}
+async function openEditor(agentId: string): Promise<void> {
+	await aside(`if (await page.evaluate(() => document.getElementById("agents").hidden)) await page.locator("#toggle-agents").click();
+await page.locator("#agents-nav-list").click();
+await page.locator(${JSON.stringify(`#pe-agent-list li[data-agent="${agentId}"] .pe-list-actions button`)}).nth(1).click();
+await page.waitForSelector("#pe-tools", { timeout: 15000 });`);
+}
+async function setView(w: number, h: number, scheme: "light" | "dark"): Promise<void> {
+	await aside(`await page.setViewportSize({ width: ${w}, height: ${h} });
+await page.emulateMedia({ colorScheme: ${JSON.stringify(scheme)} });`);
+}
+/** In-page request log (observation only) and an optional hold on matching requests before they are sent. */
+const INSTRUMENT = `await page.evaluate(() => {
+	if (window.__vLog) return;
+	window.__vLog = [];
+	window.__vHold = null;
+	const f = window.fetch;
+	window.fetch = async (u, i) => {
+		const url = String(u); const method = (i && i.method) || "GET";
+		const watched = url.includes("/tool-permissions") || url.includes("/api/agent-tool-client") || url.includes("/runtime");
+		if (watched && window.__vHold && window.__vHold.match(method, url)) { const h = window.__vHold; window.__vHold = null; h.seen = true; await h.gate; }
+		try { const r = await f(u, i); if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: r.status }); return r; }
+		catch (e) { if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: "network-error" }); throw e; }
+	};
+});`;
+async function logReset() { await aside(`await page.evaluate(() => { window.__vLog = []; });`); }
+async function logRead(): Promise<{ method: string; path: string; status: number | string }[]> { return value(await aside(`console.log("VLOG " + JSON.stringify(await page.evaluate(() => window.__vLog)));`), "VLOG"); }
+async function hold(match: string) {
+	await aside(`await page.evaluate(() => { let release; const gate = new Promise((r) => { release = r; }); window.__vHold = { match: ${match}, gate, release, seen: false }; window.__vHeld = window.__vHold; });`);
+}
+async function heldSeen(): Promise<void> { await aside(`await page.waitForFunction(() => window.__vHeld && window.__vHeld.seen, null, { timeout: 15000 });`); }
+async function releaseHold(): Promise<void> { await aside(`await page.evaluate(() => { window.__vHeld.release(); });`); }
+const posts = (entries: { method: string }[]) => entries.filter((entry) => entry.method === "POST").length;
+
+
+const caps = async (): Promise<{ can: { key: string; text: string; tip: string }[]; cannot: { key: string; text: string; tip: string }[]; state: string | null }> => value(await aside(`console.log("CAPS " + JSON.stringify(await page.evaluate(() => {
+	const box = document.getElementById("pe-capabilities");
+	const list = (kind) => box ? [...box.querySelectorAll(".pe-cap." + kind + " li")].map((li) => ({ key: li.dataset.cap, text: li.textContent.trim(), tip: li.getAttribute("data-tip") ?? "" })) : [];
+	return { can: list("can"), cannot: list("cannot"), state: box?.dataset.state ?? null };
+})));`), "CAPS");
+const capsUntil = async (label: string, predicate: string) => {
+	await aside(`await page.waitForFunction(() => { const box = document.getElementById("pe-capabilities"); const lis = box ? [...box.querySelectorAll("li")] : []; return box && box.dataset.state === "ready" && box.getAttribute("aria-busy") === "false" && (${predicate}); }, null, { timeout: 15000 });`)
+		.catch((error: Error) => { throw new Error(`${label}: ${error.message}`); });
+};
+const searchMark = async (query: string, tool: string) => {
+	await aside(`await page.locator("#pe-tool-search").fill(${JSON.stringify(query)});
+await page.waitForSelector(${JSON.stringify(`li.pe-tool-result[data-tool="${tool}"]`)}, { timeout: 15000 });`);
+	return value(await aside(`console.log("MARK " + JSON.stringify(await page.evaluate(() => { const c = document.querySelector(${JSON.stringify(`li.pe-tool-result[data-tool="${tool}"] .inbox-chip`)}); return c ? { text: c.textContent, cls: c.className } : null; })));`), "MARK");
+};
+const reopen = async (agentId: string, other: string) => {
+	await openEditor(other);
+	await until("other", `box && box.getAttribute("aria-busy") === "false"`);
+	await openEditor(agentId);
+	await until("reopened", `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-applied")`);
+};
+const waitApi = async (agentId: string, state: string) => {
+	let cur = await allGrants(agentId);
+	for (let i = 0; i < 60 && cur.application.state !== state; i += 1) { await Bun.sleep(100); cur = await allGrants(agentId); }
+	return cur;
+};
+
+let failure: unknown = null;
+try {
+	await startGateway();
+	note("gateway", { port, home: tilde(root), tailscaleRoot: "owned empty folder", path: "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin", engine: "wire-level double (install+activate), copied from the verifier" });
+	const source = (name: string, extra = "") => `---\nschema: 1\nname: ${name}\ndescription: Tool permission editor QA attempt 2\n${extra}---\nQA agent of todo 26 attempt 2.\n`;
+	const mk = async (name: string, extra = "") => { const r = await web("/api/agents", "POST", { source: source(name, extra) }); if (r.status !== 201) throw new Error(`create ${r.status}`); return r.body as { id: string; convId: string; definitionSha: string }; };
+	const F = await mk("T26b Fresh"), S = await mk("T26b Session", "skills:\n  - alpha\n  - beta\n");
+	note("agents", { fresh: F.id, session: S.id });
+	const opened = await aside(`await openTab(${JSON.stringify(base + "/")});
+console.log("TAB " + JSON.stringify((await listBrowserTabs()).find((tab) => tab.url.startsWith(${JSON.stringify(base)}))?.targetId ?? null));
+console.log("SIZE " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))));`);
+	tabId = value(opened, "TAB");
+	original = value(opened, "SIZE");
+	note("browser", { engine: "Aside CLI (persistent aside repl)", tab: "own", originalViewport: original });
+	await aside(INSTRUMENT);
+	await setView(1280, 900, "light");
+
+	// V2: a fresh agent (policy revision 0) says nothing is saved.
+	await openEditor(F.id);
+	await until("fresh", `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-applied")`);
+	note("V2 fresh agent", { api: (await allGrants(F.id)).policy, dom: await section() });
+	await shot("v2-fresh-desktop");
+
+	// N1: the session applied alpha only; saved alpha + beta.
+	engine.mode.skills = { ...engine.mode.skills, ready: true, appliedSha: S.definitionSha, skills: [{ name: "alpha", state: "ready" }] };
+	let openS = await web(`/api/commands?conv=${encodeURIComponent(S.convId)}`);
+	for (let i = 0; i < 50 && openS.status !== 200; i += 1) { await Bun.sleep(200); openS = await web(`/api/commands?conv=${encodeURIComponent(S.convId)}`); }
+	const runtime = await web(`/api/agents/${S.id}/runtime`);
+	note("S session open", { commands: openS.status, runtime: runtime.body, savedSkills: ((await web(`/api/agents/${S.id}`)).body.fields as Json)?.skills });
+	await logReset();
+	await openEditor(S.id);
+	await capsUntil("N1 skills split", `lis.some((li) => li.dataset.cap === "skills.waiting")`);
+	const n1 = await caps();
+	note("N1 saved vs applied skills", { skillLines: [...n1.can, ...n1.cannot].filter((item) => item.key.startsWith("skills")).map((item) => ({ ...item, column: n1.can.includes(item) ? "can" : "cannot" })),
+		canNamesBeta: n1.can.some((item) => item.text.includes("beta")), runtimeRequests: (await logRead()).filter((entry) => entry.path.includes("/runtime")) });
+	await shot("n1-skills-desktop", "#pe-capabilities");
+	await setView(390, 844, "dark");
+	await shot("n1-skills-mobile", "#pe-capabilities");
+	await setView(1280, 900, "light");
+
+	// N2 + N3 pending: the engine holds the activate; the owner adds read from the search.
+	engine.mode.activate = "hold";
+	await searchMark("knowledge", "read");
+	await aside(`await page.locator('li.pe-tool-result[data-tool="read"] .pe-tool-add').click();`);
+	await until("read row", `box && [...box.querySelectorAll(".pe-tool-row")].length === 1 && box.getAttribute("aria-busy") === "false"`);
+	const pendingApi = await allGrants(S.id);
+	const pendingMark = await searchMark("knowledge", "read");
+	const pendingDom = await section();
+	await capsUntil("read listed", `lis.some((li) => li.dataset.cap === "read")`);
+	const pendingCaps = await caps();
+	note("N2/N3 pending (activate held)", { api: pendingApi.application, rowChips: pendingDom.chipSet, note: pendingDom.status, searchMark: pendingMark,
+		read: [...pendingCaps.can.map((i) => ({ ...i, column: "can" })), ...pendingCaps.cannot.map((i) => ({ ...i, column: "cannot" }))].find((i) => i.key === "read") });
+	await shot("n2-pending-desktop");
+	await shot("n3-pending-capabilities-desktop", "#pe-capabilities");
+	await setView(390, 844, "light");
+	await shot("n2-pending-mobile");
+	await setView(1280, 900, "light");
+	await aside(`await page.locator("#pe-tool-search").fill("");`);
+
+	// Applied: the engine activates; the reopened editor shows Allowed in the row, the search and the box.
+	engine.release();
+	engine.mode.activate = "ack";
+	const appliedApi = await waitApi(S.id, "applied");
+	await reopen(S.id, F.id);
+	const appliedMark = await searchMark("knowledge", "read");
+	await capsUntil("read can", `lis.some((li) => li.dataset.cap === "read")`);
+	const appliedCaps = await caps();
+	note("N2/N3 applied", { api: appliedApi.application, rowChips: (await section()).chipSet, searchMark: appliedMark, readColumn: appliedCaps.can.some((i) => i.key === "read") ? "can" : "cannot" });
+	await shot("n2-applied-desktop");
+	await aside(`await page.locator("#pe-tool-search").fill("");`);
+
+	// Refused: the engine refuses the activate of the next revision.
+	engine.mode.activate = "fail";
+	await searchMark("history", "zgw_agent_history_search");
+	await aside(`await page.locator('li.pe-tool-result[data-tool="zgw_agent_history_search"] .pe-tool-add').click();`);
+	await until("history row", `box && box.querySelectorAll(".pe-tool-row").length === 2 && box.getAttribute("aria-busy") === "false"`);
+	const refusedApi = await allGrants(S.id);
+	await reopen(S.id, F.id);
+	const refusedMark = await searchMark("history", "zgw_agent_history_search");
+	await capsUntil("history listed", `lis.some((li) => li.dataset.cap === "history")`);
+	const refusedCaps = await caps();
+	note("N2/N3 refused activate", { api: refusedApi.application, rowChips: (await section()).chips, searchMark: refusedMark,
+		history: [...refusedCaps.can.map((i) => ({ ...i, column: "can" })), ...refusedCaps.cannot.map((i) => ({ ...i, column: "cannot" }))].find((i) => i.key === "history") });
+	await shot("n3-refused-capabilities-desktop", "#pe-capabilities");
+	await aside(`await page.locator("#pe-tool-search").fill("");`);
+	engine.mode.activate = "ack";
+
+	// N1 other states: both skills applied; not ready.
+	engine.mode.skills = { ...engine.mode.skills, ready: true, skills: [{ name: "alpha", state: "ready" }, { name: "beta", state: "ready" }] };
+	await reopen(S.id, F.id);
+	await capsUntil("both applied", `lis.some((li) => li.dataset.cap === "skills") && !lis.some((li) => li.dataset.cap === "skills.waiting")`);
+	const both = await caps();
+	engine.mode.skills = { ...engine.mode.skills, ready: false, skills: [] };
+	await reopen(S.id, F.id);
+	await capsUntil("not ready", `lis.some((li) => li.dataset.cap === "skills" && li.closest(".pe-cap.cannot"))`);
+	const notReady = await caps();
+	note("N1 other states", { bothApplied: both.can.filter((i) => i.key.startsWith("skills")), notReady: notReady.cannot.filter((i) => i.key.startsWith("skills")),
+		runtimeNotReady: (await web(`/api/agents/${S.id}/runtime`)).body.skills });
+
+	// V1: revoke all; the disabled button looks disabled.
+	await aside(`await page.locator("#pe-tool-revoke-all").click();
+await page.locator(".pe-tool-all-confirm button").nth(1).click();`);
+	await until("blocked", `box && box.querySelector(".pe-tool-blocked")`);
+	const style = value(await aside(`console.log("STYLE " + JSON.stringify(await page.evaluate(() => { const b = document.getElementById("pe-tool-revoke-all"); const s = getComputedStyle(b); return { disabled: b.disabled, background: s.backgroundColor, color: s.color, opacity: s.opacity, cursor: s.cursor }; })));`), "STYLE");
+	note("V1 disabled revoke-all", { api: (await allGrants(S.id)).policy.accessState, style });
+	await shot("v1-blocked-desktop");
+	await setView(390, 844, "dark");
+	await shot("v1-blocked-mobile");
+	await setView(1280, 900, "light");
+	note("requests", { log: await logRead() });
+} catch (error) {
+	failure = error;
+	note("FAILED", { error: tilde(String((error as Error).stack ?? error)).slice(0, 3000) });
+} finally {
+	if (tabId) {
+		const restored = await aside(`await page.evaluate(() => { if (window.__vHeld) window.__vHeld.release(); }).catch(() => {});
+await page.emulateMedia({ colorScheme: null });
+${original ? `await page.setViewportSize({ width: ${original.w}, height: ${original.h} });` : ""}
+console.log("RESTORED " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight, dark: matchMedia("(prefers-color-scheme: dark)").matches }))));
+await closeTab(page);
+console.log("OPEN " + JSON.stringify((await listBrowserTabs()).filter((tab) => tab.url.startsWith(${JSON.stringify(base)})).length));`).catch((error: Error) => `RESTORED null\nOPEN null\nERR ${error.message}`);
+		note("browser cleanup", { restored: restored.split("\n").filter((line) => /(RESTORED|OPEN|ERR) /.test(line)) });
+	}
+	repl.stdin.end();
+	await within(repl.exited, "aside repl exit", 15_000).catch(() => { repl.kill(); });
+	note("aside repl", { exited: repl.exitCode });
+	await stopGateway().catch((error: Error) => note("gateway stop failed", { error: error.message }));
+	engine.stop();
+	note("cleanup", { gatewayStopped: gateway === null, home: tilde(root) });
+	writeFileSync(join(OUT, "qa.json"), `${tilde(JSON.stringify(log, null, 2))}\n`);
+}
+if (failure) process.exit(1);

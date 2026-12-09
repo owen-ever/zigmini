@@ -1,0 +1,6 @@
+import { createHash } from "node:crypto"; import { readFileSync, existsSync } from "node:fs"; import { join } from "node:path";
+const [manifestPath, root, key] = process.argv.slice(2);
+const m = JSON.parse(readFileSync(manifestPath, "utf8"));
+let ok = 0, bad = 0, missing = 0;
+for (const f of m.files) { const p = join(root, f.path); if (!existsSync(p)) { missing++; continue; } const h = createHash("sha256").update(readFileSync(p)).digest("hex"); h === f[key] ? ok++ : bad++; }
+console.log(JSON.stringify({ manifest: manifestPath.split("/").pop(), revision: m.revision, key, files: m.files.length, ok, bad, missing }));

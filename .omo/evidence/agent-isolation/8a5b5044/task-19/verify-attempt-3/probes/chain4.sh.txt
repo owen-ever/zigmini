@@ -1,0 +1,23 @@
+#!/bin/sh
+# verifier attempt-3 gate chain on the final bytes (scratch)
+R=~/Developer/zigmini-gateway-wt/.v19c-cde351; H=$R/scripts/heavy.sh; S=$R/logs/chain4-summary.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=' $R/logs/$1.log | tail -4 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-90 | tr '\n' ';')" >> $S; }
+cd $R/fin
+$H $R/fin test 900 tsc bunx tsc --noEmit >/dev/null 2>&1; s tsc
+$H $R/fin test 1700 units bun test $(cat $R/logs/units-all.txt | tr '\n' ' ') >/dev/null 2>&1; s units
+for f in android-build-lock decision-reconcile private-strings attachment-api voice-host; do $H $R/fin test 900 tu-$f bun test test/unit/$f.test.ts >/dev/null 2>&1; s tu-$f; done
+for b in b1 b2 b3 b4 b5 b6 b7; do $H $R/fin test 1700 ct-$b bun test $(cat $R/logs/$b.txt | tr '\n' ' ') >/dev/null 2>&1; s ct-$b; done
+T10_TYPESCRIPT_PACKAGE=$R/t10/node_modules/typescript T10_AST_GREP_SG=$R/t10/node_modules/@ast-grep/cli-darwin-arm64/ast-grep $H $R/fin test 900 code-tools bun test $c/agent-code-tools.contract.test.ts >/dev/null 2>&1; s code-tools
+$H $R/fin test 900 research bun test $c/agent-research.contract.test.ts >/dev/null 2>&1; s research
+AGENT_SRC=$R/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7 $H $R/fin test 900 rev7-policy-registry bun test $c/agent-tool-policy-gate.contract.test.ts $c/agent-tool-registry.contract.test.ts >/dev/null 2>&1; s rev7-policy-registry
+for f in work-routing reopened-rotation update-restart-continuity; do $H $R/fin test 900 ts-$f bun test $c/$f.contract.test.ts >/dev/null 2>&1; s ts-$f; done
+$H $R/fin test 900 plan-qa bun test test/unit/agent-control.test.ts $c/agent-control-native.contract.test.ts $c/agent-research.contract.test.ts >/dev/null 2>&1; s plan-qa
+$H $R/fin test 1500 ownership-x3 bun test --rerun-each 3 $c/agent-thread-ownership.contract.test.ts >/dev/null 2>&1; s ownership-x3
+$H $R/fin test 1500 known-1 bun test $c/agent-api.contract.test.ts $c/agent-collaboration-gaps-restart.contract.test.ts >/dev/null 2>&1; s known-1
+$H $R/fin test 900 known-2 bun test $c/agent-control-native.contract.test.ts $c/agent-maintenance.contract.test.ts >/dev/null 2>&1; s known-2
+$H $R/fin test 1500 known-3 bun test $c/agent-session-resume.contract.test.ts $c/attachment-flow.contract.test.ts >/dev/null 2>&1; s known-3
+ZGW_MUTATION_EVIDENCE_DIR=$R/mutation $H $R/fin mutation 1500 mut-t19 env ZGW_MUTATION_COUNT=1000 bun test test/mutation/agent-isolation-t19.test.ts >/dev/null 2>&1; echo "mut-t19: $(grep -E 'MUTATION_RESULT|MUTATION_SEED' $R/logs/mut-t19.log | tr '\n' ' ')" >> $S
+E=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t19/.omo/evidence/agent-isolation/8a5b5044/task-16/verify-attempt-5
+cp $E/agent-thread-verify5.contract.test.ts.txt $R/fin/$c/agent-thread-verify5.contract.test.ts; cp $E/t16z-hub.test.ts.txt $R/fin/test/unit/t16z-hub.test.ts
+$H $R/fin test 900 t16-probes bun test $c/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts >/dev/null 2>&1; s t16-probes
+echo CHAIN4-DONE >> $S

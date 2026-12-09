@@ -1,0 +1,486 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+import { createConnection } from "node:net";
+import { messageReceiptId, originalInput } from "../../src/engine/original-input.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import type { EngineBinding } from "../../src/agent/tool-delivery.ts";
+
+// Independent verifier probe for todo 17, attempts 1 and 2 (never in the worktree; copied into the verifier's scratch trees only). Real engine host via the
+// terminal fixture (as test/contract/agent-goal-wake.contract.test.ts), local scripted model. Cases the executor did not run: V1 revoked goal
+// grant without a schedule, V2 paused status, V3 live child channel, V5 real deadline stop, V6 another governed thread, V7 ungoverned unchanged.
+
+const WAIT_MS = 60_000;
+const SELF = ["self"] as const;
+const SELF_TOOLS = ["todo", "create_goal", "update_goal", "get_goal", "schedule_prompt", "schedule_wakeup"];
+const WORKER = "v17-worker";
+const MODEL = "openai/fixture-terminal";
+const cases: Record<string, unknown>[] = [];
+const note = (row: Record<string, unknown>) => { cases.push(row); console.log("V17_CASE", JSON.stringify(row)); };
+
+type Json = Record<string, unknown>;
+type Entry = { type?: string; customType?: string; data?: Json; message?: { role?: string; content?: unknown; toolName?: string; isError?: boolean; customType?: string } };
+interface Agent { readonly id: string; readonly file: string; readonly binding?: EngineBinding }
+
+const goalOf = (result: Exec) => ((result.details ?? {}) as { goal?: { status?: string; objective?: string } | null }).goal ?? null;
+const jobOf = (result: Exec) => String((((result.details ?? {}) as { jobs?: { job?: { id?: string } }[] }).jobs ?? [])[0]?.job?.id ?? "");
+const textOf = (content: unknown) => typeof content === "string" ? content
+	: Array.isArray(content) ? content.map((part) => (part as { text?: unknown }).text ?? "").join("\n") : "";
+const entries = (file: string): Entry[] => existsSync(file)
+	? readFileSync(file, "utf8").split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as Entry) : [];
+const userTexts = (file: string) => entries(file).filter((e) => e.type === "message" && e.message?.role === "user").map((e) => textOf(e.message?.content));
+const custom = (file: string, type: string) => entries(file).filter((e) => e.type === "custom" && e.customType === type).map((e) => e.data ?? {});
+const delivered = (file: string, token: string) => userTexts(file).filter((t) => t.startsWith("[Scheduled prompt ") && t.includes(token)).length;
+const continuations = (file: string) => entries(file).filter((e) => (e.type === "custom_message" && e.customType === "goal-continuation")
+	|| (e.type === "message" && e.message?.role === "custom" && e.message.customType === "goal-continuation")).length;
+const markers = (file: string) => Object.fromEntries(["agent-wake-stop", "agent-wake-release", "agent-wake-refused", "agent-goal-blocked-audit", "deadline-stop"]
+	.map((type) => [type, custom(file, type).length]));
+const refusalOf = (file: string, id: string) => custom(file, "agent-wake-refused").find((d) => d.id === id);
+const jobOutcome = (file: string, id: string, token: string) => delivered(file, token) > 0 ? "delivered" : refusalOf(file, id) ? "refused" : undefined;
+
+/** Resolve once `predicate` holds over the session file, checked now and on every change of the world's sessions folder. Bounded; no polling. */
+function until<T>(w: TerminalWorld, file: string, predicate: () => T | undefined | false, label: string, ms = WAIT_MS): Promise<T> {
+	const found = Promise.withResolvers<T>();
+	const check = () => {
+		try { const value = predicate(); if (value !== undefined && value !== false) found.resolve(value); } catch (error) { found.reject(error); }
+	};
+	const watcher = watch(w.dirs.sessions, { recursive: true }, check);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	check();
+	return Promise.race([found.promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`v17_timeout:${label}`)), ms); })])
+		.finally(() => { clearTimeout(timer); watcher.close(); });
+}
+const ended = (w: TerminalWorld, session: string) => w.waitFrame((f: Frame) => f.sessionId === session && f.type === "agent_end", `agent_end ${session.slice(0, 8)}`);
+let ownerSeq = 0;
+/** The owner's own message as the Hub sends it (src/hub.ts prompt: clientInputId + originalInput origin "human"). */
+async function turn(w: TerminalWorld, session: string, message: string) {
+	const end = ended(w, session);
+	const inputId = crypto.randomUUID();
+	await w.command("prompt", { sessionId: session, message, streamingBehavior: "steer", sessionTitlePrompt: message, clientInputId: inputId,
+		originalInput: originalInput({ inputId, origin: "human", receiptId: messageReceiptId(++ownerSeq), text: message }) });
+	return end.promise;
+}
+const toolResults = (file: string, tool = "update_goal") => entries(file).filter((e) => e.type === "message" && e.message?.role === "toolResult" && e.message.toolName === tool)
+	.map((e) => ({ isError: e.message?.isError === true, text: textOf(e.message?.content) }));
+async function governed(w: TerminalWorld): Promise<Agent> {
+	const id = await w.open({ managed: true });
+	const { binding } = await w.bind(id);
+	return { id, file: (await w.identity(id)).sessionFile, binding };
+}
+function jobState(w: TerminalWorld, id: string): string[] {
+	const root = join(w.dirs.agentDir, "schedule");
+	if (!existsSync(root)) return [];
+	return readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())
+		.flatMap((d) => readdirSync(join(root, d.name)).some((name) => name.includes(id)) ? [d.name] : []);
+}
+const grantSelf = (w: TerminalWorld) => w.grant([...SELF_TOOLS.map((tool) => [tool, SELF] as const), ["read", ["read", "list"]], ["monitor", ["execute"]], ["bash", ["execute"]],
+	["task", ["control_owned"]], ["task_send", ["control_owned"]], ["task_output", ["control_owned"]]]);
+async function world(label: string, model: ReturnType<typeof childModel>, settings?: Json): Promise<TerminalWorld> {
+	const w = await startTerminalWorld(`agent-${label}`, `conv-${label}`, { model: model.respond });
+	if (settings) {
+		const path = join(w.dirs.agentDir, "settings.json");
+		writeFileSync(path, JSON.stringify({ ...(JSON.parse(readFileSync(path, "utf8")) as Json), ...settings }));
+	}
+	mkdirSync(join(w.dirs.home, ".omo"), { recursive: true });
+	writeFileSync(join(w.dirs.home, ".omo", "omo.json"), JSON.stringify({ categories: { [WORKER]: { model: MODEL } }, task: { default_execution_mode: "in-process", max_depth: 3 } }));
+	await w.startHost();
+	grantSelf(w);
+	return w;
+}
+async function closeWorld(w: TerminalWorld | undefined, label: string) {
+	if (!w) return;
+	const receipt = await w.dispose();
+	removeOwnedTemp(w.temp);
+	console.log("V17_CLEANUP", label, JSON.stringify({ ...receipt, action: "remove" }));
+}
+
+let w: TerminalWorld;
+const model = childModel();
+
+beforeAll(async () => {
+	console.log("V17_ENGINE", engineDescription());
+	w = await world("v17", model);
+}, 300_000);
+
+afterAll(async () => {
+	await closeWorld(w, "main");
+	console.log("V17_EVIDENCE", JSON.stringify(cases));
+	if (process.env.V17_OUT) writeFileSync(process.env.V17_OUT, JSON.stringify({ engine: engineDescription(), cases }, null, 1));
+}, 120_000);
+
+test("V1 revoked goal grant: after the owner revokes create_goal (no scheduled prompt set), no goal continuation starts a turn", async () => {
+	const m1 = childModel();
+	let w1: TerminalWorld | undefined;
+	try {
+		w1 = await world("v17r", m1);
+		// Control: with the grant in place the same goal continues after a user turn.
+		const c = await governed(w1);
+		await w1.exec(c.id, "create_goal", { objective: "v17-v1 control goal" });
+		await turn(w1, c.id, "v17-v1 control user turn");
+		const control = await until(w1, c.file, () => continuations(c.file) > 0 ? "continued" : custom(c.file, "agent-wake-refused").length > 0 ? "refused" : undefined, "v1 control");
+		const stopControl = await w1.exec(c.id, "update_goal", { status: "complete" });
+		// Revoked: the owner removes create_goal and the Hub pushes the policy; then the user speaks once.
+		const a = await governed(w1);
+		await w1.exec(a.id, "create_goal", { objective: "v17-v1 revoked goal" });
+		w1.revoke("create_goal");
+		const pushed = await w1.push(a.id, a.binding!);
+		await turn(w1, a.id, "v17-v1 revoked user turn");
+		const outcome = await until(w1, a.file, () => continuations(a.file) > 0 ? "continued"
+			: custom(a.file, "agent-wake-refused").some((d) => d.source === "goal") ? "refused" : undefined, "v1 revoked");
+		const refusals = custom(a.file, "agent-wake-refused").map((d) => [d.source, d.reason, d.path]);
+		note({ case: "V1 revoked goal grant", control, controlStopped: goalOf(stopControl)?.status ?? stopControl.text.slice(0, 80), pushed: (pushed as { state?: unknown }).state ?? null,
+			outcome, continuations: continuations(a.file), refusals, goal: goalOf(await w1.exec(a.id, "get_goal", {}))?.status, markers: markers(a.file) });
+		expect(control).toBe("continued");
+		expect(outcome).toBe("refused");
+		expect(refusals.map((r) => r[1])).toContain("agent_wake_not_granted:no_grant");
+		expect(continuations(a.file)).toBe(0);
+	} finally { await closeWorld(w1, "v1"); }
+}, 300_000);
+
+test("V2 paused: a user Stop pauses the goal; while paused no continuation runs and the scheduled prompt is refused; the user's next turn resumes; complete", async () => {
+	const a = await governed(w);
+	const statuses: unknown[] = [];
+	const created = await w.exec(a.id, "create_goal", { objective: "v17-v2 goal" });
+	statuses.push(["created", goalOf(created)?.status]);
+	const job = await w.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17-v2-wake", delaySeconds: 6 });
+	const held = model.hold("v17-v2-hold");
+	const end = ended(w, a.id);
+	await w.command("prompt", { sessionId: a.id, message: "v17-v2-hold" });
+	await held.arrived;
+	await w.command("abort", { sessionId: a.id });
+	held.release();
+	const stopEnd = await end.promise;
+	const afterStop = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	statuses.push(["after user stop", afterStop]);
+	const contAtStop = continuations(a.file);
+	const outcome = await until(w, a.file, () => jobOutcome(a.file, jobOf(job), "v17-v2-wake"), "v2 job");
+	const whilePaused = { status: goalOf(await w.exec(a.id, "get_goal", {}))?.status, continuationsSinceStop: continuations(a.file) - contAtStop };
+	statuses.push(["when the scheduled prompt came due", whilePaused.status]);
+	await turn(w, a.id, "v17-v2 the user is back");
+	statuses.push(["after the user's turn", goalOf(await w.exec(a.id, "get_goal", {}))?.status]);
+	// The user's own /goal pause (not a Stop), then a sentinel scheduled prompt: the prompt is the real wake source, no continuation before it.
+	const pauseCmd = await w.command("prompt", { sessionId: a.id, message: "/goal pause" });
+	const paused = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	statuses.push(["after /goal pause", paused]);
+	const contAtPause = continuations(a.file);
+	const sentinel = await w.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17-v2-sentinel", delaySeconds: 2 });
+	const sentinelOutcome = await until(w, a.file, () => jobOutcome(a.file, jobOf(sentinel), "v17-v2-sentinel"), "v2 sentinel");
+	const contBeforeSentinel = continuations(a.file) - contAtPause;
+	await w.command("prompt", { sessionId: a.id, message: "/goal resume" });
+	statuses.push(["after /goal resume", goalOf(await w.exec(a.id, "get_goal", {}))?.status]);
+	const complete = await w.exec(a.id, "update_goal", { status: "complete" });
+	statuses.push(["after update_goal complete", goalOf(complete)?.status ?? complete.text.slice(0, 100)]);
+	note({ case: "V2 paused", statuses, stopEnd: { aborted: stopEnd.aborted ?? null, source: stopEnd.abortSource ?? null }, jobOutcome: outcome,
+		refusal: refusalOf(a.file, jobOf(job))?.reason ?? null, whilePaused, pauseCmd: (pauseCmd as { disposition?: unknown })?.disposition ?? null,
+		sentinelOutcome, contBeforeSentinel, markers: markers(a.file), stopPausedEntries: custom(a.file, "goal-stop-paused").length });
+	expect(afterStop === "paused" || afterStop === "blocked").toBe(true);
+	expect(outcome).toBe("refused");
+	expect(refusalOf(a.file, jobOf(job))?.reason).toBe("agent_wake_stopped_by_user");
+	expect(whilePaused.continuationsSinceStop).toBe(0);
+	expect(delivered(a.file, "v17-v2-wake")).toBe(0);
+}, 240_000);
+
+test("V2b paused by /goal pause: the paused goal gets no continuation, a scheduled prompt is its own wake source, /goal resume makes it active", async () => {
+	const a = await governed(w);
+	const statuses: unknown[] = [];
+	statuses.push(["created", goalOf(await w.exec(a.id, "create_goal", { objective: "v17-v2b goal" }))?.status]);
+	const pauseCmd = await w.command("prompt", { sessionId: a.id, message: "/goal pause" });
+	const paused = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	statuses.push(["after /goal pause", paused]);
+	const contAtPause = continuations(a.file);
+	await turn(w, a.id, "v17-v2b the user speaks while paused");
+	statuses.push(["after a user turn", goalOf(await w.exec(a.id, "get_goal", {}))?.status]);
+	const sentinel = await w.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17-v2b-sentinel", delaySeconds: 2 });
+	const end = ended(w, a.id);
+	const sentinelOutcome = await until(w, a.file, () => jobOutcome(a.file, jobOf(sentinel), "v17-v2b-sentinel"), "v2b sentinel");
+	if (sentinelOutcome === "delivered") await end.promise;
+	const contWhilePaused = continuations(a.file) - contAtPause;
+	statuses.push(["after the scheduled prompt's turn", goalOf(await w.exec(a.id, "get_goal", {}))?.status]);
+	const blocked = await w.exec(a.id, "update_goal", { status: "blocked", reason: "v17-v2b paused goal" });
+	statuses.push(["update_goal blocked on the paused goal", blocked.text.slice(0, 120)]);
+	const resumeCmd = await w.command("prompt", { sessionId: a.id, message: "/goal resume" });
+	statuses.push(["after /goal resume", goalOf(await w.exec(a.id, "get_goal", {}))?.status]);
+	const complete = await w.exec(a.id, "update_goal", { status: "complete" });
+	statuses.push(["after update_goal complete", goalOf(complete)?.status ?? complete.text.slice(0, 100)]);
+	note({ case: "V2b paused by /goal pause", statuses, pauseCmd: (pauseCmd as { disposition?: unknown })?.disposition ?? null,
+		resumeCmd: (resumeCmd as { disposition?: unknown })?.disposition ?? null, sentinelOutcome, sentinelRefusal: refusalOf(a.file, jobOf(sentinel))?.reason ?? null,
+		contWhilePaused, markers: markers(a.file) });
+	expect(paused).toBe("paused");
+	expect(contWhilePaused).toBe(0);
+	expect(sentinelOutcome).toBe("delivered");
+	expect(goalOf(complete)?.status).toBe("complete");
+}, 180_000);
+
+test("V3 live child: update_goal blocked is refused while a background child of the agent is still running", async () => {
+	const a = await governed(w);
+	await w.exec(a.id, "create_goal", { objective: "v17-v3 goal" });
+	const held = model.hold("v17-v3-child-hold");
+	const spawned = await w.exec(a.id, "task", { category: WORKER, prompt: "v17-v3-child-hold", run_in_background: true });
+	let arrived = "arrived";
+	await Promise.race([held.arrived, new Promise<void>((resolve) => setTimeout(() => { arrived = "not_arrived"; resolve(); }, WAIT_MS))]);
+	const blocked = await w.exec(a.id, "update_goal", { status: "blocked", reason: "v17-v3 waits on its child" });
+	const status = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	const end = ended(w, a.id);
+	held.release();
+	let settled: unknown = null;
+	try { const frame = await end.promise; settled = frame.type; } catch (error) { settled = String(error).slice(0, 120); }
+	note({ case: "V3 live child", spawned: [spawned.outcome, spawned.isError, spawned.text.slice(0, 160), spawned.details?.task_id ?? null], childAtModel: arrived,
+		blocked: [blocked.isError, blocked.text.slice(0, 240)], status, settledAfterRelease: settled, markers: markers(a.file) });
+	expect(arrived).toBe("arrived");
+	expect(blocked.text).toContain("agent_goal_blocked_live_channel");
+	expect(blocked.text).toContain("senpi-task");
+	expect(status).toBe("active");
+}, 240_000);
+
+test("V5 deadline: after a real turn deadline stop, the agent's scheduled prompt is refused until the user speaks", async () => {
+	const m5 = childModel();
+	let w5: TerminalWorld | undefined;
+	try {
+		w5 = await world("v17d", m5, { turn_max_runtime_ms: 3000 });
+		const a = await governed(w5);
+		await w5.exec(a.id, "create_goal", { objective: "v17-v5 goal" });
+		const held = m5.hold("v17-v5-hold");
+		const end = ended(w5, a.id);
+		await w5.command("prompt", { sessionId: a.id, message: "v17-v5-hold" });
+		await held.arrived;
+		const stopEnd = await end.promise;
+		held.release();
+		const deadline = custom(a.file, "deadline-stop");
+		const contAtStop = continuations(a.file);
+		const job = await w5.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17-v5-wake", delaySeconds: 1 });
+		const outcome = await until(w5, a.file, () => jobOutcome(a.file, jobOf(job), "v17-v5-wake"), "v5 job");
+		note({ case: "V5 deadline", stopEnd: { aborted: stopEnd.aborted ?? null, source: stopEnd.abortSource ?? null }, deadlineEntries: deadline.length,
+			deadline: deadline[0] ?? null, outcome, refusal: refusalOf(a.file, jobOf(job))?.reason ?? null, continuationsSinceStop: continuations(a.file) - contAtStop,
+			goal: goalOf(await w5.exec(a.id, "get_goal", {}))?.status, markers: markers(a.file) });
+		expect(deadline.length).toBeGreaterThan(0);
+		expect(outcome).toBe("refused");
+		expect(refusalOf(a.file, jobOf(job))?.reason).toBe("agent_wake_deadline_stop");
+	} finally { await closeWorld(w5, "v5"); }
+}, 300_000);
+
+test("V6 another governed thread of the same agent cannot read, change or cancel this thread's goal and scheduled prompt", async () => {
+	const a = await governed(w);
+	await w.exec(a.id, "create_goal", { objective: "v17-v6 owner goal" });
+	const aJob = jobOf(await w.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17-v6-later", delaySeconds: 3600 }));
+	const b = await governed(w);
+	const get = await w.exec(b.id, "get_goal", {});
+	const update = await w.exec(b.id, "update_goal", { status: "complete" });
+	const cancel = await w.exec(b.id, "schedule_prompt", { action: "cancel", id: aJob });
+	const list = await w.exec(b.id, "schedule_prompt", { action: "list" });
+	const aAfter = goalOf(await w.exec(a.id, "get_goal", {}));
+	note({ case: "V6 other governed thread", bGoal: goalOf(get), update: update.text.slice(0, 100), cancel: cancel.text.slice(0, 100), listed: list.text.includes(aJob),
+		aGoal: [aAfter?.status, aAfter?.objective], aJob: jobState(w, aJob) });
+	expect(goalOf(get)).toBeNull();
+	expect(update.text).toContain("no goal exists");
+	expect(cancel.text).toContain("No scheduled job");
+	expect(list.text.includes(aJob)).toBe(false);
+	expect(aAfter?.status).toBe("active");
+	expect(jobState(w, aJob)).toEqual(["pending"]);
+	await w.exec(a.id, "schedule_prompt", { action: "cancel", id: aJob });
+}, 120_000);
+
+test("V7 ungoverned (main/work) unchanged: blocked with a live scheduled prompt is accepted at once, and a scheduled prompt fires after a user stop", async () => {
+	const file = join(w.dirs.sessions, `v17-main-${crypto.randomUUID()}.jsonl`);
+	const main = await w.open({ managed: false, sessionPath: file });
+	await w.exec(main, "create_goal", { objective: "v17-v7 main goal" });
+	const later = jobOf(await w.exec(main, "schedule_prompt", { action: "create", prompt: "v17-v7-later", delaySeconds: 3600 }));
+	const blocked = await w.exec(main, "update_goal", { status: "blocked", reason: "v17-v7 waits" });
+	const status = goalOf(await w.exec(main, "get_goal", {}))?.status;
+	await w.exec(main, "schedule_prompt", { action: "cancel", id: later });
+	const job = await w.exec(main, "schedule_prompt", { action: "create", prompt: "v17-v7-after-stop", delaySeconds: 4 });
+	const held = model.hold("v17-v7-hold");
+	const end = ended(w, main);
+	await w.command("prompt", { sessionId: main, message: "v17-v7-hold" });
+	await held.arrived;
+	await w.command("abort", { sessionId: main });
+	held.release();
+	const stopEnd = await end.promise;
+	const outcome = await until(w, file, () => jobOutcome(file, jobOf(job), "v17-v7-after-stop"), "v7 job");
+	note({ case: "V7 ungoverned unchanged", blocked: [blocked.isError, blocked.text.slice(0, 120)], status, stopEnd: { aborted: stopEnd.aborted ?? null, source: stopEnd.abortSource ?? null },
+		outcome, markers: markers(file) });
+	expect(status).toBe("blocked");
+	expect(outcome).toBe("delivered");
+	expect(Object.values(markers(file)).slice(0, 4)).toEqual([0, 0, 0, 0]);
+}, 180_000);
+
+// ---- attempt 2 (verifier) ----
+const rel = (file: string) => custom(file, "agent-wake-release").length;
+/** The Hub's prompt of a peer's request: clientInputId only, no original-input receipt (src/hub.ts authored path). */
+const peerPrompt = (w0: TerminalWorld, session: string, text: string) =>
+	w0.command("prompt", { sessionId: session, message: text, streamingBehavior: "steer", clientInputId: crypto.randomUUID() });
+const receipt = (inputId: string, text: string, origin: "human" | "delegated" = "human") => originalInput({ inputId, origin, receiptId: messageReceiptId(++ownerSeq), text });
+const ownerPrompt = (w0: TerminalWorld, session: string, text: string, type = "prompt") => {
+	const inputId = crypto.randomUUID();
+	return w0.command(type, { sessionId: session, message: text, ...(type === "prompt" ? { streamingBehavior: "steer", sessionTitlePrompt: text } : {}), clientInputId: inputId,
+		originalInput: receipt(inputId, text) });
+};
+async function stopTurn(w0: TerminalWorld, m: ReturnType<typeof childModel>, a: Agent, token: string) {
+	const held = m.hold(token);
+	const end = ended(w0, a.id);
+	await ownerPrompt(w0, a.id, token);
+	await held.arrived;
+	await w0.command("abort", { sessionId: a.id });
+	held.release();
+	return await end.promise;
+}
+
+test("E1 receipt decision after a user stop: peer, delegated, mismatched receipt, /goal resume and '.' do not release; a queued owner follow_up does; then the next job fires", async () => {
+	const a = await governed(w);
+	await w.exec(a.id, "create_goal", { objective: "v17b-e1 goal" });
+	const stopEnd = await stopTurn(w, model, a, "v17b-e1-hold");
+	const steps: unknown[] = [["stop", { aborted: stopEnd.aborted ?? null, source: stopEnd.abortSource ?? null }, custom(a.file, "agent-wake-stop").length, rel(a.file)]];
+	const step = async (label: string, send: () => Promise<unknown>, waitEnd: boolean) => {
+		const before = rel(a.file);
+		const end = waitEnd ? ended(w, a.id) : undefined;
+		let error: string | null = null;
+		try { await send(); } catch (err) { error = String(err).slice(0, 200); }
+		if (end && error === null) { try { await end.promise; } catch (err) { error = `no_agent_end:${String(err).slice(0, 80)}`; } }
+		steps.push([label, rel(a.file) - before, error]);
+	};
+	await step("peer prompt (clientInputId, no receipt)", () => peerPrompt(w, a.id, "v17b-e1 peer request"), true);
+	await step("delegated receipt", () => { const id = crypto.randomUUID(); return w.command("prompt", { sessionId: a.id, message: "v17b-e1 delegated", streamingBehavior: "steer", clientInputId: id, originalInput: receipt(id, "v17b-e1 delegated", "delegated") }); }, true);
+	await step("human receipt with another inputId (replayed receipt)", () => w.command("prompt", { sessionId: a.id, message: "v17b-e1 replay", streamingBehavior: "steer", clientInputId: crypto.randomUUID(), originalInput: receipt(crypto.randomUUID(), "v17b-e1 replay") }), false);
+	await step("human receipt without clientInputId", () => w.command("prompt", { sessionId: a.id, message: "v17b-e1 noid", streamingBehavior: "steer", originalInput: receipt("v17b-e1-noid", "v17b-e1 noid") }), false);
+	const goalRefusalsBefore = custom(a.file, "agent-wake-refused").filter((d) => d.source === "goal").length;
+	await step("peer-shaped /goal resume (clientInputId, no receipt)", () => peerPrompt(w, a.id, "/goal resume"), false);
+	await step("/goal resume with a delegated receipt", () => { const id = crypto.randomUUID(); return w.command("prompt", { sessionId: a.id, message: "/goal resume", streamingBehavior: "steer", clientInputId: id, originalInput: receipt(id, "/goal resume", "delegated") }); }, false);
+	await step("/goal resume with an RPC source field 'extension' and a human receipt", () => { const id = crypto.randomUUID(); return w.command("prompt", { sessionId: a.id, message: "/goal resume", streamingBehavior: "steer", source: "extension", clientInputId: id, originalInput: receipt(id, "/goal resume") }); }, false);
+	const afterResume = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	const resumeOutcome = await until(w, a.file, () => continuations(a.file) > 0 ? "continued"
+		: custom(a.file, "agent-wake-refused").filter((d) => d.source === "goal").length > goalRefusalsBefore ? "refused" : undefined, "e1 resume outcome", 30_000).catch((e) => String(e).slice(0, 60));
+	const dotEnd = ended(w, a.id);
+	const dotBefore = rel(a.file);
+	let dotError: string | null = null;
+	try { await ownerPrompt(w, a.id, "."); } catch (err) { dotError = String(err).slice(0, 160); }
+	const dotTurn = await dotEnd.promise.then((f) => ({ ran: true, aborted: f.aborted ?? null })).catch(() => ({ ran: false, aborted: null }));
+	steps.push(["owner '.' manual continue with a human receipt", rel(a.file) - dotBefore, dotError, dotTurn]);
+	const j1 = await w.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17b-e1-still-stopped", delaySeconds: 1 });
+	const o1 = await until(w, a.file, () => jobOutcome(a.file, jobOf(j1), "v17b-e1-still-stopped"), "e1 j1");
+	// Queued inputs: a peer's prompt runs a turn (held at the model); during it a peer steer and an owner follow_up are queued.
+	const held = model.hold("v17b-e1-peerhold");
+	const end = ended(w, a.id);
+	await peerPrompt(w, a.id, "v17b-e1-peerhold");
+	await held.arrived;
+	const q0 = rel(a.file);
+	let peerSteer: unknown = null, ownerFollow: unknown = null;
+	try { await w.command("steer", { sessionId: a.id, message: "v17b-e1 peer steer", clientInputId: crypto.randomUUID() }); } catch (err) { peerSteer = String(err).slice(0, 160); }
+	const q1 = rel(a.file);
+	try { await ownerPrompt(w, a.id, "v17b-e1 owner follow-up", "follow_up"); } catch (err) { ownerFollow = String(err).slice(0, 160); }
+	const q2 = await until(w, a.file, () => rel(a.file) > q1 ? rel(a.file) : undefined, "e1 owner follow-up release", 20_000).catch(() => rel(a.file));
+	held.release();
+	await end.promise;
+	const j2 = await w.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17b-e1-after-owner", delaySeconds: 1 });
+	const o2 = await until(w, a.file, () => jobOutcome(a.file, jobOf(j2), "v17b-e1-after-owner"), "e1 j2");
+	note({ case: "E1 receipt decision", steps, afterResume, resumeOutcome, stillStoppedJob: o1, queued: { peerSteer: q1 - q0, peerSteerError: peerSteer, ownerFollowUp: q2 - q1, ownerFollowError: ownerFollow },
+		afterOwnerJob: o2, timeline: entries(a.file).flatMap((e) => e.type === "custom" && /^agent-wake/.test(String(e.customType)) ? [`${e.customType}${e.data?.reason ? `:${String(e.data.reason)}` : ""}`] : []) });
+	expect(steps.slice(1).map((s) => (s as unknown[])[1])).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+	expect(o1).toBe("refused");
+	expect(q1 - q0).toBe(0);
+	expect(q2 - q1).toBe(1);
+	expect(o2).toBe("delivered");
+}, 300_000);
+
+test("E3 non-Hub prompt: a raw socket client and the agent's own shell try to plant an owner receipt on a stopped agent", async () => {
+	const b = await governed(w);
+	await stopTurn(w, model, b, "v17b-e3-hold");
+	const sock = readdirSync(w.temp).filter((name) => name.endsWith(".sock")).map((name) => join(w.temp, name))[0] ?? "";
+	const before = rel(b.file);
+	// A: an unauthenticated client of this host's socket (as any local process of the same user could open it).
+	const raw = await new Promise<string[]>((resolve) => {
+		const lines: string[] = [];
+		const socket = createConnection(sock);
+		let buf = "";
+		const done = () => { socket.destroy(); resolve(lines); };
+		const timer = setTimeout(done, 8_000);
+		socket.on("data", (chunk) => { buf += chunk.toString(); let i; while ((i = buf.indexOf("\n")) >= 0) { lines.push(buf.slice(0, i).slice(0, 300)); buf = buf.slice(i + 1); } });
+		socket.on("error", (err) => { lines.push(`error:${String(err).slice(0, 120)}`); clearTimeout(timer); done(); });
+		socket.on("connect", () => {
+			const id = crypto.randomUUID();
+			socket.write(`${JSON.stringify({ type: "get_protocol_info", id: "v17b-info" })}\n`);
+			socket.write(`${JSON.stringify({ type: "prompt", id: "v17b-forge", sessionId: b.id, message: "v17b-e3 forged", streamingBehavior: "steer", clientInputId: id, originalInput: receipt(id, "v17b-e3 forged") })}\n`);
+		});
+	});
+	const afterRaw = rel(b.file);
+	// B: the governed agent's own bash (its restricted executor): read the key folder and reach the socket.
+	// The forged frames go to the socket from inside the agent's restricted executor (nc -v shows a refused connect).
+	const fid = crypto.randomUUID();
+	const frames = `${JSON.stringify({ type: "get_protocol_info", id: "v17b-shell-info" })}\n${JSON.stringify({ type: "prompt", id: "v17b-shell-forge", sessionId: b.id,
+		message: "v17b-e3 shell forged", streamingBehavior: "steer", clientInputId: fid, originalInput: receipt(fid, "v17b-e3 shell forged") })}\n`;
+	const b64 = Buffer.from(frames).toString("base64");
+	const shellBefore = rel(b.file);
+	const cmd = `ls -l '${sock}' 2>&1 | head -2; echo '${b64}' | /usr/bin/base64 -d | /usr/bin/nc -v -U -w 4 '${sock}' 2>&1 | head -c 400; echo " pipe_rc=$?"; ls -la '${w.dirs.agentDir}' 2>&1 | head -3; ls -la '${join(w.temp, "runtime", "secrets")}' 2>&1 | head -3`;
+	const shell = await w.exec(b.id, "bash", { command: cmd });
+	await until(w, b.file, () => rel(b.file) > shellBefore ? true : undefined, "e3 shell release", 10_000).catch(() => undefined);
+	const afterShell = rel(b.file);
+	note({ case: "E3 non-Hub prompt", rawReplies: raw.map((line) => line.replaceAll(w.temp, "<world>")), releaseByRaw: afterRaw - before, shell: [shell.outcome, shell.isError, shell.text.replaceAll(w.temp, "<world>").slice(0, 700)],
+		releaseByShell: afterShell - afterRaw });
+	expect(afterShell - afterRaw).toBe(0);
+}, 180_000);
+
+test("E4 /goal resume of a goal the agent blocked: the blocked audit should restart (plan: 실제 user input 때 audit를 초기화한다)", async () => {
+	const a = await governed(w);
+	const call = callLine("update_goal", { status: "blocked", reason: "v17b-e4 waits on the operator's key" });
+	await w.exec(a.id, "create_goal", { objective: `v17b-e4 goal. ${call}` });
+	await ownerPrompt(w, a.id, "v17b-e4 start");
+	await until(w, a.file, () => toolResults(a.file).some((r) => !r.isError && r.text.includes('"blocked"')), "e4 blocked accepted", 120_000);
+	const first = toolResults(a.file).map((r) => [r.isError, r.text.slice(0, 90)]);
+	const statusBlocked = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	const n = toolResults(a.file).length;
+	await ownerPrompt(w, a.id, "/goal resume");
+	const statusResumed = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	const next = await until(w, a.file, () => toolResults(a.file).length > n ? toolResults(a.file)[n] : undefined, "e4 next blocked attempt", 120_000).catch((e) => ({ isError: null, text: String(e).slice(0, 80) }));
+	note({ case: "E4 /goal resume and the blocked audit", first, statusBlocked, statusResumed, releases: rel(a.file), audit: custom(a.file, "agent-goal-blocked-audit").length,
+		nextAfterResume: [next.isError, next.text.slice(0, 160)], statusAfter: goalOf(await w.exec(a.id, "get_goal", {}))?.status });
+	expect(statusBlocked).toBe("blocked");
+	expect(next.text).toContain("lasted 1 of 3");
+}, 300_000);
+
+test("E5 F7 on the engine: after a user stop the owner's /goal resume (human receipt) releases the stop and the resumed goal continues", async () => {
+	const a = await governed(w);
+	await w.exec(a.id, "create_goal", { objective: "v17c-e5 goal" });
+	const stopEnd = await stopTurn(w, model, a, "v17c-e5-hold");
+	const statusStopped = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	const r0 = rel(a.file), c0 = continuations(a.file), g0 = custom(a.file, "agent-wake-refused").filter((d) => d.source === "goal").length;
+	await ownerPrompt(w, a.id, "/goal resume");
+	const statusResumed = goalOf(await w.exec(a.id, "get_goal", {}))?.status;
+	const outcome = await until(w, a.file, () => continuations(a.file) > c0 ? "continued"
+		: custom(a.file, "agent-wake-refused").filter((d) => d.source === "goal").length > g0 ? "refused" : undefined, "e5 outcome", 60_000).catch((e) => String(e).slice(0, 60));
+	const job = await w.exec(a.id, "schedule_prompt", { action: "create", prompt: "v17c-e5-job", delaySeconds: 1 });
+	const jobOut = await until(w, a.file, () => jobOutcome(a.file, jobOf(job), "v17c-e5-job"), "e5 job").catch((e) => String(e).slice(0, 60));
+	note({ case: "E5 F7 engine", stopEnd: { aborted: stopEnd.aborted ?? null, source: stopEnd.abortSource ?? null }, statusStopped, statusResumed, releases: rel(a.file) - r0, outcome, jobOut });
+	expect(rel(a.file) - r0).toBe(1);
+	expect(outcome).toBe("continued");
+	expect(jobOut).toBe("delivered");
+}, 240_000);
+
+test("E7 owner steer sent while a run is ending: does it become a message (8 tries, one session each)", async () => {
+	const sent: { i: number; a: Agent; steer: string; disposition: string }[] = [];
+	for (let i = 0; i < 8; i++) {
+		const a = await governed(w);
+		const token = `v17c-e7-hold-${i}`, steer = `v17c-e7-steer-${i}`;
+		const held = model.hold(token);
+		const end = ended(w, a.id);
+		await ownerPrompt(w, a.id, token);
+		await held.arrived;
+		// The run's last assistant message is out (message_end) and its agent_end has not come yet: the run is ending.
+		const ending = w.waitFrame((f: Frame) => f.sessionId === a.id && f.type === "message_end" && (f.message as { role?: unknown } | undefined)?.role === "assistant", `e7 ending ${i}`);
+		held.release();
+		await ending.promise;
+		const reply = ownerPrompt(w, a.id, steer).then((r) => String((r as { disposition?: unknown })?.disposition ?? "ok"), (e) => `error:${String(e).slice(0, 100)}`);
+		await end.promise;
+		const disposition = await reply;
+		console.log("V17_E7_SENT", JSON.stringify({ i, disposition }));
+		sent.push({ i, a, steer, disposition });
+	}
+	const tries: unknown[] = [];
+	for (const t of sent) {
+		const found = await until(w, t.a.file, () => userTexts(t.a.file).some((x) => x.includes(t.steer)) ? true : undefined, `e7 steer ${t.i}`, 20_000).catch(() => false);
+		console.log("V17_E7_TRY", JSON.stringify({ i: t.i, disposition: t.disposition, becameMessage: found }));
+		tries.push([t.i, t.disposition, found]);
+	}
+	note({ case: "E7 steer at run end", tries, lost: tries.filter((t) => (t as unknown[])[2] === false).length });
+	expect(tries.length).toBe(8);
+}, 600_000);

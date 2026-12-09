@@ -16,6 +16,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function parseAsideAccount(" },
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export async function asideAccount(" },
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function heldOperation(" },
+	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function asideExecutor(" },
 ];
 export async function load(_src: string, root: string): Promise<Modules> { return import(join(root, "host/omo-bridge/agent-aside-tool.ts")); }
 
@@ -23,6 +24,30 @@ const pending = (toolCallId: string, data: unknown, isError = true) =>
 	({ toolCallId, isError, result: { content: [{ type: "text", text: typeof data === "string" ? data : JSON.stringify(data) }] } });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise", run: async (m) => {
+		const { AsyncLocalStorage } = await import("node:async_hooks");
+		const scope = new AsyncLocalStorage<readonly string[]>();
+		const seen: unknown[] = [];
+		const held: unknown[] = [];
+		let policy: unknown = { operations: { zgw_aside: ["read"] }, missing: "hold" };
+		let made = 0;
+		const execute = m.asideExecutor({ policy: async (toolCallId) => { seen.push(["policy", toolCallId]); return policy; }, context: () => ({ agentId: "a1", incarnation: 4 }),
+			adapter: () => { made++; return { invoke: async (ctx, input, signal) => { seen.push(["invoke", ctx, input, signal, scope.getStore()]); return { ok: true, n: 1 }; } }; },
+			scope, hold: async (toolCallId, params) => { held.push([toolCallId, params]); return { ok: false, state: "permission_pending" }; } });
+		const stop = new AbortController();
+		deepStrictEqual(await execute("c1", { operation: "read", targetHandle: "h" }, stop.signal),
+			{ content: [{ type: "text", text: JSON.stringify({ ok: true, n: 1 }) }], details: { ok: true, n: 1 } });
+		deepStrictEqual(seen, [["policy", "c1"], ["invoke", { agentId: "a1", incarnation: 4 }, { operation: "read", targetHandle: "h" }, stop.signal, ["read"]]]);
+		strictEqual((seen[1] as unknown[])[3], stop.signal);
+		policy = { operations: {}, missing: "hold" };
+		deepStrictEqual((await execute("c2", { operation: "click" })).details, { ok: false, state: "permission_pending" });
+		deepStrictEqual(held, [["c2", { operation: "click" }]]);
+		policy = { operations: {}, missing: "deny" };
+		deepStrictEqual((await execute("c3", { operation: "read" })).details, { ok: false, refused: "permission_denied" });
+		policy = { operations: { zgw_aside: ["read"] } };
+		deepStrictEqual((await execute("c4", { operation: "evaluate" })).details, { ok: false, refused: "permission_denied" });
+		deepStrictEqual([made, seen.length, held.length], [1, 5, 1]);
+	} },
 	{ name: "D2: only this call's own permission_pending result is a held call", run: (m) => {
 		const held = { state: "permission_pending", requestId: "agent-tool-request:agent-op:c1", operationId: "agent-op:c1" };
 		deepStrictEqual(m.heldOperation(pending("c1", held)), { operationId: "agent-op:c1", requestId: "agent-tool-request:agent-op:c1" });

@@ -46,8 +46,12 @@ export const grant = (over: Partial<Grant> = {}): Grant => ({
 	id: "g1", agentId: "agent-b", incarnation: 1, authorityEpoch: 2, toolKey: KEY, operations: ["edit"], state: "active", revision: 1, ...over,
 });
 
+/** Agent isolation todo 3: the card the fakes deliver and the t03 engine's inspection of its held call (bound to the card's native input). */
+const BINDING = { toolCallId: "call_1", toolName: "edit", args: { path: "a.md" }, durableSessionId: "durable-b", originClientInputId: "input-1" };
+const held = (operationId: string) => ({ operationId, toolCallId: "call_1", toolName: "edit", input: { path: "a.md" }, sessionId: "durable-b", onBranch: true, state: "held" as const,
+	origin: { clientInputId: "input-1", userEntryId: "u-1", assistantEntryId: "a-1" } });
 /** In-memory ledger with the item 4 state machine and call counters. */
-export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart?: boolean; engineState?: string; executeThrows?: boolean; ack?: number } = {}) {
+export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart?: boolean; engineState?: string; executeThrows?: boolean; ack?: number; resumeRefused?: boolean } = {}) {
 	const calls = { execute: 0, resume: 0, policy: 0, ack: 0, result: 0, start: 0 };
 	let state: State = initial;
 	let generation = initial === "ready" ? 0 : 1;
@@ -57,6 +61,7 @@ export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart
 	let blocked = false;
 	const ledger: Resume.AgentToolLedgerPort = {
 		invocation: () => ({ state, agentId: "agent-b", executorGeneration: generation, resultRef }),
+		bindOrigin: () => true,
 		policy: () => ({ view: view({ accessState: blocked ? "blocked" : "open" }), grants: blocked ? [] : [grant()] }),
 		policyAck: () => { calls.ack++; },
 		reserve: (_id, gen) => { if (state === "ready") { state = "reserved"; generation = gen; } },
@@ -74,16 +79,17 @@ export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart
 	};
 	const engine: Resume.AgentToolEnginePort = {
 		policy: async (p) => { calls.policy++; return { revision: options.ack ?? p.revision }; },
+		inspect: async (operationId) => held(operationId),
 		execute: async () => {
 			calls.execute++;
 			if (options.executeThrows) throw new Error("transport_closed");
 			return { executed: true, state: options.engineState ?? "succeeded", result: { content: [{ type: "text", text: "done" }] } };
 		},
-		resume: async (_op, id) => { calls.resume++; const fresh = !continuations.has(id); continuations.add(id); return { accepted: fresh, duplicate: !fresh }; },
+		resume: async (_op, id) => { calls.resume++; if (options.resumeRefused) return { accepted: false, duplicate: false }; const fresh = !continuations.has(id); continuations.add(id); return { accepted: fresh, duplicate: !fresh }; },
 	};
 	return { ledger, engine, calls, block: () => { blocked = true; }, state: () => state };
 }
-const input = (collaboration = false) => ({ invocationId: "inv-1", operationId: "agent-op:call_1", generation: 7, collaboration });
+const input = (collaboration = false) => ({ invocationId: "inv-1", operationId: "agent-op:call_1", generation: 7, collaboration, binding: BINDING });
 
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "gen-1", sessionRef: "web:abc" } as const;
 /** A real temp Store and DecisionService from the (possibly mutated) src copy. */
@@ -114,7 +120,9 @@ function deliveryLedger(target: { collaboration: boolean } | null, ready: string
 	const seen = { ack: [] as unknown[][], startAck: [] as unknown[], ready: 0, continued: [] as string[] };
 	const w = fakeWorld();
 	const led: Resume.DeliveryLedger = {
-		deliveryTarget: (id) => target && { invocationId: id, operationId: `op-${id}`, agentId: "agent-b", convId: "conv-b", durableSessionId: "durable-b", collaboration: target.collaboration },
+		deliveryTarget: (id) => target && { invocationId: id, operationId: `op-${id}`, agentId: "agent-b", convId: "conv-b", durableSessionId: "durable-b", collaboration: target.collaboration,
+			binding: BINDING },
+		bindOrigin: () => true,
 		readyInvocations: () => { seen.ready++; return ready; },
 		invocation: (id) => w.ledger.invocation(id) as Resume.LedgerInvocation,
 		policyGrants: () => ({ view: view(), grants: [grant()] }),
@@ -130,6 +138,7 @@ function deliveryLedger(target: { collaboration: boolean } | null, ready: string
 const engineFor = (calls: string[], hold?: Promise<void>) => async (type: string, params: Record<string, unknown>) => {
 	calls.push(type);
 	if (type === "zgw.agent_tool_policy") return { revision: (params.policy as { revision: number }).revision };
+	if (type === "zgw.agent_tool_inspect") return held(String(params.operationId));
 	if (type === "zgw.agent_tool_execute") { await hold; return { executed: true, state: "succeeded", result: { content: [] } }; }
 	if (type === "zgw.agent_tool_resume") return { accepted: true, duplicate: false };
 	return {};
@@ -143,14 +152,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "blocked access pushes no grant and refuses instead of holding", run: (m) => {
 		deepStrictEqual(m.enginePolicy(view({ accessState: "blocked" }), [grant()]), { revision: 3, grants: [], missing: "deny" });
-		deepStrictEqual(m.enginePolicy(view({ accessState: "blocked", policyRevision: 0 }), []), { revision: 1, grants: [], missing: "deny" });
-		strictEqual(m.enginePolicy(view({ policyRevision: 0 }), []).revision, 1);
+		deepStrictEqual(m.enginePolicy(view({ accessState: "blocked", policyRevision: 0 }), []), { revision: 0, grants: [], missing: "deny" });
+		strictEqual(m.enginePolicy(view({ policyRevision: 0 }), []).revision, 0);
 		strictEqual(m.enginePolicy(view({ policyRevision: 1 }), []).revision, 1);
 	} },
-	{ name: "an MCP grant names its owner and each granted inner operation", run: (m) => {
+	{ name: "an MCP grant names its server tool once, as the engine's dispatch identity (operation JSON [server, tool])", run: (m) => {
+		// Agent isolation todo 8: the engine matches an MCP call by mcp/invocation.js's operation JSON [server, tool]; the catalog
+		// operations stay on the gateway side (a permission is per tool), so one grant per tool.
 		const mcp = grant({ toolKey: { ...KEY, sourceKind: "mcp", ownerId: "mcp:fixture", originalName: "mcp_fixture_echo" }, operations: ["echo", "list"] });
 		deepStrictEqual(m.enginePolicy(view(), [mcp]).grants, [
-			{ toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "echo", resources: [] }, { toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "list", resources: [] }]);
+			{ toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: JSON.stringify(["mcp:fixture", "mcp_fixture_echo"]), resources: [] }]);
 	} },
 	{ name: "recipient check: blocked and stale epoch deny before any grant is read", run: (m) => {
 		const call = { recipientAgentId: "agent-b", toolKey: KEY, operation: "edit", authorityEpoch: 2 };
@@ -297,7 +308,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.toolPermissions.policyGrants("agent-z").grants.length, 0);
 		const collab = t.allow({ originKind: "agent_collaboration", collaborationRequestId: "c-1", activationId: "a-1" });
 		deepStrictEqual(t.store.toolPermissions.deliveryTarget(collab), { invocationId: collab, operationId: "call-54", agentId: "agent-a", convId: "agent-conv",
-			durableSessionId: "durable-1", collaboration: true });
+			durableSessionId: "durable-1", collaboration: true,
+			binding: { toolCallId: "tc-54", toolName: "edit", args: { n: 54 }, durableSessionId: "durable-1", originClientInputId: null } });
 		strictEqual(t.store.toolPermissions.deliveryTarget("missing"), null);
 		const ready = t.store.toolPermissions.readyInvocations("agent-conv");
 		deepStrictEqual(ready, ids.slice(1));
@@ -383,6 +395,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		throws(() => m.resumeAnswer({}), /agent_tool_resume_answer_invalid/);
 		throws(() => m.resumeAnswer(null), /agent_tool_resume_answer_invalid/);
 		deepStrictEqual(m.resumeAnswer({ accepted: false, duplicate: false }), { accepted: false, duplicate: false });
+		// The admission must be this continuation's: another admitted id is refused; without an expected id any admission counts.
+		throws(() => m.resumeAnswer({ disposition: "started", clientInputId: "c-2" }, "c-1"), /agent_tool_resume_admission_mismatch/);
+		throws(() => m.resumeAnswer({ disposition: "queued", admission: { clientMessageId: "c-2" } }, "c-1"), /agent_tool_resume_admission_mismatch/);
+		deepStrictEqual(m.resumeAnswer({ disposition: "started", clientInputId: "c-2" }), { accepted: true, duplicate: false });
+	} },
+	{ name: "an engine refusal of the continuation is reported as continuation_refused, not as a duplicate or a resume", run: async (m) => {
+		const w = fakeWorld("ready", { resumeRefused: true });
+		deepStrictEqual(await m.deliverGrantedOperation(w, input()), { state: "continuation_refused", continuationId: "cont-1" });
+		deepStrictEqual([w.calls.execute, w.calls.resume], [1, 1]);
 	} },
 	{ name: "cancelled and missing invocations are not delivered", run: async (m) => {
 		const w = fakeWorld("cancelled");

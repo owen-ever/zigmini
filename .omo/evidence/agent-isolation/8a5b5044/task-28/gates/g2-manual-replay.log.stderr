@@ -1,0 +1,24 @@
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+슬롯 대기: mutation (사용 중: 67107, 68396)
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+1 test completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///work/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 18s

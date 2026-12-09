@@ -1,0 +1,5 @@
+#!/bin/sh
+# reflect verifier 1: seed 1 rerun (first run stopped at the runner's unmutated control: mutation_control_slow under parallel load, no mutant judged).
+R=$HOME/Developer/zigmini-gateway-wt/reflect-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+ZGW_MUTATION_EVIDENCE_DIR=$R/mutation ZGW_MUTATION_SEED=3488015900 $H $T/finalr mutation 7200 m-t11-seed-1-rerun 'bun scripts/mutation-run.ts agent-isolation-t11'
+echo CHAIN_C2_DONE > $R/logs/chainC2.done

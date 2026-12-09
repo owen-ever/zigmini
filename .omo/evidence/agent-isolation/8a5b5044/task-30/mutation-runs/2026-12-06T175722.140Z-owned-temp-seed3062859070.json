@@ -1,0 +1,154 @@
+{
+  "target": "bug 450 test/fixtures/owned-temp.ts",
+  "seed": 3062859070,
+  "count": 16,
+  "candidates": 13,
+  "excluded": {},
+  "ms": 1089,
+  "results": [
+    {
+      "id": "test/fixtures/owned-temp.ts#equality-flip#0#if (atExit.size === 0) {",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 65,
+      "operator": "equality-flip",
+      "before": "\tif (atExit.size === 0) {",
+      "after": "\tif (atExit.size !== 0) {",
+      "killedBy": "folders registered for removal at exit stay while the process runs and go when it exits; one already gone is skipped: a single registered folder goes at exit",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#boolean-flip#0#for (const entry of readdirSync(dir, { withFileTypes: true })) if (entry.isDirectory()) unlockFolders(join(dir, entry.name));",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 32,
+      "operator": "boolean-flip",
+      "before": "\tfor (const entry of readdirSync(dir, { withFileTypes: true })) if (entry.isDirectory()) unlockFolders(join(dir, entry.name));",
+      "after": "\tfor (const entry of readdirSync(dir, { withFileTypes: false })) if (entry.isDirectory()) unlockFolders(join(dir, entry.name));",
+      "killedBy": "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays: entry.isDirectory is not a function. (In 'entry.isDirectory()', 'entry.isDirectory' is undefined)",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#negation-removal#0#if (!isAbsolute(path)) throw refusal(\"relative_path\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\tif (!isAbsolute(path)) throw refusal(\"relative_path\", path);",
+      "after": "\tif (isAbsolute(path)) throw refusal(\"relative_path\", path);",
+      "killedBy": "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays: owned_temp_relative_path:/private/tmp/zgw-mutant-run-incBYD/zgw-owned-temp-guard-rq4UL7/tmp/case-8LDyjH",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#statement-deletion#0#if (stat.uid !== (options.uid ?? userInfo().uid)) throw refusal(\"not_owner\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (stat.uid !== (options.uid ?? userInfo().uid)) throw refusal(\"not_owner\", path);",
+      "after": "",
+      "killedBy": "a path outside the temp roots, the temp root itself and a path of another owner are refused: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#equality-flip#0#if (stat.uid !== (options.uid ?? userInfo().uid)) throw refusal(\"not_owner\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (stat.uid !== (options.uid ?? userInfo().uid)) throw refusal(\"not_owner\", path);",
+      "after": "\tif (stat.uid === (options.uid ?? userInfo().uid)) throw refusal(\"not_owner\", path);",
+      "killedBy": "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays: owned_temp_not_owner:/private/tmp/zgw-mutant-run-incBYD/zgw-owned-temp-guard-mInbwg/tmp/case-gVdif0",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#boolean-flip#0#rmSync(real, { recursive: true });",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 52,
+      "operator": "boolean-flip",
+      "before": "\trmSync(real, { recursive: true });",
+      "after": "\trmSync(real, { recursive: false });",
+      "killedBy": "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays: Path is a directory: rm returned EISDIR (is a directory) /private/tmp/zgw-mutant-run-incBYD/zgw-owned-temp-guard-b7QzNR/tmp/case-REKAbi",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#statement-deletion#0#if (!isAbsolute(path)) throw refusal(\"relative_path\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\tif (!isAbsolute(path)) throw refusal(\"relative_path\", path);",
+      "after": "",
+      "killedBy": "a path with .. and a relative path are refused: The input did not match the regular expression /^Error: owned_temp_relative_path:/. Input:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#equality-flip#0#if ((mode & 0o700) !== 0o700) chmodSync(dir, (mode & 0o7777) | 0o700);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\tif ((mode & 0o700) !== 0o700) chmodSync(dir, (mode & 0o7777) | 0o700);",
+      "after": "\tif ((mode & 0o700) === 0o700) chmodSync(dir, (mode & 0o7777) | 0o700);",
+      "killedBy": "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays: EACCES: permission denied, rm '/private/tmp/zgw-mutant-run-incBYD/zgw-owned-temp-guard-lplffm/tmp/case-xIU87Y'",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#statement-deletion#0#if (stat.isSymbolicLink()) throw refusal(\"symlink\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\tif (stat.isSymbolicLink()) throw refusal(\"symlink\", path);",
+      "after": "",
+      "killedBy": "a symlink root is refused and its target stays: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#statement-deletion#0#if (path.split(sep).includes(\"..\")) throw refusal(\"dot_dot_path\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tif (path.split(sep).includes(\"..\")) throw refusal(\"dot_dot_path\", path);",
+      "after": "",
+      "killedBy": "a path with .. and a relative path are refused: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#statement-deletion#0#return roots.filter((root) => existsSync(root)).map((root) => realpathSync(root));",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\treturn roots.filter((root) => existsSync(root)).map((root) => realpathSync(root));",
+      "after": "",
+      "killedBy": "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays: undefined is not an object (evaluating 'realRoots(options.tempRoots ?? [tmpdir(), \"/private/tmp\"]).some')",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#negation-removal#0#if (!realRoots(options.tempRoots ?? [tmpdir(), \"/private/tmp\"]).some((root) => real.startsWith(root + sep))) throw refusal(\"outside_temp_roots\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "\tif (!realRoots(options.tempRoots ?? [tmpdir(), \"/private/tmp\"]).some((root) => real.startsWith(root + sep))) throw refusal(\"outside_temp_roots\", path);",
+      "after": "\tif (realRoots(options.tempRoots ?? [tmpdir(), \"/private/tmp\"]).some((root) => real.startsWith(root + sep))) throw refusal(\"outside_temp_roots\", path);",
+      "killedBy": "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays: owned_temp_outside_temp_roots:/private/tmp/zgw-mutant-run-incBYD/zgw-owned-temp-guard-V9wj0M/tmp/case-1BCNvK",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#statement-deletion#0#if (!realRoots(options.tempRoots ?? [tmpdir(), \"/private/tmp\"]).some((root) => real.startsWith(root + sep))) throw refusal(\"outside_temp_roots\", path);",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\tif (!realRoots(options.tempRoots ?? [tmpdir(), \"/private/tmp\"]).some((root) => real.startsWith(root + sep))) throw refusal(\"outside_temp_roots\", path);",
+      "after": "",
+      "killedBy": "a path outside the temp roots, the temp root itself and a path of another owner are refused: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

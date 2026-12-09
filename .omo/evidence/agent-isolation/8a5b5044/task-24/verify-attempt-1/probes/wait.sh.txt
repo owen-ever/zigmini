@@ -1,0 +1,6 @@
+#!/bin/sh
+# bounded foreground wait (<= 540 s) for a chain marker; prints the chain's step lines and the newest log's last line
+f=$HOME/Developer/zigmini-gateway-wt/t24-verify1-root/logs/$1.out; i=0
+while [ $i -lt 108 ]; do grep -q "^CHAIN_DONE" "$f" 2>/dev/null && break; perl -e 'select(undef,undef,undef,5)'; i=$((i+1)); done
+cat "$f" 2>/dev/null; ls -t $HOME/Developer/zigmini-gateway-wt/t24-verify1-root/logs/*.log | head -1 | xargs tail -2
+df -k ~ | tail -1 | awk '{print "free_kib="$4}'; ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "fseventsd cpu="$1" rss_kib="$2}'

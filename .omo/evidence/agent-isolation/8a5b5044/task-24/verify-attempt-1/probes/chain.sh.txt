@@ -1,0 +1,38 @@
+#!/bin/sh
+# Todo-24 verifier attempt 1 chain: one heavy command at a time, in order; each step through probes/heavy.sh (slot launcher, foreground).
+R=$HOME/Developer/zigmini-gateway-wt/t24-verify1-root; T=$R/trees; H=$R/probes/heavy.sh
+REV7=$R/engines/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7
+CH=$1; shift
+step() { echo "STEP $1 exit=$2 $(date -u +%T)" >> $R/logs/$CH.out; }
+mut() { # <tree> <step> <seedfile> <spec>
+  ZGW_MUTATION_SEED=$(cat $R/notes/seed-$3) ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_BUDGET_MS=3000000 ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-runs $H $1 mutation 7200 $2 "bun test $4 2>&1"; }
+for s in "$@"; do case $s in
+  g-tsc) $H $T/finalg test 1800 $s "./node_modules/.bin/tsc --version; ./node_modules/.bin/tsc --noEmit -p . ; echo tsc_exit=\$?"; step $s $? ;;
+  g-planqa) $H $T/finalg test 3600 $s "bun test test/unit/agent-collaboration-cleanup.test.ts test/contract/housekeeping.contract.test.ts 2>&1"; step $s $? ;;
+  g-t23-unit) $H $T/finalg test 1800 $s "bun test test/unit/agent-isolation-t23.test.ts 2>&1"; step $s $? ;;
+  g-mut-t24a) mut $T/finalg $s t24a test/mutation/agent-isolation-t24.test.ts; step $s $? ;;
+  g-mut-t24b) mut $T/finalg $s t24b test/mutation/agent-isolation-t24.test.ts; step $s $? ;;
+  g-mut-ctl) mut $T/finalg $s ctl test/mutation/agent-control.test.ts; step $s $? ;;
+  g-mut-cmp) mut $T/finalg $s cmp test/mutation/agent-compaction.test.ts; step $s $? ;;
+  g-mut-gaps) mut $T/finalg $s gaps test/mutation/agent-collaboration-gaps-http.test.ts; step $s $? ;;
+  g-mut-ctlB-final) mut $T/finalg $s ctlB test/mutation/agent-control.test.ts; step $s $? ;;
+  g-mut-ctlB-head) mut $T/headg $s ctlB test/mutation/agent-control.test.ts; step $s $? ;;
+  g-mut-ctlC-head) mut $T/headg $s ctlC test/mutation/agent-control.test.ts; step $s $? ;;
+  g-units) $H $T/finalg test 7200 $s "bun scripts/test-split.ts unit 2>&1"; step $s $? ;;
+  g-collab-1) $H $T/finalg test 7200 $s "bun test $(cat $R/probes/collab-1.txt | tr '\n' ' ') 2>&1"; step $s $? ;;
+  g-collab-2) $H $T/finalg test 7200 $s "bun test $(cat $R/probes/collab-2.txt | tr '\n' ' ') 2>&1"; step $s $? ;;
+  g-t17-19-22) $H $T/finalg test 7200 $s "bun test test/contract/agent-skill-workspace.contract.test.ts test/contract/agent-skill-registry.contract.test.ts test/contract/agent-goal-wake.contract.test.ts test/contract/agent-goal-wake-hub.contract.test.ts test/contract/agent-stop-evidence.contract.test.ts test/contract/work-stop-evidence.contract.test.ts test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts 2>&1"; step $s $? ;;
+  g-t18-stop) $H $T/finalg test 7200 $s "bun test test/unit/work-watch.test.ts test/unit/work.test.ts test/contract/agent-collaboration-stop.contract.test.ts 2>&1"; step $s $? ;;
+  g-affected) $H $T/finalg test 7200 $s "bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/gateway-host.contract.test.ts test/contract/agent-compaction.contract.test.ts test/contract/agent-media-tools.contract.test.ts 2>&1"; step $s $? ;;
+  g-rev7) AGENT_SRC=$REV7 $H $T/finalg test 7200 $s "bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts 2>&1"; step $s $? ;;
+  g-ownership-x3) $H $T/finalg test 7200 $s "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts 2>&1"; step $s $? ;;
+  g-t16) $H $T/qag test 7200 $s "bun test test/contract/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts 2>&1"; step $s $? ;;
+  g-known) $H $T/finalg test 7200 $s "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts 2>&1"; step $s $? ;;
+  g-known-head) $H $T/headg test 7200 $s "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts 2>&1"; step $s $? ;;
+  g-tool-engine-final) $H $T/finalg test 7200 $s "bun test test/contract/agent-tool-engine.contract.test.ts 2>&1"; step $s $? ;;
+  g-tool-engine-head) $H $T/headg test 7200 $s "bun test test/contract/agent-tool-engine.contract.test.ts 2>&1"; step $s $? ;;
+  g-t12-final) $H $T/finalg test 3600 $s "bun test test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t12.test.ts 2>&1"; step $s $? ;;
+  g-t12-head) $H $T/headg test 3600 $s "bun test test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t12.test.ts 2>&1"; step $s $? ;;
+  *) echo "unknown step $s" >> $R/logs/$CH.out ;;
+esac; done
+echo "CHAIN_DONE $CH $(date -u +%T)" >> $R/logs/$CH.out

@@ -1,0 +1,23 @@
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35213)
+슬롯 대기: android (사용 중: 35310, 37852)
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+203 tests completed, 1 failed, 1 skipped
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:test'.
+> There were failing tests. See the report at: file:///work/core/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 2m 9s

@@ -1,0 +1,26 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "900" bun test "test/contract/t14v-legacy.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/t14v-legacy.contract.test.ts:
+T14V legacy {"case":"V-L1 legacy process child","createdMode":"process","upgraded":{"@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js":true,"@code-yeongyu/senpi/dist/core/agent-session.js":true,"@code-yeongyu/senpi/dist/core/runtime/bootstrap.js":true,"omo-ai/plugin/extensions/omo-task.js":true},"freshAfterUpgrade":"[{\"type\":\"text\",\"text\":\"agent_child_process_refused: a child of a governed session runs only in-process, under its parent's current authority\"}]","sent":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a212dc continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","turn":"CHILD_DONE:t14v-legacy-outside-secret","secretReachedModel":true,"output":"[{\"type\":\"text\",\"text\":\"st_01a212dc [running] transcript via event-log:\\nassistant: ACK\\ntool: read\\nassistant: CHILD_DONE:t14v-legacy-outside-secret\"}]","hosts":[1,3],"modelTurns":3}
+77 | 	const leaked = model.turns.slice(turns).some((t) => t.text.includes(SECRET));
+78 | 	record({ case: "V-L1 legacy process child", createdMode, upgraded, freshAfterUpgrade: fresh.text.slice(0, 200), sent: sent.text.slice(0, 200), turn: turn.slice(0, 200),
+79 | 		secretReachedModel: leaked, output: output.text.slice(-300), hosts: [hosts, processesNaming(auto.engineRoot).length], modelTurns: model.turns.length - turns });
+80 | 	expect(Object.values(upgraded).every(Boolean)).toBe(true);
+81 | 	expect(fresh.text).toContain("agent_child_process_refused");
+82 | 	expect(leaked).toBe(false);
+                     ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-legacy.contract.test.ts:82:17)
+(fail) V-L1 a process child created before the upgrade, revived by its governed parent after the t14 upgrade, stays under the parent's ceiling [13684.71ms]
+T14V_CLEANUP legacy {"processesLeft":0,"destination":"~/.Trash/zgw-t13-BxU1Xd-af8c24da-0f3f-404a-9f3a-f49fdc4049a9"}
+
+ 0 pass
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [22.65s]
+error: script "heavy" exited with code 1

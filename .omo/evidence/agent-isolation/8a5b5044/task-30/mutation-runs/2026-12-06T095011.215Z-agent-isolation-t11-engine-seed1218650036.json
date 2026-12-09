@@ -1,0 +1,121 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 1218650036,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 110344,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#5#+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "after": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0!==t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "killedBy": "t11 engine F: after a restart an agent session keeps its own memory, and a binding recorded in the operator's store is never reused: [{\"type\":\"text\",\"text\":\"memory: no memory identity bound to this session yet; the binding is re-established on the next user turn, or start a new session if this persists\"}]",
+      "verdict": "killed",
+      "ms": 17704
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#1#+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "after": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"===String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: Unknown tool memory. Active tools: read, todo, bash_output, kill_bash, web_search, webfetch, create_goal, update_goal, eval, task, task_send, task_output, tool_search, edit, write, ask_user_question, look_at",
+      "verdict": "killed",
+      "ms": 3430
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#0#+register(a,s,r=zgwMemoryEnv(a,e.env??process.env)){if(r===zgwClosed)return void s.logger.warn(\"omo-senpi memory component skipped: a registered agent session has no trusted memory root\");p4",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 8,
+      "operator": "equality-flip",
+      "before": "+register(a,s,r=zgwMemoryEnv(a,e.env??process.env)){if(r===zgwClosed)return void s.logger.warn(\"omo-senpi memory component skipped: a registered agent session has no trusted memory root\");p4",
+      "after": "+register(a,s,r=zgwMemoryEnv(a,e.env??process.env)){if(r!==zgwClosed)return void s.logger.warn(\"omo-senpi memory component skipped: a registered agent session has no trusted memory root\");p4",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: Unknown tool memory. Active tools: read, todo, bash_output, kill_bash, web_search, webfetch, create_goal, update_goal, eval, task, task_send, task_output, tool_search, edit, write, ask_user_question, look_at",
+      "verdict": "killed",
+      "ms": 3495
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#3#+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "after": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0!==n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: ENOENT: no such file or directory, open '/private/tmp/zgw-mutant-run-w8LsjV/zgw-t11-engine-LmXTV8/world/runtime/agents/guard-own/memory/agents/guard-own-3f87a7c7/repo/system/own.md'",
+      "verdict": "killed",
+      "ms": 5366
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#0#+function g(e){let t=zgwBg?s(e):void 0;if(void 0===t)return;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "+function g(e){let t=zgwBg?s(e):void 0;if(void 0===t)return;",
+      "after": "+function g(e){let t=zgwBg?s(e):void 0;if(void 0!==t)return;",
+      "killedBy": "t11 engine F: a registered agent session starts no memory dream or reflection run, also on request; a main session's dream still runs: false == true",
+      "verdict": "killed",
+      "ms": 19553
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#2#+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "after": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))!==r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: Unknown tool memory. Active tools: read, todo, bash_output, kill_bash, web_search, webfetch, create_goal, update_goal, eval, task, task_send, task_output, tool_search, edit, write, ask_user_question, look_at",
+      "verdict": "killed",
+      "ms": 4103
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#4#+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "after": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null!==n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: Unknown tool memory. Active tools: read, todo, bash_output, kill_bash, web_search, webfetch, create_goal, update_goal, eval, task, task_send, task_output, tool_search, edit, write, ask_user_question, look_at",
+      "verdict": "killed",
+      "ms": 4426
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#logical-flip#0#+factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return zgwBg&&(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "+factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return zgwBg&&(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}",
+      "after": "+factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return zgwBg||(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}",
+      "killedBy": "t11 engine F: a registered agent session's settled turns start no memory facts run; a main session's still do: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 17550
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#negation-removal#0#+y=e=>!zgwAgent&&c0(e)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 20,
+      "operator": "negation-removal",
+      "before": "+y=e=>!zgwAgent&&c0(e)",
+      "after": "+y=e=>zgwAgent&&c0(e)",
+      "killedBy": "t11 engine H: an agent's turn carries its own memory and no onboarding tour or operator data; a main turn keeps the tour: offer a one-line tour",
+      "verdict": "killed",
+      "ms": 10554
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#0#+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "after": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"===t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: ENOENT: no such file or directory, open '/private/tmp/zgw-mutant-run-w8LsjV/zgw-t11-engine-S9QJ8R/world/runtime/agents/guard-own/memory/agents/guard-own-3f87a7c7/repo/system/own.md'",
+      "verdict": "killed",
+      "ms": 5108
+    }
+  ],
+  "survivors": []
+}

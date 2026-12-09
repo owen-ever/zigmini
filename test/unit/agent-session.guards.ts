@@ -43,7 +43,8 @@ async function reconnect(t: { hub: InstanceType<Modules["hub"]["Hub"]> }, conv: 
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	// The entire agent block includes the post-RPC generation, session and rotation checks.
-	{ file: "src/hub.ts", anchor: "if (agent) {" },
+	// Todo 30: the agent startup block (its nesting is part of the anchor; Hub.interrupt's F4 owner-Stop block comes first).
+	{ file: "src/hub.ts", anchor: "\t\t\t\tif (agent) {" },
 	{ file: "src/hub.ts", anchor: 'if (error instanceof AgentSessionError) return;', lines: 1 },
 	{ file: "src/reply-notifications.ts", anchor: 'applied.seq > this.store.lastSeq(source.conv, "session.rotated")', lines: 2 },
 	{ file: "src/reply-notifications.ts", anchor: 'const notification = this.settings().mode === "all-replies"', lines: 1 },
@@ -855,7 +856,7 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 			await t.hub.sendText(conv.id, "INPUT_FIXTURE", source, "owner");
 			// Then the actual RPC frame carries the merged configuration and its applied SHA.
 			const opened = t.rpc.calls.find(call => call.type === "open_session");
-			deepStrictEqual(opened?.context, { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: id });
+			deepStrictEqual(opened?.context, { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: id, zgw_memory_root: join(t.files.root, id, "memory") });
 			strictEqual(opened?.cwd, join(t.files.root, id, "knowledge"));
 			strictEqual(opened?.provider, "fake");
 			strictEqual(opened?.modelId, "fake-2");

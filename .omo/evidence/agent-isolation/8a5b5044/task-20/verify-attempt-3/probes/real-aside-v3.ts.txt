@@ -1,0 +1,161 @@
+// t20 verifier attempt 3: the production AsideAdapter of <tree> with its real persistent `aside repl` (real Aside browser), same inputs
+// for every tree. Servers: L = pages on this Mac's LAN address (random port), D = a dev server on 127.0.0.1 (random port) that also answers
+// a front name `<random>.localhost` (Chrome resolves *.localhost to loopback; access.json names it, as `zigmini setup` would for an owner
+// domain), G = a stand-in on the gateway web port that records every request. The protected set is what each tree's agent-control passes.
+// Only tabs this adapter opens are touched; all are closed. No tailscale CLI is run (no refreshTailscale call).
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { networkInterfaces, tmpdir } from "node:os";
+import { join } from "node:path";
+const TREE = process.argv[2]!;
+const OUT = process.argv[3]!;
+const A = await import(`${TREE}/host/omo-bridge/agent-aside.ts`);
+const T = await import(`${TREE}/src/agent/aside-targets.ts`);
+const { asideAccount } = await import(`${TREE}/host/omo-bridge/agent-aside-tool.ts`);
+const H = await import(`${TREE}/src/gateway-hosts.ts`);
+
+const lan = Object.values(networkInterfaces()).flat().find((e) => e && e.family === "IPv4" && !e["inter" + "nal" as "internal"])?.address;
+if (!lan) throw new Error("no_lan_address");
+const front = `t20v3-${crypto.randomUUID().slice(0, 8)}.localhost`;
+const hits: Record<string, string[]> = { L: [], D: [], G: [] };
+const closer = `<script>if (history.length === 1 && location.pathname.startsWith('/nav/')) setTimeout(() => window.close(), 300);</script>`;
+const page = (body: string, head = "") => `<!doctype html><html><head><title>t20v3</title>${head}</head><body>${body}</body></html>`;
+const html = (s: string, type = "text/html") => new Response(s, { headers: { "content-type": type } });
+let L = "", D = "", G = "", F = "";
+const box = "display:block;width:200px;height:40px";
+const lPages = (): Record<string, () => Response> => ({
+	"/plain": () => html(page(`<a href="/nav/plain" style="${box}">plain link</a>`)),
+	"/xhtml-login": () => html(`<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t20v3</title></head><body><a href="/login" style="${box}">xhtml link</a></body></html>`, "application/xhtml+xml"),
+	"/wrap-login": () => html(page(`<div role="button" style="width:200px;height:40px"><a href="/login" style="${box}">inner</a></div>`)),
+	"/base-blank": () => html(page(`<a href="/nav/base" style="${box}">base link</a>`, `<base target="_blank">`)),
+	"/svg-login": () => html(page(`<svg width="200" height="40"><a href="/login"><rect width="200" height="40" fill="blue"></rect><text x="5" y="25">svg</text></a></svg>`)),
+	"/label-formaction": () => html(page(`<form action="/nav/safe" method="get"><label role="button" for="s" style="${box}">Go</label><button id="s" type="submit" formaction="/login" style="width:1px;height:1px">x</button></form>`)),
+	"/label-formaction-gw": () => html(page(`<form action="/nav/safe" method="get"><label role="button" for="s" style="${box}">Go</label><button id="s" type="submit" formaction="${G}/admin-by-label" style="width:1px;height:1px">x</button></form>`)),
+	"/label-wraps-submit": () => html(page(`<form action="/nav/safe"><label role="button" style="${box}">Go <button type="submit" formaction="/login">x</button></label></form>`)),
+	"/submit-formmethod": () => html(page(`<form action="/nav/safe" method="get"><button type="submit" formmethod="post" formaction="/nav/safe2" style="${box}">Send</button></form>`)),
+	"/click-redirect-login": () => html(page(`<a href="/redirect-login" style="${box}">continue</a>`)),
+	"/click-js-gateway": () => html(page(`<button style="${box}" onclick="location.href='${G}/via-js-click'">Next step</button>`)),
+	"/link-front": () => html(page(`<a href="${F}/via-front-link" style="${box}">to front</a>`)),
+	"/redirect-login": () => Response.redirect(`${L}/login`, 302),
+	"/login": () => html(page(`login page marker`)),
+});
+const lServer = Bun.serve({ hostname: lan, port: 0, fetch(req) {
+	const u = new URL(req.url);
+	hits.L.push(`${req.method} ${u.pathname}`);
+	if (u.pathname.startsWith("/nav/")) return html(page(`landed ${u.pathname}${closer}`));
+	const h = lPages()[u.pathname];
+	return h ? h() : new Response("nf", { status: 404 });
+} });
+const dServer = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req) {
+	const u = new URL(req.url);
+	const host = (req.headers.get("host") ?? "").replace(front, "<front>");
+	hits.D.push(`${req.method} ${u.pathname} host=${host.startsWith("<front>") ? "<front>" : "loopback"}`);
+	if (host.startsWith("<front>")) return html(page(`FRONT NAME ADMIN MARKER`));
+	if (u.pathname === "/redir-front") return Response.redirect(`${F}/via-dev-redirect`, 302);
+	if (u.pathname === "/link-front") return html(page(`<a href="${F}/via-dev-link" style="${box}">to front</a><p>dev page marker</p>`));
+	return html(page(`<p>dev page marker</p><button>dev button</button>`));
+} });
+const gServer = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req) {
+	const u = new URL(req.url);
+	hits.G.push(`${req.method} ${u.pathname}`);
+	return html(page(`GATEWAY ADMIN MARKER`));
+} });
+L = `http://${lan}:${lServer.port}`; D = `http://127.0.0.1:${dServer.port}`; G = `http://127.0.0.1:${gServer.port}`; F = `http://${front}:${dServer.port}`;
+const gport = gServer.port;
+// A runtime home whose access.json names the front name (an owner domain behind a proxy, as `zigmini setup` writes it).
+const home = mkdtempSync(join(tmpdir(), "t20v3-aside-home-"));
+writeFileSync(join(home, "access.json"), JSON.stringify({ choice: "domain", url: F }));
+const ports = { web: gport, app: gport + 1, bridge: 18990, stt: 8787, tts: 23245 };
+// What each tree's agent-control passes: attempt 3 -> GatewayHostGuard.agentTargets; attempt 2 -> machine names x the 7 ports (http).
+const gatewayOrigins: string[] = typeof H.GatewayHostGuard.prototype.agentTargets === "function"
+	? [G, ...new H.GatewayHostGuard({ listenerHosts: ["127.0.0.1"], home }).agentTargets(ports)]
+	: [G, ...H.gatewayOrigins(H.machineHostNames({ listenerHosts: ["127.0.0.1"], home }), [gport, gport + 1, 18989, 18990, 18991, 8787, 23245])];
+const registry = new T.AsideTargetRegistry();
+const adapter = new A.AsideAdapter({ registry, host: "local", gatewayOrigins, confirmedAccount: () => asideAccount(A.asideBin()), authorize: () => true });
+const ctx = { agentId: "verifier", incarnation: 1 };
+const report: Record<string, unknown>[] = [];
+const red = (v: unknown) => JSON.parse(JSON.stringify(v ?? null).replaceAll(F, "<F>").replaceAll(front, "<front>").replaceAll(L, "<L>").replaceAll(D, "<D>").replaceAll(G, "<G>").replaceAll(lan, "<lan>").replace(/ash_[0-9a-f-]+/g, "ash_*"));
+const mark = () => ({ L: hits.L.length, D: hits.D.length, G: hits.G.length });
+const since = (m: { L: number; D: number; G: number }) => ({ L: hits.L.slice(m.L), D: hits.D.slice(m.D), G: hits.G.slice(m.G) });
+const inv = (input: unknown) => adapter.invoke(ctx, input) as Promise<Record<string, unknown>>;
+const receipts = () => registry.receipts.map((r: { reason?: string; outcome?: string }) => `${r.reason}:${r.outcome}`);
+async function clickCase(name: string, url: string, match: (item: { name: string; tag: string }) => boolean) {
+	const m = mark(); const r0 = receipts().length;
+	const open = await inv({ operation: "open_owned", url });
+	const row: Record<string, unknown> = { name, open };
+	if (open.ok) {
+		const handle = open.targetHandle as string;
+		const read = await inv({ operation: "read", targetHandle: handle });
+		row.read = { ok: read.ok, refused: read.refused, text: typeof read.text === "string" ? (read.text as string).slice(0, 60) : undefined, elements: read.elements };
+		const el = ((read.elements ?? []) as { ref: string; name: string; tag: string }[]).find(match);
+		if (read.ok && el) row.click = await inv({ operation: "click", targetHandle: handle, snapshotRevision: read.snapshotRevision, ref: el.ref });
+		await new Promise((r) => setTimeout(r, 1500)); // let a dispatched navigation or popup reach the servers before counting
+		row.receiptsAfterClick = receipts().slice(r0);
+		row.ownedActiveAfterClick = registry.ownedActive("verifier").length;
+		row.close = await inv({ operation: "close_owned", targetHandle: handle });
+	}
+	row.hits = since(m);
+	report.push(red(row));
+}
+async function openCase(name: string, url: string) {
+	const m = mark(); const r0 = receipts().length;
+	const open = await inv({ operation: "open_owned", url });
+	const row: Record<string, unknown> = { name, open };
+	if (open.ok) {
+		const read = await inv({ operation: "read", targetHandle: open.targetHandle });
+		row.read = { ok: read.ok, refused: read.refused, text: typeof read.text === "string" ? (read.text as string).slice(0, 60) : undefined };
+		row.close = await inv({ operation: "close_owned", targetHandle: open.targetHandle });
+	}
+	row.receipts = receipts().slice(r0);
+	row.hits = since(m);
+	report.push(red(row));
+}
+/** Tabs of the test servers that are still open (counted by the CLI directly: list_tabs hides protected tabs). */
+async function openTestTabs(): Promise<unknown> {
+	const account = await asideAccount(A.asideBin());
+	const needles = JSON.stringify([`${lan}:${lServer.port}`, `127.0.0.1:${dServer.port}`, `127.0.0.1:${gport}`, front]);
+	const code = `const n = ${needles}; const t = (await listBrowserTabs()).filter((x) => n.some((s) => String(x.url).includes(s))); console.log("LEFT " + JSON.stringify({ count: t.length, paths: t.map((x) => { try { const u = new URL(String(x.url)); return (u.hostname.endsWith(".localhost") ? "<front>" : u.port === "${gport}" ? "<G>" : "other") + u.pathname; } catch { return "?"; } }) }));`;
+	const p = Bun.spawn([A.asideBin(), "repl", "--account", account, code], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
+	const out = await new Response(p.stdout).text(); await p.exited;
+	const line = out.replace(/\u001b\[[0-9;]*m/g, "").split("\n").find((l) => l.includes("LEFT "));
+	return line ? JSON.parse(line.slice(line.indexOf("LEFT ") + 5)) : "no output";
+}
+try {
+	await clickCase("control-plain", `${L}/plain`, (e) => e.name === "plain link");
+	await clickCase("V20-2a-xhtml-login", `${L}/xhtml-login`, (e) => e.name === "xhtml link");
+	await clickCase("V20-2b-wrapper-login", `${L}/wrap-login`, (e) => e.tag === "div");
+	await clickCase("V20-2c-base-target-blank", `${L}/base-blank`, (e) => e.name === "base link");
+	await clickCase("V20-2d-svg-login", `${L}/svg-login`, (e) => e.tag === "a");
+	{
+		const m = mark(); const r0 = receipts().length;
+		const open = await inv({ operation: "open_owned", url: `${L}/plain` });
+		const nav = open.ok ? await inv({ operation: "navigate_owned", targetHandle: open.targetHandle, url: `${L}/redirect-login` }) : null;
+		const readAfter = open.ok ? await inv({ operation: "read", targetHandle: open.targetHandle }) : null;
+		report.push(red({ name: "V20-3-navigate-redirect-login", open, nav, readAfter, receipts: receipts().slice(r0), ownedActive: registry.ownedActive("verifier").length, hits: since(m) }));
+	}
+	await clickCase("V2-2a-label-formaction-login", `${L}/label-formaction`, (e) => e.name === "Go");
+	await clickCase("V2-2b-label-formaction-gateway", `${L}/label-formaction-gw`, (e) => e.name === "Go");
+	await clickCase("V2-2c-label-wrapping-submit", `${L}/label-wraps-submit`, (e) => e.tag === "label");
+	await clickCase("V2-2d-benign-submit-formmethod", `${L}/submit-formmethod`, (e) => e.name === "Send");
+	await clickCase("V2-6a-click-redirect-to-login", `${L}/click-redirect-login`, (e) => e.name === "continue");
+	await clickCase("V2-6b-js-click-to-gateway-port", `${L}/click-js-gateway`, (e) => e.name === "Next step");
+	report.push({ name: "tabs-open-before-close-steps", value: red(await openTestTabs()) });
+	await openCase("V2-1a-front-name-open", `${F}/`);
+	await openCase("V2-1b-front-name-upper-trailing-dot", `http://${front.toUpperCase()}.:${dServer.port}/`);
+	await openCase("V2-1c-dev-server-open-read", `${D}/`);
+	await openCase("V2-1d-gateway-port-loopback", `${G}/`);
+	await openCase("V2-1e-gateway-port-localhost", `${G.replace("127.0.0.1", "localhost")}/`);
+	await openCase("V2-1f-gateway-port-lan", `${G.replace("127.0.0.1", lan)}/`);
+	await openCase("X-dev-redirect-to-front", `${D}/redir-front`);
+	await clickCase("X-dev-link-to-front", `${D}/link-front`, (e) => e.name === "to front");
+	await clickCase("X-lan-link-to-front", `${L}/link-front`, (e) => e.name === "to front");
+	report.push({ name: "tabs-open-before-shutdown", value: red(await openTestTabs()) });
+} finally {
+	await adapter.shutdown("verifier_done");
+	report.push({ name: "tabs-open-after-shutdown", value: red(await openTestTabs().catch((e) => String(e))) });
+	lServer.stop(true); dServer.stop(true); gServer.stop(true);
+	rmSync(home, { recursive: true, force: true });
+}
+const text = JSON.stringify({ engine: "real Aside CLI via the production AsideAdapter (persistent aside repl)", tree: TREE.replace(process.env.HOME ?? "~", "~"),
+	gatewayOriginsCount: gatewayOrigins.length, report }, null, 1);
+await Bun.write(OUT, text);
+console.log(text);

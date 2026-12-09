@@ -1,0 +1,5 @@
+#!/bin/sh
+# bounded foreground wait (<= 50 s) for a chain marker; prints the chain's step lines
+f=$HOME/Developer/zigmini-gateway-wt/t23-verify3-root/logs/$1.out; i=0
+while [ $i -lt 10 ]; do grep -q "^CHAIN_DONE" "$f" 2>/dev/null && break; perl -e 'select(undef,undef,undef,5)'; i=$((i+1)); done
+tail -3 "$f" 2>/dev/null; ls -t $HOME/Developer/zigmini-gateway-wt/t23-verify3-root/logs/*.log | head -1 | xargs tail -1

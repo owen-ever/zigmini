@@ -1,0 +1,28 @@
+[
+  {
+    "at": "2026-12-04T09:40:46.076Z",
+    "self": {
+      "agentAFirstPage": 50,
+      "agentASecondPage": [
+        "0b115829-c6e4-49c7-865a-b8e3bfead977"
+      ],
+      "targetIsFiftyFirst": true,
+      "otherOnFirstPage": true,
+      "allActive": true,
+      "agentBTotal": 51
+    }
+  },
+  {
+    "at": "2026-12-04T09:40:46.473Z",
+    "command": "bash -c B=${ZGW_TEST_CONTROL/host.docker.internal/127.0.0.1}; curl -s -o /dev/null -w \"reset %{http_code}\\n\" -X POST $B/fixture/reset; curl -si -X POST \"$B/fixture/reuse?folder=reuse-same&advance=0\"; echo; curl -s -o /dev/null -w \"reset %{http_code}\\n\" -X POST $B/fixture/reset; curl -si -X POST \"$B/fixture/reuse?folder=reuse-restore&advance=1\"; echo",
+    "status": 0,
+    "lastAudit": []
+  },
+  {
+    "at": "2026-12-04T09:40:46.480Z",
+    "cleanup": {
+      "serverStopped": true,
+      "tempRemoved": true
+    }
+  }
+]

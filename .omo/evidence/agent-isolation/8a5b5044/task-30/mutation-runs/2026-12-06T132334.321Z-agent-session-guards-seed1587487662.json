@@ -1,0 +1,193 @@
+{
+  "bundle": "agent-session-guards",
+  "seed": 1587487662,
+  "target": "agent session block",
+  "count": 16,
+  "candidates": 24,
+  "excluded": {
+    "src/reply-notifications.ts#relational-flip#0#applied.seq > this.store.lastSeq(source.conv, \"session.rotated\") &&": "agent.applied and session.rotated cannot share an event sequence"
+  },
+  "ms": 14610,
+  "results": [
+    {
+      "id": "src/reply-notifications.ts#equality-flip#1#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data === null && \"notify\" in applied.data && applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 778
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#2#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data || applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 806
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#1#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null || \"notify\" in applied.data && applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 805
+    },
+    {
+      "id": "src/transcript.ts#equality-flip#0#if (type === \"agent.applied\") {",
+      "file": "src/transcript.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tif (type === \"agent.applied\") {",
+      "after": "\tif (type !== \"agent.applied\") {",
+      "killedBy": "merged-definition-controls-native-open-and-applied-transcript: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 660
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#0#const notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode !== \"all-replies\" && agentNotify && text !== null ? {",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 776
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#1#const notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify || text !== null ? {",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 767
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (!conv || conv.agentId === null) return false;",
+      "file": "src/hub.ts",
+      "line": 2307,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!conv || conv.agentId === null) return false;",
+      "after": "\t\tif (!conv || conv.agentId === null) return true;",
+      "killedBy": "open:true 회전 뒤 에이전트 세션 열기: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 819
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.runtime.get(conv)?.sessionId != null;",
+      "file": "src/hub.ts",
+      "line": 1170,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.runtime.get(conv)?.sessionId != null;",
+      "after": "",
+      "killedBy": "late-definition-report-is-dropped-after-closed-without-generation-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 231
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#0#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data !== \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 790
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.store.endHeldOnOwnerStop(convId);",
+      "file": "src/hub.ts",
+      "line": 3178,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.store.endHeldOnOwnerStop(convId);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 775
+    },
+    {
+      "id": "src/transcript.ts#statement-deletion#0#return { ...base, role: \"system\", event: \"agent.applied\", text: JSON.stringify({ sha: d.sha, at: d.at }) };",
+      "file": "src/transcript.ts",
+      "line": 71,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ...base, role: \"system\", event: \"agent.applied\", text: JSON.stringify({ sha: d.sha, at: d.at }) };",
+      "after": "",
+      "killedBy": "merged-definition-controls-native-open-and-applied-transcript: undefined is not an object (evaluating 'record.text')",
+      "verdict": "killed",
+      "ms": 677
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!conv || conv.agentId === null) return false;",
+      "file": "src/hub.ts",
+      "line": 2307,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!conv || conv.agentId === null) return false;",
+      "after": "",
+      "killedBy": "open:true 회전 뒤 에이전트 세션 열기: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 806
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.wakeCollaborationReplies();",
+      "file": "src/hub.ts",
+      "line": 3179,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.wakeCollaborationReplies();",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 831
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#1#const notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify && text === null ? {",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 794
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (!conv || conv.agentId === null) return false;",
+      "file": "src/hub.ts",
+      "line": 2307,
+      "operator": "equality-flip",
+      "before": "\t\tif (!conv || conv.agentId === null) return false;",
+      "after": "\t\tif (!conv || conv.agentId !== null) return false;",
+      "killedBy": "open:true 회전 뒤 에이전트 세션 열기: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 814
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#return true;",
+      "file": "src/hub.ts",
+      "line": 2309,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "open:true 회전 뒤 에이전트 세션 열기: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 806
+    }
+  ],
+  "survivors": [
+    "src/hub.ts#statement-deletion#0#this.store.endHeldOnOwnerStop(convId);",
+    "src/hub.ts#statement-deletion#0#this.wakeCollaborationReplies();"
+  ]
+}

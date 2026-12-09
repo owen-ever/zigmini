@@ -1,0 +1,8 @@
+test/contract/agent-collaboration-extension.contract.test.ts
+test/contract/agent-collaboration-stop.contract.test.ts
+test/contract/agent-collaboration-flow.contract.test.ts
+test/contract/agent-collaboration-fixture.contract.test.ts
+test/contract/agent-collaboration-gaps-counterexample.contract.test.ts
+test/contract/agent-collaboration-final-reply.contract.test.ts
+test/contract/agent-collaboration-gaps-race.contract.test.ts
+test/contract/agent-collaboration-gaps-engine.contract.test.ts

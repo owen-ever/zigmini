@@ -1,0 +1,292 @@
+[
+  {
+    "step": "gateway",
+    "port": 56054,
+    "home": "~/Developer/zigmini-gateway-wt/.t26-root/qa-home-P83Msc",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin"
+  },
+  {
+    "step": "agents",
+    "createStatus": [
+      201,
+      201
+    ],
+    "agentA": "ca36c6fb",
+    "agentB": "8dc24f46",
+    "convA": "cmx8s69v"
+  },
+  {
+    "step": "seeded",
+    "allowed": 51,
+    "listed": 51,
+    "policy": {
+      "agentId": "ca36c6fb",
+      "lifecycleEpoch": 1,
+      "accessState": "open",
+      "authorityEpoch": 1,
+      "policyRevision": 51,
+      "appliedRevision": null
+    },
+    "application": {
+      "policyRevision": 51,
+      "state": "no_session",
+      "appliedRevision": null,
+      "sessions": []
+    },
+    "lastGrant": "6fd4c9bb-1a08-435a-a25d-c473e1afaf07"
+  },
+  {
+    "step": "A foreign cursor",
+    "status": 400,
+    "error": "cursor_invalid"
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "H 51 listed",
+    "rows": 51,
+    "lastGrant": "6fd4c9bb-1a08-435a-a25d-c473e1afaf07",
+    "chips": [
+      "Saved"
+    ],
+    "status": "",
+    "applied": "Saved as policy revision 51. No session is open, so it applies when the next one opens.",
+    "summary": "Tool access open · policy revision 51",
+    "blocked": null,
+    "revokeAllDisabled": false,
+    "retry": false,
+    "expectedLast": "6fd4c9bb-1a08-435a-a25d-c473e1afaf07"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-desktop-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-desktop-dark.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-mobile-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-mobile-dark.png"
+  },
+  {
+    "step": "H 51st revoked",
+    "listed": 50,
+    "stillListed": false,
+    "dom": {
+      "rows": 50,
+      "lastGrant": "8d6f824b-2550-42d8-af62-fb10408177be",
+      "chips": [
+        "Saved"
+      ],
+      "status": "Access revoked. This agent can no longer use this tool.",
+      "applied": "Saved as policy revision 52. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 52",
+      "blocked": null,
+      "revokeAllDisabled": false,
+      "retry": false
+    }
+  },
+  {
+    "step": "F stale cursor (API)",
+    "status": 409,
+    "error": "cursor_stale"
+  },
+  {
+    "step": "H search",
+    "found": [
+      {
+        "tool": "thread_close",
+        "name": "Close session",
+        "about": "Closes a session this agent created; its own session and other sessions are refused"
+      },
+      {
+        "tool": "thread_archive",
+        "name": "Archive session",
+        "about": "Archives a session this agent created; its own session and other sessions are refused"
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "h-search-thread-desktop.png"
+  },
+  {
+    "step": "H thread_close added",
+    "grant": [
+      "active"
+    ],
+    "application": {
+      "policyRevision": 53,
+      "state": "no_session",
+      "appliedRevision": null,
+      "sessions": []
+    },
+    "dom": {
+      "rows": 51,
+      "lastGrant": "5493c9ed-f3ad-4ced-ad39-f292b39f0a2b",
+      "chips": [
+        "Saved"
+      ],
+      "status": "Access to Close session was added and applies at once.",
+      "applied": "Saved as policy revision 53. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 53",
+      "blocked": null,
+      "revokeAllDisabled": false,
+      "retry": false
+    }
+  },
+  {
+    "step": "H js_kernel_guard not offered",
+    "results": 0
+  },
+  {
+    "step": "A revoke-all double click",
+    "posts": 1,
+    "policyRevision": [
+      53,
+      54
+    ],
+    "accessState": "blocked",
+    "listed": 0,
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "status": "All tool access was revoked. New requests stay blocked until you add a tool below or allow a request in the inbox.",
+      "applied": "Saved as policy revision 54. No session is open, so it applies when the next one opens.",
+      "summary": "All tool access blocked · policy revision 54",
+      "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.Find a tool to add",
+      "revokeAllDisabled": true,
+      "retry": false
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "h-blocked-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-blocked-mobile.png"
+  },
+  {
+    "step": "H recovery focus",
+    "focus": "pe-tool-search"
+  },
+  {
+    "step": "A late old card",
+    "status": 409,
+    "error": "decision_conflict",
+    "accessState": "blocked",
+    "listed": 0
+  },
+  {
+    "step": "H regrant",
+    "accessState": "open",
+    "grants": [
+      "web_search"
+    ],
+    "dom": {
+      "rows": 1,
+      "lastGrant": "1e9a93cc-1c90-4850-8430-debfd409281b",
+      "chips": [
+        "Saved"
+      ],
+      "status": "Access to Web search was added and applies at once.",
+      "applied": "Saved as policy revision 55. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 55",
+      "blocked": null,
+      "revokeAllDisabled": false,
+      "retry": false
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "h-regrant-desktop.png"
+  },
+  {
+    "step": "F unavailable",
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "status": "Could not reach the gateway. Nothing changed.",
+      "applied": "",
+      "summary": "",
+      "blocked": null,
+      "revokeAllDisabled": null,
+      "retry": true
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "f-unavailable-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "f-unavailable-mobile.png"
+  },
+  {
+    "step": "F retry",
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "status": "",
+      "applied": "Saved as policy revision 0. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 0",
+      "blocked": null,
+      "revokeAllDisabled": false,
+      "retry": false
+    }
+  },
+  {
+    "step": "F session renewed",
+    "dom": {
+      "rows": 1,
+      "lastGrant": "1e9a93cc-1c90-4850-8430-debfd409281b",
+      "chips": [
+        "Saved"
+      ],
+      "status": "",
+      "applied": "Saved as policy revision 55. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 55",
+      "blocked": null,
+      "revokeAllDisabled": false,
+      "retry": false
+    },
+    "posts": 0
+  },
+  {
+    "step": "screenshot",
+    "name": "f-renewed-desktop.png"
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/.t26-root/qa-home-P83Msc"
+  }
+]

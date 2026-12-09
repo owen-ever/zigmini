@@ -1,0 +1,132 @@
+// t20 verifier: run the adapter's own script text (asideScript + sessionLine, production wire) on the real Aside CLI
+// against local pages on 127.0.0.1 that this script serves. Only tabs this process opens are touched; all are closed.
+const WT = process.argv[2]!;
+const OUT = process.argv[3]!;
+const { asideScript, sessionLine, spawnAsideProcess, asideBin, END_PREFIX, RESULT_PREFIX } = await import(`${WT}/host/omo-bridge/agent-aside.ts`);
+const { asideAccount } = await import(`${WT}/host/omo-bridge/agent-aside-tool.ts`);
+const { isProtectedUrl } = await import(`${WT}/src/agent/aside-targets.ts`);
+
+const hits: string[] = [];
+const closer = `<script>if (history.length === 1 && window.opener !== undefined && location.pathname.startsWith('/nav/')) setTimeout(() => window.close(), 300);</script>`;
+const page = (body: string, head = "") => `<!doctype html><html><head><title>t20</title>${head}</head><body>${body}</body></html>`;
+const PAGES: Record<string, string> = {
+  "/plain": page(`<a href="/nav/plain" style="display:block;width:200px;height:40px">plain link</a>`),
+  "/svg": page(`<svg width="200" height="40"><a href="/nav/svg"><rect width="200" height="40" fill="blue"></rect></a></svg>`),
+  "/svgblank": page(`<svg width="200" height="40"><a href="/nav/svgblank" target="_blank"><rect width="200" height="40" fill="blue"></rect></a></svg>`),
+  "/base": page(`<a href="/nav/base" style="display:block;width:200px;height:40px">base link</a>`, `<base target="_blank">`),
+  "/wrap": page(`<div role="button" style="width:200px;height:40px"><a href="/nav/wrap" style="display:block;width:200px;height:40px">inner</a></div>`),
+  "/shadow": page(`<div id="h"></div><button style="width:200px;height:40px" onclick="document.title='light'">light button</button><script>document.getElementById('h').attachShadow({mode:'open'}).innerHTML='<a href="/nav/shadow" style="display:block;width:200px;height:40px">shadow link</a>'</script>`),
+  "/mousedown": page(`<a href="/nav/benign" onmousedown="this.href='/nav/swapped'" style="display:block;width:200px;height:40px">swap link</a>`),
+  "/redir-plain": "",
+  "/redirect-login": "",
+};
+const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req) {
+  const u = new URL(req.url);
+  hits.push(u.pathname);
+  if (u.pathname === "/redir-plain") return Response.redirect(`${u.origin}/plain`, 302);
+  if (u.pathname === "/redirect-login") return Response.redirect(`${u.origin}/login`, 302);
+  if (u.pathname === "/xhtml") return new Response(`<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t20</title></head><body><a href="/nav/xhtml" style="display:block;width:200px;height:40px">xhtml link</a></body></html>`, { headers: { "content-type": "application/xhtml+xml" } });
+  if (u.pathname.startsWith("/nav/") || u.pathname === "/login") return new Response(page(`landed ${u.pathname}${closer}`), { headers: { "content-type": "text/html" } });
+  const html = PAGES[u.pathname];
+  return html === undefined ? new Response("nf", { status: 404 }) : new Response(html, { headers: { "content-type": "text/html" } });
+} });
+const ORIGIN = `http://127.0.0.1:${server.port}`;
+
+const bin = asideBin();
+const account = await asideAccount(bin);
+if (!account) { console.log("NO_ACCOUNT"); server.stop(true); process.exit(2); }
+const proc = spawnAsideProcess(bin, ["repl", "--account", account]);
+let buffer = "";
+const reader = proc.stdout.getReader();
+const dec = new TextDecoder();
+let wake: (() => void) | null = null;
+let ended = false;
+(async () => { for (;;) { const { value, done } = await reader.read(); if (done) break; buffer += dec.decode(value, { stream: true }); wake?.(); } ended = true; wake?.(); })();
+let seq = 0;
+async function run(body: string, values: Record<string, unknown>, ms = 60000): Promise<{ result: unknown; raw: string[] }> {
+  const marker = `${END_PREFIX}${++seq}`;
+  proc.write(sessionLine(asideScript(body, values), seq));
+  const raw: string[] = [];
+  const deadline = Date.now() + ms;
+  for (;;) {
+    const nl = buffer.indexOf("\n");
+    if (nl >= 0) {
+      const line = buffer.slice(0, nl).replace(/\u001b\[[0-9;]*m/g, "").trimEnd();
+      buffer = buffer.slice(nl + 1);
+      if (line.endsWith(marker)) break;
+      raw.push(line.includes(RESULT_PREFIX) ? line.slice(line.indexOf(RESULT_PREFIX)) : line.includes("ZGW_ASIDE_ERROR") ? line.slice(line.indexOf("ZGW_ASIDE_ERROR")) : "OTHER " + line.slice(0, 200));
+      continue;
+    }
+    if (ended || Date.now() > deadline) throw new Error(`script ${body} did not end`);
+    await new Promise<void>((r) => { wake = r; setTimeout(r, 500); });
+    wake = null;
+  }
+  const line = raw.reverse().find((l) => l.startsWith(RESULT_PREFIX));
+  return { result: line ? JSON.parse(line.slice(RESULT_PREFIX.length)) : null, raw: raw.filter((l) => !l.startsWith(RESULT_PREFIX) && l !== "OTHER ") };
+}
+const SAME = new Set(["", "_self", "_top", "_parent"]);
+function hostClickDecision(bind: string[] | undefined): string {
+  if (!bind) return "stale_ref";
+  for (const [d, c] of [[bind[0], bind[1]], [bind[2], bind[3]]] as [string, string][]) {
+    if (d === "") continue;
+    if (!d.toLowerCase().startsWith("javascript:") && isProtectedUrl(d, [])) return "protected_target";
+    if (!SAME.has(c.toLowerCase())) return "target_identity_unclear";
+  }
+  return "allowed";
+}
+const report: Record<string, unknown>[] = [];
+const ownedIds: string[] = [];
+async function scenario(name: string, path: string, index: number) {
+  const row: Record<string, unknown> = { name, path, index };
+  const before = hits.length;
+  const open = await run("open_owned", { url: `${ORIGIN}${path}` });
+  row.open = open.result; row.openErr = open.raw;
+  const opened = (open.result as { opened?: { targetId: string; url: string } | null })?.opened;
+  if (!opened) { row.hits = hits.slice(before); report.push(row); return; }
+  ownedIds.push(opened.targetId);
+  row.openedUrl = opened.url;
+  const read = await run("read", { targetId: opened.targetId, origin: ORIGIN, limit: 2000 });
+  const doc = (read.result as { doc?: { items: unknown[]; bind: string[][]; identity: unknown } })?.doc;
+  row.readErr = read.raw;
+  if (doc) {
+    row.items = doc.items; row.bind = doc.bind; row.identity = doc.identity;
+    row.hostDecision = hostClickDecision(doc.bind[index]);
+    const read2 = await run("read", { targetId: opened.targetId, origin: ORIGIN, limit: 0 });
+    row.identityStableAcrossReads = JSON.stringify((read2.result as { doc?: { identity: unknown } })?.doc?.identity) === JSON.stringify(doc.identity);
+    const act = await run("act", { targetId: opened.targetId, origin: ORIGIN, expected: { items: doc.items, bind: doc.bind, identity: doc.identity }, index, text: null });
+    row.act = act.result; row.actErr = act.raw;
+  }
+  const close = await run("close_owned", { targetId: opened.targetId });
+  row.close = close.result;
+  row.hits = hits.slice(before);
+  report.push(row);
+}
+try {
+  for (const target of ["/plain", "/redirect-login"]) {
+    const open = await run("open_owned", { url: `${ORIGIN}/plain` });
+    const opened = (open.result as { opened?: { targetId: string } })?.opened;
+    if (!opened) { report.push({ name: `navigate ${target}`, open: open.result }); continue; }
+    ownedIds.push(opened.targetId);
+    const before = hits.length;
+    const nav = await run("navigate_owned", { targetId: opened.targetId, origin: ORIGIN, url: `${ORIGIN}${target}` });
+    const readAfter = await run("read", { targetId: opened.targetId, origin: ORIGIN, limit: 2000 });
+    const close = await run("close_owned", { targetId: opened.targetId });
+    report.push({ name: `navigate ${target}`, nav: nav.result, navErr: nav.raw, readAfter: readAfter.result, readAfterErr: readAfter.raw, close: close.result, hits: hits.slice(before) });
+  }
+  await new Promise((r) => setTimeout(r, 1500));
+  proc.write(sessionLine(`const z = (await listBrowserTabs()).filter((t) => String(t.url).includes(${JSON.stringify(`127.0.0.1:${server.port}`)})); console.log(${JSON.stringify(RESULT_PREFIX)} + JSON.stringify({ left: z.length }));`, ++seq));
+  const marker = `${END_PREFIX}${seq}`;
+  const t0 = Date.now();
+  while (!buffer.includes(marker) && Date.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 200));
+  const leftLine = buffer.split("\n").map((l) => l.replace(/\u001b\[[0-9;]*m/g, "")).find((l) => l.includes(RESULT_PREFIX));
+  report.push({ name: "leftover-tabs-on-test-port", value: leftLine ? JSON.parse(leftLine.slice(leftLine.indexOf(RESULT_PREFIX) + RESULT_PREFIX.length)) : null });
+} finally {
+  proc.end();
+  const t0 = Date.now();
+  await Promise.race([proc.exited, new Promise((r) => setTimeout(r, 10000))]);
+  if (Date.now() - t0 >= 10000) proc.kill();
+  server.stop(true);
+}
+const text = JSON.stringify({ engine: "real Aside CLI (aside repl, persistent, production sessionLine wire)", originForm: "http://127.0.0.1:<port>", ownedTabsOpened: ownedIds.length, report }, null, 1).replaceAll(ORIGIN, "http://127.0.0.1:<port>");
+await Bun.write(OUT, text);
+console.log(text);

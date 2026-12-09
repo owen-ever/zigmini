@@ -1,0 +1,35 @@
+#!/bin/sh
+# gfix2 verifier 1 scratch: does the fixture's world-local git wrapper behave like the /usr/bin/git trampoline?
+# Builds the wrapper exactly like enginePath() (same script text), then compares version, exec path, html/man path,
+# the environment git hands to its subcommands, init templates, a commit's tree, and per-call time.
+set -e
+S=$1; mkdir -p "$S/bin" "$S/a" "$S/b"
+real=$(/usr/bin/xcrun --find git)
+printf '#!/bin/sh\nexec '"'"'%s'"'"' "$@"\n' "$real" > "$S/bin/git"; chmod 755 "$S/bin/git"
+echo "wrapper text:"; sed "s|$HOME|~|g" "$S/bin/git"
+T=/usr/bin/git; Wr="$S/bin/git"
+for q in --version --exec-path --html-path --man-path; do
+  a=$(env -i HOME="$S" PATH=/usr/bin:/bin $T $q 2>&1); b=$(env -i HOME="$S" PATH="$S/bin:/usr/bin:/bin" $Wr $q 2>&1)
+  [ "$a" = "$b" ] && echo "SAME $q: $(echo $a | sed "s|$HOME|~|g")" || echo "DIFF $q: trampoline=[$a] wrapper=[$b]"
+done
+# environment the subcommands see (alias runs a shell); strip PATH since the wrapper PATH differs by construction
+envof() { env -i HOME="$S" PATH="$2" "$1" -c 'alias.e=!env' e | grep -v '^PATH=' | grep -v '^_=' | grep -v '^SHLVL=' | grep -v '^PWD=' | grep -v '^OLDPWD=' | LC_ALL=C sort; }
+envof $T /usr/bin:/bin > "$S/env-t.txt"; envof $Wr "$S/bin:/usr/bin:/bin" > "$S/env-w.txt"
+if cmp -s "$S/env-t.txt" "$S/env-w.txt"; then echo "SAME subcommand env ($(wc -l < "$S/env-t.txt" | tr -d ' ') vars): $(cut -d= -f1 "$S/env-t.txt" | tr '\n' ' ')"; else echo "DIFF subcommand env:"; diff "$S/env-t.txt" "$S/env-w.txt" | sed "s|$HOME|~|g" || true; fi
+# PATH git sees for subcommands (exec-path prepended)
+env -i HOME="$S" PATH=/usr/bin:/bin $T -c 'alias.e=!echo $PATH' e | sed "s|$HOME|~|g; s|$S|<S>|g" | sed 's/^/trampoline sub PATH: /'
+env -i HOME="$S" PATH="$S/bin:/usr/bin:/bin" $Wr -c 'alias.e=!echo $PATH' e | sed "s|$HOME|~|g; s|$S|<S>|g" | sed 's/^/wrapper sub PATH: /'
+# init templates and a commit
+(cd "$S/a" && env -i HOME="$S" PATH=/usr/bin:/bin $T init -q -b main . && ls .git/hooks | LC_ALL=C sort > ../hooks-t.txt && echo x > f && env -i HOME="$S" PATH=/usr/bin:/bin $T add f && env -i HOME="$S" PATH=/usr/bin:/bin GIT_AUTHOR_DATE="1700000000 +0000" GIT_COMMITTER_DATE="1700000000 +0000" $T -c user.name=t -c user.email=t@t commit -qm m && env -i HOME="$S" PATH=/usr/bin:/bin $T rev-parse HEAD > ../head-t.txt)
+(cd "$S/b" && env -i HOME="$S" PATH="$S/bin:/usr/bin:/bin" git init -q -b main . && ls .git/hooks | LC_ALL=C sort > ../hooks-w.txt && echo x > f && env -i HOME="$S" PATH="$S/bin:/usr/bin:/bin" git add f && env -i HOME="$S" PATH="$S/bin:/usr/bin:/bin" GIT_AUTHOR_DATE="1700000000 +0000" GIT_COMMITTER_DATE="1700000000 +0000" git -c user.name=t -c user.email=t@t commit -qm m && env -i HOME="$S" PATH="$S/bin:/usr/bin:/bin" git rev-parse HEAD > ../head-w.txt)
+cmp -s "$S/hooks-t.txt" "$S/hooks-w.txt" && echo "SAME init templates: $(wc -l < "$S/hooks-t.txt" | tr -d ' ') hook samples" || { echo "DIFF templates"; diff "$S/hooks-t.txt" "$S/hooks-w.txt" || true; }
+cmp -s "$S/head-t.txt" "$S/head-w.txt" && echo "SAME commit id: $(cat "$S/head-t.txt")" || echo "DIFF commit id: $(cat "$S/head-t.txt") vs $(cat "$S/head-w.txt")"
+echo "git found by the wrapper PATH: $(env -i PATH="$S/bin:/usr/bin:/bin" /bin/sh -c 'command -v git' | sed "s|$S|<S>|")"
+# per-call time, 50 calls each, 3 rounds
+for round in 1 2 3; do
+  for which in trampoline wrapper; do
+    if [ $which = trampoline ]; then g=$T; p=/usr/bin:/bin; else g=$Wr; p="$S/bin:/usr/bin:/bin"; fi
+    ms=$(perl -MTime::HiRes=time -e '$s=time; for(1..50){system(@ARGV)==0 or die} printf "%.2f", (time-$s)*1000/50' env -i HOME="$S" PATH="$p" $g -C "$S/a" rev-parse HEAD 2>/dev/null >/dev/null; perl -MTime::HiRes=time -e '$s=time; for(1..50){system("@ARGV >/dev/null")==0 or die} printf "%.2f", (time-$s)*1000/50' env -i HOME="$S" PATH="$p" $g -C "$S/a" rev-parse HEAD)
+    echo "round $round $which ms/call=$ms"
+  done
+done

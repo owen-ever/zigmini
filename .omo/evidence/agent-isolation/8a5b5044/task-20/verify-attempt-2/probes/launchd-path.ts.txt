@@ -1,0 +1,11 @@
+// What systemTailscale/systemTailscaleAsync find under the PATH launchd gives the gateway (src/cli/launchd.ts: <bun dir>:SYSTEM_PATH).
+import { dirname } from "node:path"; import { existsSync } from "node:fs";
+const { SYSTEM_PATH } = await import(`${process.argv[2]}/src/cli/launchd.ts`);
+const launchdPath = `${dirname(process.execPath)}:${SYSTEM_PATH}`;
+const which = (path: string) => Bun.which("tailscale", { PATH: path });
+console.log(JSON.stringify({ launchdPath: launchdPath.replace(process.env.HOME!, "~"), whichUnderLaunchd: which(launchdPath), appBundleFallbackExists: existsSync("/Applications/Tailscale.app/Contents/MacOS/Tailscale"),
+	whichUnderLoginShell: (which(process.env.PATH ?? "") ?? "").replace(/^.*\/(bin\/tailscale)$/, "<prefix>/$1") }));
+// The gateway's own runner under that PATH (no tailscale is executed when none is found).
+process.env.PATH = launchdPath;
+const { systemTailscaleAsync } = await import(`${process.argv[2]}/src/cli/access.ts`);
+console.log(JSON.stringify({ systemTailscaleAsyncUnderLaunchdPath: await systemTailscaleAsync() }));

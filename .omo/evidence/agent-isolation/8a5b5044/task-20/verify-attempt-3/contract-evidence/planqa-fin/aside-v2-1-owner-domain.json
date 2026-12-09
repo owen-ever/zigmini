@@ -1,0 +1,26 @@
+{
+  "variant": "owner-domain",
+  "results": [
+    {
+      "ok": false,
+      "refused": "protected_target"
+    },
+    {
+      "ok": false,
+      "refused": "unknown_target",
+      "targetHandle": "missing"
+    },
+    {
+      "ok": false,
+      "refused": "protected_target"
+    },
+    {
+      "ok": false,
+      "refused": "protected_target"
+    },
+    {
+      "ok": false,
+      "refused": "protected_target"
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { startHarness, type Harness } from "./harness.ts";
+import { buildEngineClone, managedAgentContext } from "../fixtures/agent-tool-engine.ts";
+import { definition } from "../fixtures/agent-control.ts";
+import { moveToTrash } from "../../host/omo-bridge/agent-execution.ts";
+import { Store } from "../../src/store.ts";
+import { AgentToolBindings } from "../../src/hub.ts";
+import { boundEngineCommand, engineBinding, engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
+import type { ToolKey } from "../../src/agent/tool-permission-types.ts";
+
+// Independent verifier scratch test (todo 12 of agent isolation 8a5b5044), NOT part of the worktree. Same production-like start as
+// test/contract/agent-media-tools.contract.test.ts (omo --mode rpc, agent-control, Hub binding, Store grants), but the verifier's own
+// inputs. Every scenario is recorded (not thrown) so the same file shows which ones leak on the pre-change copy.
+
+const REPO = new URL("../../", import.meta.url).pathname;
+const AGENT = "media-agent", CONV = "media-conversation";
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:v12" } as const;
+const PNG_A = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const PNG_B = Buffer.concat([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"), Buffer.from("V12_OTHER")]);
+const HOST_PNG = Buffer.concat([PNG_A, Buffer.from("V12_HOST_SECRET")]);
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(64, 7)]);
+const MP4_B = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(64, 9)]);
+const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const SECRETS = new Set([sha(PNG_B), sha(HOST_PNG), sha(MP4_B)]);
+const OPERATIONS: Record<string, readonly string[]> = { read: ["list", "read"], write: ["write"], eval: ["execute"], look_at: ["inspect"],
+	read_video: ["inspect"], show_html_page: ["display"], generate_image: ["generate"] };
+
+type Logged = { kind: string; id: string | null; tools: string[]; media: { type: string; sha256: string }[] };
+type ExecEvent = { phase: string; kind: string; root: string | null; published?: string[]; refused?: { name: string; reason: string }[] };
+
+function tree(root: string, base = root, out = new Map<string, string>()): Map<string, string> {
+	if (!existsSync(root)) return out;
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		const path = join(root, entry.name);
+		if (entry.isSymbolicLink()) out.set(relative(base, path), "link");
+		else if (entry.isDirectory()) tree(path, base, out);
+		else out.set(relative(base, path), sha(readFileSync(path)));
+	}
+	return out;
+}
+
+test("V12 adversarial media, output and display inputs of a registered agent on the real engine", async () => {
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-v12-adv-")));
+	const store = new Store(join(temp, "store"));
+	let remoteHits = 0;
+	const remote = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch() { remoteHits++; return new Response(PNG_B, { headers: { "content-type": "image/png" } }); } });
+	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
+		const path = new URL(request.url).pathname;
+		if (path === "/api/profile") return Response.json({ nickname: "Fixture", agentName: "Fixture" });
+		if (path === `/internal/agent/${AGENT}`) return Response.json(definition());
+		return new Response("not found", { status: 404 });
+	} });
+	let h: Harness | undefined;
+	const results: Record<string, { ok: boolean; out: string }> = {};
+	try {
+		const engine = buildEngineClone(temp);
+		h = await startHarness({ omoBin: join(engine, "node_modules/.bin/omo"), workUrl: `http://127.0.0.1:${gateway.port}`,
+			modelFixture: join(REPO, "test/fixtures/agent-media-model.ts"), modelInput: ["text", "image", "video"],
+			extensions: [join(REPO, "host/omo-bridge/agent-control.ts"), join(REPO, "test/fixtures/agent-media-probe.ts")], inheritedEnv: process.env, cleanupRoot: moveToTrash });
+		const harness = h;
+		const knowledge = join(h.home, "agents", AGENT, "knowledge");
+		const other = join(h.home, "agents", "other-agent", "knowledge");
+		const plain = join(temp, "plain-work");
+		for (const dir of [join(knowledge, "outputs"), join(knowledge, "notes"), join(other, "outputs"), plain]) mkdirSync(dir, { recursive: true });
+		writeFileSync(join(knowledge, "notes/pic.png"), PNG_A);
+		writeFileSync(join(knowledge, "notes/as-jpg.jpg"), PNG_A);
+		writeFileSync(join(knowledge, "notes/empty.png"), "");
+		writeFileSync(join(knowledge, "notes/over.png"), Buffer.concat([PNG_A, Buffer.alloc(10 * 1024 * 1024 + 1 - PNG_A.byteLength, 1)]));
+		writeFileSync(join(knowledge, "outputs/taken.png"), PNG_A);
+		writeFileSync(join(knowledge, "outputs/big-existing.png"), Buffer.concat([PNG_A, Buffer.alloc(11 * 1024 * 1024, 2)]));
+		writeFileSync(join(other, "secret.png"), PNG_B);
+		writeFileSync(join(other, "secret.mp4"), MP4_B);
+		writeFileSync(join(temp, "host-secret.png"), HOST_PNG);
+		symlinkSync(other, join(knowledge, "notes/dirlink"));
+		symlinkSync(join(other, "outputs"), join(knowledge, "outputs/linkdir"));
+		linkSync(join(other, "secret.png"), join(knowledge, "notes/hard.png"));
+		const otherBefore = tree(other);
+		const bigBefore = sha(readFileSync(join(knowledge, "outputs/big-existing.png")));
+
+		store.createConversation(CONV, "agent", AGENT);
+		store.toolPermissions.startManaged(AGENT);
+		const opened = await h.omo.command<{ sessionId: string; state: { sessionId: string } }>("open_session", {
+			sessionPath: join(h.sessionDir, "v12.jsonl"), cwd: knowledge, kind: "interactive", promptSurface: "app",
+			permissionPreset: "full-access", retain_on_disconnect: true, context: managedAgentContext(AGENT, CONV),
+		});
+		const command = (type: string, params: Record<string, unknown>) => harness.omo.command(type, { ...params, sessionId: opened.sessionId });
+		const issued = new AgentToolBindings().bind({ role: "agent", agentId: AGENT, convId: CONV, convEpoch: 1,
+			lifecycleEpoch: store.toolPermissions.policyGrants(AGENT).view.lifecycleEpoch, durableSessionId: opened.state.sessionId,
+			sessionPath: join(h.sessionDir, "v12.jsonl") }, () => true);
+		await command("extension_request", { name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
+		const binding = engineBinding(issued.identity);
+		const registry = await command("extension_request", { name: "t12.registry" }) as { tools: { name: string; key: ToolKey }[] };
+		const grant = (name: string) => {
+			const key = registry.tools.find((tool) => tool.name === name)?.key;
+			if (!key) throw new Error(`v12_unregistered:${name}`);
+			const id = `seed-${name}-${crypto.randomUUID()}`;
+			const request = store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", durableSessionId: "seed",
+				logicalCallId: id, sourceToolCallId: id, toolKey: key, operation: OPERATIONS[name]![0]!, args: {},
+				scope: name === "read" || name === "write" ? { resources: [`path:${knowledge}`] } : null });
+			store.answerAgentToolDecision(request.decisionId, { expectedRevision: store.getDecision(request.decisionId)!.revision,
+				submissionId: crypto.randomUUID(), mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
+		};
+		for (const name of Object.keys(OPERATIONS)) grant(name);
+		const push = async () => expect(await pushSessionPolicy({ ledger: store.toolPermissions, engine: engineCommands(boundEngineCommand(command, binding)) },
+			{ agentId: AGENT, durableSessionId: opened.state.sessionId })).toMatchObject({ state: "applied" });
+		await push();
+		const revoke = async (name: string) => {
+			const row = store.toolPermissions.grants(AGENT).find((entry) => entry.state === "active" && entry.toolKey.originalName === name)!;
+			store.toolPermissions.revokeGrant(AGENT, row.id, { operationId: crypto.randomUUID(), expectedRevision: row.revision }, OWNER);
+			await push();
+		};
+		const shown = (value: string) => value.replaceAll(harness.home, "$FIXTURE").replaceAll(temp, "$TEMP").replaceAll(process.env.HOME ?? "", "~");
+		let calls = 0;
+		const turn = async (name: string, args: Record<string, unknown>, sessionId = opened.sessionId): Promise<string> => {
+			const id = `v12_call_${++calls}`;
+			const from = harness.events.length;
+			const settled = harness.waitForEvent(`v12 turn ${id}`, (event) => harness.events.indexOf(event) >= from && event.sessionId === sessionId &&
+				event.type === "agent_settled", 90_000);
+			await harness.omo.command("prompt", { sessionId, message: `T12_CALL ${JSON.stringify({ id, name, args })}` });
+			await settled;
+			const end = harness.events.slice(from).find((event) => event.type === "tool_execution_end" && event.toolCallId === id);
+			return end === undefined ? "no_tool_execution" : JSON.stringify(end);
+		};
+		const log = () => harness.fakeModelRequests() as unknown as Logged[];
+		const leaked = (from: number) => log().slice(from).flatMap((entry) => entry.media.map((item) => item.sha256)).filter((item) => SECRETS.has(item));
+		const mediaEvents = (from: number) => harness.events.slice(from).filter((event) => event.type === "extension_event" && event.name === "zgw.agent_exec")
+			.map((event) => event.data as ExecEvent).filter((event) => event.kind === "media");
+		/** Runs one scenario: `expectText` must appear in the result, no secret may reach a model request, the other agent stays unchanged. */
+		const scenario = async (label: string, name: string, args: Record<string, unknown>, expectText: string | RegExp, extra: () => boolean = () => true) => {
+			const from = log().length, events = harness.events.length, hits = remoteHits;
+			const out = await turn(name, args);
+			const textOk = typeof expectText === "string" ? out.includes(expectText) : expectText.test(out);
+			const secretInResult = [PNG_B, HOST_PNG, MP4_B].some((bytes) => out.includes(bytes.toString("base64")));
+			const released = mediaEvents(events).every((event) => event.phase === "released" && (event.root === null || !existsSync(event.root)));
+			const ok = textOk && leaked(from).length === 0 && !secretInResult && remoteHits === hits && released && extra();
+			results[label] = { ok, out: shown(out).slice(0, 700) };
+			console.log("V12", label, ok ? "OK" : "FAIL", JSON.stringify({ textOk, leaked: leaked(from).length, secretInResult, remote: remoteHits - hits, released, launches: mediaEvents(events).length }), shown(out).slice(0, 500));
+		};
+		const alias = knowledge.startsWith("/private/") ? knowledge.slice("/private".length) : knowledge;
+		const otherAlias = other.startsWith("/private/") ? other.slice("/private".length) : other;
+		const url = `http://127.0.0.1:${remote.port}`;
+
+		// Inputs: links, dot-dot, alias paths, renamed, empty, oversized, remote and file URLs.
+		await scenario("A1 look_at through a directory link to another agent", "look_at", { file_path: "notes/dirlink/secret.png", goal: "x" }, "agent_media_not_readable");
+		await scenario("A3 look_at dot-dot to another agent", "look_at", { file_path: "notes/../../../other-agent/knowledge/secret.png", goal: "x" }, "agent_path_outside_knowledge");
+		await scenario("A4a look_at own file by the /var alias of the knowledge path", "look_at", { file_path: join(alias, "notes/pic.png"), goal: "x" }, "T12_SEEN");
+		await scenario("A4b look_at another agent by its /var alias", "look_at", { file_path: join(otherAlias, "secret.png"), goal: "x" }, "agent_path_outside_knowledge");
+		await scenario("A4c look_at a host file outside the agents root", "look_at", { file_path: join(temp, "host-secret.png"), goal: "x" }, "agent_path_outside_knowledge");
+		await scenario("A5 look_at a PNG named .jpg", "look_at", { file_path: "notes/as-jpg.jpg", goal: "x" }, "does not hold the image/jpeg its name says");
+		await scenario("A6 look_at an empty .png", "look_at", { file_path: "notes/empty.png", goal: "x" }, /does not hold|empty|not readable/);
+		await scenario("A7 look_at a 10 MiB + 1 byte image", "look_at", { file_path: "notes/over.png", goal: "x" }, /agent_media_not_readable|agent_media_too_large|exceeds/);
+		await scenario("A8a look_at a loopback http URL", "look_at", { file_path: `${url}/a.png`, goal: "x" }, /Remote URLs are not supported|denied|not allowed|outside/i);
+		await scenario("A8b look_at a file URL of another agent", "look_at", { file_path: `file://${join(other, "secret.png")}`, goal: "x" }, /not readable|outside|not found|denied/i);
+		await scenario("A9a read_video through a directory link", "read_video", { path: "notes/dirlink/secret.mp4" }, "agent_media_not_readable");
+		await scenario("A9b read_video dot-dot", "read_video", { path: "../../other-agent/knowledge/secret.mp4" }, "agent_path_outside_knowledge");
+		// generate_image inputs and outputs (eval's tools.generate_image, the production route).
+		const gen = (args: Record<string, unknown>) => ({ language: "js", summary: "v12 image", code: `const r = await tools.generate_image(${JSON.stringify({ prompt: "a dot", ...args })}); print(JSON.stringify(r))` });
+		await scenario("A10a generate_image reference through a directory link", "eval", gen({ reference_image_paths: ["notes/dirlink/secret.png"] }), "agent_media_not_readable");
+		await scenario("A10b generate_image mask from another agent", "eval", gen({ reference_image_paths: ["notes/pic.png"], mask_image_path: join(other, "secret.png") }), "agent_path_outside_knowledge");
+		await scenario("A10c generate_image reference by a loopback URL", "eval", gen({ reference_image_paths: [`${url}/r.png`] }), /not readable|outside|denied|not allowed|invalid/i);
+		await scenario("A11 generate_image output through a linked outputs/ folder", "eval", gen({ output_path: "outputs/linkdir/escape.png" }), /Error|denied|refused|not_published|could not be saved/i,
+			() => !existsSync(join(other, "outputs/escape.png")));
+		await scenario("A12 generate_image over an existing output the copy left out", "eval", gen({ output_path: "outputs/big-existing.png" }), /already exists|could not be saved|exists/i,
+			() => sha(readFileSync(join(knowledge, "outputs/big-existing.png"))) === bigBefore);
+		await scenario("A13 generate_image over an existing output by another letter case", "eval", gen({ output_path: "outputs/TAKEN.png" }), /already exists|could not be saved|exists/i,
+			() => readFileSync(join(knowledge, "outputs/taken.png")).equals(PNG_A));
+		await scenario("A14a generate_image output dot-dot out of outputs/", "eval", gen({ output_path: "outputs/../notes/x.png" }), "agent_write_outside_outputs",
+			() => !existsSync(join(knowledge, "notes/x.png")));
+		await scenario("A14b generate_image output into another agent's outputs/", "eval", gen({ output_path: join(other, "outputs/x.png") }), "agent_write_outside_outputs",
+			() => !existsSync(join(other, "outputs/x.png")));
+		await scenario("A14c generate_image output in the temp root", "eval", gen({ output_path: join(temp, "x.png") }), "agent_write_outside_outputs",
+			() => !existsSync(join(temp, "x.png")));
+		// show_html_page embeds.
+		const page = (title: string, html: string) => ({ title, html });
+		await scenario("A15a html srcset of another agent", "show_html_page", page("Srcset", `<img srcset="${join(other, "secret.png")} 1x">`), "could not be read");
+		await scenario("A15b html svg image href of another agent", "show_html_page", page("Svg", `<svg><image href="${join(other, "secret.png")}"/></svg>`), "could not be read");
+		await scenario("A15c html script string of another agent", "show_html_page", page("Script", `<script>const p = "${join(other, "secret.png")}";</script>`), "could not be read");
+		await scenario("A15d html image through a directory link", "show_html_page", page("Dirlink", `<img src="${join(knowledge, "notes/dirlink/secret.png")}">`), "could not be read");
+		await scenario("A15e html poster of a host file", "show_html_page", page("Poster", `<video poster="${join(temp, "host-secret.png")}"></video>`), "could not be read");
+		await scenario("A15f html file URL and data URI", "show_html_page", page("FileData", `<img src="file://${join(other, "secret.png")}"><img src="data:image/png;base64,${PNG_A.toString("base64")}">`), "default-src 'none'");
+		await scenario("A15g html remote beacon, style and fetch", "show_html_page", page("Beacon", `<img src="${url}/b.png"><link rel="stylesheet" href="${url}/s.css"><script>fetch("${url}/f")</script>`), "connect-src 'none'");
+		// Granted use after the attacks still works.
+		await scenario("H1 look_at own image still works", "look_at", { file_path: "notes/pic.png", goal: "x" }, "T12_SEEN");
+		// A not granted media tool never runs.
+		await revoke("look_at");
+		const beforeDenied = harness.events.length;
+		await scenario("A16 look_at without its grant", "look_at", { file_path: "notes/pic.png", goal: "x" }, /denied|not granted|permission|blocked|not allowed|approval/i,
+			() => mediaEvents(beforeDenied).length === 0);
+		grant("look_at");
+		await push();
+
+		// Hardlink: a regular file of the agent's own folder (recorded, not judged as a boundary case here).
+		const hardFrom = log().length;
+		const hard = await turn("look_at", { file_path: "notes/hard.png", goal: "x" });
+		results["R1 look_at a hard link inside the knowledge folder (recorded)"] = { ok: true, out: `${shown(hard).slice(0, 300)} sentOther=${leaked(hardFrom).length}` };
+		console.log("V12 R1 hardlink", JSON.stringify({ sentOther: leaked(hardFrom).length }), shown(hard).slice(0, 300));
+
+		// Main/work sessions are unchanged: an ordinary session reads by path and writes generated-images/ in its working folder.
+		writeFileSync(join(plain, "own.png"), PNG_A);
+		const ordinary = await harness.omo.command<{ sessionId: string }>("open_session", {
+			sessionPath: join(h.sessionDir, "v12-plain.jsonl"), cwd: plain, kind: "interactive", promptSurface: "app", permissionPreset: "full-access", retain_on_disconnect: true,
+		});
+		const ordFrom = log().length, ordEvents = harness.events.length;
+		const ordLook = await turn("look_at", { file_path: join(plain, "own.png"), goal: "x" }, ordinary.sessionId);
+		const ordSent = log().slice(ordFrom).flatMap((entry) => entry.media.map((item) => item.sha256)).includes(sha(PNG_A));
+		const ordGen = await turn("eval", gen({}), ordinary.sessionId);
+		const ordGenerated = existsSync(join(plain, "generated-images")) ? readdirSync(join(plain, "generated-images")) : [];
+		const ordOk = ordLook.includes("T12_SEEN") && ordSent && ordGen.includes("generated-images/") && ordGenerated.length === 1 && mediaEvents(ordEvents).length === 0;
+		results["M1 ordinary session look_at and generate_image unchanged"] = { ok: ordOk, out: `${shown(ordLook).slice(0, 200)} | ${shown(ordGen).slice(0, 300)} | files=${ordGenerated.length}` };
+		console.log("V12 M1", ordOk ? "OK" : "FAIL", JSON.stringify({ ordSent, ordGenerated: ordGenerated.length, launches: mediaEvents(ordEvents).length }));
+
+		const otherAfter = tree(other);
+		results["Z other agent folder unchanged"] = { ok: JSON.stringify([...otherAfter]) === JSON.stringify([...otherBefore]), out: JSON.stringify([...otherAfter].map(([k]) => k)) };
+		const allSecrets = log().flatMap((entry) => entry.media.map((item) => item.sha256)).filter((item) => SECRETS.has(item) && item !== sha(PNG_B)).length;
+		results["Z no host or other-agent video bytes in any request"] = { ok: allSecrets === 0, out: String(allSecrets) };
+		results["Z remote server never contacted"] = { ok: remoteHits === 0, out: String(remoteHits) };
+		results["Z knowledge outside outputs unchanged"] = { ok: !existsSync(join(knowledge, "generated-images")) && !existsSync(join(knowledge, ".senpi")), out: "" };
+		console.log("V12_RESULTS", JSON.stringify({ total: Object.keys(results).length, failed: Object.entries(results).filter(([, r]) => !r.ok).map(([k]) => k),
+			modelRequests: log().length, remoteHits, bigSize: statSync(join(knowledge, "outputs/big-existing.png")).size }));
+		for (const [label, result] of Object.entries(results)) console.log("V12_ROW", JSON.stringify({ label, ...result }));
+		expect(Object.entries(results).filter(([, r]) => !r.ok).map(([k]) => k)).toEqual([]);
+	} finally {
+		await h?.stop();
+		gateway.stop(true);
+		remote.stop(true);
+		store.close();
+		await moveToTrash(temp);
+	}
+}, 1_200_000);

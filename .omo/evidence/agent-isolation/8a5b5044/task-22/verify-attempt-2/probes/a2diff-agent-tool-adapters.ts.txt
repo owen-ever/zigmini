@@ -1,0 +1,26 @@
+--- ~/Developer/zigmini-gateway-wt/t22-verify1-root/final/host/omo-bridge/agent-tool-adapters.ts	2026-12-02 17:29:28
++++ ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22/host/omo-bridge/agent-tool-adapters.ts	2026-12-02 20:57:10
+@@ -704,6 +704,11 @@
+ 	readonly knowledge: string;
+ 	readonly check: (path: string, write: boolean, bytes?: Uint8Array) => void;
+ 	readonly queue: <T>(path: string, action: () => Promise<T>) => Promise<T>;
++	/**
++	 * Todo 22 (D10): fills the copy by another rule than "the whole knowledge folder" (a collaboration peer request: agent-control.ts
++	 * peerScanCopy). The launch's baseline is then taken from that copy.
++	 */
++	readonly fill?: (into: string) => void;
+ }
+ type CodeFile = { readonly bytes: Buffer; readonly identity: ContentVersion };
+ const CODE_LIMITS = { files: 4096, bytes: 64 * 1024 * 1024 } as const;
+@@ -739,6 +744,11 @@
+ 	constructor(private readonly deps: CodeProjectDeps) {}
+ 
+ 	copy(into: string): void {
++		if (this.deps.fill) {
++			this.deps.fill(into);
++			this.before = codeFiles(into, () => {});
++			return;
++		}
+ 		const files = codeFiles(this.deps.knowledge, path => this.deps.check(path, false));
+ 		using target = new AgentContentFiles(into);
+ 		for (const [path, file] of files) {

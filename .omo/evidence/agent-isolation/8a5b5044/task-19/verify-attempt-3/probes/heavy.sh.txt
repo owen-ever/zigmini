@@ -1,0 +1,23 @@
+#!/bin/sh
+# usage: heavy.sh <tree> <test|mutation> <alarm-s> <logname> <cmd...>   (todo-19 verifier scratch only)
+R=~/Developer/zigmini-gateway-wt/.v19c-cde351
+tree=$1; kind=$2; alarm=$3; name=$4; log=$R/logs/$name.log; fsev=$R/logs/$name.fsev; shift 4
+free=$(df -k ~ | tail -1 | awk '{print $4}')
+fse=$(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')
+echo "pre-check free_kib=$free fseventsd $fse at=$(date -u +%FT%TZ)" > $log
+if [ "$free" -lt 15728640 ]; then echo "STOP disk below 15 GiB" | tee -a $log; exit 4; fi
+if [ "$free" -lt 29360128 ]; then echo "WAIT disk below 28 GiB" | tee -a $log; exit 3; fi
+rss=$(ps -axo rss=,comm= | awk '/fseventsd$/ {print $1}'); if [ "${rss:-0}" -gt 512000 ]; then echo "STOP fseventsd rss above 500 MB" | tee -a $log; exit 6; fi
+cd "$tree" || exit 5
+( while :; do sleep 60; echo "fsev-sample $(date -u +%FT%TZ) $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')" >> "$fsev"; done ) &
+sampler=$!
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+  AGENT_TOOL_ENGINE_SOURCE=${AGENT_SRC:-$R/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3} ZGW_CONTRACT_ENGINE_CACHE=$R/zgw-contract-engine \
+  ${ZGW_MUTATION_EVIDENCE_DIR:+ZGW_MUTATION_EVIDENCE_DIR=$ZGW_MUTATION_EVIDENCE_DIR} ${V19_OUT:+V19_OUT=$V19_OUT} ${V19_LABEL:+V19_LABEL=$V19_LABEL} ${ZGW_OMO_BIN:+ZGW_OMO_BIN=$ZGW_OMO_BIN} \
+  ${T10_TYPESCRIPT_PACKAGE:+T10_TYPESCRIPT_PACKAGE=$T10_TYPESCRIPT_PACKAGE} ${T10_AST_GREP_SG:+T10_AST_GREP_SG=$T10_AST_GREP_SG} \
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy $kind -- perl -e 'alarm shift; exec @ARGV' $alarm "$@" >> $log 2>&1
+code=$?
+kill $sampler 2>/dev/null
+echo "exit=$code" >> $log
+echo "post-check at=$(date -u +%FT%TZ) fseventsd $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}') free_kib=$(df -k ~ | tail -1 | awk '{print $4}')" >> $log
+grep -E '^\(fail\)|^ +[0-9]+ (pass|fail)$|^Ran |^exit=|MUTATION_RESULT' $log | tail -25

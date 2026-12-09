@@ -246,10 +246,10 @@ export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<str
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
 /** A model-list entry's identity; names are optional because the select falls back to the id. */
-export interface ModelOption { readonly provider: string; readonly id: string; readonly name?: string }
+export interface ModelOption { readonly provider: string; readonly id: string; readonly name?: string; readonly agentUnavailable?: string }
 export interface ModelSelectOption { readonly key: string; readonly provider: string; readonly id: string; readonly name: string }
 export type ModelSelectionCurrent =
-	| { readonly kind: "listed" | "unknown" | "saved"; readonly key: string; readonly label: string; readonly provider: string; readonly modelId: string }
+	| { readonly kind: "listed" | "unknown" | "saved" | "unavailable"; readonly key: string; readonly label: string; readonly provider: string; readonly modelId: string }
 	| { readonly kind: "partial"; readonly key: string; readonly label: string; readonly provider: string | null; readonly modelId: string | null };
 export interface ModelSelection {
 	readonly state: "ready" | "loading" | "failed" | "empty";
@@ -273,7 +273,49 @@ export function previewRequest(state: EditorState): ApiRequest;
 export function previewState(answer: unknown): PreviewState;
 /** One line of the can/cannot box (agent-ux todo 12); `tip` is the tooltip detail. */
 export interface CapabilityItem { readonly key: string; readonly text: string; readonly tip: string }
-export function capabilities(merged: Record<string, unknown>): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };
+/** The tool lines' input of the can/cannot box: the loaded tool permission list of the agent (toolAccess). */
+export interface ToolAccess {
+	readonly mode: "legacy" | "managed";
+	readonly blocked: boolean;
+	readonly granted: readonly string[];
+	readonly waiting: readonly string[];
+	readonly baseline: readonly string[];
+}
+/** The open session's applied skills (skillsRuntime of GET /api/agents/:id/runtime). */
+export interface SkillsRuntime {
+	readonly session: "open" | "none" | "unknown";
+	readonly state: "applied" | "not_ready" | "unknown" | "none";
+	readonly applied: readonly string[];
+	/** F4-B3: applied answers only; the skills the session reports missing_sdk. */
+	readonly missingSdk?: readonly string[];
+}
+export function capabilities(merged: Record<string, unknown>, access?: ToolAccess | null | unknown, runtime?: SkillsRuntime | unknown): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };
+export function skillsRuntime(body: unknown): SkillsRuntime;
+export function agentWarningText(data: unknown): string | null;
+export function newAgentToolAccess(): ToolAccess;
+export function toolGrantMark(page: unknown, toolName: string): { readonly state: string; readonly label: string } | null;
+
+/** One page of GET /api/agents/:id/tool-permissions as web/agents.js reads it (agent isolation todo 25 fields included). */
+export interface ToolPermissionPage {
+	readonly agentId?: string;
+	readonly items: readonly { readonly id: string; readonly state?: string; readonly toolKey?: unknown; readonly [key: string]: unknown }[];
+	readonly pending: readonly unknown[];
+	readonly policy: { readonly agentId: string; readonly policyRevision: number; readonly authorityEpoch: number; readonly accessState: string; readonly [key: string]: unknown };
+	readonly nextCursor: string | null;
+	readonly mode?: string;
+	readonly baseline?: readonly string[];
+	readonly application?: unknown;
+	readonly [key: string]: unknown;
+}
+export function grantState(grant: unknown, policy: unknown, application?: unknown): string;
+export function applicationLine(page: unknown): string;
+export function grantStateLabel(state: string): string;
+export function collectToolPage(collected: ToolPermissionPage | null | undefined, body: unknown, agentId: string):
+	{ readonly kind: "more"; readonly page: ToolPermissionPage; readonly cursor: string } | { readonly kind: "done"; readonly page: ToolPermissionPage; readonly cursor?: undefined }
+	| { readonly kind: "stale" | "foreign" | "invalid"; readonly page?: undefined; readonly cursor?: undefined };
+export function revokeAllAvailable(page: unknown): boolean;
+export function toolAccess(page: unknown): ToolAccess | null;
+export function toolGrantRows(page: unknown, describe?: unknown): { readonly id: string; readonly state: string; readonly tool: string; readonly [key: string]: unknown }[];
 /** One row of the allowed-skills check list (agent-ux todo 10); `installed` is null while the list could not be loaded. */
 export interface SkillOption {
 	readonly name: string;

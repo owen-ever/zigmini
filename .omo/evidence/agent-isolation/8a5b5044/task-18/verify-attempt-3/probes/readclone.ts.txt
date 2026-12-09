@@ -1,0 +1,2 @@
+import { buildEngineClone } from "./test/fixtures/agent-tool-engine.ts";
+console.log(buildEngineClone(process.argv[2]!, process.argv[3]!));

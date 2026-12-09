@@ -1,0 +1,20 @@
+{
+ "manifestSha256": "4a74e5206fb03a6e39028a3f6b29cf2ea6f75cccb6dc3373c52e8cf7e9edb427",
+ "revision": 3,
+ "patches": 13,
+ "lastPatch": "omo-5.1.79-agent-isolation-t17.patch",
+ "files": 72,
+ "origOk": 72,
+ "patchedOk": 72,
+ "mismatches": [],
+ "unlisted": [],
+ "t17files": [
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js <- t02.patch>t07.patch>t08.patch>t09.patch>t10.patch>t13.patch>t12.patch>t14.patch>t16.patch>t17.patch",
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js <- t17.patch",
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js <- t17.patch",
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js <- t17.patch",
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js <- t17.patch",
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js <- t17.patch"
+ ],
+ "t17patchSha256": "2d9a21503ea95bd5d9c1bf78c0dbf642233f40432e969f8f963e354ff84afb61"
+}

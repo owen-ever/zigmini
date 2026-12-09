@@ -1,0 +1,8 @@
+#!/bin/sh
+# todo-26 verifier attempt 2: new-agent box long wait (final and pristine) and the runtime race on the hand mutant without the newest-read check.
+R=$HOME/Developer/zigmini-gateway-wt/t26-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+mkdir -p $R/qa-out/newagent-final $R/qa-out/newagent-pristine $R/qa-out/racemut
+$H $T/finalg test 1200 qa-newagent-final "bun $R/probes/qa.ts $T/finalg $R/qa-out/newagent-final $R/qa-homes newagent"
+$H $T/headg test 1200 qa-newagent-pristine "bun $R/probes/qa.ts $T/headg $R/qa-out/newagent-pristine $R/qa-homes newagent"
+$H $T/racemut test 1200 qa-racemut "bun $R/probes/qa.ts $T/racemut $R/qa-out/racemut $R/qa-homes racemut"
+echo CHAIN2_DONE

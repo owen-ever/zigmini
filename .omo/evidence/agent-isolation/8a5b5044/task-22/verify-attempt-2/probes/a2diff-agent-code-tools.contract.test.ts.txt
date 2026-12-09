@@ -1,0 +1,82 @@
+--- ~/Developer/zigmini-gateway-wt/t22-verify1-root/final/test/contract/agent-code-tools.contract.test.ts	2026-12-02 17:29:28
++++ ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22/test/contract/agent-code-tools.contract.test.ts	2026-12-02 22:01:30
+@@ -269,8 +269,9 @@
+ 	try {
+ 		s = await codeSession(temp, live => ["lsp_prepare_rename", "lsp_rename"].map(name => ({ key: live.key(name), operation: name === "lsp_rename" ? "write" : "read", scoped: true })));
+ 		const { knowledge, turn, command, store } = s;
+-		writeFileSync(join(knowledge, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, module: "esnext", target: "es2022" }, include: ["outputs/*.ts"] }));
+-		const a = join(knowledge, "outputs/a.ts"), b = join(knowledge, "outputs/b.ts");
++		writeFileSync(join(knowledge, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, module: "esnext", target: "es2022" }, include: ["source/*.ts"] }));
++		// The files are in source/, which a peer request reads (todo 22, D10: the public outputs/ are not in a peer's copy at all).
++		const a = join(knowledge, "source/a.ts"), b = join(knowledge, "source/b.ts");
+ 		writeFileSync(a, "export const value = 1;\n");
+ 		writeFileSync(b, 'import { value } from "./a";\nexport const answer = value;\n');
+ 		const project = () => [a, b].map(path => readFileSync(path, "utf8")).join("\0");
+@@ -467,6 +468,67 @@
+ 		expect(await turn("mcp_shifty_find", { topic: "u" })).toContain("shift answer find v2");
+ 		expect(await turn("mcp_shifty_lookup", { cmd: "rm", target: "z" })).not.toContain("shift answer");
+ 		console.log("T10_TOOL_CHANGED", JSON.stringify({ changedRuns: 0, staleRuns: 0, regrantedRuns: 1, offeredChanged: 0 }));
++	} finally {
++		await s?.stop();
++		removeOwnedTemp(temp);
++	}
++}, 300_000);
++
++// Todo 22 (D10): a collaboration peer request reads source, notes, MEMORY.md and its own outputs. Its code tools (LSP and ast_grep, one
++// runCode -> CodeProject copy) read the same peer copy (peerScanCopy) as its read tool, shell and scan tools; the public outputs stay out.
++test("T22-A peer code read (D10): a collaboration request's LSP readers see its own outputs and source, never the recipient's public outputs", async () => {
++	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t22-peer-code-")));
++	let s: Awaited<ReturnType<typeof codeSession>> | undefined;
++	try {
++		s = await codeSession(temp, live => ["lsp_symbols", "lsp_diagnostics", "lsp_find_references", "lsp_rename"].map(name => ({ key: live.key(name), operation: name === "lsp_rename" ? "write" : "read", scoped: true })));
++		const { h, knowledge, turn, command, store } = s;
++		writeFileSync(join(knowledge, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, module: "esnext", target: "es2022" }, include: ["outputs/*.ts", "source/*.ts"] }));
++		const pub = join(knowledge, "outputs/v22pub.ts"), src = join(knowledge, "source/v22src.ts");
++		writeFileSync(pub, "export const V22PUBLICSYMBOL = 1;\nexport const V22PUBLICOTHER = \"V22_PUBLIC_TEXT\";\n");
++		writeFileSync(src, "export const V22SOURCEONLY = 2;\n");
++		// Control: the agent's own (owner) turn reads its public outputs.
++		const ownerDocument = await turn("lsp_symbols", { filePath: pub, scope: "document" });
++		const state = await command("get_state", {}) as { sessionId: string; sessionFile: string };
++		const runtime = await command("extension_request", { name: "zgw.agent_collaboration_runtime" }) as { definitionSha: string };
++		const requestId = crypto.randomUUID(), lifecycleEpoch = store.toolPermissions.policyGrants(AGENT).view.lifecycleEpoch;
++		// The request's own output, where the request's writes go (todo 19: .collaboration/work/<agent>/<epoch>/<request>/outputs).
++		const own = join(h.home, "agents", ".collaboration", "work", AGENT, String(lifecycleEpoch), requestId, "outputs");
++		mkdirSync(own, { recursive: true });
++		writeFileSync(join(own, "v22own.ts"), "export const V22OWNSYMBOL = 3;\n");
++		/** One input of the same peer request: bound, reserved and armed as the Hub's peer dispatch does, then prompted with that client input id. */
++		const peerTurn = async (name: string, args: Record<string, unknown>) => {
++			const inputId = crypto.randomUUID(), reservationId = crypto.randomUUID();
++			const identity = { role: "agent", agentId: AGENT, convId: CONV, convEpoch: 1, lifecycleEpoch, sessionPath: state.sessionFile, durableSessionId: state.sessionId,
++				sessionIncarnation: "t22-incarnation", gatewayGeneration: "t22-generation", inputId, activationId: requestId, toolCallId: "binding", logicalCallId: "binding" };
++			const binding = { convId: CONV, agentId: AGENT, lifecycleEpoch, inputId, activationId: requestId, sessionPath: state.sessionFile, durableSessionId: state.sessionId,
++				gatewayGeneration: "t22-generation", definitionSha: runtime.definitionSha, ownerInputRevision: 0 };
++			await command("extension_request", { name: "zgw.agent_collaboration_bind", data: { identity, binding, secret: "a".repeat(64), requestId, rootId: null,
++				inputEvidence: "client_entry", reservationId } });
++			expect(await command("extension_request", { name: "zgw.agent_collaboration_reservation", data: { action: "arm", reservationId, identity } }))
++				.toMatchObject({ inputId, state: "armed" });
++			return await turn(name, args, false, inputId);
++		};
++		const rows = {
++			peerDocument: await peerTurn("lsp_symbols", { filePath: pub, scope: "document" }),
++			peerWorkspace: await peerTurn("lsp_symbols", { filePath: src, scope: "workspace", query: "V22PUBLIC" }),
++			peerDiagnostics: await peerTurn("lsp_diagnostics", { filePath: pub }),
++			peerReferences: await peerTurn("lsp_find_references", { filePath: pub, line: 1, character: 14 }),
++			peerOwn: await peerTurn("lsp_symbols", { filePath: join(knowledge, "outputs/v22own.ts"), scope: "document" }),
++			peerSource: await peerTurn("lsp_symbols", { filePath: src, scope: "document" }),
++			// The todo-19 write rule still holds in this peer turn.
++			peerRename: await peerTurn("lsp_rename", { filePath: src, line: 1, character: 14, newName: "renamed" }),
++		};
++		console.log("T22_PEER_CODE " + JSON.stringify(Object.fromEntries(Object.entries({ ownerDocument, ...rows }).map(([k, v]) => [k,
++			{ publicSymbol: v.includes("V22PUBLICSYMBOL"), publicText: v.includes("V22_PUBLIC_TEXT"), own: v.includes("V22OWNSYMBOL"), source: v.includes("V22SOURCEONLY"), text: v.slice(0, 600) }]))));
++		expect(ownerDocument).toContain("V22PUBLICSYMBOL");
++		for (const row of [rows.peerDocument, rows.peerWorkspace, rows.peerDiagnostics, rows.peerReferences]) {
++			expect(row).not.toContain("V22PUBLICSYMBOL");
++			expect(row).not.toContain("V22_PUBLIC_TEXT");
++		}
++		expect(rows.peerOwn).toContain("V22OWNSYMBOL");
++		expect(rows.peerSource).toContain("V22SOURCEONLY");
++		expect(rows.peerRename).toContain("agent_code_peer_write_refused");
++		expect(readFileSync(src, "utf8")).toBe("export const V22SOURCEONLY = 2;\n");
+ 	} finally {
+ 		await s?.stop();
+ 		removeOwnedTemp(temp);

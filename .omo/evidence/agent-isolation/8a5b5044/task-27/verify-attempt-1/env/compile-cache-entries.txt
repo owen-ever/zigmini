@@ -1,0 +1,21 @@
+# ~/.zigmini/cache/node-compile-cache entries by birth time (read-only: stat + strings of the source URL inside each entry)
+## executor window 2026-12-05 15:25-18:10
+15:25:59 ./v1.4.2-aarch64-744846f84-501/04ef70304309da2c file://~/Developer/zigmini-gateway/%5Beval%5D
+15:26:05 ./v1.4.2-aarch64-744846f84-501/224a98224d766ef7 file://~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t26/%5Beval%5D
+15:30:57 ./v1.4.2-aarch64-744846f84-501/168fb29a9a8e45c8 file://~/Developer/zigmini-gateway-wt/.gfix2-root/probes/build-e2r3.ts
+15:30:57 ./v1.4.2-aarch64-744846f84-501/56939ebada0bee29 file://~/Developer/zigmini-gateway-wt/.gfix2-root/probes/build-engine.ts
+15:35:25 ./v1.4.2-aarch64-744846f84-501/a50fded4db3432e0 file://~/Developer/zigmini-gateway-wt/.gfix2-root/probes/clone-time.ts
+15:37:38 ./v1.4.2-aarch64-744846f84-501/4f0b42cf1c837f24 file://~/Developer/zigmini-gateway-wt/.gfix2-root/probes/list-mutants.ts
+## my verification window 18:05-now
+18:35:02 ./v1.4.2-aarch64-744846f84-501/3f4eea6ca23bf906 file:///etc/hosts"
+18:35:02 ./v1.4.2-aarch64-744846f84-501/68245439e17bd88f file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/trees/final/test/fixtures/mutation.ts
+18:35:02 ./v1.4.2-aarch64-744846f84-501/6849bab0cd9d91f0 file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/trees/final/%5Beval%5D
+18:35:02 ./v1.4.2-aarch64-744846f84-501/aa366edef3ae0a68 file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/trees/final/src/security/secret-rules.ts
+18:35:02 ./v1.4.2-aarch64-744846f84-501/beea43af4d3035da file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/trees/final/test/fixtures/mutation-safe.ts
+18:35:02 ./v1.4.2-aarch64-744846f84-501/c2657217df666217 file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/trees/final/test/unit/agent-isolation-t01.guards.ts
+18:35:02 ./v1.4.2-aarch64-744846f84-501/f96a2a912ec288c0 file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/trees/final/src/security/terms.ts
+18:35:20 ./v1.4.2-aarch64-744846f84-501/4babfa71b8d78228 file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/probes/mkmut.ts
+18:46:31 ./v1.4.2-aarch64-744846f84-501/d43a73d43c4d45a5 file://~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix/.omo/evidence/agent-isolation/8a5b5044/gfix2/logs/%5Beval%5D
+19:04:19 ./v1.4.2-aarch64-744846f84-501/7e9f0007ffa4aa22 file://~/Developer/zigmini-gateway-wt/gfix2-verify1-root/probes/matrix-compare.ts
+## my environment
+this agent session inherits NODE_COMPILE_CACHE=~/.zigmini/cache/node-compile-cache from the production bridge (host/omo-bridge/bridge.ts:94); every heavy/test command of this verification ran under env -i (unset)

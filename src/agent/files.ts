@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, unlinkSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
 import { say, type Text } from "../server-text.ts";
 import { AGENT_SCHEMA, parseAgentDefinition, AgentDefinitionError, mergeAgentDefinition, validateCollaborationTargets, migrateAgentFields, readAgentFrontmatter, serializeAgentDefinition, validateAgentFields, type AgentDefinition } from "./definition.ts";
 import { AGENT_FIELDS } from "./fields.ts";
+import { AgentContentError, AgentContentFiles, type ContentVersion } from "./file-core.ts";
 import { migrateLegacyAgentFiles } from "./legacy-files.ts";
 
 export function agentTrashEntry(id: string, timestamp: string): string {
@@ -43,7 +44,7 @@ export function parseAgentFileTrashName(entry: string): { readonly deletedAt: nu
 
 /** A broken entry must not prevent the other agents from being listed. */
 export function unreadableAgent(error: unknown): boolean {
-	return error instanceof AgentDefinitionError || error instanceof AgentFileError
+	return error instanceof AgentDefinitionError || error instanceof AgentFileError || error instanceof AgentContentError
 		|| (error instanceof Error && "code" in error
 			&& ["ENOENT", "EACCES", "EPERM", "ENOTDIR", "EISDIR", "ELOOP"].includes(String(error.code)));
 }
@@ -110,6 +111,26 @@ export class AgentFileStore {
 		return target;
 	}
 
+	/** The descriptor core over this root; every byte of a definition or knowledge file is read and written through it. */
+	private content(): AgentContentFiles {
+		return new AgentContentFiles(this.root);
+	}
+
+	/** The components of a path checked() returned, relative to the root. */
+	private parts(path: string): string[] {
+		return relative(this.root, path).split(sep);
+	}
+
+	/** A missing file keeps the ENOENT callers already handle; the core reports it as unsafe_path with errno 2. */
+	private readBytes(core: AgentContentFiles, path: string): { readonly bytes: Buffer; readonly identity: ContentVersion } {
+		try {
+			return core.readWithIdentity(this.parts(path));
+		} catch (error) {
+			if (error instanceof AgentContentError && error.errno === 2) throw Object.assign(new Error(`ENOENT: no such file or directory, open '${path}'`), { code: "ENOENT" });
+			throw error;
+		}
+	}
+
 	private folder(id: string): string {
 		if (!/^[a-f0-9]{8}$/.test(id)) throw new AgentFileError("id", "Invalid agent id");
 		return this.checked(id);
@@ -124,18 +145,17 @@ export class AgentFileStore {
 		const source = withSchema(input);
 		const id = randomUUID().slice(0, 8);
 		validateCollaborationTargets({ agentId: id, fields: mergeAgentDefinition(parseAgentDefinition(source), this.readDefaults()).fields, knownIds: new Set(this.list().map(agent => agent.id)) });
-		const folder = this.folder(id);
-		mkdirSync(folder);
-		mkdirSync(join(folder, "knowledge/source"), { recursive: true });
-		mkdirSync(join(folder, "knowledge/outputs"), { recursive: true });
-		mkdirSync(join(folder, "knowledge/notes/daily"), { recursive: true });
-		writeFileSync(join(folder, "knowledge/MEMORY.md"), "", { flag: "wx" });
-		writeFileSync(join(folder, "agent.md"), source, { flag: "wx" });
+		mkdirSync(this.folder(id));
+		using core = this.content();
+		for (const area of ["source", "outputs", "notes/daily"]) core.mkdir([id, "knowledge", ...area.split("/")]);
+		core.publish({ directory: [id, "knowledge"], name: "MEMORY.md", bytes: new Uint8Array(), immutable: false, exact: true });
+		core.publish({ directory: [id], name: "agent.md", bytes: Buffer.from(source), immutable: false, exact: true });
 		return id;
 	}
 
 	read(id: string): AgentDefinition {
-		return parseAgentDefinition(readFileSync(this.checked(join(this.folder(id), "agent.md")), "utf8"));
+		using core = this.content();
+		return parseAgentDefinition(this.readBytes(core, this.checked(join(this.folder(id), "agent.md"))).bytes.toString("utf8"));
 	}
 
 	list(): readonly { readonly id: string; readonly definition: AgentDefinition }[] {
@@ -154,13 +174,18 @@ export class AgentFileStore {
 	private saveFile(path: string, source: string): void {
 		const file = this.checked(path);
 		const history = this.checked(join(dirname(file), file === join(this.root, "defaults.md") ? ".history" : "history"));
-		if (existsSync(file)) {
-			mkdirSync(history, { recursive: true });
+		using core = this.content();
+		let current: { readonly bytes: Buffer; readonly identity: ContentVersion } | undefined;
+		try { current = this.readBytes(core, file); } catch (error) {
+			if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+		}
+		// The snapshot holds the bytes of the descriptor that the new text then replaces (expected identity).
+		if (current) {
 			let previous = this.checked(join(history, `${this.timestamp()}.md`));
 			while (existsSync(previous)) previous = this.checked(join(history, `${this.timestamp()}.md`));
-			copyFileSync(file, previous);
+			core.write({ segments: this.parts(previous), bytes: current.bytes, beforeMutation: () => undefined });
 		}
-		writeFileSync(file, source);
+		core.write({ segments: this.parts(file), bytes: Buffer.from(source), ...(current ? { expectedIdentity: current.identity } : {}), beforeMutation: () => undefined });
 		if (existsSync(history)) {
 			const entries = readdirSync(history).filter((name) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z\.md$/.test(name)).sort().reverse();
 			for (const name of entries.slice(20)) unlinkSync(this.checked(join(history, name)));
@@ -194,7 +219,13 @@ export class AgentFileStore {
 
 	readDefaults(): AgentDefinition | undefined {
 		const file = this.checked("defaults.md");
-		return existsSync(file) ? parseAgentDefinition(readFileSync(file, "utf8"), "defaults") : undefined;
+		using core = this.content();
+		try {
+			return parseAgentDefinition(this.readBytes(core, file).bytes.toString("utf8"), "defaults");
+		} catch (error) {
+			if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+			throw error;
+		}
 	}
 
 	saveDefaults(source: string): void {
@@ -211,11 +242,13 @@ export class AgentFileStore {
 		const destination = this.checked(target);
 		const stat = lstatSync(file);
 		if (stat.isSymbolicLink()) throw new AgentFileError("path", "Cannot clone a symlink");
+		using core = this.content();
 		if (stat.isDirectory()) {
-			mkdirSync(destination, { recursive: true });
+			core.mkdir(this.parts(destination));
 			for (const name of readdirSync(file)) this.copy(join(file, name), join(destination, name));
 		} else {
-			copyFileSync(file, destination);
+			// The copy carries the bytes of the single-link regular file the core opened, never a path read again.
+			core.write({ segments: this.parts(destination), bytes: core.read(this.parts(file)), beforeMutation: () => undefined });
 		}
 	}
 
@@ -226,6 +259,7 @@ export class AgentFileStore {
 		const validate = (path: string): void => {
 			const stat = lstatSync(this.checked(path));
 			if (stat.isSymbolicLink()) throw new AgentFileError("path", "Cannot clone a symlink");
+			if (!stat.isDirectory() && (!stat.isFile() || stat.nlink > 1)) throw new AgentFileError("path", "Cannot clone a linked or special file");
 			if (stat.isDirectory()) for (const name of readdirSync(path)) validate(join(path, name));
 		};
 		validate(join(original, "knowledge/source"));
@@ -239,12 +273,12 @@ export class AgentFileStore {
 	}
 
 	trash(id: string): string {
-		const source = this.folder(id);
+		this.folder(id);
 		const trash = this.checked(".trash");
-		mkdirSync(trash, { recursive: true });
 		let entry = agentTrashEntry(id, this.timestamp());
 		while (existsSync(this.checked(join(trash, entry)))) entry = agentTrashEntry(id, this.timestamp());
-		renameSync(source, this.checked(join(trash, entry)));
+		using core = this.content();
+		core.move({ from: [id], to: [".trash", entry], kind: "directory" });
 		return entry;
 	}
 
@@ -254,18 +288,21 @@ export class AgentFileStore {
 		if (!id) throw new AgentFileError("id", "Invalid trash entry");
 		const target = this.folder(id);
 		if (existsSync(target)) throw new AgentFileError("exists", "Agent id already exists");
-		renameSync(this.checked(join(".trash", entry)), target);
+		this.checked(join(".trash", entry));
+		using core = this.content();
+		core.move({ from: [".trash", entry], to: [id], kind: "directory" });
 		return id;
 	}
 
 	/** Restores an archive entry under a fresh id, for an entry whose own id is taken; never touches the live folder. */
 	restoreAs(entry: string): string {
 		if (!/^[a-f0-9]{8}-\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(entry)) throw new AgentFileError("id", "Invalid trash entry");
-		const source = this.checked(join(".trash", entry));
-		if (!lstatSync(source).isDirectory()) throw new AgentFileError("path", "Trash entry is not a folder");
+		// The folder move below refuses a file or link entry (unsafe_path) before anything changes, as restore() relies on.
+		this.checked(join(".trash", entry));
 		let id = randomUUID().slice(0, 8);
 		while (existsSync(this.folder(id))) id = randomUUID().slice(0, 8);
-		renameSync(source, this.folder(id));
+		using core = this.content();
+		core.move({ from: [".trash", entry], to: [id], kind: "directory" });
 		return id;
 	}
 }

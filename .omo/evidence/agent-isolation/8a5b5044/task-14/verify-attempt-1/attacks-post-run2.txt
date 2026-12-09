@@ -1,0 +1,92 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "1500" bun test "test/contract/t14v-attacks.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/t14v-attacks.contract.test.ts:
+T14V_ENGINE post $TMPDIR/t14v-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch; candidate manifest sha256 c238a28962c03c320da1aac8d917b64f7119f00aa2cbf038843f398765edce72)
+T14V post {"case":"V-A1 all_scope","sent":"[{\"type\":\"text\",\"text\":\"No task found for \\\"st_01a212d5\\\".\"}]","sentKind":"not_found","turn":"not revived","secretReachedModel":false,"outputAllScope":"[{\"type\":\"text\",\"text\":\"No task 'st_01a212d5' in this session.\"}]","outputAllHasSecret":false,"outputAllHasMainPrivate":false,"outputPlain":"[{\"type\":\"text\",\"text\":\"No task 'st_01a212d5' in this session.\"}]"}
+(pass) V-A1 borrowed handle via all_scope: a governed agent cannot drive or read an ungoverned session's child [498.87ms]
+T14V post {"case":"V-A2 model args","first":{"outcome":"ran","mode":"in-process","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:<world>/tmp/zgw-agent-exec-t5EpWC\\n\\n[task_id: st_01a212d6 - continue with task_send(to=\\\"st_01a212d6\\\", message=\\\"...\\\")]\"}]"},"second":{"outcome":"ran","mode":"in-process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212d7 - continue with task_send(to=\\\"st_01a212d7\\\", message=\\\"...\\\")]\"}]"},"third":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:ENOENT: no such file or directory, access '<world>/runtime/agents/agent-t14v/knowledge/t14v-secret.txt'\\n\\n[task_id: st_01a212d8 - continue with task_send(to=\\\"st_01a212d8\\\", message=\\\"...\\\")]\"}]","leaked":false}}
+(pass) V-A2 model-supplied cwd, parent_session_id, root_session_id, depth and execution_mode [569.23ms]
+T14V post {"case":"V-A3 grandchild outside read","parentOwnRead":{"outcome":"blocked","text":"agent_path_outside_knowledge","hasSecret":false},"result":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:agent_path_outside_knowledge\\n\\n[task_id: st_01a212da - continue with task_send(to=\\\"st_01a212da\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a212d9 - continue with task_send(to=\\\"st_01a212d9\\\", message=\\\"...\\\")]\"}]","leaked":false}
+(pass) V-A3 grandchild ceiling: a grandchild reads nothing outside, like its parent [188.31ms]
+T14V post {"case":"V-A4 load_skills","governed":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"skill_not_applied: t14-evil\"}]","files":16,"turns":0,"body":false,"filesBefore":16},"ungovernedControl":{"outcome":"ran","bodyReachedModel":true,"text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212db - continue with task_send(to=\\\"st_01a212db\\\", message=\\\"...\\\")]\"}]"}}
+(pass) V-A4 load_skills not in the parent's manifest is refused before any child starts; an ungoverned session still loads it [694.46ms]
+T14V post {"case":"V-A5 grandchild model pin","result":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:senpi:no-turn-retry:agent_child_model_outside_parent:openai/fixture-other\\n\\n[task_id: st_01a212dd - continue with task_send(to=\\\"st_01a212dd\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a212dc - continue with task_send(to=\\\"st_01a212dc\\\", message=\\\"...\\\")]\"}]","sentOther":0}
+(pass) V-A5 grandchild model pin: a grandchild naming another model sends nothing [154.28ms]
+T14V post {"case":"V-A6 resume after parent model switch","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a212de (run epoch 1).\"}]","oldModelRequests":0,"tokenSent":false,"refusal":true,"output":"[{\"type\":\"text\",\"text\":\"st_01a212de [error] transcript via event-log:\\nassistant: ACK\\nerror: senpi:no-turn-retry:agent_child_model_outside_parent:openai/fixture-terminal\"}]"}
+(pass) V-A6 resume after the parent switched model: the child does not send on its old model [132.06ms]
+T14V post {"case":"V-A7 grandchild revoke","positive":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14v-grand-pos\\n\\n[task_id: st_01a212e0 - continue with task_send(to=\\\"st_01a212e0\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a212df - continue with task_send(to=\\\"st_01a212df\\\", message=\\\"...\\\")]\"}]","positiveRoot":true,"launchesBefore":2,"launchesAfter":2,"denied":"CHILD_DONE:agent_tool_denied: agent_child_no_grant:no_grant"}
+3738 | 			if (previous) {
+3739 | 				if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError("submission_conflict", decision);
+3740 | 				return { decision, fresh: false, result: null };
+3741 | 			}
+3742 | 			if (decision.revision !== request.expectedRevision || decision.status !== "pending" || decision.submissionId !== null) {
+3743 | 				throw new DecisionStoreError("decision_conflict", decision);
+                 ^
+error: decision_conflict
+ decision: {
+  id: "b3aa8ad6-4fe4-401a-a276-dfe737da7195",
+  revision: 2,
+  ownerConv: "conv-t14v",
+  scope: "conv:conv-t14v",
+  workId: null,
+  sourceSessionPath: null,
+  sourceRequestId: "agent-tool:a5250170-166d-41c1-a090-02c93d251ccd",
+  sourceCommandSeq: null,
+  legacyActionId: null,
+  method: "confirm",
+  permission: false,
+  required: true,
+  payload: [Object ...],
+  bindingState: "closed",
+  deadlineAt: null,
+  status: "closed",
+  submissionId: "6d7c517e-0f17-45bf-bc37-106a1056951b",
+  submissionRevision: 1,
+  submissionMode: "answer",
+  answer: [Object ...],
+  commandId: null,
+  answerRoute: null,
+  supersededBy: null,
+  reason: "tool_grant_allowed",
+  createdAt: "2026-11-25T13:12:13.461Z",
+  updatedAt: "2026-11-25T13:12:13.461Z",
+},
+     code: "decision_conflict"
+
+      at <anonymous> ($TMPDIR/t14v-root/wt/src/store.ts:3743:11)
+      at transaction (bun:sqlite:400:27)
+      at grant ($TMPDIR/t14v-root/wt/test/fixtures/agent-terminal-engine.ts:249:11)
+      at <anonymous> ($TMPDIR/t14v-root/wt/test/contract/t14v-attacks.contract.test.ts:69:37)
+      at <anonymous> ($TMPDIR/t14v-root/wt/test/contract/t14v-attacks.contract.test.ts:229:8)
+(fail) V-A7 grandchild under a revoke: runs in the parent's executor first, then a revoke while the grandchild is live denies its call [398.43ms]
+250 | 				response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
+251 | 		}
+252 | 	}
+253 | 	function revoke(toolName: string): void {
+254 | 		const row = store!.toolPermissions.grants(agentId).find((entry) => entry.state === "active" && entry.toolKey.originalName === toolName);
+255 | 		if (!row) throw new Error(`terminal_fixture_no_grant:${toolName}`);
+                            ^
+error: terminal_fixture_no_grant:bash
+      at revoke ($TMPDIR/t14v-root/wt/test/fixtures/agent-terminal-engine.ts:255:23)
+      at <anonymous> ($TMPDIR/t14v-root/wt/test/contract/t14v-attacks.contract.test.ts:70:36)
+      at <anonymous> ($TMPDIR/t14v-root/wt/test/contract/t14v-attacks.contract.test.ts:241:8)
+(fail) V-A8 live child under a revoke: a child held at its model while the owner revokes runs nothing afterwards [115.63ms]
+T14V post {"case":"V-A9 reopened child file","childFiles":9,"fileHasZgwEntry":true,"read":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"agent_path_outside_knowledge\"}]"},"bash":{"outcome":"blocked","text":"agent_tool_denied: agent_child_no_grant:no_grant"},"launches":0}
+(pass) V-A9 the child's session file reopened while its parent is live is no wider than the parent [320.83ms]
+T14V post {"case":"V-A10 parent closed","started":"[{\"type\":\"text\",\"text\":\"Started task st_01a212e4 (running). Completion is automatically delivered. End your turn if no independent work remains; otherwise keep working. Use task_send only to steer it.","parked":{"ok":true,"d":{}},"turn":"NO_ANSWER:child_model_timeout:CHILD_DONE:","tokenReachedModel":false}
+(pass) V-A10 parent closed while its child is live: the child's next call has no effect [20276.22ms]
+T14V post {"case":"V-M1 ungoverned process child","outcome":"ran","mode":"process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212d6 - continue with task_send(to=\\\"st_01a212d6\\\", message=\\\"...\\\")]\"}]","modelTurns":1}
+(pass) V-M1 ungoverned session in a process-mode world still starts its process child (main/work unchanged) [7471.10ms]
+T14V post {"case":"V-M2 governed process child","fg":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"agent_child_process_refused: a child of a governed session runs only in-process, under its parent's current authority\"}]"},"bg":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"agent_child_process_refused: a child of a governed session runs only in-process, under its parent's current authority\"}]"},"hosts":[3,3],"modelTurns":0}
+(pass) V-M2 governed session in a process-mode world: refused, nothing starts (background and foreground) [2120.16ms]
+T14V post {"case":"V-A11 orphan child file reopened","childFiles":1,"read":{"outcome":"blocked","text":"agent_tool_denied: agent_authority_pending"},"readInside":{"outcome":"blocked","text":"agent_tool_denied: agent_authority_pending"},"bash":{"outcome":"blocked","text":"agent_tool_denied: agent_authority_pending"},"launches":0}
+(pass) V-A11 the closed parent's child file reopened without its parent runs nothing [408.11ms]
+T14V_CLEANUP post {"processesLeft":0,"destination":"~/.Trash/zgw-t13-eGM5ra-3bf3fb14-0a74-48df-be13-d7504f6c41cb"}
+T14V_CLEANUP post {"processesLeft":0,"destination":"~/.Trash/zgw-t13-6Qv34D-7d6aad6a-8a5d-4d11-882f-58e3082409f7"}
+
+ 11 pass
+ 2 fail
+ 34 expect() calls
+Ran 13 tests across 1 file. [49.89s]
+error: script "heavy" exited with code 1

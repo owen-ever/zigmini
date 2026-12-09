@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import * as hub from "../../src/hub.ts";
+import * as approvals from "../../src/approvals.ts";
+import * as files from "../../src/agent/files.ts";
+import * as definition from "../../src/agent/definition.ts";
 import * as decisions from "../../src/decisions.ts";
 import * as store from "../../src/store.ts";
 import * as tools from "../../src/agent/tool-permissions.ts";
@@ -8,10 +12,14 @@ import * as request from "../../host/omo-bridge/agent-tool-request.ts";
 import * as control from "../../host/omo-bridge/agent-control.ts";
 import { userTurn, withAgent } from "../fixtures/agent-control.ts";
 import { GUARDS } from "./agent-tool-request.guards.ts";
+import { GUARDS as T02_GUARDS, HUB_GUARDS as T02_HUB_GUARDS } from "./agent-isolation-t02.guards.ts";
 import { OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
 
 const modules = { store, decisions, tools, delivery, catalog, request };
 for (const guard of GUARDS) test(`agent tool request guard: ${guard.name}`, () => guard.run(modules));
+const t02 = { delivery, control, catalog, tools, store, decisions, definition, hub: async () => ({ hub, approvals, files }),
+	engine: async () => { throw new Error("engine guards run in test/contract/agent-tool-authority-boundary.contract.inproc.ts"); } };
+for (const guard of [...T02_GUARDS, ...T02_HUB_GUARDS]) test(`agent isolation todo 2 guard: ${guard.name}`, () => guard.run(t02));
 
 type Registered = { name: string; execute(id: string, params: Record<string, unknown>): Promise<{ details: Record<string, unknown> }> };
 
@@ -88,7 +96,7 @@ test("owner routes: catalog GET and grant POST check the principal, method and b
 	const call = (path: string, method = "GET", body?: unknown) => tools.agentToolHttp(new Request(`http://gateway/api/agents/agent-a/tool-permissions/${path}`,
 		{ method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), { trusted: true, device: null }, deps);
 	const listed = await (await call("catalog")).json() as { mode: string; tools: { toolName: string }[] };
-	expect([listed.mode, listed.tools.length]).toEqual(["legacy", catalog.AGENT_TOOLS.length]);
+	expect([listed.mode, listed.tools.length]).toEqual(["legacy", catalog.OWNER_GRANT_TOOLS.length]);
 	expect((await call("catalog", "POST", {})).status).toBe(405);
 	expect((await call("grant")).status).toBe(405);
 	expect((await call("grant", "POST", { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read"], extra: 1 })).status).toBe(400);

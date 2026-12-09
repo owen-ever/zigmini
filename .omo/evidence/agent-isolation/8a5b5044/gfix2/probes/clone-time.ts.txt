@@ -1,0 +1,15 @@
+import { dlopen, FFIType } from "bun:ffi";
+import { mkdtempSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+const [source, scratch] = process.argv.slice(2) as [string, string];
+const lib = dlopen("/usr/lib/libSystem.B.dylib", { clonefile: { args: [FFIType.cstring, FFIType.cstring, FFIType.u32], returns: FFIType.i32 } });
+for (let i = 0; i < 3; i++) {
+	const dir = mkdtempSync(join(scratch, "cl-"));
+	const at = performance.now();
+	const rc = lib.symbols.clonefile(Buffer.from(`${source}\0`), Buffer.from(`${join(dir, "e")}\0`), 0);
+	console.log(`CLONEFILE rc=${rc} ms=${Math.round(performance.now() - at)} files=${(readdirSync(join(dir, "e"), { recursive: true }) as string[]).length}`);
+	const at2 = performance.now();
+	const cp = Bun.spawnSync(["cp", "-cR", source, join(dir, "c")]);
+	console.log(`CP_CR exit=${cp.exitCode} ms=${Math.round(performance.now() - at2)}`);
+	Bun.spawnSync(["rm", "-rf", dir]);
+}

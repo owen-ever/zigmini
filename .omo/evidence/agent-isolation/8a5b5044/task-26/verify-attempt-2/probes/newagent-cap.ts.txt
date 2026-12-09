@@ -1,0 +1,5 @@
+// Probe: capabilities() with the exact access object editorToolAccess() gives a new agent (web/app.js).
+const tree = process.argv[2]!;
+const m = await import(`${tree}/web/agents.js`);
+try { const r = m.capabilities({ skills: ["alpha"] }, { mode: "managed", blocked: false, granted: [], baseline: [] }, undefined); console.log("OK", JSON.stringify(r).slice(0, 300)); }
+catch (e) { console.log("THROWS", String(e)); }

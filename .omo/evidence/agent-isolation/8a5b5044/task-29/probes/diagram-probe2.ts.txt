@@ -1,0 +1,13 @@
+import { parseDiagram } from "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t29/web/diagram.js";
+import { readFileSync } from "node:fs";
+for (const f of process.argv.slice(2)) {
+  const lines = readFileSync(f, "utf8").split("\n");
+  lines.forEach((l, i) => {
+    if (!l.startsWith("```zigmini-diagram")) return;
+    const body = lines[i + 1];
+    const ok = parseDiagram(body) !== null;
+    let detail = "";
+    if (!ok) { try { const j = JSON.parse(body); detail = "labels>48: " + (j.nodes ?? []).filter((n: {label: string}) => [...n.label].length > 48).map((n: {label: string}) => n.label).join(" | ") + " title=" + [...(j.title ?? "")].length + " nodes=" + j.nodes?.length; } catch (e) { detail = "json " + e; } }
+    console.log(f.split("/").pop(), "line", i + 1, ok ? "OK" : "REJECTED", detail, "prev:", JSON.stringify(lines[i - 1]?.slice(0, 40)));
+  });
+}

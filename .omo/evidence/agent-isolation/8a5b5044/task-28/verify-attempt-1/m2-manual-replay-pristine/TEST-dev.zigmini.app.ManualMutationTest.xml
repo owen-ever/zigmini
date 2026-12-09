@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ManualMutationTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-04T10:27:01.515Z" hostname="43699bcf96eb" time="0.42">
+  <properties/>
+  <testcase name="seededCodeMutantsOfTheManualRulesAreKilledByTheGuardTests" classname="dev.zigmini.app.ManualMutationTest" time="0.42">
+    <failure message="java.lang.AssertionError: seed=1907890818400124: surviving mutants [manualResultOf$default@ARETURN#0:returnNull] (replay: ZGW_MUTATION_SEED=1907890818400124)" type="java.lang.AssertionError">java.lang.AssertionError: seed=1907890818400124: surviving mutants [manualResultOf$default@ARETURN#0:returnNull] (replay: ZGW_MUTATION_SEED=1907890818400124)
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.zigmini.app.ManualMutationTest.seededCodeMutantsOfTheManualRulesAreKilledByTheGuardTests(ManualMutationTest.kt:52)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <system-out><![CDATA[manualMutants seed=1907890818400124 (replay: ZGW_MUTATION_SEED=1907890818400124)
+seed=1907890818400124 mutants=74 excluded=11 candidates=63 chosen=20
+excluded manualResultOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded manualResultOf@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded manualResultOf@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded manualBody@ICONST_0#0:0to1: ignoreCase placeholder of contains$default: the mask marks it defaulted, so the stub replaces any passed value with false
+excluded manualBody@ICONST_0#0:0to-1: ill-typed (mutator rule): a boolean argument of StringsKt.contains$default cannot be -1
+excluded manualBody@ICONST_2#0:2to3: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+excluded manualBody@ICONST_2#0:2to1: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+excluded manualBody@ICONST_0#1:0to1: ignoreCase placeholder of contains$default: the mask marks it defaulted, so the stub replaces any passed value with false
+excluded manualBody@ICONST_0#1:0to-1: ill-typed (mutator rule): a boolean argument of StringsKt.contains$default cannot be -1
+excluded manualBody@ICONST_2#1:2to3: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+excluded manualBody@ICONST_2#1:2to1: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+manualResultOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ManualResult
+manualResultOf@SIPUSH#3:300to299 killed: AssertionError: 299 expected:<Missing> but was:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 299))>
+manualResultOf@SIPUSH#1:300to299 killed: AssertionError: 299 expected:<Loaded(text=# 설명서)> but was:<Missing>
+manualResultOf@ICONST_0#3:0to1 killed: AssertionError: 300 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 300))> but was:<Missing>
+manualBody@BIPUSH#0:10to9 killed: AssertionError: expected:<Loaded(text=# 설명서)> but was:<Loaded(text=)>
+manualResultOf@SIPUSH#0:200to201 killed: AssertionError: 200 expected:<Loaded(text=# 설명서)> but was:<Missing>
+manualBody@ICONST_1#0:1to2 killed: ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+manualResultOf@SIPUSH#4:404to403 killed: AssertionError: expected:<Missing> but was:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 404))>
+manualResultOf@ICONST_1#0:1to0 killed: AssertionError: 200 expected:<Loaded(text=# 설명서)> but was:<Missing>
+manualBody@ARETURN#0:returnNull killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ManualResult$Loaded.<init>, parameter text
+manualBody@IFNONNULL#0:negate killed: AssertionError: expected:<Loaded(text=# 설명서)> but was:<Loaded(text=English | [한국어](manual.ko.md)
+manualResultOf@SIPUSH#3:300to301 killed: AssertionError: 300 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 300))> but was:<Missing>
+manualResultOf@ICONST_0#2:0to-1 killed: AssertionError: 200 expected:<Missing> but was:<Loaded(text=)>
+manualResultOf@ICONST_0#5:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+manualResultOf@IF_ICMPNE#0:negate killed: AssertionError: 199 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 199))> but was:<Missing>
+manualBody@BIPUSH#1:10to9 killed: AssertionError: expected:<Loaded(text=# 설명서)> but was:<Loaded(text=
+manualResultOf@SIPUSH#4:404to405 killed: AssertionError: expected:<Missing> but was:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 404))>
+manualBody@BIPUSH#2:13to14 killed: ComparisonFailure: expected:<[]# T> but was:<[
+manualResultOf@IF_ICMPGE#0:negate killed: AssertionError: 200 expected:<Loaded(text=# 설명서)> but was:<Missing>
+manualResultOf$default@ARETURN#0:returnNull SURVIVED
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

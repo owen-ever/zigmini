@@ -1,0 +1,30 @@
+#!/bin/sh
+# usage: heavy.sh <tree> <test|mutation> <alarm-s> <logname> <command string>   (todo-22 verifier attempt 1 scratch only)
+R=$HOME/Developer/zigmini-gateway-wt/t22-verify1-root
+SLOT=$HOME/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts
+tree=$1; kind=$2; alarm=$3; name=$4; cmd=$5; log=$R/${LOGDIR:-logs}/$name.log
+measure() { echo "$1 at=$(date -u +%FT%TZ) free_kib=$(df -k ~ | tail -1 | awk '{print $4}') fseventsd $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')"; }
+measure pre-check > $log
+echo "tree=$(echo $tree | sed "s|$HOME|~|") kind=$kind alarm=$alarm cmd=$(echo "$cmd" | sed "s|$HOME|~|g")" >> $log
+free=$(df -k ~ | tail -1 | awk '{print $4}')
+if [ "$free" -lt 15728640 ]; then echo "STOP disk below 15 GiB" | tee -a $log; exit 4; fi
+if [ "$free" -lt 29360128 ]; then echo "WAIT disk below 28 GiB" | tee -a $log; exit 3; fi
+rss=$(ps -axo rss=,comm= | awk '/fseventsd$/ {print $1}'); if [ "${rss:-0}" -gt 512000 ]; then echo "STOP fseventsd rss above 500 MB" | tee -a $log; exit 6; fi
+# Attempt 2: wait (bounded, 180 s) for one fseventsd sample below 50% before the median check (it spikes after real-engine runs).
+waited=0; while [ $waited -lt 180 ]; do c=$(ps -axo %cpu=,comm= | awk '/fseventsd$/ {print int($1)}'); [ "${c:-0}" -lt 50 ] && break; perl -e 'select(undef,undef,undef,3)'; waited=$((waited+3)); done
+echo "fseventsd wait ${waited}s" >> $log; if [ $waited -ge 180 ]; then echo "STOP fseventsd stayed at or above 50% for 180 s" | tee -a $log; exit 6; fi
+# fseventsd CPU: the median of 5 samples over about 8 s (single samples spike with other works' runs); near 100% refuses.
+cpus=""; for i in 1 2 3 4 5; do cpus="$cpus $(ps -axo %cpu=,comm= | awk '/fseventsd$/ {print int($1)}')"; perl -e 'select(undef,undef,undef,2)'; done
+cpu=$(echo $cpus | tr ' ' '\n' | sort -n | sed -n 3p); echo "fseventsd cpu samples:$cpus median=$cpu" >> $log
+if [ "${cpu:-0}" -gt 90 ]; then echo "STOP fseventsd cpu near 100%" | tee -a $log; exit 6; fi
+cd "$tree" || exit 5
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+  ZGW_CONTRACT_ENGINE_CACHE=$R/engines/contract ATTACHMENT_ENGINE_CACHE=$R/engines/attachment \
+  AGENT_TOOL_ENGINE_SOURCE=${AGENT_SRC:-$R/engines/e2r3/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3} \
+  ${ZGW_MUTATION_EVIDENCE_DIR:+ZGW_MUTATION_EVIDENCE_DIR=$ZGW_MUTATION_EVIDENCE_DIR} ${ZGW_MUTATION_COUNT:+ZGW_MUTATION_COUNT=$ZGW_MUTATION_COUNT} \
+  ${T10_TYPESCRIPT_PACKAGE:+T10_TYPESCRIPT_PACKAGE=$T10_TYPESCRIPT_PACKAGE} ${V22_OUT:+V22_OUT=$V22_OUT} \
+  perl -e 'alarm shift; exec @ARGV' "$alarm" env -u ZIGMINI_HOME -u ZGW_HOME bun "$SLOT" run "$kind" -- sh -c "$cmd" >> $log 2>&1
+code=$?
+echo "exit=$code" >> $log
+measure post-check >> $log
+exit $code

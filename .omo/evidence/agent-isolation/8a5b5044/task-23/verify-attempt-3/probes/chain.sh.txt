@@ -1,0 +1,44 @@
+#!/bin/sh
+# Todo-23 verifier attempt 3 chain: one heavy command at a time, in order; each step through probes/heavy.sh (slot launcher, foreground).
+R=$HOME/Developer/zigmini-gateway-wt/t23-verify3-root; T=$R/trees; H=$R/probes/heavy.sh
+REV7=$R/engines/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7
+CH=$1; shift
+step() { echo "STEP $1 exit=$2 $(date -u +%T)" >> $R/logs/$CH.out; }
+TP=test/contract/agent-collaboration-tool-permission.contract.test.ts; RE=test/contract/agent-collaboration-read-engine.contract.test.ts
+for s in "$@"; do case $s in
+  u-probe-*) n=${s#u-probe-}; $H $T/$n test 1800 $s "bun test test/unit/zz-v23c-probe.test.ts 2>&1"; step $s $? ;;
+  e-probe-finp) $H $T/finp test 7200 $s "bun test test/contract/zz-v23c-engine.probe.test.ts 2>&1"; step $s $? ;;
+  e-probe-a2p) V23C_ONLY=D-stop,D-stop-card,RV-parked,RV-held $H $T/a2p test 7200 $s "bun test test/contract/zz-v23c-engine.probe.test.ts 2>&1"; step $s $? ;;
+  e-diag-finp) V23C_ONLY=N-stop,N-revoke,N-deny $H $T/finp test 7200 $s "bun test test/contract/zz-v23c-engine.probe.test.ts 2>&1"; step $s $? ;;
+  e-diag-headp) V23C_ONLY=N-deny $H $T/headp test 7200 $s "bun test test/contract/zz-v23c-engine.probe.test.ts 2>&1"; step $s $? ;;
+  a2t-unit) $H $T/a2t test 1800 $s "bun test test/unit/agent-isolation-t23.test.ts 2>&1"; step $s $? ;;
+  a2t-tp) $H $T/a2t test 7200 $s "bun test $TP -t 'T23-S|T23-R' 2>&1"; step $s $? ;;
+  mutA-G) $H $T/mutA test 7200 $s "bun test $RE -t 'T23-G' 2>&1"; step $s $? ;;
+  mutW-R) $H $T/mutW test 7200 $s "bun test $TP -t 'T23-R' 2>&1"; step $s $? ;;
+  mutW-unit) $H $T/mutW test 1800 $s "bun test test/unit/agent-isolation-t23.test.ts 2>&1"; step $s $? ;;
+  mutC-unit) $H $T/mutC test 1800 $s "bun test test/unit/agent-isolation-t23.test.ts 2>&1"; step $s $? ;;
+  mutC-S) $H $T/mutC test 7200 $s "bun test $TP -t 'T23-S' 2>&1"; step $s $? ;;
+  t22-final-*) $H $T/finalg test 7200 $s "bun test test/contract/agent-collaboration-api.contract.test.ts -t 'T22 collaboration stage on the real engine' 2>&1"; step $s $? ;;
+  g-tsc) $H $T/finalg test 1800 $s "./node_modules/.bin/tsc --version; ./node_modules/.bin/tsc --noEmit -p . ; echo tsc_exit=\$?"; step $s $? ;;
+  g-tsc-neg) $H $T/tscneg test 1800 $s "./node_modules/.bin/tsc --noEmit -p . ; echo tsc_exit=\$?"; step $s $? ;;
+  g-units) $H $T/finalg test 7200 $s "bun scripts/test-split.ts unit 2>&1"; step $s $? ;;
+  g-t23) $H $T/finalg test 1800 $s "bun test test/unit/agent-isolation-t23.test.ts 2>&1"; step $s $? ;;
+  g-collab-1) $H $T/finalg test 7200 $s "bun test $(cat $R/probes/collab-1.txt | tr '\n' ' ') 2>&1"; step $s $? ;;
+  g-collab-2) $H $T/finalg test 7200 $s "bun test $(cat $R/probes/collab-2.txt | tr '\n' ' ') 2>&1"; step $s $? ;;
+  g-t17-19-22) $H $T/finalg test 7200 $s "bun test test/contract/agent-skill-workspace.contract.test.ts test/contract/agent-skill-registry.contract.test.ts test/contract/agent-goal-wake.contract.test.ts test/contract/agent-goal-wake-hub.contract.test.ts test/contract/agent-stop-evidence.contract.test.ts test/contract/work-stop-evidence.contract.test.ts test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts 2>&1"; step $s $? ;;
+  g-t18-stop) $H $T/finalg test 7200 $s "bun test test/unit/work-watch.test.ts test/unit/work.test.ts test/contract/agent-collaboration-stop.contract.test.ts 2>&1"; step $s $? ;;
+  g-att-api) $H $T/finalg test 3600 $s "bun test test/unit/attachment-api.test.ts 2>&1"; step $s $? ;;
+  g-att-engine) $H $T/finalg test 7200 $s "bun test test/contract/attachment-engine.contract.test.ts 2>&1"; step $s $? ;;
+  g-rev7) AGENT_SRC=$REV7 $H $T/finalg test 7200 $s "bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts 2>&1"; step $s $? ;;
+  g-ownership-x3) $H $T/finalg test 7200 $s "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts 2>&1"; step $s $? ;;
+  g-t16) $H $T/qag test 7200 $s "bun test test/contract/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts 2>&1"; step $s $? ;;
+  g-known) $H $T/finalg test 7200 $s "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts 2>&1"; step $s $? ;;
+  g-affected) $H $T/finalg test 7200 $s "bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/gateway-host.contract.test.ts 2>&1"; step $s $? ;;
+  g-tool-engine-final) $H $T/finalg test 7200 $s "bun test test/contract/agent-tool-engine.contract.test.ts 2>&1"; step $s $? ;;
+  g-tool-engine-head) $H $T/headg test 7200 $s "bun test test/contract/agent-tool-engine.contract.test.ts 2>&1"; step $s $? ;;
+  g-planqa-23) $H $T/qag test 7200 $s "bun test $TP $RE test/contract/agent-collaboration-stop.contract.test.ts 2>&1"; step $s $? ;;
+  g-rederive) $H $T/qag test 3600 $s "bun scratch/rederive.ts $R/rederive 2>&1"; step $s $? ;;
+  g-mutation-*) ZGW_MUTATION_SEED=$(cat $R/notes/seed-${s#g-mutation-}) ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_BUDGET_MS=3000000 ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-runs $H $T/finalg mutation 7200 $s "bun test test/mutation/agent-isolation-t23.test.ts 2>&1"; step $s $? ;;
+  *) echo "unknown step $s" >> $R/logs/$CH.out ;;
+esac; done
+echo "CHAIN_DONE $CH $(date -u +%T)" >> $R/logs/$CH.out

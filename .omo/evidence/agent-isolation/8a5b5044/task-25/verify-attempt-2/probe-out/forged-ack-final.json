@@ -1,0 +1,73 @@
+{
+ "held": {
+  "application": {
+   "policyRevision": 0,
+   "state": "pending",
+   "appliedRevision": null,
+   "sessions": [
+    {
+     "convId": "cmx8kye9a4",
+     "state": "installed",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": "absent"
+ },
+ "forged": [
+  {
+   "listener": "trusted",
+   "path": "/internal/agent-tools/policy-ack",
+   "status": 404,
+   "body": "not found"
+  },
+  {
+   "listener": "trusted",
+   "path": "/internal/agent-tools/policy",
+   "status": 405,
+   "body": "{\"error\":\"method_not_allowed\"}"
+  },
+  {
+   "listener": "lan",
+   "path": "/internal/agent-tools/policy-ack",
+   "status": 401,
+   "body": "{\"error\":\"device_not_approved\"}"
+  },
+  {
+   "listener": "lan",
+   "path": "/internal/agent-tools/policy",
+   "status": 404,
+   "body": "{\"error\":\"not_found\"}"
+  }
+ ],
+ "afterForged": {
+  "application": {
+   "policyRevision": 0,
+   "state": "pending",
+   "appliedRevision": null,
+   "sessions": [
+    {
+     "convId": "cmx8kye9a4",
+     "state": "installed",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": "absent"
+ },
+ "final": {
+  "application": {
+   "policyRevision": 0,
+   "state": "applied",
+   "appliedRevision": 0,
+   "sessions": [
+    {
+     "convId": "cmx8kye9a4",
+     "state": "applied",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": 0
+ }
+}

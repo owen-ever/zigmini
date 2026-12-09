@@ -1,0 +1,2787 @@
+package dev.zigmini.app
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.graphics.ImageBitmap
+import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.AgentProfile
+import dev.zigmini.core.mergeProfile
+import dev.zigmini.core.CardGate
+import dev.zigmini.core.ChatItem
+import dev.zigmini.core.isDecisionCommand
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.HostDraft
+import dev.zigmini.core.HostEntry
+import dev.zigmini.core.HostOperation
+import dev.zigmini.core.HostPreparationOperation
+import dev.zigmini.core.HostSubmission
+import dev.zigmini.core.HostDocument
+import dev.zigmini.core.hostDocumentsSupported
+import dev.zigmini.core.MessageReference
+import dev.zigmini.core.MAX_REFERENCES
+import dev.zigmini.core.reference
+import dev.zigmini.core.DecisionAnswerRequest
+import dev.zigmini.core.DecisionAnswerResult
+import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.INBOX_PAGE
+import dev.zigmini.core.InboxState
+import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.activityUpdate
+import dev.zigmini.core.decisionUpdate
+import dev.zigmini.core.errorDecision
+import dev.zigmini.core.reportEventSeq
+import dev.zigmini.core.snapshotActivity
+import dev.zigmini.core.snapshotWorkStatus
+import dev.zigmini.core.workStatusUpdate
+import dev.zigmini.core.WorkStatus
+import dev.zigmini.core.speechTextForTurn
+import dev.zigmini.core.toDecisionResponse
+import dev.zigmini.core.view
+import dev.zigmini.app.ui.HttpImageLoader
+import dev.zigmini.app.ui.ImageLoader
+import dev.zigmini.core.ClientMessages
+import dev.zigmini.core.ConversationActivity
+import dev.zigmini.core.DEVICE_COOKIE
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewayList
+import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.NotifyTarget
+import dev.zigmini.core.isAllowedGatewayUrl
+import dev.zigmini.core.isEnrollToken
+import dev.zigmini.core.isServerUrl
+import dev.zigmini.core.parseEnrollPayload
+import dev.zigmini.core.Envelope
+import dev.zigmini.core.DeltaBuffer
+import dev.zigmini.core.StreamFrame
+import dev.zigmini.core.streamFrameOf
+import dev.zigmini.core.GatewayApi
+import dev.zigmini.core.GatewayException
+import dev.zigmini.core.SecurityHolds
+import dev.zigmini.core.SecurityHoldResult
+import dev.zigmini.core.SecurityHold
+import dev.zigmini.core.SecurityHoldRequest
+import dev.zigmini.core.SecurityHoldsPage
+import dev.zigmini.core.SecurityAllowedPage
+import dev.zigmini.core.SecurityAllowedValues
+import dev.zigmini.core.SecurityBaseline
+import dev.zigmini.core.SecurityBaselinePage
+import dev.zigmini.core.securityHoldOf
+import dev.zigmini.core.securityResponseCurrent
+import dev.zigmini.core.NotificationMode
+import dev.zigmini.core.notificationModeOf
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.AppStrings
+import dev.zigmini.core.strings.SettingsStrings
+import dev.zigmini.app.ui.ENGINE_CHECK_PATH
+import dev.zigmini.app.ui.FormalSettings
+import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
+import dev.zigmini.app.ui.SecuritySettingsState
+import dev.zigmini.app.ui.SettingId
+import dev.zigmini.app.ui.formalSettings
+import dev.zigmini.app.ui.formalSettingsOf
+import dev.zigmini.app.ui.newerFormal
+import dev.zigmini.app.ui.installFormal
+import dev.zigmini.app.ui.saveFormal
+import dev.zigmini.app.ui.saveSettingEnabled
+import dev.zigmini.app.ui.settingEnabled
+import dev.zigmini.app.ui.settingEnabledOf
+import dev.zigmini.app.ui.settingRefusalKey
+import dev.zigmini.app.ui.withEnabled
+import dev.zigmini.core.saveUiLanguage
+import dev.zigmini.core.uiLanguage
+import dev.zigmini.core.uiLanguageOf
+import dev.zigmini.core.UpdateAnswer
+import dev.zigmini.core.updateRefusalText
+import dev.zigmini.core.updateSettledOf
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.PairingStatus
+import dev.zigmini.core.HistoryPage
+import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.MANUAL_MISSING_TEXT
+import dev.zigmini.core.ManualLang
+import dev.zigmini.core.ManualResult
+import dev.zigmini.core.ManualView
+import dev.zigmini.core.Memo
+import dev.zigmini.core.ModelChoice
+import dev.zigmini.core.ModelInfo
+import dev.zigmini.core.SlashCommand
+import dev.zigmini.core.historyPage
+import dev.zigmini.core.offersAppUpdate
+import dev.zigmini.core.ServedApp
+import dev.zigmini.core.VoiceInstallProgress
+import dev.zigmini.core.VoiceInstallStatus
+import dev.zigmini.core.voiceInstallProgressOf
+import dev.zigmini.core.withVoiceProgress
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import java.util.UUID
+
+const val DEFAULT_SERVER = ""
+internal const val PREFS = "zigmini"
+
+/** The gateway only accepts app devices that send this User-Agent. */
+internal fun userAgent() = "zigmini-android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+
+/** The address the app starts with: the active gateway's saved address, or none on a fresh install. */
+internal fun defaultServer(stored: String?): String = stored ?: DEFAULT_SERVER
+
+/** The name this phone enrolls under; the gateway keeps at most 64 characters. */
+internal fun enrollDeviceName(lang: UiLanguage = UiLanguage.EN) = I18n.t(AppStrings, "app.deviceName", lang, "model" to Build.MODEL.orEmpty()).take(64)
+
+/**
+ * One gateway's connection: requests made through a session's [GatewayApi] carry only that gateway's credential, and a
+ * switch to another gateway starts a new session, so nothing of one gateway reaches another.
+ */
+private class Session(@Volatile var entry: GatewayEntry?, @Volatile var credential: String?)
+
+enum class Screen { Loading, Pairing, Chat, Unreachable }
+
+data class UiState(
+    val serverUrl: String = DEFAULT_SERVER,
+    val screen: Screen = Screen.Loading,
+    val gatewayFailure: GatewayFailure? = null,
+    val pairing: PairingStatus? = null,
+    val pairingMessage: String? = null,
+    val busy: Boolean = false,
+    val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
+    val chat: ChatState = ChatState(),
+    val ttsEnabled: Boolean = false,
+    /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
+    val voiceAvailable: Boolean = true,
+    val notificationMode: NotificationMode? = null,
+    /** The gateway-wide UI language, using the last known value until the gateway answers. */
+    val uiLanguage: UiLanguage = UiLanguage.EN,
+    /** Improvement 250: the gateway's security and verification switches, as the gateway answers and broadcasts them. */
+    val securitySettings: SecuritySettingsState = SecuritySettingsState(),
+    val notificationsLoading: Boolean = false,
+    val notificationsSaving: Boolean = false,
+    val notificationsError: String? = null,
+    /** The active gateway's new version notice (`version.available`, `/api/update/status`); null hides the notice bar. */
+    val versionNotice: VersionNotice? = null,
+    /** Improvement 114: the active gateway's running version (`current` of `/api/update/status`, `version.available`); null when unknown. */
+    val gatewayVersion: String? = null,
+    /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
+    val updateLine: String? = null,
+    /** The notice's update button sent `POST /api/update` and waits for its answer or the `update.result` (plan Todo 48). */
+    val updateBusy: Boolean = false,
+    val speaking: Boolean = false,
+    val memoOpen: Boolean = false,
+    val memoText: String = "",
+    /** The memo's photos (upload names served at `/api/media/<name>`), at most [MEMO_MAX_IMAGES]. */
+    val memoImages: List<String> = emptyList(),
+    /** Memo photos picked and on their way to the gateway, shown as pending tiles until they are saved. */
+    val memoUploads: List<Attachment> = emptyList(),
+    /** A memo photo change (add or remove) is being saved; the photo controls wait for it. */
+    val memoImagesBusy: Boolean = false,
+    /** omo's slash commands and skills for this session; null until the composer asks for them (its first "/"). */
+    val commands: List<SlashCommand>? = null,
+    val commandsLoading: Boolean = false,
+    val commandsError: String? = null,
+    /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
+    val models: ModelInfo? = null,
+    val switchingModel: Boolean = false,
+    val recording: Boolean = false,
+    val voiceBusy: Boolean = false,
+    val notice: String? = null,
+    /** The text of the last failed-request notice, its time (epoch ms) and how often it repeated (patch 50). */
+    val errorNotice: String? = null,
+    val errorNoticeAt: Long = 0,
+    val errorNoticeCount: Int = 0,
+    val hasOlder: Boolean = false,
+    val loadingOlder: Boolean = false,
+    val attachments: List<Attachment> = emptyList(),
+    val hostSupported: Boolean = false,
+    val hostDrafts: Map<String, HostDraft> = emptyMap(),
+    /** What this device knows about each sent document, by grant. */
+    val sentDocuments: Map<String, dev.zigmini.core.SentDocumentState> = emptyMap(),
+    val preparingImages: Boolean = false,
+    val sendingImages: Boolean = false,
+    /** The confirmation inbox: the gateway's unresolved decisions, independent of the loaded chat page. */
+    val inbox: InboxState = InboxState(),
+    val security: SecurityHolds = SecurityHolds(),
+    val allowedValues: SecurityAllowedValues = SecurityAllowedValues(),
+    val securityBaseline: SecurityBaseline = SecurityBaseline(),
+    val inboxOpen: Boolean = false,
+    val inboxLoading: Boolean = false,
+    val inboxError: String? = null,
+    /** The chat card to bring into view after the inbox's 원문 보기. */
+    val focusAction: String? = null,
+    /** The action id of the question a tapped notification asked for: the inbox scrolls it into view (improvement 88). */
+    val inboxFocus: String? = null,
+    /**
+     * The gateway's activity projection for this conversation on the current socket connection, kept apart from
+     * [chat]: null until the connection's `state.snapshot` arrives, and on an older gateway that sends none.
+     */
+    val activity: ConversationActivity? = null,
+    /** The gateway's sessions and works on the current socket connection: null until its `state.snapshot`, and while offline. */
+    val workStatus: WorkStatus? = null,
+    /** The work status screen is shown in place of the chat (the header's Zig toggles it). */
+    val statusOpen: Boolean = false,
+    /** Accepted live main messages only; history and snapshots never increment this signal. */
+    val userMessageSignal: Long = 0,
+    /** The profile nickname the gateway keeps (`/api/profile`, `profile.updated`); null shows "나". */
+    val nickname: String? = null,
+    /** The active gateway's agent name (improvement 87); null shows "지그". */
+    val agentName: String? = null,
+    /** The active gateway's agent icon version; null means no custom icon. */
+    val agentIcon: String? = null,
+    /** The agent icon of [agentIcon] once loaded; null shows the built-in `zigmini_profile` picture. */
+    val agentAvatar: ImageBitmap? = null,
+    /** The cached agent icons of the enrolled gateways by gateway id, for the gateway list. */
+    val gatewayAvatars: Map<String, ImageBitmap> = emptyMap(),
+    val referenceConv: String? = null,
+    val draftReferences: List<MessageReference> = emptyList(),
+    /** The enrolled gateways and the active one's id (improvement 88). */
+    val gateways: List<GatewayEntry> = emptyList(),
+    val activeGateway: String? = null,
+    /** The connection screen (gateway list, add, remove, switch) is shown over the chat. */
+    val gatewaysOpen: Boolean = false,
+    /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
+    val appUpdate: ServedApp? = null,
+    val appDownloadBusy: Boolean = false,
+    /** The active gateway's voice install status (plan Todo 45), shown read only on the connection screen; null hides it. */
+    val voiceInstall: VoiceInstallStatus? = null,
+    /** The user manual shown in place of the connection screen (its "매뉴얼" button); null shows the connection screen. */
+    val manual: ManualView? = null,
+) {
+    val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
+    val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
+    /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
+    val confirmationBadge: Int get() {
+        val listed = inbox.items.values.filter { it.securityCheck && it.status in setOf("pending", "needs_review") }.map { it.id }
+        val genericSecurity = (listed + if (security.rememberSupported) security.items.values.filter {
+            dev.zigmini.core.securityBadge(it.status)
+        }.map { it.id } else emptyList()).toSet().size
+        return (inbox.badge - genericSecurity).coerceAtLeast(0) + security.badge
+    }
+}
+
+/**
+ * Test-only I/O boundary for AppModel regressions. Production keeps using GatewayApi/GatewaySocket/ReplyPlayer;
+ * tests replace only those external effects while exercising the actual AppModel state and event wiring.
+ */
+internal sealed interface HostStep {
+    data class Root(val name: String) : HostStep
+    data object Up : HostStep
+    data class Into(val name: String) : HostStep
+}
+
+/** Picker tokens die with their picker, so the place the user browsed to is remembered as steps a fresh picker can repeat. */
+internal object HostLocationTrail {
+    fun after(trail: List<HostStep>, token: String, roots: List<HostEntry>, listing: dev.zigmini.core.HostListing): List<HostStep> {
+        roots.firstOrNull { it.entryToken == token }?.let { return listOf(HostStep.Root(it.name)) }
+        if (token == listing.parentToken) return if (trail.lastOrNull() is HostStep.Into) trail.dropLast(1) else trail + HostStep.Up
+        val entered = listing.entries.firstOrNull { it.entryToken == token && it.kind == "directory" } ?: return trail
+        return trail + HostStep.Into(entered.name)
+    }
+
+    fun dead(error: String): Boolean = error == "invalid_token" || error == "picker_expired"
+}
+
+/** Pages read while looking for one folder name before the walk gives up. */
+private const val HOST_FOLDER_PAGES = 20
+
+/** Remembers which exact selections the user cancelled, so a later reopen of the picker cannot revive them. */
+internal class HostSelectionCancels {
+    private val cancelled = mutableSetOf<String>()
+
+    fun cancel(operations: List<HostOperation>) {
+        for (operation in operations) if (operation.attachmentId == null) cancelled += operation.operationId
+    }
+
+    fun reselect(operationId: String) {
+        cancelled -= operationId
+    }
+
+    /** A reconnect keeps its exact receipt; otherwise a cancelled operation or a sheet closed since the request is discarded. */
+    fun shouldDiscard(operationId: String, open: Boolean, requestChanged: Boolean, sameConnection: Boolean): Boolean {
+        val wasCancelled = cancelled.remove(operationId)
+        return (wasCancelled || (!open && requestChanged)) && sameConnection
+    }
+}
+
+internal data class AppModelTestHooks(
+    val initialState: UiState,
+    val initialHistory: List<Envelope> = emptyList(),
+    val sendFrame: (String) -> Boolean = { true },
+    val decisions: suspend (Int, String?) -> dev.zigmini.core.DecisionsPage,
+    val decision: suspend (String) -> DecisionInfo = { error("decision detail is not configured") },
+    val answerDecision: suspend (String, DecisionAnswerRequest) -> DecisionAnswerResult?,
+    val securityHolds: suspend () -> SecurityHoldsPage = { SecurityHoldsPage() },
+    val securityRememberSupported: suspend () -> Boolean = { false },
+    val securityHold: suspend (String) -> SecurityHold? = { null },
+    val decideSecurityHold: suspend (String, SecurityHoldRequest) -> SecurityHoldResult = { _, _ -> error("security hold unavailable") },
+    val securityAllowedValues: suspend () -> SecurityAllowedPage = { SecurityAllowedPage(0, emptyList()) },
+    val removeSecurityAllowedValue: suspend (String?, Int) -> Unit = { _, _ -> error("allowed values unavailable") },
+    val securityBaseline: suspend () -> SecurityBaselinePage = { SecurityBaselinePage(0, emptyList()) },
+    val removeSecurityBaselineTerm: suspend (String, Int) -> Unit = { _, _ -> error("baseline unavailable") },
+    val dismissDecision: suspend (String, Int) -> DecisionAnswerResult? = { _, _ -> error("dismissDecision is not configured") },
+    /** 294: `GET /api/agents/:id/tool-permissions` and the single grant revoke, as [GatewayApi] answers them. */
+    val toolPermissions: (String, String?) -> dev.zigmini.core.AgentToolPermissions = { _, _ -> error("toolPermissions is not configured") },
+    val revokeToolGrant: suspend (String, String, String, Int) -> dev.zigmini.core.ToolGrantRevokeResult = { _, _, _, _ -> error("revokeToolGrant is not configured") },
+    val speak: (String) -> Unit = {},
+    val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
+    val memo: suspend () -> Memo = { Memo() },
+    /** `PUT /api/memo` as the model sends it: the text or the photo list, never both in one request. */
+    val saveMemo: suspend (String?, List<String>?) -> Memo = { text, images -> Memo(text = text.orEmpty(), images = images.orEmpty()) },
+    val dismissWork: suspend (String) -> WorkStatus = { error("dismissWork is not used") },
+    val upload: suspend (Attachment) -> String = { it.filename },
+    val hostCreate: suspend (String, String) -> dev.zigmini.core.HostPicker = { _, _ -> error("host picker unavailable") },
+    val hostList: suspend (String, String, String, Boolean, String?) -> dev.zigmini.core.HostListing = { _, _, _, _, _ -> error("host list unavailable") },
+    val hostSelect: suspend (String, String, String) -> dev.zigmini.core.HostSelection = { _, _, _ -> error("host selection unavailable") },
+    val hostStatus: suspend (String) -> HostDocument = { error("host status unavailable") },
+    val hostPrepare: suspend (String, Long, String, String) -> Unit = { _, _, _, _ -> error("host preparation unavailable") },
+    val hostDiscard: suspend (String, Long) -> Unit = { _, _ -> error("host discard unavailable") },
+    val hostRevoke: suspend (String, String, Long) -> dev.zigmini.core.HostRevocation = { _, _, _ -> error("host revoke unavailable") },
+    /** Replaces the content-resolver decode of a picked memo photo (production reads it off the main thread). */
+    val prepare: ((Uri) -> Attachment)? = null,
+    /** `GET /api/settings/voice` as [GatewayApi.voiceEnabled] answers it: null when unknown. */
+    val voiceSetting: suspend () -> Boolean? = { null },
+    val notificationSettings: suspend () -> NotificationMode = { error("notification settings unavailable") },
+    val saveNotificationSettings: suspend (NotificationMode) -> NotificationMode = { error("notification settings unavailable") },
+    /** `GET /api/settings/language`: null when unknown; and the `PUT` that saves one. */
+    val uiLanguage: suspend () -> UiLanguage? = { null },
+    val saveUiLanguage: suspend (UiLanguage) -> UiLanguage = { it },
+    /** `GET` of an `{enabled}` setting by path ([ENGINE_CHECK_PATH], [OUTPUT_CHECK_PATH]): null when unknown; and its `PUT`. */
+    val settingEnabled: suspend (String) -> Boolean? = { null },
+    val saveSettingEnabled: suspend (String, Boolean) -> Boolean = { _, enabled -> enabled },
+    /** `GET /api/settings/formal-verification`, the `PUT` of one tool's switch, and the `POST` of one tool's Install action. */
+    val formalSettings: suspend () -> FormalSettings? = { null },
+    val saveFormal: suspend (String, Boolean) -> FormalSettings = { _, _ -> error("formal verification is not configured") },
+    val installFormal: suspend (String) -> FormalSettings = { error("formal verification is not configured") },
+    /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
+    val updateStatus: suspend () -> JsonElement? = { null },
+    /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
+    val requestUpdate: suspend (String) -> UpdateAnswer = { error("requestUpdate is not configured") },
+    /** `GET /api/update/state` as [GatewayApi.updateState] answers it (JSON null when no update ran). */
+    val updateState: suspend () -> JsonElement = { error("updateState is not configured") },
+    /** Replace the push-to-talk recorder: [startRecorder] begins, [stopRecorder] returns the recording. */
+    val startRecorder: (() -> Unit)? = null,
+    val stopRecorder: (() -> ByteArray?)? = null,
+    /** `POST /api/voice` with a finished recording. */
+    val voice: suspend (ByteArray) -> Unit = { error("voice is not configured") },
+    /** `GET /api/profile`; null leaves the profile as it is. */
+    val profile: suspend () -> AgentProfile? = { null },
+    /** `GET /api/profile/icon?v=` with the version asked for. */
+    val profileIcon: suspend (String) -> ByteArray = { error("profile icon is not configured") },
+    /** `GET /api/app/version` as [GatewayApi.appVersion] answers it, `POST /api/app/download-link`, and the browser intent. */
+    val appVersion: suspend () -> ServedApp? = { null },
+    /** `GET /api/settings/voice/install` as [GatewayApi.voiceInstall] answers it. */
+    val voiceInstall: suspend () -> VoiceInstallStatus? = { null },
+    val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
+    /** `GET /api/manual?lang=` as [GatewayApi.manual] answers it. */
+    val manual: suspend (ManualLang) -> ManualResult = { ManualResult.Missing },
+    val openUrl: (String) -> Unit = {},
+)
+
+class AppModel internal constructor(
+    app: Application,
+    private val testHooks: AppModelTestHooks?,
+    private val gateways: GatewayStore = GatewayStore(app),
+    private val http: OkHttpClient = GatewayApi.defaultHttpClient(),
+    /** Where gateway calls run; tests run them in place so the main looper alone orders the work. */
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, null)
+
+    private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val recorder = PushToTalk(app)
+    private val player = ReplyPlayer(app)
+    private var loaded: List<Envelope> = testHooks?.initialHistory.orEmpty()
+    private var newest = loaded.maxOfOrNull { it.seq ?: 0 } ?: 0L
+    private val deltas = DeltaBuffer()
+    private var deltaFlush: Job? = null
+
+    /** Bug 119 counters for tests: chat frames applied, and of those the ones that also rebound the inbox cards. */
+    internal var chatApplies = 0
+        private set
+    internal var cardBinds = 0
+        private set
+    private val pendingReportSpeech = mutableSetOf<Long>()
+    private val spokenReportSpeech = mutableSetOf<Long>()
+    private val memoClientId = "android-${UUID.randomUUID()}"
+    private val userAgent = userAgent()
+
+    private val _ui = MutableStateFlow(testHooks?.initialState ?: gatewayState(gateways.list()))
+    private val hostSent = mutableMapOf<String, () -> Unit>()
+    val ui: StateFlow<UiState> = _ui
+
+    private var session = if (testHooks != null) Session(null, null) else gateways.list().activeEntry.let { entry ->
+        Session(entry, entry?.let { gateways.secrets(it.gatewayId).load() })
+    }
+    private var api = newApi(_ui.value.serverUrl, session)
+    /** Every job of the current session; a gateway switch cancels it so a late answer of the old gateway lands nowhere. */
+    private var sessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+    private val scope: CoroutineScope get() = CoroutineScope(viewModelScope.coroutineContext + sessionJob)
+    private var socket: GatewaySocket? = null
+    /**
+     * Whether the current socket connection has delivered its `state.snapshot`, the only activity baseline it gets: before
+     * it an `activity.updated` frame has nothing to compare its revision against, after it a second snapshot is ignored.
+     */
+    private var activitySnapshotSeen = false
+    /** Same handshake for the work status list: this connection's snapshot is its baseline for `work.status` revisions. */
+    private var workStatusSnapshotSeen = false
+    private val dismissingWork = mutableSetOf<String>()
+    val images: ImageLoader = HttpImageLoader(userAgent, saver = { bytes, mime, name -> saveToGallery(app.contentResolver, bytes, mime, name) }) { url ->
+        val s = session
+        val credential = s.credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) } ?: return@HttpImageLoader emptyMap()
+        buildMap {
+            put("Authorization", "Bearer $credential")
+            if (s.entry?.legacyCookie == true) put("Cookie", "$DEVICE_COOKIE=$credential")
+        }
+    }
+    private var statusCheck: Job? = null
+    private var memoSave: Job? = null
+    private var inboxLoad: Job? = null
+    /**
+     * Bug 166: the connection generation whose failed first list is asked for again on its next socket frame (null: none),
+     * and the last generation that used its one automatic retry.
+     */
+    private var inboxRetry: Long? = null
+    private var inboxRetried = -1L
+    private var connectionGeneration = 0L
+    private var notificationGeneration = 0L
+    private var securityLoad: Job? = null
+    private var allowedLoad: Job? = null
+    private var baselineLoad: Job? = null
+
+    init {
+        if (testHooks == null) {
+            if (_ui.value.serverUrl.isBlank()) _ui.update { it.copy(screen = Screen.Pairing) } else refresh()
+            loadGatewayAvatars()
+        } else syncDecisionDetails()
+    }
+
+    private fun newApi(url: String, s: Session) =
+        GatewayApi(url.ifBlank { "http://127.0.0.1" }, { s.credential }, userAgent, http, legacyCookie = { s.entry?.legacyCookie == true })
+
+    /** Runs [call] off the main thread on the API of the session current now, so a gateway switch cannot redirect it. */
+    private suspend fun <T> remote(call: GatewayApi.() -> T): T {
+        val a = api
+        return withContext(ioDispatcher) { a.call() }
+    }
+
+    private fun gatewayState(list: GatewayList): UiState {
+        val entry = list.activeEntry
+        val settings = entry?.let { gateways.settings(it.gatewayId) }
+        return UiState(
+            serverUrl = defaultServer(entry?.baseUrl),
+            ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
+            uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
+            gateways = list.entries,
+            activeGateway = list.active,
+        )
+    }
+
+    private fun io(action: () -> String? = { null }, block: suspend () -> Unit) = scope.launch {
+        try {
+            block()
+            clearErrorNotice()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            showErrorNotice(describe(e, action()))
+        }
+    }
+
+    private fun showErrorNotice(text: String) = _ui.update {
+        it.copy(busy = false, notice = text, errorNotice = text, errorNoticeAt = System.currentTimeMillis(),
+            errorNoticeCount = noticeRepeatCount(it.errorNotice.takeIf { _ -> it.notice == it.errorNotice }, it.errorNoticeCount, text))
+    }
+
+    private fun clearErrorNotice() = _ui.update {
+        if (noticeClearsOnRecovery(it.notice, it.errorNotice)) it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) else it
+    }
+
+    private fun describe(e: Exception, action: String? = null): String = when (e) {
+        is GatewayException -> noticeHttpText(action, e.status, e.error)
+        is IllegalArgumentException -> tx("app.badAddress")
+        else -> (action?.let { tx("app.failed", "action" to it) } ?: "") + tx("app.unreachable", "detail" to (e.message ?: e::class.simpleName.orEmpty()))
+    }
+
+    fun dismissNotice() = _ui.update { it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) }
+
+    /**
+     * Enrolls with a gateway typed in by hand: its [url] and the enrollment [code] the gateway's device screen shows (the
+     * token, or the whole `zigmini://enroll` text, whose own address then wins).
+     */
+    fun addGateway(url: String, code: String) {
+        val text = code.trim()
+        if (text.startsWith("zigmini://")) return enrollScanned(text)
+        val trimmed = url.trim().trimEnd('/')
+        val notice = when {
+            trimmed.toHttpUrlOrNull() == null -> tx("app.badAddress")
+            !isAllowedGatewayUrl(trimmed) -> tx("app.externalHttp")
+            !isEnrollToken(text) -> tx("app.badToken")
+            else -> {
+                enroll(trimmed, text, null, null)
+                return
+            }
+        }
+        _ui.update { it.copy(notice = notice) }
+    }
+
+    /** A scanned (or pasted) `zigmini://enroll` text: enrolls with the gateway it names. */
+    fun enrollScanned(text: String) {
+        val payload = parseEnrollPayload(text)
+        if (payload == null) {
+            val address = Regex("[?&]u=([^&]*)").find(text)?.groupValues?.get(1)
+                ?.let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8) }.getOrNull() }
+            val external = address?.toHttpUrlOrNull() != null && !isAllowedGatewayUrl(address)
+            _ui.update { it.copy(notice = if (external) tx("app.externalHttp") else tx("app.notEnrollQr")) }
+            return
+        }
+        enroll(payload.baseUrl, payload.token, payload.gatewayId, payload.agentName)
+    }
+
+    private fun enroll(url: String, token: String, expectedId: String?, name: String?) = io({ tx("app.action.enroll") }) {
+        _ui.update { it.copy(busy = true, pairingMessage = null) }
+        val result = try {
+            withContext(ioDispatcher) { GatewayApi(url, { null }, userAgent, http).exchange(token, enrollDeviceName(_ui.value.uiLanguage), Build.MODEL ?: "Android") }
+        } finally {
+            _ui.update { it.copy(busy = false) }
+        }
+        if (expectedId != null && result.gatewayId != expectedId) {
+            _ui.update { it.copy(notice = tx("app.gatewayMismatch")) }
+            return@io
+        }
+        gateways.secrets(result.gatewayId).save(result.credential)
+        val known = gateways.list()
+        val entry = GatewayEntry(result.gatewayId, url, System.currentTimeMillis(), name = name ?: known.entries.firstOrNull { it.gatewayId == result.gatewayId }?.name)
+        activate(known.with(entry))
+    }
+
+    fun selectGateway(id: String) {
+        val list = gateways.list()
+        if (list.active == id || list.entries.none { it.gatewayId == id }) return setGatewaysOpen(false)
+        activate(list.select(id))
+    }
+
+    /** Removes gateway [id] and its credential and settings from this phone; the gateway still lists the device until revoked there. */
+    fun removeGateway(id: String) {
+        val list = gateways.list()
+        val next = list.without(id)
+        gateways.forget(id)
+        ReminderNotifier(getApplication()).forgetGateway(id)
+        if (list.active == id) activate(next) else {
+            gateways.save(next)
+            _ui.update { it.copy(gateways = next.entries, gatewayAvatars = it.gatewayAvatars - id) }
+            ConnectionService.start(getApplication())
+        }
+    }
+
+    fun setGatewaysOpen(open: Boolean) = _ui.update {
+        it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null, allowedValues = it.allowedValues.copy(open = false))
+    }
+
+    /**
+     * A tapped notification (improvement 88): switches to the gateway it came from and opens its item, the inbox for a
+     * work question and the chat otherwise. A notification of a gateway since removed from this phone only opens the app.
+     */
+    fun openNotification(target: NotifyTarget) {
+        val list = gateways.list()
+        if (list.entries.none { it.gatewayId == target.gatewayId }) return
+        if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
+        val question = target.itemType == ITEM_QUESTION
+        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null) }
+        setInboxOpen(question)
+    }
+
+    fun inboxFocusHandled() = _ui.update { it.copy(inboxFocus = null) }
+
+    /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
+    private fun activate(list: GatewayList) {
+        gateways.save(list)
+        stopChat()
+        statusCheck?.cancel()
+        // The service serves every gateway: it only picks up the changed list, the other gateways' sockets stay open.
+        ConnectionService.start(getApplication())
+        sessionJob.cancel()
+        sessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+        val entry = list.activeEntry
+        session = Session(entry, entry?.let { gateways.secrets(it.gatewayId).load() })
+        api = newApi(entry?.baseUrl.orEmpty(), session)
+        shownIcon = null
+        _ui.value = gatewayState(list).copy(screen = if (entry == null) Screen.Pairing else Screen.Loading)
+        refresh()
+        loadGatewayAvatars()
+    }
+
+    /** Drops the active gateway's credential (the gateway no longer knows this device); the entry stays for a new enrollment. */
+    private fun dropCredential() {
+        session.credential = null
+        session.entry?.let { gateways.secrets(it.gatewayId).clear() }
+        ConnectionService.start(getApplication())
+    }
+
+    fun retryGateway() {
+        val currentSocket = socket
+        if (currentSocket == null) refresh() else currentSocket.reconnectNow()
+    }
+
+    fun refresh() = checkStatus()
+
+    private fun checkStatus(firstDelay: Boolean = false) {
+        statusCheck?.cancel()
+        statusCheck = io {
+            if (_ui.value.serverUrl.isBlank() || (testHooks == null && session.credential == null)) {
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null) }
+                return@io
+            }
+            if (!firstDelay) _ui.update { it.copy(busy = it.screen != Screen.Unreachable) }
+            onPairingStatus(statusRetrying(firstDelay))
+        }
+    }
+
+    /**
+     * An entry moved from the single-gateway setup has a provisional id and also sends the cookie. Once its gateway answers
+     * `GET /api/gateway`, the entry takes the real id and stops sending the cookie; a 404 (an older gateway) or a failure
+     * leaves it as it is until the next check.
+     */
+    private suspend fun confirmGatewayId() {
+        val s = session
+        val entry = s.entry?.takeIf { it.legacyCookie } ?: return
+        val a = api
+        val info = withContext(ioDispatcher) { a.gateway() } ?: return
+        if (s !== session) return
+        val list = gateways.list().confirm(entry.gatewayId, info.gatewayId)
+        val confirmed = list.entries.first { it.baseUrl == entry.baseUrl && !it.legacyCookie && (it.gatewayId == info.gatewayId || it.gatewayId == entry.gatewayId) }
+        gateways.rename(entry.gatewayId, confirmed.gatewayId)
+        gateways.save(list)
+        s.entry = confirmed
+        _ui.update { it.copy(gateways = list.entries, activeGateway = list.active) }
+    }
+
+    /**
+     * Only a valid pairing reply reaches [onPairingStatus]. Failed checks release the loading screen
+     * and are retried without dropping the device credential (bug 51).
+     */
+    private suspend fun statusRetrying(firstDelay: Boolean): PairingStatus {
+        if (firstDelay) delay(POLL_MS)
+        while (true) {
+            try {
+                confirmGatewayId()
+                return remote { status() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update {
+                    it.copy(screen = Screen.Unreachable, busy = false, gatewayFailure = transportFailure(e),
+                        gatewaysOpen = it.screen == Screen.Unreachable && it.gatewaysOpen)
+                }
+            }
+            delay(POLL_MS)
+        }
+    }
+
+    private fun onPairingStatus(status: PairingStatus) {
+        when (status.state) {
+            "approved" -> startChat()
+            "pending" -> {
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairing = status, pairingMessage = null) }
+                checkStatus(firstDelay = true)
+            }
+            else -> {
+                if (clearsCredential(status.state, session.credential != null)) dropCredential()
+                val message = when {
+                    status.locked -> tx("app.locked")
+                    status.state == "denied" -> tx("app.denied")
+                    else -> null
+                }
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairing = status, pairingMessage = message) }
+            }
+        }
+    }
+
+    private fun startChat() {
+        _ui.update {
+            it.copy(screen = if (it.gatewayFailure == null) Screen.Chat else Screen.Unreachable,
+                busy = false, pairing = null, pairingMessage = null)
+        }
+        if (socket != null) return
+        ConnectionService.start(getApplication())
+        val socketScope = scope
+        socket = GatewaySocket(api, BuildConfig.VERSION_NAME, object : GatewaySocket.Listener {
+            override fun onState(state: GatewaySocket.State) {
+                socketScope.launch { onSocketState(state) }
+            }
+
+            override fun onFailure(state: GatewaySocket.State, failure: GatewaySocket.Failure) {
+                socketScope.launch {
+                    val reason = when (failure) {
+                        GatewaySocket.Failure.Closed -> GatewayFailure.Reason.Disconnected
+                        GatewaySocket.Failure.Rejected -> GatewayFailure.Reason.Rejected
+                        is GatewaySocket.Failure.Transport -> {
+                            val status = failure.httpStatus
+                            when (status) {
+                                null, 101 -> transportFailure(failure.cause)
+                                in 200..299 -> GatewayFailure.Reason.Handshake
+                                else -> gatewayHttpFailure(status)
+                            }
+                        }
+                    }
+                    onSocketState(state, reason)
+                }
+            }
+
+            override fun onEnvelope(envelope: Envelope) {
+                socketScope.launch { receive(envelope) }
+            }
+        }).also { it.start() }
+        loadMemo()
+    }
+
+    private fun stopChat() {
+        hostSent.clear()
+        socket?.stop()
+        socket = null
+        deltaFlush?.cancel()
+        deltaFlush = null
+        deltas.drain()
+        loaded = emptyList()
+        newest = 0
+        pendingReportSpeech.clear()
+        spokenReportSpeech.clear()
+        player.stop()
+        inboxLoad?.cancel()
+        securityLoad?.cancel()
+        allowedLoad?.cancel()
+        baselineLoad?.cancel()
+        commandsLoad?.cancel()
+        activitySnapshotSeen = false
+        workStatusSnapshotSeen = false
+        connectionGeneration++
+        _ui.update {
+            it.copy(
+                hostSupported = false, hostDrafts = emptyMap(), sentDocuments = emptyMap(),
+                inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
+                security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
+                commands = null, commandsLoading = false, commandsError = null, activity = null,
+                workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
+                appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false,
+            )
+        }
+    }
+
+    private fun transportFailure(error: Throwable): GatewayFailure =
+        gatewayTransportFailure(error, getApplication<Application>().getSystemService(ConnectivityManager::class.java).activeNetwork != null)
+
+    internal fun onSocketState(state: GatewaySocket.State, failure: GatewayFailure? = null) {
+        // Anything but OPEN starts a new connection generation: the activity shown belongs to the connection that reported
+        // it, and the next connection's snapshot is the new baseline (a restarted gateway may count revisions from 1 again).
+        if (state != GatewaySocket.State.OPEN) {
+            activitySnapshotSeen = false
+            connectionGeneration++
+            notificationGeneration++
+        }
+        _ui.update {
+            it.copy(
+                screen = when (state) {
+                    GatewaySocket.State.OPEN -> if (it.screen == Screen.Unreachable) Screen.Chat else it.screen
+                    GatewaySocket.State.CONNECTING -> it.screen
+                    GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> if (failure != null) Screen.Unreachable else it.screen
+                },
+                gatewayFailure = when (state) {
+                    GatewaySocket.State.OPEN -> null
+                    GatewaySocket.State.CONNECTING -> it.gatewayFailure
+                    GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> failure
+                },
+                busy = if (failure != null) false else it.busy,
+                gatewaysOpen = if (failure != null && it.screen != Screen.Unreachable) false else it.gatewaysOpen,
+                connection = state,
+                hostSupported = if (state == GatewaySocket.State.OPEN) it.hostSupported else false,
+                hostDrafts = if (state == GatewaySocket.State.OPEN) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
+                    d.copy(open = false, picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, request = d.request + 1)
+                },
+                activity = if (state == GatewaySocket.State.OPEN) it.activity else null,
+                inbox = if (state == GatewaySocket.State.OPEN) it.inbox else it.inbox.dropDetailRequests(),
+                security = if (state == GatewaySocket.State.OPEN) it.security else it.security.disconnected(),
+                allowedValues = if (state == GatewaySocket.State.OPEN) it.allowedValues else it.allowedValues.copy(loading = false, busy = false),
+                securityBaseline = if (state == GatewaySocket.State.OPEN) it.securityBaseline else it.securityBaseline.copy(loading = false, busy = false),
+            )
+        }
+        if (state != GatewaySocket.State.OPEN) {
+            workStatusSnapshotSeen = false
+            _ui.update { it.copy(workStatus = null) }
+        }
+        when (state) {
+            GatewaySocket.State.OPEN -> {
+                clearErrorNotice()
+                // A socket answer sent before the drop shows its outcome in the fresh inbox snapshot below.
+                _ui.update { it.copy(loadingOlder = false, inbox = it.inbox.dropSocketSubmissions()) }
+                val conv = _ui.value.chat.conv
+                socket?.send(if (newest > 0) ClientMessages.historyGet(conv, after = newest) else ClientMessages.historyGet(conv, limit = HISTORY_PAGE))
+                pendingReportSpeech.forEach(::requestReportHistory)
+                loadInbox(reset = true)
+                reloadSecurity()
+                if (_ui.value.allowedValues.open) reloadAllowedValues()
+                if (_ui.value.allowedValues.open) reloadSecurityBaseline()
+                syncDecisionDetails()
+                // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
+                if (_ui.value.memoOpen) loadMemo()
+                loadProfile()
+                loadVoiceSetting()
+                loadUiLanguage()
+                loadSecuritySettings()
+                loadNotificationSettings()
+                loadVoiceInstall()
+                loadUpdateStatus()
+                if (_ui.value.updateBusy) loadUpdateState()
+                loadAppVersion()
+            }
+            GatewaySocket.State.UNAUTHORIZED -> {
+                stopChat()
+            }
+            GatewaySocket.State.CONNECTING, GatewaySocket.State.CLOSED -> Unit
+        }
+    }
+
+    /**
+     * Bug 119: a live frame from the socket. `thinking.delta` is dropped; live `message.delta` frames are held for
+     * [DELTA_BATCH_MS] and applied as one frame per answer; any other frame first applies the held deltas, so order stays.
+     */
+    internal fun receive(e: Envelope) {
+        if (e.type == "state.snapshot") {
+            val supported = hostDocumentsSupported(e.data)
+            _ui.update { it.copy(hostSupported = supported, hostDrafts = if (supported) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
+                d.copy(open = false, busy = false, request = d.request + 1)
+            }) }
+            if (_ui.value.hostSupported) refreshHostDocuments()
+        }
+        if (e.type == "attachment.updated" && e.str("state") == "revoked") {
+            val id = e.str("attachmentId")
+            _ui.update { state -> state.copy(sentDocuments = state.sentDocuments.mapValues { (_, sent) ->
+                if (sent.attachmentId == id && sent.status != dev.zigmini.core.SENT_REVOKED) sent.copy(status = dev.zigmini.core.SENT_REVOKED, error = null) else sent
+            }) }
+        }
+        if (e.type == "attachment.updated") {
+            val draft = _ui.value.hostDrafts[e.conv] ?: return
+            if (e.str("draftId") != draft.draftId) return
+            changeHost(e.conv) { it.apply(e) }
+            refreshHostDocuments(e.conv)
+            return
+        }
+        // An input is settled only by the server's matching stored message, never WebSocket.send's enqueue result.
+        if (e.type == "message.user") {
+            val draft = _ui.value.hostDrafts[e.conv]
+            val pending = draft?.submission
+            val documents = dev.zigmini.core.messageDocuments(e.obj)
+            if (draft != null && pending != null && e.seq != null && e.str("submissionId") == pending.id &&
+                e.str("origin") == "owner-attachment" && documents.map { it.id } == draft.documents.map { it.id } &&
+                documents.zip(draft.documents).all { (accepted, selected) ->
+                    accepted.sha256 == selected.sha256 && accepted.bytes == selected.bytes && accepted.name == selected.name && accepted.format == selected.format
+                }) {
+                changeHost(e.conv) { HostDraft(e.conv) }
+                hostSent.remove(pending.id)?.invoke()
+            }
+        }
+        if (e.type == "error") {
+            val pending = _ui.value.hostDrafts[e.conv]?.submission
+            if (pending != null && e.str("submissionId") == pending.id) {
+                changeHost(e.conv) { it.copy(submission = null, error = e.str("message") ?: "submission_rejected") }
+                hostSent.remove(pending.id)
+            }
+        }
+        if (inboxRetry == connectionGeneration) {
+            inboxRetry = null
+            loadInbox(reset = true)
+        }
+        when (streamFrameOf(e)) {
+            StreamFrame.Drop -> Unit
+            StreamFrame.Coalesce -> if (deltas.add(e)) deltaFlush = scope.launch {
+                delay(DELTA_BATCH_MS)
+                deltaFlush = null
+                flushDeltas()
+            }
+            StreamFrame.Apply -> {
+                flushDeltas()
+                handleEnvelope(e)
+            }
+        }
+    }
+
+    private fun flushDeltas() {
+        deltaFlush?.cancel()
+        deltaFlush = null
+        deltas.drain().forEach(::handleEnvelope)
+    }
+
+    internal fun handleEnvelope(e: Envelope) {
+        when (e.type) {
+            // Bug 203: global security frames must precede ChatState's conversation filter.
+            "security-check.held", "security-check.state" -> (e.data as? JsonObject)?.let(::securityHoldOf)?.let { held ->
+                updateSecurity { it.apply(held) }
+                loadInbox(reset = true)
+            }
+            "security-check.resolved" -> reloadSecurity()
+            "security-check.allowed-values.updated" -> if (_ui.value.allowedValues.open) {
+                if (!_ui.value.allowedValues.busy) reloadAllowedValues()
+                if (!_ui.value.securityBaseline.busy) reloadSecurityBaseline()
+            }
+            "thinking.delta" -> Unit
+            "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
+            "memo.updated" -> if (e.str("clientId") != memoClientId) {
+                runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
+            }
+            "profile.updated" -> (e.data as? JsonObject)?.let { data ->
+                profileEvents++
+                applyProfile(mergeProfile(currentProfile(), data))
+            }
+            "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
+                voiceEvents++
+                applyVoiceAvailable(voiceAvailableOf(enabled))
+            }
+            "security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.ENGINE) { it.withEnabled(SettingId.ENGINE, enabled) } }
+            "repo-security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.OUTPUT) { it.withEnabled(SettingId.OUTPUT, enabled) } }
+            "formal-verification.updated" -> formalSettingsOf(e.data)?.let { formal -> applySettingEvent(SettingId.FORMAL) { it.copy(formal = newerFormal(it.formal, formal)) } }
+            "ui-language.updated" -> uiLanguageOf(e.data)?.let { lang ->
+                languageEvents++
+                applyUiLanguage(lang)
+            }
+            "notifications.updated" -> notificationModeOf(e.data)?.let { mode ->
+                notificationGeneration++
+                _ui.update { it.copy(notificationMode = mode, notificationsLoading = false, notificationsError = null) }
+            }
+            "voice.install.progress" -> voiceInstallProgressOf(e.data)?.let { progress ->
+                installEvents++
+                lastInstallProgress = progress
+                _ui.update { s -> s.copy(voiceInstall = s.voiceInstall?.let { withVoiceProgress(it, progress) }) }
+                // A finished install can turn voice on without a voice.updated frame (setting on AND installed.json).
+                if (progress.state == "done") loadVoiceSetting()
+            }
+            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line ->
+                _ui.update { it.copy(updateLine = line, updateBusy = it.updateBusy && e.type != "update.result") }
+            }
+            "version.available" -> versionNoticeOf(e.data)?.let { notice ->
+                versionEvents++
+                _ui.update { it.copy(versionNotice = notice, gatewayVersion = notice.current) }
+            }
+            "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
+                .onSuccess { info -> _ui.update { it.copy(models = info) } }
+            // Every conversation's decisions: the inbox and its badge are global.
+            "decision.updated" -> e.decisionUpdate()?.let { update ->
+                update.decision.security?.let { hold -> updateSecurity { it.apply(hold) } }
+                _ui.update { it.copy(inbox = it.inbox.applyUpdate(update).bindDisplayedCards(it.chat.actionRequests())) }
+            }
+            // This conversation's activity, only once this connection's snapshot gave it a baseline and only when newer.
+            "activity.updated" -> e.activityUpdate()?.let { next ->
+                if (!activitySnapshotSeen || e.conv != _ui.value.chat.conv) return
+                _ui.update { if (it.activity == null || next.rev > it.activity.rev) it.copy(activity = next) else it }
+            }
+            // Every conversation's sessions and works, once this connection's snapshot gave the list a baseline and only when newer.
+            "work.status" -> e.workStatusUpdate()?.let { next ->
+                if (!workStatusSnapshotSeen) return
+                _ui.update { if (it.workStatus == null || next.rev > it.workStatus.rev) it.copy(workStatus = next) else it }
+            }
+            else -> {
+                if (!workStatusSnapshotSeen) e.snapshotWorkStatus()?.let { snapshot ->
+                    workStatusSnapshotSeen = true
+                    _ui.update { it.copy(workStatus = snapshot) }
+                }
+                if (e.type == "state.snapshot" && !activitySnapshotSeen) {
+                    e.snapshotActivity(_ui.value.chat.conv)?.let { snapshot ->
+                        // Only a valid snapshot consumes this connection's handshake. An older gateway may validly omit
+                        // activity; malformed data or entries leave the first valid snapshot available as the baseline.
+                        activitySnapshotSeen = true
+                        _ui.update { it.copy(activity = snapshot.activity) }
+                    }
+                }
+                val seq = e.seq
+                // Bug 119: a live delta only grows the streaming answer; the cards and the inbox cannot change.
+                if (seq == null && e.type == "message.delta") {
+                    chatApplies++
+                    _ui.update { it.copy(chat = it.chat.apply(e)) }
+                    return
+                }
+                if (seq != null && e.conv == _ui.value.chat.conv) {
+                    // Bug 82: a frame older than [newest] is a duplicate only when it is already loaded.
+                    if (seq > newest) {
+                        newest = seq
+                        loaded = loaded + e
+                    } else if (loaded.any { it.seq == seq }) return
+                    else loaded = (loaded + e).sortedBy { it.seq ?: 0 }
+                }
+                if (e.type == "message.user" && e.conv == "main" && !e.isDecisionCommand) {
+                    _ui.update { it.copy(userMessageSignal = it.userMessageSignal + 1) }
+                }
+                if (e.type == "error" || e.type == "action.resolved") {
+                    e.str("actionId")?.let { id ->
+                        val latest = e.errorDecision()
+                        val conflict = e.type == "error" && e.str("message") in setOf("decision_conflict", "submission_conflict")
+                        _ui.update {
+                            val inbox = if (conflict) it.inbox.conflictAction(id, latest) else it.inbox.releaseAction(id, latest)
+                            it.copy(inbox = inbox)
+                        }
+                        if (conflict) loadInbox(reset = true)
+                    }
+                }
+                val before = _ui.value.chat
+                val after = before.apply(e)
+                chatApplies++
+                cardBinds++
+                _ui.update {
+                    it.copy(chat = after, inbox = it.inbox.bindDisplayedCards(after.actionRequests()))
+                }
+                syncDecisionDetails()
+                if (after.omo == "ready" && (before.omo != "ready" || _ui.value.models == null)) loadModels()
+                // A fresh omo may offer other commands and skills; the next "/" asks again.
+                if (after.omo == "ready" && before.omo != "ready") {
+                    commandsLoad?.cancel()
+                    _ui.update { it.copy(commands = null, commandsLoading = false, commandsError = null) }
+                }
+                if (e.type == "turn.completed" && e.conv == before.conv && speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) {
+                    speakTurn(e, after.lastAnswer)
+                }
+            }
+        }
+    }
+
+    private fun speakTurn(turn: Envelope, lastAnswer: String?) {
+        val reportSeq = turn.reportEventSeq()
+        val selected = speechTextForTurn(turn, lastAnswer, ::publishedText)
+        if (reportSeq == null) {
+            selected?.let(::speakSummary)
+            return
+        }
+        if (selected != null) {
+            if (spokenReportSpeech.add(reportSeq)) speakSummary(selected)
+            return
+        }
+        if (!pendingReportSpeech.add(reportSeq)) return
+        requestReportHistory(reportSeq)
+    }
+
+    private fun requestReportHistory(reportSeq: Long) {
+        if (!sendFrame(ClientMessages.historyGet(_ui.value.chat.conv, after = (reportSeq - 1).coerceAtLeast(0), limit = HISTORY_PAGE))) {
+            _ui.update { it.copy(notice = tx("app.reportSpeechFailed")) }
+        }
+    }
+
+    /** The stored final message at [seq] in the loaded conversation: a report-only turn's published report. */
+    private fun publishedText(seq: Long): String? = loaded.lastOrNull { it.seq == seq && it.type == "message.final" }?.str("text")
+
+    private fun applyHistory(page: HistoryPage) {
+        when (page.mode) {
+            "before" -> {
+                loaded = page.events + loaded
+                _ui.update {
+                    val chat = it.security.syncChat(it.chat.rebuiltFrom(loaded))
+                    it.copy(
+                        chat = chat,
+                        inbox = it.inbox.bindDisplayedCards(chat.actionRequests()),
+                        hasOlder = page.hasMore == true,
+                        loadingOlder = false,
+                    )
+                }
+            }
+            "after" -> {
+                // Bug 82: a live frame may have raised [newest] before this page came; keep every event not loaded yet.
+                val known = loaded.mapNotNullTo(HashSet()) { it.seq }
+                val missed = page.events.filter { ev -> ev.seq.let { it != null && it !in known } }
+                loaded = (loaded + missed).sortedBy { it.seq ?: 0 }
+                newest = maxOf(newest, missed.maxOfOrNull { it.seq ?: 0 } ?: 0)
+                _ui.update {
+                    val chat = missed.fold(it.chat) { current, ev -> current.apply(ev, fromHistory = true) }
+                    it.copy(chat = chat, inbox = it.inbox.bindDisplayedCards(chat.actionRequests()))
+                }
+            }
+            else -> {
+                loaded = page.events
+                newest = page.events.maxOfOrNull { it.seq ?: 0 } ?: 0
+                _ui.update {
+                    val chat = it.security.syncChat(it.chat.withHistory(page.events))
+                    it.copy(
+                        chat = chat,
+                        inbox = it.inbox.bindDisplayedCards(chat.actionRequests()),
+                        hasOlder = page.hasMore == true,
+                        loadingOlder = false,
+                    )
+                }
+            }
+        }
+        syncDecisionDetails()
+        resolveReportSpeech(page.events)
+        seekFocus()
+    }
+
+    /** Resolves report audio from the requested history page itself, even when its event is older than [newest]. */
+    private fun resolveReportSpeech(events: List<Envelope>) {
+        if (pendingReportSpeech.isEmpty()) return
+        if (!speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) {
+            pendingReportSpeech.clear()
+            return
+        }
+        val bySeq = events.filter { it.type == "message.final" }.associateBy { it.seq }
+        for (seq in pendingReportSpeech.toList()) {
+            val text = bySeq[seq]?.str("text") ?: publishedText(seq)
+            if (text != null) {
+                pendingReportSpeech.remove(seq)
+                if (spokenReportSpeech.add(seq)) speakSummary(text)
+            } else if (events.any { (it.seq ?: Long.MIN_VALUE) >= seq }) {
+                pendingReportSpeech.remove(seq)
+                _ui.update { it.copy(notice = tx("app.reportMissing")) }
+            }
+        }
+    }
+
+    fun loadOlder() {
+        requestOlder()
+    }
+
+    /** Asks for the page before the oldest loaded event; false when there is none, one is on its way or the socket is down. */
+    private fun requestOlder(): Boolean {
+        val state = _ui.value
+        val oldest = loaded.firstOrNull()?.seq ?: return false
+        if (!state.hasOlder || state.loadingOlder) return false
+        val sent = socket?.send(ClientMessages.historyGet(state.chat.conv, before = oldest, limit = HISTORY_PAGE)) == true
+        if (sent) _ui.update { it.copy(loadingOlder = true) }
+        return sent
+    }
+
+    fun setStatusOpen(open: Boolean) = _ui.update { it.copy(statusOpen = open) }
+
+    /** The connection screen's "매뉴얼" button and the manual's language switch: loads [lang] from the active gateway. */
+    fun openManual(lang: ManualLang) {
+        val gateway = _ui.value.activeGateway
+        val loading = ManualView(lang)
+        _ui.update { it.copy(manual = loading) }
+        scope.launch {
+            val view = try {
+                when (val result = if (testHooks != null) testHooks.manual(lang) else remote { manual(lang) }) {
+                    is ManualResult.Loaded -> ManualView(lang, text = result.text)
+                    ManualResult.Missing -> ManualView(lang, message = MANUAL_MISSING_TEXT)
+                    is ManualResult.Failed -> ManualView(lang, message = result.message)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ManualView(lang, message = describe(e, tx("app.action.manual")))
+            }
+            _ui.update { if (it.activeGateway == gateway && it.manual === loading) it.copy(manual = view) else it }
+        }
+    }
+
+    fun closeManual() = _ui.update { it.copy(manual = null) }
+
+    fun setInboxOpen(open: Boolean) {
+        _ui.update { it.copy(inboxOpen = open) }
+        if (open && _ui.value.connection == GatewaySocket.State.OPEN) {
+            loadInbox(reset = true)
+            reloadSecurity()
+        }
+    }
+
+    fun reloadDecisions() = loadInbox(reset = true)
+
+    fun loadMoreDecisions() = loadInbox(reset = false)
+
+    /** [reset]: the first page, replacing the list (on open and every (re)connect); otherwise the next page. */
+    private fun loadInbox(reset: Boolean) {
+        val cursor = _ui.value.inbox.nextCursor
+        if (!reset && (cursor == null || inboxLoad?.isActive == true)) return
+        inboxLoad?.cancel()
+        _ui.update { it.copy(inboxLoading = true, inboxError = null, inbox = if (reset) it.inbox.snapshotRequested() else it.inbox) }
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        inboxLoad = scope.launch {
+            try {
+                val page = if (testHooks != null) {
+                    testHooks.decisions(INBOX_PAGE, if (reset) null else cursor)
+                } else {
+                    remote { decisions(INBOX_PAGE, if (reset) null else cursor) }
+                }
+                if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+                _ui.update {
+                    val inbox = it.inbox.withPage(page, reset).bindDisplayedCards(it.chat.actionRequests())
+                    it.copy(inbox = inbox, inboxLoading = false)
+                }
+                page.decisions.mapNotNull { it.security }.forEach { hold -> updateSecurity { it.apply(hold) } }
+                if (reset) _ui.value.inbox.staleMountedDetails().forEach { loadDecisionDetail(it, refresh = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(inboxLoading = false, inboxError = describe(e)) }
+                    if (reset) retryInboxOnNextFrame(generation)
+                }
+            }
+        }
+    }
+
+    /**
+     * Bug 166: a first list that failed on an open connection is asked for once more, without reopening the inbox, when the
+     * gateway next answers on the socket. The history request sent here makes sure such an answer comes.
+     */
+    private fun retryInboxOnNextFrame(generation: Long) {
+        if (inboxRetried == generation || _ui.value.connection != GatewaySocket.State.OPEN) return
+        inboxRetried = generation
+        inboxRetry = generation
+        val conv = _ui.value.chat.conv
+        val probe = if (newest > 0) ClientMessages.historyGet(conv, after = newest) else ClientMessages.historyGet(conv, limit = HISTORY_PAGE)
+        testHooks?.sendFrame?.invoke(probe) ?: socket?.send(probe)
+    }
+
+    /**
+     * An inbox answer over HTTP. The decision's one submission slot (shared with its chat card) is held until the gateway
+     * replies; offline nothing is sent, and a conflict keeps the draft only as a reference until the user reconfirms.
+     */
+    fun submitDecision(id: String, request: DecisionAnswerRequest) {
+        val state = _ui.value
+        val decision = state.inbox.decision(id) ?: return
+        if (state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = tx("app.offlineSend")) }
+            return
+        }
+        val eligible = state.inbox.requestFor(decision, request.mode, request.response) { request.submissionId } ?: return
+        if (eligible != request) return
+        val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
+        _ui.update { it.copy(inbox = started.remember(id, request)) }
+        val generation = connectionGeneration
+        val server = state.serverUrl
+        scope.launch {
+            val result = try {
+                if (testHooks != null) testHooks.answerDecision(id, request)
+                else remote { answerDecision(id, request) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            if (result is DecisionAnswerResult.Blocked) updateSecurity { it.apply(result.held) }
+            _ui.update { it.copy(inbox = it.inbox.settle(id, result).bindDisplayedCards(it.chat.actionRequests())) }
+            if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
+        }
+    }
+
+    /** Deletes an inbox item over HTTP at the revision on screen, holding the decision's one submission slot meanwhile. */
+    fun dismissDecision(id: String) {
+        val state = _ui.value
+        val decision = state.inbox.decision(id)?.takeIf { it.canDismiss } ?: return
+        if (state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = tx("app.offlineClear")) }
+            return
+        }
+        val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
+        _ui.update { it.copy(inbox = started) }
+        scope.launch {
+            val result = try {
+                if (testHooks != null) testHooks.dismissDecision(id, decision.revision)
+                else remote { dismissDecision(id, decision.revision) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "no reply to deleting decision $id", e)
+                null
+            }
+            _ui.update { it.copy(inbox = it.inbox.settle(id, result).bindDisplayedCards(it.chat.actionRequests())) }
+            if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
+        }
+    }
+
+    /**
+     * 294 Manage access on a tool card: the card's grant from every page of the agent's grant list, all read from the
+     * gateway of the current session (a gateway switch cannot mix lists). A refusal or transport failure throws.
+     */
+    suspend fun toolGrant(decisionId: String, proposal: dev.zigmini.core.ToolGrantProposal): dev.zigmini.core.ToolGrantLookup =
+        if (testHooks != null) withContext(ioDispatcher) { dev.zigmini.core.findToolGrant(decisionId, proposal) { testHooks.toolPermissions(proposal.agentId, it) } }
+        else remote { dev.zigmini.core.findToolGrant(decisionId, proposal) { toolPermissions(proposal.agentId, it) } }
+
+    /** 294 Revoke access at the revision on screen; gateway refusals come back as results, a transport failure throws. */
+    suspend fun revokeToolGrant(agentId: String, grantId: String, operationId: String, expectedRevision: Int): dev.zigmini.core.ToolGrantRevokeResult =
+        if (testHooks != null) testHooks.revokeToolGrant(agentId, grantId, operationId, expectedRevision)
+        else remote { revokeToolGrant(agentId, grantId, operationId, expectedRevision) }
+
+    fun confirmLatest(id: String) = _ui.update { it.copy(inbox = it.inbox.confirmLatest(id)) }
+
+    fun retryDecisionDetail(id: String) {
+        _ui.update { it.copy(inbox = it.inbox.retryDetail(id)) }
+        loadDecisionDetail(id)
+    }
+
+    private fun syncDecisionDetails() {
+        val cards = _ui.value.chat.actionRequests()
+        _ui.update { it.copy(inbox = it.inbox.bindDisplayedCards(cards)) }
+        _ui.value.inbox.mountedDecisionIds.forEach(::loadDecisionDetail)
+    }
+
+    private fun loadDecisionDetail(id: String, refresh: Boolean = false) {
+        if (_ui.value.connection != GatewaySocket.State.OPEN) return
+        val started = _ui.value.inbox.startDetail(id, refresh) ?: return
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        _ui.update { it.copy(inbox = started) }
+        scope.launch {
+            val detail = try {
+                if (testHooks != null) testHooks.decision(id)
+                else remote { decision(id) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "could not load decision detail $id", e)
+                if (generation == connectionGeneration && server == _ui.value.serverUrl) {
+                    _ui.update { it.copy(inbox = it.inbox.failDetail(id)) }
+                }
+                return@launch
+            }
+            if (generation != connectionGeneration || server != _ui.value.serverUrl) return@launch
+            _ui.update {
+                val inbox = if (detail.id == id) it.inbox.applyDetail(detail) else it.inbox.failDetail(id)
+                it.copy(inbox = inbox.bindDisplayedCards(it.chat.actionRequests()))
+            }
+        }
+    }
+
+    /** Closes the inbox and brings the decision's original chat card into view, paging back through history if needed. */
+    fun openOriginal(decision: DecisionInfo) {
+        if (decision.ownerConv != _ui.value.chat.conv) {
+            _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
+            return
+        }
+        _ui.update { it.copy(inboxOpen = false, focusAction = decision.originalActionId) }
+        seekFocus()
+    }
+
+    fun focusHandled() = _ui.update { it.copy(focusAction = null) }
+
+    /** While a card is asked for and not loaded, pages back; when history has no more, says so. The list scrolls once it is loaded. */
+    private fun seekFocus() {
+        val state = _ui.value
+        val key = state.focusAction ?: return
+        if (state.chat.items.any { it.key == key } || state.loadingOlder) return
+        if (!requestOlder()) _ui.update { it.copy(focusAction = null, notice = tx("app.originalMissing")) }
+    }
+
+    fun addReference(seq: Long) {
+        _ui.update { s ->
+            if (s.sendingImages || s.hostDraft?.submission != null) return@update s
+            val reference = s.chat.items.firstNotNullOfOrNull { it.reference()?.takeIf { ref -> ref.seq == seq } } ?: return@update s
+            if (s.references.any { it.seq == seq }) return@update s
+            if (s.references.size >= MAX_REFERENCES) return@update s.copy(notice = tx("app.referenceLimit", "max" to MAX_REFERENCES.toString()))
+            s.copy(referenceConv = s.chat.conv, draftReferences = s.references + reference)
+        }
+    }
+
+    fun removeReference(seq: Long) = _ui.update { s ->
+        if (s.sendingImages || s.hostDraft?.submission != null) s else s.copy(referenceConv = s.chat.conv, draftReferences = s.references.filterNot { it.seq == seq })
+    }
+
+    fun sendText(text: String): Boolean {
+        val state = _ui.value
+        if (state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null } == true) return false
+        if (state.references.any { it.documents.isNotEmpty() } && !state.hostSupported) return false
+        if (state.sendingImages) return false
+        val body = text.trim()
+        if (body.isEmpty() && state.references.isEmpty()) return false
+        if (state.references.flatMap { it.images }.distinct().size +
+            state.references.flatMap { it.documents }.map { it.id }.distinct().size > MAX_ATTACHMENTS) {
+            _ui.update { it.copy(notice = tx("app.referenceImageLimit", "max" to MAX_ATTACHMENTS.toString())) }
+            return false
+        }
+        val sent = sendFrame(ClientMessages.text(state.chat.conv, body, references = state.references.map { it.seq }))
+        if (sent) _ui.update { s ->
+            if (s.referenceConv != state.chat.conv) s
+            else s.copy(draftReferences = s.draftReferences.filterNot { it in state.references })
+        }
+        return sent
+    }
+
+    fun addImages(uris: List<Uri>) {
+        if (_ui.value.hostDraft?.submission != null) return
+        if (uris.isEmpty()) return
+        val room = MAX_ATTACHMENTS - _ui.value.attachments.size - _ui.value.hostDraft?.documents.orEmpty().size
+        if (uris.size > room) _ui.update { it.copy(notice = tx("app.photoLimit", "max" to MAX_ATTACHMENTS.toString())) }
+        if (room <= 0) return
+        val resolver = getApplication<Application>().contentResolver
+        io {
+            _ui.update { it.copy(preparingImages = true) }
+            try {
+                val results = withContext(Dispatchers.Default) {
+                    uris.take(room).map { uri -> runCatching { prepareAttachment(resolver, uri, "photo-${UUID.randomUUID().toString().take(8)}") } }
+                }
+                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked photo", it) } }
+                val ready = results.mapNotNull { it.getOrNull() }
+                _ui.update { it.copy(attachments = (it.attachments + ready).take(MAX_ATTACHMENTS)) }
+                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
+            } finally {
+                _ui.update { it.copy(preparingImages = false) }
+            }
+        }
+    }
+
+    fun removeAttachment(id: String) = _ui.update { s ->
+        if (s.hostDraft?.submission != null) s else s.copy(attachments = s.attachments.filterNot { it.id == id })
+    }
+
+    /** Uploads the pending photos, then sends them with [text]; on any failure the draft and photos stay. */
+    fun sendWithImages(text: String, onSent: () -> Unit) {
+        val state = _ui.value
+        if (state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null } == true) {
+            sendWithHostDocuments(text, onSent)
+            return
+        }
+        val photos = state.attachments
+        if (photos.isEmpty()) {
+            if (sendText(text)) onSent()
+            return
+        }
+        if (state.sendingImages || state.preparingImages) return
+        if (state.references.flatMap { it.images }.distinct().size + photos.size +
+            state.references.flatMap { it.documents }.map { it.id }.distinct().size > MAX_ATTACHMENTS) {
+            _ui.update { it.copy(notice = tx("app.imageLimit", "max" to MAX_ATTACHMENTS.toString())) }
+            return
+        }
+        if ((socket == null && testHooks == null) || state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = tx("app.offlineSendShort")) }
+            return
+        }
+        io {
+            _ui.update { it.copy(sendingImages = true) }
+            try {
+                val names = try {
+                    photos.map { upload(it) }
+                } catch (e: GatewayException) {
+                    if (e.status != 413) throw e
+                    val notice = if (e.error == "prepared_image_too_large") {
+                        tx("app.imageTooLarge")
+                    } else {
+                        tx("app.uploadRefused")
+                    }
+                    _ui.update { it.copy(busy = false, notice = notice) }
+                    return@io
+                }
+                if (_ui.value.chat.conv != state.chat.conv) return@io
+                if (sendFrame(ClientMessages.text(state.chat.conv, text.trim(), names, state.references.map { it.seq }))) {
+                    _ui.update { s -> s.copy(
+                        attachments = s.attachments.filterNot { it in photos },
+                        draftReferences = if (s.referenceConv == state.chat.conv) s.draftReferences.filterNot { it in state.references } else s.draftReferences,
+                    ) }
+                    onSent()
+                }
+            } finally {
+                _ui.update { it.copy(sendingImages = false) }
+            }
+        }
+    }
+
+    private fun changeHost(conv: String, change: (HostDraft) -> HostDraft) = _ui.update { state ->
+        val draft = state.hostDrafts[conv] ?: return@update state
+        state.copy(hostDrafts = state.hostDrafts + (conv to change(draft)))
+    }
+
+    private fun hostNotice(): String = if (_ui.value.uiLanguage == UiLanguage.KO)
+        "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 계속 첨부할 수 있습니다."
+        else "This gateway does not support Mac documents. Phone images are still available."
+
+    fun openHostFiles(query: String = "") {
+        val state = _ui.value
+        if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = hostNotice()) }
+            return
+        }
+        val conv = state.chat.conv
+        if (state.hostDraft == null) _ui.update { it.copy(hostDrafts = it.hostDrafts + (conv to HostDraft(conv))) }
+        if (_ui.value.hostDraft?.submission != null) return
+        changeHost(conv) { it.copy(open = true) }
+        browseHostFiles(query)
+    }
+
+    private val hostSelectionCancels = HostSelectionCancels()
+
+    fun closeHostFiles() {
+        val conv = _ui.value.chat.conv
+        _ui.value.hostDrafts[conv]?.let { hostSelectionCancels.cancel(it.operations) }
+        changeHost(conv) { it.copy(open = false, request = it.request + 1, busy = false) }
+    }
+
+    fun retryHostSelection(entryToken: String) {
+        val draft = _ui.value.hostDraft ?: return
+        if (draft.operations.none { it.entryToken == entryToken && it.attachmentId == null }) return
+        selectHostFile(HostEntry(entryToken, "file", "", "", true))
+    }
+
+    fun loadHostFiles(directory: String? = null, query: String = "", hidden: Boolean? = null, more: Boolean = false) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        if (!state.hostSupported || !draft.open || draft.submission != null) return
+        if (query.codePointCount(0, query.length) > 200) {
+            changeHost(draft.conv) { it.copy(error = "query_too_long") }
+            return
+        }
+        val owner = session
+        val request = draft.request + 1
+        changeHost(draft.conv) { it.copy(busy = true, request = request, query = query, showHidden = hidden ?: it.showHidden, error = null) }
+        scope.launch {
+            try {
+                val picker = draft.picker ?: if (testHooks != null) testHooks.hostCreate(draft.conv, draft.draftId) else remote { createHostPicker(draft.conv, draft.draftId) }
+                val token = if (draft.picker == null) reopenHostLocation(draft.draftId, picker, hidden ?: draft.showHidden)
+                    else directory ?: draft.directory ?: picker.currentDirectoryToken
+                val cursor = if (more) draft.listing.nextCursor else null
+                val listing = hostListing(picker.pickerId, token, query, hidden ?: draft.showHidden, cursor)
+                if (draft.picker != null && directory != null && _ui.value.hostDrafts[draft.conv]?.request == request) {
+                    hostTrails[draft.draftId] = HostLocationTrail.after(hostTrails[draft.draftId].orEmpty(), directory, picker.rootEntries, draft.listing)
+                }
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request || !it.open) it
+                    else it.copy(picker = picker, directory = token, listing = if (more) listing.copy(entries = it.listing.entries + listing.entries) else listing, busy = false)
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request) it
+                    else if (HostLocationTrail.dead(hostError(e))) it.copy(picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, error = hostError(e))
+                    else it.copy(busy = false, error = hostError(e))
+                }
+            }
+        }
+    }
+
+    private val hostTrails = mutableMapOf<String, List<HostStep>>()
+
+    private suspend fun hostListing(pickerId: String, token: String, query: String, hidden: Boolean, cursor: String?): dev.zigmini.core.HostListing =
+        if (testHooks != null) testHooks.hostList(pickerId, token, query, hidden, cursor)
+        else remote { listHostFiles(pickerId, token, query, hidden, cursor) }
+
+    /** Walks a fresh picker back to the remembered place and stops at the deepest folder that still exists. It only lists; it never selects. */
+    private suspend fun reopenHostLocation(draftId: String, picker: dev.zigmini.core.HostPicker, hidden: Boolean): String {
+        val trail = hostTrails[draftId].orEmpty()
+        var token = picker.currentDirectoryToken
+        trail.forEachIndexed { index, step ->
+            val next = when (step) {
+                is HostStep.Root -> picker.rootEntries.firstOrNull { it.name == step.name }?.entryToken
+                HostStep.Up -> hostListing(picker.pickerId, token, "", hidden, null).parentToken
+                is HostStep.Into -> findHostFolder(picker.pickerId, token, step.name, hidden)
+            }
+            if (next == null) {
+                hostTrails[draftId] = trail.take(index)
+                return token
+            }
+            token = next
+        }
+        return token
+    }
+
+    private suspend fun findHostFolder(pickerId: String, token: String, name: String, hidden: Boolean): String? {
+        var cursor: String? = null
+        repeat(HOST_FOLDER_PAGES) {
+            val page = hostListing(pickerId, token, name, hidden, cursor)
+            page.entries.firstOrNull { it.kind == "directory" && it.name == name }?.let { return it.entryToken }
+            cursor = page.nextCursor ?: return null
+        }
+        return null
+    }
+
+    private class HostFolderMissing(val path: String) : Exception()
+
+    /** Folder tokens already walked, per picker and path; a fresh picker has a fresh id and starts empty. */
+    private val hostFolders = mutableMapOf<String, String>()
+
+    private suspend fun resolveHostFolder(picker: dev.zigmini.core.HostPicker, segments: List<String>): String {
+        var token = picker.rootEntries.firstOrNull { it.name == "Home" }?.entryToken ?: picker.currentDirectoryToken
+        segments.forEachIndexed { index, name ->
+            val path = segments.take(index + 1).joinToString("/")
+            val key = "${picker.pickerId}\u0000$path"
+            token = hostFolders[key] ?: (findHostFolder(picker.pickerId, token, name, name.startsWith('.'))
+                ?: throw HostFolderMissing("~/$path")).also { hostFolders[key] = it }
+        }
+        return token
+    }
+
+    private fun hostFolderMissing(path: String): String =
+        if (_ui.value.uiLanguage == UiLanguage.KO) "폴더를 찾을 수 없습니다: $path" else "Folder not found: $path"
+
+    /** The '@' menu: [path] names a folder under home plus a name prefix; [more] continues the same listing. */
+    fun browseHostFiles(path: String, more: Boolean = false) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        if (!state.hostSupported || !draft.open || draft.submission != null) return
+        if (path.codePointCount(0, path.length) > 200) {
+            changeHost(draft.conv) { it.copy(error = "query_too_long") }
+            return
+        }
+        val target = dev.zigmini.core.hostPath(path)
+        val cursor = if (more && draft.picker != null && draft.query == path) draft.listing.nextCursor else null
+        val owner = session
+        val request = draft.request + 1
+        changeHost(draft.conv) { it.copy(busy = true, request = request, query = path, showHidden = target.showHidden, error = null) }
+        scope.launch {
+            try {
+                val picker = draft.picker ?: if (testHooks != null) testHooks.hostCreate(draft.conv, draft.draftId) else remote { createHostPicker(draft.conv, draft.draftId) }
+                val token = try {
+                    draft.directory?.takeIf { cursor != null } ?: resolveHostFolder(picker, target.segments)
+                } catch (e: HostFolderMissing) {
+                    if (session === owner) changeHost(draft.conv) {
+                        if (it.draftId != draft.draftId || it.request != request || !it.open) it
+                        else it.copy(picker = picker, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, error = hostFolderMissing(e.path))
+                    }
+                    return@launch
+                }
+                val page = hostListing(picker.pickerId, token, target.prefix, target.showHidden, cursor)
+                val listing = page.copy(entries = dev.zigmini.core.hostPrefixFilter(page.entries, target.prefix))
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request || !it.open) it
+                    else it.copy(picker = picker, directory = token, listing = if (cursor != null) listing.copy(entries = it.listing.entries + listing.entries) else listing, busy = false)
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request) it
+                    else if (HostLocationTrail.dead(hostError(e))) it.copy(picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, error = hostError(e))
+                    else it.copy(busy = false, error = hostError(e))
+                }
+            }
+        }
+    }
+
+    /** Retrying an uncertain selection uses the exact original entry and operation UUID, never another file. */
+    fun selectHostFile(entry: HostEntry, selected: () -> Unit = {}) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        val previous = draft.operations.firstOrNull { it.entryToken == entry.entryToken && it.attachmentId == null }
+        val pickerId = previous?.pickerId?.takeIf { it.isNotBlank() } ?: draft.picker?.pickerId ?: return
+        if (!state.hostSupported || draft.busy || draft.submission != null || !entry.selectable || entry.kind != "file") return
+        if (draft.documents.size + state.attachments.size + draft.operations.count { it.attachmentId == null } >= MAX_ATTACHMENTS &&
+            previous == null) return
+        val operation = previous ?: HostOperation(entry.entryToken, pickerId = pickerId)
+        hostSelectionCancels.reselect(operation.operationId)
+        val owner = session
+        val generation = connectionGeneration
+        val request = draft.request
+        changeHost(draft.conv) { it.copy(busy = true, error = null, operations = (it.operations.filterNot { op -> op.entryToken == entry.entryToken } + operation)) }
+        scope.launch {
+            try {
+                val receipt = if (testHooks != null) testHooks.hostSelect(pickerId, operation.entryToken, operation.operationId)
+                    else remote { selectHostFile(pickerId, operation.entryToken, operation.operationId) }
+                val document = if (testHooks != null) testHooks.hostStatus(receipt.attachmentId) else remote { hostDocument(receipt.attachmentId) }
+                if (document.id != receipt.attachmentId || document.revision < receipt.revision)
+                    throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session !== owner) return@launch
+                val current = _ui.value.hostDrafts[draft.conv]
+                if (current?.draftId != draft.draftId) return@launch
+                // A cancelled sheet must not resurrect a selection. A reconnect instead retains its exact receipt.
+                if (hostSelectionCancels.shouldDiscard(operation.operationId, current.open, current.request != request, generation == connectionGeneration)) {
+                    if (testHooks != null) testHooks.hostDiscard(document.id, document.revision) else remote { discardHostDocument(document.id, document.revision) }
+                    changeHost(draft.conv) { it.copy(operations = it.operations.filterNot { op -> op.operationId == operation.operationId }) }
+                    return@launch
+                }
+                changeHost(draft.conv) { it.copy(
+                    busy = false, open = false,
+                    operations = it.operations.map { op -> if (op.operationId == operation.operationId) op.copy(attachmentId = document.id) else op },
+                    documents = if (it.documents.any { d -> d.id == document.id }) it.documents else it.documents + document,
+                ) }
+                if (_ui.value.chat.conv == draft.conv && generation == connectionGeneration) selected()
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) {
+                    if (it.draftId == draft.draftId) it.copy(busy = false, error = hostError(e)) else it
+                }
+            }
+        }
+    }
+
+    private fun hostError(e: Exception): String = if (e is GatewayException) e.error else "connection_failed"
+
+    fun refreshHostDocuments(conv: String = _ui.value.chat.conv) {
+        val draft = _ui.value.hostDrafts[conv] ?: return
+        if (!_ui.value.hostSupported) return
+        val owner = session
+        scope.launch {
+            var failed = false
+            for (document in draft.documents) try {
+                val next = if (testHooks != null) testHooks.hostStatus(document.id) else remote { hostDocument(document.id) }
+                if (next.id != document.id) throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session !== owner) return@launch
+                changeHost(conv) { if (it.draftId == draft.draftId) it.withStatus(next) else it }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                failed = true
+                if (session === owner) changeHost(conv) { if (it.draftId == draft.draftId) it.copy(error = hostError(e)) else it }
+            }
+            if (!failed && session === owner) changeHost(conv) {
+                if (it.draftId == draft.draftId && it.error == draft.error) it.copy(error = null) else it
+            }
+        }
+    }
+
+    fun prepareHostDocument(id: String, encoding: String) {
+        val draft = _ui.value.hostDraft ?: return
+        val document = draft.documents.firstOrNull { it.id == id } ?: return
+        if (!_ui.value.hostSupported || draft.busy || draft.submission != null || document.state == "bound") return
+        val previous = draft.preparationOperation
+        if (previous != null && (previous.id != id || previous.encoding != encoding)) return
+        val op = previous ?: HostPreparationOperation(id, document.revision, encoding)
+        val owner = session
+        changeHost(draft.conv) { it.copy(busy = true, error = null, preparationOperation = op) }
+        scope.launch {
+            try {
+                if (testHooks != null) testHooks.hostPrepare(id, op.revision, op.operationId, op.encoding) else remote { prepareHostDocument(id, op.revision, op.operationId, op.encoding) }
+                val next = if (testHooks != null) testHooks.hostStatus(id) else remote { hostDocument(id) }
+                if (next.id != id || next.revision < op.revision) throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId == draft.draftId) it.withStatus(next).copy(busy = false, preparationOperation = null) else it
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(busy = false, error = hostError(e)) else it }
+            }
+        }
+    }
+
+    fun removeHostDocument(id: String) {
+        val draft = _ui.value.hostDraft ?: return
+        val document = draft.documents.firstOrNull { it.id == id } ?: return
+        if (!_ui.value.hostSupported || draft.busy || draft.submission != null) return
+        val operation = draft.discardOperation ?: dev.zigmini.core.HostDiscardOperation(id, document.revision)
+        if (operation.id != id) return
+        val owner = session
+        changeHost(draft.conv) { it.copy(busy = true, discardOperation = operation) }
+        scope.launch {
+            try {
+                if (testHooks != null) testHooks.hostDiscard(id, operation.revision) else remote { discardHostDocument(id, operation.revision) }
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId) it else it.copy(busy = false, discardOperation = null, error = null, documents = it.documents.filterNot { d -> d.id == id },
+                        operations = it.operations.filterNot { op -> op.attachmentId == id })
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(busy = false, error = hostError(e)) else it }
+            }
+        }
+    }
+
+    private fun setSent(grantId: String, sent: dev.zigmini.core.SentDocumentState?) = _ui.update {
+        it.copy(sentDocuments = if (sent == null) it.sentDocuments - grantId else it.sentDocuments + (grantId to sent))
+    }
+
+    /** Asks the gateway once per grant. A connection failure stays unknown, so the next connection can ask again. */
+    fun loadSentDocument(document: dev.zigmini.core.MessageDocument) {
+        val state = _ui.value
+        if (!dev.zigmini.core.sentGrantIsLive(document) || !state.hostSupported || state.connection != GatewaySocket.State.OPEN || state.sentDocuments.containsKey(document.grantId)) return
+        val owner = session
+        setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_CHECKING))
+        scope.launch {
+            try {
+                val status = if (testHooks != null) testHooks.hostStatus(document.id) else remote { hostDocument(document.id) }
+                if (session === owner) setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.sentDocumentStatus(status.state)))
+            } catch (e: CancellationException) { throw e
+            } catch (e: GatewayException) {
+                if (session !== owner) return@launch
+                val kind = dev.zigmini.core.hostRevokeFailure(e.error)
+                val status = when {
+                    e.error == "attachment_not_found" || kind == dev.zigmini.core.HostRevokeFailure.Blocked -> dev.zigmini.core.SENT_NOT_OWNED
+                    kind == dev.zigmini.core.HostRevokeFailure.Gone -> dev.zigmini.core.SENT_UNAVAILABLE
+                    kind == dev.zigmini.core.HostRevokeFailure.Already -> dev.zigmini.core.SENT_REVOKED
+                    else -> null
+                }
+                setSent(document.grantId, status?.let { dev.zigmini.core.SentDocumentState(document.id, it) })
+            } catch (e: Exception) {
+                if (session === owner) setSent(document.grantId, null)
+            }
+        }
+    }
+
+    fun revokeHostDocument(document: dev.zigmini.core.MessageDocument) {
+        val state = _ui.value
+        if (!dev.zigmini.core.sentGrantIsLive(document) || !state.hostSupported || state.connection != GatewaySocket.State.OPEN || state.sentDocuments[document.grantId]?.status != dev.zigmini.core.SENT_ACTIVE) return
+        val owner = session
+        setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_REVOKING))
+        scope.launch {
+            try {
+                val receipt = if (testHooks != null) testHooks.hostRevoke(document.id, document.grantId, dev.zigmini.core.HOST_GRANT_FIRST_REVISION)
+                    else remote { revokeHostDocument(document.id, document.grantId, dev.zigmini.core.HOST_GRANT_FIRST_REVISION) }
+                if (receipt.grantId != document.grantId) throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session === owner) setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_REVOKED, receipt.pendingDelivery))
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session !== owner) return@launch
+                val code = hostError(e)
+                setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, when (dev.zigmini.core.hostRevokeFailure(code)) {
+                    dev.zigmini.core.HostRevokeFailure.Already -> dev.zigmini.core.SENT_REVOKED
+                    dev.zigmini.core.HostRevokeFailure.Gone -> dev.zigmini.core.SENT_UNAVAILABLE
+                    else -> dev.zigmini.core.SENT_ACTIVE
+                }, error = code.takeIf { dev.zigmini.core.hostRevokeFailure(it) != dev.zigmini.core.HostRevokeFailure.Already }))
+            }
+        }
+    }
+
+    fun retryHostSubmission() {
+        val draft = _ui.value.hostDraft ?: return
+        if (!_ui.value.hostSupported) return
+        draft.submission?.let { sendFrame(it.frame) }
+    }
+
+    private fun sendWithHostDocuments(text: String, onSent: () -> Unit) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN || !draft.canSend ||
+            draft.submission != null || state.sendingImages || state.preparingImages) return
+        val referenced = state.references.flatMap { it.documents }.map { it.id }
+        if ((referenced + draft.documents.map { it.id }).distinct().size +
+            state.references.flatMap { it.images }.distinct().size + state.attachments.size > MAX_ATTACHMENTS) return
+        val owner = session
+        changeHost(draft.conv) { it.copy(busy = true) }
+        _ui.update { it.copy(sendingImages = true) }
+        scope.launch {
+            try {
+                val images = state.attachments.map { upload(it) }
+                if (session !== owner) return@launch
+                val current = _ui.value.hostDrafts[draft.conv] ?: return@launch
+                if (current.draftId != draft.draftId || _ui.value.chat.conv != draft.conv ||
+                    current.documents != draft.documents || !_ui.value.hostSupported) return@launch
+                val id = UUID.randomUUID().toString()
+                val frame = ClientMessages.text(draft.conv, text, images, state.references.map { it.seq }, draft.documents.map { it.id }, id)
+                hostSent[id] = {
+                    _ui.update { s -> s.copy(
+                        attachments = s.attachments.filterNot { it in state.attachments },
+                        draftReferences = if (s.referenceConv == draft.conv) s.draftReferences.filterNot { it in state.references } else s.draftReferences,
+                    ) }
+                    onSent()
+                }
+                changeHost(draft.conv) { it.copy(submission = HostSubmission(id, frame)) }
+                sendFrame(frame)
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(error = hostError(e)) else it }
+            } finally {
+                if (session === owner) {
+                    changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(busy = false) else it }
+                    _ui.update { it.copy(sendingImages = false) }
+                }
+            }
+        }
+    }
+
+    fun saveHostDocument(document: dev.zigmini.core.MessageDocument, uri: Uri) = io {
+        val bytes = remote { downloadHostDocument(document.id, document.sha256) }
+        withContext(ioDispatcher) {
+            getApplication<Application>().contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                ?: throw java.io.IOException("download_destination_unavailable")
+        }
+    }
+
+    fun interrupt() {
+        sendFrame(ClientMessages.interrupt(_ui.value.chat.conv))
+    }
+
+    /**
+     * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.
+     */
+    private fun updateSecurity(change: (SecurityHolds) -> SecurityHolds) = _ui.update {
+        val next = change(it.security)
+        it.copy(security = next, chat = next.syncChat(it.chat))
+    }
+
+    /** Refresh only: never replay the original message or the user's approval. */
+    fun reloadSecurity() {
+        if (_ui.value.connection != GatewaySocket.State.OPEN) return
+        securityLoad?.cancel()
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        val baseline = _ui.value.security.items.mapValues { it.value.revision }
+        updateSecurity { it.copy(loading = true, error = null) }
+        securityLoad = scope.launch {
+            val supported = try {
+                if (testHooks != null) testHooks.securityRememberSupported() else remote { securityRememberSupported() }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+            try {
+                val page = if (testHooks != null) testHooks.securityHolds() else remote { securityHolds() }
+                if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+                updateSecurity { it.withPage(page, baseline).copy(rememberSupported = supported) }
+                // The list contains live payloads only. Recover lost terminal events from durable detail by known ID.
+                for ((id, revision) in baseline) {
+                    if (page.held.any { it.id == id } || _ui.value.security.items[id]?.revision != revision) continue
+                    val detail = try {
+                        if (testHooks != null) testHooks.securityHold(id) else remote { securityHold(id) }
+                    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+                    if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+                    updateSecurity { if (detail?.id == id) it.apply(detail, reconcile = true) else it.unknown(id) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    updateSecurity { it.copy(loading = false, rememberSupported = supported, error = tx("app.securityLoadFailed")) }
+                }
+            }
+        }
+    }
+
+    /** One synchronous slot for chat and inbox; only this disclosed action requests remembering. */
+    fun decideHeld(id: String, send: Boolean) {
+        val state = _ui.value
+        val started = state.security.begin(id, send, state.connection == GatewaySocket.State.OPEN) ?: return
+        updateSecurity { started }
+        val generation = connectionGeneration
+        val server = state.serverUrl
+        val request = SecurityHoldRequest(send, if (send) true else null, state.security.items.getValue(id).revision, UUID.randomUUID().toString())
+        scope.launch {
+            val result = try {
+                if (testHooks != null) testHooks.decideSecurityHold(id, request)
+                else remote { decideSecurityHold(id, request.send, request.remember, request.expectedRevision, request.submissionId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            updateSecurity { it.settle(id, result) }
+            loadInbox(reset = true)
+            if (_ui.value.allowedValues.open) reloadAllowedValues()
+        }
+    }
+
+    fun hideSecurity(id: String) = updateSecurity { it.hide(id) }
+
+    fun openAllowedValues() {
+        _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = true), manual = null) }
+        reloadAllowedValues()
+        reloadSecurityBaseline()
+    }
+
+    fun closeAllowedValues() = _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = false)) }
+
+    fun reloadSecurityBaseline() {
+        if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.securityBaseline.busy) return
+        baselineLoad?.cancel()
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(loading = true, error = null)) }
+        baselineLoad = scope.launch {
+            try {
+                val page = if (testHooks != null) testHooks.securityBaseline() else remote { securityBaseline() }
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(securityBaseline = it.securityBaseline.apply(page)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(
+                        loading = false, error = tx("app.baselineLoadFailed"),
+                    )) }
+                }
+            }
+        }
+    }
+
+    fun removeSecurityBaselineTerm(id: String) {
+        val state = _ui.value
+        val baseline = state.securityBaseline
+        if (state.connection != GatewaySocket.State.OPEN || baseline.busy || baseline.loading || baseline.error != null ||
+            baseline.terms.none { it.id == id }) return
+        baselineLoad?.cancel()
+        val generation = connectionGeneration
+        val server = state.serverUrl
+        _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(busy = true, error = null)) }
+        scope.launch {
+            try {
+                if (testHooks != null) testHooks.removeSecurityBaselineTerm(id, baseline.revision)
+                else remote { removeSecurityBaselineTerm(id, baseline.revision) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(
+                        busy = false, error = tx("app.deleteUnconfirmed"),
+                    )) }
+                }
+                return@launch
+            }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(busy = false)) }
+            reloadSecurityBaseline()
+            reloadAllowedValues()
+        }
+    }
+
+    fun reloadAllowedValues() {
+        if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.allowedValues.busy) return
+        allowedLoad?.cancel()
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        _ui.update { it.copy(allowedValues = it.allowedValues.copy(loading = true, error = null)) }
+        allowedLoad = scope.launch {
+            try {
+                val page = if (testHooks != null) testHooks.securityAllowedValues() else remote { securityAllowedValues() }
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(allowedValues = it.allowedValues.apply(page)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(allowedValues = it.allowedValues.copy(loading = false, error = tx("app.allowedLoadFailed"))) }
+                }
+            }
+        }
+    }
+
+    /** null clears the values at the displayed revision. Never retry a destructive request automatically. */
+    fun removeAllowedValue(id: String?) {
+        val state = _ui.value
+        if (state.connection != GatewaySocket.State.OPEN || state.allowedValues.busy || state.allowedValues.loading || state.allowedValues.error != null) return
+        allowedLoad?.cancel()
+        val generation = connectionGeneration
+        val server = state.serverUrl
+        _ui.update { it.copy(allowedValues = it.allowedValues.copy(busy = true, error = null)) }
+        scope.launch {
+            var deletionFailed = false
+            try {
+                if (testHooks != null) testHooks.removeSecurityAllowedValue(id, state.allowedValues.revision)
+                else remote { removeSecurityAllowedValue(id, state.allowedValues.revision) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A GET below reconciles conflict or lost responses; DELETE is issued exactly once.
+                deletionFailed = true
+            }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            _ui.update { it.copy(allowedValues = it.allowedValues.copy(busy = false)) }
+            reloadAllowedValues()
+            if (deletionFailed) {
+                _ui.update { it.copy(notice = tx("app.allowedDeleteUnconfirmed")) }
+            }
+        }
+    }
+
+    fun answer(answer: ActionAnswer) {
+        val state = _ui.value
+        val card = state.chat.actionRequests().firstOrNull { it.actionId == answer.actionId }
+        val decision = if (card != null) state.inbox.decisionForCard(card) else state.inbox.decisionForAction(answer.actionId)
+        if (decision != null) {
+            if (card?.decisionId == null && state.inbox.displayedRevisions[answer.actionId] != decision.revision &&
+                state.inbox.uncertainRequest(decision.id) == null) return
+            val mode = decision.view().mode ?: return
+            val response = answer.toDecisionResponse()
+            val request = state.inbox.requestFor(decision, mode, response) { UUID.randomUUID().toString() } ?: return
+            submitDecision(decision.id, request)
+            return
+        }
+        if (card?.decisionId != null || state.inbox.cardGate(answer.actionId) != CardGate.Open) return
+        val started = state.inbox.begin(null, answer.actionId, SubmitVia.Socket) ?: return
+        val frame = ClientMessages.action(state.chat.conv, answer)
+        if (sendFrame(frame)) {
+            _ui.update { it.copy(inbox = started) }
+        }
+    }
+
+    private fun sendFrame(frame: String): Boolean {
+        val sent = testHooks?.sendFrame?.invoke(frame) ?: (socket?.send(frame) == true)
+        if (!sent) _ui.update { it.copy(notice = tx("app.offlineSendShort")) }
+        return sent
+    }
+
+    private fun ChatState.actionRequests(): List<dev.zigmini.core.ActionRequest> =
+        items.filterIsInstance<ChatItem.Action>().map { it.request }
+
+    fun setMemoOpen(open: Boolean) {
+        _ui.update { it.copy(memoOpen = open) }
+        if (open) loadMemo()
+    }
+
+    private fun loadMemo() = io {
+        applyMemo(if (testHooks != null) testHooks.memo() else remote { memo() })
+    }
+
+    /** The gateway's memo, except a field this device is still saving (its own value wins until the save lands). */
+    private fun applyMemo(memo: Memo) = _ui.update {
+        it.copy(
+            memoText = if (memoSave?.isActive == true) it.memoText else memo.text,
+            memoImages = if (it.memoImagesBusy) it.memoImages else memo.images,
+        )
+    }
+
+    private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
+        if (testHooks != null) testHooks.saveMemo(text, images) else remote { saveMemo(text, memoClientId, images) }
+
+    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer profile. */
+    private var profileEvents = 0
+    /** The icon version [UiState.agentAvatar] shows or is loading; null when the built-in picture is shown. */
+    private var shownIcon: String? = null
+    private var iconLoad: Job? = null
+
+    private fun currentProfile() = _ui.value.let { AgentProfile(it.nickname, it.agentName, it.agentIcon) }
+
+    private fun loadProfile() = scope.launch {
+        val before = profileEvents
+        val read = try {
+            if (testHooks != null) testHooks.profile() else remote { profile() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the profile", e)
+            null
+        }
+        if (read != null && profileEvents == before) applyProfile(read)
+    }
+
+    /** Shows [profile] everywhere the app names Zig or the user, loads its icon and keeps name and icon in the gateway list. */
+    private fun applyProfile(profile: AgentProfile) {
+        _ui.update { it.copy(nickname = profile.nickname, agentName = profile.agentName, agentIcon = profile.agentIcon) }
+        loadAgentIcon(profile.agentIcon)
+        val entry = session.entry ?: return
+        val name = profile.agentName ?: entry.name
+        if (entry.name == name && entry.icon == profile.agentIcon) return
+        val list = gateways.list().withProfile(entry.gatewayId, name, profile.agentIcon)
+        gateways.save(list)
+        session.entry = list.entries.firstOrNull { it.gatewayId == entry.gatewayId } ?: entry
+        _ui.update { it.copy(gateways = list.entries) }
+        if (socket != null) ConnectionService.start(getApplication())
+    }
+
+    /**
+     * Loads icon [version] of the active gateway from its cache or the gateway. Until it arrives the previous picture stays;
+     * a failure (or no icon) shows the built-in one. Only the version still current when the load ends is shown.
+     */
+    private fun loadAgentIcon(version: String?) {
+        if (version == shownIcon) return
+        iconLoad?.cancel()
+        shownIcon = version
+        val gatewayId = session.entry?.gatewayId
+        if (version == null) {
+            _ui.update { state -> state.copy(agentAvatar = null, gatewayAvatars = gatewayId?.let { state.gatewayAvatars - it } ?: state.gatewayAvatars) }
+            return
+        }
+        iconLoad = scope.launch {
+            val bitmap = try {
+                agentIcon(gatewayId, version)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "could not load the agent icon", e)
+                null
+            }
+            if (shownIcon != version) return@launch
+            if (bitmap == null) shownIcon = null
+            _ui.update { state ->
+                state.copy(
+                    agentAvatar = bitmap,
+                    gatewayAvatars = gatewayId?.let { id -> if (bitmap == null) state.gatewayAvatars - id else state.gatewayAvatars + (id to bitmap) }
+                        ?: state.gatewayAvatars,
+                )
+            }
+        }
+    }
+
+    private suspend fun agentIcon(gatewayId: String?, version: String): ImageBitmap? {
+        gatewayId?.let { id -> withContext(ioDispatcher) { gateways.icons.read(id, version) } }?.let(::decodeIcon)?.let { return it }
+        val bytes = if (testHooks != null) testHooks.profileIcon(version) else remote { profileIcon(version) }
+        val bitmap = decodeIcon(bytes) ?: return null
+        if (gatewayId != null) withContext(ioDispatcher) { gateways.icons.write(gatewayId, version, bytes) }
+        return bitmap
+    }
+
+    /** The gateway list's icons: each enrolled gateway's cached agent icon of the version its entry names. */
+    private fun loadGatewayAvatars() = scope.launch {
+        val entries = _ui.value.gateways
+        val avatars = withContext(ioDispatcher) {
+            entries.mapNotNull { entry -> entry.icon?.let { gateways.icons.read(entry.gatewayId, it) }?.let(::decodeIcon)?.let { entry.gatewayId to it } }.toMap()
+        }
+        _ui.update { it.copy(gatewayAvatars = avatars + it.gatewayAvatars) }
+    }
+
+    /** Counts `voice.updated` frames so a slower `GET /api/settings/voice` never overwrites a newer setting. */
+    private var voiceEvents = 0
+
+    /** Every read, write and event invalidates earlier requests, including requests from another connection. */
+    fun loadNotificationSettings() = scope.launch {
+        val s = session
+        val a = api
+        val generation = ++notificationGeneration
+        _ui.update { it.copy(notificationsLoading = true, notificationsError = null) }
+        try {
+            val mode = if (testHooks != null) testHooks.notificationSettings() else withContext(ioDispatcher) { a.notificationSettings() }
+            if (s === session && generation == notificationGeneration) {
+                _ui.update { it.copy(notificationMode = mode, notificationsLoading = false) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (s === session && generation == notificationGeneration) {
+                _ui.update { it.copy(notificationsLoading = false, notificationsError = describe(e, tx("app.action.notificationsRead"))) }
+            }
+        }
+    }
+
+    /** One local write at a time; keep the confirmed mode until the gateway answers. */
+    fun setNotificationMode(mode: NotificationMode) {
+        val state = _ui.value
+        if (state.notificationsSaving || state.notificationsLoading || state.notificationMode == null || state.notificationMode == mode) return
+        val s = session
+        val a = api
+        val generation = ++notificationGeneration
+        _ui.update { it.copy(notificationsSaving = true, notificationsError = null) }
+        scope.launch {
+            try {
+                val saved = if (testHooks != null) testHooks.saveNotificationSettings(mode) else withContext(ioDispatcher) { a.saveNotificationSettings(mode) }
+                if (s !== session) return@launch
+                if (generation == notificationGeneration) {
+                    _ui.update { it.copy(notificationMode = saved) }
+                } else {
+                    // A broadcast may precede or follow this write. Ask for the current persisted value.
+                    loadNotificationSettings()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (s === session) _ui.update { it.copy(notificationsError = describe(e, tx("app.action.notificationsSave"))) }
+            } finally {
+                if (s === session) _ui.update { it.copy(notificationsSaving = false) }
+            }
+        }
+    }
+
+    /** Counts `ui-language.updated` frames and saves so a slower `GET /api/settings/language` never overwrites a newer language. */
+    private var languageEvents = 0
+
+    private fun languageAuth(): Map<String, String> {
+        val s = session
+        val credential = s.credential ?: return emptyMap()
+        return buildMap {
+            put("Authorization", "Bearer $credential")
+            if (s.entry?.legacyCookie == true) put("Cookie", "$DEVICE_COOKIE=$credential")
+        }
+    }
+
+    private fun loadUiLanguage() = scope.launch {
+        val before = languageEvents
+        val auth = languageAuth()
+        val lang = try {
+            if (testHooks != null) testHooks.uiLanguage() else remote { uiLanguage(auth) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the UI language", e)
+            null
+        }
+        if (lang != null && before == languageEvents) applyUiLanguage(lang)
+    }
+
+    private fun applyUiLanguage(lang: UiLanguage) {
+        session.entry?.let { gateways.settings(it.gatewayId).edit().putString(GatewayStore.KEY_UI_LANGUAGE, lang.wire).apply() }
+        _ui.update { it.copy(uiLanguage = lang) }
+    }
+
+    /** A string of the app model in the UI language the gateway set. */
+    private fun tx(key: String, vararg params: Pair<String, String>): String = I18n.t(AppStrings, key, _ui.value.uiLanguage, *params)
+
+    /** Counts events and saves per [SettingId], so a slower `GET` never overwrites a newer value (the same rule as the language). */
+    private val settingEvents = mutableMapOf<String, Int>()
+
+    private fun settingEvent(id: String): Int = settingEvents[id] ?: 0
+
+    private fun updateSettings(change: (SecuritySettingsState) -> SecuritySettingsState) =
+        _ui.update { it.copy(securitySettings = change(it.securitySettings)) }
+
+    private fun applySettingEvent(id: String, change: (SecuritySettingsState) -> SecuritySettingsState) {
+        settingEvents[id] = settingEvent(id) + 1
+        updateSettings(change)
+    }
+
+    private fun settingsText(key: String, vararg params: Pair<String, String>): String = I18n.t(SettingsStrings, key, _ui.value.uiLanguage, *params)
+
+    /** The line a refused or failed change leaves: a 403 or 409 has its own words, anything else names the setting. */
+    private fun settingSaveError(e: Exception, name: String): String =
+        (e as? GatewayException)?.let { settingRefusalKey(it.status) }?.let { settingsText(it) }
+            ?: settingsText("settings.error.save", "name" to name, "detail" to describe(e))
+
+    /** Reads every switch again: on each socket open, and from the retry button after a failure. */
+    fun loadSecuritySettings() {
+        updateSettings { it.copy(error = null) }
+        loadSettingEnabled(SettingId.ENGINE, ENGINE_CHECK_PATH)
+        loadSettingEnabled(SettingId.OUTPUT, OUTPUT_CHECK_PATH)
+        loadFormalSettings()
+    }
+
+    private suspend fun <T> readSetting(id: String, read: suspend () -> T?, apply: (SecuritySettingsState, T) -> SecuritySettingsState) {
+        val s = session
+        val before = settingEvent(id)
+        val value = try {
+            read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the setting $id", e)
+            if (s === session) updateSettings { it.copy(error = settingsText("settings.error.read", "detail" to describe(e))) }
+            null
+        }
+        if (value != null && s === session && before == settingEvent(id)) updateSettings { apply(it, value) }
+    }
+
+    private fun loadSettingEnabled(id: String, path: String) = scope.launch {
+        val auth = languageAuth()
+        readSetting<Boolean>(id, { if (testHooks != null) testHooks.settingEnabled(path) else remote { settingEnabled(path, auth) } }) { state, enabled ->
+            state.withEnabled(id, enabled)
+        }
+    }
+
+    private fun loadFormalSettings() = scope.launch {
+        val auth = languageAuth()
+        readSetting<FormalSettings>(SettingId.FORMAL, { if (testHooks != null) testHooks.formalSettings() else remote { formalSettings(auth) } }) { state, formal ->
+            state.copy(formal = newerFormal(state.formal, formal))
+        }
+    }
+
+    /** One change per switch at a time; the switch keeps the gateway's value until the gateway answers. */
+    private fun saveSetting(
+        id: String,
+        name: String,
+        failure: (Exception) -> String = { settingSaveError(it, name) },
+        save: suspend () -> (SecuritySettingsState) -> SecuritySettingsState,
+    ) {
+        if (id in _ui.value.securitySettings.saving) return
+        val s = session
+        updateSettings { it.copy(saving = it.saving + id, error = null) }
+        scope.launch {
+            try {
+                val change = save()
+                if (s !== session) return@launch
+                applySettingEvent(if (id.startsWith(SettingId.FORMAL)) SettingId.FORMAL else id, change)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (s !== session) return@launch
+                updateSettings { it.copy(error = failure(e)) }
+                // A refused formal change (an install still runs) shows the gateway's current state again.
+                if (id.startsWith(SettingId.FORMAL)) loadFormalSettings()
+            } finally {
+                if (s === session) updateSettings { it.copy(saving = it.saving - id) }
+            }
+        }
+    }
+
+    /** The engine-message check ([SettingId.ENGINE]) or the output check ([SettingId.OUTPUT]). */
+    fun setSecuritySetting(id: String, enabled: Boolean) {
+        val (path, name) = when (id) {
+            SettingId.ENGINE -> ENGINE_CHECK_PATH to settingsText("settings.engineCheck.title")
+            SettingId.OUTPUT -> OUTPUT_CHECK_PATH to settingsText("settings.outputCheck.title")
+            else -> return
+        }
+        val auth = languageAuth()
+        saveSetting(id, name) {
+            val saved = if (testHooks != null) testHooks.saveSettingEnabled(path, enabled) else remote { saveSettingEnabled(path, enabled, auth) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.withEnabled(id, saved) }
+            change
+        }
+    }
+
+    private fun formalToolName(toolId: String): String =
+        _ui.value.securitySettings.formal?.tools?.firstOrNull { it.id == toolId }?.label ?: toolId
+
+    /** One formal tool's switch: whether checks use the tool once it is installed. It never installs. */
+    fun setFormal(toolId: String, enabled: Boolean) {
+        val auth = languageAuth()
+        saveSetting(SettingId.tool(toolId), formalToolName(toolId)) {
+            val saved = if (testHooks != null) testHooks.saveFormal(toolId, enabled) else remote { saveFormal(toolId, enabled, auth) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = newerFormal(state.formal, saved)) }
+            change
+        }
+    }
+
+    /** Bug 259: one formal tool's Install button; progress and the result arrive as `formal-verification.updated`. */
+    fun installFormal(toolId: String) {
+        val name = formalToolName(toolId)
+        val auth = languageAuth()
+        val failure: (Exception) -> String = { e ->
+            (e as? GatewayException)?.let { settingRefusalKey(it.status) }?.let { settingsText(it) }
+                ?: settingsText("settings.formal.installFailed", "name" to name, "detail" to describe(e))
+        }
+        saveSetting(SettingId.install(toolId), name, failure) {
+            val saved = if (testHooks != null) testHooks.installFormal(toolId) else remote { installFormal(toolId, auth) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = newerFormal(state.formal, saved)) }
+            change
+        }
+    }
+
+    fun setUiLanguage(lang: UiLanguage) {
+        if (_ui.value.uiLanguage == lang) return
+        val s = session
+        val auth = languageAuth()
+        io({ tx("app.action.languageSave") }) {
+            val saved = if (testHooks != null) testHooks.saveUiLanguage(lang) else remote { saveUiLanguage(lang, auth) }
+            if (s !== session) return@io
+            languageEvents++
+            applyUiLanguage(saved)
+        }
+    }
+
+    private fun loadVoiceSetting() = scope.launch {
+        val before = voiceEvents
+        val enabled = try {
+            if (testHooks != null) testHooks.voiceSetting() else remote { voiceEnabled() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the voice setting", e)
+            null
+        }
+        if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled))
+    }
+
+    /** Counts `version.available` frames so a slower `GET /api/update/status` never overwrites a newer notice. */
+    private var versionEvents = 0
+
+    private fun loadUpdateStatus() = scope.launch {
+        _ui.update { it.copy(gatewayVersion = null) }
+        val before = versionEvents
+        val status = try {
+            if (testHooks != null) testHooks.updateStatus() else remote { updateStatus() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the update status", e)
+            return@launch
+        }
+        if (status != null && appliesUpdateRead(before, versionEvents)) {
+            _ui.update { it.copy(versionNotice = versionNoticeOf(status), gatewayVersion = gatewayVersionOf(status)) }
+        }
+    }
+
+    fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }
+
+    /**
+     * Plan Todo 48: the gateway sends `update.result` once and the update restarts it, so a reconnect while the button waits
+     * reads `GET /api/update/state`: a recorded result or no running update ends the wait and shows the result line.
+     */
+    private fun loadUpdateState() = scope.launch {
+        val gateway = _ui.value.activeGateway
+        val state = try {
+            if (testHooks != null) testHooks.updateState() else remote { updateState() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the update state", e)
+            return@launch
+        }
+        val settled = updateSettledOf(state, System.currentTimeMillis()) ?: return@launch
+        val line = settled.result?.let { updateLineOf("update.result", it) }
+        _ui.update { if (it.activeGateway != gateway || !it.updateBusy) it else it.copy(updateBusy = false, updateLine = line ?: it.updateLine) }
+    }
+
+    /**
+     * The notice's "업데이트" button after its confirmation (plan Todo 48): asks the active gateway to update itself to the
+     * notice's version. A started update keeps the button busy until `update.result`; a refusal shows why and is not retried.
+     */
+    fun updateGateway() {
+        val state = _ui.value
+        val notice = state.versionNotice ?: return
+        if (!notice.updatable || state.updateBusy || state.inbox.badge > 0) return
+        val gateway = state.activeGateway
+        _ui.update { it.copy(updateBusy = true, updateLine = tx("app.updateRequesting", "current" to notice.current, "latest" to notice.latest)) }
+        scope.launch {
+            val refusal = try {
+                updateRefusalText(if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) }, _ui.value.uiLanguage)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                describe(e, tx("app.action.update"))
+            }
+            if (refusal != null) _ui.update { if (it.activeGateway == gateway) it.copy(updateBusy = false, updateLine = refusal) else it }
+        }
+    }
+
+    /**
+     * Off stops a reply being played and discards a recording without sending it; the user's voice-reply choice
+     * ([UiState.ttsEnabled], [KEY_TTS]) is kept, so turning voice on again restores it.
+     */
+    private fun applyVoiceAvailable(available: Boolean) {
+        if (!available) {
+            player.stop()
+            pendingReportSpeech.clear()
+            if (_ui.value.recording) stopRecorder()
+        }
+        _ui.update {
+            if (available) it.copy(voiceAvailable = true)
+            else it.copy(voiceAvailable = false, speaking = false, recording = false)
+        }
+    }
+
+    /** Counts `voice.install.progress` frames; a frame that arrives during the read below is applied on top of it. */
+    private var installEvents = 0
+    private var lastInstallProgress: VoiceInstallProgress? = null
+
+    private fun loadVoiceInstall() = scope.launch {
+        val before = installEvents
+        val status = try {
+            if (testHooks != null) testHooks.voiceInstall() else remote { voiceInstall() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the voice install status", e)
+            null
+        }
+        val newer = lastInstallProgress.takeIf { !appliesVoiceRead(before, installEvents) }
+        _ui.update { it.copy(voiceInstall = status?.let { s -> if (newer != null) withVoiceProgress(s, newer) else s }) }
+    }
+
+    private fun loadAppVersion() = scope.launch {
+        val served = try {
+            if (testHooks != null) testHooks.appVersion() else remote { appVersion() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the served app version", e)
+            null
+        }
+        _ui.update { it.copy(appUpdate = served.takeIf { offersAppUpdate(BuildConfig.VERSION_CODE, it) }) }
+    }
+
+    /** The "내려받기" button: a fresh link token, opened in the browser, which hands the APK to the system installer. */
+    fun downloadApp() {
+        if (_ui.value.appDownloadBusy || _ui.value.appUpdate == null) return
+        _ui.update { it.copy(appDownloadBusy = true) }
+        io({ tx("app.action.appDownload") }) {
+            try {
+                val url = if (testHooks != null) testHooks.appDownloadLink() else remote { appDownloadLink() }
+                if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)
+            } finally {
+                _ui.update { it.copy(appDownloadBusy = false) }
+            }
+        }
+    }
+
+    private fun openInBrowser(url: String) {
+        getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun dismissWorkSlot(id: String) {
+        val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
+        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled, dev.zigmini.core.WorkItemState.Broken)) return
+        if (!dismissingWork.add(id)) return
+        scope.launch {
+            try {
+                val reply = if (testHooks != null) testHooks.dismissWork(id) else remote { dismissWork(id) }
+                _ui.update { current ->
+                    if (current.workStatus != null && reply.rev > current.workStatus.rev) current.copy(workStatus = reply) else current
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _ui.update { it.copy(notice = tx("app.slotClearFailed")) }
+            } finally {
+                dismissingWork.remove(id)
+            }
+        }
+    }
+
+    fun editMemo(text: String) {
+        _ui.update { it.copy(memoText = text) }
+        memoSave?.cancel()
+        memoSave = io {
+            delay(MEMO_DEBOUNCE_MS)
+            saveMemo(text, null)
+        }
+    }
+
+    /**
+     * Uploads picked photos and adds them to the memo. The memo keeps at most [MEMO_MAX_IMAGES]: extra picks are refused
+     * with a notice, never swapped in for an existing photo. A failed upload or save changes nothing on the memo.
+     */
+    fun addMemoImages(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val state = _ui.value
+        if (state.memoImagesBusy) return
+        val room = MEMO_MAX_IMAGES - state.memoImages.size
+        if (room <= 0) {
+            _ui.update { it.copy(notice = tx("app.memoPhotosFull", "max" to MEMO_MAX_IMAGES.toString())) }
+            return
+        }
+        if (uris.size > room) _ui.update { it.copy(notice = tx("app.memoPhotosFirst", "max" to MEMO_MAX_IMAGES.toString(), "room" to room.toString())) }
+        val resolver = getApplication<Application>().contentResolver
+        val picked = uris.take(room)
+        io {
+            _ui.update { it.copy(memoImagesBusy = true) }
+            try {
+                val prepare = testHooks?.prepare
+                val results = if (prepare != null) {
+                    picked.map { uri -> runCatching { prepare(uri) } }
+                } else {
+                    withContext(Dispatchers.Default) {
+                        picked.map { uri -> runCatching { prepareAttachment(resolver, uri, "memo-${UUID.randomUUID().toString().take(8)}") } }
+                    }
+                }
+                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked memo photo", it) } }
+                val ready = results.mapNotNull { it.getOrNull() }
+                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
+                if (ready.isEmpty()) return@io
+                _ui.update { it.copy(memoUploads = it.memoUploads + ready) }
+                try {
+                    val names = ready.map { upload(it) }
+                    val saved = saveMemo(null, _ui.value.memoImages + names)
+                    _ui.update { it.copy(memoImages = saved.images) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _ui.update { it.copy(notice = tx("app.memoUploadFailed", "detail" to describe(e))) }
+                } finally {
+                    _ui.update { s -> s.copy(memoUploads = s.memoUploads.filterNot { it in ready }) }
+                }
+            } finally {
+                _ui.update { it.copy(memoImagesBusy = false) }
+            }
+        }
+    }
+
+    private suspend fun upload(photo: Attachment): String =
+        if (testHooks != null) testHooks.upload(photo) else remote { uploadImage(photo.bytes, photo.mime, photo.filename) }
+
+    /** Drops one photo from the memo; the gateway's answer is the list shown, and a failure keeps the photo. */
+    fun removeMemoImage(name: String) {
+        val state = _ui.value
+        if (state.memoImagesBusy || name !in state.memoImages) return
+        io {
+            _ui.update { it.copy(memoImagesBusy = true) }
+            try {
+                val saved = saveMemo(null, _ui.value.memoImages - name)
+                _ui.update { it.copy(memoImages = saved.images) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(notice = tx("app.memoDeleteFailed", "detail" to describe(e))) }
+            } finally {
+                _ui.update { it.copy(memoImagesBusy = false) }
+            }
+        }
+    }
+
+    private var commandsLoad: Job? = null
+
+    /** Fetches omo's slash commands and skills once per session; a failure is shown in the menu and the next call retries. */
+    fun loadCommands() {
+        if (_ui.value.commands != null || commandsLoad?.isActive == true) return
+        val conv = _ui.value.chat.conv
+        commandsLoad = scope.launch {
+            _ui.update { it.copy(commandsLoading = true, commandsError = null) }
+            try {
+                val list = if (testHooks != null) testHooks.commands(conv) else remote { commands(conv) }
+                _ui.update { it.copy(commands = list, commandsLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(commandsLoading = false, commandsError = describe(e)) }
+            }
+        }
+    }
+
+    private var modelLoad: Job? = null
+
+    private fun loadModels() {
+        if (modelLoad?.isActive == true) return
+        modelLoad = scope.launch {
+            runCatching { remote { models() } }
+                .onSuccess { info -> _ui.update { it.copy(models = info) } }
+        }
+    }
+
+    fun setModel(choice: ModelChoice) = io {
+        _ui.update { it.copy(switchingModel = true) }
+        try {
+            val info = remote { setModel(choice.provider, choice.id) }
+            _ui.update { it.copy(models = info) }
+        } finally {
+            _ui.update { it.copy(switchingModel = false) }
+        }
+    }
+
+    fun setTts(enabled: Boolean) {
+        (session.entry?.let { gateways.settings(it.gatewayId) } ?: prefs).edit().putBoolean(KEY_TTS, enabled).apply()
+        if (!enabled) {
+            player.stop()
+            pendingReportSpeech.clear()
+        }
+        _ui.update { it.copy(ttsEnabled = enabled, speaking = false) }
+    }
+
+    private fun speakSummary(answer: String) {
+        var stage = tx("app.action.speechSummary")
+        io({ stage }) {
+            if (!speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) return@io
+            testHooks?.let {
+                it.speak(answer)
+                return@io
+            }
+            _ui.update { it.copy(speaking = true) }
+            try {
+                val wav = remote {
+                    val summary = ttsSummary(answer)
+                    stage = tx("app.action.speechSynthesis")
+                    tts(summary.ifBlank { answer.take(200) })
+                }
+                if (speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) player.play(wav)
+            } finally {
+                _ui.update { it.copy(speaking = false) }
+            }
+        }
+    }
+
+    fun startRecording() {
+        if (!_ui.value.voiceAvailable) return
+        runCatching { testHooks?.startRecorder?.invoke() ?: recorder.start() }
+            .onSuccess { _ui.update { it.copy(recording = true) } }
+            .onFailure { e -> _ui.update { it.copy(notice = tx("app.recordFailed", "detail" to e.message.orEmpty())) } }
+    }
+
+    private fun stopRecorder(): ByteArray? = testHooks?.stopRecorder.let { if (it != null) it() else recorder.stop() }
+
+    fun stopRecording() {
+        val audio = stopRecorder()
+        _ui.update { it.copy(recording = false) }
+        if (audio == null || !_ui.value.voiceAvailable) return
+        io {
+            _ui.update { it.copy(voiceBusy = true) }
+            try {
+                if (testHooks != null) testHooks.voice(audio)
+                else remote { voice(_ui.value.chat.conv, audio, "voice.m4a", "audio/mp4") }
+            } finally {
+                _ui.update { it.copy(voiceBusy = false) }
+            }
+        }
+    }
+
+    fun cancelRecording() {
+        stopRecorder()
+        _ui.update { it.copy(recording = false) }
+    }
+
+    override fun onCleared() {
+        stopChat()
+        recorder.stop()
+    }
+
+    private companion object {
+        const val KEY_TTS = GatewayStore.KEY_TTS
+        const val POLL_MS = 2_000L
+        const val HISTORY_PAGE = 100
+
+        /** Bug 119: how long live answer deltas are held before they are applied together (about four 60 Hz frames). */
+        const val DELTA_BATCH_MS = 64L
+        const val MEMO_DEBOUNCE_MS = 600L
+    }
+}

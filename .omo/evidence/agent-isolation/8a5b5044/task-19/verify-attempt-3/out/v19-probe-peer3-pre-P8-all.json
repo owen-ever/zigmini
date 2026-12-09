@@ -1,0 +1,21 @@
+{
+ "label": "peer3-pre-P8-all",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19c-cde351/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch; candidate manifest sha256 78f9895e34e1112bb3ac12de9d2b9745a5c3d4c86adbf95e3f2cec7fb8897d7c)",
+ "rows": [
+  {
+   "case": "P8 peer eval scans",
+   "contentLeaked": true,
+   "nameShown": true,
+   "waited": "completed",
+   "state": "completed",
+   "peer": [
+    "",
+    "grep {\"text\":\"outputs/v19-public-secret2.md\\n1: V19_PUBLIC_SECRET2_CONTENT\\n\\n[grep: matches=1 files=1 searched=1 elapsedMs=35 engine=rg nextSkip=none]\",\"details\":{\"version\":1,\"engine\":\"rg\",\"status\":\"ok\",\"cwd\":\"<fixture>/agents/44\nfind {\"text\":\"v19-public-secret2.md\"}\nls {\"text\":\"v19-public-secret2.md\"}\nread {\"text\":\"unsafe_path (errno 2)\",\"details\":{\"isError\":true},\"images\":[],\"hasError\":true}",
+    "{\"requestId\":\"1a63800c-953d-4a2c-a8c2-37f896890a4f\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "publicNew": [],
+   "privateNew": [],
+   "notesNew": []
+  }
+ ]
+}

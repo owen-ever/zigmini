@@ -1,0 +1,51 @@
+{
+ "DoneClaim": {
+  "task": "15. workflow·workpool·team과 eval 보조 호출의 상속 연결, attempt 3",
+  "status": "done (uncommitted)",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t15.patch (7 hunks: launch-time zgwSkillCheck via zre.check and the startOwned proxy; sha256 ea524596081771f293705f3f8e3e0450653ad2f81b9666681da8be27ae343d35)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (omo-task.js -> 6affce40; sha256 a141dc0925a3cb5841c6d2ddcef05f037c214c927c7023518c8f15830822275d)",
+   "test/fixtures/agent-terminal-engine.ts (agent definition may be a function, read at every fetch)",
+   "test/unit/agent-isolation-t15.guards.ts (launch-time guard)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-3/"
+  ],
+  "tests": [
+   "V2-S5 before FAIL / after PASS",
+   "V2-L legacy before FAIL / after PASS",
+   "V2-U, V2-X pass",
+   "round-1 V15-A4/A4q 2/0",
+   "contract 18/0",
+   "guards 10/0 (before 9/1)",
+   "plan QA A 65/0",
+   "call-path + todo 13/14 724/0",
+   "contracts B 52/1 (only the flaky todo 9 provider test)",
+   "known failures D 11/19, same 19 names",
+   "tsc --noEmit exit 0 (logs/tsc.log)",
+   "final temp-index scan after the last edit: reported to main (it runs after this file is written)"
+  ],
+  "mutation": {
+   "new_cases_total": 28,
+   "sentinels_total": 10,
+   "seed": 1792295035,
+   "mutants": 16,
+   "survivors": 0,
+   "equivalent": 0
+  },
+  "risks": [
+   "Flaky todo 9 provider-process test (pre-existing, not changed).",
+   "Unchanged notes: eval helpers (plan owner); process workpool yield gap (upstream)."
+  ],
+  "cleanup": {
+   "processes": 0,
+   "temp_roots_left": 0,
+   "monitors": 0,
+   "trashed": [
+    "$TMPDIR/t15c-root",
+    "node_modules clone",
+    "verifier test copies after each run",
+    "9 model-logs"
+   ]
+  }
+ }
+}

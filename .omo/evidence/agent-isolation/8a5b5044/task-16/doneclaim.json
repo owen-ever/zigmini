@@ -1,0 +1,78 @@
+{
+ "DoneClaim": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (thread tools and relocation of a registered agent limited to what it owns; model provenance kept), E2 OMO 5.1.79",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch (new; 4 engine files: permission-system/dispatch.js, relocate-session/index.js, omo-ai/plugin/extensions/omo.js, omo-ai/plugin/extensions/omo-thread-client.js; sha256 ac728afd8c1de5560a9439b93d13b49517fe810932a02c268c5c301ff63c8789)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (t16 appended after t14; sha256 f679537a366c8963f98f6b1fc2d2779ff72868e26dbd5c1a0f9b5c136cb50e8a)",
+   "host/omo-bridge/agent-tool-adapters.ts (owned_session/owned_thread ownership incl. self, model ceiling, relocation destination, unnamed cover for owned sessions; AdapterContext.models; deny model_outside_ceiling)",
+   "src/agent/tool-catalog.ts (adapterReady for owned_thread and relocation_target; policyExclusion no longer excludes thread_close/thread_archive; PolicyExclusion without adapter_pending)",
+   "src/agent/tool-permissions.ts, src/hub.ts (adapter_pending branches removed)",
+   "test/fixtures/agent-terminal-engine.ts (additive options threadHost, relocation; grant(tools, resources?); send(frame))",
+   "test/contract/agent-thread-ownership.contract.test.ts (new, 10 cases)",
+   "test/unit/agent-isolation-t16.guards.ts (new, 10 guards), test/unit/agent-isolation-t16.test.ts (new), test/mutation/agent-isolation-t16.test.ts (new; EQUIVALENT empty)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (23 task-16 rows appended, indent 1)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/"
+  ],
+  "shared-file edits": [
+   "test/fixtures/agent-isolation-candidate.manifest.json: patches + t16; patchedSha256 changed for shared rows permission-system/dispatch.js (f3ab05f1 -> c2451070) and omo-ai/plugin/extensions/omo.js (65aa1ccd -> b3253b42), originalSha256 unchanged; new rows relocate-session/index.js (fdd46773 -> 5f4e21e5) and omo-thread-client.js (19394a45 -> 6bed7d2e); revision field left at 3. Shipped manifest (revision 3) and src/engine/compat.json unchanged.",
+   "test/fixtures/agent-terminal-engine.ts: additive options; todo 13 and 14 contracts pass unchanged (contracts-B).",
+   "Old-contract expectations updated to the todo 16 contract (thread_close/thread_archive and relocation now have their adapter and reach the policy): test/unit/agent-isolation-t01.guards.ts, test/unit/agent-isolation-t01-gate.test.ts, test/unit/agent-tool-catalog.test.ts, test/unit/agent-tool-adapters.guards.ts, test/unit/agent-tool-adapters.test.ts, test/contract/agent-tool-registry.contract.test.ts, test/contract/agent-tool-policy-gate.contract.test.ts (close/archive now pushed; js_kernel_guard and thread_bind still never run; the fence itself is proven on the candidate engine by the new contract).",
+   "test/contract/agent-process-children.contract.test.ts (todo 14): the legacy-revive upgrade compared each intermediate file hash with the final manifest hash; with a later candidate patch on the same file (t16) that can never match. It now checks each upgraded file once in its final state."
+  ],
+  "root_cause": {
+   "confirmed": [
+    "Run (probe + fail-first): a registered agent granted the omo-ai thread tools reached every session of its host: thread_list all_scope listed main; thread_read returned main's transcript (secret); thread_rename renamed main; thread_set_model moved main and the agent itself to a model outside the agent's (348 bypass); thread_answer/outbox/outbox_ack ran against the store.",
+    "Code path: omo.js h(...) receipt wrapper, obe resolution, i_e create, d_e set_model and _be report/outbox/answer resolve any thread by id, name or alias and never ask the session's authority; dispatch.js policyGrantMatches matches a grant by tool name only.",
+    "Run: a thread the agent created opened as an ordinary session (no authority), on the engine default model gpt-6.2-astra, and read outside the knowledge folder; omo-thread-client openSession replaced any context with the initial-skills context.",
+    "Code path: relocate_session asked the app for any destination; gateway policyExclusion/adapters only kept close/archive and relocation from running, no ownership check existed.",
+    "Run (probe3): the engine's thread error builder throws 'unknown thread error code' for codes outside its list; refusals use scope_denied with details.reason."
+   ],
+   "inferred": []
+  },
+  "fix": "dispatch.js: per governed session the owned threads are itself plus zgw-agent-thread entries in its own file (durable across reopen); agentThreadRefusal refuses thread_answer, any device, fuzzy handoff and any target that is not self or an owned id before anything runs; agentThreadModel/agentThreadModelRefusal keep a thread on the caller's model and allowed fallbacks; agentThreadBindingRefusal reads/acks only bindings listed for the caller's own session; agentThreadList filters lists; agentRelocationAllowed needs a relocate_session grant naming relocation:<target>; all published on the agentLineage registry. omo.js: the receipt wrapper and _be wrapper call threadRefusal, obe refuses an unowned resolved thread, thread_list is filtered, d_e checks the model before each setModel, a governed create defaults the profile to the creator's model, refuses another device, opens the new thread with the todo 14 authority transfer (zgw_child_authority) and refuses when the transfer fails or is unconfirmed (no prompt, not owned), then records the created thread as owned; outbox/ack/report check binding ownership. omo-thread-client.js: openSession merges context. relocate-session/index.js: filtered list and destination refusal. Gateway: adapters/catalog mirror the engine; close/archive grants reach the policy.",
+  "tests": [
+   "fail-first (HEAD code + HEAD candidate manifest, final test bytes, HEAD scratch copy): bun test test/contract/agent-thread-ownership.contract.test.ts test/unit/agent-isolation-t16.test.ts -> 3 pass / 17 fail (logs/fail-first-final.log); first fail-first with the first test bytes 2/18 (logs/fail-first.log)",
+   "bun test test/contract/agent-thread-ownership.contract.test.ts -> 10/0 (logs/contract-2.log; final bytes again in contracts-B)",
+   "bun test test/unit/agent-isolation-t16.test.ts -> 10/0 (inside logs/units-final.log)",
+   "plan QA: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0, 65 pass / 0 fail across 3 files (logs/plan-qa-A.log)",
+   "call-path contracts (18 files: todo 14's 17-file set incl. todo 13 terminal handles, policy gate, registry, races, resume, isolation, collaboration, media, memory identity, harness isolation, + process children + thread ownership) -> 62 pass / 1 fail (logs/contracts-B.log); the 1 = todo 14 legacy revive hash check (shared-file edit), re-run 10/0 (logs/contract-process-children.log)",
+   "units: 34 files (todo 14's unit list + t14 + t16 + engine-boundary) -> 706/0 (logs/units-final.log)",
+   "known-failure group (agent-api, gaps-restart, maintenance, session-resume, attachment-flow, agent-control-native) -> 11 pass / 19 fail; the 19 names equal task-12/verify-attempt-1/known-failure-names.txt (0 new, 0 gone; logs/known-failure-names.txt)",
+   "bunx tsc --noEmit -> exit 0 (logs/tsc.log); test/unit/engine-boundary.test.ts passes inside units-final",
+   "not run: test/contract/agent-code-tools.contract.test.ts (todo 10; needs the T10 ast-grep/TypeScript install; the t16 patch touches none of its engine files)",
+   "every command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<owned revision-3 build> ZGW_CONTRACT_ENGINE_CACHE=<owned> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test|mutation -- perl alarm <N> <command>, df -k ~ (lowest free 17.3 GiB) and fseventsd RSS (under 12 MB) checked before each"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+  ],
+  "mutation": {
+   "new_cases": 21,
+   "sentinels": 10,
+   "sentinel_ratio": "48%",
+   "seed": 2046260657,
+   "mutants": 30,
+   "survivors": 0,
+   "sweep": "seed 1187159193, every candidate: 86/86 killed (gateway 38, engine 48)",
+   "equivalent": 0
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/cleanup.md"
+  ],
+  "risks": [
+   "Ship together (todo 30): the gateway now delivers thread_close/thread_archive grants and relocation runs through its adapter; on an engine without the t16 patch (the shipped revision 3 today) those grants would run unfenced. The candidate manifest must ship with these gateway changes.",
+   "Decision candidate for the plan owner: an agent's own session counts as owned, so thread_close/thread_archive/thread_rename on self are allowed (the engine refuses archiving self mid-turn; close of a Hub-held session releases only the tool's hold). Restricting close/archive to created threads only is a one-line change in agentThreadRefusal.",
+   "Inferred, not run: a new thread opened on a host that ignores the transfer context (an engine without t14/t16) is refused before its prompt and is not owned, but the idle session stays open on that host.",
+   "Inferred: a governed agent's thread_create on the operator's shared Senpi host (production agentDir ~/.omo/agent, rpc socket) needs that host to run the patched engine; otherwise the create is refused (unconfirmed transfer).",
+   "Ownership of created threads lives in the creator's session file; a thread created before this change is not owned (fail-closed).",
+   "Bindings: only refusals were exercised on the real engine (5.1.79 registers no tool that creates a binding); the owned-binding allow path is covered by the guards.",
+   "AdapterContext.models (thread model ceiling in the gateway adapter) has no production caller yet, like the adapter itself; the engine is the enforcing gate."
+  ]
+ }
+}

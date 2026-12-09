@@ -1,0 +1,77 @@
+{
+  "task": 29,
+  "work": "8a5b5044",
+  "attempt": 3,
+  "verifier": "senpi-task st_01a2462f (omo-native-qa-executor, Claude Opus 5.5)",
+  "verdict": "confirmed",
+  "confidence": 0.9,
+  "tree": {
+    "branch": "feat/agent-isolation-8a5b5044-w5-t29",
+    "head": "1d5eadac5e4219efa7739ae13aae96c6ac948f4f",
+    "uncommitted": 13,
+    "bytesMatchDoneclaim": "13/13 sha256 equal (attempt-3/doneclaim.json)",
+    "snapshotMatchesAttempt2": "fail-first/bytes files equal sha256.json; test, app.js, patch notes, CHANGELOG equal attempt-2/doneclaim.json; tool-permissions.ts snapshot equals HEAD (not in attempt 2)"
+  },
+  "findings": [
+    {
+      "id": "N1",
+      "previous": "medium, blocking",
+      "status": "fixed",
+      "evidence": "T26 H blocked empty-list case byte-identical to HEAD (cmp, no diff hunk); attempt-2 revoked-row checks are the separate case T29 F1; 0 attempt-2 expect lines lost. On my clone, M-A (app.js:7172 -> if (true)) gives 63/1 and only T26 H fails, at :801. M-B (app.js:7235 -> if (true)) gives 63/1 and only T29 F1 fails, at :814. The unchanged control gives 64/0."
+    },
+    {
+      "id": "N2",
+      "previous": "low",
+      "status": "fixed",
+      "evidence": "web/app.js and src/agent/tool-permissions.ts each change 1 comment line vs attempt 2 (0 code lines, line counts equal); no test, anchor or script references the text; 'owner add is the only re-open path' matches the access_state writers (:652 answer needs a pending card, impossible while blocked; :1083 ownerGrant)"
+    },
+    { "id": "N3", "previous": "info", "status": "acknowledged in attempt-3/F.md (correction of the attempt-2 claim)" },
+    { "id": "N4", "previous": "info", "status": "pre-existing follow-up, unchanged and recorded in attempt-3/F.md" },
+    {
+      "id": "N5",
+      "previous": "medium, non-blocking",
+      "status": "recorded as bug 554, correct",
+      "evidence": "Fields match siblings 531, 549 and 550. The cause is marked confirmed and is proven by the code flow: hub.ts:707 is the new hook line from d7b96066; guards :294-295 still anchor the old line; spec :14-19 throws while building candidates, before sampling. My anchor rerun gives 15 entries with 1 MISSING (hook-not-registered). Owner is todo 30; it is release-blocking (dev 머지 전 필수). 554 is unused on 994 refs after a fetch (origin/dev 693ebcbe) and in 39 other worktrees. The CHANGELOG list reads 522-545, 547-550 and 554 plus improvements 551-553."
+    },
+    {
+      "id": "F1-F6, merges, claims, Android",
+      "previous": "confirmed in attempts 1 and 2",
+      "status": "still hold",
+      "evidence": "All F1 copies name only the search. F2: no 546, bug 266 observation present. F3: 0 typos. F4: 'every registered agent, with or without a tool policy'. F6: bug 434 fixed. Merge trees: 7c15a153 and 659f3aea, equal. Claim anchors: 0 MISS. CHANGELOG compatibility notes: 8/8. EN/KO paired. 445 added lines: 36 links, 0 bad; 6/6 diagrams EN and KO; 0 dashes or private values. Android: only ScreensStrings.kt, sha256 473e38c5..., equal to attempt 1."
+    }
+  ],
+  "newFindings": [
+    {
+      "id": "V3-1",
+      "severity": "low",
+      "blocking": false,
+      "area": "test/unit/agent-tool-web.test.ts T29 F1; mutation rule 44",
+      "summary": "Attempt 3 adds 1 new test case. No fresh-seed mutation spec watches it: test/mutation/agent-tool-web.test.ts mutates only web/decisions.js and web/agents.js, and no region covers web/app.js renderToolGrantRow. The deterministic hand mutant M-B is its only sentinel. The executor discloses this in attempt-3/F.md and names todo 30, but there is no patch-note number or todo-30 ledger entry.",
+      "fix": "The orchestrator carries 'add a web/app.js tool-permission render region (7140-7260) to a fresh-seed mutation spec watched by T26 H / T29 F1' into todo 30 explicitly."
+    },
+    {
+      "id": "V3-2",
+      "severity": "info",
+      "blocking": false,
+      "area": "src/agent/tool-permissions.ts:651",
+      "summary": "The pre-existing comment 'An explicit allow after a revoke-all re-opens access' describes a branch that is unreachable while access is blocked. It reads as inconsistent with the new ownerGrant comment ('the only way'). Behavior is correct. Follow-up candidate only."
+    },
+    {
+      "id": "V3-3",
+      "severity": "info",
+      "blocking": false,
+      "area": "task-29/attempt-3/gates/*.log",
+      "summary": "Executor logs hold absolute home paths in bun stack traces. They are gitignored (*.log), so they are never committed or scanned. Same as attempts 1 and 2. No action unless force-added."
+    }
+  ],
+  "gates": {
+    "tsc": "exit 0 (TypeScript 7.0.2, verify-attempt-3/gates.txt)",
+    "units": "480 pass / 0 fail across 19 doc, i18n and agent web files (gates.txt)",
+    "agentToolWeb": "64/0 on final bytes; M-A 63/1, M-B 63/1 (mutants.txt)",
+    "android": "not run: no Android byte changed since attempt 1 (android.txt)",
+    "scan": "verify-attempt-3/scan.txt"
+  },
+  "measurements": "verify-attempt-3/measure.txt: free disk about 67.8 GiB before and after both heavy commands; fseventsd RSS 8.8-9.3 MiB",
+  "cleanup": "verify-attempt-3/cleanup.md",
+  "evidence": "verify-attempt-3/ (notes.md, task-29-manual-qa.md, n1-test-diff.txt, mutants.txt, n2-comments.txt, bug554.txt, f3-anchors.txt, numbers.txt, confirmations.txt, merges.txt, docs-checks.txt, android.txt, gates.txt, measure.txt, scan.txt, probes/)"
+}

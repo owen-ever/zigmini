@@ -1,0 +1,10 @@
+# Heavy commands (heavy-slot kind test, clean env via env -i, ZIGMINI_HOME and ZGW_HOME unset)
+mut   pre at=2026-12-05T12:33:49Z free_kib=71081664 fseventsd cpu=0.0 rss_kib=9536
+mut   kind=test alarm=600 cwd=~/Developer/zigmini-gateway-wt/t29-verify3-root/repo cmd=sh ~/Developer/zigmini-gateway-wt/t29-verify3-root/tmp/mut.sh
+mut   exit=0
+mut   post at=2026-12-05T12:33:49Z free_kib=71081148 fseventsd cpu=0.2 rss_kib=9536
+gates pre at=2026-12-05T12:33:59Z free_kib=71030268 fseventsd cpu=0.0 rss_kib=9536
+gates kind=test alarm=900 cwd=~/Developer/zigmini-gateway-wt/t29-verify3-root/repo cmd=sh ~/Developer/zigmini-gateway-wt/t29-verify3-root/tmp/gates.sh
+gates exit=0
+gates post at=2026-12-05T12:34:02Z free_kib=71035720 fseventsd cpu=4.8 rss_kib=8992
+Free disk stayed at about 67.8 GiB (>= 28 GiB); fseventsd RSS 8.8-9.3 MiB, CPU <= 4.8%.

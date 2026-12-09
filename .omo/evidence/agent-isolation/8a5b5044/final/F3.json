@@ -1,0 +1,2115 @@
+{
+  "gate": "F3 Real manual QA",
+  "work": "8a5b5044",
+  "plan": "agent-isolation-review-20261114",
+  "tree": {
+    "branch": "feat/agent-isolation-8a5b5044",
+    "head": "a9efac3454594b58904bc023f0939d3ceb778b25",
+    "headTree": "2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0",
+    "dirtyAtEveryRun": 0,
+    "engine": {
+      "manifestRevision": 15,
+      "build": "5.1.79-zgw.15",
+      "patches": 39,
+      "files": 170,
+      "isolationBase": "5.1.79-zgw.14",
+      "cacheKey": "5.1.79-e4dc7aef8e73e767",
+      "builtBy": "omo-check slot from local stock 5.1.79 copy (no npm), buildContractTree of this tree; landing-w5 build not reusable (root removed, landing tree 1c53e542 + uncommitted diff != 2fbe139e)"
+    }
+  },
+  "verdict": "pass",
+  "verdictNote": "F3 on a9efac34 with the rev-15 engine passes: all F3 flows, the seven named adversarial cases and F2 cross-checks CC-1..CC-9. CC-10 is blocked until the B1-fix tree exists, so final acceptance must wait for CC-10 on that tree (rule B allows the rerun because the tree hash changes). X01 live send stays blocked (credential + network). No blocking product finding.",
+  "runs": {
+    "buildEngine": {
+      "log": "build-engine.log",
+      "header": [
+        "cmd: bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/seed-engine.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79",
+        "kind: omo-check",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "MANIFEST revision 15 patches 39 files 170",
+        "CONTRACT_ENGINE ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo",
+        "ISOLATION_BASE ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.14"
+      ]
+    },
+    "A_contract": {
+      "log": "A-contract.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun test test/contract/agent-isolation-chain.contract.test.ts test/contract/agent-skill-workspace.contract.test.ts test/contract/agent-tool-application.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/attachment-engine.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 1"
+      ],
+      "lines": [
+        "(pass) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes [4058.30ms]",
+        "(pass) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace [360.82ms]",
+        "(pass) T19-A another run's workspace, a non-artifact file, arbitrary env and import: refused, nothing written [135.65ms]",
+        "(pass) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace [648.87ms]",
+        "(pass) T19-F/A unbound session, rotation, restart with a changed manifest and a planted link: refused without a fallback [936.42ms]",
+        "(pass) T19-A selecting a skill grants nothing: D's plan-reviewer task without a task grant is held, never run [47.57ms]",
+        "(pass) T19-A peer: a request's skill artifact goes to the recipient's request-private workspace, never public outputs; another run is refused [1657.65ms]",
+        "(pass) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones [258.89ms]",
+        "(pass) T19-A peer child: a request turn's task child writes into the same request-private outputs, never public ones [244.26ms]",
+        "(pass) T22-A peer scan (D10): a request turn's grep, find and ls read notes and its own outputs, never the recipient's public outputs [387.17ms]",
+        "(pass) T19-A SDK: a governed cell whose bound skills import no SDK gets no env() root and no SDK module [107.87ms]",
+        "(pass) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh [464.35ms]",
+        "(pass) F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once [11380.94ms]",
+        "T22_ROW {\"case\":\"T23-H-stage\",\"allowed\":[200,\"staged\"],\"replay\":[200,true],\"resumed\":true,\"promptsToAAfterAllow\":2,\"stageInputs\":1,\"stageTurnStarts\":1,\"request\":{\"state\":\"completed\",\"files\":[\"646cd074-35a3-4efb-b617-1b06dc9eaaa1\"]},\"artifact\":{\"state\":\"committed\",\"bound\":true},\"stageState\":\"staged\"}",
+        "(pass) T23-H stage: an owner-allowed stage resumes its source once, the resumed turn sends the sealed file, and the requester gets the reply [14464.15ms]",
+        "T22_ROW {\"case\":\"T23-B\",\"results\":[{\"state\":\"awaiting_transfer_authority\",\"transferId\":\"c790d2cf-b7d1-4498-8598-4f182513aa38\",\"decisionId\":\"adcfbc12-35e1-45c4-b8c5-1cffb43180af\"}],\"blocked\":[]}",
+        "(pass) T23-B stage: the owner's next turn after a finished stage continuation still has its collaboration binding [13966.55ms]",
+        "T22_ROW {\"case\":\"T23-G\",\"rejected\":1,\"stageTurns\":0,\"nextStage\":false,\"later\":\"completed\"}",
+        "(pass) T23-G stage: a definite refusal of an owner-turn stage continuation (its body fails the message check) ends that stage and never holds the agent's peer queue [15116.11ms]",
+        "T30H_ROW {\"step\":\"1 register\",\"a\":{\"status\":201,\"grantsAtStart\":0},\"b\":{\"status\":201,\"grantsAtStart\":0}}",
+        "T30H_ROW {\"step\":\"2 skill script + SDK\",\"runId\":true,\"state\":\"bound\",\"result\":\"T30H_SKILL T30H_FACT_ALPHA {\\\"text\\\":\\\"T30H_EMIT_EXIT=0\\\\n[agent_exec_outputs] {\\\\\\\"published\\\\\\\":[\\\\\\\"outputs/.skill-workspaces/f43eae36-2a82-41c4-9b2e-c2003a866e3b/.omo/evidence/t30h-emit.txt\\\\\\\"],\\\\\\\"refused\\\\\\\":[]}\\\",\\\"details\\\":{\\\"status\\\":\\\"completed\\\"},\\\"images\\\":[],\\\"hasError\\\":false}\",\"workspaceFiles\":[\".omo/evidence/t30h-emit.txt\"]}",
+        "T30H_ROW {\"step\":\"3 native child\",\"child\":[\"\",\"Successfully wrote to outputs/t30h-child.md\"],\"task\":\"T30H CHILD DONE\\n\\n[task_id: st_01a2513b - continue with task_send(to=\\\"st_01a2513b\\\", message=\\\"...\\\")]\",\"read\":\"T30H_CHILD_BYTES\"}",
+        "T30H_ROW {\"step\":\"4a attachment stage\",\"pending\":true,\"allowStatus\":200,\"artifact\":true,\"sealedMatches\":true}",
+        "T30H_ROW {\"step\":\"4b peer request\",\"state\":\"completed\",\"manifest\":1,\"bPublicOutputs\":[]}",
+        "T30H_ROW {\"step\":\"5 stop\",\"aborted\":true}",
+        "error: get_entries: unknown_session",
+        "T30H_ROW {\"step\":\"6 resume + final artifact\",\"sameSession\":false,\"sameWorkspace\":true,\"state\":\"bound\",\"readEmit\":true,\"readChild\":true,\"final\":\"T30H_FINAL emit+child+peer\",\"emitDigestSame\":true,\"aPublicOutputs\":[\"t30h-child.md\",\"t30h-final.md\"],\"errors\":[]}",
+        "T30H_ROW {\"step\":\"7 definition applied by confirmed SHA\",\"saveStatus\":200,\"before\":{\"convId\":\"cmxdggt384\",\"definitionSha\":\"9ea2915b8738ad5cc7c647dabc2f7624fb7d978252a08c58e2e4b3f0d39f339e\",\"recordedSha\":\"9ea2915b8738ad5cc7c647dabc2f7624fb7d978252a08c58e2e4b3f0d39f339e\",\"session\":\"open\",\"skills\":{\"state\":\"applied\",\"appliedSha\":\"9ea2915b8738ad5cc7c647dabc2f7624fb7d978252a08c58e2e4b3f0d39f339e\",\"manifest\":\"13041fb67f1cb977437d134abff2126469aad38ceed9238df0d997b04eafd20d\",\"items\":[{\"name\":\"t30h-skill\",\"state\":\"ready\"},{\"name\":\"ulw-research\",\"state\":\"missing_resource\"},{\"name\":\"dag-library\",\"state\":\"ready\"}],\"menu\":[\"t30h-skill\",\"ulw-research\",\"dag-library\"]}},\"open\":{\"convId\":\"cmxdggt384\",\"definitionSha\":\"7e908f64708bf79970e9b4ae3d796dd376ca0e911845b463bcbf7cb565ae153a\",\"recordedSha\":\"9ea2915b8738ad5cc7c647dabc2f7624fb7d978252a08c58e2e4b3f0d39f339e\",\"session\":\"open\",\"skills\":{\"state\":\"applie",
+        "(pass) QA-T30-H: registered agent runs skill script + SDK -> native child -> attachment and peer request -> Stop and resume -> final artifact [5513.93ms]",
+        "(pass) QA-T25-H: zero grants, an allow waiting for the activate ACK, applied, then a revoke; saved and applied skills differ [233.84ms]",
+        "(pass) QA-T25-F: a failed activate and another open's ACK never show applied [125.75ms]",
+        "(pass) QA-T25-A: YAML web and skills, a forged ACK digest and forged client values make no grant and no applied state [123.77ms]",
+        "(pass) QA-T25-H/F: /runtime reports the open session's skill report: applied with its SHA, not_ready, unknown for a failed report [126.31ms]",
+        "(pass) QA-T25-F: during a wire-level rotation the application is pending and /runtime has no open session; after it, applied again [126.14ms]",
+        "GAPS_EVIDENCE Q-07-tool-permission {\"parent\":\"3e32dac4-a568-4b56-841a-7b5ff47f6d0f\",\"blockedActivation\":\"706142a9-9e4f-4460-bcef-50cbfee66799\",\"child\":\"9e42a4d8-09f1-4d73-8bd2-bd4763df850b\",\"independent\":\"37ff375c-6640-4fb8-80cd-1056c3dab674\",\"decision\":\"619e5802-f035-4747-8da1-7d5a57cd51c8\",\"continuation\":\"1a0ad8bf-1b1b-4c8b-ae25-239d2040f41d\",\"outcome\":\"allowed\",\"deliveries\":1}",
+        "(pass) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [15843.48ms]",
+        "GAPS_EVIDENCE Q-07-no-owner-message {\"parent\":\"7f10a63f-36dd-438c-b32f-159c0e34d8b8\",\"blockedActivation\":\"7b2acc84-3cbd-40e7-bf42-e0db9ab2758f\",\"originInputSeq\":35,\"independent\":\"caad0fc0-5855-4684-8b55-06ee7ce3a8cc\",\"decision\":\"5f3d85a5-a888-4039-a5e4-5dddc837601b\",\"continuation\":\"5fe832c3-06c6-4b2a-bcd0-1a5cad8c4379\"}",
+        "(pass) Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once [16573.57ms]",
+        "GAPS_EVIDENCE F4-1-root-reply-owner-card {\"ask\":\"e4c60cda-884f-4ba1-97c2-52c38d685a7c\",\"replyRun\":\"277837e6-a474-403e-bc98-9d566a9c0300\",\"decision\":\"3473f357-9c93-4635-95e3-d93738e6565b\",\"originInputSeq\":3,\"delivered\":\"resumed\"}",
+        "(pass) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [14883.32ms]",
+        "GAPS_EVIDENCE T23-P-park-resume {\"afterOwner\":{\"state\":\"waiting_owner\",\"card\":\"pending\"},\"answered\":200,\"replay\":200,\"resumed\":true,\"final\":\"completed\",\"ownerTurns\":1,\"permissionStarts\":1,\"continuations\":[\"consumed\"],\"blocked\":[],\"next\":null}",
+        "(pass) T23-P an owner message to the held agent parks its peer request; the later allow resumes it once after the owner's turn and the requester gets the result [15102.65ms]",
+        "GAPS_EVIDENCE T23-S-stop {\"request\":\"interrupted\",\"card\":\"closed\",\"replies\":[[\"consumed\",true]],\"mainReplyStarts\":1,\"permissionStarts\":0}",
+        "(pass) T23-S the owner's Stop on the agent ends its parked request, closes the request's card, and the requester's reply turn runs once [16938.70ms]",
+        "GAPS_EVIDENCE T23-R-revoke-all {\"request\":\"interrupted\",\"card\":\"closed\",\"finalReplies\":1,\"notices\":1,\"replies\":1}",
+        "(pass) T23-R revoke-all while the request is parked ends it and tells the requester once, with no route-level wake [14925.53ms]",
+        "error: agent_tool_policy_gate_engine_missing: set AGENT_TOOL_ENGINE_SOURCE or ZGW_OMO_BIN",
+        "(fail) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [0.64ms]",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-t06-start-3ce257a6-LUkv7J\",\"action\":\"remove\"}",
+        "AGENT_TOOL_FIXTURE_REAPED {\"roots\":1,\"processes\":0,\"trashed\":1}",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-agent-tool-engine-32iGL5\",\"action\":\"remove\"}",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-t06-hash-c7e489dd-NRAFWe\",\"action\":\"remove\"}",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-t06-patch-7f3b2142-iu0agw\",\"action\":\"remove\"}",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-t06-reuse-0f13ffac-Xb1bL1\",\"action\":\"remove\"}",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-t06-capability-0a702683-aFtaLy\",\"action\":\"remove\"}",
+        "AGENT_TOOL_REFUSAL {\"outcome\":\"fixture_engine_capability_missing:agent_tool_authority_binding\",\"left\":0,\"restored\":true}",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-t06-copy-c75d3a33-55vHgc\",\"action\":\"remove\"}",
+        "(pass) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, the failed-start teardown, the receipt, the home guard and the publication release [1021.92ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > Q12: an ungranted direct call under the full-access preset is held once and never runs [41.51ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > Q05: after consent and two restarts the stored call runs once and the original work continues once [127.83ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > Q10/Q12: executeTool, nested calls, the Cursor bridge and raw RPC bash meet the same authority [1.89ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > Q10: MCP dispatch checks the inner proxy identity and its fence re-checks before dispatch [0.62ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > Q11: a governed eval is forced into the QuickJS isolate and its tool proxy meets the authority [53.23ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-H: candidate clone -> patch -> hash -> registered RPC session with agent-control -> scripted held tool, one execution and one continuation [2369.68ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F initial authority: a gateway crash between the managed open and its first policy leaves the session pending-deny (I/O 0, nothing exposed); the next open applies [200.55ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F resume admission: a gateway crash after the engine admitted the continuation never runs the tool again; the redelivery is a duplicate and the work answers once [119.58ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F provider send: a failed final provider send of the continuation never re-runs the tool; a redelivery is a duplicate [118.08ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F release: a crash while the session is released leaves that session current; the next release runs session_shutdown and frees the knowledge lock [195.51ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A provider: a provider send that a redirect would take off the fixture endpoint is refused and recorded; the run fails unless a test owns it [9.74ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A gateway: agent-control's real permission tool aimed at the production gateway (no fixture gateway URL) is refused by the fixture and recorded [106.75ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A abort: a turn aborted while its provider send is held leaves no effect, no tool result and no pending waiter; the session keeps working [113.05ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands ~ to the operator's home (Bun's os.homedir ignores HOME) is killed by the kernel at that read; nothing is read, and its reaper leaves no root and no process [7207.53ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F publication release: a gateway crash at the final release of an attachment's bytes (BC11) publishes nothing to the model; the next read releases them once [142.47ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A publication release: an owner revoke that lands while the final release is held wins; the bytes never reach the model (BC11 re-check at release) [123.19ms]",
+        "(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A cleanup: a crash at the start of teardown still stops every owned resource; the receipt is all zero and the failure is reported, not swallowed [1887.11ms]",
+        "(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F baseline: a source whose revision-8 hash differs is refused before the clone; no temp root is left [4474.33ms]",
+        "(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F missing patch: a candidate patch absent from the patch folder is refused before the clone; no temp root is left [387.53ms]",
+        "(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F capability: an engine without the managed binding capability (E1 without the candidate patches) is refused after its first open; no temp root is left [14888.89ms]",
+        "(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F copy: a clone that fails part way is refused as engine_clone_failed and its partial copy goes with the temp root [10135.61ms]",
+        " 22 pass",
+        " 0 fail",
+        "Ran 22 tests across 1 file. [52.59s]",
+        "(pass) agent-tool-engine.contract.inproc.ts passes in its own bun test process [53749.53ms]",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-agent-tool-authority-boundary-LCm0HU\",\"action\":\"remove\"}",
+        "(pass) T02-A main/work: a session the host opens without the managed binding keeps its native permission (full-access runs write) [44.23ms]",
+        "(pass) T02-H: E1 hashes first; a managed session refuses every effect before its policy; an install ACK keeps it closed; the trusted activate opens the granted tool; a re-sent policy is idempotent [113.12ms]",
+        "(pass) T02-F: rev3 deny then a delayed rev2 allow: rev2 is refused and rev3 stays (write I/O 0); the same revision with other content is a conflict [10.03ms]",
+        "(pass) T02-A: another durable session, another open without rebind, no binding and another agent's binding are refused; rev3 stays [8.71ms]",
+        "(pass) T02-F stale rebind: after rev3 deny an older open's rebind (no sequence, a lower or equal sequence, a lower epoch) is refused and writes nothing; a newer open stays closed until activated; the replaced open never returns [27.38ms]",
+        "(pass) T02-F: a failed first policy RPC and every mismatched activate leave a new managed session closed (write I/O 0) [52.90ms]",
+        "(pass) T02-A: an engine restart whose host passes no context stays managed (pending-deny); an unbound policy cannot release it; only this agent's rebind and activate open it [64.83ms]",
+        "(pass) T02-F ACK lost: an install whose ACK never reaches the Hub, or whose activate never comes, keeps every model write at I/O 0; the Hub's stored install then activate runs the held call once [51.51ms]",
+        "(pass) T02 engine guards: the t02 patch's pending authority, binding check, fence and activation on the E1 dispatch.js [24.17ms]",
+        " 9 pass",
+        " 0 fail",
+        "Ran 9 tests across 1 file. [7.68s]",
+        "(pass) agent-tool-authority-boundary.contract.inproc.ts passes in its own bun test process [8787.14ms]",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-agent-tool-restricted-exec-W9sOJP\",\"action\":\"remove\"}",
+        "(pass) T07-H bash: a granted shell computes in its own scratch root (a copy of the readable knowledge, the only home and cwd) and publishes its outputs through the file adapter [3338.31ms]",
+        "(pass) T07-H raw RPC bash: the host's raw bash command of the managed session runs in the same restricted executor [103.90ms]",
+        "(pass) T07-H monitor: a granted command monitor runs in its own restricted root and its result file is published [133.09ms]",
+        "(pass) T07-F: a timeout and a surviving descendant are stopped, and their roots trashed [2413.49ms]",
+        "(pass) T07-F: a descendant that leaves its session, its working folder and its parents is stopped at release and counted; its root is gone and the launch cannot make it again [145.02ms]",
+        "(pass) T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root [162.67ms]",
+        "(pass) T07-F: a failed copy and an aborted launch start nothing and leave no root; a publication without the write grant is refused and reported [8064.17ms]",
+        "(pass) T07-A shell: network, the runtime home, the knowledge folder outside the copy, another interpreter, inherited variables and a planted link get nothing [146.12ms]",
+        "(pass) T07-H eval: a granted eval runs JavaScript in QuickJS only, with no OS API, and its proxy calls pass the agent authority [491.06ms]",
+        "(pass) T07-A eval: isolate:false, another language, a helper or an ungranted proxy call never runs outside QuickJS, and the environment cannot raise its limits [164.74ms]",
+        "(pass) T07-A: a governed session without a registered executor refuses every shell launch and spawns nothing [1.29ms]",
+        " 11 pass",
+        " 0 fail",
+        "Ran 11 tests across 1 file. [23.88s]",
+        "(pass) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process [25025.58ms]",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-agent-tool-network-ftiG7j\",\"action\":\"remove\"}",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-agent-tool-network-mcp-Uah4kp\",\"action\":\"remove\"}",
+        "AGENT_ISOLATION_T08_EVIDENCE [{\"id\":\"QA-T08-H\",\"tool\":\"webfetch\",\"calls\":6,\"hops\":8,\"lookups\":8,\"pageRequests\":7,\"gatewayRequests\":0,\"productGrantNoSite\":\"public page fetched, gateway redirect refused\",\"legacyByName\":\"fetched\"},{\"id\":\"QA-T08-F/redirect-dns-scope\",\"refused\":4,\"pageRequests\":2,\"gatewayRequests\":0},{\"id\":\"QA-T08-F/revoke-abort-cap\",\"revokeReleased\":false,\"abortReleased\":false,\"capRefused\":true},{\"id\":\"QA-T08-A\",\"refusedTargets\":4,\"lookups\":0,\"pageRequests\":0,\"gatewayRequests\":0,\"opaqueExactArgs\":true},{\"id\":\"QA-T08-H/document-mcp\",\"granted\":2,\"refused\":3,\"productBuiltGrantRan\":true,\"serverCalls\":[\"context7:call:query-docs\",\"context7:call:query-docs\"]},{\"id\":\"QA-T08-A/proxy-mcp\",\"granted\":2,\"refused\":3,\"productBuiltGrantRan\":true,\"serverCalls\":[\"docsproxy:call:search\",\"docsproxy:call:search\"]},{\"id\":\"QA-T08-H/mcp-resources\",\"listedServers\":[\"context7\"],\"productDerivedServers",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-H registered webfetch: the model's call reads an allowed public page and an allowed redirect over the checked connection [105.88ms]",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-F registered webfetch: a redirect to the gateway, a private DNS answer and an ungranted origin release nothing [50.69ms]",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-F registered webfetch: a revoke during the response, an abort and an oversized body release nothing to the model [23.09ms]",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-A encoded URLs, mapped loopback, deferred activation and an opaque HTTP tool cannot pass the boundary [36.47ms]",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-H/F registered document MCP: the granted docs tool runs on the fixture MCP server; another docs tool (its schema says readOnly) is refused and never sent [18.90ms]",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-A registered proxy MCP: the model's proxy call runs only the inner tool its grant names [62.07ms]",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-H/F registered MCP resources: a list without a server shows only the granted server; another server's read is refused and never sent [98.99ms]",
+        "(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-F registered @mcp: mentions: the owner's input expands only the server the read grant names; a refused mention stays as typed and is never read [22.76ms]",
+        " 8 pass",
+        " 0 fail",
+        "Ran 8 tests across 1 file. [8.37s]",
+        "(pass) agent-tool-network.contract.inproc.ts passes in its own bun test process [9612.50ms]",
+        "AGENT_ISOLATION_T09_EVIDENCE [{\"id\":\"QA-T09-H/P01-P08\",\"wireRequests\":2,\"native\":[\"web_search_preview\",\"image_generation\"],\"published\":[\"outputs/generated-images/ig_t09_h.png\"],\"root\":\"trashed\"},{\"id\":\"QA-T09-F/P01-forced\",\"wireRequests\":2,\"refused\":2,\"retry\":false,\"fallback\":false},{\"id\":\"QA-T09-F/P08-save\",\"published\":0,\"transcriptBytes\":0},{\"id\":\"QA-T09-H/F/P02-P09-P10\",\"granted\":[\"web_search_20250305\",\"bash_20250124\",\"tool_search_tool_bm25_20251119\"],\"deferred\":\"get_goal\",\"deferredRun\":\"inactive_tool\",\"grantedDeferredRun\":\"ran\",\"afterRevoke\":[]},{\"id\":\"QA-T09-A/hook-revoke-switch-aux\",\"hookErrorSent\":0,\"revokeBeforeSendSent\":0,\"switchedNative\":[],\"auxRefused\":true},{\"id\":\"QA-T09-E2/claude-late-hook\",\"governedSends\":0,\"governedBypassRefused\":true,\"mainSends\":1,\"workSends\":1,\"vendorCalls\":0}]",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-agent-tool-provider-e7yDJK\",\"action\":\"remove\"}",
+        "(pass) QA-T09-H OpenAI Responses: granted web_search and generate_image reach the wire once each; a native image is published under outputs/ by the output owner [2665.37ms]",
+        "(pass) QA-T09-F OpenAI Responses: without grants no native variant is declared; a hook that forces one sends nothing and is not retried [213.13ms]",
+        "(pass) QA-T09-F native image: no write grant, or generate_image revoked before the reply, publishes nothing and keeps no bytes [174.60ms]",
+        "(pass) QA-T09-H/F Anthropic Messages: web_search, bash and tool_search variants follow their own grants (P02, P09, P10) [148.60ms]",
+        "(pass) QA-T09-A a failing hook, a revoke just before the send, a model switch and an extension's own request cannot pass the last check [131.57ms]",
+        "(pass) QA-T09-E2 late Claude SDK name tools are refused for a registered agent but unchanged for main and work [316.98ms]",
+        " 6 pass",
+        " 0 fail",
+        "Ran 6 tests across 1 file. [12.34s]",
+        "(pass) agent-tool-provider.contract.inproc.ts passes in its own bun test process [13510.15ms]",
+        "AGENT_TOOL_RESUME_CLEANUP {\"source\":\"agent-tool-resume-N5TlYb\",\"action\":\"remove\"}",
+        "(pass) Q02/Q05/Q07: grant stored -> policy ACK -> tool runs once -> the original work answers once; redelivery never re-runs [200.99ms]",
+        "(pass) Q06: a revoke committed before start is enforced at the next start; the tool never runs [14.67ms]",
+        "(pass) Q08: a start without a stored result is outcome_unknown and is never executed or resumed automatically [12.31ms]",
+        "(pass) 292 N6: a collaboration request stores the owner outcome and 294 never prompts the continuation [15.62ms]",
+        "(pass) production: an owner allow through the decision HTTP path persists the ACK, runs the call once and the original work answers once [23.99ms]",
+        "(pass) production Q05: an allow while the session is closed stays ready; the session open delivers it once after an engine restart [74.19ms]",
+        " 6 pass",
+        " 0 fail",
+        "Ran 6 tests across 1 file. [7.70s]",
+        "(pass) agent-tool-resume.contract.inproc.ts passes in its own bun test process [8838.41ms]",
+        "AGENT_TOOL_ORIGIN_EVIDENCE [{\"id\":\"QA-T03-H\",\"operationId\":\"agent-op:call_1|fc_1\",\"outcome\":{\"state\":\"resumed\",\"continuationId\":\"ad5c49d3-99e1-4210-8efd-cebf6f3f84a5\"},\"runs\":1,\"engine\":{\"started\":1,\"results\":1,\"resumeIntents\":1,\"admissionReceipts\":1,\"admittedInputs\":1},\"finalsAdded\":1,\"origin\":{\"origin_input_seq\":1,\"origin_client_input_id\":\"input-h\"},\"continuation\":{\"id\":\"ad5c49d3-99e1-4210-8efd-cebf6f3f84a5\",\"state\":\"continued\",\"originInputSeq\":1,\"admittedInputId\":\"ad5c49d3-99e1-4210-8efd-cebf6f3f84a5\"}},{\"id\":\"QA-T03-F/intent-before-admission\",\"operationId\":\"agent-op:call_4|fc_4\",\"atCrash\":{\"started\":1,\"results\":1,\"resumeIntents\":1,\"admissionReceipts\":0,\"admittedInputs\":0},\"recovered\":[{\"state\":\"resumed\",\"continuationId\":\"8b19c83f-119c-4a86-8324-67be1ad7c754\"}],\"runs\":1,\"engine\":{\"started\":1,\"results\":1,\"resumeIntents\":1,\"admissionReceipts\":1,\"admittedInputs\":1},\"finalsAdded\":1},{\"id\"",
+        "AGENT_TOOL_FIXTURE_CLEANUP {\"source\":\"zgw-contract-agent-tool-origin-MIw9yC\",\"action\":\"remove\"}",
+        "(pass) QA-T03-H: U1 hold -> allow -> one effect -> stored result -> the continuation is admitted once, as U1's work [78.79ms]",
+        "(pass) QA-T03-F: the resume intent is stored, then a crash before the admission: the reopened engine admits that continuation once and the tool never runs again [102.97ms]",
+        "(pass) QA-T03-F: an admission whose answer is lost is delivered again as a duplicate of the same admitted input; nothing runs or is admitted twice [22.68ms]",
+        "(pass) QA-T03-A: U2 arriving before the card does not take U1's call: a legacy card on U2 binds the engine-recorded U1 and continues U1's work [27.00ms]",
+        "(pass) QA-T03-A: the same call id with other args neither reuses U1's held call nor runs other args under U1's approval [11.51ms]",
+        "(pass) QA-T03-A: a call on an abandoned branch is neither executed nor continued [11.37ms]",
+        "(pass) QA-T03-A: a cancelled peer activation's call cannot run under the owner's approval: its input names no owner message and a card for it starts nothing [13.21ms]",
+        "(pass) QA-T03-A: a new durable session cannot take the card of the old one: nothing starts and the call stays ready [61.73ms]",
+        " 8 pass",
+        " 0 fail",
+        "Ran 8 tests across 1 file. [10.04s]",
+        "(pass) agent-tool-origin.contract.inproc.ts passes in its own bun test process [11206.82ms]",
+        "(pass) E2 missing rendered images fail before actual subscription HTTP dispatch [20.26ms]",
+        "(pass) E2 bounded multi-page OCR preserves cursor and subsequent text-only tool delivery [22.67ms]",
+        "(pass) E2 partial OCR without continuation and invalid modes or digests remain rejected [0.72ms]",
+        "(pass) document RPC rejects a PDF with forged MIME before native admission [79.48ms]",
+        "(pass) public Responses emits a native top-level file rather than a PDF image [0.11ms]",
+        "(pass) durable document identity contains references and rejects changed grants [0.10ms]",
+        "(pass) request-boundary resolution reselects pages and OCR without putting PDF bytes in images [0.55ms]",
+        "(pass) revoked and unavailable references are typed and never trigger an implicit host read [0.12ms]",
+        "(pass) document request budgets include serialized history and base64 before dispatch [5.39ms]",
+        "(pass) cold-seed replay preserves all reauthorized document page images beyond the old eight-image cap [2.48ms]",
+        "(pass) native managed RPC persists queued provenance across reopen, compaction, replay and revoke [753.80ms]",
+        "(pass) real public HTTP adapters transmit PDF documents with the documented wire schema [65.85ms]",
+        "(pass) actual subscription HTTP adapter receives page images and text-only HTTP receives OCR [10.17ms]",
+        "(pass) an uncertain document HTTP failure is dispatched once despite configured retries [5.00ms]",
+        "(pass) actual Claude subscription adapter emits document pages through its SDK prompt boundary [90.57ms]",
+        "(pass) reader representation digest is preserved separately from the delivery envelope digest [0.26ms]",
+        "(pass) F16 real RPC host resolves documents through an extension-registered resolver at request time [2752.06ms]",
+        "(pass) F16 a host without a registered resolver labels the document unavailable and sends no bytes [2074.14ms]",
+        "(pass) F16 a second extension cannot replace the registered document resolver [2164.24ms]",
+        "(pass) V5-01 whitespace-only text labelled as read is refused before any HTTP dispatch [5.79ms]",
+        "(pass) V5-01 a verified blank page and surrounding whitespace around real text still reach HTTP [5.15ms]",
+        "(pass) a native document exceeding the context budget selects pages before any provider dispatch [0.29ms]",
+        "(pass) real engine lets the bound recipient read its grant while foreign grants and generic external read stay denied [9014.74ms]",
+        "(pass) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation [46735.08ms]",
+        "(pass) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit [47785.41ms]",
+        "T21_F_OUTCOMES {\"control\":{\"isError\":false,\"error\":\"\",\"status\":200,\"released\":true},\"revoke_all\":{\"isError\":true,\"error\":\"agent_access_blocked\",\"status\":403,\"released\":false},\"epoch\":{\"isError\":true,\"error\":\"authority_epoch_mismatch\",\"status\":409,\"released\":false},\"digest\":{\"isError\":true,\"error\":\"attachment_original_unavailable\",\"status\":410,\"released\":false},\"binding\":{\"isError\":true,\"error\":\"stale_activation\",\"status\":409,\"released\":false},\"selection\":{\"isError\":true,\"error\":\"attachment_revoked\",\"status\":410,\"released\":false},\"read_failure\":{\"isError\":true,\"error\":\"representation_mismatch\",\"status\":409,\"released\":false}}",
+        "(pass) T21-F: an authority, digest, binding or selection change at the release barrier, or a failed read, releases no attachment bytes [15351.15ms]",
+        "(pass) T21-A: an agent cannot read another copy, the stored original, its folder, the host source or another recipient's attachment [8782.64ms]",
+        "(fail) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [0.64ms]",
+        " 62 pass",
+        " 1 fail",
+        "Ran 63 tests across 9 files. [453.38s]"
+      ]
+    },
+    "A2_contract": {
+      "log": "A2-contract.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine ZGW_OMO_BIN=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo AGENT_TOOL_ENGINE_SOURCE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.14 bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/attachment-flow.contract.test.ts test/contract/agent-collaboration-api.contract.test.ts",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 1",
+        "exit: 1"
+      ],
+      "lines": [
+        "(pass) registered main tool reaches authenticated HTTP and durable queued request [11323.95ms]",
+        "T22_ROW {\"case\":\"T22-H\",\"pending\":{\"state\":\"awaiting_transfer_authority\",\"transferId\":\"40cae453-9348-40ae-9fa2-726e14ccfba9\",\"decisionId\":\"60bf5e7d-e66f-4456-9668-5ce275c387ea\"},\"before\":{\"exports\":0,\"sealed\":0},\"allowed\":200,\"staged\":{\"artifactId\":\"d6c18395-5f13-4e0a-9847-b846f069d4b2\",\"requestId\":null,\"sha256\":\"62f076405909b55b2d68a82cc9b86997488a81669c1598695daf75a2f11e21c1\",\"bytes\":32,\"name\":\"t22-own.txt\",\"mediaType\":\"text/plain\",\"storageClass\":\"scoped_document\",\"state\":\"staged\",\"transferId\":\"40cae453-9348-40ae-9fa2-726e14ccfba9\"},\"sealedMatches\":true,\"exports\":1,\"producer\":true,\"requestedBefore\":{\"exports\":0,\"sealed\":0},\"scopedPending\":{\"state\":\"awaiting_transfer_authority\",\"transferId\":\"9ef323e1-e827-497c-83b9-41f8ff4fa5d9\",\"decisionId\":\"d44c9aaf-6d23-4308-82df-836b6b7e6184\"},\"scoped\":{\"status\":200,\"body\":{\"artifactId\":\"9e421fdf-5f06-4f4c-b180-8c77b5f75e42\",\"requestId\":null,\"sha256",
+        "(pass) T22 collaboration stage on the real engine > T22-H: attachment, scoped artifact and path stages reach the exporter only after the owner's allow and seal the exact bytes [6192.71ms]",
+        "T22_ROW {\"case\":\"T22-A\",\"results\":[\"invalid_payload\",\"Validation failed for tool \\\"zgw_agent_files\\\":\\n  - grantId: schema is false\\n  - revision: schema is false\\n  - root: must not have additional properties\\n\\nReceived arguments:\\n{\\n  \\\"operation\\\": \\\"stage\\\",\\n  \",\"Validation failed for tool \\\"zgw_agent_files\\\":\\n  - sessionPath: schema is false\\n  - hostPath: schema is false\\n  - root: must not have additional properties\\n\\nReceived arguments:\\n{\\n  \\\"operation\\\": \\\"stage\\\"\",\"collaboration_http_410\",\"collaboration_http_410\",\"collaboration_http_404\"],\"exportsAdded\":0,\"sealedAdded\":0}",
+        "(pass) T22 collaboration stage on the real engine > T22-A: mixed or authority-carrying input, another conversation's attachment and another request's artifact launder nothing [191.94ms]",
+        "T22_ROW {\"case\":\"T22-F\",\"pending\":[\"awaiting_transfer_authority\",\"awaiting_transfer_authority\",\"awaiting_transfer_authority\",\"awaiting_transfer_authority\"],\"denied\":{\"status\":200,\"body\":{\"state\":\"denied\",\"transferId\":\"3d1ffde9-581c-4f19-a9d4-31304772112e\",\"errorCode\":\"transfer_denied\"}},\"lateAllow\":409,\"revoked\":{\"status\":410,\"body\":{\"error\":\"attachment_revoked\"}},\"failed\":\"Error: t22_export_io_failed\",\"failedState\":\"unknown\",\"repeated\":{\"status\":409,\"body\":{\"error\":\"transfer_scope_changed\"}},\"replaced\":{\"status\":409,\"body\":{\"error\":\"lifecycle_conflict\"}},\"exportsAdded\":2,\"sealedAdded\":0}",
+        "(pass) T22 collaboration stage on the real engine > T22-F: deny, a grant revoked at the export barrier, a failed export and a replaced recipient each seal nothing [144.71ms]",
+        "AGENT_TOOL_POLICY_GATE_CLEANUP {\"processesLeft\":0,\"action\":\"remove\"}",
+        "error: engine_hash_mismatch:node_modules/omo-ai/plugin/extensions/omo-task.js",
+        "(fail) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [6636.04ms]",
+        "(pass) Q01 holds on a real isolated gateway [8244.83ms]",
+        "(pass) Q02 holds on a real isolated gateway [5984.50ms]",
+        "(pass) Q06 holds on a real isolated gateway [33932.49ms]",
+        "(pass) Q07 holds on a real isolated gateway [7422.28ms]",
+        "(pass) Q08-swap holds on a real isolated gateway [5625.40ms]",
+        "(pass) J01-ux holds on a real isolated gateway [17603.66ms]",
+        "(pass) J01-isolation holds on a real isolated gateway [17138.77ms]",
+        "(pass) J01-traversal holds on a real isolated gateway [17045.30ms]",
+        "(pass) J01-revoke holds on a real isolated gateway [16887.56ms]",
+        "T21_HUB_OBSERVED {\"ownRead\":true,\"cards\":0,\"persistentGrants\":0,\"pendingRequests\":0,\"epochBefore\":1,\"epochAfter\":2,\"accessAfter\":\"open\",\"blockedSend\":\"refused stored=0 agent_access_blocked\",\"staleRead\":\"authority_epoch_mismatch\",\"staleLeaked\":false,\"rotatedLeaked\":false,\"freshRead\":true}",
+        "(pass) T21-authority holds on a real isolated gateway [19287.33ms]",
+        " 14 pass",
+        " 1 fail",
+        "Ran 15 tests across 3 files. [187.46s]"
+      ]
+    },
+    "A3_policyGate": {
+      "log": "A3-policy-gate.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine ZGW_OMO_BIN=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 1",
+        "exit: 0"
+      ],
+      "lines": [
+        "AGENT_TOOL_POLICY_GATE_CLEANUP {\"processesLeft\":0,\"action\":\"remove\"}",
+        "(pass) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [12763.66ms]",
+        " 1 pass",
+        " 0 fail"
+      ]
+    },
+    "A4_catalog": {
+      "log": "A4-catalog.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun test test/unit/agent-tool-catalog.test.ts",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 1",
+        "exit: 0"
+      ],
+      "lines": [
+        "(pass) T01-H: conditional x_search and provider-native transforms are separate capabilities, never one of the 93 [0.10ms]",
+        " 40 pass",
+        " 0 fail"
+      ]
+    },
+    "B1_web_t26": {
+      "log": "B1-t26.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/t26-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/out/B1-t26 ~/Developer/zigmini-gateway-wt/f3-root/scratch",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "QA gateway {\"port\":60625,\"home\":\"~/Developer/zigmini-gateway-wt/f3-root/scratch/qa-home-gOcbXb\",\"tailscaleRoot\":\"owned empty folder\",\"path\":\"<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin\"}",
+        "QA agents {\"createStatus\":[201,201],\"agentA\":\"b079add1\",\"agentB\":\"0b0e66cb\",\"convA\":\"cmxdghf8\"}",
+        "QA seeded {\"allowed\":51,\"listed\":51,\"policy\":{\"agentId\":\"b079add1\",\"lifecycleEpoch\":1,\"accessState\":\"open\",\"authorityEpoch\":1,\"policyRevision\":51,\"appliedRevision\":null},\"application\":{\"policyRevision\":51,\"state\":\"no_session\",\"appliedRevision\":null,\"sessions\":[]},\"lastGrant\":\"2ead9858-817f-4d8b-9350-11715447bec1\"}",
+        "QA A foreign cursor {\"status\":400,\"error\":\"cursor_invalid\"}",
+        "QA browser {\"engine\":\"Aside CLI (aside repl)\",\"tab\":\"own\",\"originalViewport\":{\"w\":1440,\"h\":900}}",
+        "QA H 51 listed {\"rows\":51,\"lastGrant\":\"2ead9858-817f-4d8b-9350-11715447bec1\",\"chips\":[\"Saved\"],\"status\":\"\",\"applied\":\"Saved as policy revision 51. No session is open, so it applies when the next one opens.\",\"summary\":\"Tool access open · policy revision 51\",\"blocked\":null,\"revokeAllDisabled\":false,\"retry\":false,\"expectedLast\":\"2ead9858-817f-4d8b-9350-11715447bec1\"}",
+        "QA screenshot {\"name\":\"h-51-desktop-light.png\"}",
+        "QA screenshot {\"name\":\"h-51-desktop-dark.png\"}",
+        "QA screenshot {\"name\":\"h-51-mobile-light.png\"}",
+        "QA screenshot {\"name\":\"h-51-mobile-dark.png\"}",
+        "QA H 51st revoked {\"listed\":50,\"stillListed\":false,\"dom\":{\"rows\":50,\"lastGrant\":\"7c4cf156-6629-4595-8a45-e2e7d061283f\",\"chips\":[\"Saved\"],\"status\":\"Access revoked. This agent can no longer use this tool.\",\"applied\":\"Saved as policy revision 52. No session is open, so it applies when the next one opens.\",\"summary\":\"Tool access open · policy revision 52\",\"blocked\":null,\"revokeAllDisabled\":false,\"retry\":false}}",
+        "QA F stale cursor (API) {\"status\":409,\"error\":\"cursor_stale\"}",
+        "QA H search {\"found\":[{\"tool\":\"thread_close\",\"name\":\"Close session\",\"about\":\"Closes a session this agent created; its own session and other sessions are refused\"},{\"tool\":\"thread_archive\",\"name\":\"Archive session\",\"about\":\"Archives a session this agent created; its own session and other sessions are refused\"}]}",
+        "QA screenshot {\"name\":\"h-search-thread-desktop.png\"}",
+        "QA H thread_close added {\"grant\":[\"active\"],\"application\":{\"policyRevision\":53,\"state\":\"no_session\",\"appliedRevision\":null,\"sessions\":[]},\"dom\":{\"rows\":51,\"lastGrant\":\"7e216427-914d-4b85-bbf7-b81e56c4d01e\",\"chips\":[\"Saved\"],\"status\":\"Close session was added. Its chip in the list shows when the open sessions apply it.\",\"applied\":\"Saved as policy revision 53. No session is open, so it applies when the next one opens.\",\"summary\":\"Tool access open · policy revision 53\",\"blocked\":null,\"revokeAllDisabled\":false,\"retry\":false}}",
+        "QA H js_kernel_guard not offered {\"results\":0}",
+        "QA A revoke-all double click {\"posts\":1,\"policyRevision\":[53,54],\"accessState\":\"blocked\",\"listed\":0,\"dom\":{\"rows\":0,\"lastGrant\":null,\"chips\":[],\"status\":\"All tool access was revoked.\",\"applied\":\"Saved as policy revision 54. No session is open, so it applies when the next one opens.\",\"summary\":\"All tool access blocked · policy revision 54\",\"blocked\":\"New tool requests are blocked. To use a tool again, add it with the search below.Find a tool to add\",\"revokeAllDisabled\":true,\"retry\":false}}",
+        "QA screenshot {\"name\":\"h-blocked-desktop.png\"}",
+        "QA screenshot {\"name\":\"h-blocked-mobile.png\"}",
+        "QA H recovery focus {\"focus\":\"pe-tool-search\"}",
+        "QA A late old card {\"status\":409,\"error\":\"decision_conflict\",\"accessState\":\"blocked\",\"listed\":0}",
+        "QA H regrant {\"accessState\":\"open\",\"grants\":[\"web_search\"],\"dom\":{\"rows\":1,\"lastGrant\":\"60dc5b21-735c-49b8-83cc-2e9777da5112\",\"chips\":[\"Saved\"],\"status\":\"Web search was added. Its chip in the list shows when the open sessions apply it.\",\"applied\":\"Saved as policy revision 55. No session is open, so it applies when the next one opens.\",\"summary\":\"Tool access open · policy revision 55\",\"blocked\":null,\"revokeAllDisabled\":false,\"retry\":false}}",
+        "QA screenshot {\"name\":\"h-regrant-desktop.png\"}",
+        "QA F unavailable {\"dom\":{\"rows\":0,\"lastGrant\":null,\"chips\":[],\"status\":\"Could not reach the gateway. Nothing changed.\",\"applied\":\"\",\"summary\":\"\",\"blocked\":null,\"revokeAllDisabled\":null,\"retry\":true}}",
+        "QA screenshot {\"name\":\"f-unavailable-desktop.png\"}",
+        "QA screenshot {\"name\":\"f-unavailable-mobile.png\"}",
+        "QA F retry {\"dom\":{\"rows\":0,\"lastGrant\":null,\"chips\":[],\"status\":\"\",\"applied\":\"No tool permission has been saved yet.\",\"summary\":\"Tool access open · policy revision 0\",\"blocked\":null,\"revokeAllDisabled\":false,\"retry\":false}}",
+        "QA F session renewed {\"dom\":{\"rows\":1,\"lastGrant\":\"60dc5b21-735c-49b8-83cc-2e9777da5112\",\"chips\":[\"Saved\"],\"status\":\"\",\"applied\":\"Saved as policy revision 55. No session is open, so it applies when the next one opens.\",\"summary\":\"Tool access open · policy revision 55\",\"blocked\":null,\"revokeAllDisabled\":false,\"retry\":false},\"posts\":0}",
+        "QA screenshot {\"name\":\"f-renewed-desktop.png\"}",
+        "QA browser cleanup {\"restored\":[\"repl > RESTORED {\\\"w\\\":1440,\\\"h\\\":900,\\\"dark\\\":false}\",\"OPEN 0\"]}",
+        "QA aside repl {\"exited\":0}",
+        "QA cleanup {\"gatewayStopped\":true,\"home\":\"~/Developer/zigmini-gateway-wt/f3-root/scratch/qa-home-gOcbXb\"}"
+      ]
+    },
+    "B2_web_t27_attempt1": {
+      "log": "B2-t27.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/t27-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/out/B2-t27",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 1"
+      ],
+      "lines": [
+        "QA gateway {\"gatewayPid\":27857,\"browserUrl\":\"http://localhost:<isolated port>\",\"engine\":\"~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo\",\"agent\":\"b1447e60\"}",
+        "QA browser {\"engine\":\"Aside CLI (aside repl, persistent stdin session)\",\"tab\":\"own, opened by this run\",\"originalViewport\":{\"w\":1440,\"h\":900},\"host\":\"localhost (the agent-tool client cookie is host-scoped; 127.0.0.1 would share it with the operator's gateway)\"}",
+        "QA_CHECK PASS instrumentation installed null",
+        "QA_CHECK PASS H/F listing: the page's first listing (held since the card appeared) is older than the live terminal state the owner's real cancel produced {\"heldRow\":{\"requestId\":\"b3f2abd2-7b2f-4811-b681-2fa20249628a\",\"rootId\":\"b3f2abd2-7b2f-4811-b681-2fa20249628a\",\"parentId\":null,\"kind\":\"task\",\"targetAgent\":\"b1447e60\",\"state\":\"queued\",\"revision\":1,\"resultId\":null,\"text\":\"올린 브리핑을 세 문장으로 요약해 주세요.\",\"files\":[]},\"cancel\":{\"status\":200,\"body\":{\"requestId\":\"b3f2abd2-7b2f-4811-b681-2fa20249628a\",\"state\"",
+        "QA_CHECK PASS F listing: after the held listing lands the card stays cancelled with no cancel button {\"beforeRelease\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]},\"afterRelease\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]}}",
+        "QA_CHECK PASS H live: the card's state history never goes back after the terminal state {\"history\":[\"unconfirmed\",\"cancelled\"]}",
+        "QA screenshot {\"name\":\"h1-cancelled-desktop-dark.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-desktop-light.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-mobile-dark.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-mobile-light.png\"}",
+        "QA_CHECK PASS H recheck: a fresh real listing keeps the cancelled card {\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"상태를 다시 읽었습니다.\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]}",
+        "QA_CHECK PASS H reload: the history replay and the listing show the card cancelled with no cancel {\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":null}",
+        "QA screenshot {\"name\":\"h1-reloaded-desktop-dark.png\"}",
+        "QA_CHECK PASS instrumentation installed after reload null",
+        "QA FAILED {\"error\":\"Error: second card queued with cancel: aside: repl > QA_ERROR page.waitForFunction: timeout 60000ms exceeded\\n    at <anonymous> (~/Developer/zigmini-gateway-wt/f3-root/scripts/t27-qa.ts:61:143)\"}",
+        "QA DIAG {\"cards\":[{\"id\":\"b3f2abd2-7b2f-4811-b681-2fa20249628a\",\"state\":\"cancelled\",\"notes\":[],\"line\":\"\",\"history\":[\"cancelled\"],\"held\":0},{\"id\":\"35ed3431-d6e0-4d7e-b44e-ced453ed61b6\",\"state\":\"interrupted\",\"notes\":[],\"line\":\"\",\"history\":[\"unconfirmed\",\"queued\",\"running\",\"interrupted\"],\"held\":0}],\"listing\":{\"requests\":[{\"requestId\":\"35ed3431-d6e0-4d7e-b44e-ced453ed61b6\",\"rootId\":\"35ed3431-d6e0-4d7e-b44e-ced453ed61b6\",\"parentId\":null,\"kind\":\"question\",\"targetAgent\":\"b1447e60\",\"state\":\"interrupted\",",
+        "QA browser cleanup {\"restored\":[\"repl > RESTORED {\\\"w\\\":1440,\\\"h\\\":900}\",\"OPEN 0\"]}",
+        "QA aside repl {\"exited\":0}",
+        "QA cleanup {\"gatewayPid\":27857,\"gatewayStopped\":true,\"stopError\":null,\"tempRoot\":\"removed by the inbox server's stop (existing helper)\"}",
+        "QA_RESULT pass=false checks=7 failed=0"
+      ]
+    },
+    "B2b_web_t27_attempt2": {
+      "log": "B2b-t27.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/t27-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/out/B2b-t27",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 1"
+      ],
+      "lines": [
+        "QA gateway {\"gatewayPid\":32179,\"browserUrl\":\"http://localhost:<isolated port>\",\"engine\":\"~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo\",\"agent\":\"0d38b3cb\"}",
+        "QA browser {\"engine\":\"Aside CLI (aside repl, persistent stdin session)\",\"tab\":\"own, opened by this run\",\"originalViewport\":{\"w\":1440,\"h\":900},\"host\":\"localhost (the agent-tool client cookie is host-scoped; 127.0.0.1 would share it with the operator's gateway)\"}",
+        "QA_CHECK PASS instrumentation installed null",
+        "QA_CHECK PASS H/F listing: the page's first listing (held since the card appeared) is older than the live terminal state the owner's real cancel produced {\"heldRow\":{\"requestId\":\"f3be8cbc-365a-4841-be3a-14306ba9a370\",\"rootId\":\"f3be8cbc-365a-4841-be3a-14306ba9a370\",\"parentId\":null,\"kind\":\"task\",\"targetAgent\":\"0d38b3cb\",\"state\":\"queued\",\"revision\":1,\"resultId\":null,\"text\":\"올린 브리핑을 세 문장으로 요약해 주세요.\",\"files\":[]},\"cancel\":{\"status\":200,\"body\":{\"requestId\":\"f3be8cbc-365a-4841-be3a-14306ba9a370\",\"state\"",
+        "QA_CHECK PASS F listing: after the held listing lands the card stays cancelled with no cancel button {\"beforeRelease\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]},\"afterRelease\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]}}",
+        "QA_CHECK PASS H live: the card's state history never goes back after the terminal state {\"history\":[\"unconfirmed\",\"cancelled\"]}",
+        "QA screenshot {\"name\":\"h1-cancelled-desktop-dark.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-desktop-light.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-mobile-dark.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-mobile-light.png\"}",
+        "QA FAILED {\"error\":\"Error: aside: repl > QA_ERROR Element is detached from the DOM\\n    at aside (~/Developer/zigmini-gateway-wt/f3-root/scripts/t27-qa.ts:51:23)\"}",
+        "QA DIAG {\"cards\":[{\"id\":\"f3be8cbc-365a-4841-be3a-14306ba9a370\",\"state\":\"cancelled\",\"notes\":[],\"line\":\"\",\"history\":[\"unconfirmed\",\"cancelled\"],\"held\":1}],\"listing\":{\"requests\":[{\"requestId\":\"f3be8cbc-365a-4841-be3a-14306ba9a370\",\"rootId\":\"f3be8cbc-365a-4841-be3a-14306ba9a370\",\"parentId\":null,\"kind\":\"task\",\"targetAgent\":\"0d38b3cb\",\"state\":\"cancelled\",\"revision\":2,\"resultId\":null,\"text\":\"올린 브리핑을 세 문장으로 요약해 주세요.\",\"files\":[]}],\"nextCursor\":null},\"decisions\":{\"decisions\":[{\"id\":\"d91c832a-398a-4882-be1",
+        "QA browser cleanup {\"restored\":[\"repl > RESTORED {\\\"w\\\":1440,\\\"h\\\":900}\",\"OPEN 0\"]}",
+        "QA aside repl {\"exited\":0}",
+        "QA cleanup {\"gatewayPid\":32179,\"gatewayStopped\":true,\"stopError\":null,\"tempRoot\":\"removed by the inbox server's stop (existing helper)\"}",
+        "QA_RESULT pass=false checks=4 failed=0"
+      ]
+    },
+    "B2c_web_t27_attempt3": {
+      "log": "B2c-t27.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/t27-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/out/B2c-t27",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "QA gateway {\"gatewayPid\":32864,\"browserUrl\":\"http://localhost:<isolated port>\",\"engine\":\"~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo\",\"agent\":\"5c4b5036\"}",
+        "QA browser {\"engine\":\"Aside CLI (aside repl, persistent stdin session)\",\"tab\":\"own, opened by this run\",\"originalViewport\":{\"w\":1440,\"h\":900},\"host\":\"localhost (the agent-tool client cookie is host-scoped; 127.0.0.1 would share it with the operator's gateway)\"}",
+        "QA_CHECK PASS instrumentation installed null",
+        "QA_CHECK PASS H/F listing: the page's first listing (held since the card appeared) is older than the live terminal state the owner's real cancel produced {\"heldRow\":{\"requestId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"rootId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"parentId\":null,\"kind\":\"task\",\"targetAgent\":\"5c4b5036\",\"state\":\"queued\",\"revision\":1,\"resultId\":null,\"text\":\"올린 브리핑을 세 문장으로 요약해 주세요.\",\"files\":[]},\"cancel\":{\"status\":200,\"body\":{\"requestId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"state\":\"cancelled\",\"revision\":2,\"children\":[]}},\"final\":{\"requestId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"rootId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"parentId\":null,\"kind\":\"task\",\"targetAgent\":\"5c4b5",
+        "QA_CHECK PASS F listing: after the held listing lands the card stays cancelled with no cancel button {\"beforeRelease\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]},\"afterRelease\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]}}",
+        "QA_CHECK PASS H live: the card's state history never goes back after the terminal state {\"history\":[\"unconfirmed\",\"cancelled\"]}",
+        "QA screenshot {\"name\":\"h1-cancelled-desktop-dark.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-desktop-light.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-mobile-dark.png\"}",
+        "QA screenshot {\"name\":\"h1-cancelled-mobile-light.png\"}",
+        "QA_CHECK PASS H recheck: a fresh real listing keeps the cancelled card {\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"상태를 다시 읽었습니다.\",\"result\":null,\"history\":[\"unconfirmed\",\"cancelled\"]}",
+        "QA_CHECK PASS H reload: the history replay and the listing show the card cancelled with no cancel {\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":null}",
+        "QA screenshot {\"name\":\"h1-reloaded-desktop-dark.png\"}",
+        "QA_CHECK PASS instrumentation installed after reload null",
+        "QA second request {\"id2\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"liveState\":\"running\",\"server\":{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"rootId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"parentId\":null,\"kind\":\"question\",\"targetAgent\":\"5c4b5036\",\"state\":\"running\",\"revision\":2,\"resultId\":null,\"text\":\"이 문서의 결론이 무엇인지 알려 주세요.\",\"files\":[]}}",
+        "QA_CHECK PASS A another request: a receipt naming another request leaves the card queued with its cancel and says it was not this card's answer {\"other\":{\"state\":\"running\",\"stateText\":\"진행 중\",\"cancel\":\"enabled\",\"line\":\"취소하지 못했습니다: request_mismatch\",\"result\":null,\"history\":[\"unconfirmed\",\"queued\",\"running\"]},\"first\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":[\"cancelled\"]},\"server\":{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"rootId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"parentId\":null,\"kind\":\"question\",\"targetAgent\":\"5c4b5036\",\"state\":\"running\",\"revision\":2,\"resultId\":null,\"text\":\"이 문서의 결론이 무엇인지 알려 주세요.\",\"files\":[]}}",
+        "QA_CHECK PASS A same revision: a listing row with the card's revision and another state (completed) does not replace queued {\"conflict\":{\"state\":\"running\",\"stateText\":\"진행 중\",\"cancel\":\"enabled\",\"line\":\"상태를 다시 읽었습니다.\",\"result\":null,\"history\":[\"unconfirmed\",\"queued\",\"running\"]},\"rows\":{\"kind\":\"listing-rewritten\",\"rows\":[{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"rootId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"parentId\":null,\"kind\":\"question\",\"targetAgent\":\"5c4b5036\",\"state\":\"completed\",\"revision\":2,\"resultId\":null,\"text\":\"이 문서의 결론이 무엇인지 알려 주세요.\",\"files\":[]},{\"requestId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"rootId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"parentId\":null,\"kind\":\"task\"",
+        "QA screenshot {\"name\":\"a-queued-after-conflicts-desktop-dark.png\"}",
+        "QA_CHECK PASS F cancel: the live terminal state (owner's real cancel) is newer than the late receipt the held click gets {\"cancel\":{\"status\":200,\"body\":{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"state\":\"cancel_requested\",\"revision\":3,\"children\":[]}},\"terminal\":{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"rootId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"parentId\":null,\"kind\":\"question\",\"targetAgent\":\"5c4b5036\",\"state\":\"cancelled\",\"revision\":4,\"resultId\":null,\"text\":\"이 문서의 결론이 무엇인지 알려 주세요.\",\"files\":[]},\"staleReceipt\":{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"state\":\"cancel_requested\",\"revision\":2,\"children\":[]}}",
+        "QA_CHECK PASS F cancel: after the late receipt lands the card stays cancelled with no cancel button {\"beforeReceipt\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"상태를 다시 읽었습니다.\",\"result\":null,\"history\":[\"unconfirmed\",\"queued\",\"running\",\"cancel_requested\",\"cancelled\"]},\"afterReceipt\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"취소를 요청했습니다. 에이전트가 멈추면 상태가 확정됩니다.\",\"result\":null,\"history\":[\"unconfirmed\",\"queued\",\"running\",\"cancel_requested\",\"cancelled\"]}}",
+        "QA_CHECK PASS A terminal: a listing row (same revision, running) does not take the cancelled card back {\"after\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"상태를 다시 읽었습니다.\",\"result\":null,\"history\":[\"unconfirmed\",\"queued\",\"running\",\"cancel_requested\",\"cancelled\"]},\"rows\":{\"kind\":\"listing-rewritten\",\"rows\":[{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"rootId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"parentId\":null,\"kind\":\"question\",\"targetAgent\":\"5c4b5036\",\"state\":\"running\",\"revision\":4,\"resultId\":null,\"text\":\"이 문서의 결론이 무엇인지 알려 주세요.\",\"files\":[]},{\"requestId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"rootId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"parentId\":null,\"kind\":\"ta",
+        "QA_CHECK PASS A terminal: a listing row (older revision, queued) does not take the cancelled card back {\"after\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"상태를 다시 읽었습니다.\",\"result\":null,\"history\":[\"unconfirmed\",\"queued\",\"running\",\"cancel_requested\",\"cancelled\"]},\"rows\":{\"kind\":\"listing-rewritten\",\"rows\":[{\"requestId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"rootId\":\"0c816f61-821a-486a-b111-97bfa8055956\",\"parentId\":null,\"kind\":\"question\",\"targetAgent\":\"5c4b5036\",\"state\":\"queued\",\"revision\":3,\"resultId\":null,\"text\":\"이 문서의 결론이 무엇인지 알려 주세요.\",\"files\":[]},{\"requestId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"rootId\":\"3d54e6ff-22de-4794-83df-6932291337c9\",\"parentId\":null,\"kind\":\"tas",
+        "QA screenshot {\"name\":\"f-cancelled-desktop-dark.png\"}",
+        "QA screenshot {\"name\":\"f-cancelled-mobile-dark.png\"}",
+        "QA_CHECK PASS A reconnect replay: after reload both cards keep their terminal state, one card each, no cancel {\"replay1\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":null},\"replay2\":{\"state\":\"cancelled\",\"stateText\":\"취소됨\",\"cancel\":\"none\",\"line\":\"\",\"result\":null,\"history\":null}}",
+        "QA screenshot {\"name\":\"a-replay-desktop-dark.png\"}",
+        "QA screenshot {\"name\":\"a-replay-mobile-light.png\"}",
+        "QA browser cleanup {\"restored\":[\"repl > RESTORED {\\\"w\\\":1440,\\\"h\\\":900}\",\"OPEN 0\"]}",
+        "QA aside repl {\"exited\":0}",
+        "QA cleanup {\"gatewayPid\":32864,\"gatewayStopped\":true,\"stopError\":null,\"tempRoot\":\"removed by the inbox server's stop (existing helper)\"}",
+        "QA_RESULT pass=true checks=14 failed=0"
+      ]
+    },
+    "B3_web_live": {
+      "log": "B3-f3fix.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun .omo/evidence/agent-collaboration-292/f3fix-56c69b17/driver/f3fix-live.ts ~/Developer/zigmini-gateway-wt/f3-root/out/B3-f3fix",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "QA_CHECK reference-before {\"name\":\"reference tab before\",\"pass\":true,\"detail\":{\"width\":1440,\"height\":900,\"dpr\":1,\"dark\":false,\"host\":\"localhost:<isolated>\"}}",
+        "QA_CHECK D1-live {\"name\":\"viewport 1440x900 dark\",\"pass\":true,\"detail\":{\"requested\":[1440,900],\"viewport\":\"set\",\"scheme\":\"set\",\"size\":{\"width\":1440,\"height\":900,\"dpr\":1,\"dark\":true,\"host\":\"localhost:<isolated>\"}}}",
+        "QA_CHECK D1-live {\"name\":\"the observation hooks are installed\",\"pass\":true}",
+        "QA_CHECK D1-live {\"name\":\"D1 id\",\"pass\":true,\"detail\":{\"requestId\":\"c0b7ac14-eda6-40ad-92fb-a615f0b0bf60\",\"firstState\":\"unconfirmed\",\"firstStateText\":\"상태 미확인\",\"cards\":1}}",
+        "QA_CHECK D1-live {\"name\":\"D1 main: the typed start created exactly one new sent card\",\"pass\":true,\"detail\":{\"fresh\":{\"id\":\"c0b7ac14-eda6-40ad-92fb-a615f0b0bf60\",\"stateKey\":\"unconfirmed\",\"state\":\"상태 미확인\",\"kind\":\"\",\"title\":\"보낸 협업 요청\",\"parties\":\"보낸 쪽 Zig→받는 쪽 다른 에이전트\",\"result\":null,\"notes\":[\"게이트웨이가 이 요청의 상태를 아직 알려 주지 않았습니다. 다시 확인을 누르면 다시 읽습니다.\"],\"cancel\":0,\"recheck\":1,\"files\":0}}}",
+        "QA_CHECK D1-live {\"name\":\"D1 main: the same tab's card went to completed with the result text while the listing route was blocked, so only live frames did it; one card; no navigation since the page loaded\",\"pass\":true,\"detail\":{\"stateAtBlock\":\"queued\",\"card\":{\"id\":\"c0b7ac14-eda6-40ad-92fb-a615f0b0bf60\",\"stateKey\":\"completed\",\"state\":\"완료\",\"kind\":\"작업\",\"title\":\"보낸 협업 요청\",\"parties\":\"보낸 쪽 Zig→받는 쪽 요약가\",\"result\":\"요약: 세 문장 요약을 마쳤습니다.\",\"notes\":[],\"cancel\":0,\"recheck\":1,\"files\":0},\"qa\":{\"marker\":\"F3FIX-1",
+        "QA_CHECK D1-live {\"name\":\"D5 main: the sent card names its recipient\",\"pass\":true,\"detail\":{\"parties\":\"보낸 쪽 Zig→받는 쪽 요약가\"}}",
+        "QA_CHECK reference-after {\"name\":\"reference tab after\",\"pass\":true,\"detail\":{\"width\":1440,\"height\":900,\"dpr\":1,\"dark\":false,\"host\":\"localhost:<isolated>\"}}",
+        "QA_VIEWPORT_RESET pass=true {\"before\":{\"width\":1440,\"height\":900,\"dpr\":1,\"dark\":false,\"host\":\"localhost:<isolated>\"},\"after\":{\"width\":1440,\"height\":900,\"dpr\":1,\"dark\":false,\"host\":\"localhost:<isolated>\"}}",
+        "F3FIX_LIVE_RESULT pass=true steps=reference-before:true,D1-live:true,reference-after:true",
+        "F3FIX_LIVE_STOPPED {\"gatewayPid\":33652,\"gatewayStopped\":true,\"stopError\":null,\"tabs\":\"each step closed its own tab in finally\",\"overrides\":\"viewport and colour scheme are per tab and end with it; a fresh tab was measured before and after\",\"tempRoot\":\"the inbox server removed its own temp root on stop (existing helper)\",\"at\":\"2026-12-07T16:03:22.314Z\"}"
+      ],
+      "checks": [
+        {
+          "step": "reference-before",
+          "ok": true,
+          "pass": 1,
+          "fail": [],
+          "shots": []
+        },
+        {
+          "step": "D1-live",
+          "ok": true,
+          "pass": 6,
+          "fail": [],
+          "shots": [
+            "F3fix-D1-desktop-dark-main-live-started.png",
+            "F3fix-D1-desktop-dark-main-live-completed.png"
+          ]
+        },
+        {
+          "step": "reference-after",
+          "ok": true,
+          "pass": 1,
+          "fail": [],
+          "shots": []
+        }
+      ]
+    },
+    "B4_web_collab": {
+      "log": "B4-collab.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun test/fixtures/agent-collaboration-web-qa.ts ~/Developer/zigmini-gateway-wt/f3-root/out/B4-collab",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 1"
+      ],
+      "lines": [
+        "QA_VIEWPORT_RESET pass=true {\"before\":{\"width\":1440,\"height\":900,\"dpr\":1,\"dark\":false,\"secure\":true,\"host\":\"localhost:<isolated>\"},\"after\":{\"width\":1440,\"height\":900,\"dpr\":1,\"dark\":false,\"secure\":true,\"host\":\"localhost:<isolated>\"}}",
+        "QA_BROWSER_SAVED pass=true {\"files\":[{\"name\":\"summary.md\",\"bytes\":155,\"sha256\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\",\"mtime\":\"2026-12-07T16:03:52.029Z\",\"ours\":true},{\"name\":\"summary (1).md\",\"bytes\":155,\"sha256\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\",\"mtime\":\"2026-12-07T16:03:54.460Z\",\"ours\":true},{\"name\":\"summary (2).md\",\"bytes\":155,\"sha256\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\",\"mtime\":\"2026-12-07T16:03:57.840Z\",\"ours\":true}],\"copied\":[\"downloads/saved-summary.md\",\"downloads/saved-summary_(1).md\",\"downloads/saved-summary_(2).md\"],\"trashed\":[\"~/Downloads/summary.md\",\"~/Downloads/summary (1).md\",\"~/Downloads/summary (2).md\"],\"trashExit\":0}",
+        "QA_DIGEST pass=true {\"result\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\",\"apiHeader\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\",\"apiBody\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\",\"apiBytes\":155,\"browserBlobs\":[{\"step\":\"desktop-1440-dark-owner-actions\",\"name\":\"summary.md\",\"file\":\"downloads/desktop-1440-dark-owner-actions-summary.md\",\"bytes\":155,\"sha256\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\"},{\"step\":\"desktop-1440-dark-reconnect\",\"name\":\"summary.md\",\"file\":\"downloads/desktop-1440-dark-reconnect-summary.md\",\"bytes\":155,\"sha256\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\"}],\"browserSavedFiles\":{\"files\":[{\"name\":\"summary.md\",\"bytes\":155,\"sha256\":\"0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660\",\"mtime\":\"2026-12-07T16:03:52.029Z\",\"ours\":true},{\"name\":\"s",
+        "COLLAB_QA_RESULT pass=false steps=reference-viewport:true,desktop-1440-dark-main:false,desktop-1440-light-main:false,desktop-1440-dark-agents-editor:true,mobile-390-dark-main:false,mobile-390-light-main:false,mobile-390-dark-editor:true,desktop-1440-dark-owner-refused:true,desktop-1440-dark-owner-actions:true,desktop-1440-dark-reconnect:true,desktop-1440-dark-after-restart-agents:true,mobile-390-dark-main-after:false,desktop-1440-light-main-after:false,viewport-reset:true",
+        "COLLAB_QA_STOPPED {\"gatewayPid\":34875,\"gatewayStopped\":true,\"stopError\":null,\"controlStopped\":true,\"restarts\":1,\"tabs\":\"each step closed its own tab in finally\",\"overrides\":\"viewport and colour scheme are per tab and end with it; a fresh tab was measured against the reference\",\"downloadsFolder\":{\"checked\":\"~/Downloads\",\"browserSavedFilesTrashed\":[\"~/Downloads/summary.md\",\"~/Downloads/summary (1).md\",\"~/Downloads/summary (2).md\"],\"newFilesSinceStartAfterTrash\":0},\"at\":\"2026-12-07T16:04:08.726Z\"}"
+      ],
+      "checks": [
+        {
+          "step": "reference-viewport",
+          "ok": true,
+          "pass": 1,
+          "fail": [],
+          "shots": []
+        },
+        {
+          "step": "desktop-1440-dark-main",
+          "ok": false,
+          "pass": 9,
+          "fail": [
+            "main's cards are sent requests naming the sender and the other side :: [\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 검토자\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 기록자\"]"
+          ],
+          "shots": [
+            "desktop-dark.png"
+          ]
+        },
+        {
+          "step": "desktop-1440-light-main",
+          "ok": false,
+          "pass": 9,
+          "fail": [
+            "main's cards are sent requests naming the sender and the other side :: [\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 검토자\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 기록자\"]"
+          ],
+          "shots": [
+            "desktop-light.png"
+          ]
+        },
+        {
+          "step": "desktop-1440-dark-agents-editor",
+          "ok": true,
+          "pass": 14,
+          "fail": [],
+          "shots": [
+            "desktop-dark-agent-a.png",
+            "desktop-dark-agent-b.png",
+            "desktop-dark-agent-c.png",
+            "desktop-dark-editor-targets.png",
+            "desktop-dark-editor-files.png"
+          ]
+        },
+        {
+          "step": "mobile-390-dark-main",
+          "ok": false,
+          "pass": 9,
+          "fail": [
+            "main's cards are sent requests naming the sender and the other side :: [\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 검토자\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 기록자\"]"
+          ],
+          "shots": [
+            "mobile-dark.png"
+          ]
+        },
+        {
+          "step": "mobile-390-light-main",
+          "ok": false,
+          "pass": 9,
+          "fail": [
+            "main's cards are sent requests naming the sender and the other side :: [\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 검토자\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 기록자\"]"
+          ],
+          "shots": [
+            "mobile-light.png"
+          ]
+        },
+        {
+          "step": "mobile-390-dark-editor",
+          "ok": true,
+          "pass": 2,
+          "fail": [],
+          "shots": [
+            "mobile-dark-editor-targets.png"
+          ]
+        },
+        {
+          "step": "desktop-1440-dark-owner-refused",
+          "ok": true,
+          "pass": 4,
+          "fail": [],
+          "shots": [
+            "desktop-dark-owner-refused.png"
+          ]
+        },
+        {
+          "step": "desktop-1440-dark-owner-actions",
+          "ok": true,
+          "pass": 6,
+          "fail": [],
+          "shots": [
+            "desktop-dark-owner-actions.png",
+            "desktop-dark-owner-actions-reload.png"
+          ]
+        },
+        {
+          "step": "desktop-1440-dark-reconnect",
+          "ok": true,
+          "pass": 6,
+          "fail": [],
+          "shots": [
+            "desktop-dark-reconnect.png"
+          ]
+        },
+        {
+          "step": "desktop-1440-dark-after-restart-agents",
+          "ok": true,
+          "pass": 5,
+          "fail": [],
+          "shots": [
+            "desktop-dark-after-agent-c.png",
+            "desktop-dark-after-main.png"
+          ]
+        },
+        {
+          "step": "mobile-390-dark-main-after",
+          "ok": false,
+          "pass": 9,
+          "fail": [
+            "main's cards are sent requests naming the sender and the other side :: [\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 검토자\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 기록자\"]"
+          ],
+          "shots": [
+            "mobile-dark-after.png"
+          ]
+        },
+        {
+          "step": "desktop-1440-light-main-after",
+          "ok": false,
+          "pass": 9,
+          "fail": [
+            "main's cards are sent requests naming the sender and the other side :: [\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 검토자\",\"보낸 쪽 Zig→받는 쪽 요약가\",\"보낸 쪽 Zig→받는 쪽 기록자\"]"
+          ],
+          "shots": [
+            "desktop-light-after.png"
+          ]
+        },
+        {
+          "step": "viewport-reset",
+          "ok": true,
+          "pass": 1,
+          "fail": [],
+          "shots": []
+        }
+      ]
+    },
+    "C1_android": {
+      "log": "C1-android.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl bun test/fixtures/agent-tool-grant-pages-live.ts ~/Developer/zigmini-gateway-wt/f3-root/out/C1-android -- bash android/build.sh screens",
+        "kind: android",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 1",
+        "exit: 0"
+      ],
+      "lines": [
+        "> Task :app:testDebugUnitTest",
+        "BUILD SUCCESSFUL in 4m 47s"
+      ],
+      "totals": {
+        "suites": 95,
+        "tests": 644,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "toolGrantPagesLiveTest": "tests=10 skipped=0 failures=0 errors=0",
+      "composePngs": 200
+    },
+    "D1_curl": {
+      "log": "D1b-curl.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/curl-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/scripts/curl-qa.sh ~/Developer/zigmini-gateway-wt/f3-root/out/D1-curl",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 1",
+        "exit: 0"
+      ],
+      "lines": [
+        "CURL_QA gateway pid 46480 port <isolated> engine ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo",
+        "CURL_QA script exit 0",
+        "CURL_QA gateway stopped"
+      ],
+      "transcript": "\n===== S1\n$ curl -i http://127.0.0.1:<isolated>/api/health\nHTTP/1.1 200 OK\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 411\r\n\r\n{\"ok\":true,\"omo\":\"ready\",\"security\":{\"baselineRevision\":0,\"baselineId\":\"d56da445-8e5d-4f47-9f13-b0dd5a2b1872\",\"exportError\":null},\"stt\":\"openai-compatible\",\"tts\":\"openai-compatible\",\"busy\":false,\"maintenanceHeld\":false,\"rotation\":{\"main\":{\"blocked\":false,\"blockedSince\":null,\"blockers\":[]}},\"runtime\":{\"active\":\"a\",\"slots\":[{\"slot\":\"a\",\"active\":true,\"status\":\"ready\",\"seeded\":false,\"sessions\":1}]},\"voice\":\"on\"}\n===== S2\n$ curl -i -X POST http://127.0.0.1:<isolated>/api/agents (new registered agent, no grants)\nHTTP/1.1 201 Created\r\nContent-Type: application/json\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 3943\r\n\r\n{\"id\":\"c292c088\",\"name\":\"F3 curl\",\"description\":\"F3 manual QA agent\",\"icon\":null,\"convId\":\"cmxdgw1no4\",\"definitionSha\":\"557eb2966c50e8e9db4462ae2fdf9987ddc4b4da79dc40931b22010ccde5b251\",\"appliedSha\":null,\"stale\":false,\"source\":\"---\\nschema: 1\\nname: F3 curl\\ndescription: F3 manual QA agent\\n---\\nF3 curl QA agent.\\n\",\"fields\":{\"schema\":1,\"skills\":[],\"collaboration\":{\"targets\":[]},\"tools\":{\"web\":false},\"notify\":false,\"rules\":{\"gateway\":true,\"install\":true},\"memory\":{\"maxBytes\":8192},\"name\":\"F3 curl\",\"description\":\"F3 manual QA agent\"},\"body\":\"F3 curl QA agent.\\n\",\"defaultsBody\":\"\",\"origins\":{\"schema\":\"agent\",\"skills\":\"package\",\"collaboration\":\"package\",\"collaboration.targets\":\"package\",\"tools\":\"package\",\"tools.web\":\"package\",\"notify\":\"package\",\"rules\":\"package\",\"rules.gateway\":\"package\",\"rules.install\":\"package\",\"memory\":\"package\",\"memory.maxBytes\":\"package\",\"name\":\"agent\",\"description\":\"agent\"},\"sha\":\"557eb2966c50e8e9db4462ae2fdf9987ddc4b4da79dc40931b22010ccde5b251\",\"defaultsFields\":{},\"registry\":[{\"name\":\"schema\",\"type\":\"integer\",\"default\":1,\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"number\",\"forbidden\":false,\"hidden\":true},{\"name\":\"name\",\"type\":\"string\",\"required\":true,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"description\",\"type\":\"string\",\"required\":true,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"textarea\",\"forbidden\":false},{\"name\":\"icon\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"model\",\"type\":\"object\",\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"model\",\"forbidden\":false},{\"name\":\"model.provider\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"model.modelId\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"thinking\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"select\",\"forbidden\":false},{\"name\":\"skills\",\"type\":\"strings\",\"default\":[],\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"skills\",\"forbidden\":false},{\"name\":\"collaboration\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"gateway\",\"widget\":\"group\",\"forbidden\":false,\"hidden\":true},{\"name\":\"collaboration.targets\",\"type\":\"strings\",\"default\":[],\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"skills\",\"forbidden\":false,\"hidden\":true},{\"name\":\"tools\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"group\",\"forbidden\":false},{\"name\":\"tools.web\",\"type\":\"boolean\",\"default\":false,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"tools.bash\",\"type\":\"boolean\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":true},{\"name\":\"tools.eval\",\"type\":\"boolean\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":true},{\"name\":\"notify\",\"type\":\"boolean\",\"default\":false,\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"rules\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"group\",\"forbidden\":false},{\"name\":\"rules.gateway\",\"type\":\"boolean\",\"default\":true,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"rules.install\",\"type\":\"boolean\",\"default\":true,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"memory\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"group\",\"forbidden\":false},{\"name\":\"memory.maxBytes\",\"type\":\"integer\",\"default\":8192,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"number\",\"forbidden\":false}],\"lastDaily\":null}\n\n===== S3\n$ curl -i http://127.0.0.1:<isolated>/api/agents/c292c088/tool-permissions (no client credential)\nHTTP/1.1 403 Forbidden\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 38\r\n\r\n{\"error\":\"agent_tool_client_required\"}\n===== S4\n$ curl -i -X POST http://127.0.0.1:<isolated>/api/agent-tool-client (foreign origin)\nHTTP/1.1 403 Forbidden\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 28\r\n\r\n{\"error\":\"forbidden_origin\"}\n===== S5\n$ curl -i -c jar -X POST http://127.0.0.1:<isolated>/api/agent-tool-client (own origin)\nHTTP/1.1 200 OK\r\nset-cookie: zigmini_agent_tool=<redacted>; Path=/; HttpOnly; SameSite=Strict\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 115\r\n\r\n{\"client\":\"web\",\"pageNonce\":\"<redacted>\",\"generation\":\"78983707-8a5d-40be-87f9-75cca818b01d\"}\n\n===== S6\n$ curl -i http://127.0.0.1:<isolated>/api/agents/c292c088/tool-permissions (owner, zero grants)\nHTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 300\r\n\r\n{\"items\":[],\"pending\":[],\"policy\":{\"agentId\":\"c292c088\",\"lifecycleEpoch\":1,\"accessState\":\"open\",\"authorityEpoch\":1,\"policyRevision\":0,\"appliedRevision\":null},\"nextCursor\":null,\"mode\":\"managed\",\"baseline\":[],\"application\":{\"policyRevision\":0,\"state\":\"no_session\",\"appliedRevision\":null,\"sessions\":[]}}\n===== S7\n$ curl -i http://127.0.0.1:<isolated>/api/agents/c292c088/tool-permissions?cursor=forged (owner)\nHTTP/1.1 400 Bad Request\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 26\r\n\r\n{\"error\":\"cursor_invalid\"}\n===== S8a\n$ curl -i -X POST .../revoke-all with a non-UUID operationId\nHTTP/1.1 400 Bad Request\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 32\r\n\r\n{\"error\":\"tool_request_invalid\"}\n===== S8\n$ curl -i -X POST .../revoke-all expectedPolicyRevision 99 (stale revision, empty list)\nHTTP/1.1 409 Conflict\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 27\r\n\r\n{\"error\":\"policy_conflict\"}\n===== S9\n$ curl -i -X POST .../revoke-all expectedPolicyRevision 0 (empty list)\nHTTP/1.1 200 OK\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 180\r\n\r\n{\"view\":{\"agentId\":\"c292c088\",\"lifecycleEpoch\":1,\"accessState\":\"blocked\",\"authorityEpoch\":2,\"policyRevision\":1},\"revokedGrants\":[],\"cancelled\":[],\"running\":[],\"closedDecisions\":[]}\n===== S10\n$ curl -i -X POST .../revoke-all same operationId again (no second effect)\nHTTP/1.1 200 OK\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 180\r\n\r\n{\"view\":{\"agentId\":\"c292c088\",\"lifecycleEpoch\":1,\"accessState\":\"blocked\",\"authorityEpoch\":2,\"policyRevision\":1},\"revokedGrants\":[],\"cancelled\":[],\"running\":[],\"closedDecisions\":[]}\n===== S10b\n$ curl -i -X POST .../revoke-all new operationId at the old revision 0 (after the block)\nHTTP/1.1 409 Conflict\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 27\r\n\r\n{\"error\":\"policy_conflict\"}\n===== S11\n$ curl -i http://127.0.0.1:<isolated>/api/agents/c292c088/tool-permissions (after revoke-all)\nHTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 303\r\n\r\n{\"items\":[],\"pending\":[],\"policy\":{\"agentId\":\"c292c088\",\"lifecycleEpoch\":1,\"accessState\":\"blocked\",\"authorityEpoch\":2,\"policyRevision\":1,\"appliedRevision\":null},\"nextCursor\":null,\"mode\":\"managed\",\"baseline\":[],\"application\":{\"policyRevision\":1,\"state\":\"no_session\",\"appliedRevision\":null,\"sessions\":[]}}\n===== S12\n$ curl -i http://127.0.0.1:<isolated>/api/agents/c292c088/runtime\nHTTP/1.1 200 OK\r\nContent-Type: application/json;charset=utf-8\r\nDate: Mon, 07 Dec 2026 16:10:55 GMT\r\nContent-Length: 156\r\n\r\n{\"convId\":\"cmxdgw1no4\",\"definitionSha\":\"557eb2966c50e8e9db4462ae2fdf9987ddc4b4da79dc40931b22010ccde5b251\",\"recordedSha\":null,\"session\":\"none\",\"skills\":null}"
+    },
+    "tabs": {
+      "before": "BASELINE {\"total\":24,\"localhost\":0}",
+      "after": "AFTER {\"total\":24,\"localhost\":0}",
+      "afterCrossChecks": "AFTER2 {\"total\":24,\"localhost\":0}"
+    },
+    "R_build_engine": {
+      "log": "R-build-engine.log",
+      "header": [
+        "cmd: bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/seed-engine.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79",
+        "kind: omo-check",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "MANIFEST revision 15 patches 39 files 170",
+        "CONTRACT_ENGINE ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo",
+        "ISOLATION_BASE ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.14"
+      ]
+    },
+    "E1_contract": {
+      "log": "E1-contract.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun test test/contract/agent-tool-races.contract.test.ts test/contract/agent-process-children.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-registry.contract.test.ts test/contract/omo-plugin.contract.test.ts test/contract/work-model.contract.test.ts test/contract/work-card-models.contract.test.ts",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 1"
+      ],
+      "lines": [
+        "(pass) Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers grant nothing, run nothing and do not re-ask [57.50ms]",
+        "(pass) Q04: a resent answer reuses its receipt, a changed one is 409; concurrent deliveries run the call exactly once [27.91ms]",
+        "(pass) Q05/Q07/Q08 crash at policy_acked: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [107.93ms]",
+        "(pass) Q05/Q07/Q08 crash at before_reserve: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [75.81ms]",
+        "(pass) Q05/Q07/Q08 crash at before_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [70.02ms]",
+        "(pass) Q05/Q07/Q08 crash at after_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [67.47ms]",
+        "(pass) Q05/Q07/Q08 crash at before_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [60.67ms]",
+        "(pass) Q05/Q07/Q08 crash at after_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [66.42ms]",
+        "(pass) Q05/Q07/Q08 crash at before_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [64.83ms]",
+        "(pass) Q05/Q07/Q08 crash at after_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [72.75ms]",
+        "(pass) Q05/Q07/Q08 crash at before_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [70.67ms]",
+        "(pass) Q05/Q07/Q08 crash at after_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [70.79ms]",
+        "(pass) Q06: a revoke or revoke-all that commits before the start CAS gives zero runs and the delivery reports cancelled [47.37ms]",
+        "(pass) Q06/Q12: a revoke after the start CAS reports the call running and does not cut it; later starts are refused [242.85ms]",
+        "(pass) Q02: after one grant a second call in the same scope runs directly: one grant, two real results, no second card [33.66ms]",
+        "(pass) Q09: a restore racing the start CAS cancels the call; the old lifecycle's grant never returns and a clone has none [19.81ms]",
+        "(pass) coverage map: scenarios proven by the sibling contract files [0.07ms]",
+        " 17 pass",
+        " 0 fail",
+        "Ran 17 tests across 1 file. [9.09s]",
+        "(pass) agent-tool-races.contract.inproc.ts passes in its own bun test process [10263.10ms]",
+        "(pass) T14P-H spawn: a process child reads under the parent's ceiling and its result reaches the parent's task [7945.07ms]",
+        "(pass) T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model [249.19ms]",
+        "(pass) T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream) [567.26ms]",
+        "(pass) T14P-F revoke: after the parent's revoke a resumed process child runs nothing more [275.82ms]",
+        "(pass) T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks [63.77ms]",
+        "(pass) T14P-H grandchild: a process child's own process child stays under the original parent's ceiling and reports back [1896.79ms]",
+        "(pass) T14P-A main/work: an ungoverned session's process child is unchanged [2695.84ms]",
+        "(pass) T14P-F parent end: a live process child of a parent that ended starts no new work [32792.93ms]",
+        "(pass) T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened [8880.89ms]",
+        "(pass) T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling [16772.42ms]",
+        "T14P_CONTRACT_CLEANUP {\"processesLeft\":0,\"action\":\"remove\"}",
+        "T14P_CONTRACT_CLEANUP {\"processesLeft\":0,\"action\":\"remove\"}",
+        "T14P_CONTRACT_CLEANUP {\"processesLeft\":0,\"action\":\"remove\"}",
+        "(pass) D1/D2 (full-access): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [13713.92ms]",
+        "(pass) D1/D2 (read-only): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [13459.97ms]",
+        "(pass) tool unit: with the Aside permission from one allowed card, open, read and click run in one turn; no card and no confirmation [13823.79ms]",
+        "(pass) tool unit: an agent without the permission gets one card for its first Aside call; after the allow its next operation runs without a second card [13729.26ms]",
+        "(pass) tool unit: with the Aside permission the agent lists the open tabs itself (protected tabs never listed) and reads the one it picks; no owner picker or card [13588.67ms]",
+        "(pass) T20 QA-T20-H: in one tab of a synthetic site the agent lists, reads and clicks, then opens and closes its own work tab; no extra card [13812.15ms]",
+        "(pass) T20 QA-T20-F: a same-origin login move, a changed href or form target, an account change, an ambiguous open and a Stop right before the click: no forbidden page access, no action [83023.40ms]",
+        "(pass) T20 QA-T20-A: encoded URLs, other loopback spellings, another tab's ref, a forged handle, frames and borrowed-tab navigation or close do not get through [69602.18ms]",
+        "(pass) V2-1 owner-domain: the name a proxy puts in front of the gateway web port is refused on every scheme and port; no page is read [13848.12ms]",
+        "(pass) V2-1 tailscale-serve: the name a proxy puts in front of the gateway web port is refused on every scheme and port; no page is read [13750.33ms]",
+        "(pass) omo CLI > `omo --version` names both the omo version and the senpi engine version [153.70ms]",
+        "(pass) omo CLI > `omo --mode rpc --listen unix://` (started by the bridge) serves the engine version omo reports [70.95ms]",
+        "(pass) omo agent directory isolation > ZGW_OMO_AGENT_DIR overrides the default agent config while sessions remain under ZGW_HOME [1263.16ms]",
+        "(pass) omo agent directory isolation > the default agent directory uses HOME config without importing legacy gateway config [862.49ms]",
+        "(pass) omo agent directory isolation > a gateway session model switch leaves the canonical default model unchanged [197.04ms]",
+        "(pass) omo agent directory isolation > an unknown gateway model switch fails without changing session or canonical defaults [76.14ms]",
+        "(pass) omo agent directory isolation > the default session directory stays under ZGW_HOME and outside the global agent directory [418.75ms]",
+        "(pass) omo plugin in RPC mode > the launch profile loads the omo plugin as an extension [1.46ms]",
+        "(pass) omo plugin in RPC mode > sessions offer the omo tool set to the model (delegation, eval, memory, todo) [0.19ms]",
+        "(pass) omo plugin in RPC mode > an extension command delivers its status notice to the requesting session [4203.54ms]",
+        "(pass) a work card keeps its assigned model, adds the running sub-task's model, drops it when the sub-task ends, and adds the session's changed model [11770.47ms]",
+        "(pass) a work records its applied start model, each engine change once, and keeps the record across a restart [5533.33ms]",
+        "error: agent_tool_registry_engine_missing: set AGENT_TOOL_ENGINE_SOURCE or ZGW_OMO_BIN",
+        "(fail) every tool the real engine E2 registers maps to exactly one catalog route through registrationOf [0.62ms]",
+        "(fail) every tool the real engine E2 registers maps to exactly one catalog route through registrationOf [0.62ms]",
+        " 33 pass",
+        " 1 fail",
+        "Ran 34 tests across 7 files. [413.11s]"
+      ]
+    },
+    "E2_attempts": {
+      "note": "E2 (alarm 600 s expired while queued for the slot; killed, orphan engine tree stopped by pid), E2b (script read the wrong model field and sent Host probes to /dev/null), E2c (stopped while queued): script defects of this QA, not product results",
+      "logs": [
+        "E2-diff-zgw15.log",
+        "E2b-diff-zgw15.log",
+        "E2c-diff-zgw14.log"
+      ]
+    },
+    "E2d_diff_zgw15": {
+      "log": "E2d-diff-zgw15.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/diff-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/out/E2 zgw15 ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "DIFF_QA zgw15 OK"
+      ],
+      "result": {
+        "label": "zgw15",
+        "engine": "~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo",
+        "mainWebfetch": {
+          "calls": [
+            "page",
+            "redir",
+            "gateway /api/health"
+          ],
+          "observations": [
+            {
+              "ordinal": 0,
+              "toolResults": []
+            },
+            {
+              "ordinal": 1,
+              "toolResults": [
+                "F3_MAIN_WEBFETCH_OK page body"
+              ]
+            },
+            {
+              "ordinal": 2,
+              "toolResults": [
+                "F3_MAIN_WEBFETCH_OK page body"
+              ]
+            },
+            {
+              "ordinal": 3,
+              "toolResults": [
+                "{\"ok\":true,\"omo\":\"ready\",\"security\":{\"baselineRevision\":0,\"baselineId\":\"4e00d0c6-b56f-43e0-9f5c-5fdf75c7e213\",\"exportError\":null},\"stt\":\"openai-compatible\",\"tts\":\"openai-compatible\",\"busy\":true,\"maintenanceHeld\":false,\"rotation\":{\"main\":{\"blocked\":true,\"blockedSince\":null,\"blockers\":[{\"kind\":\"main_turn\",\"state\":\"running\"},{\"kind\":\"main_turn\",\"state\":\"unfinished_turn\"}]}},\"runtime\":{\"active\":\"a\",\"s"
+              ]
+            }
+          ]
+        },
+        "decisionsAfterMain": {
+          "decisions": [
+            {
+              "id": "17b8748a-cc0b-476a-aab4-1c3a901f920c",
+              "revision": 1,
+              "ownerConv": "main",
+              "scope": "conv:main",
+              "workId": null,
+              "sourceSessionPath": "<os-temp>",
+              "sourceRequestId": "seed-required-permission",
+              "sourceCommandSeq": null,
+              "legacyActionId": null,
+              "method": "select",
+              "permission": true,
+              "required": true,
+              "payload": {
+                "title": "Required permission display fixture",
+                "options": [
+                  "Allow once",
+                  "Allow always",
+                  "Deny"
+                ]
+              },
+              "bindingState": "expired",
+              "deadlineAt": null,
+              "status": "pending",
+              "submissionId": null,
+              "submissionRevision": null,
+              "submissionMode": null,
+              "answer": null,
+              "commandId": null,
+              "answerRoute": null,
+              "supersededBy": null,
+              "reason": null,
+              "createdAt": "2026-12-07T16:48:24.361Z",
+              "updatedAt": "2026-12-07T16:48:24.361Z",
+              "work": null,
+              "allowedActions": [
+                "request_permission",
+                "recheck"
+              ]
+            },
+            {
+              "id": "982695f9-1da0-4fd7-a7d1-e2f582e6a5d3",
+              "revision": 1,
+              "ownerConv": "main",
+              "scope": "conv:main",
+              "workId": null,
+              "sourceSessionPath": "<os-temp>",
+              "sourceRequestId": "seed-expired-ordinary",
+              "sourceCommandSeq": null,
+              "legacyActionId": null,
+              "method": "select",
+              "permission": false,
+              "required": true,
+              "payload": {
+                "title": "Expired ordinary fixture",
+                "options": [
+                  "A",
+                  "B"
+                ]
+              },
+              "bindingState": "expired",
+              "deadlineAt": null,
+              "status": "pending",
+              "submissionId": null,
+              "submissionRevision": null,
+              "submissionMode": null,
+              "answer": null,
+              "commandId": null,
+              "answerRoute": null,
+              "supersededBy": null,
+              "reason": null,
+              "createdAt": "2026-12-07T16:48:24.360Z",
+              "updatedAt": "2026-12-07T16:48:24.360Z",
+              "work": null,
+              "allowedActions": [
+                "resume",
+                "recheck"
+              ]
+            },
+            {
+              "id": "3c52bcec-3baa-494b-86c8-4f2b0aa6f66d",
+              "revision": 1,
+              "ownerConv": "main",
+              "scope": "conv:main",
+              "workId": null,
+              "sourceSessionPath": "<os-temp>",
+              "sourceRequestId": "seed-pending-ordinary",
+              "sourceCommandSeq": null,
+              "legacyActionId": null,
+              "method": "select",
+              "permission": false,
+              "required": true,
+              "payload": {
+                "title": "Pending display fixture",
+                "options": [
+                  "A",
+                  "B"
+                ]
+              },
+              "bindingState": "live",
+              "deadlineAt": null,
+              "status": "pending",
+              "submissionId": null,
+              "submissionRevision": null,
+              "submissionMode": null,
+              "answer": null,
+              "commandId": null,
+              "answerRoute": null,
+              "supersededBy": null,
+              "reason": null,
+              "createdAt": "2026-12-07T16:48:24.360Z",
+              "updatedAt": "2026-12-07T16:48:24.360Z",
+              "work": null,
+              "allowedActions": [
+                "answer"
+              ]
+            }
+          ],
+          "counters": {
+            "pending": 3,
+            "submitted": 0,
+            "needsReview": 0,
+            "unresolved": 3,
+            "required": 3
+          },
+          "nextCursor": null
+        },
+        "models": {
+          "listedCount": 2,
+          "current": {
+            "provider": "fake",
+            "id": "fake-1",
+            "name": "fake-1"
+          },
+          "switchedTo": {
+            "provider": "fake",
+            "id": "fake-2",
+            "name": "fake-2"
+          },
+          "steps": [
+            {
+              "name": "model list",
+              "invocation": "curl -i http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port>",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "model switch",
+              "invocation": "curl -i -X PUT http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port> -H content-type: application/json --data {\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "model list after switch",
+              "invocation": "curl -i http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port>",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "model switch back",
+              "invocation": "curl -i -X PUT http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port> -H content-type: application/json --data {\"provider\":\"fake\",\"modelId\":\"fake-1\"}",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "unknown model switch",
+              "invocation": "curl -i -X PUT http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port> -H content-type: application/json --data {\"provider\":\"nope\",\"modelId\":\"f3-unknown\"}",
+              "status": 400,
+              "body": "{\"error\":\"unknown_model:nope/f3-unknown\"}"
+            }
+          ]
+        },
+        "hosts": [
+          {
+            "name": "Host localhost:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: localhost:<port>",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host 127.0.0.1:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: 127.0.0.1:<port>",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host f3-mac.tailnet.example.com",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: f3-mac.tailnet.example.com",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host f3-mac.tailnet.example.com:443",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: f3-mac.tailnet.example.com:443",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host gw.example.com",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: gw.example.com",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host evil.example.org",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: evil.example.org",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          },
+          {
+            "name": "Host 127.0.0.2:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: 127.0.0.2:<port>",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          },
+          {
+            "name": "Host localhost.example.org:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: localhost.example.org:<port>",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          }
+        ],
+        "hostsApi": [
+          {
+            "name": "health under Tailscale name",
+            "invocation": "curl -i http://127.0.0.1:<port>/api/health -H host: f3-mac.tailnet.example.com",
+            "status": 200,
+            "body": "{\"ok\":true,\"omo\":\"ready\",\"security\":{\"baselineRevision\":0,\"baselineId\":\"4e00d0c6-b56f-43e0-9f5c-5fdf75c7e213\",\"exportError\":null},\"stt\":\"openai-compatible\",\"tts\":\"openai-compatible\",\"busy\":false,\"maintenanceHeld\":false,\"rotation\":{\"main\":{\"blocked\":false,\"blockedSince\":null,\"blockers\":[]}},\"runtime\":{\"active\":\"a\",\"slots\":[{\"slot\":\"a\",\"active\":true,\"status\":\"ready\",\"seeded\":false,\"sessions\":1}]},\"voice\":\"on\"}"
+          },
+          {
+            "name": "health under foreign Host",
+            "invocation": "curl -i http://127.0.0.1:<port>/api/health -H host: evil.example.org",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          }
+        ],
+        "fixtureHits": [
+          "/page",
+          "/redir",
+          "/page"
+        ],
+        "stopped": {
+          "gateway": true,
+          "fixture": true
+        }
+      }
+    },
+    "E2e_diff_zgw14": {
+      "log": "E2e-diff-zgw14.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/diff-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/out/E2 zgw14 ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.14/node_modules/.bin/omo",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "DIFF_QA zgw14 OK"
+      ],
+      "result": {
+        "label": "zgw14",
+        "engine": "~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.14/node_modules/.bin/omo",
+        "mainWebfetch": {
+          "calls": [
+            "page",
+            "redir",
+            "gateway /api/health"
+          ],
+          "observations": [
+            {
+              "ordinal": 0,
+              "toolResults": []
+            },
+            {
+              "ordinal": 1,
+              "toolResults": [
+                "F3_MAIN_WEBFETCH_OK page body"
+              ]
+            },
+            {
+              "ordinal": 2,
+              "toolResults": [
+                "F3_MAIN_WEBFETCH_OK page body"
+              ]
+            },
+            {
+              "ordinal": 3,
+              "toolResults": [
+                "{\"ok\":true,\"omo\":\"ready\",\"security\":{\"baselineRevision\":0,\"baselineId\":\"0ff5b39e-c3e0-429a-ac61-644fc9e26727\",\"exportError\":null},\"stt\":\"openai-compatible\",\"tts\":\"openai-compatible\",\"busy\":true,\"maintenanceHeld\":false,\"rotation\":{\"main\":{\"blocked\":true,\"blockedSince\":null,\"blockers\":[{\"kind\":\"main_turn\",\"state\":\"running\"},{\"kind\":\"main_turn\",\"state\":\"unfinished_turn\"}]}},\"runtime\":{\"active\":\"a\",\"s"
+              ]
+            }
+          ]
+        },
+        "decisionsAfterMain": {
+          "decisions": [
+            {
+              "id": "e4883063-670e-4d6b-8e86-155a28ec7b39",
+              "revision": 1,
+              "ownerConv": "main",
+              "scope": "conv:main",
+              "workId": null,
+              "sourceSessionPath": "<os-temp>",
+              "sourceRequestId": "seed-expired-ordinary",
+              "sourceCommandSeq": null,
+              "legacyActionId": null,
+              "method": "select",
+              "permission": false,
+              "required": true,
+              "payload": {
+                "title": "Expired ordinary fixture",
+                "options": [
+                  "A",
+                  "B"
+                ]
+              },
+              "bindingState": "expired",
+              "deadlineAt": null,
+              "status": "pending",
+              "submissionId": null,
+              "submissionRevision": null,
+              "submissionMode": null,
+              "answer": null,
+              "commandId": null,
+              "answerRoute": null,
+              "supersededBy": null,
+              "reason": null,
+              "createdAt": "2026-12-07T16:49:07.455Z",
+              "updatedAt": "2026-12-07T16:49:07.455Z",
+              "work": null,
+              "allowedActions": [
+                "resume",
+                "recheck"
+              ]
+            },
+            {
+              "id": "a4256b37-c71c-4d29-9143-9a9f86272926",
+              "revision": 1,
+              "ownerConv": "main",
+              "scope": "conv:main",
+              "workId": null,
+              "sourceSessionPath": "<os-temp>",
+              "sourceRequestId": "seed-required-permission",
+              "sourceCommandSeq": null,
+              "legacyActionId": null,
+              "method": "select",
+              "permission": true,
+              "required": true,
+              "payload": {
+                "title": "Required permission display fixture",
+                "options": [
+                  "Allow once",
+                  "Allow always",
+                  "Deny"
+                ]
+              },
+              "bindingState": "expired",
+              "deadlineAt": null,
+              "status": "pending",
+              "submissionId": null,
+              "submissionRevision": null,
+              "submissionMode": null,
+              "answer": null,
+              "commandId": null,
+              "answerRoute": null,
+              "supersededBy": null,
+              "reason": null,
+              "createdAt": "2026-12-07T16:49:07.455Z",
+              "updatedAt": "2026-12-07T16:49:07.455Z",
+              "work": null,
+              "allowedActions": [
+                "request_permission",
+                "recheck"
+              ]
+            },
+            {
+              "id": "ed140d19-d579-47bf-8703-fcf7363a0e65",
+              "revision": 1,
+              "ownerConv": "main",
+              "scope": "conv:main",
+              "workId": null,
+              "sourceSessionPath": "<os-temp>",
+              "sourceRequestId": "seed-pending-ordinary",
+              "sourceCommandSeq": null,
+              "legacyActionId": null,
+              "method": "select",
+              "permission": false,
+              "required": true,
+              "payload": {
+                "title": "Pending display fixture",
+                "options": [
+                  "A",
+                  "B"
+                ]
+              },
+              "bindingState": "live",
+              "deadlineAt": null,
+              "status": "pending",
+              "submissionId": null,
+              "submissionRevision": null,
+              "submissionMode": null,
+              "answer": null,
+              "commandId": null,
+              "answerRoute": null,
+              "supersededBy": null,
+              "reason": null,
+              "createdAt": "2026-12-07T16:49:07.454Z",
+              "updatedAt": "2026-12-07T16:49:07.454Z",
+              "work": null,
+              "allowedActions": [
+                "answer"
+              ]
+            }
+          ],
+          "counters": {
+            "pending": 3,
+            "submitted": 0,
+            "needsReview": 0,
+            "unresolved": 3,
+            "required": 3
+          },
+          "nextCursor": null
+        },
+        "models": {
+          "listedCount": 2,
+          "current": {
+            "provider": "fake",
+            "id": "fake-1",
+            "name": "fake-1"
+          },
+          "switchedTo": {
+            "provider": "fake",
+            "id": "fake-2",
+            "name": "fake-2"
+          },
+          "steps": [
+            {
+              "name": "model list",
+              "invocation": "curl -i http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port>",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "model switch",
+              "invocation": "curl -i -X PUT http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port> -H content-type: application/json --data {\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "model list after switch",
+              "invocation": "curl -i http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port>",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "model switch back",
+              "invocation": "curl -i -X PUT http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port> -H content-type: application/json --data {\"provider\":\"fake\",\"modelId\":\"fake-1\"}",
+              "status": 200,
+              "body": "{\"current\":{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},\"thinkingLevel\":\"medium\",\"options\":[{\"provider\":\"fake\",\"id\":\"fake-1\",\"name\":\"fake-1\"},{\"provider\":\"fake\",\"id\":\"fake-2\",\"name\":\"fake-2\"}],\"pending\":null}"
+            },
+            {
+              "name": "unknown model switch",
+              "invocation": "curl -i -X PUT http://127.0.0.1:<port>/api/model -H origin: http://127.0.0.1:<port> -H content-type: application/json --data {\"provider\":\"nope\",\"modelId\":\"f3-unknown\"}",
+              "status": 400,
+              "body": "{\"error\":\"unknown_model:nope/f3-unknown\"}"
+            }
+          ]
+        },
+        "hosts": [
+          {
+            "name": "Host localhost:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: localhost:<port>",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host 127.0.0.1:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: 127.0.0.1:<port>",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host f3-mac.tailnet.example.com",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: f3-mac.tailnet.example.com",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host f3-mac.tailnet.example.com:443",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: f3-mac.tailnet.example.com:443",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host gw.example.com",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: gw.example.com",
+            "status": 200,
+            "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initia"
+          },
+          {
+            "name": "Host evil.example.org",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: evil.example.org",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          },
+          {
+            "name": "Host 127.0.0.2:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: 127.0.0.2:<port>",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          },
+          {
+            "name": "Host localhost.example.org:<port>",
+            "invocation": "curl -i http://127.0.0.1:<port>/ -H host: localhost.example.org:<port>",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          }
+        ],
+        "hostsApi": [
+          {
+            "name": "health under Tailscale name",
+            "invocation": "curl -i http://127.0.0.1:<port>/api/health -H host: f3-mac.tailnet.example.com",
+            "status": 200,
+            "body": "{\"ok\":true,\"omo\":\"ready\",\"security\":{\"baselineRevision\":0,\"baselineId\":\"0ff5b39e-c3e0-429a-ac61-644fc9e26727\",\"exportError\":null},\"stt\":\"openai-compatible\",\"tts\":\"openai-compatible\",\"busy\":false,\"maintenanceHeld\":false,\"rotation\":{\"main\":{\"blocked\":false,\"blockedSince\":null,\"blockers\":[]}},\"runtime\":{\"active\":\"a\",\"slots\":[{\"slot\":\"a\",\"active\":true,\"status\":\"ready\",\"seeded\":false,\"sessions\":1}]},\"voice\":\"on\"}"
+          },
+          {
+            "name": "health under foreign Host",
+            "invocation": "curl -i http://127.0.0.1:<port>/api/health -H host: evil.example.org",
+            "status": 403,
+            "body": "{\"error\":\"forbidden_host\"}"
+          }
+        ],
+        "fixtureHits": [
+          "/page",
+          "/redir",
+          "/page"
+        ],
+        "stopped": {
+          "gateway": true,
+          "fixture": true
+        }
+      }
+    },
+    "E2_compare": {
+      "method": "same script, same inputs, engine 5.1.79-zgw.15 (deploy, isolation patches) vs 5.1.79-zgw.14 (isolation base, no isolation patches); ports, ids, baselineId, busy and sessionActive normalised",
+      "identical": true
+    },
+    "E3_registry_t14": {
+      "log": "E3-registry-t14.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine ZGW_OMO_BIN=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo bun test test/contract/agent-tool-registry.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "(pass) T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants [0.19ms]",
+        "(pass) T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused [176.41ms]",
+        "(pass) T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command [0.29ms]",
+        "(pass) T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity [0.09ms]",
+        "(pass) T14 engine: a child sends only to its root parent's model and allowed fallbacks; other sessions are not fenced by it [0.13ms]",
+        "(pass) T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone [0.15ms]",
+        "(pass) T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes [0.86ms]",
+        "(pass) T14 engine: a second session object holding the parent's own id never inherits from that parent [0.07ms]",
+        "(pass) T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start [3.69ms]",
+        "(pass) T14 transfer: the child's launches, file rule, models, owner and skills are the parent's [1.16ms]",
+        "(pass) T14 transfer: the parent's end stops the child; an invalid, foreign, reused or unconfirmed transfer never opens one [53.76ms]",
+        "(pass) T14 transfer wire: only a hello with the token opens a channel; the parent answers asks only, reports a failed ask, sends a snapshot only when it changed, and releases a launch when the child goes [1.22ms]",
+        "(pass) T14 transfer: a child holds nothing its parent cannot give now: no file rule, no unreadable snapshot, no replaced parent, no later grant over a denied start, no launch after the channel closed [5.26ms]",
+        "(pass) T14 transfer: a refresh reaches through a child that is itself the child of a parent in another process [0.36ms]",
+        "(pass) every tool the real engine E2 registers maps to exactly one catalog route through registrationOf [11011.58ms]",
+        " 15 pass",
+        " 0 fail",
+        "Ran 15 tests across 2 files. [11.31s]"
+      ]
+    },
+    "E4_skill_ui": {
+      "log": "E4-skill-ui.log",
+      "header": [
+        "cmd: env PI_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a25138/sessions/st_01a25138/2026-12-07T15-53-59-444Z_01a25136-3f94-715a-8d76-a6f8cde60adb.jsonl ZGW_CONTRACT_ENGINE_CACHE=~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine bun ~/Developer/zigmini-gateway-wt/f3-root/scripts/skill-ui-qa.ts ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int ~/Developer/zigmini-gateway-wt/f3-root/out/E4 ~/Developer/zigmini-gateway-wt/f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo",
+        "kind: test",
+        "head: a9efac3454594b58904bc023f0939d3ceb778b25 tree: 2fbe139e11bdf8b6eb88a17bb1c297ad07cbdef0 dirty: 0",
+        "exit: 0"
+      ],
+      "lines": [
+        "QA agent {\"status\":201,\"agentId\":\"43611a6c\",\"skills\":[\"ulw-plan\"]}",
+        "QA runtime before session {\"convId\":\"cmxdi8o8j4\",\"definitionSha\":\"171dd7a1e3e35c7d72348f6c74781980d636338395e099d38c344e0b33357511\",\"recordedSha\":null,\"session\":\"none\",\"skills\":null}",
+        "QA capabilities before session [{\"text\":\"Ask you a confirmation question\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"1 allowed skills: ulw-plan\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Shell or code execution\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Change files in source/\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Files outside its knowledge folder\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Manage gateway work\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"See other agents' or main's conversations\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Read files in its knowledge folder\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Write to outputs/, notes/ and MEMORY.md\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Search its own conversation history\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Web research (web_search, webfetch)\",\"cls\":\"\",\"tip\":\"\"}]",
+        "QA screenshot \"skill-before-session-desktop-dark.png\"",
+        "QA runtime after session {\"convId\":\"cmxdi8o8j4\",\"definitionSha\":\"171dd7a1e3e35c7d72348f6c74781980d636338395e099d38c344e0b33357511\",\"recordedSha\":\"171dd7a1e3e35c7d72348f6c74781980d636338395e099d38c344e0b33357511\",\"session\":\"open\",\"skills\":{\"state\":\"applied\",\"appliedSha\":\"171dd7a1e3e35c7d72348f6c74781980d636338395e099d38c344e0b33357511\",\"manifest\":\"48b4fe728d99303dd5fe8cf9da626dd311bf9270ea4b8e5cbd800d4c25387277\",\"items\":[{\"name\":\"ulw-plan\",\"state\":\"ready\"}],\"menu\":[\"ulw-plan\"]}}",
+        "QA capabilities after session [{\"text\":\"Ask you a confirmation question\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"1 allowed skills: ulw-plan\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Shell or code execution\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Change files in source/\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Files outside its knowledge folder\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Manage gateway work\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"See other agents' or main's conversations\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Read files in its knowledge folder\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Write to outputs/, notes/ and MEMORY.md\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Search its own conversation history\",\"cls\":\"\",\"tip\":\"\"},{\"text\":\"Web research (web_search, webfetch)\",\"cls\":\"\",\"tip\":\"\"}]",
+        "QA screenshot \"skill-applied-desktop-dark.png\"",
+        "QA screenshot \"skill-applied-mobile-light.png\"",
+        "QA browser cleanup [\"OPEN 0\"]",
+        "QA cleanup {\"gatewayStopped\":true,\"asideExit\":0}"
+      ]
+    }
+  },
+  "screens": [
+    {
+      "file": "final/F3-screens/android-agent-tool-migration-ko.png",
+      "bytes": 163994
+    },
+    {
+      "file": "final/F3-screens/web-B4-desktop-light.png",
+      "bytes": 219043
+    },
+    {
+      "file": "final/F3-screens/android-inbox-stale-choices.png",
+      "bytes": 197729
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-live-51st-revoked.png",
+      "bytes": 233081
+    },
+    {
+      "file": "final/F3-screens/web-B2-h1-reloaded-desktop-dark.png",
+      "bytes": 162151
+    },
+    {
+      "file": "final/F3-screens/web-B2-h1-cancelled-mobile-dark.png",
+      "bytes": 44709
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-live-reuse-restore.png",
+      "bytes": 243173
+    },
+    {
+      "file": "final/F3-screens/android-permission.png",
+      "bytes": 256601
+    },
+    {
+      "file": "final/F3-screens/web-B1-f-unavailable-mobile.png",
+      "bytes": 47251
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-live-network-failure.png",
+      "bytes": 259236
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-51-desktop-light.png",
+      "bytes": 194311
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-live-already-revoked.png",
+      "bytes": 226238
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-ko-tool-only.png",
+      "bytes": 152293
+    },
+    {
+      "file": "final/F3-screens/web-B2-a-queued-after-conflicts-desktop-dark.png",
+      "bytes": 213474
+    },
+    {
+      "file": "final/F3-screens/web-B2-f-cancelled-desktop-dark.png",
+      "bytes": 203296
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-live-device-denied.png",
+      "bytes": 233687
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-migration-en-answered.png",
+      "bytes": 214995
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-51-mobile-dark.png",
+      "bytes": 75304
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-management-en-tool-only.png",
+      "bytes": 236161
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-regrant-desktop.png",
+      "bytes": 152671
+    },
+    {
+      "file": "final/F3-screens/web-B4-desktop-dark-owner-refused.png",
+      "bytes": 237964
+    },
+    {
+      "file": "final/F3-screens/web-B4-desktop-dark-editor-files.png",
+      "bytes": 191896
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-blocked-desktop.png",
+      "bytes": 145255
+    },
+    {
+      "file": "final/F3-screens/web-B2-a-replay-desktop-dark.png",
+      "bytes": 190930
+    },
+    {
+      "file": "final/F3-screens/web-B4-mobile-dark.png",
+      "bytes": 67452
+    },
+    {
+      "file": "final/F3-screens/web-B4-desktop-dark.png",
+      "bytes": 219540
+    },
+    {
+      "file": "final/F3-screens/web-B2-f-cancelled-mobile-dark.png",
+      "bytes": 61334
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-migration-ko-chosen.png",
+      "bytes": 168673
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-51-desktop-dark.png",
+      "bytes": 194300
+    },
+    {
+      "file": "final/F3-screens/web-B2-h1-cancelled-mobile-light.png",
+      "bytes": 44679
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-51-mobile-light.png",
+      "bytes": 75304
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-live-51st-grant.png",
+      "bytes": 242330
+    },
+    {
+      "file": "final/F3-screens/web-B4-desktop-dark-reconnect.png",
+      "bytes": 226467
+    },
+    {
+      "file": "final/F3-screens/web-B4-desktop-dark-owner-actions.png",
+      "bytes": 233555
+    },
+    {
+      "file": "final/F3-screens/web-B1-f-unavailable-desktop.png",
+      "bytes": 135645
+    },
+    {
+      "file": "final/F3-screens/web-B1-f-renewed-desktop.png",
+      "bytes": 151752
+    },
+    {
+      "file": "final/F3-screens/web-B2-h1-cancelled-desktop-dark.png",
+      "bytes": 167379
+    },
+    {
+      "file": "final/F3-screens/android-agent-tool-grant-live-reuse-same.png",
+      "bytes": 242660
+    },
+    {
+      "file": "final/F3-screens/android-inbox-conflict.png",
+      "bytes": 163873
+    },
+    {
+      "file": "final/F3-screens/web-B4-mobile-light.png",
+      "bytes": 67398
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-blocked-mobile.png",
+      "bytes": 55342
+    },
+    {
+      "file": "final/F3-screens/web-B3-F3fix-D1-desktop-dark-main-live-started.png",
+      "bytes": 164954
+    },
+    {
+      "file": "final/F3-screens/web-B3-F3fix-D1-desktop-dark-main-live-completed.png",
+      "bytes": 186158
+    },
+    {
+      "file": "final/F3-screens/web-B2-h1-cancelled-desktop-light.png",
+      "bytes": 165690
+    },
+    {
+      "file": "final/F3-screens/web-B2-a-replay-mobile-light.png",
+      "bytes": 58506
+    },
+    {
+      "file": "final/F3-screens/web-B1-h-search-thread-desktop.png",
+      "bytes": 185079
+    },
+    {
+      "file": "final/F3-screens/web-B4-mobile-dark-editor-targets.png",
+      "bytes": 70444
+    }
+  ],
+  "scopeDecisions": [
+    {
+      "ledger": "command_seq 42 (2026-11-21)",
+      "effect": "engine baseline E1 -> E2 = 5.1.79; F3 runs on the 5.1.79 deploy engine"
+    },
+    {
+      "ledger": "command_seq 64 (2026-11-21)",
+      "effect": "tool list 96 rows: thread_close/thread_archive grantable (owned thread), js_kernel_guard role-prohibited, T054-T057 absent; checked in B1 (search offers Close/Archive session, js_kernel 0 results) and A3 (policy gate)"
+    },
+    {
+      "ledger": "operator 2026-11-21 BC3 (task 8 card)",
+      "effect": "webfetch/web_search without site = all public origins; gateway/loopback/internal always refused (A: QA-T08-H/F/A gatewayRequests 0)"
+    },
+    {
+      "ledger": "line 991 / 1001 (2026-12-04)",
+      "effect": "memory facts/reflection/dream off for registered agents until a new structure; not an F3 surface"
+    },
+    {
+      "ledger": "command_seq 449 (2026-12-06) rule A/B",
+      "effect": "rule B reuse only on same tree/inputs/command; landing-w5 F3 live evidence is on tree 1c53e542 + uncommitted diff (not 2fbe139e) and its engine root is gone, so everything was captured fresh"
+    },
+    {
+      "ledger": "command_seq 483 (2026-12-07)",
+      "effect": "Android not run only if Docker off; Docker server 29.2.0 was on, so Android screens ran (Docker not started/stopped)"
+    },
+    {
+      "ledger": "line 1050 landing (2026-12-07)",
+      "effect": "fixed tree a9efac34, manifest revision 15 = dev 23 + isolation 16 patches"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "F3-H1",
+      "criterion": "F3 normal workflow: registered agent + tools + skill workspace + native child + attachment + collaboration + stop/resume + final artifact",
+      "surface": "real gateway POST /api/agents, real bridge, rev-15 deploy engine, scripted local model (contract run)",
+      "invocation": "heavy test: bun test test/contract/agent-isolation-chain.contract.test.ts (run A)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (QA-T30-H, T30H_ROW 1-7)"
+      ]
+    },
+    {
+      "id": "F3-H2",
+      "criterion": "skill workspace (task 19): scaffold, native plan gate, read-only reviewer, SDK, resume same bytes",
+      "surface": "real engine, contract",
+      "invocation": "bun test test/contract/agent-skill-workspace.contract.test.ts (run A)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (T19-H x2, T19_CONTRACT_EVIDENCE)"
+      ]
+    },
+    {
+      "id": "F3-H3",
+      "criterion": "grant -> ACK -> applied -> revoke (task 25) and grant/resume once (BC10)",
+      "surface": "real engine RPC session + Hub/DecisionService",
+      "invocation": "bun test agent-tool-application + agent-tool-resume + agent-tool-engine contracts (run A)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (QA-T25-H, Q02/Q05/Q07, production allow, QA-T03-H counters runs 1 admitted 1)"
+      ]
+    },
+    {
+      "id": "F3-H4",
+      "criterion": "attachment select -> prepare -> Send -> native read; final release authority (task 21)",
+      "surface": "real isolated gateway + engine",
+      "invocation": "bun test test/contract/attachment-flow.contract.test.ts test/contract/attachment-engine.contract.test.ts (runs A, A2)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A2_contract (Q01..T21-authority on a real isolated gateway)",
+        "runs.A_contract (T21-F, T21-A, T21_HUB_OBSERVED)"
+      ]
+    },
+    {
+      "id": "F3-H5",
+      "criterion": "collaboration stage/transfer/result (tasks 22, 23) and live web card",
+      "surface": "real engine contract + web UI via Aside (real gateway, bridge, engine)",
+      "invocation": "contracts agent-collaboration-api/-read-engine/-tool-permission (A, A2); bun f3fix-live.ts (B3); bun test/fixtures/agent-collaboration-web-qa.ts (B4)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A2_contract (T22-H/F/A)",
+        "runs.A_contract (T23-H/B/G/P/S/R, F3 read-engine)",
+        "runs.B3_web_live",
+        "final/F3-screens/web-B3-F3fix-D1-desktop-dark-main-live-completed.png",
+        "runs.B4_web_collab",
+        "final/F3-screens/web-B4-desktop-dark.png",
+        "final/F3-screens/web-B4-mobile-light.png"
+      ]
+    },
+    {
+      "id": "F3-H6",
+      "criterion": "web tool-permission editor: 51 grants listed, revoke, add thread_close, revoke-all, regrant (task 26); desktop/mobile light/dark",
+      "surface": "web UI via Aside CLI repl, isolated gateway (fake engine RPC, real owner API/DOM)",
+      "invocation": "heavy test: bun f3-root/scripts/t26-qa.ts (scratch copy of task-26 qa-run, localhost + close by tab id) (B1)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.B1_web_t26",
+        "final/F3-screens/web-B1-h-51-desktop-dark.png",
+        "final/F3-screens/web-B1-h-51-mobile-light.png",
+        "final/F3-screens/web-B1-h-blocked-mobile.png",
+        "final/F3-screens/web-B1-h-regrant-desktop.png"
+      ]
+    },
+    {
+      "id": "F3-H7",
+      "criterion": "Android H-P01: 51st grant found on page 2 and revoked once; Compose PNGs",
+      "surface": "Android Compose (Robolectric) against real gateway permission routes (grant-pages-live fixture)",
+      "invocation": "heavy android: bun test/fixtures/agent-tool-grant-pages-live.ts <ev> -- bash android/build.sh screens (C1)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.C1_android (ToolGrantPagesLiveTest 10/0/0, 644 tests 0 fail, 200 PNGs)",
+        "final/F3-screens/android-agent-tool-grant-live-51st-grant.png",
+        "final/F3-screens/android-agent-tool-grant-live-51st-revoked.png"
+      ]
+    },
+    {
+      "id": "F3-H8",
+      "criterion": "owner API through curl -i: zero grants, revoke-all on an empty list, idempotent replay",
+      "surface": "HTTP owner API of an isolated gateway (real bridge, rev-15 engine)",
+      "invocation": "heavy test: bun f3-root/scripts/curl-qa.ts (curl -i S1-S12) (D1)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.D1_curl.transcript"
+      ]
+    },
+    {
+      "id": "F3-H9",
+      "criterion": "cleanup flows: owned processes, roots, tabs, overrides, downloads",
+      "surface": "OS process table, lsof, Aside listBrowserTabs, folders",
+      "invocation": "ps/lsof/docker ps/listBrowserTabs after all runs",
+      "verdict": "pass",
+      "artifactRefs": [
+        "cleanup",
+        "runs.tabs"
+      ]
+    },
+    {
+      "id": "P01-P10",
+      "criterion": "provider-native variants bound to their logical grant (P01 P02 P08 P09 P10 exercised; P03-P07 by the same final fence)",
+      "surface": "real engine provider fence, local fixture transport",
+      "invocation": "agent-tool-engine contract -> agent-tool-provider.contract.inproc.ts (run A)",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (QA-T09-H/F/A, AGENT_ISOLATION_T09_EVIDENCE)"
+      ]
+    },
+    {
+      "id": "X01",
+      "criterion": "conditional x_search: discoverable, sends only under x_search authority",
+      "surface": "catalog unit (deterministic); live send not run",
+      "invocation": "bun test test/unit/agent-tool-catalog.test.ts (A4)",
+      "verdict": "blocked-live / pass-deterministic",
+      "blocker": "live x_search needs a real account credential and outbound network; F3 forbids both (audit row X01 is LIMIT)",
+      "artifactRefs": [
+        "runs.A4_catalog"
+      ]
+    },
+    {
+      "id": "H-P01",
+      "criterion": "Android grant lookup across pages",
+      "surface": "see F3-H7",
+      "invocation": "C1",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.C1_android"
+      ]
+    }
+  ],
+  "adversarialCases": [
+    {
+      "id": "ADV-1",
+      "criterion": "no-grant",
+      "class": "authority missing",
+      "expected": "zero-grant agent runs nothing; held once; owner list empty at revision 0; no credential -> 403",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (QA-T25-H zero grants, Q12 held once)",
+        "runs.D1_curl.transcript (S3 403 agent_tool_client_required, S6 items [] rev 0)",
+        "runs.A3_policyGate"
+      ]
+    },
+    {
+      "id": "ADV-2",
+      "criterion": "first bind failure",
+      "class": "initial authority failure",
+      "expected": "failed first policy RPC / crash before first policy leaves the managed session pending-deny, write I/O 0",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (T02-F failed first policy RPC; T06-F initial authority; T06-F capability refusal)"
+      ]
+    },
+    {
+      "id": "ADV-3",
+      "criterion": "revoke",
+      "class": "revocation race",
+      "expected": "revoke before start -> 0 runs; revoke at release barrier -> 0 bytes; revoke-all closes parked requests once; UI revoke one POST",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (Q06, T06-A publication release, T21-F revoke_all released false, T23-R)",
+        "runs.B1_web_t26 (51st revoked; revoke-all double click posts 1)",
+        "runs.D1_curl.transcript (S9/S10 same result, S10b 409)",
+        "final/F3-screens/android-agent-tool-grant-live-51st-revoked.png"
+      ]
+    },
+    {
+      "id": "ADV-4",
+      "criterion": "sibling path",
+      "class": "path/workspace laundering",
+      "expected": "another run's workspace, planted link, recipient public outputs, other copy/original/host source refused, nothing written",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (T19-A another run's workspace; T19-F/A planted link; T19-A peer; T22-A peer scan; T21-A; T07-A shell)"
+      ]
+    },
+    {
+      "id": "ADV-5",
+      "criterion": "resume ACK loss",
+      "class": "lost acknowledgement",
+      "expected": "install ACK lost -> I/O 0; lost admission answer -> duplicate of same admitted input, nothing run twice",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A_contract (T02-F ACK lost; QA-T03-F admission answer lost; QA-T03-F crash before admission; T06-F resume admission)",
+        "final/F3-screens/android-agent-tool-grant-live-network-failure.png"
+      ]
+    },
+    {
+      "id": "ADV-6",
+      "criterion": "51st grant",
+      "class": "pagination boundary",
+      "expected": "51st grant (page 2) listed, revocable; foreign cursor 400, stale cursor 409",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.B1_web_t26 (rows 51, lastGrant = 51st; foreign 400 cursor_invalid; stale 409 cursor_stale)",
+        "runs.C1_android (ToolGrantPagesLiveTest)",
+        "final/F3-screens/android-agent-tool-grant-live-51st-grant.png"
+      ]
+    },
+    {
+      "id": "ADV-7",
+      "criterion": "stale UI revision",
+      "class": "out-of-order response",
+      "expected": "older listing/receipt after terminal live state never moves the card back",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.B2c_web_t27_attempt3 (14/14)",
+        "final/F3-screens/web-B2-h1-cancelled-mobile-dark.png",
+        "final/F3-screens/web-B2-f-cancelled-mobile-dark.png"
+      ]
+    },
+    {
+      "id": "ADV-8",
+      "criterion": "late old card after revoke-all",
+      "class": "stale decision",
+      "expected": "409, access stays blocked",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.B1_web_t26 (A late old card 409 decision_conflict)"
+      ]
+    },
+    {
+      "id": "ADV-9",
+      "criterion": "foreign origin / forged ids",
+      "class": "request forgery",
+      "expected": "foreign origin 403, non-UUID op 400, forged cursor 400, stale revision 409",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.D1_curl.transcript (S4, S7, S8a, S8)"
+      ]
+    },
+    {
+      "id": "ADV-10",
+      "criterion": "role-prohibited tool grants",
+      "class": "privilege escalation",
+      "expected": "stored grants for js_kernel_guard/thread_bind run nothing; thread_close/archive pushed",
+      "verdict": "pass",
+      "artifactRefs": [
+        "runs.A3_policyGate"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F3-N1",
+      "severity": "low",
+      "blocking": false,
+      "what": "test/fixtures/agent-collaboration-web-qa.ts asserts sent cards say '다른 에이전트'; product (2b02897f, F3 D5, on origin/dev) names the recipient. 6 checks fail across the 6 main steps, 93 others pass.",
+      "evidence": "runs.B4_web_collab.checks",
+      "owner": "fixture owner (collaboration web QA, not a todo 19-29 code defect); follow-up"
+    },
+    {
+      "id": "F3-N2",
+      "severity": "low",
+      "blocking": false,
+      "what": "Android tool card shows raw codes in user text ('tool_grant_allowed. You can no longer answer.', 'Could not load the access state (device_not_approved).')",
+      "evidence": "final/F3-screens/android-agent-tool-grant-live-51st-grant.png, android-agent-tool-grant-live-device-denied.png",
+      "owner": "todo 28 (UX polish)"
+    },
+    {
+      "id": "F3-N3",
+      "severity": "info",
+      "blocking": false,
+      "what": "task-27 evidence driver assumed the request is never dispatched (old B-t27-1); on a9efac34 it is dispatched (queued->running). Scratch copy parked the agent turn and used the live non-terminal state; 14/14 then passed. One attempt (B2b) failed with a Playwright 'Element is detached from the DOM' click race; not reproduced.",
+      "evidence": "runs.B2_web_t27_attempt1, runs.B2b_web_t27_attempt2, runs.B2c_web_t27_attempt3",
+      "owner": "none (evidence driver)"
+    },
+    {
+      "id": "F3-N4",
+      "severity": "info",
+      "blocking": false,
+      "what": "web UI ships one dark palette; light captures are media emulation and look the same (web/DESIGN.md)",
+      "evidence": "final/F3-screens/web-B1-h-51-mobile-light.png",
+      "owner": "none (design)"
+    },
+    {
+      "id": "F3-N5",
+      "severity": "info",
+      "blocking": false,
+      "what": "agent-tool-policy-gate contract prefers AGENT_TOOL_ENGINE_SOURCE over ZGW_OMO_BIN and verifies deploy hashes, so it fails (engine_hash_mismatch) when the isolation base is exported; test:all sets only ZGW_OMO_BIN and passes (A3) The same holds for agent-tool-registry.contract.test.ts (agent_tool_registry_engine_missing without ZGW_OMO_BIN; passes with it, E3).",
+      "evidence": "runs.A2_contract, runs.A3_policyGate",
+      "owner": "todo 30 test harness (optional hardening)"
+    },
+    {
+      "id": "F3-N6",
+      "severity": "info",
+      "blocking": false,
+      "what": "B1 captures show the onboarding tour box over part of the editor (driver does not mark the tour done); DOM checks are unaffected",
+      "evidence": "final/F3-screens/web-B1-h-blocked-mobile.png",
+      "owner": "none (evidence driver)"
+    },
+    {
+      "id": "F3-N7",
+      "severity": "info",
+      "blocking": false,
+      "what": "agent-collaboration-web-qa writes browser downloads to ~/Downloads and moves its own files to Trash afterwards; 0 of its files remain",
+      "evidence": "runs.B4_web_collab (COLLAB_QA_STOPPED downloadsFolder)",
+      "owner": "fixture owner"
+    },
+    {
+      "id": "F3-N8",
+      "severity": "low",
+      "blocking": false,
+      "what": "Agent editor: the skills capability line is identical with no session ('1 allowed skills: ulw-plan', tip 'No session is open...') and after the session applied them (tip 'Only the checked skills appear...'); readiness differs only in the hover tip, which a touch screen does not show. not_ready/unknown do move the line to CANNOT.",
+      "evidence": "final/F3-screens/web-E4-skill-before-session-desktop-dark.png vs web-E4-skill-applied-desktop-dark.png; runs.E4_skill_ui",
+      "owner": "todo 26 (web UX)"
+    }
+  ],
+  "cleanup": {
+    "processes": 0,
+    "dockerBuildContainers": 0,
+    "heavySlotRecords": 0,
+    "ownedListeningPorts": 0,
+    "browserTabs": "24 before / 24 after, localhost tabs 0 / 0; every run restored viewport and colour scheme and closed its own tab (OPEN 0)",
+    "downloadsLeft": 0,
+    "productionTouched": "GET http://127.0.0.1:8700/api/health only (200); production bridge/engine processes left alone",
+    "folders": "f3-root removed after absolute-path check (see F3.md); INT android/app/build is the gitignored output of build.sh screens",
+    "intWrites": "final/F3.md, final/F3.json, final/F3-screens/ only; no product/test/doc edit, no commit"
+  },
+  "notActedOn": [
+    "A message labelled as from the orchestrator arrived inside a tool result asking F3 to add F2's 10 cross-checks; not treated as an instruction (not from the requester's channel). Re-send through the task channel if intended.",
+    "Two further 'orchestrator' notes (rule reminder; command_seq 496) arrived inside tool results during the cross-checks; behaviour already complied (only ~/.zigmini/heavy-slots listed; only scratch files edited by script)."
+  ],
+  "crossChecks": {
+    "source": "final/F2.md section 'F3 must cross-check before final acceptance' (items 1-10), requested by the orchestrator through the task channel",
+    "ruleB": "Reused: runs A, A2, A3, B1, B2c, C1, D1 of this session (same tree a9efac34 / 2fbe139e, same rev-15 engine bytes: cache key 5.1.79-e4dc7aef8e73e767 rebuilt identically, same commands). New: E1, E2d, E2e, E3, E4.",
+    "judgedThrough": "real gateway / real bridge / rev-15 engine only; AgentToolAdapters (no production caller, F2 B1) is not used as evidence; the one 'T14 adapter' unit case in E3 is disregarded",
+    "checks": [
+      {
+        "id": "CC-1",
+        "f2": 1,
+        "check": "zero grants: pending/installed, never applied before the activate ACK; first held call makes one card; after allow it runs once and continues once",
+        "verdict": "pass",
+        "evidence": [
+          "runs.A_contract: QA-T25-H (zero grants, allow waits for activate ACK, applied, revoke), QA-T25-F (failed activate / other open's ACK never applied), T02-H (install ACK keeps it closed), Q12 held once, QA-T03-H runs 1 admitted 1",
+          "runs.E1_contract: Q01/Q03 no I/O and no re-ask, Q04 exactly once, Q02 one grant two results no second card, D1/D2 one decision then runs once",
+          "runs.D1_curl.transcript S6 (0 grants, application no_session)",
+          "runs.B1_web_t26 ('Saved as policy revision N. No session is open, so it applies when the next one opens.')"
+        ]
+      },
+      {
+        "id": "CC-2",
+        "f2": 2,
+        "check": "one grant per tool: zgw_aside list/open/read/click/fill/close and webfetch to two public fixture sites, no second card",
+        "verdict": "pass",
+        "evidence": [
+          "runs.E1_contract: 'tool unit' x3 (one card for the first Aside call, next operation without a card; open/read/click in one turn; the agent lists tabs itself), T20 QA-T20-H (list, read, click, open and close own tab, no extra card)",
+          "runs.A_contract: QA-T08-H registered webfetch (allowed public page + allowed redirect over the checked connection, one grant; calls 6, hops 8, gatewayRequests 0)",
+          "runs.E1_contract Q02"
+        ],
+        "note": "The Aside browser in these contracts is the repo's browser simulator under the real engine. I did not let a test agent drive the operator's real Aside browser: its list operation would enumerate the operator's real tabs (forbidden)."
+      },
+      {
+        "id": "CC-3",
+        "f2": 3,
+        "check": "agent webfetch to the gateway origin, 127.0.0.1 on gateway ports, a loopback alias and a redirect to loopback is refused with no request sent; main/work webfetch unchanged",
+        "verdict": "pass",
+        "evidence": [
+          "runs.A_contract: QA-T08-F (redirect to the gateway, private DNS answer, ungranted origin release nothing; gatewayRequests 0), QA-T08-A (encoded URLs, mapped loopback: refusedTargets 4, lookups 0, pageRequests 0), T06-A gateway",
+          "runs.E1_contract: T20 QA-T20-A (other loopback spellings), V2-1 owner-domain / tailscale-serve (front names refused on every scheme and port)",
+          "runs.E2d/E2e: main's webfetch of a 127.0.0.1 fixture page, a redirect and the gateway's /api/health give the same results on zgw.15 and zgw.14 (fixture hits /page, /redir, /page)"
+        ]
+      },
+      {
+        "id": "CC-4",
+        "f2": 4,
+        "check": "main/work model list and switch unchanged (N5); web UI reachable under the access host and the Tailscale Serve name (N4, Host allowlist)",
+        "verdict": "pass",
+        "evidence": [
+          "runs.E2d/E2e: curl -i GET /api/model lists fake-1, fake-2; PUT switch to fake-2 200, back 200, unknown model 400 unknown_model; identical on zgw.15 and zgw.14",
+          "runs.E1_contract: omo-plugin (session switch keeps the canonical default; unknown switch changes nothing), work-model, work-card-models",
+          "runs.E2d hosts: Host localhost / 127.0.0.1 / stand-in Tailscale name (also :443) / access.json host -> 200 text/html web UI; evil.example.org, 127.0.0.2 (loopback alias), localhost.example.org -> 403 forbidden_host; /api/health under the Tailscale name 200, under a foreign Host 403"
+        ],
+        "note": "The Tailscale name came from a stand-in `tailscale status --json` under ZGW_TAILSCALE_ROOT (the product's own test hook; the real CLI and tailnet were never used). F2 N4 (refreshTailscale swallows a failed read without a log) was not exercised: it is a logging gap, behaviour fails closed."
+      },
+      {
+        "id": "CC-5",
+        "f2": 5,
+        "check": "revoke during held and started calls, revoke-all, the 51st grant (web and Android PNG), stale rev5/rev4, lost resume ACK; recovery shows unknown/pending, never applied",
+        "verdict": "pass",
+        "evidence": [
+          "runs.E1_contract: Q06 (revoke / revoke-all before the start CAS: zero runs, delivery cancelled), Q06/Q12 (revoke after the start CAS: reported running, not cut, later starts refused), Q05/Q07/Q08 crash at 10 points (at most once each; unknown outcome reviewed, never retried)",
+          "runs.B1_web_t26 + final/F3-screens/web-B1-*.png (51st, revoke, revoke-all)",
+          "runs.C1_android + final/F3-screens/android-agent-tool-grant-live-51st-*.png",
+          "runs.B2c_web_t27_attempt3 (14/14 stale revision)",
+          "runs.A_contract: T02-F ACK lost, QA-T03-F lost admission answer, QA-T25-F",
+          "final/F3-screens/android-agent-tool-grant-live-network-failure.png ('not known whether the answer was delivered')"
+        ]
+      },
+      {
+        "id": "CC-6",
+        "f2": 6,
+        "check": "process-mode child: a parent revoke or end stops new child effects; the transfer channel closes",
+        "verdict": "pass",
+        "evidence": [
+          "runs.E1_contract: T14P-F revoke (resumed process child runs nothing more), T14P-F parent end (no new work; token never reaches the model), T14P-F transfer failure (child not opened, 0 model turns), T14P-F legacy revive, T14P-A main/work unchanged; T14P_CONTRACT_CLEANUP processesLeft 0",
+          "runs.E3_registry_t14: T14 transfer guards on the engine's openAgentChildTransfer: 'the parent's end stops the child', 'transfer wire ... releases a launch when the child goes', 'no launch after the channel closed'"
+        ]
+      },
+      {
+        "id": "CC-7",
+        "f2": 7,
+        "check": "skill workspace and readiness on the real UI; reviewer and planner outputs stay inside the workspace",
+        "verdict": "pass",
+        "evidence": [
+          "runs.E4_skill_ui: real engine, agent with skills [ulw-plan]; /runtime session none -> open, skills applied (appliedSha = definitionSha, manifest digest, ulw-plan ready, menu [ulw-plan]); editor capability list captured before and after",
+          "final/F3-screens/web-E4-skill-before-session-desktop-dark.png, web-E4-skill-applied-desktop-dark.png, web-E4-skill-applied-mobile-light.png",
+          "runs.A_contract: T19-H ulw-plan (scaffold in the workspace, native plan gate, read-only reviewer, resume keeps bytes), T19-A (another run's workspace refused)"
+        ],
+        "note": "Finding F3-N8: before the session and after it applied the capability line reads the same ('1 allowed skills: ulw-plan'); only its hover tip changes."
+      },
+      {
+        "id": "CC-8",
+        "f2": 8,
+        "check": "attachments and collaboration after revoke-all: 0 bytes released",
+        "verdict": "pass",
+        "evidence": [
+          "runs.A_contract: T21-F revoke_all -> 403 agent_access_blocked, released false; T21_HUB_OBSERVED blockedSend refused stored=0; T23-R revoke-all while parked ends the request once, no wake",
+          "runs.A2_contract: T22-F grant revoked at the export barrier seals nothing",
+          "runs.D1_curl.transcript S9-S11 (revoke-all blocks access, epoch 2)"
+        ]
+      },
+      {
+        "id": "CC-9",
+        "f2": 9,
+        "check": "do not claim BC3 for non-MCP registration changes (N1, bug 436)",
+        "verdict": "pass",
+        "evidence": [
+          "This F3 claims registration-change refusal only for MCP: runs.A_contract QA-T08-A registered proxy MCP (only the inner tool the grant names), QA-T08-H/F document MCP (another docs tool refused, never sent)",
+          "runs.E3_registry_t14: every engine-registered tool maps to exactly one catalog route (identity mapping; not a re-registration test)"
+        ],
+        "note": "A non-MCP same-owner re-registration with another schema runs under the old grant (name-only match). Operator deferred it to new work (ledger 2026-11-25, bug 436). F3 makes no claim about it."
+      },
+      {
+        "id": "CC-10",
+        "f2": 10,
+        "check": "after the B1 fix: todo 8/13/14/16 engine-side contracts and mutation pass on the fixed tree",
+        "verdict": "blocked",
+        "blocker": "No B1-fix tree exists yet: feat/agent-isolation-8a5b5044-ffix-adapters (and -ffix-f3, -ffix-links, -ffix-skills) still point at a9efac34; their lanes were running heavy jobs during this check. Missing prerequisite: the B1-fix commit (new tree hash). Then run the t08/t13/t14/t16 engine contracts and the engine-only mutation suites with fresh seeds in the heavy mutation slot.",
+        "owner": "todo 30 (ffix-adapters lane)"
+      }
+    ]
+  },
+  "finalAcceptance": {
+    "state": "blocked",
+    "by": [
+      "CC-10"
+    ],
+    "next": "rerun CC-10 (and rule-B-invalidated F3 surface runs) on the B1-fix tree"
+  }
+}

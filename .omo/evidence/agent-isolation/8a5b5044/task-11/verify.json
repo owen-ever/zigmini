@@ -1,0 +1,217 @@
+{
+ "AdversarialVerify": {
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": 0.9,
+  "task": "11. memory, onboarding and history bound to the registered identity (E2 OMO 5.1.79)",
+  "worktree": {
+   "path": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t11",
+   "branch": "feat/agent-isolation-8a5b5044-w2e2-t11",
+   "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+   "uncommitted": true,
+   "notStagedNotCommitted": true,
+   "realIndexUnchanged": true
+  },
+  "engine": {
+   "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+   "manifest": "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json revision 1, 14 patches",
+   "hashesChecked": 91,
+   "mismatches": 0,
+   "missing": 0,
+   "recheckedAfterRuns": "91/91"
+  },
+  "answers": {
+   "A_root_cause_real_engine": "confirmed. Own probe (scratch, not committed) on a clone of E2 + t02,t03,t05,t07,t08,t11 started like production (omo-ai/bin/omo.js --mode rpc --listen, cwd = HOME, no OMO_MEMORY_HOME, so the operator store is <isolated HOME>/.omo/memory), seeded by a main session (operator memory marker) and an unmanaged session in agent A's knowledge folder (recorded binding), plus a seeded ~/.claude history in the isolated HOME. Agent A with the changed Hub context: (a) its memory write lands only in <agents>/aaaa0001/memory/agents/aaaa0001-03ed73ea/repo; operator store identity list unchanged (2 -> 2); editing the operator's block refused; its turn carries its own marker and no operator memory. (b) no tour, no 'Recent agent sessions' summary, no operator history in its turns; onboarding_session_history with workspace_root = operator project and recent_days 365 -> 'sessions: found 0'; also when the agent is the first session in a fresh engine. (c) no memory tool (unknown_tool) and nothing written anywhere for missing, relative, unnormalized ('/../'), trailing-slash roots and empty/blank agent id; the root folder is not created. (d) the legacy session reopened as agent A after an engine restart writes into the agent repo and cannot edit the block of the operator-store binding (not reused). Main sessions on the candidate engine: memory tool present, writes to the operator store, history found, tour and history summary injected - identical to the e80fe5af engine (same probe, pre mode).",
+   "B_fail_first": "confirmed. Same probe on E2 + t02..t08 (omo.js = E2 original hash) with the e80fe5af Hub context (no zgw_memory_root): agent memory written to the operator store (new knowledge-<hash> identity), the legacy operator binding reused, operator history returned by onboarding_session_history, all six rootless variants kept memory and wrote; agent-first variant: the agent got the tour and the operator history summary and consumed the operator's onboarding claim (the later main turn got none). On the candidate all of these flip as in A. Repo tests in a scratch copy with only src/hub.ts and the candidate manifest reverted to e80fe5af: 75 pass / 10 fail, the 10 being the Hub context guard, the 6 t11 engine guards and QA-T11-H/F/A, each failing on the targeted assertion (context deep-equal without zgw_memory_root, 'missing' still has memory, operator history found, tour present, 'sessions: found 0' absent).",
+   "C_hub_memory_root": "confirmed. src/hub.ts:3898 memoryRoot = join(files.root, conv.agentId, 'memory') is set only after files.read(conv.agentId) succeeded, which validates the id (src/agent/files.ts:156-158 -> folder() :134-136, /^[a-f0-9]{8}$/) under a realpath'd root (files.ts:85-88), so it is absolute and normalized; on a read failure it stays null and the engine closes memory. It is sent only in the open_session context (src/hub.ts:3946); git grep zgw_memory_root finds no other product reader or writer, no tool schema and no API input. Knowledge tools, file APIs and the restricted scan copy address only [id,'knowledge',...] (src/agent/api.ts:131-522, host/omo-bridge/agent-control.ts:860-973), so the sibling memory folder is outside every knowledge tool path. The engine reads it only from sessionContext (patch line 5 zgwAgentMemory), never from tool arguments; QA-T11-A and my probe show path arguments into another agent's or the operator's store refused. Todo 4/5 tests (agent-isolation-t04/t05 units incl. D03/D04, PV-13 in agent-control, B-A15 zgw_agent_history_search in agent-history contract and agent-control unit) pass.",
+   "D_patch": "confirmed. On a fresh cp -c clone of E2 the repo applier (src/engine/apply-patch.ts) applied t02,t03,t05,t07,t08,t11 in candidate order; verifyHashes(originalSha256) 21/21 before and verifyHashes(patchedSha256) 21/21 after (omo.js e1b0d4ef.. -> c5f47646..). Only test/fixtures/agent-isolation-candidate.manifest.json lists t11 (one patch name appended, one new file entry, no existing entry changed). src/engine/compat.json and host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json are not in git status (unchanged); installed engines under ~/.zigmini/omo have no change after the marker. test/unit/agent-session.guards.ts:909 only adds zgw_memory_root: join(t.files.root, id, 'memory') to the expected context.",
+   "E_reruns": "confirmed with one harness note. All listed suites pass on the final runs; the first planQA/qaT11 runs had 2 failures caused by another work writing into the shared E2 source during the run (finding 2); re-runs with the E2 folder untouched: 0 failures. Known unrelated failures unchanged: agent-maintenance (1) and agent-session-resume (1) fail with HTTP 503 on /api/commands, attachment-flow fails Q06, J01-ux/isolation/traversal/revoke with agent_authority_unsupported (5 lines) - all in the documented 19; attachment-engine passed 25/25 in the shared process with attachment-flow (its 3 known failures belong to the test-split sweep only). bunx tsc --noEmit (tsc 7.0.2) exit 0.",
+   "F_teardown": "confirmed real teardown. test/fixtures/agent-memory-identity.ts: the socket lives inside the world folder (startMemoryEngine, socketPath = join(world.temp, ...)), stop() kills the host and every process started in the world folder or running the world's own engine clone (hostTree), awaits exit/drain/server stop and then waits up to 5 s until none is left, throwing memory_engine_host_leak otherwise - a stricter check, no assertion removed, no skip, no timeout raised on a test. My runs (3 test runs of the t11 files incl. the scratch fail-first, 13 engine mutants) left 0 /tmp/zt11-* folders, 0 zgw-t11-* temp folders and 0 processes.",
+   "G_mutation": "confirmed. Own fresh seeds via the mutation slot with an owned ZGW_CONTRACT_ENGINE_CACHE (symlink named zgw-contract-engine -> the E2 engine root; E2 untouched): gateway seed 618957613 1/1 killed, engine seed 1139807616 13/13 killed (full sweep), 0 survivors, EQUIVALENT empty. Sentinel share: 7 of 11 new test cases (the ENGINE_GUARDS) are the mutation-run sentinels = 64% (>= 20%); counting only the 2 mutation-file tests gives 2/13.",
+   "H_scan_home": "confirmed. Temporary index (read-tree HEAD + add -A, 20 paths differ from HEAD incl. untracked; real index hash unchanged): SECURITY_SCAN_SUMMARY didScan true, source baseline, revision 6, freshness verified, total 0, exit 0 (re-run after this file was written, see scanAfterVerdict). Home markers: find ~/.senpi ~/.zigmini -newer <marker> -not -path '*/heavy-slots*' -> ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge.log, ~/.zigmini/data/gateway.sqlite-wal: pre-existing files written by the live production gateway/bridge, none created by my runs; ~/.zigmini/data never opened. ~/.omo/memory: 0 entries newer than the marker."
+  },
+  "findings": [
+   {
+    "id": 1,
+    "status": "confirmed",
+    "where": "src/hub.ts:3891,3898,3946; host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch lines 5,8,11,14,17,20,23,26 (omo.js zgwAgentMemory/zgwMemoryEnv, memory register, ZN identity, zgwRecorded, onboarding register, y gate, onboarding_session_history scanOptions, onboarding_understand scan)",
+    "text": "Root cause removed: the engine's memory component and onboarding component did not read the trusted session context and resolved the operator's store, path identity and machine history for every session. The fix binds per-session env (OMO_MEMORY_HOME + explicit identity) from the Hub-supplied root, refuses memory without a valid root, drops foreign recorded bindings and gates every onboarding injection path (session_start and before_agent_start both use y) and both history scanners. The per-path recall resolver (XN) gets projectScope.memoryRoot from the same per-session env, so project-scoped recall also stays under the agent root (traced, omo.js projectScope:{memoryRoot:g})."
+   },
+   {
+    "id": 2,
+    "status": "confirmed (harness, not this todo)",
+    "where": "E2 source folder; test/unit/agent-isolation-t11.test.ts:13-16; test/contract/agent-tool-engine.contract.inproc.ts:499",
+    "text": "Another work (todo 9 mutation run active at the same time) used the E2 engine folder itself as ZGW_CONTRACT_ENGINE_CACHE, so a transient <E2>/5.1.79-6ba5b04bd562aab0/omo/... cache folder appeared inside the read-only source (E2 dir mtime changed during my run). My first run then failed the t11 hash-clone test (cp of vanishing paths) and T06-A cleanup (fixture_resources_left:engineChanged=1). Re-runs with the E2 folder unchanged: both pass. The E2 hashes stayed 91/91. Recommendation for the orchestrator: point ZGW_CONTRACT_ENGINE_CACHE at the engine root (…-e2port-engine, via a zgw-contract-engine symlink), never at the 5.1.79-zgw folder."
+   },
+   {
+    "id": 3,
+    "status": "inferred",
+    "where": "test/mutation/agent-isolation-t11.test.ts; test/fixtures/mutation.ts operators",
+    "text": "The mutator yields no candidates on patch lines 14, 23, 26 (zgwRecorded call site, scanOptions, scan replacement: only ternaries/spreads) and on src/hub.ts:3898 (no operator). These behaviours are still asserted by the guards (legacy binding F guard, history A guard, Hub context guard) and by my probe; a statement-deletion of hub.ts:3898 would make the context lack zgw_memory_root and fail the deep-equal guard (by inspection). Not a blocker."
+   },
+   {
+    "id": 4,
+    "status": "inferred, out of scope (already in DoneClaim risks)",
+    "where": "omo.js memory register (Fte/Dte sync use the per-session env)",
+    "text": "Memory sync for agent identities, native child sessions without zgw_* context (todo 14), agent repos outside the git guard's engine memory root, and no migration of agent memory already in the operator store remain as the executor listed."
+   }
+  ],
+  "scope_checks": {
+   "skipOrOnly": 0,
+   "fixedSleepsAdded": "none in tests; fixture stop() polls the process table every 50 ms within a 5 s bound only to wait for daemonized processes that cannot be awaited",
+   "timeoutBumps": 0,
+   "scannerOrBaselineEdits": 0,
+   "changelogOrPatchNotesEdits": 0,
+   "compatOrShippedManifestEdits": 0,
+   "f3ReceiptsChanged": false
+  },
+  "runs": {
+   "probes": [
+    {
+     "name": "probe pre (E2+t02..t08, e80fe5af context)",
+     "exit": 0,
+     "result": "defects reproduced (A a-d)"
+    },
+    {
+     "name": "probe pre agent-first",
+     "exit": 0,
+     "result": "agent got tour + operator history summary; main got none afterwards"
+    },
+    {
+     "name": "probe post (candidate, changed context)",
+     "exit": 0,
+     "result": "A a-d hold; main unchanged"
+    },
+    {
+     "name": "probe post agent-first",
+     "exit": 0,
+     "result": "agent none; main keeps tour + summary"
+    }
+   ],
+   "failFirstScratch": {
+    "cmd": "bun test test/unit/agent-session.test.ts test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts (scratch copy, src/hub.ts + candidate manifest from e80fe5af)",
+    "exit": 1,
+    "counts": "75 pass / 10 fail (targeted)"
+   },
+   "planQA_first": {
+    "exit": 1,
+    "secs": 205,
+    "freeGiB": 34.8,
+    "fails": [
+     "(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A cleanup: a crash at the start of teardown still stops every owned resource; the receipt is all zero and the failure is reported, not swallowed",
+     "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process"
+    ],
+    "counts": "Ran 46 tests across 3 files. [204.73s]"
+   },
+   "qaT11_first": {
+    "exit": 1,
+    "secs": 62,
+    "freeGiB": 34.3,
+    "fails": [
+     "(fail) the candidate manifest's t11 hashes match the patched engine the shared contract fixture builds"
+    ],
+    "counts": "Ran 85 tests across 3 files. [62.18s]"
+   },
+   "planQA": {
+    "cmd": "bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+    "exit": 0,
+    "secs": 85,
+    "freeGiB": 33.1,
+    "e2SourceTouchedDuring": false,
+    "fails": [],
+    "counts": "Ran 46 tests across 3 files. [84.67s]"
+   },
+   "qaT11": {
+    "cmd": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts test/unit/agent-session.test.ts",
+    "exit": 0,
+    "secs": 48,
+    "freeGiB": 32.8,
+    "e2SourceTouchedDuring": false,
+    "fails": [],
+    "counts": "Ran 85 tests across 3 files. [47.93s]"
+   },
+   "callpathContracts": {
+    "cmd": "bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts test/contract/agent-session.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-fixture.contract.test.ts test/contract/agent-compaction.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts",
+    "exit": 0,
+    "secs": 166,
+    "freeGiB": 34.1,
+    "e2SourceTouchedDuring": false,
+    "fails": [],
+    "counts": "Ran 44 tests across 8 files. [166.41s]"
+   },
+   "units": {
+    "cmd": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-tool-execution.test.ts test/unit/agent-isolation-t01-gate.test.ts test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts test/unit/agent-isolation-t08.test.ts test/unit/agent-tool-production.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-list-tool.test.ts test/unit/agent-maintenance.test.ts",
+    "exit": 0,
+    "secs": 34,
+    "freeGiB": 33.1,
+    "e2SourceTouchedDuring": false,
+    "fails": [],
+    "counts": "Ran 283 tests across 12 files. [34.41s]"
+   },
+   "knownAuthority": {
+    "cmd": "bun test test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts",
+    "exit": 1,
+    "secs": 12,
+    "freeGiB": 32.7,
+    "e2SourceTouchedDuring": false,
+    "fails": [
+     "(fail) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults",
+     "(fail) main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed"
+    ],
+    "counts": "Ran 2 tests across 2 files. [11.52s]"
+   },
+   "knownAttachment": {
+    "cmd": "bun test test/contract/attachment-flow.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+    "exit": 1,
+    "secs": 591,
+    "freeGiB": 32.7,
+    "e2SourceTouchedDuring": false,
+    "fails": [
+     "(fail) Q06 holds on a real isolated gateway",
+     "(fail) J01-ux holds on a real isolated gateway",
+     "(fail) J01-isolation holds on a real isolated gateway",
+     "(fail) J01-traversal holds on a real isolated gateway",
+     "(fail) J01-revoke holds on a real isolated gateway"
+    ],
+    "counts": "Ran 34 tests across 2 files. [591.36s]"
+   },
+   "tsc": {
+    "cmd": "bunx tsc --noEmit",
+    "exit": 0,
+    "secs": 1,
+    "freeGiB": 31.2,
+    "e2SourceTouchedDuring": false,
+    "fails": []
+   },
+   "mutation": {
+    "cmd": "bun run test:mutation agent-isolation-t11 (mutation slot, ZGW_MUTATION_COUNT=200, owned cache)",
+    "exit": 0,
+    "secs": 203,
+    "e2SourceTouchedDuring": false,
+    "seeds": {
+     "gateway": 618957613,
+     "engine": 1139807616
+    },
+    "mutants": 14,
+    "killed": 14,
+    "survivors": 0,
+    "equivalent": {}
+   },
+   "env": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> [ZGW_CONTRACT_ENGINE_CACHE=<owned> for mutation] env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy test|mutation -- <cmd>, foreground, one command per slot, df -k ~ before each (lowest 31.2 GiB)"
+  },
+  "cleanup": {
+   "processesLeft": 0,
+   "launchdTestLabels": 0,
+   "tempFoldersLeft": 0,
+   "tmpZt11Folders": 0,
+   "movedToTrash": [
+    "$TMPDIR/zgw-t11v-* (verifier temp root: engine clones, probe worlds, scratch copy, logs, owned cache symlink, temp index)",
+    "worktree node_modules (installed by the verifier for tsc, git-ignored)",
+    ".omo/evidence/attachments-293/runtime/model-logs (written by the verifier's attachment run)"
+   ],
+   "notMine": "$TMPDIR/zgw-mutant-tmp-5j4U0j, $TMPDIR/zgw-mutant-tmp-BGSJOt (pre-existing, left as found)"
+  },
+  "repro": "bun <scratch>/probe.ts <wt> <engine clone> <world> pre|post [agent-first] under the heavy test slot; pre engine = E2 + t02..t08, post = E2 + all six candidate patches",
+  "scanAfterVerdict": "temporary index with untracked files incl. this verify.json (21 paths vs HEAD): zigmini scan exit 0, didScan true, revision 6, verified, total 0; real index unchanged"
+ }
+}

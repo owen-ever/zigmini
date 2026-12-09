@@ -1,0 +1,26 @@
+{
+ "label": "peer3-pf-P5-all",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19c-cde351/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+ "rows": [
+  {
+   "case": "P5 peer dag node",
+   "node": [
+    "",
+    "Successfully wrote to outputs/v19-peer-dag.md"
+   ],
+   "waited": "completed",
+   "state": "completed",
+   "peer": [
+    "",
+    "V19_DAG {\"text\":\"Dag run dag_d4aaad1c-4ecd-4720-a46f-aba3483053e6 finished with status completed.\",\"details\":{\"kind\":\"waited\",\"run_id\":\"dag_d4aaad1c-4ecd-4720-a46f-aba3483053e6\",\"result\":{\"runId\":\"dag_d4aaad1c-4ecd-4720-a46f-aba3483053e6\",\"status\":\"completed\",\"snapshot\":{\"schemaVersion\":1,\"runId\":\"dag_d4aaad1c-4ecd-4720-a46f-aba3483053e6\",\"runKey\":\"v19-peer-dag\",\"name\":\"v19 peer dag\",\"parentSessionId\":\"d6",
+    "{\"requestId\":\"85c4ecd7-95ec-49f8-88d4-0d70d0f1d3b7\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}",
+    ""
+   ],
+   "publicNew": [],
+   "privateNew": [
+    "<agent>/<epoch>/<request>/outputs/v19-peer-dag.md"
+   ],
+   "notesNew": []
+  }
+ ]
+}

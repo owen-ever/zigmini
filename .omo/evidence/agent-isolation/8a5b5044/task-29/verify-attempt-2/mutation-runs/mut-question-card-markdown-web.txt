@@ -1,0 +1,30 @@
+bun test v1.4.2 (744846f84)
+
+test/mutation/question-card-markdown-web.test.ts:
+MUTATION_SEED seed=1756191536 sample=16 candidates=39 excluded=0
+MUTATION_CONTROL ms=80 limit=10000
+MUTATION_CONTROL ms=74 limit=10000
+MUTANT {"file":"web/app.js","line":4280,"operator":"statement-drop","before":"if (group.parts) block.append(questionHead(group.parts));","after":"","killedBy":"card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: Unexpected keyword 'else'"}
+MUTANT {"file":"web/app.js","line":711,"operator":"statement-deletion","before":"return el;","after":"","killedBy":"card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: undefined is not an object (evaluating 'el.tagName')"}
+MUTANT {"file":"web/decisions.js","line":398,"operator":"equality-flip","before":"hints: `${q.multiSelect === true ? t(\"decisions.question.multi\") : \"\"}${q.required === false ? t(\"decisions.question.optional\") : \"\"}`,","after":"hints: `${q.multiSelect === true ? t(\"decisions.question.multi\") : \"\"}${q.required !== false ? t(\"decisions.question.optional\") : \"\"}`,","killedBy":"question-parts-keep-header-and-hints-plain-and-the-title-line-unchanged: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":709,"operator":"statement-drop","before":"el.className = `${className} msg-text`;","after":"","killedBy":"card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":723,"operator":"markdown-to-text","before":"head.append(cardMarkdown(\"div\", \"approval-qtext\", parts.text));","after":"head.append(make(\"div\", \"approval-qtext\", parts.text));","killedBy":"question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":4285,"operator":"condition-flip","before":"if (o.description) item.append(cardMarkdown(\"small\", \"approval-option-desc\", o.description));","after":"if (!o.description) item.append(cardMarkdown(\"small\", \"approval-option-desc\", o.description));","killedBy":"saved-choices-render-the-question-and-descriptions-as-markdown: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/decisions.js","line":417,"operator":"statement-deletion","before":"return `${header ? `[${header}] ` : \"\"}${text}${hints}`;","after":"","killedBy":"question-parts-keep-header-and-hints-plain-and-the-title-line-unchanged: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":4627,"operator":"negation-removal","before":"if (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));","after":"if (tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));","killedBy":"a-permission-detail-stays-literal-and-every-other-detail-is-markdown: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":724,"operator":"condition-flip","before":"if (parts.hints) head.append(make(\"span\", \"approval-qhint\", parts.hints.trim()));","after":"if (!parts.hints) head.append(make(\"span\", \"approval-qhint\", parts.hints.trim()));","killedBy":"question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":722,"operator":"statement-drop","before":"if (parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));","after":"","killedBy":"question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":4285,"operator":"statement-drop","before":"if (o.description) item.append(cardMarkdown(\"small\", \"approval-option-desc\", o.description));","after":"","killedBy":"saved-choices-render-the-question-and-descriptions-as-markdown: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":709,"operator":"class-drop","before":"el.className = `${className} msg-text`;","after":"el.className = `${className}`;","killedBy":"card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":4627,"operator":"permission-drop","before":"if (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));","after":"if (!tool && payload.detail) li.append(detailBlock(false, payload.detail));","killedBy":"a-permission-detail-stays-literal-and-every-other-detail-is-markdown: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":716,"operator":"statement-deletion","before":"return permission ? make(\"div\", \"approval-detail\", text) : cardMarkdown(\"div\", \"approval-detail\", text);","after":"","killedBy":"a-permission-detail-stays-literal-and-every-other-detail-is-markdown: undefined is not an object (evaluating 'literal.className')"}
+MUTANT {"file":"web/app.js","line":725,"operator":"statement-deletion","before":"return head;","after":"","killedBy":"question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: undefined is not an object (evaluating 'head.className')"}
+MUTANT {"file":"web/app.js","line":4280,"operator":"condition-flip","before":"if (group.parts) block.append(questionHead(group.parts));","after":"if (!group.parts) block.append(questionHead(group.parts));","killedBy":"saved-choices-render-the-question-and-descriptions-as-markdown: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=1756191536 killed=16/16 ms=1871
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/t29-verify2-root/mutation-evidence/2026-12-05T121845.757Z-question-card-markdown-web-seed1756191536.json
+(pass) question card markdown guards kill a seeded sample of code mutants of web/app.js and web/decisions.js [1874.88ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.89s]

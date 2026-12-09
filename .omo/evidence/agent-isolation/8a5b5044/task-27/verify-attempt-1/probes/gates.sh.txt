@@ -1,0 +1,29 @@
+#!/bin/sh
+# Verifier gate chain on the final bytes (todo 27 attempt 1); one heavy command at a time through heavy.sh.
+# usage: gates.sh <name...>   (names below; each writes ev/gates/<name>.log)
+R="$HOME/Developer/zigmini-gateway-wt/t27-verify1-root"; T="$R/trees/final"; P="$R/trees/d9c36fbc"; G="$R/ev/gates"; mkdir -p "$G" "$R/ev/mutation-runs"
+E2="AGENT_TOOL_ENGINE_SOURCE=$R/engines/e2r3/5.1.79-zgw.3"
+B1="test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-managed-call.test.ts test/contract/agent-collaboration-admission.contract.test.ts test/contract/agent-collaboration-f3.contract.test.ts test/contract/agent-collaboration-chain.contract.test.ts test/contract/agent-collaboration-notice.contract.test.ts"
+B2="test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-flow.contract.test.ts test/contract/agent-collaboration-fixture.contract.test.ts test/contract/agent-collaboration-gaps-counterexample.contract.test.ts test/contract/agent-collaboration-final-reply.contract.test.ts test/contract/agent-collaboration-gaps-race.contract.test.ts test/contract/agent-collaboration-gaps-engine.contract.test.ts"
+KNOWN="test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts"
+MUT="ZGW_MUTATION_EVIDENCE_DIR=$R/ev/mutation-runs"
+for name in "$@"; do
+  case "$name" in
+    g1-tsc) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 900 "$G/$name.log" bun x tsc --noEmit ;;
+    g2-units) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 3600 "$G/$name.log" bun scripts/test-split.ts unit ;;
+    g3-planqa-t27) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 900 "$G/$name.log" bun test test/unit/agent-collaboration-web.test.ts test/unit/agent-isolation-t27.test.ts ;;
+    g4a-collab-1) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 2400 "$G/$name.log" bun test $B1 ;;
+    g4b-collab-2) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 2400 "$G/$name.log" bun test $B2 ;;
+    g4c-t23) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 900 "$G/$name.log" bun test test/unit/agent-isolation-t23.test.ts ;;
+    g5-t26) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 1800 "$G/$name.log" bun test test/unit/agent-isolation-t26.test.ts test/unit/agent-tool-web.test.ts test/contract/agent-thread-owner-grant.contract.test.ts ;;
+    g6-ownership-x3) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 2400 "$G/$name.log" bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts ;;
+    g7-known-final) V_EXTRA="$E2" "$R/heavy.sh" "$T" test 2400 "$G/$name.log" bun test $KNOWN ;;
+    g7-known-pristine) V_EXTRA="$E2" "$R/heavy.sh" "$P" test 2400 "$G/$name.log" bun test $KNOWN ;;
+    g8a-mut-t27-seed1|g8b-mut-t27-seed2) V_EXTRA="$E2 $MUT" "$R/heavy.sh" "$T" mutation 900 "$G/$name.log" bun test test/mutation/agent-isolation-t27.test.ts ;;
+    g8c-mut-t27-all) V_EXTRA="$E2 $MUT ZGW_MUTATION_SLICE=1/1" "$R/heavy.sh" "$T" mutation 900 "$G/$name.log" bun test test/mutation/agent-isolation-t27.test.ts ;;
+    g8d-mut-web-seed1|g8e-mut-web-seed2) V_EXTRA="$E2 $MUT" "$R/heavy.sh" "$T" mutation 900 "$G/$name.log" bun test test/mutation/agent-collaboration-web.test.ts ;;
+    *) echo "unknown gate $name" ;;
+  esac
+  echo "GATE $name exit=$?"
+done
+echo "CHAIN_DONE"

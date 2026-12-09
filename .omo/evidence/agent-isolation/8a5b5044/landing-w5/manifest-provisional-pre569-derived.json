@@ -1,0 +1,904 @@
+{
+  "schema": 1,
+  "revision": 14,
+  "upstream": {
+    "omo": "5.1.79",
+    "senpi": "2026.11.18-3"
+  },
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.14",
+  "pristine": "<zigmini home>/omo/5.1.79",
+  "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+  "patchRoot": "node_modules",
+  "patches": [
+    "omo-5.1.79-rpc-port.patch",
+    "omo-5.1.79-compaction-port.patch",
+    "omo-5.1.79-provider-port.patch",
+    "omo-5.1.79-runtime-compat.patch",
+    "omo-5.1.79-compaction-recovery.patch",
+    "omo-5.1.79-provider-failover.patch",
+    "omo-5.1.79-compaction-long-context.patch",
+    "omo-5.1.79-memory-receipts.patch",
+    "omo-5.1.79-agent-tool-authority.patch",
+    "omo-5.1.79-thinking-scope.patch",
+    "omo-5.1.79-compaction-original.patch",
+    "omo-5.1.79-compaction-original-payload.patch",
+    "omo-5.1.79-settle-order.patch",
+    "omo-5.1.79-restart-contract.patch",
+    "omo-5.1.79-init-deep-advisor.patch",
+    "omo-5.1.79-compile-cache-env.patch",
+    "omo-5.1.79-resume-release-barrier.patch",
+    "omo-5.1.79-account-hold-recheck.patch",
+    "omo-5.1.79-review-policy.patch",
+    "omo-5.1.79-git-guard-env.patch",
+    "omo-5.1.79-required-question-safe-point.patch",
+    "omo-5.1.79-session-held-reopen.patch",
+    "omo-5.1.79-agent-isolation-t02.patch",
+    "omo-5.1.79-agent-isolation-t03.patch",
+    "omo-5.1.79-agent-isolation-t05.patch",
+    "omo-5.1.79-agent-isolation-t07.patch",
+    "omo-5.1.79-agent-isolation-t08.patch",
+    "omo-5.1.79-agent-isolation-t09.patch",
+    "omo-5.1.79-agent-isolation-t11.patch",
+    "omo-5.1.79-agent-isolation-t10.patch",
+    "omo-5.1.79-agent-isolation-t13.patch",
+    "omo-5.1.79-agent-isolation-t12.patch",
+    "omo-5.1.79-agent-isolation-t14.patch",
+    "omo-5.1.79-agent-isolation-t15.patch",
+    "omo-5.1.79-agent-isolation-t16.patch",
+    "omo-5.1.79-agent-isolation-t17.patch",
+    "omo-5.1.79-agent-isolation-t18.patch",
+    "omo-5.1.79-agent-isolation-t19.patch"
+  ],
+  "files": [
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+      "originalSha256": "7639b2d10c7d1a38a5bdc516ecd67c93d2840f298705fa64a9bdb9e141aab432",
+      "patchedSha256": "e0f725972856e11cabb7c87a4bfe78e977949af6bd7063c622a4f699e558cd93"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
+      "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
+      "patchedSha256": "df47da0b246ea0c1ff6125c226c82d8fbb853d66cac2dfb2a130b220724e904d"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+      "originalSha256": "4e0237e17c7679e5a909474f3dd1219a379e42ac4bccb151309e8dd6f772f45d",
+      "patchedSha256": "e5f484bdf53dfdd48ce21950dd4fff65364c226e21c447d5339bcca808f2c046"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.js",
+      "originalSha256": "2f6a8601aa879e11e37322d939ebd0f31ed21b51735d0f71f6833ee85d3b1c75",
+      "patchedSha256": "dd2427652a7a1b0bf07a18bddfc9ffc2f48140376eb6349e7ff3c350d508c447"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+      "originalSha256": "0f8156f0cdd1fbc4bb08486d0b8b6ff5f821b9ac5df4cf5056714689fb2bb0c5",
+      "patchedSha256": "b184fd3c609e84ff9bd1bbd49e5316ec5dfd518496145c544760aaf0ac36b808"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js",
+      "originalSha256": "047dc667d6bb4c9dbe072cfdbd08446239492439bcf778a8e995a080d575cf95",
+      "patchedSha256": "19ae5f3aa9e2a1e90587e304c660b87187690f2c6e39fceb36015f9c13e45a03"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+      "originalSha256": "60bc79d6dc134c5c0f3af3fd955995ad0ace904bbaa2cbea88456be1435c298b",
+      "patchedSha256": "60e2bee4329db1be1ee9008819c6b0a1e734f20d7815ee71e8e9dd4fd4c0597f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+      "originalSha256": "e023b605df0d30ead81e9915e866daba03ecbc7284f8aa08db17f242e692f132",
+      "patchedSha256": "6f609b64a779c95de30aeddcd4b49cdf990bc7d597d7ed9fbe517eab5cbf7d7f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
+      "originalSha256": "b4e215c0af910c126108a02eb82d0dbfade7f6726f5fe240408b82a2f2c76951",
+      "patchedSha256": "bf1ec354fb3ba0e6aa25c37ad53bd8cd2d062be6e0dfe16ac24636b3456c667d"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js",
+      "originalSha256": "3ae3b9ab30df77174daa4c2852992a9939f7295ed771c858b1b2b390c7436e8d",
+      "patchedSha256": "c82c3f293b4f3658fb241a21e5e267d1fcedf0ca27ec6aa23ab3473c792e691e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js",
+      "originalSha256": "7809fc69192c65f3a5fe9df9b8d268a61ba1d3f5e7a2342cc5d95cbf7dfb1ee0",
+      "patchedSha256": "92ab4ab67c290b9ea72b3663108bf8fcf4b7b4e602e425a809bd06b89e78cd75"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js",
+      "originalSha256": "55e3bf1812cb479ea837fec6cf64b7c259c286ac33a3f9157b5f1c0720786728",
+      "patchedSha256": "e896a42e849d4ae162ee701e80defbf57dbd5ee0e55166589bd81a0c4fbe532b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/pending-requests.js",
+      "originalSha256": "1386c0269e82baf1b1f4b9135c4c3115eed35ecd3de36bcfa38e8f7ae60477d0",
+      "patchedSha256": "08f6369384cf7cfedafb6f19eb0991d41875569bcc6a14af550be587e925556d"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js",
+      "originalSha256": "5c1b3f08f92194a9bc8b192ab0785566fb4408da2757841b3f0a9463d3052d97",
+      "patchedSha256": "c43ae4522ea5c700b017cdc930f0e81e0aa6c1bdc41d3736e9b81401584f3547"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js",
+      "originalSha256": "66eabf8787759a7f572c24170343a5175e43d8be954deb7c45c36a87d3206b56",
+      "patchedSha256": "549048337c5b960ac98b9a8ca49bc71396d34b8050eeba89bbc428cd7e08a06f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts",
+      "originalSha256": "fbd9c83e3b29b2b2eb33b87b74756237540960217c5c34cca1df5b46c979d926",
+      "patchedSha256": "ae271498d0d27c6326baaf91ac25e4de698fba92e504b96bfaf82d5cd8bf79ad"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+      "originalSha256": "e9e6c7093a67a86dda9f03b64e0365137ab51a61e8b9f2d57625a9320824e203",
+      "patchedSha256": "15ec70e98770a21d3263dfda3397b5ff53a4ce84760e9498489f0cb924d95a40"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+      "originalSha256": "493bc8b22d1fe237159e32517a4cd250ce422e2744ab9160257ac096f7023774",
+      "patchedSha256": "5472c397ac664346868e939557f5153402897ece4d109ba41e0427157b40672e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+      "originalSha256": "edeab1941c6c8b0dcc13c318a8773e81ba505f51c860b3e254ae327fa33e0a5d",
+      "patchedSha256": "15e53f2a056ba0c86dcf0423de7575e1e6f167174d2e7aaa16efead845dd72b1"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+      "originalSha256": "cafb216d23cefe548c103de92f63379833d6166d8fffe6031b13b3a8e8b61627",
+      "patchedSha256": "06e6a946deb559a9b2c21f6ade25eaf7a68b358e8057adba98d1085be038be09"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+      "originalSha256": "d4713573c3d0ce6887d48197ebd6a109f5355c4cad71c3c16615d5710f343506",
+      "patchedSha256": "56fef011593ed092467f4b29f47dd926142cedee5a7b678431923ea2cd1f3d65"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts",
+      "originalSha256": "794d9babc79113b29d1c958be513bf5aef3ad66c51c5768c5b7a15b9e8bb6f9e",
+      "patchedSha256": "77eb924a37e65de05933c2089dccacec44e4a2010453a38a213db92719587253"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts",
+      "originalSha256": "5ee01e25d60d8544fac9e78f40894c11647e476cc03dfa743acff9f9632c7223",
+      "patchedSha256": "90acde45097c86325eda141bffc93fa35ecbc07ba38b6914659bf60c5e5457ee"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+      "originalSha256": "eae004ea3f80742c09c8126d587909af96b94089da3c8c366b7173a821faa00f",
+      "patchedSha256": "88bb5741aa7d0033f94bbe28e04a4de104c9c55be4869506a902e458594f7d38"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+      "originalSha256": "8eb96435dbc86e6f6c62d45e61f4cdb4e6fa3bceb02724538c458abebbc56c75",
+      "patchedSha256": "2958066803375277cd123c9dcb3ede46eb07371218292dd6a4ee4f6513c345e6"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+      "originalSha256": "48a7ff79e5264061944100451ce10b8e73c8ec5deae6faccaf523f802248cd77",
+      "patchedSha256": "240d949a42375e96f2e0b65b14f1a332582c65a1bacd8e0004b9a791f31fae62"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
+      "originalSha256": "abf376df630041cac726b0e636af23a08e460fce3bc42e4c133fbb56eab2676e",
+      "patchedSha256": "6a90c9217541973c2f8a8bfcdf484254cb5df78052ab0a6f3d80c6a4f1a5a072"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+      "originalSha256": "5ba725e7c89de333b9f6f785d1e979315df27aaf25927e0f9aaafc8835beb102",
+      "patchedSha256": "ab98ab73126312e2da17656620a99c3a4120502d5dd07c2292602aecacfe6709"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+      "originalSha256": "795c9547688fb48da69e0538cd9bea2fecf6d27810e24b9af07f84a179798392",
+      "patchedSha256": "2f1219363d279c22283b9e3811ed4229cc59b3df69a5b4ec709cef1e93732e00"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+      "originalSha256": "b056c014cafb75ff30df8fe79603189e42884c4dc2dab927bab7f9169858a153",
+      "patchedSha256": "b4b60c9c24128a00b6af512c51d09dfe0fce46becd0a1190ec112ac0242cd780"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+      "originalSha256": "481619c3f981572db7979dded103c2402cfe741a621a38eb07179a7842c28b48",
+      "patchedSha256": "255edd8d36f9906c92ec3169e514b01056c733e9f9c4598ba3e546c5bb9aabaf"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+      "originalSha256": "5e923ef47888a6b21da1e09e24e39417f1b7a23d1e36da1778545052f6d0298a",
+      "patchedSha256": "0d082e50cb660016c0bf4369f1c5c73ba4e4a7069019d58c3972b08495cd4a8a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+      "originalSha256": "09d7141b0674b2de77b69258e3fc3384e342449a9ad1e766a608eb703581ece8",
+      "patchedSha256": "4f581e666a0b104c230b13f2e2af568d7dfca647aafb72ead0416e958b1d1320"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+      "originalSha256": "e02c76847d5060bf9f1527786c0a545143bfc7c5a77ecc194341d48564ebaed1",
+      "patchedSha256": "b73ef15250be05560b912d61a42816928b54584fabb4bfb96c2fdd3eaa544f2f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+      "originalSha256": "6c2a30053a0ff1d8c2c16471ac329f9927777c821dd1fb3c5e73a8bbd7c9e06b",
+      "patchedSha256": "b6ebc56683a9abd768f4bc1dfaddaea28dbdc7a24586254729700836d93f3a5e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+      "originalSha256": "eb354a098373099fb42331868606ad6d08932c3d0e27eb20a83915dbed2c69b2",
+      "patchedSha256": "629cf21247d45e339737e79071cf48845244da7c39ba85bff9fafe76f24bdef8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+      "originalSha256": "64487d2e21273bd5a735485507e12a10c1039e6ecde548722e8e2c4e4d3b4773",
+      "patchedSha256": "f797852b4121294e75a640f191a23487755a50dadd72f1ecdf4fffd0709e7d6a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+      "originalSha256": "0612dc35d11ccee5b4b630dae9504f829ab81bf0aa4c8eab35d1aba617174a3f",
+      "patchedSha256": "b31fb360328ab169eb1c80cc8f4ca165058303858781b09c4ef6f706a78ef90a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+      "originalSha256": "932e7d3b7470585a35a9ec8de5ab034058ea394fec8e7fcbe4b7a6d521b5c22e",
+      "patchedSha256": "f8621192f406859b14ce4309c42c52603a673e0f308806df2558236cfbed072c"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+      "originalSha256": "695d3c4e423c8fcf2c98b699df61f7286525db1ed9f01383531eee002285c33f",
+      "patchedSha256": "3b9703a66650165c19f0baeb58d20621c1971a54579ce09322c257e37f407e8a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+      "originalSha256": "a2eae1acead0a92eaddaa9a0bea56902a05bd33656635dd90b8d7fe84d9d24a0",
+      "patchedSha256": "7baf0a372699ef18a27a1a5d53b7de9372b8acbc178ebce3954b4273ed6be2a1"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+      "originalSha256": "9f937de797e3bdabaade5cf1b9dea1f87c7919c93edefe142cd8b2453669a7c4",
+      "patchedSha256": "5aeff9e8d5d727936208a189f47dbd0ffd2d86ff534c393fc2b39b155952c84e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js",
+      "originalSha256": "5154b38ef8fa50626edc444d2111ed931dc72bd3616a5845776995012f501e8e",
+      "patchedSha256": "bdc77c75215818fc069bc1136380c9c9f1285a702e03cfa1e829f4b35b2c4531"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+      "originalSha256": "f31c61df9f81ff3b7bacf4565463fc5f582b604cc40a5cd81b2f72c5fe2015db",
+      "patchedSha256": "c7d2cfe0ddd2eaeabd5de7bf3227e20663fa77cc65b94731d6434ff27bcb9a9f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+      "originalSha256": "357781e9fc41f840c2048958a784be075595c1dce9c5cf716940bdfe771681d1",
+      "patchedSha256": "0b784132fbd8f88128e35f0c349bd379545bb6bd593bf2f92de6eb6ac54e7656"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+      "originalSha256": "57de1594ca7dd07a1ff35f5c56ac3f9c321549d7d19ea4f093bda4f92eecec43",
+      "patchedSha256": "530abfff8ba2f9b618335300eab4fa908a56856da8ff135500c3ada4eb3b6aca"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+      "originalSha256": "06e3854f9bce876b863f766cd582ac662d865245f211d7801a5c521fea4d39be",
+      "patchedSha256": "b7ae7321fa8761829eaa351d607e3d74e5a40f489b25f3075bb980a4d4b8c545"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+      "originalSha256": "c73e97ece6b269087daf52f2489c8bf5cbd456a3ccc70c0274c1a586323fa707",
+      "patchedSha256": "1d4266ebce575f0bfa6d55f2c344e41ecee32209f5d44726ea4544052f0583cb"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+      "originalSha256": "3cf37c5c16e86c9ea3003319b349191461a285adb349fcbbb5d81bc936aa2c50",
+      "patchedSha256": "8a2c0acfae761780cf054da92e60123f2a58729aeb231dbec3c86829dfd8fc9a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+      "originalSha256": "5432e2c260bca09602515a1240db7af0fbd4573d5b74d3fa85c8a0cd4a9d7289",
+      "patchedSha256": "8abd69127248dc211a11ba7d0ab3df98083a188d987c11e057da84e3e46377d7"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+      "originalSha256": "c2a360114c36363bf5d63f63d6ca07cccb3a356441ac3b8fb1d84f716c4d470f",
+      "patchedSha256": "e0392ce3768637d46546bf5d1e5e750248595eb4a694f21a97b2fb82c42e8857"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+      "originalSha256": "05573bd4625649c05d112f83eb5a573d7a31ab7a895df8b13fa02b84ee62af11",
+      "patchedSha256": "14a202cd3842b93ac8618d03ee4343d75e52082f4d445247d27eb09782959751"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+      "originalSha256": "1307e70f01d7b1e7bfd1354867b58e3cffa0b41c5a0cb31e0206688b5fa39927",
+      "patchedSha256": "9a6878b6b47a21a8c52e4739d1019c7dbae9fad51c76e9873e83dccac0c2722d"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+      "originalSha256": "3d78e7e232c172a57af0e919cf0b0b34c98282f235c2d400e4c0bba7f47d545d",
+      "patchedSha256": "7889dc8781e0258481cf9353a63f35013ef75b7e8f65d9a46407902cab979fb0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js",
+      "originalSha256": "de3eccd86c780e7b78db2e75155b0ae0d5d85025da95d4506b76c85d8f97045a",
+      "patchedSha256": "9c514a39b3aebfd7b36357fcbc8c3f56289a38026df1459cd7a2920e8069dc44"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+      "originalSha256": "e4d3592c77c0c097585eba8b9c7c9bfd9f0c1e7407cbad9f5c74f3a8501c0a72",
+      "patchedSha256": "75acae3cbc7ce0ed03687a708072d71a5baccf750dcd76a6155f3769e909a143"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
+      "originalSha256": "11bfe4e918319d3cd81c0d7a0b3ad9e7e80b3217357a7a5cad93af7bdd1bba63",
+      "patchedSha256": "8110b1f7dd36f524f5e74e7c055f883c10dedfa8cd1a13cec2446f8525992bf2"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/credential-accounts.js",
+      "originalSha256": "46d805471153a09d3fe2fa94a7822e2682331a5620d9e824bb085446bc0135c5",
+      "patchedSha256": "34ed87dcb5858ba600bde217e279b6c284e078acd18b2ffa12c2c36fcd5ebdb8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+      "originalSha256": "500f031846961a9f3f9539fa421eceed7c62e933f13575ba35937578a22a718f",
+      "patchedSha256": "71dffcae23202c09160c10c78658f9d0753d37fa6f4ae3cbc077737ae8909b58"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+      "originalSha256": "98c9ad6e8a6c65737e01a813018a55c6e80be39818e365c7b0b9b8e3c78445f9",
+      "patchedSha256": "faabc945320e0735dcded2ef5715a9fef223bcd9df65fea63876afc5bb17c8a0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+      "originalSha256": "295672c192ac25443cd41bfdc744c10a4f83d9e942a15c19b33cb2444376f538",
+      "patchedSha256": "f961ff3dbc71f68484d24be991aeaf63cd585f796a1404c68b51ede804b6d3c3"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+      "originalSha256": "9dfe88595331bf0f89724bf0c6084b88ec5e6dc1d40467f03d201174d3145cd2",
+      "patchedSha256": "77db3cbc99da53a9189959cc8a9f71ff0ce347679d03e30d192865c508bfaeb2"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+      "originalSha256": "d13ad77fff8128a833494dfd1eb95760bca3f57621c9e3cb36b0370407e58c46",
+      "patchedSha256": "c311630e330510f66e4626ae64c3cac8095130c849ba299f5870e4d4c0951f5a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+      "originalSha256": "7501245f12efd53adfcc415d6f8896d5afc99eaf757c646714d1e6b761fe516f",
+      "patchedSha256": "b012ce9ae58c919da5bd1e0ee38863014ba558c87688b70799bec22f040d3b63"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+      "originalSha256": "5889f6c9c04bc3775edeff1621504ae03cbcbc2273e2969d15599632962153f0",
+      "patchedSha256": "4ed77b4015ff9324ae5e3c363e1426f27968da8f985a46a7a48ffc724c08e9df"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/model-runtime.js",
+      "originalSha256": "87cc3f26252e72200c264637f178c4be955bb09966106f8f4eeaea2fb3f43586",
+      "patchedSha256": "0b839c8b2b75e5367c3361ca7c3f0303da4668149caeb5a0de13622c2651954d"
+    },
+    {
+      "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts",
+      "originalSha256": "fc339bb6edc7cc44e8641be1abc271aed0c7561048d40c16b8bb17c6ecfce68d",
+      "patchedSha256": "12c3abcc2e96898507120805fef1fd4c8fc8e5afa528a2b1d1637507bf5f54c5"
+    },
+    {
+      "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.js",
+      "originalSha256": "bf54480f21c4c299f5d4b6b517b9703725a98b62d66363fe8f9fbd1e4bb1a3a4",
+      "patchedSha256": "76bf8dbfc82a5d79aeea724780db534719f56c3ca018e86e2f471bfd141d3927"
+    },
+    {
+      "path": "node_modules/@earendil-works/pi-ai/dist/types.d.ts",
+      "originalSha256": "4cc7c20336cd1934baf49109f715aaae52fa562ee0e7ca0e2b92983b8c3e31e4",
+      "patchedSha256": "aaa49ef9ea9914d78d7774e8d454fe06733352ab988378376185308a37d38f1d"
+    },
+    {
+      "path": "node_modules/omo-ai/bin/lib/package-paths.js",
+      "originalSha256": "b18ae2e897e89b4c2ad368e27df53813f25ee9497bade7480d8206a2d6922c1e",
+      "patchedSha256": "cfbd05b8eae4b70b6246e1980a1a3b4a7c0cc704c068b34e0b91ca5048ef833a"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+      "originalSha256": "65893c35513c4a93134f88e1e22d0f6d4ef66c8218dbc89792d8dee95cd8c9c2",
+      "patchedSha256": "eda9fe59bea5e81764433d4ea3362329ce7b913b99292abda1bca4bc4a81f9d6"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+      "originalSha256": "caf646dda399c37e9624485fb7359270d15ec1850a6b2820d7def700bf6d2e89",
+      "patchedSha256": "bcfef586771d066c0ed09fe6afc34dcd5698ede41836e60401bea2413e489875"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+      "originalSha256": "960b20a3f6a72ed1a3b4f66d4769e8f6dd2d712cc80757ee24554d3ca596aafc",
+      "patchedSha256": "6c7ce1daa59341c0acff66f2d5f7fe6354c1c82b9e2962cec2b9af4746939ced"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+      "originalSha256": "5a6f7e58b86d42b5bd9150a86185c5f1fbb57c018114baa179aed06205f3e110",
+      "patchedSha256": "a180b9387ee0d2cca88eb068e98f583ac8e0028216ebe7fd5238fa93c261cda5"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
+      "originalSha256": "f20f9bcf1ed198d163123b6e8a5d6f8b4316b9bf5168ec6814e1f0d0176fdf11",
+      "patchedSha256": "c216940069ec720aff652691afd8ba5971affb7054b1a4e81080a6d732940ce2"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/settings-manager.js",
+      "originalSha256": "b9b667bbf8082c3a69ba4f01fb8347f8ab58e64869f05527de724696f55541a1",
+      "patchedSha256": "1838fd6803af1a053033c7f3cac791d6b97c37e15a103720a9ee7c553efcbe1f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts",
+      "originalSha256": "4055b17d21f169f77a352cc4ae2c651cf0680752e4929ae6c927f41979e92fc5",
+      "patchedSha256": "bd93538c20f31fff32acdd333a87fed7211cf16f74a6308ef492aa987b82fa2f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts",
+      "originalSha256": "6b4f1b14bc14d5a542c823b90dab1c98a2f35455c3864fc15fcd227ad0427cad",
+      "patchedSha256": "777669f9fc02be697c2c422bc6dc9c5ad5147cdb6834289d859095918b949a19"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js",
+      "originalSha256": "81f2e85833d84d9cef73a4a187e72b9aaa630bd2c7344f7ca9ffc013958bea2f",
+      "patchedSha256": "22af4242574552b6862fde15060b943b3baaf6938069e5535fda27ccab38dab3"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts",
+      "originalSha256": "48dfadeeac8c897b40657acb8c5869667e8ab709114c0b65716cc718eacbf6b3",
+      "patchedSha256": "2d899f3f526c8b8c4fd141a21825e0719b13bf2df2ec439b4c20921c692616c9"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js",
+      "originalSha256": "d94c7251390d8b2cd67be58a8f0d76a608426bb447308cab402d9655ce8cf482",
+      "patchedSha256": "5e6d19e30b6f00635392c8b5bde24abb3b015ced6b91694860bb974801f6752a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts",
+      "originalSha256": "e5e201654b2789f5d7e5537f17a7b3d50f73cd6e26e9eb83c38ac3da2c1e83c7",
+      "patchedSha256": "e8560c8ec773064c7ad572fb3493086728c6346d76a1ce2d720a00bcc0643d81"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+      "originalSha256": "7cfb5004389b03f44920c8c5dffbf08613727fa2a20a05fa44b962340511b1c4",
+      "patchedSha256": "d716ca2850cf0a51c144016af7e07c03198d18eb2388e0d58eece9ea414bc55e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/session-manager.d.ts",
+      "originalSha256": "b8ba7ea4faba2f2bc9d12da93c1f1c47dd93c60125774047d002fa979f129f10",
+      "patchedSha256": "ce49cc62a012206de489b19ea984e36bbd07a569f48d2064e81c8b7a0c452941"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/session-manager.js",
+      "originalSha256": "09e6dc2905deff7a068670b74ef0634e9a2b0ae811ad69c848bd19ec3f4a23fd",
+      "patchedSha256": "71a2aa3c9802b3bba96c781f34cb1bf98e3b7a04dce84c7307cb8d05dc1b7c51"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js",
+      "originalSha256": "9fa30862883b55771d005001ab2abcabd49292ead9ea97229ae5504a615edbf1",
+      "patchedSha256": "a22e5a672eb9bee9ab70edbcb18d5978d874d703a859fa8621c98d6f9cb1ccbe"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js",
+      "originalSha256": "2d0da739b1d4a6d4656fc5518cfec3c09236850e1314a8353282eb180308fcd2",
+      "patchedSha256": "61fc28b6ba76f612535501dfd10f531b5e5379f55413e44329faab506521136b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+      "originalSha256": "eda77e0517be7ceb4587724016574debb8c4592f03bf7c7f34c432de8bf219b2",
+      "patchedSha256": "2dd5580282a953f1fd301308ef0bef5e6bf1b56e8ba2d9399e5a659ebfede66e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+      "originalSha256": "aa0a73341d0c93cb7f18676499ebaee41114946193b3b4d584458a359296e6ea",
+      "patchedSha256": "07ac8e1ff943b05d20274fa57292fedd9f8b05f11f28dd2126c0139caf5785d5"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts",
+      "originalSha256": "780af6cf3996513b8ac680796f0e718c15652feecd8c2afaebbe6ea44c56b35f",
+      "patchedSha256": "edbe0de1ec9d0b07a1898ad7c22ed576d1e7b22cedc1870b20f4628f4540fd32"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+      "originalSha256": "2429b28293da3f0a8a195f7cab307df2dce3cd8ad1026776dafbf0f3570ab4a1",
+      "patchedSha256": "42c0a3f83337eb7df6c88499074c53bcff0d3af5a74bc6974eaf0979ff714c42"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js",
+      "originalSha256": "39b3cb1fb6f9d720ab61919134657fc0d5513c1451723eaca1efa1c8ddd3f3a5",
+      "patchedSha256": "136ca875c233084a52347db33ac047b6ec8e072eb66e5ab29a8cc54c699fa9a5"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
+      "originalSha256": "7247d9c3ecd2f520586117e41c4e7f4be44114ce08d7da575dc0d5f61352d7bd",
+      "patchedSha256": "93650638470f70d29a586e45bb25456207ecd8d5f9fc70ca181e2610284100a6"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+      "originalSha256": "48b5db846d4734857ffa51f8da6ed53ae625be278264494b92a777cca02e0c26",
+      "patchedSha256": "f3b0f76293e118be95c9bfaa58c84c8a0dc1a92f8df30f713ad4c41199947773"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+      "originalSha256": "d5fd7c8b638b3e506f4c3e10a94f8bb1c745f106869dd3cee7198330ce59d9fb",
+      "patchedSha256": "5b86fbffa12f182799b1c760bb342336999c54543669efde617126bfae4cc70e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+      "originalSha256": "ecd096a968e01a1a5745ffd715af84fd13d4c7d00cf40100f66c57831bb008c7",
+      "patchedSha256": "ec270e120b973be540f9b20f9f502e25c71f278913ffaaa6cbefe074de3f80da"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/turn-deadline.js",
+      "originalSha256": "7bd7cff3c5401652e77651c667c5146299edf6ac5216b70a88b72d0bec5ab1a6",
+      "patchedSha256": "9d92370881356848bbcc20e983c0fcec2c4254fc54a00d4ce8b8eb085cf42108"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+      "originalSha256": "d654afd588fdb918e28f944f5f652e8c028287cc75f9ee754e94408bc995960c",
+      "patchedSha256": "613b78ff324889dcee7db263904c552e1918b3f57a9d9fd147ad84ba008be121"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js",
+      "originalSha256": "5320c03e64bc0e147f3b73956f470bc205b001a62b00bcf8732493e16f763027",
+      "patchedSha256": "6ee03f3ff465b9f2e2fddd72e0117562c4c618f7235449e05cf412197646139b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+      "originalSha256": "439d17914c2c24fca9a4f7dcb8f8561255a3226bcdad61e1954fd57c00d7ace3",
+      "patchedSha256": "11b1663a87010d5d7cdb936944b1684c70f0f8a4d39ec7b378e39afe83f1fcb5"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/main.js",
+      "originalSha256": "89e80f802d14150aa59120a60c76fca71df09dd4cfa87e86368ab95372087bda",
+      "patchedSha256": "5a27577b0c82f63a14005e65ea2690d5bfa57f890b0781527a50e376580d4d63"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/skill-access.js",
+      "originalSha256": "21f1ab089e97c2128f14c3cba9cff07c8f6737a144923263789e04827b6d3e4b",
+      "patchedSha256": "4821420af2fb0414d44d75b9ab03db1b5e61c8ad0954fc662e8c9e24b18a142b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+      "originalSha256": "d2f652c9032a71efbfcb3986c5947225dde262510c24378d52ec0c6bd9a2e034",
+      "patchedSha256": "efc6541c1d4e1573a17bf479192d63c0da131d18e36eb0771a7c8e2f889c4509"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+      "originalSha256": "564c9f78d01ec1a5dedc83429019ef0def8d026910779f8e5b8198ef24dc23b7",
+      "patchedSha256": "9d5e96a01ba1ec5cce7bb5d7ccd75f450380469bb47d869a6d4b26c8781c428b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+      "originalSha256": "c028ed00f5758f196ee32df37afb0dc6d0688fd108993b5ca7cba004b116f377",
+      "patchedSha256": "ae8e1a3edb850d4d91a1147757ad0ead347e359eb89a76f77b0e5b2d62fffea8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/tools/bash.js",
+      "originalSha256": "6a3cdd124d6d98504028db45aec66414b02cb58dda5e05a40960d267c9d010f5",
+      "patchedSha256": "c7799df37bcd44d2f3ac4995d01f572b56941474a892e8c08873945e46d3d8de"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+      "originalSha256": "3d2c84844a2a88404f92b6be553c1dfe9ec8b659289b534fc85bb3ae31f533f9",
+      "patchedSha256": "a288f9315f72c2601dfd91bc63171b4a695149244216179b04568090793b6be3"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js",
+      "originalSha256": "91a64487e0ea24af32cd72c0250821f5eac4fae47b88b3adb2b6235c4452041b",
+      "patchedSha256": "85b06eb4477acf1197b35141269114624c99bb0b3cdbe4402eb06176e687cd3c"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+      "originalSha256": "2f1d38f4b375a49011f44116658d83b57ba9ccf18427aaad3c14793542467e15",
+      "patchedSha256": "a13098b320f3292788865f0863f172de88913df4650ee0727b2cd906f13d00fd"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+      "originalSha256": "b792968cf5ae3c812b237655be64d4f0348162279ad9251bc4168e23ffab8221",
+      "patchedSha256": "5f3fdadba62d619f6f043ca4f6b15be0ea6fb7a22a5e0db43fa1f0d977360833"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+      "originalSha256": "4513c0bdfb0b2dbbdeea4e1e3e7fa5228bbcd39d6ca29723ae70969f7562b62f",
+      "patchedSha256": "a61a729c18a31b9b5400c3a9714199c51545083d5f219cff56805faf8e122c14"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+      "originalSha256": "da6548ac72918f7b0270e42f9beec2c3e7d81635b99fe10ad23526a90ffd7a29",
+      "patchedSha256": "be3e11a65b35ca0160d5e5cf701b1315cece9f782888c84d91b31dcb295cfcfe"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+      "originalSha256": "722889d028cbf201bc7000195492c3346bf1cffd7059e121c77e72bd350832f4",
+      "patchedSha256": "efd7f7aae48226e11226a42ee4050ad7c1a37bc5eccca7e4707b6920c6da6fc4"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+      "originalSha256": "f9c8718b6b812e65f9cf4158a1cb682886f5b54bf1fb19cf4c95c2c9caa5c0bd",
+      "patchedSha256": "f40b0bf11bbb333d012b3ee0df15c152e5da50c09ae213ddda0d86b981a6f4ad"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+      "originalSha256": "ba73cf268ffbc69d7b9c41666036e276dd5aaf29497246bab6f539f7d26c846c",
+      "patchedSha256": "85a0ea7fda6a59b379f2e0e8befbe405836ab5f9d80f0055a086f59d09ec9927"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js",
+      "originalSha256": "c67a65fdaa92ad393352a57f60a3fd8e4a0275c2fb5f5ba789e6683b6cacf29c",
+      "patchedSha256": "e9da0cffbd0a0261d78a035c57e18a030c799f02ee67fd0536411a34bbd67ca4"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/options.js",
+      "originalSha256": "35e8e4dcb80086aef95ef3ac91da9a8fd3a62b5503e54d92307a36b199e3a438",
+      "patchedSha256": "171ac6836b1f0b19da9201bcb71432e04e2d85d39f1bf7724f9e49e2a8ca1e92"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
+      "originalSha256": "76100e0eb4ffb898cb3c4ce5cb805ed76a5908402ddf4eeae2b8edf2de6bff77",
+      "patchedSha256": "469c04cbe78583459942b26f2e80e509d264c0b754e4205eb36adc30552c56d0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js",
+      "originalSha256": "052833be43ad26f7c35c1e8c82b6113d6036881a81d62d032011dcfcbac9d4d6",
+      "patchedSha256": "8175c7ee7807bf2ca5b76193c0f7eb3a71ad8d1145e6882f2305cbc4a34b875c"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js",
+      "originalSha256": "62604682922641c8cd03b44f94a8bea20b8b6612e7e928c3372b3a1949acd188",
+      "patchedSha256": "23f628bae9d0945156776e0af690a651028c15285db8fbd91192102f84a4eac7"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js",
+      "originalSha256": "5f6a4aa01f68438da274e16c6e2f4e9599919f3c591d23a0b3aa74d0f54143de",
+      "patchedSha256": "59bdba060bc50922acc1b23cd9973e251d75b593b3731c2863bedb12b10ad764"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+      "originalSha256": "4f9815ab2caa5d31a950e744fcf8373d04d034bb489f4c3d510e2612bd4e16a1",
+      "patchedSha256": "de48ae7153411554324c6f5e279d89d3e54408bbb35e6ea1d5012d9d6171c98b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
+      "originalSha256": "c1f61cbcbca4863cfe49cec2c9f11a5571050a0f6ba695ad7e106966b403779a",
+      "patchedSha256": "72b8f4ff0614e6e730e260a41d9e5c4f6494fc7842eafc15db58cc7e198554ee"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
+      "originalSha256": "14f6cb7bac8b4a704ee204d2f555a2856db59180be91ac1923d02ecbf6bf9487",
+      "patchedSha256": "bb7bec8e48d74b99ed7f64dde3a2d2ada405d8afcca12bc37be654bb00db6bef"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js",
+      "originalSha256": "73d6c2820595042aa33b37b244244bb2909bfba1c0fb7aa038ebc34efd62e526",
+      "patchedSha256": "f9cf9dc264a198d4abe13309e33bdf7151cf70d703dd98ea492670dea08373be"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js",
+      "originalSha256": "0a76cb520797cd7bae17cd7ccd53f368cdb998cc7ed67917ae9d421f05f9a5f9",
+      "patchedSha256": "67787dbe533ebc2a2126512aa9a17af664fa3dba5f644e5934188c75b095e7ba"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js",
+      "originalSha256": "02a01cabd11d21523416ac614dec401c86fce672370b8e67b0faba4b9e815dd4",
+      "patchedSha256": "5ba8e4ab6617230182861ddd9fcec5b4c4dfa5a1cc874b6a19b33cf04c5484dd"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js",
+      "originalSha256": "616a44c96cd55b4aec3be5f2fc98994e7cd1d6cd70043d272dc82747b7410dab",
+      "patchedSha256": "068369f48791ebe9cbf42a60ea893276626fbce34e5d35e842a75125af212678"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js",
+      "originalSha256": "c525f49b153d129b6b373aafc11c736d83c97d2d0ad4a8826b88e0c5c86ba7ce",
+      "patchedSha256": "73a7417ff0948bd411c5a16a43b17ee520ae8f24132d5c7fbbeae3d8a685b93b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+      "originalSha256": "8079b8f024a2a80fa6d052d630084c789c485856b902fcb4ccf4eb111b3b0ec9",
+      "patchedSha256": "fa59a971d1ec6cd98dca14f35b425f5412f7d739936a97fd5b266d85bc2383e8"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+      "originalSha256": "384196c1984ae6183f431402380cdb57507bfe49ef570e7092ab36cd14bdffcc",
+      "patchedSha256": "67ac4659f2c56a13bbd3017f77c642a3be4fed9a03a59a6068d665e3549d1ece"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+      "originalSha256": "1609e7c17c8795d1592c543de57df70ade3dde3e3500808af6910029f481780c",
+      "patchedSha256": "28c1de3320c992398db4b1b8cb974b17d73023bb77ea51395debafd6ab4e1c14"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+      "originalSha256": "c47c4a2ab2d5b90ea3ad03ec8225335f3ef7245eb9447350c077624b0d4e7479",
+      "patchedSha256": "3c10c72b821c5e25b1f49a2043def38bfbf97f0c4873343d2c0145b0560270a3"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js",
+      "originalSha256": "ef6498405ae2b74e8cf6557a4998bdbf8f457f7b92448d6289295073db8208bc",
+      "patchedSha256": "be689bb8926ce0f41bf46a0af5d4e93003213640d5ed3c71060df5a7c7ff0e69"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js",
+      "originalSha256": "621d40559bc5c24cd33784666c35dbc83c190a81d1f024e8169a7d4c2541b8cb",
+      "patchedSha256": "f47329b39a909dd28974e9d18f260c4b5599211fff11cbca288157c29ba85a28"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js",
+      "originalSha256": "17443f5918704c533b6ce6f387f3bc26e9b106057de57ff0cc5ca966ea3eeabe",
+      "patchedSha256": "3a9e1956e081c8f990d3093434ecdd9b6f92430ba0b590f5de28cc1e415c3209"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js",
+      "originalSha256": "519fc6c22615fc88a2fd660b06f9a238ab5666d91585543244f64bb283a7636d",
+      "patchedSha256": "58e6f46c1a52623c466f2929b0475be5ddad4fe1cfe3dcd89198e14502ef8ac8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js",
+      "originalSha256": "4705af1830ba5680c3e778db678d400c9ee5439b3080c85de50bc4610b48009d",
+      "patchedSha256": "85a7d286742a243c4fed59a7ad2c3e455c0bff7e8f506dc7fc444e1ded8b955f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js",
+      "originalSha256": "43764227325e755082c1be54f661ca0a5af83464b826b4b3b8fded8d0e9589f5",
+      "patchedSha256": "d990e32bc74af2e64be3e4b74dab6363bcae0c185d58b1fe8af23b572790eb2d"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js",
+      "originalSha256": "b4a3fd115f8e102ddaee8a8020e704e54403838c4f7f43fd61aa1826370c9acf",
+      "patchedSha256": "89d793bc96794fde915c2c9a7383a237251819a3806807359180d8a7490c881c"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js",
+      "originalSha256": "90222c2f8cd65595dc9dc1d0fd182bc75944dc3aa281efedac6427fe967d2769",
+      "patchedSha256": "5d9ede0c0eb9336fd574dd3ff038fac914d4118cdf7d7f5f9f4b7603bc7a92bd"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
+      "originalSha256": "ba550412f115fd2655ccfe573f3de7bfd8bddb5c2dadaa18039214bebd335a61",
+      "patchedSha256": "4324230ad357ba33792e62635cec4f28de723e99495a8da0d227fb9d27b4976f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+      "originalSha256": "0917f3058f6fc21dfe8ebffc879ec9aadd4bd2af010ec1a53479391648738552",
+      "patchedSha256": "b31e3ab0ebb7aba66ca0ec5fd891e2160ca6e7e6941ced0a29be3106b810b631"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/image-input.js",
+      "originalSha256": "7cd2e6872e9b7019bbbd166416344672c2a8d35e8386ab985aa2c088bb4de191",
+      "patchedSha256": "4d75d6fa8daec9d5bbc9fabe1bb3439299c794e0e69efcdeb0fee5a19e0e0bf8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/runner.js",
+      "originalSha256": "91d52d779806ed978685208f4300c479335269a1c0308e20954b463d3403b13b",
+      "patchedSha256": "82bad8458469ddaa5eb4e3f830c4dfc90ca17d20a1a1f0f1bba0b01e1b5847d6"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/video-in/index.js",
+      "originalSha256": "3e13108128b79d927987b9b01e2c63d8e6abf6efa3465ddcb89c582227c9609a",
+      "patchedSha256": "d8fbd60b52efb9ff5c80cd6548fac21f811ad511ceb4fbf0796ae82cabd9af40"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/reference-images.js",
+      "originalSha256": "855bfb8ff79c4eb3283880dabd7787c1433383fc9100553126cf85abc4e1a925",
+      "patchedSha256": "fe78ca833daa069574f921ccfd8691b461300232037e32ca68db6ec3b3bb8fd5"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/extensions/html-render/images.js",
+      "originalSha256": "4cfeb5ae9cc068a7519b77937a91c6d7c625f6f4164454e7c26f55a500d077be",
+      "patchedSha256": "75c0bc64dab7066331a1614d71d144197558252b294304d944b36a9917a3cb8d"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/extensions/html-render/tool.js",
+      "originalSha256": "a81c77c6b40f0b0c00c7f3d33714ee9f4da44876f2f0373005000bbc997f9d6e",
+      "patchedSha256": "73236293a9403d4b66a67ca6b1048e92d887871398f6c76884b1bde07cb9ef7a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/host-tools.js",
+      "originalSha256": "c9f9614730b6eef4b42aa09f104ff07d993711a167763f7685060bfbae42cadc",
+      "patchedSha256": "cab20da77c6a0a6bf80fda0cf6cdf9f60098beb5f28a745820e85770fe0b6fd5"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+      "originalSha256": "89308d2c97b062e66947d6519dd13eb94c9ad010cd1ceb22f4e7177ddc24c596",
+      "patchedSha256": "06d499b260a4b22c9cc5e869be2ee3809f278925fa33c069c2289a6819f85a69"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+      "originalSha256": "fdd46773618152dcd6aaf911a43379a5fb8ee1948e1fdab12e531dae722d5ec3",
+      "patchedSha256": "5f4e21e554d181ed76ddb1c8552d537e4e701dcc96739772ba245e5cc6fe7674"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo-thread-client.js",
+      "originalSha256": "19394a4543b5a8c9c394ebc1b72d921ae068491bb3bd5667002e621911eee5ef",
+      "patchedSha256": "6bed7d2eca8c9b0ab325d6a35ccdd2e6ea5351bdcb812b910560d15f5e297319"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs",
+      "originalSha256": "a4671a33545458313e8c8c0eac700110af478c184b9c133031845951cc01fb02",
+      "patchedSha256": "cb78054692378493deb4a1cda423b739280b92405119a0578f1a922233218b7a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js",
+      "originalSha256": "db36d592bbe07f8e4ccc37bc155eea0feee0a0dae78384fd6eb3f560e81f33e5",
+      "patchedSha256": "16bc58190bb45199fd5ef5bbab4cc8671d96100a75ab17d9cfbad4a522e507a0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js",
+      "originalSha256": "924135e2c23086f67d6bff5c7b3262d54c6251181018078ad842bb542b4da670",
+      "patchedSha256": "94c41515ef072b757aee9d0871f4cca3acd22ce5295a457f4ec0ee3d76af07ac"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js",
+      "originalSha256": "97b6c573facefa609c5affe90ac75b45ffb6ecbb5c3d5b3dc2b4aee314d289dd",
+      "patchedSha256": "16b469828dd6ee30304d1cc0097b2430d48c280bfa26c0d67dc6e84490dd13d1"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js",
+      "originalSha256": "5881399a3c30faddf5d903a46e9d166a2bb44676e27940c38c34d92f4e6614f6",
+      "patchedSha256": "6d490c1da77c252df69926a69eca53c9e20192a18520b5ba57be5c067db583f3"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js",
+      "originalSha256": "ab7ca93ad07cf2237b3da2f274c78cffbfd174724279664951f61d6649b4ad8a",
+      "patchedSha256": "802f0ecee403f0264425e6020016e002e2e361448c9de8c50ea07ec2dab5368f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/run-background-jobs.js",
+      "originalSha256": "d12257d690467119bc89fd752dabe3b91b0b0bc06f89e1f9d997f6e95bdf265a",
+      "patchedSha256": "b9b73b3ba113dbf13db28275862c3b1821574b377f857b1d84980b9edc36d6da"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js",
+      "originalSha256": "23bb070ce4b2a9a51b1ec4f1c3a6e32bc6d527f4956fc289b608cf75a936822c",
+      "patchedSha256": "3b1f763e132d051a3b865f928405cf35fe46258187c2cca66a1863961c267719"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js",
+      "originalSha256": "8b928c0c8970ba595081daba023d2fd65be70bc0f4d07f8d024a144f5da1a006",
+      "patchedSha256": "56a0988b3208dfa9e0c25c711a9e02973f5f27dbb8051903824f42bf2576e4b9"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js",
+      "originalSha256": "358e12ccc03fcdf8385e7a1c6e5b31553b7a947ad430105888a7a8e63042430f",
+      "patchedSha256": "40abe4e563e1a61f0a29be7317d76ff6e437d52d803ac2ee48dadd512ab97ea0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/index.ts",
+      "originalSha256": "e398f5c8288949e4681e32f2a3f275607b4885bb8195a72114b2d6598a8c607d",
+      "patchedSha256": "e61c8d3c758ca507e01ff925fb61a942e327b595adff0093c8a867c519e3d485"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js",
+      "originalSha256": "0d196fb7c0c4cf8bd1a8fed067c3916ce12ccee9ebc223a60468410c533c1aae",
+      "patchedSha256": "350365407ecfa9e758ebad994abfdf5ff7ac4bd831bb4e2a2984f713650322d8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+      "originalSha256": "4b65fe0476575a68cdaec7649a309fe37d4f9149d12a285d17fdec8c3843064e",
+      "patchedSha256": "e8637eda4ecdac4b4d8a17eb3b03b5e95534caf32eed55467c5b922f80fbdc5b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+      "originalSha256": "a3723cad92f55e2c9defb7e6271b9f9545118a98081bdda75f9d2699322ff218",
+      "patchedSha256": "0ed3c3790b4ab51b1cc89172f05855eedd68c8fbb5f894cb3ffa31835ee0e3f8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+      "originalSha256": "59f8834a4b8f36f9c8c7aa9625351e4b8ed275d04d6a3ff90d7d34d684937816",
+      "patchedSha256": "9aee21adbb58b582251a082fa2541899153d0b76e2f1411c996afe24dcf5c845"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+      "originalSha256": "06e7f8ebaa9e90637d2eec448c589fa45c4a15442768dcdad2d99af45615b2d3",
+      "patchedSha256": "9243a5ae1aa6a49347d4e4e15685b1594c249de893fc39d4cda911f62ac56463"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+      "originalSha256": "4f60fb76a5b355e3f99f32c1d97fa7a88d6b1a5257354743ba09512b643fc035",
+      "patchedSha256": "ddba372f8de78ecf3d0db78a84a74c3a1e500528abab5a21053bcfa958a205bd"
+    }
+  ]
+}

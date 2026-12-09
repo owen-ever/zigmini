@@ -1,0 +1,391 @@
+// Todo-25 verifier attempt 2: regression subset of the attempt-1 probe (verify-attempt-1/probes/zz-t25v-probe.test.ts.txt); the V-ACK
+// authorization value is read at runtime from the isolated home the harness wrote, so no token literal is in this file.
+import { expect, test } from "bun:test";
+import type { ServerWebSocket } from "bun";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { bindingDigest, enginePolicyDigest, type EngineBinding, type EnginePolicy } from "../../src/agent/tool-delivery.ts";
+import { BASE } from "../unit/agent-api.guards.ts";
+import { connectSocket, freePort, startQuestionGateway, stopQuestionGateway, within, type GatewayProcess, type SocketClient } from "./question-notifications.harness.ts";
+
+// Todo-25 verifier attempt 1 probe (scratch, not part of the product). A real gateway process (bun src/main.ts, isolated home) talks to a
+// wire-level engine fixture that answers the two-step policy boundary; each case records what the owner API returned to probe-out/.
+
+type Frame = Record<string, unknown>;
+type Json = Record<string, unknown>;
+const AUTHORITY = "agent_tool_authority_binding";
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+const OUT = join(import.meta.dir, "../../probe-out");
+const TREE = process.env.PROBE_TREE ?? "unknown";
+const record = (name: string, value: unknown) => {
+	mkdirSync(OUT, { recursive: true });
+	writeFileSync(join(OUT, `${name}-${TREE}.json`), JSON.stringify(value, null, 1));
+};
+
+function startEngine() {
+	const peers = new Set<ServerWebSocket<undefined>>();
+	const frames: Frame[] = [];
+	const waiters: { readonly match: (frame: Frame) => boolean; readonly resolve: (frame: Frame) => void }[] = [];
+	const mode = {
+		install: "ack" as "ack" | "other_binding" | "other_digest" | "hold",
+		activate: "ack" as "ack" | "hold" | "fail",
+		readiness: "answer" as "answer" | "hold",
+		skills: { ready: true, appliedSha: null as string | null, manifest: "m".repeat(64), fingerprint: "f".repeat(64), prompt: null,
+			skills: [] as { name: string; state: string }[] },
+	};
+	let held = Promise.withResolvers<void>();
+	const durable = new Map<string, string>();
+	let opened = 0;
+	const answer = (ws: ServerWebSocket<undefined>, frame: Frame, data: unknown, error?: string): void => {
+		if (ws.readyState !== 1) return;
+		ws.send(JSON.stringify(error === undefined
+			? { type: "response", id: frame.id, command: frame.type, success: true, data }
+			: { type: "response", id: frame.id, command: frame.type, success: false, error }));
+	};
+	const server = Bun.serve<undefined>({
+		hostname: "127.0.0.1", port: 0,
+		fetch(req, srv) { return srv.upgrade(req) ? undefined : new Response(null, { status: 400 }); },
+		websocket: {
+			open(ws) { peers.add(ws); },
+			close(ws) { peers.delete(ws); },
+			async message(ws, raw) {
+				const frame: Frame = JSON.parse(String(raw));
+				frames.push(frame);
+				for (const waiter of waiters.splice(0)) {
+					if (waiter.match(frame)) waiter.resolve(frame);
+					else waiters.push(waiter);
+				}
+				if (typeof frame.id !== "string" || typeof frame.type !== "string") return;
+				switch (frame.type) {
+					case "zgw_transport_info": return answer(ws, frame, { previousFailure: null });
+					case "get_protocol_info": return answer(ws, frame, { mode: "multi", capabilities: [AUTHORITY] });
+					case "open_session": {
+						const path = String(frame.sessionPath);
+						if (typeof frame.durableSessionId === "string") durable.set(path, frame.durableSessionId);
+						return answer(ws, frame, { sessionId: `rpc-${++opened}`, state: { isStreaming: false, autoCompactionEnabled: true, pendingQuestions: [],
+							sessionId: durable.get(path) ?? `durable-${opened}` } });
+					}
+					case "zgw.agent_tool_policy": {
+						if (mode.install === "hold") await held.promise;
+						const policy = frame.policy as EnginePolicy;
+						const binding = mode.install === "other_binding" ? sha("another open") : bindingDigest(frame.binding as EngineBinding);
+						const digest = mode.install === "other_digest" ? sha("other content") : enginePolicyDigest(policy);
+						return answer(ws, frame, { revision: policy.revision, digest, binding, phase: "installed" });
+					}
+					case "zgw.agent_tool_activate": {
+						if (mode.activate === "hold") await held.promise;
+						if (mode.activate === "fail") return answer(ws, frame, null, "fixture_activate_refused");
+						return answer(ws, frame, { phase: "active", revision: frame.revision, digest: frame.digest, binding: bindingDigest(frame.binding as EngineBinding) });
+					}
+					case "extension_request":
+						if (frame.name === "zgw.agent_skills") return answer(ws, frame, mode.skills);
+						if (frame.name === "zgw.agent_warnings") return answer(ws, frame, { warnings: [] });
+						if (frame.name === "zgw.continuity_readiness" || frame.name === "zgw.continuity_readiness_forced") {
+							if (mode.readiness === "hold") await held.promise;
+							return answer(ws, frame, { version: 1, status: "not_ready", reason: "probe_refuses_rotation" });
+						}
+						return answer(ws, frame, {});
+					case "get_commands": return answer(ws, frame, { commands: [] });
+					case "get_entries": return answer(ws, frame, { entries: [], leafId: null });
+					case "list_sessions": return answer(ws, frame, { sessions: [] });
+					default: return answer(ws, frame, {});
+				}
+			},
+		},
+	});
+	return {
+		url: `ws://127.0.0.1:${server.port}`, mode, frames,
+		next(label: string, match: (frame: Frame) => boolean, ms = 10_000): Promise<Frame> {
+			const seen = Promise.withResolvers<Frame>();
+			waiters.push({ match, resolve: seen.resolve });
+			return within(seen.promise, label, ms);
+		},
+		release() { held.resolve(); held = Promise.withResolvers<void>(); },
+		drop() { for (const peer of [...peers]) peer.close(1012, "probe drop"); },
+		stop() { held.resolve(); server.stop(true); },
+	};
+}
+
+const exposed = (revision: number) => (frame: Frame) => frame.type === "extension_request" && frame.name === "zgw.agent_tool_tools" &&
+	(frame.data as { revision?: unknown } | undefined)?.revision === revision;
+const policyFrame = (revision: number) => (frame: Frame) => frame.type === "zgw.agent_tool_policy" && (frame.policy as { revision?: unknown }).revision === revision;
+const activateFrame = (revision: number) => (frame: Frame) => frame.type === "zgw.agent_tool_activate" && frame.revision === revision;
+const readinessFrame = (frame: Frame) => frame.type === "extension_request" && String(frame.name).startsWith("zgw.continuity_readiness");
+
+interface World {
+	readonly engine: ReturnType<typeof startEngine>;
+	readonly gateway: GatewayProcess;
+	readonly socket: SocketClient;
+	readonly base: string;
+	readonly lanBase: string;
+	readonly home: string;
+	create(source?: string): Promise<{ id: string; convId: string; definitionSha: string }>;
+	open(convId: string): Promise<{ status: number; body: Json }>;
+	list(agentId: string): Promise<Json & { application?: Json; policy: Json }>;
+	catalog(agentId: string): Promise<Json>;
+	owner(path: string, body: unknown): Promise<{ status: number; body: Json }>;
+	web(path: string, init?: RequestInit): Promise<{ status: number; body: Json; headers: Headers }>;
+	omo(status: "ready" | "not_ready", from: number): Promise<void>;
+}
+
+async function world(run: (w: World) => Promise<void>): Promise<void> {
+	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t25v-probe-")));
+	const port = freePort(), lan = freePort();
+	const base = `http://127.0.0.1:${port}`;
+	const engine = startEngine();
+	let gateway: GatewayProcess | null = null;
+	let socket: SocketClient | null = null;
+	try {
+		gateway = await startQuestionGateway(home, port, lan, engine.url);
+		socket = await connectSocket(`ws://127.0.0.1:${port}/ws`);
+		socket.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "test" } }));
+		const isReady = (event: { type: string; data?: unknown }) =>
+			(event.type === "state.snapshot" && typeof event.data === "object" && event.data !== null && "omo" in event.data && (event.data as Json).omo === "ready") ||
+			(event.type === "omo.status" && typeof event.data === "object" && event.data !== null && (event.data as Json).status === "ready");
+		await socket.wait("native ready", isReady);
+		const issued = await fetch(`${base}/api/agent-tool-client`, { method: "POST", headers: { origin: base, "x-zigmini-agent-tool-client": "1" }, signal: AbortSignal.timeout(5000) });
+		expect(issued.status).toBe(200);
+		const auth = { origin: base, cookie: (issued.headers.get("set-cookie") ?? "").split(";")[0] ?? "", "x-zigmini-agent-tool-client": "1",
+			"x-zigmini-page-nonce": String(((await issued.json()) as { pageNonce?: string }).pageNonce), "x-zigmini-features": "agent-tool-permissions-v1" };
+		const web = async (path: string, init: RequestInit = {}, at = base) => {
+			const response = await fetch(`${at}${path}`, { ...init, signal: AbortSignal.timeout(8000) });
+			const text = await response.text();
+			let body: Json;
+			try { body = JSON.parse(text) as Json; } catch { body = { text: text.slice(0, 200) }; }
+			return { status: response.status, body, headers: response.headers };
+		};
+		const owner = (path: string, body?: unknown) => web(path, body === undefined ? { headers: auth }
+			: { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify(body) });
+		const sock = socket;
+		await run({
+			engine, gateway, socket: sock, base, home, lanBase: `http://127.0.0.1:${lan}`,
+			async create(source = BASE) {
+				const created = await web("/api/agents", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source }) });
+				expect(created.status).toBe(201);
+				return created.body as { id: string; convId: string; definitionSha: string };
+			},
+			open: (convId) => web(`/api/commands?conv=${encodeURIComponent(convId)}`),
+			async list(agentId) {
+				const listed = await owner(`/api/agents/${agentId}/tool-permissions`);
+				expect(listed.status).toBe(200);
+				return listed.body as Json & { application?: Json; policy: Json };
+			},
+			async catalog(agentId) {
+				const listed = await owner(`/api/agents/${agentId}/tool-permissions/catalog`);
+				expect(listed.status).toBe(200);
+				return listed.body;
+			},
+			owner: (path, body) => owner(path, body),
+			web: (path, init) => web(path, init),
+			async omo(status, from) {
+				await sock.wait(`omo ${status}`, (event) => event.type === "omo.status" && typeof event.data === "object" && event.data !== null &&
+					(status === "ready" ? (event.data as Json).status === "ready" : (event.data as Json).status !== "ready"), from);
+			},
+		});
+	} finally {
+		try {
+			await socket?.close();
+			await stopQuestionGateway(gateway);
+		} finally {
+			engine.stop();
+			rmSync(home, { recursive: true, force: true });
+		}
+		expect(existsSync(home)).toBe(false);
+	}
+}
+
+const app = (listed: Json & { application?: Json; policy: Json }) => ({ application: listed.application ?? null, policyAppliedRevision: listed.policy.appliedRevision ?? "absent" });
+
+test("compat: old keys of the list and catalog answers (run on pristine and final)", async () => {
+	await world(async (w) => {
+		const agent = await w.create();
+		const before = await w.list(agent.id);
+		const start = before.policy.policyRevision as number;
+		const zero = w.engine.next("zero exposure", exposed(start));
+		const opened = w.open(agent.convId);
+		await zero;
+		expect((await opened).status).toBe(200);
+		const listed = await w.list(agent.id);
+		const catalog = await w.catalog(agent.id);
+		const shape = (value: unknown): unknown => Array.isArray(value) ? (value.length ? [shape(value[0])] : []) : value !== null && typeof value === "object"
+			? Object.fromEntries(Object.entries(value as Json).sort(([a], [b]) => a.localeCompare(b)).map(([key, inner]) => [key, shape(inner)])) : value === null ? "null" : typeof value;
+		const tools = catalog.tools as Json[];
+		record("compat", { list: shape(listed), catalog: { ...(shape({ ...catalog, all: undefined }) as Json) }, catalogToolNames: tools.map((tool) => tool.toolName),
+			catalogTools: tools, policy: listed.policy });
+	});
+}, 60_000);
+
+test("V-ROT: a wire-level rotation in progress shows no applied state and /runtime reports no open session", async () => {
+	await world(async (w) => {
+		const agent = await w.create();
+		const start = (await w.list(agent.id)).policy.policyRevision as number;
+		const zero = w.engine.next("zero exposure", exposed(start));
+		const opened = w.open(agent.convId);
+		await zero;
+		await opened;
+		const beforeRotation = await w.list(agent.id);
+		const runtimeBefore = await w.web(`/api/agents/${agent.id}/runtime`);
+		w.engine.mode.readiness = "hold";
+		const readiness = w.engine.next("held readiness", readinessFrame);
+		const from = w.socket.events.length;
+		w.socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId }));
+		await readiness;
+		await w.socket.wait("transition active", (event) => event.type === "session.transition" && (event.data as Json)?.active === true, from);
+		const during = await w.list(agent.id);
+		const runtimeDuring = await w.web(`/api/agents/${agent.id}/runtime`);
+		const ended = w.socket.wait("transition ended", (event) => event.type === "session.transition" && (event.data as Json)?.active === false, from);
+		w.engine.mode.readiness = "answer";
+		w.engine.release();
+		await ended;
+		const after = await w.list(agent.id);
+		record("rotation", { before: app(beforeRotation), runtimeBefore: runtimeBefore.body, during: app(during), runtimeDuring: runtimeDuring.body, after: app(after) });
+		expect((beforeRotation.application as Json).state).toBe("applied");
+		expect((during.application as Json).state).not.toBe("applied");
+		expect((during.application as Json).appliedRevision).toBeNull();
+		expect(during.policy.appliedRevision).toBeNull();
+		expect(((during.application as Json).sessions as Json[]).map((row) => row.state)).toEqual(["pending"]);
+		expect(runtimeDuring.body).toMatchObject({ session: "none", skills: null });
+		expect((after.application as Json).state).toBe("applied");
+	});
+}, 60_000);
+
+test("V-INC: an engine disconnect and the next open's held policy (other incarnation's ACK in the ledger) never show applied", async () => {
+	await world(async (w) => {
+		const agent = await w.create();
+		const start = (await w.list(agent.id)).policy.policyRevision as number;
+		const zero = w.engine.next("zero exposure", exposed(start));
+		const opened = w.open(agent.convId);
+		await zero;
+		await opened;
+		const applied = await w.list(agent.id);
+		const from = w.socket.events.length;
+		w.engine.mode.install = "hold";
+		const down = w.omo("not_ready", from);
+		w.engine.drop();
+		await down;
+		const disconnected = await w.list(agent.id);
+		const runtimeDisconnected = await w.web(`/api/agents/${agent.id}/runtime`);
+		await w.omo("ready", from);
+		const reconnected = await w.list(agent.id);
+		const reinstall = w.engine.next("held reinstall", policyFrame(start), 20_000);
+		const reopening = w.open(agent.convId);
+		await reinstall;
+		const heldInstall = await w.list(agent.id);
+		const reexposed = w.engine.next("re-exposure", exposed(start), 20_000);
+		w.engine.mode.install = "ack";
+		w.engine.release();
+		await reexposed;
+		const reopenedStatus = (await reopening).status;
+		const final = await w.list(agent.id);
+		const opens = w.engine.frames.filter((frame) => frame.type === "open_session").length;
+		record("incarnation", { applied: app(applied), disconnected: app(disconnected), runtimeDisconnected: runtimeDisconnected.body, reconnected: app(reconnected),
+			heldInstall: app(heldInstall), reopenedStatus, final: app(final), openSessionFrames: opens });
+		for (const view of [disconnected, reconnected, heldInstall]) {
+			expect((view.application as Json).state).not.toBe("applied");
+			expect((view.application as Json).appliedRevision).toBeNull();
+			expect(view.policy.appliedRevision).toBeNull();
+		}
+		expect((final.application as Json).state).toBe("applied");
+	});
+}, 90_000);
+
+test("V-RT: /runtime stays inside its agent, never opens a session and is refused off the trusted listener", async () => {
+	await world(async (w) => {
+		w.engine.mode.skills.skills = [{ name: "alpha", state: "ready" }];
+		const a = await w.create(BASE.replace("---\nRole", "skills:\n  - alpha\n---\nRole").replace("Interviewer", "Alpha"));
+		const b = await w.create(BASE.replace("---\nRole", "skills:\n  - beta\n---\nRole").replace("Interviewer", "Beta"));
+		const start = (await w.list(a.id)).policy.policyRevision as number;
+		const zero = w.engine.next("zero exposure", exposed(start));
+		await w.open(a.convId);
+		await zero;
+		const opensBefore = w.engine.frames.filter((frame) => frame.type === "open_session").length;
+		const ra = await w.web(`/api/agents/${a.id}/runtime`);
+		const rb = await w.web(`/api/agents/${b.id}/runtime`);
+		const opensAfter = w.engine.frames.filter((frame) => frame.type === "open_session").length;
+		const missing = await w.web(`/api/agents/0000abcd/runtime`);
+		const badId = await w.web(`/api/agents/${a.id}x/runtime`);
+		const post = await w.web(`/api/agents/${a.id}/runtime`, { method: "POST" });
+		const lan = await fetch(`${w.lanBase}/api/agents/${a.id}/runtime`, { signal: AbortSignal.timeout(5000) });
+		const lanBody = await lan.text();
+		const crossOrigin = await w.web(`/api/agents/${a.id}/runtime`, { headers: { origin: "https://attacker.example.com", "sec-fetch-site": "cross-site" } });
+		const badHost = await fetch(`${w.base}/api/agents/${a.id}/runtime`, { headers: { host: "rebind.example.com" }, signal: AbortSignal.timeout(5000) });
+		const bList = await w.list(b.id);
+		record("runtime", { a: ra.body, b: rb.body, opensBefore, opensAfter, missing: [missing.status, missing.body], badId: [badId.status, badId.body], post: [post.status, post.body],
+			lan: [lan.status, lanBody.slice(0, 120)], crossOrigin: [crossOrigin.status, crossOrigin.headers.get("access-control-allow-origin")],
+			badHost: [badHost.status, (await badHost.text()).slice(0, 80)], bApplication: app(bList) });
+		expect(ra.body).toMatchObject({ convId: a.convId, session: "open" });
+		expect(rb.body).toMatchObject({ convId: b.convId, session: "none", skills: null });
+		expect(JSON.stringify(rb.body)).not.toContain(a.convId);
+		expect(opensAfter).toBe(opensBefore);
+		expect(missing.status).toBe(404);
+		expect(lan.status).toBe(403);
+		expect(crossOrigin.headers.get("access-control-allow-origin")).toBeNull();
+		expect((bList.application as Json).state).toBe("no_session");
+	});
+}, 60_000);
+
+test("V-ACK: a forged policy-ack POST (omo token, trusted and LAN listener) while the activate is held never makes applied", async () => {
+	await world(async (w) => {
+		const agent = await w.create();
+		const start = (await w.list(agent.id)).policy.policyRevision as number;
+		w.engine.mode.activate = "hold";
+		const activating = w.engine.next("held activate", activateFrame(start));
+		const opening = w.open(agent.convId);
+		await activating;
+		const held = await w.list(agent.id);
+		const forged = [] as unknown[];
+		for (const at of [w.base, w.lanBase]) {
+			for (const path of ["/internal/agent-tools/policy-ack", "/internal/agent-tools/policy"]) {
+				const response = await fetch(`${at}${path}`, { method: "POST", signal: AbortSignal.timeout(5000),
+					headers: { authorization: ["Bearer", readFileSync(join(w.home, "secrets", "omo-ws-token"), "utf8").trim()].join(" "), "content-type": "application/json" },
+					body: JSON.stringify({ revision: start, durableSessionId: "durable-1", digest: "a".repeat(64), binding: "b".repeat(64) }) });
+				forged.push({ listener: at === w.base ? "trusted" : "lan", path, status: response.status, body: (await response.text()).slice(0, 120) });
+			}
+		}
+		const afterForged = await w.list(agent.id);
+		const exposedNow = w.engine.next("exposure", exposed(start));
+		w.engine.release();
+		await exposedNow;
+		await opening;
+		const final = await w.list(agent.id);
+		record("forged-ack", { held: app(held), forged, afterForged: app(afterForged), final: app(final) });
+		for (const view of [held, afterForged]) {
+			expect((view.application as Json).state).not.toBe("applied");
+			expect(view.policy.appliedRevision).toBeNull();
+		}
+		expect(forged.every((row) => (row as { status: number }).status !== 200)).toBe(true);
+		expect((final.application as Json).state).toBe("applied");
+	});
+}, 60_000);
+
+test("V-YAML: web=true, skill and model names equal to tool names make no grant; a model-unknown session applies only by the tool ACK", async () => {
+	await world(async (w) => {
+		const source = BASE.replace("---\nRole", "tools:\n  web: true\nskills:\n  - read\n  - webfetch\nmodel:\n  provider: read\n  modelId: webfetch\n---\nRole");
+		const created = await w.web("/api/agents", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source }) });
+		const agent = created.status === 201 ? created.body as { id: string; convId: string } : await w.create(BASE.replace("---\nRole", "tools:\n  web: true\nskills:\n  - read\n  - webfetch\n---\nRole"));
+		const listed = await w.list(agent.id);
+		const catalog = await w.catalog(agent.id);
+		const granted = (catalog.all as Json[]).filter((row) => (row.granted as unknown[]).length > 0);
+		const toolsGranted = (catalog.tools as Json[]).filter((row) => (row.granted as unknown[]).length > 0);
+		w.engine.mode.skills.skills = [{ name: "read", state: "ready" }, { name: "webfetch", state: "ready" }];
+		w.engine.mode.install = "other_digest";
+		const start = listed.policy.policyRevision as number;
+		const forgedInstall = w.engine.next("other digest install", policyFrame(start));
+		const opening = w.open(agent.convId);
+		await forgedInstall;
+		await opening;
+		const afterOpen = await w.list(agent.id);
+		const runtime = await w.web(`/api/agents/${agent.id}/runtime`);
+		const detail = await w.web(`/api/agents/${agent.id}`);
+		record("yaml", { createdWithModel: created.status, createdBody: created.status === 201 ? "ok" : created.body, listed: { mode: listed.mode, baseline: listed.baseline, items: listed.items },
+			granted, toolsGranted, afterOpen: app(afterOpen), runtime: runtime.body, detailFields: (detail.body.fields as Json | undefined) ?? null, stale: detail.body.stale });
+		expect([listed.mode, listed.baseline, (listed.items as unknown[]).length]).toEqual(["managed", [], 0]);
+		expect(granted).toEqual([]);
+		expect(toolsGranted).toEqual([]);
+		expect((afterOpen.application as Json).state).not.toBe("applied");
+		expect(afterOpen.policy.appliedRevision).toBeNull();
+		expect(w.engine.frames.some((frame) => frame.type === "zgw.agent_tool_activate")).toBe(false);
+	});
+}, 60_000);

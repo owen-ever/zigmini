@@ -1,0 +1,25 @@
+diff --git a/test/contract/startup-generations.contract.test.ts b/test/contract/startup-generations.contract.test.ts
+index d1647123..737c5f46 100644
+--- a/test/contract/startup-generations.contract.test.ts
++++ b/test/contract/startup-generations.contract.test.ts
+@@ -60,7 +60,7 @@ test("bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every
+ 		logWaiters.push(() => { if (predicate()) resolve(); });
+ 	}), label, 60_000);
+ 	const baseEnv = {
+-		...Object.fromEntries(Object.entries(isolatedBridgeEnvironment(process.env)).filter(([key]) => !/^(?:ZGW|ZIGMINI)_/.test(key))),
++		...Object.fromEntries(Object.entries(isolatedBridgeEnvironment(process.env)).filter(([key]) => key === "ZGW_TAILSCALE_ROOT" || !/^(?:ZGW|ZIGMINI)_/.test(key))),
+ 		HOME: join(root, "home"), ZIGMINI_HOME: gatewayHome, ZGW_HOME: gatewayHome,
+ 		ZGW_HOST: "127.0.0.1", ZGW_PORT: String(port), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(freePort()),
+ 		ZGW_WEB_DIR: join(ROOT, "web"), ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
+diff --git a/test/fixtures/schema-update-environment.ts b/test/fixtures/schema-update-environment.ts
+index aea5609b..95a5f795 100644
+--- a/test/fixtures/schema-update-environment.ts
++++ b/test/fixtures/schema-update-environment.ts
+@@ -15,6 +15,7 @@ export function schemaUpdateEnvironment(root: string, inherited: Readonly<Record
+ 		BUN_INSTALL_CACHE_DIR: join(root, "cache", "install"),
+ 		NODE_COMPILE_CACHE: join(root, "cache", "node"), BUN_RUNTIME_TRANSPILER_CACHE_PATH: join(root, "cache", "bun"),
+ 		OMO_MEMORY_HOME: join(root, "memory"), DO_NOT_TRACK: "1", LANG: "en_US.UTF-8",
++		...(inherited.ZGW_TAILSCALE_ROOT ? { ZGW_TAILSCALE_ROOT: inherited.ZGW_TAILSCALE_ROOT } : {}),
+ 		...(inherited.ZIGMINI_PRIVATE_STRINGS ? { ZIGMINI_PRIVATE_STRINGS: inherited.ZIGMINI_PRIVATE_STRINGS } : {}),
+ 	};
+ }

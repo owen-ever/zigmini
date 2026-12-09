@@ -1,0 +1,5 @@
+# usage: perl waitmore.pl <file> <max-seconds>: returns when the file gets more lines than it had at start, then prints the new lines
+my ($f, $max) = @ARGV; my $count = sub { open my $h, '<', $f or return 0; my $n = 0; $n++ while <$h>; close $h; $n };
+my $start = $count->(); my $t = 0;
+while ($t < $max) { last if $count->() > $start; select(undef, undef, undef, 5); $t += 5 }
+open my $h, '<', $f; my $i = 0; while (<$h>) { $i++; print substr($_, 0, 230) . (length($_) > 230 ? "\n" : "") if $i > $start - 1 } close $h;

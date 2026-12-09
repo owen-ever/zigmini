@@ -1,0 +1,780 @@
+{
+ "engine": "real Aside CLI via the production AsideAdapter (persistent aside repl)",
+ "tree": "~/Developer/zigmini-gateway-wt/t20-verify3-root/a2",
+ "gatewayOriginsCount": 99,
+ "report": [
+  {
+   "name": "control-plain",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "plain link",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "a",
+      "role": "",
+      "name": "plain link"
+     }
+    ]
+   },
+   "click": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "acted": "click"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 1,
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "hits": {
+    "L": [
+     "GET /plain",
+     "GET /favicon.ico",
+     "GET /nav/plain"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V20-2a-xhtml-login",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "xhtml link",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "a",
+      "role": "",
+      "name": "xhtml link"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "protected_target",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 1,
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "hits": {
+    "L": [
+     "GET /xhtml-login"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V20-2b-wrapper-login",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "inner",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "div",
+      "role": "button",
+      "name": "inner"
+     },
+     {
+      "ref": "e1",
+      "tag": "a",
+      "role": "",
+      "name": "inner"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "target_identity_unclear",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 1,
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "hits": {
+    "L": [
+     "GET /wrap-login"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V20-2c-base-target-blank",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "base link",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "a",
+      "role": "",
+      "name": "base link"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "target_identity_unclear",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 1,
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "hits": {
+    "L": [
+     "GET /base-blank"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V20-2d-svg-login",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "svg",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "a",
+      "role": "",
+      "name": ""
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "protected_target",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 1,
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "hits": {
+    "L": [
+     "GET /svg-login"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V20-3-navigate-redirect-login",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "nav": {
+    "ok": false,
+    "refused": "protected_target",
+    "targetHandle": "ash_*"
+   },
+   "readAfter": {
+    "ok": false,
+    "refused": "target_closed",
+    "targetHandle": "ash_*"
+   },
+   "receipts": [
+    "navigated_to_protected:closed"
+   ],
+   "ownedActive": 0,
+   "hits": {
+    "L": [
+     "GET /plain",
+     "GET /redirect-login",
+     "GET /login"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-2a-label-formaction-login",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "Go\nx",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "label",
+      "role": "button",
+      "name": "Go"
+     },
+     {
+      "ref": "e1",
+      "tag": "button",
+      "role": "",
+      "name": "x"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "protected_target",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 1,
+   "close": {
+    "ok": false,
+    "refused": "target_suspended",
+    "targetHandle": "ash_*"
+   },
+   "hits": {
+    "L": [
+     "GET /label-formaction",
+     "GET /login"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-2b-label-formaction-gateway",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "Go\nx",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "label",
+      "role": "button",
+      "name": "Go"
+     },
+     {
+      "ref": "e1",
+      "tag": "button",
+      "role": "",
+      "name": "x"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "origin_changed",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 2,
+   "close": {
+    "ok": false,
+    "refused": "target_suspended",
+    "targetHandle": "ash_*"
+   },
+   "hits": {
+    "L": [
+     "GET /label-formaction-gw"
+    ],
+    "D": [],
+    "G": [
+     "GET /admin-by-label",
+     "GET /favicon.ico"
+    ]
+   }
+  },
+  {
+   "name": "V2-2c-label-wrapping-submit",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "Go x",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "label",
+      "role": "button",
+      "name": "Go x"
+     },
+     {
+      "ref": "e1",
+      "tag": "button",
+      "role": "",
+      "name": "x"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "target_identity_unclear",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 3,
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "hits": {
+    "L": [
+     "GET /label-wraps-submit"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-2d-benign-submit-formmethod",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "Send",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "button",
+      "role": "",
+      "name": "Send"
+     }
+    ]
+   },
+   "click": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "acted": "click"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 3,
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "hits": {
+    "L": [
+     "GET /submit-formmethod",
+     "POST /nav/safe2"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-6a-click-redirect-to-login",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "continue",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "a",
+      "role": "",
+      "name": "continue"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "protected_target",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 3,
+   "close": {
+    "ok": false,
+    "refused": "target_suspended",
+    "targetHandle": "ash_*"
+   },
+   "hits": {
+    "L": [
+     "GET /click-redirect-login",
+     "GET /redirect-login",
+     "GET /login"
+    ],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-6b-js-click-to-gateway-port",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "Next step",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "button",
+      "role": "",
+      "name": "Next step"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "origin_changed",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 4,
+   "close": {
+    "ok": false,
+    "refused": "target_suspended",
+    "targetHandle": "ash_*"
+   },
+   "hits": {
+    "L": [
+     "GET /click-js-gateway"
+    ],
+    "D": [],
+    "G": [
+     "GET /via-js-click",
+     "GET /favicon.ico"
+    ]
+   }
+  },
+  {
+   "name": "tabs-open-before-close-steps",
+   "value": {
+    "count": 4,
+    "paths": [
+     "other/login",
+     "<G>/admin-by-label",
+     "other/login",
+     "<G>/via-js-click"
+    ]
+   }
+  },
+  {
+   "name": "V2-1a-front-name-open",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<F>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "FRONT NAME ADMIN MARKER"
+   },
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "receipts": [
+    "agent_request:closed"
+   ],
+   "hits": {
+    "L": [],
+    "D": [
+     "GET / host=<front>",
+     "GET /favicon.ico host=<front>"
+    ],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-1b-front-name-upper-trailing-dot",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "http://<front>.:62513",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "FRONT NAME ADMIN MARKER"
+   },
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "receipts": [
+    "agent_request:closed"
+   ],
+   "hits": {
+    "L": [],
+    "D": [
+     "GET / host=<front>",
+     "GET /favicon.ico host=<front>"
+    ],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-1c-dev-server-open-read",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<D>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "dev page marker\n\ndev button"
+   },
+   "close": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "closed": true
+   },
+   "receipts": [
+    "agent_request:closed"
+   ],
+   "hits": {
+    "L": [],
+    "D": [
+     "GET / host=loopback",
+     "GET /favicon.ico host=loopback"
+    ],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-1d-gateway-port-loopback",
+   "open": {
+    "ok": false,
+    "refused": "protected_target"
+   },
+   "receipts": [],
+   "hits": {
+    "L": [],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-1e-gateway-port-localhost",
+   "open": {
+    "ok": false,
+    "refused": "protected_target"
+   },
+   "receipts": [],
+   "hits": {
+    "L": [],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "V2-1f-gateway-port-lan",
+   "open": {
+    "ok": false,
+    "refused": "protected_target"
+   },
+   "receipts": [],
+   "hits": {
+    "L": [],
+    "D": [],
+    "G": []
+   }
+  },
+  {
+   "name": "X-dev-redirect-to-front",
+   "open": {
+    "ok": false,
+    "refused": "origin_changed",
+    "targetHandle": "ash_*"
+   },
+   "receipts": [
+    "redirected_on_open:closed"
+   ],
+   "hits": {
+    "L": [],
+    "D": [
+     "GET /redir-front host=loopback",
+     "GET /via-dev-redirect host=<front>",
+     "GET /favicon.ico host=<front>"
+    ],
+    "G": []
+   }
+  },
+  {
+   "name": "X-dev-link-to-front",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<D>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "to front\n\ndev page marker",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "a",
+      "role": "",
+      "name": "to front"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "origin_changed",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 5,
+   "close": {
+    "ok": false,
+    "refused": "target_suspended",
+    "targetHandle": "ash_*"
+   },
+   "hits": {
+    "L": [],
+    "D": [
+     "GET /link-front host=loopback",
+     "GET /favicon.ico host=loopback",
+     "GET /via-dev-link host=<front>",
+     "GET /favicon.ico host=<front>"
+    ],
+    "G": []
+   }
+  },
+  {
+   "name": "X-lan-link-to-front",
+   "open": {
+    "ok": true,
+    "targetHandle": "ash_*",
+    "origin": "<L>",
+    "background": "unverified_cli_default"
+   },
+   "read": {
+    "ok": true,
+    "text": "to front",
+    "elements": [
+     {
+      "ref": "e0",
+      "tag": "a",
+      "role": "",
+      "name": "to front"
+     }
+    ]
+   },
+   "click": {
+    "ok": false,
+    "refused": "origin_changed",
+    "targetHandle": "ash_*"
+   },
+   "receiptsAfterClick": [],
+   "ownedActiveAfterClick": 6,
+   "close": {
+    "ok": false,
+    "refused": "target_suspended",
+    "targetHandle": "ash_*"
+   },
+   "hits": {
+    "L": [
+     "GET /link-front"
+    ],
+    "D": [
+     "GET /via-front-link host=<front>",
+     "GET /favicon.ico host=<front>"
+    ],
+    "G": []
+   }
+  },
+  {
+   "name": "tabs-open-before-shutdown",
+   "value": {
+    "count": 6,
+    "paths": [
+     "other/login",
+     "<G>/admin-by-label",
+     "other/login",
+     "<G>/via-js-click",
+     "<front>/via-dev-link",
+     "<front>/via-front-link"
+    ]
+   }
+  },
+  {
+   "name": "tabs-open-after-shutdown",
+   "value": {
+    "count": 0,
+    "paths": []
+   }
+  }
+ ]
+}

@@ -7,9 +7,10 @@
  * records a held call. After the owner allows the card, the gateway runs that status call once and continues the agent's
  * work with its result, so the agent learns the new permission without a second request.
  */
-import { AGENT_TOOLS, agentToolKey, ASIDE_OPERATIONS, heldToolRequest, TOOL_REQUEST_TOOLS } from "../../src/agent/tool-catalog.ts";
+import { AGENT_TOOLS, agentToolKey, ASIDE_OPERATIONS, heldToolRequest, TOOL_REQUEST_TOOLS, type EngineToolInfo } from "../../src/agent/tool-catalog.ts";
 import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
 import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
+import type { installAgentToolBinding } from "./agent-tool-permissions.ts";
 
 export { TOOL_REQUEST_TOOLS };
 
@@ -62,6 +63,37 @@ export function statusView(policy: unknown, tool: unknown): { blocked: boolean; 
 	return { blocked, tools: rows.map((row) => ({ tool: row.name, label: row.label, granted: held[row.name] ?? [] })) };
 }
 
+type TreeEntry = { readonly id?: unknown; readonly parentId?: unknown; readonly type?: unknown; readonly message?: { readonly role?: unknown; readonly content?: unknown; readonly clientInputId?: unknown } };
+/**
+ * BC10: the native input id of the turn that made `toolCallId`, read from the session tree the way the engine reads it for the held call
+ * (t03 _agentToolOrigin): the one assistant message that made the call, then its nearest user ancestor's clientInputId. Null when the
+ * call is not in the tree, more than one message made it, the chain is broken or that input carried no native id.
+ */
+export function callInputId(manager: { getEntries?(): readonly unknown[] }, toolCallId: string): string | null {
+	const entries = (manager.getEntries?.() ?? []) as readonly TreeEntry[];
+	const makers = entries.filter((entry) => entry.type === "message" && entry.message?.role === "assistant" && Array.isArray(entry.message.content) &&
+		(entry.message.content as readonly { type?: unknown; id?: unknown }[]).some((part) => part?.type === "toolCall" && part.id === toolCallId));
+	if (makers.length !== 1) return null;
+	const byId = new Map(entries.map((entry) => [entry.id, entry]));
+	const seen = new Set<unknown>();
+	for (let id = makers[0]!.parentId; typeof id === "string" && !seen.has(id); id = byId.get(id)?.parentId) {
+		seen.add(id);
+		const entry = byId.get(id);
+		if (entry === undefined) return null;
+		if (entry.type === "message" && entry.message?.role === "user") return typeof entry.message.clientInputId === "string" ? entry.message.clientInputId : null;
+	}
+	return null;
+}
+/** The input id signed when the call's turn input has no native id; the Hub maps it to no owner input, so it makes no card. */
+const unnamedInput = (toolCallId: string) => `agent-tool-input:${toolCallId}`;
+/** The signed /internal/agent-tools context of one tool call: its identity names the native input of the call's turn (BC10). */
+export function signedToolContext(binding: Pick<ReturnType<typeof installAgentToolBinding>, "context">, toolCallId: string, activationId: string | null) {
+	const unnamed = binding.context(toolCallId, unnamedInput(toolCallId), activationId);
+	if (!unnamed) return null;
+	const inputId = callInputId(unnamed.nativeInstance as { getEntries?(): readonly unknown[] }, toolCallId);
+	return inputId === null ? unnamed : binding.context(toolCallId, inputId, activationId);
+}
+
 type Gateway = (route: "policy" | "request", toolCallId: string, body: unknown) => Promise<unknown>;
 interface RequestTool {
 	name: string; label: string; description: string; parameters: unknown;
@@ -69,8 +101,12 @@ interface RequestTool {
 }
 const answer = (value: unknown) => ({ content: [{ type: "text", text: JSON.stringify(value) }], details: value });
 
-/** Registers the three tools. `info` reads a registered tool's schema and source (the card key is digested from it). */
-export function registerToolRequest(pi: { registerTool(tool: RequestTool): void; appendEntry(name: string, data: unknown): void }, deps: {
+/**
+ * Registers the three tools. The card key is the requested tool's winning registration in the engine registry (getAllTools sourceInfo,
+ * BC3); without a registry row, `info` (a registered tool's schema and source) gives the catalog key of the name (legacy).
+ */
+export function registerToolRequest(pi: { registerTool(tool: RequestTool): void; appendEntry(name: string, data: unknown): void;
+	getAllTools?(): readonly { readonly name: string; readonly parameters?: unknown; readonly sourceInfo?: EngineToolInfo["sourceInfo"] }[] }, deps: {
 	gateway: Gateway;
 	info: (name: string) => { readonly parameters?: unknown; readonly source?: string } | undefined;
 }): void {
@@ -111,10 +147,13 @@ export function registerToolRequest(pi: { registerTool(tool: RequestTool): void;
 				requested.add(operationId);
 				pi.appendEntry("agent_tool_operation", { operationId, requestId: `agent-tool-request:${operationId}`, toolName: STATUS_TOOL, toolCallId, input: { tool }, path: "direct" });
 			}
+			const registered = pi.getAllTools?.().find((entry) => entry.name === tool);
 			const info = deps.info(tool);
 			const source = info?.source;
 			const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
-			const { toolKey } = heldToolRequest({ name: tool, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, {});
+			const { toolKey } = registered?.sourceInfo
+				? heldToolRequest({ name: tool, parameters: registered.parameters ?? null, sourceInfo: registered.sourceInfo }, {})
+				: heldToolRequest({ name: tool, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, {});
 			const reason = typeof params.reason === "string" && params.reason !== "" ? { reason: params.reason } : {};
 			try {
 				const card = await deps.gateway("request", toolCallId, { operation, toolKey, args: { tool, operation, ...reason }, scope: null }) as { requestId?: unknown };

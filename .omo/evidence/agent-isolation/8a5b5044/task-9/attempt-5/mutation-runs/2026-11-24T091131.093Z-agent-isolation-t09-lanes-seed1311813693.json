@@ -1,0 +1,117 @@
+{
+  "seed": 1311813693,
+  "suite": "lanes",
+  "results": [
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#if (agentModelLaneError(model) !== null) throw new AgentModelLaneError();",
+      "file": "src/agent/model-lanes.ts",
+      "line": 17,
+      "operator": "equality-flip",
+      "before": "\tif (agentModelLaneError(model) !== null) throw new AgentModelLaneError();",
+      "after": "\tif (agentModelLaneError(model) === null) throw new AgentModelLaneError();",
+      "killedBy": "T09 lane policy refuses agent model saves before changing stored records: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 340
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 6,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model === \"object\" || model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: model is not an Object. (evaluating '\"provider\" in model')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#return (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "file": "src/agent/model-lanes.ts",
+      "line": 7,
+      "operator": "equality-flip",
+      "before": "\treturn (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "after": "\treturn (\"provider\" in model && model.provider !== \"cursor-cli-oauth\") ||",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#0#return model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 6,
+      "operator": "equality-flip",
+      "before": "\treturn model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "\treturn model.provider !== \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/model-lanes.ts#return-change#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 6,
+      "operator": "return-change",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" || model === null) return \"context_changed\";",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "web/agent-model-lanes.js#statement-deletion#0#return model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 6,
+      "operator": "statement-deletion",
+      "before": "\treturn model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#(\"api\" in model && model.api === \"cursor-cli-oauth\") ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 8,
+      "operator": "equality-flip",
+      "before": "\t\t(\"api\" in model && model.api === \"cursor-cli-oauth\") ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "\t\t(\"api\" in model && model.api !== \"cursor-cli-oauth\") ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#1#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 6,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" || model !== null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: model is not an Object. (evaluating '\"provider\" in model')",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/agent/model-lanes.ts#logical-flip#0#(\"api\" in model && model.api === \"cursor-cli-oauth\") ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 8,
+      "operator": "logical-flip",
+      "before": "\t\t(\"api\" in model && model.api === \"cursor-cli-oauth\") ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "\t\t(\"api\" in model || model.api === \"cursor-cli-oauth\") ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#1#return model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 6,
+      "operator": "equality-flip",
+      "before": "\treturn model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "\treturn model.provider === \"cursor-cli-oauth\" || model.api !== \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 300
+    }
+  ],
+  "survivors": []
+}

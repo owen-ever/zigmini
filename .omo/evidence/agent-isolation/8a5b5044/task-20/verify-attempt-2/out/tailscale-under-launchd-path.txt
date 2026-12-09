@@ -1,0 +1,2 @@
+{"launchdPath":"/opt/homebrew/Cellar/bun/1.4.2/bin:/usr/bin:/bin:/usr/sbin:/sbin","whichUnderLaunchd":null,"appBundleFallbackExists":false,"whichUnderLoginShell":"<prefix>/bin/tailscale"}
+{"systemTailscaleAsyncUnderLaunchdPath":{"code":1,"stdout":""}}

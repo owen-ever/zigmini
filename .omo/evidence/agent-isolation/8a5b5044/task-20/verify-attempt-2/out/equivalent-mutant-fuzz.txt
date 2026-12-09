@@ -1,0 +1,2 @@
+{"inputs":132,"differ":0,"examples":[]}
+[{"d":"bad host%zz.","throws":"Invalid URL"},{"d":"%zz","throws":"Invalid URL"},{"d":"a:9","throws":"Invalid URL"},{"d":"[::1","throws":"Invalid URL"}]

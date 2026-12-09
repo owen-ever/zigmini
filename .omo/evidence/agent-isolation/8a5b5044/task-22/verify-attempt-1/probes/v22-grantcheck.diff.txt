@@ -1,0 +1,4 @@
+107c107
+< 	grant("B", ["read", "write", "bash", "eval", "task", "workflow", "grep", "find", "ls"]);
+---
+> 	grant("B", ["read", "write", "bash", "eval", "task", "workflow"]);

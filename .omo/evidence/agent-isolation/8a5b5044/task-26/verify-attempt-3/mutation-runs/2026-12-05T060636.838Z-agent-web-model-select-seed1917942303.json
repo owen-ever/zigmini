@@ -1,0 +1,143 @@
+{
+  "target": "improvement 348 web/agents.js model row: FIELD_PRESENTATION, editorRows, modelOptionKey, modelSelection, modelSelectValue, validateEditor",
+  "seed": 1917942303,
+  "count": 12,
+  "candidates": 118,
+  "excluded": {},
+  "ms": 1059,
+  "results": [
+    {
+      "id": "web/agents.js#statement-deletion#0#return `${option.provider}/${option.id}`;",
+      "file": "web/agents.js",
+      "line": 744,
+      "operator": "statement-deletion",
+      "before": "\treturn `${option.provider}/${option.id}`;",
+      "after": "",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (provider !== null || modelId !== null) {",
+      "file": "web/agents.js",
+      "line": 780,
+      "operator": "equality-flip",
+      "before": "\tif (provider !== null || modelId !== null) {",
+      "after": "\tif (provider === null || modelId !== null) {",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/agents.js#logical-flip#2#const unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);",
+      "file": "web/agents.js",
+      "line": 781,
+      "operator": "logical-flip",
+      "before": "\t\tconst unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);",
+      "after": "\t\tconst unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId || option.agentUnavailable);",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (key === \"\") return { value: undefined };",
+      "file": "web/agents.js",
+      "line": 798,
+      "operator": "equality-flip",
+      "before": "\tif (key === \"\") return { value: undefined };",
+      "after": "\tif (key !== \"\") return { value: undefined };",
+      "killedBy": "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#const list = all.filter((option) => !option.agentUnavailable && !agentModelLaneError(option));",
+      "file": "web/agents.js",
+      "line": 765,
+      "operator": "negation-removal",
+      "before": "\tconst list = all.filter((option) => !option.agentUnavailable && !agentModelLaneError(option));",
+      "after": "\tconst list = all.filter((option) => option.agentUnavailable && !agentModelLaneError(option));",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#const value = own ? (field.merge === \"keys\" && isObject(ownValue) && isObject(inheritedValue) ? { ...inheritedValue, ...ownValue } : ownValue) : inheritedValue;",
+      "file": "web/agents.js",
+      "line": 590,
+      "operator": "equality-flip",
+      "before": "\t\tconst value = own ? (field.merge === \"keys\" && isObject(ownValue) && isObject(inheritedValue) ? { ...inheritedValue, ...ownValue } : ownValue) : inheritedValue;",
+      "after": "\t\tconst value = own ? (field.merge !== \"keys\" && isObject(ownValue) && isObject(inheritedValue) ? { ...inheritedValue, ...ownValue } : ownValue) : inheritedValue;",
+      "killedBy": "model-row-is-one-select-over-the-hidden-pair-and-shows-the-pair-the-gateway-merges: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (field.hidden === true) continue;",
+      "file": "web/agents.js",
+      "line": 571,
+      "operator": "equality-flip",
+      "before": "\t\tif (field.hidden === true) continue;",
+      "after": "\t\tif (field.hidden !== true) continue;",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: row name missing",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#else if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" && listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "file": "web/agents.js",
+      "line": 784,
+      "operator": "logical-flip",
+      "before": "\t\telse if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" && listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "after": "\t\telse if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" || listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: a selected model without a usable name displays its ID",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#unparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "file": "web/agents.js",
+      "line": 600,
+      "operator": "logical-flip",
+      "before": "\t\t\tunparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "after": "\t\t\tunparsed: state.unparsed.has(top) || !state.touched.has(top),",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (key === \"\") return { value: undefined };",
+      "file": "web/agents.js",
+      "line": 798,
+      "operator": "statement-deletion",
+      "before": "\tif (key === \"\") return { value: undefined };",
+      "after": "",
+      "killedBy": "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "file": "web/agents.js",
+      "line": 880,
+      "operator": "negation-removal",
+      "before": "\tif (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "after": "\tif (maxBytes !== undefined && (Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#unparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "file": "web/agents.js",
+      "line": 600,
+      "operator": "negation-removal",
+      "before": "\t\t\tunparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "after": "\t\t\tunparsed: state.unparsed.has(top) && state.touched.has(top),",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

@@ -12,6 +12,7 @@ export const REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/owned-temp.ts", anchor: "function realRoots(" },
 	{ file: "test/fixtures/owned-temp.ts", anchor: "function unlockFolders(" },
 	{ file: "test/fixtures/owned-temp.ts", anchor: "export function removeOwnedTemp(" },
+	{ file: "test/fixtures/owned-temp.ts", anchor: "export function removeOwnedTempAtExit(" },
 ];
 export const COPY = ["test/fixtures/owned-temp.ts"] as const;
 
@@ -40,10 +41,15 @@ async function inBox(run: (box: Box) => void | Promise<void>): Promise<void> {
 	}
 }
 
-export const load = async (_src: string, root: string): Promise<typeof OwnedTemp> =>
-	await import(join(root, "test/fixtures/owned-temp.ts")) as typeof OwnedTemp;
+/** The fixture module and its file (a child process imports the same file). */
+export type Modules = typeof OwnedTemp & { readonly file: string };
 
-export const GUARDS: readonly Guard<typeof OwnedTemp>[] = [
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	const file = join(root, "test/fixtures/owned-temp.ts");
+	return { ...await import(file) as typeof OwnedTemp, file };
+};
+
+export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "a folder holding a 0400 file and locked 0500 folders is removed where it is, nothing reaches a Trash, a sibling stays",
 		run: (m) => inBox(({ temp, trash, folder }) => {
@@ -123,6 +129,34 @@ export const GUARDS: readonly Guard<typeof OwnedTemp>[] = [
 			const owned = folder();
 			throws(() => m.removeOwnedTemp(owned, { tempRoots: [temp], uid: process.getuid!() + 1 }), /^Error: owned_temp_not_owner:/);
 			ok([outside, lookalike, temp, owned].every((path) => existsSync(path)));
+		}),
+	},
+	{
+		// Todo 30: an engine clone whose modules the process imported stays until the process exits.
+		name: "folders registered for removal at exit stay while the process runs and go when it exits; one already gone is skipped",
+		run: (m) => inBox(async ({ base, temp, folder }) => {
+			// A child registers `register`, removes `removeFirst` itself and reports whether each registered folder still exists.
+			const child = async (register: readonly string[], removeFirst: readonly string[]) => {
+				const script = join(base, `child-${register.length}-${removeFirst.length}.ts`);
+				writeFileSync(script, [
+					`import { existsSync, rmSync } from "node:fs";`,
+					`import { removeOwnedTempAtExit } from ${JSON.stringify(m.file)};`,
+					`const roots = { tempRoots: [${JSON.stringify(temp)}] };`,
+					...register.map((dir) => `removeOwnedTempAtExit(${JSON.stringify(dir)}, roots);`),
+					...removeFirst.map((dir) => `rmSync(${JSON.stringify(dir)}, { recursive: true });`),
+					`console.log(JSON.stringify(${JSON.stringify(register)}.map((dir) => existsSync(dir))));`,
+				].join("\n"));
+				const proc = Bun.spawn([process.execPath, script], { stdout: "pipe", stderr: "pipe" });
+				const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+				return [code, out.trim(), err.trim()];
+			};
+			const only = folder();
+			writeFileSync(join(only, "module.js"), "export {};\n");
+			deepStrictEqual(await child([only], []), [0, "[true]", ""]);
+			strictEqual(existsSync(only), false, "a single registered folder goes at exit");
+			const kept = folder(), gone = folder();
+			deepStrictEqual(await child([kept, gone], [gone]), [0, "[true,false]", ""]);
+			deepStrictEqual([existsSync(kept), existsSync(gone)], [false, false]);
 		}),
 	},
 	{

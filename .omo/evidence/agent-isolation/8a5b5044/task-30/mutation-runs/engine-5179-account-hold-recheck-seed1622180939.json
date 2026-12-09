@@ -1,0 +1,57 @@
+{
+  "seed": 1622180939,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#equality-flip#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#equality-flip#1#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#original-input-ignored#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#person-turn-ignored#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#every-input-rechecks#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#and-for-or#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#original-input-inverted#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                    rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                    rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                    if (rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                    if (rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#1#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#1#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#original-input-ignored#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch",
+      "line": 13,
+      "operator": "original-input-ignored",
+      "killedBy": "5179 a delegated original input rechecks a guessed account hold and goes on (bug 354): The fake account usage limit has been reached. Switch to another provider, or configure another provider in retry.fallbackChains.",
+      "verdict": "killed",
+      "ms": 243
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#original-input-inverted#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch",
+      "line": 13,
+      "operator": "original-input-inverted",
+      "killedBy": "5179 an automated input keeps a guessed account hold after the provider recovered (senpi#3131): Missing expected rejection (refused).",
+      "verdict": "killed",
+      "ms": 246
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#and-for-or#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch",
+      "line": 13,
+      "operator": "and-for-or",
+      "killedBy": "5179 a delegated original input rechecks a guessed account hold and goes on (bug 354): The fake account usage limit has been reached. Switch to another provider, or configure another provider in retry.fallbackChains.",
+      "verdict": "killed",
+      "ms": 242
+    }
+  ],
+  "survivors": []
+}

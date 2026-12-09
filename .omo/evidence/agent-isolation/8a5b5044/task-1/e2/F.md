@@ -1,0 +1,14 @@
+# task-1 E2 F (failure): QA-T01-F on engine E2
+
+- Worktree: `~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2`, branch `feat/agent-isolation-8a5b5044-t01e2`, HEAD `407ee70a991e54e77743d4a98ca78207d4980ffd` (integration branch with the E2 port and current dev). Changes uncommitted.
+- E2 source (AGENT_TOOL_ENGINE_SOURCE): `~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw`. Before use, all 91 files equal `patchedSha256` of `host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json` (0 missing, 0 mismatches).
+- Every heavy command: `env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2 source> [ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/zgw-t01e2-cache/zgw-contract-engine] env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' <N> bun run heavy <test|mutation> -- <command>`, in the foreground, one command per slot, with `df -k ~` checked first (lowest free space before a run: 81.6 GiB). Per-run exit codes and durations: `runs.json`. Logs are in `logs/`, with the home folder written as `~` and the temp folder as `$TMPDIR`.
+- Decision: operator decision 2026-11-21, command_seq 64, option B (`.omo/ulw-execute/agent-isolation-8a5b5044/decision-tools-5179-20261121.md`). Crosswalk rows T054-T057 and T094-T096.
+
+| Scenario | Assertion | Observed |
+| --- | --- | --- |
+| QA-T01-F/thread_close, thread_archive: a granted call runs 0 times | guard `T01 5.1.79 new` (and `T01 routes`, NOT_READY) | `authorizeTool` without a grant returns `no_grant`, so the grant route is open and a held call becomes a card through agent-control's `agentRefusal`. With an active grant it returns `adapter_not_ready`. toolStatus with the grant is granted true, adapterReady false, runnable false. `AgentToolAdapters.run` with the grant and an owned target (`thread: "self"`, an owned thread, `thread_id`, or no argument) rejects `adapter_not_ready`. Executor runs: **0** |
+| QA-T01-F/not-provided: a past grant for thread_bind/unbind/rebind/bindings runs 0 times | guard `T01 5.1.79 absent` | The same identity, registered again as on E1, gives `not_grantable` for the agent with a grant and for the work role without one. toolStatus granted false. `run` with the grant and an owned thread rejects `not_grantable`. Executor runs: **0** |
+| QA-T01-F/js_kernel_guard: no grant lets an agent call it | guard `T01 5.1.79 role` | `role_only` with and without a grant. `run` rejects `role_only`. Executor runs: **0** |
+| QA-T01-F/same display name, other owner (existing) | guard `T01-F` | Unchanged and passing on the E2 fixture |
+| Fail-first | r5 | With the HEAD product files the new guards fail (7 failing tests); with the change they pass (r3) |

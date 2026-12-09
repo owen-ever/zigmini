@@ -22,10 +22,11 @@ test("every omo prompt and decision answer entry goes through the message guard"
 	const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 	const hub = src("hub.ts");
 	const prompts = [...hub.matchAll(/await this\.prompt\(([^,]+),\s*([^,]+),/g)].map((match) => match[2]!.trim());
-	expect(prompts.sort()).toEqual(["body", "body", "data.text", "input.text", "message", "prompt.text", "prompt.text"].sort());
-	// The two body entries are the collaboration inputs of dispatchCollaboration (292: a peer request/reply and an artifact read
-	// continuation). They are not owner messages, so they never hold for the owner: inside prompt() an authored input runs the
-	// same message guard on the whole body before the bind and the omo prompt command, and a finding refuses the input.
+	expect(prompts.sort()).toEqual(["body", "body", "body", "data.text", "input.text", "message", "prompt.text", "prompt.text"].sort());
+	// The three body entries are the collaboration inputs of dispatchCollaboration (292: a peer request/reply, an artifact read
+	// continuation and, since todo 23, an owner-answered stage continuation). They are not owner messages, so they never hold for the
+	// owner: inside prompt() an authored input runs the same message guard on the whole body before the bind and the omo prompt command,
+	// and a finding refuses the input.
 	expect(hub).toMatch(/checkCollaborationText\(text: string\): void \{\n[^\n]*\n\t\tif \(this\.options\.guard\?\.check\(\[text\]\)\) throw new CollaborationStoreError\("collaboration_security_review_required"\);/);
 	const authored = hub.slice(hub.indexOf("\t\t\tif (authored) {\n"));
 	expect(authored).toMatch(/^\t\t\tif \(authored\) \{\n[^\n]*\n[^\n]*\n\t\t\t\tthis\.checkCollaborationText\(body\);/);

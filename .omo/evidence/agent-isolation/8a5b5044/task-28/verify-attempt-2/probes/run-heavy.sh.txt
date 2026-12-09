@@ -1,0 +1,17 @@
+#!/bin/bash
+# VERIFY-2 runner: run-heavy.sh <name> <kind> <dir> <alarm-seconds> -- <command...>
+V=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t28/.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2
+SLOT=~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts
+name=$1 kind=$2 dir=$3 alarm=$4; shift 4; [ "$1" = -- ] && shift
+mkdir -p "$V/$name"
+avail() { df -k ~ | awk 'NR==2{printf "%.1f",$4/1048576}'; }
+res() { printf '%s %s %s availGiB=%s fseventsd %s\n' "$(date -u +%FT%TZ)" "$1" "$name" "$(avail)" "$(ps -axo rss=,pcpu=,comm= | awk '/fseventsd/{print "rssKB="$1" cpu="$2}')" >> "$V/resources.log"; }
+res before
+a=$(avail); if [ "${a%.*}" -lt 28 ]; then echo "disk below 28 GiB: $a" >&2; exit 90; fi
+cd "$dir" || exit 91
+perl -e 'alarm shift; exec @ARGV' "$alarm" env -u ZIGMINI_HOME -u ZGW_HOME bun "$SLOT" run "$kind" -- "$@" > "$V/$name/$name.log" 2> "$V/$name/$name.stderr.log"
+st=$?
+echo "$st" > "$V/$name/exit.txt"
+res after
+echo "exit $st"
+exit 0

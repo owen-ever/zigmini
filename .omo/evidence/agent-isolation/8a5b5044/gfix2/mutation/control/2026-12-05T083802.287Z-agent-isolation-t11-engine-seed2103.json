@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 2103,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 24795,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#0#+register(r,i){let zgwAgent=void 0!==zgwAgentMemory(r),o,a=e.stateDir??s_(process.env),",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 17,
+      "operator": "equality-flip",
+      "before": "+register(r,i){let zgwAgent=void 0!==zgwAgentMemory(r),o,a=e.stateDir??s_(process.env),",
+      "after": "+register(r,i){let zgwAgent=void 0===zgwAgentMemory(r),o,a=e.stateDir??s_(process.env),",
+      "killedBy": "t11 engine A: an agent's onboarding history scan finds nothing of the operator, also for the operator's workspace_root; a main session finds it: [{\"type\":\"text\",\"text\":\"scan tui-f6429855-950a-4877-a275-9e50b451018d\\nprojects: found 1, read 1, cap 15000\\nsessions: found 1, read 1, cap 100\\n\\nprojects (1, newest first):\\n- /private/tmp/zgw-mutant-run-3aq1k2/zgw-t11-engine-FnVh9n/world/operator-project [claudeAgent] threads=1 last=2026-12-05T08:37:53.701Z\\n\\nsession digests (1; all in /private/tmp/zgw-mutant-run-3aq1k2/zgw-t11-engine-FnVh9n/world/engine-agent/omo-senpi/omo-native/onboarding/scans/tui-f6429855-950a-4877-a275-9e50b451018d/digests.jsonl):\\n{\\\"sessionKey\\\":\\\"claudeAgent:operator-session\\\",\\\"source\\\":\\\"claudeAgent\\\",\\\"providerSessionId\\\":\\\"operator-session\\\",\\\"cwd\\\":\\\"/private/tmp/zgw-mutant-run-3aq1k2/zgw-t11-engine-FnVh9n/world/operator-project\\\",\\\"title\\\":\\\"OPERATOR_HISTORY_ONLY plan the release\\\",\\\"model\\\":\\\"fixture\\\",\\\"startedAt\\\":\\\"2026-12-05T08:37:53.701Z\\\",\\\"lastActiveAt\\\":\\\"2026-12-05T08:37:53.701Z\\\",\\\"messageCount\\\":2,\\\"firstRequest\\\":\\\"OPERATOR_HISTORY_ONLY plan the release\\\",\\\"toolsUsed\\\":[],\\\"filesChanged\\\":[],\\\"outcome\\\":\\\"done\\\",\\\"truncated\\\":false}\"}]",
+      "verdict": "killed",
+      "ms": 9466
+    }
+  ],
+  "survivors": []
+}

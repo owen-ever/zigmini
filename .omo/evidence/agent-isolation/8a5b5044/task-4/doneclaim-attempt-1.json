@@ -1,0 +1,48 @@
+{
+ "DoneClaim": {
+  "task": "4. 파일 신원과 지식·산출물 I/O 통일",
+  "changed_files": [
+   "src/agent/file-core.ts",
+   "src/agent/files.ts",
+   "src/agent/api.ts",
+   "host/omo-bridge/agent-control.ts",
+   "test/unit/agent-isolation-t04.guards.ts (new)",
+   "test/unit/agent-isolation-t04.test.ts (new)",
+   "test/mutation/agent-isolation-t04.test.ts (new)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/{H,F,A,mutation,cleanup}.md, doneclaim.json, logs/",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (30 task-4 rows)"
+  ],
+  "tests": [
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent-isolation-t04.test.ts -> before the fix exit 1, 3 pass / 12 fail (logs/failing-first.log); after exit 0, 20 pass (logs/green-3.log)",
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent-files.test.ts test/contract/agent-api.contract.test.ts test/contract/agent-control-native.contract.test.ts (plan QA command) -> exit 1, 26 pass / 8 fail; the same 8 tests fail at the same lines with HTTP 503 on the unchanged tree (logs/baseline-qa.log vs logs/final-qa.log), pre-existing, see risks",
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent- test/unit/gc test/unit/housekeeping test/unit/misc-text + 25 test/contract/agent-collaboration*/agent-tool* files (without agent-collaboration-gaps-restart) -> exit 0, 1506 tests (logs/related-2.log)",
+   "env -i ... bun run heavy test -- bunx tsc --noEmit -> exit 0 (logs/tsc-final.log)",
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy mutation -- bun run test:mutation agent-isolation-t04 -> exit 0, seed 1935071275, 12/12 killed (logs/mutation-4.log); full sweep ZGW_MUTATION_SLICE=1/1 seed 724811076, 72/72 killed (logs/mutation-3.log); earlier failing runs kept (seeds 621574327, 1211196010)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/A.md"
+  ],
+  "mutation": {
+   "new_cases": 20,
+   "sentinels": 20,
+   "seed": 1935071275,
+   "mutants": 12,
+   "survivors": 0
+  },
+  "cleanup": [
+   "~/.zigmini entries newer than the marker attributable to this task: 0 (10 listed: production gateway log/DB, heavy-slots root, git-guard records of other sessions; see cleanup.md)",
+   "processes left 0, test launchd labels left 0, temp folders left 0 (executor temp folder moved to Trash)"
+  ],
+  "risks": [
+   "Pre-existing, not caused by this change: 8 tests of test/contract/agent-api.contract.test.ts and 4 Q-10 tests of test/contract/agent-collaboration-gaps-restart.contract.test.ts fail because the agent session open is refused (HTTP 503 / agent_authority_unsupported, src/hub.ts:3905 added by cf3f5ded todo 2) before any agent file I/O; the contract engine fixture lacks the todo 2 authority support. Confirmed for agent-api by an identical failing run on the unchanged tree; the Q-10 cause is confirmed by its logged error and code path only.",
+   "Out-of-scope anchor: test/fixtures/attachments/runtime/mutation-run.ts rule ux-source-trash anchors the removed line renameSync(target.file, this.path([\".file-trash\", id, entry])); in src/agent/api.ts. That standalone mutation script will stop with mutation_anchor_missing until its anchor and token are moved to the new content.move({ from: [id, \"knowledge\", ...target.parts], to: [\".file-trash\", id, entry], kind: \"file\" }) line (owner: orchestrator).",
+   "Not staged on purpose: .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl is rewritten by the existing test test/contract/agent-collaboration-read-engine.contract.test.ts on every run.",
+   "Remaining gap (todo 10 lane): grep, find, glob, ls, LSP and AST tools still rely only on the native canonical filesystem policy; they do not use per-file descriptor identity, so a hardlinked file inside knowledge can still be read by grep. The engine's apply_patch also writes its targets by path itself; todo 4 admits every target (both move ends, links, hardlinks, MEMORY) at tool_call, but a swap between that admission and the engine's write is not closed without an engine patch.",
+   "Behavior changes to note: ordinary read through the registered tool now refuses files over MEDIA_MAX_BYTES (descriptor core cap) and hardlinked files; a MEMORY.md that is a link or hardlink is no longer injected (warning memory_unsafe) instead of being followed or failing the session; apply_patch on MEMORY.md is refused (use edit/write, which keep the cap); new agent.md, MEMORY.md and history files are created with mode 0600; the native write result loses its diff baseline because the tool now runs with gateway operations.",
+   "Design decision: no second file layer and no engine patch. The ordinary native read/write/edit keep their engine algorithms and get per-call operations over the existing AgentContentFiles core through the SDK's public operations option (knowledgeFiles in agent-control.ts); rejected alternative: editing host/omo-bridge/agent-collaboration-files.ts (outside this todo's file list) or patching the engine tools.",
+   "Agent claim-lock crash recovery (.lock.claim EEXIST with no owner record) is unchanged and remains todo 24."
+  ]
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "AdversarialVerify": {
+  "task": "15. workflow·workpool·team과 eval 보조 호출의 상속 연결 (work 8a5b5044), executor attempt 3 (last allowed attempt)",
+  "verifier": "independent verifier, attempt 3 (Claude Opus 5.5); resumed after the disk pause (main command_seq 205)",
+  "status": "done",
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": 0.85,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t15",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t15",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3 (+ uncommitted attempts 1-3; t15 patch sha256 ea524596081771f293705f3f8e3e0450653ad2f81b9666681da8be27ae343d35, 7 hunks; candidate manifest sha256 a141dc0925a3cb5841c6d2ddcef05f037c214c927c7023518c8f15830822275d)",
+  "summary": "R1 (round 2) is fixed. A node launched from a stored prompt now runs the same zgwSkillCheck against the parent's CURRENT applied manifest before its child starts, on every launch path: plain retry, a dependent re-run after amend, a resumed run retried after the parent came back, and a legacy run stored by an older engine. Each case fails on the attempt-2 tree (the removed or never-applied skill reaches 2-4 child requests) and is refused after the change with 0 child requests; the node fails with start_failed 'skill_not_applied: <name>' and the run settles; re-applying the skill loads it again. There is still one check function and no launch path around it (static audit of every child start in the patched omo-task.js). All round-1 and round-2 attacks hold, main/work and ungoverned sessions are unchanged, and the regression groups match the known state. Remaining notes are low or pre-existing and outside todo 15.",
+  "findings": [
+   {
+    "id": "C1",
+    "severity": "low (availability, fail-closed, pre-existing; not todo 15)",
+    "class": "product observation, report candidate (todo 14 model ceiling x DAG resume)",
+    "title": "A process-mode node of a DAG run that paused at the parent's shutdown cannot run again after the parent returns: agent_child_model_outside_parent",
+    "detail": "V3-R/V3-D process: the governed parent closes while node x runs (the run pauses), the parent reopens and re-binds, the resumed run marks x resume_task_orphaned; a retry (even after a second reopen) fails x with task_error 'senpi:no-turn-retry:agent_child_model_outside_parent:openai/fixture-terminal' although that is the parent's own model. Same on the attempt-2 tree and on the attempt-1 tree (no skill-check code), so it predates todo 15's skill work. In-process nodes and runs cancelled before the parent closed (V3-S5 process) retry normally. Nothing is sent to any model, so no ceiling is crossed; but a resumed process run is stuck until restarted from scratch. On the attempt-3 tree the launch check refuses a node with a removed skill before this model check (V3-R process: x start_failed skill_not_applied).",
+    "evidence": ["verify-attempt-3/logs/a2-rd.txt", "verify-attempt-3/logs/post-rd.txt", "verify-attempt-3/logs/a1-resume-model.txt"]
+   },
+   {
+    "id": "C2",
+    "severity": "low",
+    "class": "code path (O1), no known input",
+    "title": "zgwLaunch is a no-op when the run checkpoint has no matching node or the wiring yields no session id",
+    "detail": "zre.check(undefined) returns, and zgwSkillCheck(undefined, ...) does nothing. The lookup reads the same store `m` with the runId/nodeId Dte/Mne pass, every launch in all runs found its node (every removed-skill launch was refused), and V2-X/V3-R (another session active) showed the session id is the starting session's. Failing closed when the node or session id is missing would remove the dependency."
+   },
+   {
+    "id": "C3",
+    "severity": "low",
+    "class": "code path (O2), not run",
+    "title": "The launch check is by skill name against the current manifest; a stored body is not compared with the applied digest",
+    "detail": "If a skill stays applied but its SKILL.md bytes change (new digest bound at the next session start), a retry passes the check and sends the old stored body, which was approved when the run started."
+   },
+   {
+    "id": "C4",
+    "severity": "info",
+    "class": "O3/O4 and unchanged notes",
+    "title": "Refusal surfacing, revivals, and earlier notes",
+    "detail": "O4: an Nte launch refusal fails the node with {code: start_failed, message: 'skill_not_applied: <name>'}, the run settles failed, no retry loop; the tool still answers 'Retried a ... it is now running.' first (the refusal shows in the run state). Rne (resume reconcile) does not catch a throw; no run reached it (resumed nodes were orphaned, not scheduled-without-task). O3: workflow send/guidance revive a node's existing child (history replay), as task_send does. Unchanged: eval helpers absent in governed QuickJS cells (plan owner); process workpool workers on the host runner get no yield tool (upstream); the todo 9 provider-process test is flaky and pre-existing (passed in this round's contracts B). Mutation: the zgwLaunch wiring and the startOwned proxy lines have no operator the runner mutates; zre.check is on the mutated Fre/zre line; the contract cases above cover the wiring."
+   }
+  ],
+  "checks": {
+   "1_round3_attacks": "attempt 2 -> attempt 3: V3-S5 process and in-process (removed skill: retry with stored prompt, dependent after amend) 2+2 leaking child requests each -> 0, node start_failed skill_not_applied, re-applied skill loads (2-3 child requests); V3-R in-process (removed while x ran; resume + retry) 4 -> 0; V3-D in-process (removed between dependents; x runs, b launches) 2 -> 0 with x completed and b start_failed; V3-R process -> x refused at launch (skill_not_applied) before the pre-existing model refusal; V3-L legacy (run stored by the attempt-1 engine with a never-applied skill, engine upgraded in place) upgraded to attempt 2: 2 leaking -> upgraded to attempt 3: 0, node failed, run settled. Allowed skills load (V2-S1, re-apply); ungoverned unchanged (V2-U); session scope (V2-X; V3-R with another session active). Nested workflow in a process task child: start-time check holds (V2-S4); a launch-time removal inside a live child is not constructible (the removal needs the parent to restart, which ends the child).",
+   "2_one_check_no_bypass": "skillRefusal once (inside zgwSkillCheck); zgwSkillCheck at its definition, P6, zre materializer, zre.check. Node children start only in Nte (scheduler) and Rne (resume), both via taskManager.startOwned of the session Proxy v, which calls zgwLaunch first; every scheduler/resume context is built from `_` or vne({taskManager: v}); pne's Aee has no task manager. Nothing else in omo-task.js changed between attempts 2 and 3 except hunks 5-7.",
+   "3_round1_round2": "post: round-1 attack file 20/20, round-2/3 attack file 14/14 (+ R/D run), executor contract 18/0, guards 10/0 (62/0 in one run).",
+   "4_regressions": "re-derivation 12 patches, t15 after t14, 64/64, 0 mismatches (attempt 3 6affce40; attempt 2 and attempt 1 rebuilt byte-exact from the attempt-3 patch: f6db85ce/5f97cdb0, 33486bf7/a21a315c; HEAD 2757cea8); shipped manifest rev 3 and compat.json equal to HEAD; engine-boundary pass; tsc exit 0; call path 724/0; plan QA 65/0; contracts B 53/0; known failures D 11/19 with the 19 names byte-identical to todo 14's set; mutation fresh seed 1394722063 16/16 killed, 0 survivors, EQUIVALENT empty; sentinels 10 of 28 new cases = 36%.",
+   "5_scan": "temp-index scan after the last write: logs/scan.txt and the final message."
+  },
+  "counts": {
+   "attempt2_failfirst": "29 pass / 3 fail: V3-S5 process + in-process fail (2+2 child requests each), guard 'launch re-checks' fails (9/1), executor contract 18/0; V3-R/V3-D first form passed there only because no node relaunched (logs/a2-failfirst.txt, a2-rd-1.txt)",
+   "attempt2_rd": "V3-R in-process fail (4), V3-D in-process fail (2), V3-D process fail (precondition: model refusal C1), V3-R process pass (model refusal, nothing sent) - logs/a2-rd.txt",
+   "legacy": "attempt2 fail (2 child requests), attempt3 pass (0, node failed) - logs/legacy.txt",
+   "post": "62 pass / 0 fail across 4 files - logs/post.txt",
+   "post_rd": "V3-R process pass, V3-R in-process pass, V3-D in-process pass, V3-D process fail on its precondition only (C1; 0 child requests with the skill) - logs/post-rd.txt",
+   "attempt1_resume_model": "V3-D process: same agent_child_model_outside_parent on the attempt-1 tree - logs/a1-resume-model.txt",
+   "tsc": "exit 0",
+   "call_path": "724 pass / 0 fail, 36 files",
+   "plan_qa_A": "65 pass / 0 fail",
+   "contracts_B": "53 pass / 0 fail, 17 files",
+   "known_failures_D": "11 pass / 19 fail across 6 files; the 19 names byte-identical to todo 14's set",
+   "mutation": {"seed": 1394722063, "candidates": 16, "sample": 16, "killed": 16, "survivors": 0, "equivalent": 0},
+   "sentinel_share": "10 of 28 = 36%",
+   "shared_engine": "91/91 stock, 91/91 revision-1 patched, ZIGMINI-MODIFIED.md e2d89492..., 0 newer than marker, before and after"
+  },
+  "commands": [
+   "engine: cp -cR <shared>/5.1.79-6ba5b04bd562aab0/omo/5.1.79 <root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79; ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine bun test/fixtures/contract-engine.ts",
+   "bun <root>/scripts/rederive.ts <wt> <engine> <manifest> <patchDir> <out> attempt3|attempt2|attempt1|head",
+   "prefix = env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<own build> ZGW_CONTRACT_ENGINE_CACHE=<own cache> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N>",
+   "prefix bun test test/contract/v15c-skills.contract.test.ts test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts -t 'V3-S5|V3-R|T15' (<root>/wt-a2)",
+   "prefix bun test test/contract/v15c-skills.contract.test.ts -t 'V3-R|V3-D' (<root>/wt-a2, <root>/wt); -t 'V3-D process' (<root>/wt-a1)",
+   "V15_LEGACY_TASK_JS=attempt2=<a2 omo-task.js>,attempt3=<a3 omo-task.js> prefix bun test test/contract/v15c-skills.contract.test.ts -t 'V3-L' (<root>/wt-a1)",
+   "prefix bun test test/contract/v15c-skills.contract.test.ts test/contract/v15-verify.contract.test.ts test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts (<root>/wt)",
+   "prefix bunx tsc --noEmit (<root>/wt, worktree bytes)",
+   "prefix bun test <36 call-path files> / <plan QA 3> / <17 contracts B> / <6 known failures D> (worktree)",
+   "env -i ... ZGW_MUTATION_SEED=1394722063 ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation-runs bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 900 bun run test:mutation agent-isolation-t15 (worktree)",
+   "scan: GIT_INDEX_FILE=<fresh temp index> git read-tree HEAD && git add -A && git add -f <verify-attempt-3/logs>; ZGW_PORT=1 ./bin/zigmini scan <wt> --scope staged --json"
+  ],
+  "cleanup": ["task-15/verify-attempt-3/cleanup.md"],
+  "evidence": ["task-15/verify-attempt-3/15-manual-qa.md", "task-15/verify-attempt-3/logs/"],
+  "repro": "In an APFS clone of the worktree put logs/v15c-skills.contract.test.ts.txt at test/contract/v15c-skills.contract.test.ts and run the prefix + `bun test test/contract/v15c-skills.contract.test.ts -t 'V3-S5|V3-R|V3-D'` on a 5.1.79-zgw.3 build: all refuse (0 child requests with V15B-OK-MARK) except V3-D process (C1). The same in a clone with the attempt-2 patch/manifest (f6db85ce/5f97cdb0) leaks."
+ }
+}

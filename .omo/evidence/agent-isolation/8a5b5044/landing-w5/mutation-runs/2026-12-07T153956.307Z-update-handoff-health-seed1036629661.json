@@ -1,0 +1,143 @@
+{
+  "target": "bug 512 generationHealth (src/update/handoff-system.ts)",
+  "seed": 1036629661,
+  "count": 12,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 94322,
+  "results": [
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#rmSync(sessionPath, { force: true });",
+      "file": "src/update/handoff-system.ts",
+      "line": 112,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(sessionPath, { force: true });",
+      "after": "\t\trmSync(sessionPath, { force: false });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-G5Gdjy/zgw-handoff-health-9Gz6qu/zgw-handoff-health-5b1f923e-b564-4f14-8055-a91b38d516bc.jsonl'",
+      "verdict": "killed",
+      "ms": 1094
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "file": "src/update/handoff-system.ts",
+      "line": 99,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "after": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: true, auto_title: false });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: a throwaway session that is not kept",
+      "verdict": "killed",
+      "ms": 1096
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#1#const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "file": "src/update/handoff-system.ts",
+      "line": 99,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "after": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: true });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: a throwaway session that is not kept",
+      "verdict": "killed",
+      "ms": 1083
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });",
+      "file": "src/update/handoff-system.ts",
+      "line": 97,
+      "operator": "boolean-flip",
+      "before": "\t\t\tnextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });",
+      "after": "\t\t\tnextReady = new Promise<boolean>((resolve) => { wake = () => resolve(false); });",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2083
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#onStatus: (status: OmoStatus) => { if (status === \"ready\") wake(); },",
+      "file": "src/update/handoff-system.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\t\tonStatus: (status: OmoStatus) => { if (status === \"ready\") wake(); },",
+      "after": "\t\tonStatus: (status: OmoStatus) => { if (status !== \"ready\") wake(); },",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 8091
+    },
+    {
+      "id": "src/update/handoff-system.ts#negation-removal#1#if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "file": "src/update/handoff-system.ts",
+      "line": 104,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "after": "\t\t\t\tif (!(error instanceof Error) || LINK_LOST.has(error.message)) throw error;",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1099
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#if (typeof opened?.sessionId !== \"string\") return say(NO_TEMP_SESSION);",
+      "file": "src/update/handoff-system.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (typeof opened?.sessionId !== \"string\") return say(NO_TEMP_SESSION);",
+      "after": "",
+      "killedBy": "bug-512-an-open-session-answer-without-a-session-id-fails-and-closes-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2096
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#const expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });",
+      "file": "src/update/handoff-system.ts",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "\tconst expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });",
+      "after": "\tconst expired = new Promise<boolean>((resolve) => { expire = () => resolve(true); });",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60040
+    },
+    {
+      "id": "src/update/handoff-system.ts#logical-flip#0#if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "file": "src/update/handoff-system.ts",
+      "line": 104,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "after": "\t\t\t\tif (!(error instanceof Error) && !LINK_LOST.has(error.message)) throw error;",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: 슬롯 a에 연결하지 못했습니다",
+      "verdict": "killed",
+      "ms": 10120
+    },
+    {
+      "id": "src/update/handoff-system.ts#negation-removal#0#if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "file": "src/update/handoff-system.ts",
+      "line": 96,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "after": "\t\t\tif (await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1098
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#if (typeof opened?.sessionId !== \"string\") return say(NO_TEMP_SESSION);",
+      "file": "src/update/handoff-system.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (typeof opened?.sessionId !== \"string\") return say(NO_TEMP_SESSION);",
+      "after": "\t\t\t\tif (typeof opened?.sessionId === \"string\") return say(NO_TEMP_SESSION);",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1098
+    },
+    {
+      "id": "src/update/handoff-system.ts#return-change#0#return null;",
+      "file": "src/update/handoff-system.ts",
+      "line": 102,
+      "operator": "return-change",
+      "before": "\t\t\t\treturn null;",
+      "after": "\t\t\t\treturn \"context_changed\";",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1094
+    }
+  ],
+  "survivors": []
+}

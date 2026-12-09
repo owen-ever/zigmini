@@ -1,0 +1,222 @@
+// Todo-23 verifier attempt 1 scratch probe (not a committed test). Placed in the scratch copy as test/contract/zz-v23-engine.probe.test.ts.
+// Real engine clone (agent-tool-authority patch), real bridge, Hub, DecisionService and 294 provider (gapsRig, as T23-P); inference scripted.
+import { expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Database } from "bun:sqlite";
+import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { gapsRig, record, type Observation } from "../fixtures/agent-collaboration-gaps-rig.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { t22World } from "../fixtures/agent-isolation-t22-contract.ts";
+
+const of = (rows: readonly Observation[], actor: string, phase: string) => rows.filter(row => row.actor === actor && row.phase === phase);
+const starts = (rows: readonly Observation[], actor: string, phase: string) => of(rows, actor, phase).filter(row => row.ordinal === 0);
+const out = (name: string, value: unknown, home: string) => console.log(`V23_ROW ${name} ${JSON.stringify(value).replaceAll(home, "<fixture>")}`);
+
+async function heldWorld(label: string, extra: Record<string, readonly unknown[]>) {
+	const temp = mkdtempSync(join(tmpdir(), `${label}-engine-`));
+	const rig = await gapsRig(label, undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+	const b = rig.define("B", []);
+	rig.store.toolPermissions.startManaged(b);
+	const convB = rig.hub().createConversation("B", b);
+	await rig.script({
+		"main:Q23V_START": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "task", text: "Open the page." } }],
+		"B:request": [{ name: "zgw_aside", arguments: { operation: "open_owned", url: "https://example.com/" } }],
+		"B:permission": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "V23 B DONE AFTER THE ANSWER" } }, { text: "B FINISHED" }],
+		"main:reply": [{ text: "MAIN GOT IT" }],
+		...extra,
+	} as never);
+	await rig.connect();
+	await rig.owner("main", "Q23V_START");
+	const parent = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === convB.id);
+	const db = (rig.store as unknown as { db: Database }).db;
+	const cards = () => db.query<{ decision_id: string }, []>("SELECT decision_id FROM agent_tool_requests WHERE origin_kind = 'agent_collaboration' ORDER BY rowid").all();
+	await rig.waitUntil("B's card asked and B settled", () => cards().length === 1 && parent()?.state === "waiting_owner" &&
+		rig.store.agentActivations(parent()!.id).every(x => x.quiesced));
+	const request = parent()!, decisionId = cards()[0]!.decision_id;
+	const answer = async (choice: "allow" | "deny") => {
+		const info = rig.service().get(decisionId);
+		const proposal = rig.store.toolPermissions.requestByDecision(decisionId)!;
+		const body = JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { toolGrant: { choice, proposalDigest: proposal.proposalDigest } } });
+		const r = await fetch(`${rig.server.url.origin}/api/decisions/${decisionId}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body });
+		return r.status;
+	};
+	const ownerTurn = async (token: string) => {
+		const sessionB = await rig.sessionId(convB.id), cursor = rig.h.events.length;
+		const settled = rig.h.waitForEvent(`B ${token} settled`, e => e.type === "agent_settled" && e.sessionId === sessionB && rig.h.events.indexOf(e) >= cursor, 120000);
+		await rig.owner(convB.id, token);
+		return settled;
+	};
+	const snap = () => ({ request: rig.store.getAgentRequest(request.id)?.state, card: rig.store.getDecision(decisionId)?.status,
+		continuations: rig.store.agentActivations(request.id).filter(x => x.direction === "owner_answer").map(x => x.state),
+		mainReplies: rig.store.agentActivations(request.id).filter(x => x.direction === "reply").length,
+		blocked: rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => record(e.data) ? e.data.code : null),
+		next: rig.store.nextAgentInput(convB.id)?.activation.id ?? null });
+	return { temp, rig, b, convB, request, decisionId, answer, ownerTurn, snap, cards, parent };
+}
+
+test("V23-E1 allow WHILE the owner's turn runs (parked in the model), then a second owner message: owner inputs first, then R resumes once", async () => {
+	const w = await heldWorld("v23e1", { "B:Q23V_ONE": [{ park: "one" }], "B:Q23V_TWO": [{ text: "TWO OK" }] });
+	try {
+		const { rig } = w;
+		const settledOne = w.ownerTurn("Q23V_ONE");
+		await rig.parked("one");
+		const allowed = await w.answer("allow");
+		const duringTurn = w.snap();
+		const startsDuring = starts(await rig.observations(), "B", "permission").length;
+		// A second owner message while turn one is still running.
+		const two = rig.owner(w.convB.id, "Q23V_TWO");
+		await rig.unpark("one");
+		await settledOne;
+		await two;
+		let resumed = true;
+		try { await rig.waitUntil("R resumed and completed", () => rig.store.getAgentRequest(w.request.id)?.state === "completed" &&
+			rig.store.agentActivations(w.request.id).some(x => x.direction === "reply" && x.quiesced), 120000); } catch { resumed = false; }
+		await rig.settle();
+		const rows = await rig.observations();
+		const order = rows.filter(r => r.actor === "B").map(r => `${r.phase}#${r.ordinal}`);
+		const r = { allowed, duringTurn, startsDuring, resumed, final: w.snap(), order, permissionStarts: starts(rows, "B", "permission").length,
+			mainReplyStarts: starts(rows, "main", "reply").length, errors: rig.errors };
+		out("E1-allow-during-owner-turn", r, rig.h.home);
+		expect([allowed, startsDuring, duringTurn.request, resumed, r.permissionStarts, r.mainReplyStarts]).toEqual([200, 0, "waiting_owner", true, 1, 1]);
+		const permissionAt = order.indexOf("permission#0"), twoAt = order.indexOf("Q23V_TWO#0");
+		expect(twoAt).toBeGreaterThanOrEqual(0);
+		expect(permissionAt).toBeGreaterThan(twoAt);
+	} finally { await w.rig.stop(); removeOwnedTemp(w.temp); }
+}, 600000);
+
+test("V23-E2 deny while parked: R ends once (requester told once), the card closes, and B still takes a later request", async () => {
+	const w = await heldWorld("v23e2", { "B:Q23V_OWNER": [{ text: "OWNER TURN OK" }] });
+	try {
+		const { rig } = w;
+		await rig.script({ "main:Q23V_LATER": [{ name: "zgw_agent_request", arguments: { agentId: w.b, kind: "task", text: "Later task." } }] });
+		await w.ownerTurn("Q23V_OWNER");
+		await rig.settle();
+		const parked = w.snap();
+		const denied = await w.answer("deny");
+		await rig.waitUntil("R ended and main told", () => rig.store.getAgentRequest(w.request.id)?.state === "interrupted" &&
+			rig.store.agentActivations(w.request.id).some(x => x.direction === "reply" && x.quiesced), 120000).catch(() => undefined);
+		await rig.settle();
+		await rig.owner("main", "Q23V_LATER");
+		const later = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === w.convB.id && r.id !== w.request.id);
+		await rig.waitUntil("the later request reached B and ran", () => later() !== undefined && rig.store.agentActivations(later()!.id).some(x => x.direction === "request" && x.state === "consumed"), 120000).catch(() => undefined);
+		await rig.settle();
+		const rows = await rig.observations();
+		const r = { parked, denied, final: w.snap(), mainReplyStarts: starts(rows, "main", "reply").length, permissionStarts: starts(rows, "B", "permission").length,
+			later: later() ? { state: later()!.state, ran: rig.store.agentActivations(later()!.id).filter(x => x.direction === "request").map(x => x.state) } : null, errors: rig.errors };
+		out("E2-deny-parked", r, rig.h.home);
+		expect(parked.request).toBe("waiting_owner");
+		expect([denied, r.final.request, r.final.mainReplies, r.permissionStarts]).toEqual([200, "interrupted", 1, 0]);
+		expect(r.later?.ran).toEqual(["consumed"]);
+	} finally { await w.rig.stop(); removeOwnedTemp(w.temp); }
+}, 600000);
+
+test("V23-E3 the owner's Stop while R is parked, then allow, then the owner's next message: what R does", async () => {
+	const w = await heldWorld("v23e3", { "B:Q23V_OWNER": [{ text: "OWNER TURN OK" }], "B:Q23V_AFTER": [{ text: "AFTER STOP OK" }] });
+	try {
+		const { rig } = w;
+		await w.ownerTurn("Q23V_OWNER");
+		await rig.settle();
+		const parked = w.snap();
+		await rig.hub().interrupt(w.convB.id);
+		await rig.settle();
+		const afterStop = w.snap();
+		const allowed = await w.answer("allow");
+		let resumedWhileStop = true;
+		try { await rig.waitUntil("R resumed while the Stop stands", () => rig.store.getAgentRequest(w.request.id)?.state === "completed", 20000); } catch { resumedWhileStop = false; }
+		await rig.settle();
+		const afterAllow = w.snap();
+		const startsAfterAllow = starts(await rig.observations(), "B", "permission").length;
+		await w.ownerTurn("Q23V_AFTER");
+		let resumedAfter = true;
+		try { await rig.waitUntil("R resumed after the owner's next message", () => rig.store.getAgentRequest(w.request.id)?.state === "completed" &&
+			rig.store.agentActivations(w.request.id).some(x => x.direction === "reply" && x.quiesced), 120000); } catch { resumedAfter = false; }
+		await rig.settle();
+		const rows = await rig.observations();
+		const r = { parked, afterStop, allowed, resumedWhileStop, afterAllow, startsAfterAllow, resumedAfter, final: w.snap(),
+			order: rows.filter(o => o.actor === "B").map(o => `${o.phase}#${o.ordinal}`), mainReplyStarts: starts(rows, "main", "reply").length, errors: rig.errors };
+		out("E3-stop-parked", r, rig.h.home);
+		expect(r.final.mainReplies).toBeLessThanOrEqual(1);
+		expect(starts(rows, "B", "permission").length).toBeLessThanOrEqual(1);
+	} finally { await w.rig.stop(); removeOwnedTemp(w.temp); }
+}, 600000);
+
+test("V23-E4 stage: a late identical replay of the owner's allow after the resumed turn finished does not resume or export again", async () => {
+	const t = await t22World();
+	try {
+		const { agents, rig } = t;
+		const own = await t.select("A", "v23-stage.txt", "V23_STAGE_SENTINEL");
+		await rig.script({
+			"A:Q23V_STAGE": [t.files("stage", { agentId: agents.B!.id, attachmentId: own }), { text: "A WAITS FOR THE OWNER" }],
+			"A:stage": [{ name: "zgw_agent_request", arguments: { agentId: agents.B!.id, kind: "question", text: "v23 read the staged file", files: ["$stagedArtifactId"] } },
+				{ text: "A ASKED WITH THE FILE" }],
+			"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "V23 B GOT THE FILE" } }, { text: "B DONE" }],
+			"A:reply": [{ text: "A DONE" }],
+		});
+		const pending = t.parse((await t.turn("A", "Q23V_STAGE", [own]))[0]);
+		const transferId = String(pending.transferId), submission = crypto.randomUUID();
+		const body = JSON.stringify({ choice: "allow", expectedRevision: rig.store.getDecision(String(pending.decisionId))!.revision, submissionId: submission,
+			scopeDigest: rig.store.agentStage(transferId)!.scopeDigest });
+		const send = async (text = body) => {
+			const response = await rig.ingress().handleOwner(new Request(`http://127.0.0.1/api/agent-collaboration/transfers/${encodeURIComponent(transferId)}`, { method: "POST", body: text }), true);
+			return { status: response.status, body: await response.json() as Record<string, unknown> };
+		};
+		const allowed = await send();
+		const asked = () => rig.store.listAgentRequests(agents.A!.conv).requests.find(r => r.requesterConv === agents.A!.conv);
+		await rig.waitUntil("A resumed and its request answered", () => asked()?.state === "completed" &&
+			rig.store.agentActivations(asked()?.id ?? "").some(a => a.direction === "reply" && a.quiesced), 180_000);
+		await rig.settle();
+		const before = { stage: rig.store.agentStage(transferId)?.state, artifact: rig.store.agentArtifact(String(allowed.body.artifactId))?.state };
+		// When: the identical allow arrives again after everything finished, and a different submission for the same revision too.
+		const late = await send();
+		const other = await send(JSON.stringify({ ...JSON.parse(body), submissionId: crypto.randomUUID() }));
+		await rig.settle();
+		const stageInputs = rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage").length;
+		const intents = rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "agent.collaboration.input" && record(e.data) && e.data.origin === "collaboration_stage").length;
+		const rows = await rig.observations();
+		const requestsFromA = rig.store.listAgentRequests(agents.A!.conv).requests.filter(r => r.requesterConv === agents.A!.conv).length;
+		const r = { allowed: [allowed.status, allowed.body.state], before, late: [late.status, late.body.state, late.body.artifactId === allowed.body.artifactId], other: [other.status, other.body.code ?? other.body.state],
+			stageInputs, intents, stageTurns: of(rows, "A", "stage").filter(o => o.ordinal === 0).length, requestsFromA,
+			after: { stage: rig.store.agentStage(transferId)?.state, artifact: rig.store.agentArtifact(String(allowed.body.artifactId))?.state },
+			blocked: rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => record(e.data) ? e.data.code : null), errors: rig.errors };
+		t.record({ case: "V23-E4-late-replay", ...r });
+		console.log(`V23_ROW E4-stage-late-replay ${JSON.stringify(r)}`);
+		expect([stageInputs, intents, r.stageTurns, requestsFromA]).toEqual([1, 1, 1, 1]);
+		expect(r.after).toEqual(before);
+	} finally { await t.stop(); }
+}, 900_000);
+
+test("V23-E5 an owner-turn stage whose continuation body the message guard refuses: does it hold the agent's peer queue?", async () => {
+	const { t22GuardWorld } = await import("../fixtures/zz-v23-t22-guard.ts");
+	const t = await t22GuardWorld();
+	try {
+		const { agents, rig } = t;
+		const marker = ["HOLD", "MARK", "482913"].join("");
+		const own = await t.select("A", `v23-${marker}.txt`, "V23 GUARD STAGE BODY");
+		await rig.script({
+			"A:Q23V_GSTAGE": [t.files("stage", { agentId: agents.B!.id, attachmentId: own }), { text: "A WAITS FOR THE OWNER" }],
+			"A:stage": [{ text: "A RESUMED" }],
+			"main:Q23V_GMAIN": [{ name: "zgw_agent_request", arguments: { agentId: agents.A!.id, kind: "task", text: "v23 a later peer task for A" } }],
+			"A:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "V23 A DID THE LATER TASK" } }, { text: "A DONE" }],
+			"main:reply": [{ text: "MAIN GOT IT" }],
+		});
+		const pending = t.parse((await t.turn("A", "Q23V_GSTAGE", [own]))[0]);
+		const transferId = String(pending.transferId);
+		const allowed = transferId === "undefined" ? null : await t.answer(transferId, "allow");
+		await rig.settle();
+		await rig.owner("main", "Q23V_GMAIN");
+		const later = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === agents.A!.conv);
+		let ran = true;
+		try { await rig.waitUntil("main's later request to A completed", () => later()?.state === "completed", 90_000); } catch { ran = false; }
+		await rig.settle();
+		const rows = await rig.observations();
+		const r = { pending: { state: pending.state ?? null, text: pending.text ?? null }, allowed: allowed && [allowed.status, allowed.body.state, allowed.body.name ?? null],
+			blocked: rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => record(e.data) ? e.data.code : null),
+			stageInputs: rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage").length,
+			stageTurns: of(rows, "A", "stage").length, nextStage: rig.store.nextStageInput(agents.A!.conv)?.stage.transferId === transferId,
+			later: later() ? { state: later()!.state, activations: rig.store.agentActivations(later()!.id).map(a => `${a.direction}:${a.state}`) } : null, ran, errors: rig.errors.length };
+		console.log(`V23_ROW E5-guarded-stage-continuation ${JSON.stringify(r)}`);
+		expect(ran).toBe(true);
+	} finally { await t.stop(); }
+}, 900_000);

@@ -1,0 +1,61 @@
+// gfix2 verifier 1 scratch: compare the per-guard kill sets of final and pristine from logs/matrix-batch.log (suite part and alone part),
+// and my suite part against the executor's matrix-after/before.jsonl (failing guard names).
+import { readFileSync } from "node:fs";
+const [log, execBefore, execAfter] = process.argv.slice(2) as [string, string, string];
+type Row = { tree: string; index: number; line: number | null; operator: string; order: number[]; failed: number[]; results: { i: number; ok: boolean; ms: number; error?: string }[] };
+const rows: (Row & { part: string })[] = [];
+let part = "";
+for (const line of readFileSync(log, "utf8").split("\n")) {
+	if (line.startsWith("MATRIX_PART")) part = line.split(" ")[1]!;
+	if (line.startsWith("V1GUARDS ")) rows.push({ ...(JSON.parse(line.slice(9)) as Row), part });
+}
+const suite = (tree: string) => rows.filter((r) => r.part === "suite" && r.tree === tree);
+const alone = (tree: string) => rows.filter((r) => r.part === "alone" && r.tree === tree);
+let suiteDiff = 0;
+console.log("SUITE PART (every guard in suite order, one engine): mutant -> failing guards final | pristine");
+for (const f of suite("final")) {
+	const p = suite("pristine").find((r) => r.index === f.index);
+	const same = p !== undefined && JSON.stringify(f.failed) === JSON.stringify(p.failed);
+	if (!same) suiteDiff++;
+	console.log(`  ${String(f.index).padStart(2)} line ${f.line ?? "-"} ${f.operator.padEnd(17)} final=[${f.failed}] pristine=[${p?.failed ?? "missing"}] ${same ? "SAME" : "DIFF"}`);
+}
+console.log(`SUITE rows final=${suite("final").length} pristine=${suite("pristine").length} diffs=${suiteDiff}`);
+let aloneDiff = 0;
+console.log("ALONE PART (guard alone on a fresh engine): mutant guard -> killed? final | pristine");
+const grid: Record<string, string> = {};
+for (const f of alone("final")) {
+	const p = alone("pristine").find((r) => r.index === f.index && r.order[0] === f.order[0]);
+	const kf = f.failed.length > 0, kp = p ? p.failed.length > 0 : null;
+	if (kf !== kp) { aloneDiff++; console.log(`  DIFF mutant ${f.index} guard ${f.order[0]} final=${kf} pristine=${kp} ${f.results[0]?.error ?? ""}`); }
+	grid[`${f.index}:${f.order[0]}`] = `${kf ? "K" : "."}${kp === null ? "?" : kp ? "K" : "."}`;
+}
+for (const g of [0, 3, 5, 6]) console.log(`  guard ${g}: ${[-1, ...Array.from({ length: 16 }, (_, i) => i)].map((i) => `${i}:${grid[`${i}:${g}`] ?? "--"}`).join(" ")}`);
+console.log(`ALONE rows final=${alone("final").length} pristine=${alone("pristine").length} diffs=${aloneDiff}`);
+// alone vs suite on final: does a guard kill the same mutants alone as inside the suite?
+let aloneVsSuite = 0;
+for (const f of alone("final")) {
+	const s = suite("final").find((r) => r.index === f.index);
+	const inSuite = s ? s.failed.includes(f.order[0]!) : null;
+	if (inSuite !== (f.failed.length > 0)) { aloneVsSuite++; console.log(`  ALONE_VS_SUITE final mutant ${f.index} guard ${f.order[0]} alone=${f.failed.length > 0} suite=${inSuite}`); }
+}
+for (const f of alone("pristine")) {
+	const s = suite("pristine").find((r) => r.index === f.index);
+	const inSuite = s ? s.failed.includes(f.order[0]!) : null;
+	if (inSuite !== (f.failed.length > 0)) { aloneVsSuite++; console.log(`  ALONE_VS_SUITE pristine mutant ${f.index} guard ${f.order[0]} alone=${f.failed.length > 0} suite=${inSuite}`); }
+}
+console.log(`ALONE_VS_SUITE mismatches=${aloneVsSuite}`);
+// executor matrix: guard names failing per mutant, mapped to indices by name prefix (48 chars)
+if (execAfter) {
+	const names = (rows[0] && rows.length) ? null : null;
+	void names;
+	const ex = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as { index: number; id: string | null; failed: string[] });
+	const a = ex(execAfter), b = ex(execBefore);
+	let n = 0;
+	for (const [label, list, tree] of [["after", a, "final"], ["before", b, "pristine"]] as const) {
+		for (const r of list) {
+			const mine = suite(tree).find((x) => x.index === r.index);
+			if (!mine || mine.failed.length !== r.failed.length) { n++; console.log(`  EXEC_${label} mutant ${r.index}: executor ${r.failed.length} failing guards, mine ${mine?.failed.length}`); }
+		}
+	}
+	console.log(`EXECUTOR_MATRIX count mismatches=${n}`);
+}

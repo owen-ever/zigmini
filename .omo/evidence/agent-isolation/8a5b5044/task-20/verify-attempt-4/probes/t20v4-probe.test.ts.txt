@@ -1,0 +1,92 @@
+// Todo-20 verifier attempt 4 probe (scratch only; runs inside the deny-exec sandbox, never outside it).
+// Every check below is inert: lookups only resolve paths (no exec), spawned children are `bun -e` printers or a gateway path that does not exist.
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as targets from "../../src/agent/aside-targets.ts";
+import * as access from "../../src/cli/access.ts";
+import * as hosts from "../../src/gateway-hosts.ts";
+import { GUARDS } from "../unit/gateway-hosts.guards.ts";
+
+const out: Record<string, unknown> = {};
+const startPath = process.env.PATH;
+const startRoot = process.env.ZGW_TAILSCALE_ROOT;
+afterAll(() => { console.log("T20V4_PROBE", JSON.stringify(out)); });
+const tidy = (s: string | null | undefined) => s == null ? s : s.replace(tmpdir(), "$TMPDIR").replace(/zgw-[a-z-]+-[A-Za-z0-9]{6}/g, (m) => m.slice(0, -6) + "X");
+
+test("V3-1 default test env: what the product's lookup does (exec attempts are denied by the sandbox)", async () => {
+	const real = Bun.spawn;
+	let attempted: string | null = null;
+	(Bun as unknown as { spawn: unknown }).spawn = (argv: string[], opts: unknown) => { attempted = argv[0]!; return (real as Function)(argv, opts); };
+	let outcome: string;
+	try { outcome = JSON.stringify(await access.systemTailscaleAsync()); } catch (e) { outcome = `rejected: ${(e as Error).message.slice(0, 100)}`; }
+	finally { (Bun as unknown as { spawn: unknown }).spawn = real; }
+	out.defaultEnv = { rootSetByPreload: (startRoot ?? "") !== "", pathHasRealCli: Bun.which("tailscale", { PATH: startPath ?? "" }), attemptedExec: attempted, outcome };
+});
+
+test("V3-1 production order without a root (resolution only, nothing runs)", () => {
+	const bin = (access as unknown as { tailscaleBin?: (env?: Record<string, string | undefined>) => string | null }).tailscaleBin;
+	if (bin === undefined) { out.productionOrder = "tailscaleBin(env) not exported in this tree"; return; }
+	const empty = mkdtempSync(join(tmpdir(), "zgw-t20v4-empty-"));
+	try {
+		out.productionOrder = {
+			unsetRootDevPath: bin({ PATH: startPath }),
+			unsetRootLaunchdPath: bin({ PATH: "/usr/bin:/bin:/usr/sbin:/sbin" }),
+			unsetRootEmptyPath: bin({ PATH: "" }),
+			emptyRootDevPath: tidy(bin({ PATH: startPath, ZGW_TAILSCALE_ROOT: empty })),
+			emptyRootLaunchdPath: tidy(bin({ PATH: "/usr/bin:/bin", ZGW_TAILSCALE_ROOT: empty })),
+			rootSlash: bin({ PATH: "/usr/bin", ZGW_TAILSCALE_ROOT: "/" }),
+			rootRelativeDot: bin({ PATH: "/usr/bin", ZGW_TAILSCALE_ROOT: "." }),
+		};
+	} finally { rmSync(empty, { recursive: true, force: true }); }
+});
+
+test("V3-1 every child keeps the stand-in root whatever env the test builds", () => {
+	const show = (env: Record<string, string | undefined>) => {
+		const r = Bun.spawnSync([process.execPath, "-e", "console.log(process.env.ZGW_TAILSCALE_ROOT ?? 'none')"], { env: env as Record<string, string>, stdout: "pipe", stderr: "pipe" });
+		return tidy(r.stdout.toString().trim());
+	};
+	const filtered = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("ZGW_")));
+	out.childRoot = {
+		inherited: tidy((() => { const r = Bun.spawnSync([process.execPath, "-e", "console.log(process.env.ZGW_TAILSCALE_ROOT ?? 'none')"], { stdout: "pipe" }); return r.stdout.toString().trim(); })()),
+		fromScratch: show({ PATH: startPath }),
+		zgwFiltered: show(filtered),
+		emptyEnv: show({}),
+		ownRootKept: show({ PATH: startPath, ZGW_TAILSCALE_ROOT: "/t20v4/own" }),
+	};
+});
+
+test("V3-1 a gateway child that could reach a real CLI is refused before it starts (gateway path does not exist)", () => {
+	const home = mkdtempSync(join(tmpdir(), "zgw-t20v4-home-"));
+	const saved = process.env.ZGW_TAILSCALE_ROOT;
+	try {
+		delete process.env.ZGW_TAILSCALE_ROOT;
+		let refused = "started";
+		try {
+			const r = Bun.spawnSync(["bun", join(home, "nope/src/main.ts")], { env: { PATH: startPath!, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_TRASH_BIN: "/usr/bin/false" }, stdout: "pipe", stderr: "pipe" });
+			refused = `started, exit ${r.exitCode}`;
+		} catch (e) { refused = (e as Error).message.split(":")[0]!; }
+		out.gatewayWithoutRoot = refused;
+	} finally {
+		process.env.ZGW_TAILSCALE_ROOT = saved;
+		rmSync(home, { recursive: true, force: true });
+	}
+});
+
+const guard = GUARDS.find((g) => g.name.startsWith("V2-3/V2-4"))!;
+test("V3-4 the test process PATH and root while the CLI guard runs (sampled every 1 ms)", async () => {
+	const seen = new Set<string>();
+	const timer = setInterval(() => {
+		seen.add(`PATH:${process.env.PATH === startPath ? "unchanged" : "changed"} ROOT:${process.env.ZGW_TAILSCALE_ROOT === startRoot ? "unchanged" : "changed"}`);
+	}, 1);
+	let result = "pass";
+	try { await guard.run({ ...hosts, access, targets } as never); } catch (e) { result = `fail: ${(e as Error).message.slice(0, 80)}`; } finally { clearInterval(timer); }
+	out.v34Sampled = { guard: result, samples: [...seen] };
+}, 20_000);
+
+test("V3-4 cut short: the CLI guard with a 150 ms limit", () => guard.run({ ...hosts, access, targets } as never) as Promise<void>, 150);
+test("V3-4 the next test right after the cut sees the test process's PATH and root", () => {
+	out.v34AfterCut = { pathUnchanged: process.env.PATH === startPath, rootUnchanged: process.env.ZGW_TAILSCALE_ROOT === startRoot };
+	expect(out.v34AfterCut).toEqual({ pathUnchanged: true, rootUnchanged: true });
+});

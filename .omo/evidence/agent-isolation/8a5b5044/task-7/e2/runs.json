@@ -1,0 +1,161 @@
+{
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+ "head": "0f60d73b42f1db2dd722cd7a709e64ed27d4740f",
+ "mergeHead": "3671a3723783bdbfe0e720ac5946c45a9f390135",
+ "committed": false,
+ "env": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2 source> ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/zgw-t07e2-cache/zgw-contract-engine (symlink to the E2 engine folder) env -u ZIGMINI_HOME -u ZGW_HOME perl alarm <N> bun run heavy <kind> -- <command>; comparison runs at clean git archives use the env shown per run",
+ "runs": [
+  {
+   "id": "tsc",
+   "kind": "test",
+   "command": "bunx tsc --noEmit",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 69.2,
+   "log": "logs/tsc.log"
+  },
+  {
+   "id": "qa-t07",
+   "kind": "test",
+   "command": "bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "exit": 0,
+   "seconds": 79,
+   "freeGiBBefore": 69.2,
+   "log": "logs/qa-t07.log"
+  },
+  {
+   "id": "registry-policy-gate",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 0,
+   "seconds": 17,
+   "freeGiBBefore": 68.9,
+   "log": "logs/registry-policy-gate.log"
+  },
+  {
+   "id": "sweep",
+   "kind": "test",
+   "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+   "exit": 1,
+   "seconds": 297,
+   "freeGiBBefore": 68.7,
+   "log": "logs/sweep.log"
+  },
+  {
+   "id": "cmp-0f60d73b-attachment-engine",
+   "kind": "test",
+   "at": "$TMPDIR/zgw-t07e2-port-VcfRY0/base-0f60d73b",
+   "command": "bun test test/contract/attachment-engine.contract.test.ts",
+   "env": "AGENT_TOOL_ENGINE_SOURCE='~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw' ZGW_CONTRACT_ENGINE_CACHE='$TMPDIR/zgw-t07e2-cache/zgw-contract-engine'",
+   "exit": 0,
+   "seconds": 104,
+   "freeGiBBefore": 65.8,
+   "log": "logs/cmp-0f60d73b-attachment-engine.log"
+  },
+  {
+   "id": "cmp-e1-3671a372-attachment-engine",
+   "kind": "test",
+   "at": "$TMPDIR/zgw-t07e2-port-VcfRY0/e1-3671a372",
+   "command": "bun test test/contract/attachment-engine.contract.test.ts",
+   "env": "AGENT_TOOL_ENGINE_SOURCE='~/.zigmini/omo/5.1.51-zgw.8' ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.8/node_modules/.bin/omo'",
+   "exit": 0,
+   "seconds": 103,
+   "freeGiBBefore": 65.1,
+   "log": "logs/cmp-e1-3671a372-attachment-engine.log"
+  },
+  {
+   "id": "attachment-engine-alone",
+   "kind": "test",
+   "command": "bun test test/contract/attachment-engine.contract.test.ts",
+   "exit": 0,
+   "seconds": 104,
+   "freeGiBBefore": 64.3,
+   "log": "logs/attachment-engine-alone.log"
+  },
+  {
+   "id": "cmp-0f60d73b-sweep",
+   "kind": "test",
+   "at": "$TMPDIR/zgw-t07e2-port-VcfRY0/base-0f60d73b",
+   "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+   "env": "AGENT_TOOL_ENGINE_SOURCE='~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw' ZGW_CONTRACT_ENGINE_CACHE='$TMPDIR/zgw-t07e2-cache/zgw-contract-engine'",
+   "exit": 1,
+   "seconds": 297,
+   "freeGiBBefore": 63.5,
+   "log": "logs/cmp-0f60d73b-sweep.log"
+  },
+  {
+   "id": "cmp-e1-3671a372-sweep",
+   "kind": "test",
+   "at": "$TMPDIR/zgw-t07e2-port-VcfRY0/e1-3671a372",
+   "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+   "env": "AGENT_TOOL_ENGINE_SOURCE='~/.zigmini/omo/5.1.51-zgw.8' ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.8/node_modules/.bin/omo'",
+   "exit": 1,
+   "seconds": 256,
+   "freeGiBBefore": 61.3,
+   "log": "logs/cmp-e1-3671a372-sweep.log"
+  },
+  {
+   "id": "repro-fork-chain-1",
+   "kind": "test",
+   "command": "bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run1",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiBBefore": 59.3,
+   "log": "logs/repro-fork-chain-1.log"
+  },
+  {
+   "id": "repro-fork-chain-2",
+   "kind": "test",
+   "command": "bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run2",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiBBefore": 59.3,
+   "log": "logs/repro-fork-chain-2.log"
+  },
+  {
+   "id": "repro-fork-chain-3",
+   "kind": "test",
+   "command": "bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run3",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiBBefore": 59.3,
+   "log": "logs/repro-fork-chain-3.log"
+  },
+  {
+   "id": "repro-fork-chain-4",
+   "kind": "test",
+   "command": "bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run4",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiBBefore": 59.3,
+   "log": "logs/repro-fork-chain-4.log"
+  },
+  {
+   "id": "repro-fork-chain-5",
+   "kind": "test",
+   "command": "bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run5",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiBBefore": 59.3,
+   "log": "logs/repro-fork-chain-5.log"
+  },
+  {
+   "id": "mutation-fresh",
+   "kind": "mutation",
+   "command": "env ZGW_MUTATION_EVIDENCE_DIR='~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2/.omo/evidence/agent-isolation/8a5b5044/task-7/e2/mutation-runs' bun run test:mutation agent-isolation-t07",
+   "exit": 0,
+   "seconds": 44,
+   "freeGiBBefore": 59.3,
+   "log": "logs/mutation-fresh.log"
+  },
+  {
+   "id": "section-a-19",
+   "kind": "test",
+   "command": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts",
+   "exit": 1,
+   "seconds": 982,
+   "freeGiBBefore": 59.3,
+   "log": "logs/section-a-19.log"
+  }
+ ]
+}

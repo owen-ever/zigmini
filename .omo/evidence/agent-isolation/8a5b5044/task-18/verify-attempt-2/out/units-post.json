@@ -1,0 +1,6 @@
+{
+ "pausedState": "paused",
+ "livePaused": "keep:owned_running",
+ "quietPaused": "close:reconcile_cancel_unreachable",
+ "noLifecycle": "keep:no_row"
+}

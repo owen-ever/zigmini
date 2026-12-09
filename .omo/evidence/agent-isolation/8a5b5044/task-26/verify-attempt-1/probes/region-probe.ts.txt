@@ -1,0 +1,7 @@
+// Prints the mutants that one MUTATION_REGIONS entry yields in the tree this file is run from (argv: tree, anchor).
+import { join } from "node:path";
+const [tree, anchor] = process.argv.slice(2) as [string, string];
+const m = await import(join(tree, "test/fixtures/mutation.ts"));
+const mutants = m.enumerateMutants([{ file: "src/agent/tool-catalog.ts", anchor }]);
+const lines = [...new Set(mutants.map((x: { line: number }) => x.line))];
+console.log(JSON.stringify({ anchor, mutants: mutants.length, lines, sample: mutants.slice(0, 40).map((x: { line: number; operator: string; before: string }) => `${x.line} ${x.operator} ${x.before.trim().slice(0, 110)}`) }, null, 1));

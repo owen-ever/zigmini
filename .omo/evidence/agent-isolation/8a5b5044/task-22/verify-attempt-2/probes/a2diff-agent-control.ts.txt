@@ -1,0 +1,14 @@
+--- ~/Developer/zigmini-gateway-wt/t22-verify1-root/final/host/omo-bridge/agent-control.ts	2026-12-02 19:26:09
++++ ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22/host/omo-bridge/agent-control.ts	2026-12-02 20:51:12
+@@ -1078,7 +1078,10 @@
+ 			if (reason) throw new Error(reason);
+ 			if (write && path === join(root, "MEMORY.md") && bytes !== undefined && bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);
+ 		};
+-		const project = new CodeProject({ knowledge: root, check, queue: sdk.withFileMutationQueue });
++		// Todo 22 (D10): a peer request's code tools read what its read tool, shell and scan tools read, never the public outputs.
++		const peer = fileBoundary?.peerOutputs();
++		const project = new CodeProject({ knowledge: root, check, queue: sdk.withFileMutationQueue,
++			...(peer ? { fill: (into: string) => { peerScanCopy({ agents, knowledge: root, request: peer.root, into, paths: [root], bytes: true }); } } : {}) });
+ 		return runRestrictedCode({
+ 			request, parent: realpathSync(tmpdir()),
+ 			prepare: copy => {

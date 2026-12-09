@@ -1,0 +1,31 @@
+// gfix2 verifier 1 scratch: fills the UNITS and CLEANUP sections of notes.md (argv[2]).
+import { readFileSync, writeFileSync } from "node:fs";
+const file = process.argv[2]!;
+let t = readFileSync(file, "utf8");
+t = t.replace("UNITS_PLACEHOLDER", [
+	"- First run, in my `git archive` tree `final` (logs/g-units-archive-tree.log): shared 6393 pass / 6 fail, and private-strings.test.ts alone 26/2. The 6 extra failures are artifacts of that tree having no `.git`: `git ls-files` and `rev-parse` fail with `git_ls_files_failed` and `not a git repository` (doc links, tracked-file privacy, reachable-commit privacy, exceptions, Finder/osascript and Trash scans). It is not a valid gate run.",
+	"- Gate run, in `finalgit` (a git clone at 7e677267 plus the 3 final files; `diff -rq` against `final` is empty; logs/g-units-git.log): `bun scripts/test-split.ts unit` gives shared 387 files 6397 pass / 2 fail, and all 5 alone files exit 0 (8/0, 35/0, 9/0, 28/0, 21/0).",
+	"- The 2 failures are `T12 generate_image sends references ...` and `bug 418 lab engine ...`, the same 2 as the executor and as the todo-26 and reflect verifiers on their bases. Run with only their own two files, both trees give 15 pass / 1 fail. On each tree the 1 failure is bug 418, with the same `engine_hash_mismatch`, and T12 passes (logs/g-preexisting-*.log). Both are pre-existing; neither file imports the 3 changed files.",
+].join("\n"));
+t = t.replace("CLEANUP_PLACEHOLDER", [
+	"- Every heavy command ran through ~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts (probes/heavy.sh.txt) with a perl alarm, under a clean `env -i` (HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE) and with `env -u ZIGMINI_HOME -u ZGW_HOME`. I waited on each one in 50 s foreground pieces (probes/waitn.sh.txt).",
+	"- Two process-rule incidents, both mine, both cleaned up:",
+	"  1. My first matrix start was backgrounded with `&` and died with its call before taking a slot (no log, no process).",
+	"  2. I stopped the second start myself, while its first probe was running, to restart it with a longer tool deadline (logs/matrix-batch-aborted.log, exit 143). Its engine host processes (3 daemonized host-lifecycle processes in my own temp folder, created at the same second as my probe) exited on their own within seconds. I removed my 2 temp folders (<tmp>/zgw-t11-engine-XZALYp and zgw-v1guards-AB4LTk) after an absolute-path check.",
+	"- The pristine fake-cp probe failed by design before engine start and left 2 own temp folders (zgw-t11-engine-hS0lAw, zgw-v1guards-NZd5jx). No process used them; I removed them the same way.",
+	"- My first order5 run timed out while waiting for a test slot (exit 142, never started; logs/order5-slotwait-timeout.log). I re-ran it in the gate chain (logs/order5.log).",
+	"- Disk free never went below 64 GiB (lowest free_kib about 67.4 M). fseventsd RSS peaked at about 62 MB, and the longest post-run fseventsd wait was 12 s. No stop condition was hit.",
+	"- ~/.zigmini was written only by the slot launcher and the scan. ~/.zigmini/data was never opened. Production was reached only through the read-only revision check of the scan. There was no real network or tailscale. All models were fixtures.",
+	"- Git: nothing committed or staged in the worktree index (the scan stages in a separate clone with a temporary GIT_INDEX_FILE; the worktree index hash before and after is in each scan log). Hooks were not touched.",
+	"- The scratch root ~/Developer/zigmini-gateway-wt/gfix2-verify1-root (trees, engines, mutant trees, scan clones) is removed after the last scan, after an absolute-path check.",
+].join("\n"));
+t = t.replace("SCAN_PLACEHOLDER", [
+	"`~/.bun/bin/zigmini scan <clone> --scope tracked` (probes/scan.sh.txt) runs with a temporary GIT_INDEX_FILE in a git clone at 7e677267. The index holds the 3 changed files plus the whole gfix2/ folder, including this verify-attempt-1 folder and verify-attempt-1.json.",
+	"",
+	"- scan-1: see logs/scan-1.log.",
+	"- scan-2: run on the final evidence; see logs/scan-2.log.",
+	"",
+	"In both scans the worktree index hash is the same before and after.",
+].join("\n"));
+writeFileSync(file, t);
+console.log("placeholders left:", (t.match(/_PLACEHOLDER/g) ?? []).length);

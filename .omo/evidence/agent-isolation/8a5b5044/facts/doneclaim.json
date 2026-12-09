@@ -1,0 +1,35 @@
+{
+  "task": "gateway work 8a5b5044 wave 5: no OMO memory facts background session for registered-agent sessions (operator decision 2026-12-04, card 기억 정리 세션, answer (나))",
+  "executor": "senpi-task, Claude Opus 5.5 (claude-opus-5-5)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "branch": "feat/agent-isolation-8a5b5044-w5-gfix",
+  "baseHead": "d5d3db10",
+  "committed": false,
+  "sourceSha256": {
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch": "7fa7b89c9fa053a41e2207631be0ed5e72810cf6a3cba05006f3db5cb1f4e32f",
+    "test/contract/agent-memory-facts.contract.test.ts": "414a3129660d9b097c1fe5bab61098875179a2234b3cc1d1bdb0528d1f986fb7",
+    "test/fixtures/agent-memory-identity.ts": "9ca5e6f96bdffd672308b6894c0f0cb894a372d3084f71abe60e1a5854b7867a",
+    "test/fixtures/agent-isolation-candidate.manifest.json": "10af073a138d3a1d3813d0854dd87f40cefe142e8c1c9e65ba02f7e555799425",
+    "test/fixtures/agent-isolation-candidate-pre-t14.manifest.json": "d3313ad13b53450c677c8e7ee53bb94fec1b9fbd87ccfbf3f00100e85240eade",
+    "test/unit/agent-isolation-t11.guards.ts": "d864d1dc3757f50e9b8e0229aea1444fa2313b2d2daa6389f6d54b5453434829"
+  },
+  "notChanged": ["src/", "host/omo-bridge/", "deploy manifest", "src/engine/compat.json", "CHANGELOG.md", "docs/patch-notes-next.md", "user docs"],
+  "enginePatch": "test-only candidate set: one replace block in omo-5.1.79-agent-isolation-t11.patch (factsEnabled false when the session env carries ZGW_AGENT_MEMORY_IDENTITY); candidate manifests re-derived, only omo.js changed (candidate fe6d6068..., pre-t14 df8e27ca...)",
+  "failFirst": "d5d3db10 product bytes: new contract exit 1, 7 agent facts requests, 26 facts files under agent roots (logs/ff-facts-pristine.log)",
+  "gates": {
+    "tsc": "exit 0",
+    "newContractX3": "3/0; agent facts requests 0, agent facts files 0, main and work facts present each run",
+    "todo11MemoryContract": "3/0",
+    "todo9Contracts": "61/0",
+    "providerProcessX3": "3/0",
+    "ownershipX3": "48/0",
+    "knownFailureGroup": "9 pass / 19 fail, names identical to pristine 474dcca5",
+    "wholeUnitSuite": "6395 pass / 2 fail (pre-existing T12 generate_image and bug 418 lab, same as pristine 474dcca5); split groups 0 fail",
+    "mutation": "t11 seeds gateway 830644554 1/1 + engine 1552191837 10/10; gateway 652635213 1/1 + engine 1408415943 10/10; changed line 2/2 killed",
+    "sentinelRatio": "2 new tests, 1 mutation guard (50%)",
+    "manifestRederive": "only omo.js changed; unit hash test passes",
+    "scan": "scan-1: exit 0, didScan true, total 0, baseline revision 6 verified (logs/scan-1.log); final scan with the whole facts folder force-added: see the final report"
+  },
+  "evidence": ["progress.md", "H.md", "F.md", "A.md", "mutation.md", "cleanup.md", "logs/", "mutation/"],
+  "followUps": ["OMO reflection/dream/kibitzer background personas for agent sessions not changed or probed (outside this decision)"]
+}

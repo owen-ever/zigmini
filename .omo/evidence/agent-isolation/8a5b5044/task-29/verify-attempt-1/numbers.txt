@@ -1,0 +1,2 @@
+refs_checked=980 refs_with_hits=0
+worktrees_checked=40

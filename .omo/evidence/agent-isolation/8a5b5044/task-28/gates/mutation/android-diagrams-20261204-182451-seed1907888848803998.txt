@@ -1,0 +1,9 @@
+seed=1907888848803998 candidates=10 chosen=8 perMutantTimeoutSeconds=2
+parseChatDiagram@BIPUSH#1:17to18 killed: AssertionError
+parseChatDiagram@SIPUSH#0:16384to16383 killed: AssertionError
+parseChatDiagram@SIPUSH#0:16384to16385 killed: AssertionError
+parseChatDiagram@BIPUSH#1:17to16 killed: AssertionError
+parseChatDiagram@BIPUSH#0:80to81 killed: AssertionError
+parseChatDiagram@BIPUSH#2:24to25 killed: AssertionError
+parseChatDiagram@BIPUSH#2:24to23 killed: AssertionError
+parseChatDiagram@BIPUSH#3:48to49 killed: AssertionError

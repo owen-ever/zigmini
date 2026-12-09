@@ -92,7 +92,7 @@ export interface ToolEditorModule {
 	toolCatalogRequest(agentId: string): { method: "GET"; path: string };
 	toolGrantRequest(agentId: string, toolName: string, operations: readonly string[], operationId: string): { method: "POST"; path: string; body: { operationId: string; toolName: string; operations: string[] } };
 	toolGrantRows(page: unknown, describe: Describe): GrantRow[];
-	grantState(grant: unknown, policy: unknown): string;
+	grantState(grant: unknown, policy: unknown, application?: unknown): string;
 	grantStateLabel(state: string): string;
 	accessSummary(policy: unknown): string;
 	revokeRequest(agentId: string, grant: { id: string; revision: number }, operationId: string): { method: "POST"; path: string; body: { operationId: string; expectedRevision: number } };
@@ -135,6 +135,10 @@ export interface ToolPage {
 	policy: { agentId: string; lifecycleEpoch: number; accessState: "open" | "blocked"; authorityEpoch: number; policyRevision: number; appliedRevision?: number };
 	nextCursor: string | null;
 	revoked?: Record<string, GrantRecord>;
+	/** Agent isolation todo 25: the policy ACK of the open sessions; absent in an older gateway's answer. */
+	application?: { policyRevision: number; state: string; appliedRevision: number | null; sessions: unknown[] };
+	mode?: string;
+	baseline?: string[];
 }
 
 export interface GrantRecord {
@@ -209,6 +213,7 @@ export function page(patch: Partial<ToolPage> = {}): ToolPage {
 		pending: [],
 		policy: { agentId: "abcdef01", lifecycleEpoch: 1, accessState: "open", authorityEpoch: 1, policyRevision: 4 },
 		nextCursor: null,
+		application: { policyRevision: 4, state: "applied", appliedRevision: 4, sessions: [] },
 		...patch,
 	};
 }
@@ -553,7 +558,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(rows.every((row) => !JSON.stringify(row).includes("ash_")));
 			deepStrictEqual(rows[0]?.operations, ["read", "screenshot"]);
 			strictEqual(rows[0]?.origin, "d-tool");
-			const applying = m.agents.toolGrantRows(page({ policy: { ...page().policy, appliedRevision: 3 } }), m.decisions);
+			const applying = m.agents.toolGrantRows(page({ application: undefined, policy: { ...page().policy, appliedRevision: 3 } }), m.decisions);
 			strictEqual(applying[0]?.state, "applying");
 			strictEqual(applying[0]?.stateLabel, "반영 중");
 			strictEqual(applying[1]?.state, "suspended");
@@ -573,13 +578,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.agents.grantState(grant({ state: "revoked" }), { ...page().policy, accessState: "blocked" }), "revoked");
 			strictEqual(m.agents.grantState(grant(), { ...page().policy, appliedRevision: 4 }), "allowed");
 			strictEqual(m.agents.grantState(grant(), { ...page().policy, appliedRevision: 5 }), "allowed");
-			strictEqual(m.agents.grantState(null, null), "allowed");
+			// Agent isolation todo 26: with no ACK the gateway answered, a grant is unknown, never applied.
+			strictEqual(m.agents.grantState(null, null), "unknown");
+			// An ACK state the gateway does not define is unknown too, never applied (attempt 2).
+			strictEqual(m.agents.grantState(grant(), page().policy, { state: "other" }), "unknown");
 			strictEqual(m.agents.grantStateLabel("nonsense"), "권한 없음");
 		});
 		inLanguage(m, "en", () => {
 			deepStrictEqual(["allowed", "applying", "revoked", "suspended", "blocked"].map((state) => m.agents.grantStateLabel(state)), ["Allowed", "Applying", "Revoked", "Target needs confirmation", "No access"]);
 		});
-		strictEqual(m.agents.grantState(grant(), null), "allowed");
+		strictEqual(m.agents.grantState(grant(), null), "unknown");
 		strictEqual(m.agents.grantState(grant({ state: "suspended" }), page().policy), "suspended");
 	} },
 	{ name: "the-access-summary-names-the-state-and-the-policy-revision", run: (m) => {

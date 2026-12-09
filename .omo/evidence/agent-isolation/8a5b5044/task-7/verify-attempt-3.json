@@ -1,0 +1,183 @@
+{
+  "AdversarialVerify": {
+    "status": "final",
+    "attempt": 3,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "confidence": 0.88,
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t07",
+    "branch": "feat/agent-isolation-8a5b5044-w2-t07 (verified)",
+    "head": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8 (verified); git status --porcelain 15 entries before and after this verification (this file and verify-attempt-3/ are added by the verifier)",
+    "engine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8, 13 patches) + candidate t02, t03, t05, t07",
+    "verifier_evidence_dir": ".omo/evidence/agent-isolation/8a5b5044/task-7/verify-attempt-3/ (repro/, logs/, mutation-runs/)",
+    "read_first": [
+      "verify-attempt-1.json",
+      "verify-attempt-2.json",
+      "doneclaim-attempt-3.json",
+      "attempt-3/H.md",
+      "attempt-3/mutation.md"
+    ],
+    "blocking_findings": [],
+    "findings": [
+      {
+        "id": "A",
+        "check": "D2 fixed at the root cause",
+        "status": "RESOLVED, confirmed by run + code trace",
+        "evidence": [
+          "Attempt-2 verifier repro (verify-attempt-2/repro/probe-runaway.ts chain command unchanged) through the real createRestrictedExecutor with its default stopOwnedProcesses and trash, 3 rounds x 4 trials (tight, tight-2, pause-1ms, pause-10ms) = 12 trials (repro/probe-v3.ts mode A, logs/probe-A.log): chain alive at release in 12/12 (positive control), every release resolved, stopped = [4,3,1,1,4,4,1,1,2,5,1,1] (all >= 1), process group dead right after release and 500 ms later, root absent, verifier cleanup kills 0. Release time 105-118 ms. Attempt 2 failed 4 of 5 such trials.",
+          "Same chain inside the attempt-2 escape probe (repro/probe-b2.ts case 3, logs/probe-b2-rerun.log): stopped 5, error null, group dead, root absent.",
+          "Root cause removed: host/omo-bridge/agent-execution.ts:419-449 no longer races scan-then-kill rounds. It SIGSTOPs each launch process the moment it is judged (:429-433), judges each pid once while listed (:428, :437), counts a pass only when the listing did not change while it ran (:436-440), kills and awaits only in a steady pass (:442-446), and is bounded by elapsed time STOP_SECONDS=10 (:405, :421, :425, :448) instead of STOP_ROUNDS."
+        ],
+        "code_review": [
+          "Pid churn rule (:436-440): a steady return needs two equal listings with no owned pid. A fork in between changes the listing (the child appears), so an unseen child of a launch process cannot be missed. A child created in the kernel after the second listing has a parent that was listed and judged not the launch's, or judged the launch's and therefore stopped and in owned. Confirmed by trace.",
+          "Identity per pid (:364-368): mayRead(root) && !mayRead(parent) through sandbox_check. Zombies and unknown pids fail both checks (not owned, cannot fork). A cached 'false' verdict (:428) stays valid while the pid is listed, because sandbox identity is inherited and cannot be acquired. Confirmed by trace.",
+          "Kill-before-freeze gap: a process woken by SIGCONT after its SIGSTOP is not stopped again (:432 runs only on first sight), but it stays in owned while listed and is SIGKILLed in the next steady pass (:442-445). Children it forks before the SIGKILL appear in the next listing and are judged. Confirmed by 15 SIGCONT-waker trials (see B).",
+          "STOP_SECONDS bound: the deadline is checked between passes only. One pass with no new pids takes microseconds, the first pass a few ms, and awaitExits can block up to EXIT_WAIT_SECONDS=10 (:446). Worst case is about 20 s, then the stop throws agent_exec_processes_left with the root named. Confirmed by trace and by the STOP_SECONDS guard.",
+          "Pid reuse (:416-417 comment): a verdict is dropped when its pid leaves the listing (:437). A stale verdict would need the same pid to exit and be reassigned between two consecutive listings, which needs the pid counter to wrap inside one pass gap. Inferred negligible."
+        ],
+        "residual_notes_non_blocking": [
+          "N1 (inferred): stopOwnedProcesses is async but contains no await (:425-447), and awaitExits is a blocking kevent (:395). A launch that kept the system pid listing changing, or a killed process that did not exit, would block the event loop of the process hosting the executor for up to STOP_SECONDS + EXIT_WAIT_SECONDS. That is the engine process, which serves every session in it. None of my 47 adversarial B trials or 12 A trials got near this; the slowest release took 126 ms.",
+          "N2 (inferred): when the stop throws, the processes it froze stay SIGSTOPped and the root stays in the parent folder (production: shared $TMPDIR). release rejects, and the rejection is memoized (:303). This is reported, never silent. Nothing later reclaims them; that is a follow-up for todo-7 owners or later todos, not an acceptance miss.",
+          "N3 (inferred, unchanged from attempt 2): sandbox-identity enumeration supports only darwin-arm64 (:335). Other platforms refuse with agent_exec_identity_unavailable and never guess."
+        ]
+      },
+      {
+        "id": "B",
+        "check": "setsid-each chain and double-fork / setpgid daemon, with a detector independent of the executor's",
+        "status": "No survivor. CONFIRMED by my own sandbox-identity scan (an independent FFI implementation sampled 20x before, right after, and 1 s after release). The ps-based detector confirmed the waker and daemon cases but could not see members of pure chains (limitation, see below).",
+        "detectors": [
+          "D1 (repro/probe-b2v3.ts bySandbox): my own proc_listallpids + sandbox_check(file-read-data) over every pid against the original root and its parent, taken from the launch's cwd before release. It is a separate implementation that shares no code with the executor's stop; the identity principle is the same.",
+          "D2 (repro/probe-b2v3.ts newPerls): /bin/ps -axco comm=perl, minus a baseline set taken before each trial. It uses no sandbox at all.",
+          "D0 (repro/probe-v3.ts mode B): /bin/ps argv marker set through perl $0. It saw daemons and wakers, but 0 members of tight chains before release. ps drops pids that exit while it reads them, so a chain whose members live for microseconds is invisible to ps-based detectors. Earlier executor detectors had the same blind spot ('saw no members')."
+        ],
+        "results": {
+          "setsid-each-tight (every generation forks, setsid, parent exits)": "8 trials (logs/probe-B2.log) + 6 (logs/probe-B.log): D1 positive control 32-39 members before release; release resolved, stopped 2-5; D1 and D2 found 0 members after release and 0 one second later; root absent; cleanup kills 0.",
+          "setsid-each-pause-1ms": "2 trials (logs/probe-B.log): stopped 1-2, 0 left by D0, root absent.",
+          "double-fork-setpgid-then-chain": "3 + 2 trials: D1 control 36; stopped 1-4; 0 left; root absent.",
+          "double-fork-setpgid-daemon (fork, setpgid, fork, setpgid, sleep loop)": "3 trials (logs/probe-B.log): D0 control 1 member; stopped 1; 0 left; root absent.",
+          "sigcont-waker-tight (children send SIGCONT to the group, then exit; live children capped at 300 to protect the Mac's per-user process limit of 4000)": "4 + 4 trials: D1 control 14-17, D2 control 1; stopped 1-6; 0 left; root absent.",
+          "sigcont-waker-delayed (children wait 3 ms, then SIGCONT the group)": "4 trials: D1 control 61-82, D2 control 20-26; stopped 3-5; 0 left; root absent.",
+          "setsid-chain-waker (each generation SIGCONTs its group, then forks and exits)": "3 trials: D1 control 36-40; stopped 2-4; 0 left; root absent."
+        },
+        "inferred": "A chain member cannot hide from the sandbox identity: the profile is inherited across fork and exec, exec is limited to /bin, /usr/bin and the interpreter, mach-lookup is denied by default (so no launchd-spawned helper), and a sandboxed process cannot apply another profile. This is inferred from agent-execution.sb:7-15 and the attempt-2 nested sandbox-exec probe (exit 71), not proven for every /usr/bin binary."
+      },
+      {
+        "id": "C",
+        "check": "E1 kqueue failure guard",
+        "status": "RESOLVED, confirmed by run",
+        "evidence": [
+          "Guard: test/unit/agent-isolation-t07.guards.ts:429-436 with KQUEUE_FAIL_CHILD :482-514. The child lowers RLIMIT_NOFILE to its highest open fd + 9, fills the table with dup(2), and checks that kqueue() returns -1 (asserted as step 0). It then calls awaitExits([live sleep], 0), restores the table and limit, and asserts [-1, 'Error: agent_exec_kqueue', same open fds as before = true, live process still pending = 1]. No descriptor leaks: the fd list before equals the list after.",
+          "Targeted runner with the repo mutation fixture (repro/e1-mutant.ts, logs/e1-targeted.log, mutation slot): the control passed in 67 ms. The statement-deletion mutant of `if (queue < 0) throw new Error(\"agent_exec_kqueue\");` (now agent-execution.ts:381) was killed by this guard: 'Expected values to be strictly deep-equal'.",
+          "Real code: the guard passes in the unit file (logs/unit.log 33/0) and in the plan QA (logs/qa-plan.log)."
+        ]
+      },
+      {
+        "id": "D",
+        "check": "earlier fixes still hold",
+        "status": "confirmed by run + diff",
+        "evidence": [
+          "Attempt-1 A: `git diff 6f449242 -- test/fixtures/agent-tool-engine.ts` adds only the import, the EXEC_HOST/startExecHost block and its start/teardown calls. homeGuardProfile is unchanged.",
+          "Exec host refuses non-exact requests: verify-attempt-2/repro/probe-a.ts re-run (logs/probe-a-rerun.log; the first try failed before any check because the guarded child file was missing from the scratch folder, fixed and re-run). Guarded: direct write SIGKILL, sandbox-exec -p permissive exit 71, agent profile with root in home exit 71, trash SIGKILL. Host relay refused (126 agent_exec_host_refused): -p, other profile file, root = home, root in home, root symlink to home, other interpreter, extra argument, trash of a home file, a symlink root and the home dir. The exact launch ran: w_home=1, r_home=1, r_realhome=1, w_beside=1, w_inside=0, net=1, nested_sbx=71. Secret kept, host stopped with killed 0.",
+          "Attempt-1 B/D: verify-attempt-2/repro/probe-b2.ts re-run (logs/probe-b2-rerun.log). The escaped setsid double-fork descendant (cwd /, ppid 1) was owned at release. Inside it: net_local, net_ext and nc denied; writes outside the root and to a real-home path denied; home marker read and home listing denied; root rm -d/mv/chmod/rmdir denied (root kept). Release: stopped 2, descendant dead, root absent, not recreated within 3 s, listener hits 0. 40 descendants in their own sessions: stopped 40, 0 alive, root absent.",
+          "fd-0 guard (guards.ts:437-444, FD0_CLOSED_CHILD :451-475): unchanged since attempt 2 and still passing (logs/unit.log)."
+        ]
+      },
+      {
+        "id": "E",
+        "check": "re-runs",
+        "status": "confirmed by run",
+        "evidence": [
+          "Unit: bun test test/unit/agent-tool-execution.test.ts -> exit 0, 33 pass / 0 fail (logs/unit.log).",
+          "Plan QA: bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0, outer 44/0; inner 22/0, 9/0, 11/0 (logs/qa-plan.log).",
+          "Regression sweep (attempt-3 command list) -> exit 1, 1359 pass / 2 fail. The 2 failures are Q07-T11 and Q07-T8, finding C from todo 3 (verify-attempt-2). They are not counted against todo 7 (logs/regression-sweep.log).",
+          "bunx tsc --noEmit -> exit 0 (logs/tsc.log). With --extendedDiagnostics: exit 0, Files 1724 (logs/tsc-diag.log)."
+        ]
+      },
+      {
+        "id": "F",
+        "check": "fresh-seed mutation",
+        "status": "confirmed by run",
+        "evidence": [
+          "Seed 331805076 (drawn by this verifier): gateway sample 14 of 73 candidates, engine 10 of 19, killed 24/24, survivors 0, excluded 0 (logs/mutation-fresh.log, mutation-runs/*seed331805076.json).",
+          "Killed only by timeout: agent-execution.ts:390 number-shift `kevent(queue, change, 1, null, 0, null)` -> `..., null, 1, null)`. A nonzero nevents with a null timeout makes the registration call block indefinitely, and the 30000 ms mutation limit killed it. The executor's fresh run had another hang-only kill (:396 `arrived <= 0` -> `< 0`). Both are real hangs that would stall the stop forever in production. They count as killed, but a guard should catch them faster: e.g. run the awaitExits checks in a child with its own bounded wait, as KQUEUE_FAIL_CHILD does, or assert awaitExits([live], 0) returns within a short budget. Non-blocking.",
+          "EQUIVALENT: empty.",
+          "Sentinels: GUARDS 19 + ENGINE_GUARDS 2 = 21 mutation sentinels (guards.ts:188, :550). New cases across attempts 1-3: 22 guards (incl. FIXTURE_GUARDS 1) + 11 restricted-exec contract cases + 1 isolation contract case + 1 mutation test = 35. 21/35 = 60%, above 20%."
+        ]
+      },
+      {
+        "id": "G",
+        "check": "engine patch chain",
+        "status": "confirmed by run",
+        "evidence": [
+          "verify-attempt-2/repro/probe-f.ts re-run (logs/probe-f.log): buildEngineClone (repo applier, baseline revision 8 / 13 patches) built t02,t03,t05,t07, and 14/14 files match patchedSha256. t02,t03,t05 alone leave agent-session.js and dispatch.js different. t07 alone, t07 first, and t02,t07,t03,t05 fail patch_context_mismatch.",
+          "Only test/fixtures/agent-isolation-candidate.manifest.json references the t07 patch (grep over test/fixtures, src, host/omo-check).",
+          "`git diff --stat 6f449242` of src/engine/compat.json, host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json, test/fixtures/agent-isolation-baseline.manifest.json, CHANGELOG.md and docs/patch-notes-next.md is empty. find ~/.zigmini/omo -newer <marker> -maxdepth 3: 0.",
+          "Verifier slip: I passed the worktree path as probe-f's scratch argument, so its engine clone was written to <worktree>/fclone (created 19:14:54 by this run). I moved that one folder to the macOS Trash after checking its absolute path. git status --porcelain is back to 15 entries. The result is unaffected: the clone's location does not change the hash checks."
+        ]
+      },
+      {
+        "id": "H",
+        "check": "home isolation and scan",
+        "status": "confirmed",
+        "evidence": [
+          "Marker $TMPDIR/zgw-v3t07-*/marker at 19:05:51 KST. Command: find ~/.senpi ~/.zigmini (pruning ~/.zigmini/data and heavy-slots, names only; ~/.zigmini/data was never opened) -newer marker. Result: ~/.zigmini/logs/gateway.log (19:05:55) and ~/.zigmini/logs/bridge.log (19:05:53). These are production gateway/bridge logs written seconds after the marker, before the first heavy run. Nothing under ~/.senpi. From test runs: 0.",
+          "Scan: see scan field."
+        ]
+      },
+      {
+        "id": "SCOPE",
+        "status": "confirmed",
+        "evidence": "No .skip/.only/.todo, no Bun.sleep or setTimeout in the new t07 test files or the exec host. No timeout or limit lines changed in the modified existing test files. CHANGELOG.md, docs/patch-notes-next.md, and scanner/baseline/allowlist files are unchanged."
+      }
+    ],
+    "answers": {
+      "A": "Yes. 12/12 repro trials resolved with stopped >= 1, no member left, and root absent. The code review found no remaining race that leaves a process or root; non-blocking notes are N1-N3.",
+      "B": "No member survived release in 47 adversarial trials (setsid-each chains, setpgid chains, a double-fork setpgid daemon, SIGCONT wakers). This is confirmed by my own sandbox-identity detector with positive controls; the ps-based detector confirmed the daemon and waker cases. That no member can leave the sandbox identity is inferred.",
+      "C": "Yes. kqueue() returns -1 in the child, awaitExits throws agent_exec_kqueue, the fd list is unchanged, and the deletion mutant is killed (targeted run). The guard passes on the real code.",
+      "D": "Yes. The home guard is unchanged except the exec host block, the exec host refuses every non-exact request, the setsid descendant and 40 descendants are stopped, the root cannot be removed or recreated, network, outside writes and home reads are denied, and the fd-0 guard passes.",
+      "E": "Unit 33/0, plan QA 44/0, sweep 1359/2 (only Q07-T8/T11, finding C from todo 3), tsc exit 0 with 1724 files.",
+      "F": "Seed 331805076: 24/24, 0 survivors. One kill came only from timeout (:390 nevents shift, hang); a faster bounded guard is recommended. Sentinels 21/35.",
+      "G": "Yes. The patch applies only on t02 -> t03 -> t05; only the candidate manifest lists it; compat, the production manifest and the installed engine are unchanged.",
+      "H": "0 home entries from test runs; scan total 0 (see scan)."
+    },
+    "runs": [
+      "probe-A (heavy test, clean env): exit 0, 12 trials, 0 failures",
+      "probe-B (heavy test): exit 0, 17 trials, 0 failures (D0 detector blind to tight chains)",
+      "probe-B2 (heavy test): exit 0, 22 trials, 0 failures, LEFT_AFTER_CLEANUP=0",
+      "e1-targeted (heavy mutation): exit 0, control passed, deletion mutant killed",
+      "probe-a-rerun (heavy test): first try exit 0 with a module-not-found child (setup error, no checks run); second try exit 0, all expected",
+      "probe-b2-rerun (heavy test): exit 0",
+      "unit: exit 0, 33/0",
+      "qa-plan: exit 0, 44/0 (22/0, 9/0, 11/0)",
+      "regression-sweep: exit 1, 1359/2 (Q07-T8, Q07-T11 only)",
+      "tsc: exit 0; tsc-diag: exit 0, 1724 files",
+      "mutation-fresh seed 331805076 (heavy mutation): exit 0, 24/24",
+      "probe-f (heavy test): exit 0"
+    ],
+    "mutation_seeds": [
+      331805076
+    ],
+    "mutation": {
+      "seed": 331805076,
+      "mutants": 24,
+      "killed": 24,
+      "survivors": 0,
+      "killed_by_timeout_only": [
+        "host/omo-bridge/agent-execution.ts:390 number-shift kevent nevents 0 -> 1"
+      ],
+      "equivalent": {}
+    },
+    "scan": "GIT_INDEX_FILE=<temp: read-tree HEAD + add -A, 77 paths differ from HEAD, .gitignore'd logs/ excluded; those logs were checked for home, temp and user strings: none> ~/.bun/bin/zigmini scan <worktree> -> exit 0; SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}; real index unchanged (sha1 before = after). Run again after this field was written: same result.",
+    "cleanup_counts": {
+      "processes": 0,
+      "launchd_test_labels": 0,
+      "temp_folders_left": 0,
+      "trashed": [
+        "$TMPDIR/zgw-v3t07-* (probes, logs, scratch homes, engine clone parent, probe launch parents)",
+        "~/Developer/zigmini-gateway-wt/verify-t07a3-mark-* (home read marker)",
+        "<worktree>/fclone (verifier slip, see G)"
+      ],
+      "note": "The probes' released launch roots went to ~/.Trash through the executor's default trash, by design. Leftover processes matching my markers, temp root or exec host: 0. perl processes: 0. Test launchd labels: 0. Verifier cleanup kills during probes: 0 (every chain had already been stopped by the release)."
+    }
+  }
+}

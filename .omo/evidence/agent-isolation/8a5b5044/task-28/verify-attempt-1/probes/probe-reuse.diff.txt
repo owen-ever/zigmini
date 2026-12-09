@@ -1,0 +1,109 @@
+--- final/test/fixtures/agent-tool-grant-pages-live.ts
++++ probe/test/fixtures/agent-tool-grant-pages-live.ts
+@@ -16,6 +16,7 @@
+  * - With a command: runs it with ZGW_TEST_CONTROL=http://host.docker.internal:<port> (the Android Gradle container reaches the
+  *   host's loopback there), then stops the server and removes the temp folder on every exit. Without one: self checks only.
+  */
++import type { Database } from "bun:sqlite";
+ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+ import { homedir, tmpdir } from "node:os";
+ import { join, resolve } from "node:path";
+@@ -133,6 +134,45 @@
+ 		this.audit.length = 0;
+ 	}
+ 
++	/**
++	 * VERIFY PROBE (t28 verify attempt 1, scratch copy only): a card whose allow the gateway answered by reusing an existing grant.
++	 * advance=false: grant A (decision A), then decision C allowed with the same agent, ToolKey and scope -> gateway reuses A.
++	 * advance=true: grant A at lifecycle 1, the agent is restored (Store.advanceAgentLifecycle, the call src/agent/api.ts makes on a
++	 * trash restore), grant B (decision B) at lifecycle 2, then decision C allowed with the same key and scope -> gateway reuses B.
++	 */
++	async reuseCase(base: string, folder: string, advance: boolean) {
++		const first = await this.grant(base, AGENT, KEY, folder);
++		const epoch = advance ? this.store.advanceAgentLifecycle(AGENT, this.store.ensureAgentLifecycle(AGENT)) : null;
++		nextMillisecond(new Date().toISOString());
++		const second = advance ? await this.grant(base, AGENT, KEY, folder) : null;
++		nextMillisecond(new Date().toISOString());
++		const call = ++this.call;
++		const req = this.store.createAgentToolRequest({
++			agentId: AGENT, convId: `${AGENT}-conv`, originInputSeq: 1, originKind: "user", durableSessionId: `durable-${AGENT}`,
++			logicalCallId: `call-${call}`, sourceToolCallId: `tc-${call}`, toolKey: KEY, operation: "read",
++			args: { path: `${folder}/a.md` }, scope: { paths: [`${folder}/`] },
++		});
++		const res = await fetch(`${base}/api/decisions/${req.decisionId}/answer`, {
++			method: "POST",
++			headers: { ...APP_HEADERS, authorization: `Bearer ${this.credential}`, "content-type": "application/json" },
++			body: JSON.stringify({
++				expectedRevision: this.store.getDecision(req.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
++				response: { toolGrant: { choice: "allow", proposalDigest: req.proposalDigest } },
++			}),
++		});
++		if (res.status !== 200) throw new Error(`answer_failed:${res.status}:${await res.text()}`);
++		const db = (this.store as unknown as { db: Database }).db;
++		const used = db.query<{ grant_id: string }, [string]>("SELECT grant_id FROM agent_tool_invocations WHERE request_id = ?").get(req.id);
++		const listed: { id: string; incarnation: number; state: string; originDecisionId: string; scope: unknown }[] = [];
++		for (let cursor: string | null = null, start = true; start || cursor; start = false) {
++			const page = this.store.toolPermissions.list(AGENT, cursor);
++			listed.push(...page.items.filter((g) => JSON.stringify(g.scope).includes(`${folder}/`)));
++			cursor = page.nextCursor;
++		}
++		this.audit.length = 0;
++		return { first, second, epoch, card: { decisionId: req.decisionId, gatewayGrantId: used?.grant_id ?? null }, listed };
++	}
++
+ 	state(port: number) {
+ 		const page = (agentId: string) => {
+ 			const first = this.store.toolPermissions.list(agentId, null);
+@@ -175,6 +215,10 @@
+ 		if (url.pathname === "/fixture/reset" && req.method === "POST") return Response.json((await fresh()).state(port));
+ 		if (!w) return Response.json({ error: "not_ready" }, { status: 503 });
+ 		if (url.pathname === "/fixture/state") return Response.json(w.state(port));
++		if (url.pathname === "/fixture/reuse" && req.method === "POST") {
++			return Response.json(await w.reuseCase(`http://127.0.0.1:${port}`, url.searchParams.get("folder") ?? "reuse",
++				url.searchParams.get("advance") === "1"));
++		}
+ 		if (url.pathname === "/fixture/audit") return Response.json(w.audit);
+ 		if (url.pathname === "/fixture/deny-device" && req.method === "POST") return Response.json({ ok: w.store.setDeviceStatus(w.deviceId, "denied") });
+ 		const res = await w.handle(req);
+--- final/android/app/src/test/kotlin/dev/zigmini/app/ToolGrantPagesLiveTest.kt
++++ probe/android/app/src/test/kotlin/dev/zigmini/app/ToolGrantPagesLiveTest.kt
+@@ -258,5 +258,39 @@
+         rule.waitUntil(WAIT_MS) { revokes().isNotEmpty() && exists(hasTestTag("tool-message")) }
+         rule.waitForIdle()
+         assertEquals(listOf("/api/agents/agent-a/tool-permissions/${other.text("grantId")}/revoke"), revokes().map { it.text("path") })
++    }
++
++    // ---- VERIFY PROBE (t28 verify attempt 1, scratch copy only; not part of the product tree) ----
++    private fun probeReuse(advance: Boolean, tag: String) {
++        val r = GatewayJson.parseToJsonElement(fixture("/fixture/reuse?folder=$tag&advance=${if (advance) 1 else 0}", post = true)).jsonObject
++        println("PROBE_FIXTURE $tag $r")
++        val card = r["card"]!!.jsonObject
++        val reused = card.text("gatewayGrantId")
++        val actions = AppActions(
++            toolGrant = { decisionId, proposal ->
++                findToolGrant(decisionId, proposal) { cursor -> api().toolPermissions(proposal.agentId, cursor) }.also { println("PROBE_LOOKUP $tag $it") }
++            },
++            revokeToolGrant = { agentId, grantId, operationId, revision -> api().revokeToolGrant(agentId, grantId, operationId, revision) },
++        )
++        showCard(card.text("decisionId"), actions)
++        awaitSheet()
++        assertTrue("$tag: the sheet offers a grant to revoke", exists(hasTestTag("tool-revoke")))
++        rule.onNodeWithTagScrolled("tool-revoke")
++        shoot("t28-verify-probe-$tag-sheet")
++        rule.onNodeWithTagScrolled("tool-revoke").performClick()
++        rule.waitUntil(WAIT_MS) { revokes().isNotEmpty() && exists(hasTestTag("tool-message")) }
++        rule.waitForIdle()
++        val posted = revokes().map { it.text("path") }
++        println("PROBE_REVOKES $tag $posted")
++        val after = GatewayJson.parseToJsonElement(fixture("/fixture/state")).jsonObject["pages"]!!.jsonObject["agent-a"]!!.jsonObject["states"]!!.jsonObject
++        println("PROBE_AFTER $tag reused=$reused state=${after[reused]}")
++        assertEquals("$tag: the revoke goes to the grant the gateway reused for this card",
++            listOf("/api/agents/agent-a/tool-permissions/$reused/revoke"), posted)
+     }
++
++    @Test
++    fun probeReuseSameIncarnation() = probeReuse(false, "reuse-same")
++
++    @Test
++    fun probeReuseAfterAgentRestore() = probeReuse(true, "reuse-restore")
+ }

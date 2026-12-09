@@ -1,0 +1,11 @@
+#!/bin/sh
+# reflect verifier 1: gates on the final bytes.
+R=$HOME/Developer/zigmini-gateway-wt/reflect-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/finalr test 7200 g-tsc './node_modules/.bin/tsc --noEmit -p .; echo tsc_exit=$?'
+$H $T/finalr test 7200 g-memory-t11 'bun test test/contract/agent-memory-identity.contract.test.ts'
+$H $T/finalr test 10800 g-todo9-engine 'bun test test/contract/agent-tool-engine.contract.test.ts'
+$H $T/finalr test 7200 g-provider-x3 'bun test --rerun-each 3 test/contract/agent-tool-provider-process.contract.test.ts'
+$H $T/finalr test 7200 g-ownership-x3 'bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts'
+$H $T/finalr test 7200 g-known 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+$H $T/finalr test 10800 g-units 'bun scripts/test-split.ts unit'
+echo CHAIN_B_DONE > $R/logs/chainB.done

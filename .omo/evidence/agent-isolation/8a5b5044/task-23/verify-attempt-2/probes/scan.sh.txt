@@ -1,0 +1,17 @@
+#!/bin/sh
+# usage: scan.sh <n> - copy finalg + the worktree's task-23 evidence, stage changed/untracked product+test files and the evidence in a temporary index, scan.
+R=$HOME/Developer/zigmini-gateway-wt/t23-verify2-root; T=$R/trees; W=$HOME/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23; EV=.omo/evidence/agent-isolation/8a5b5044/task-23
+n=$1; S=$T/scancopy-$n; log=$R/logs/scan-$n.log
+cp -c -R $T/finalg $S && rm -f $S/node_modules
+mkdir -p $S/$(dirname $EV) && cp -c -R $W/$EV $S/$(dirname $EV)/
+IDX=$R/scan-index-$n; cp $S/.git/index $IDX
+FILES=$(cd $W && GIT_MASTER=1 git status --porcelain | grep -v '^?? .omo' | awk '{print $2}')
+(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git add -- $FILES && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git add -f -- $EV)
+staged=$(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git diff --cached --name-only 39973947 | wc -l | tr -d ' ')
+ev=$(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git diff --cached --name-only 39973947 -- $EV | wc -l | tr -d ' ')
+realbefore=$(shasum -a 256 $W/../../zigmini-gateway/.git/worktrees/agent-isolation-8a5b5044-w4-t23/index 2>/dev/null | cut -c1-16)
+env -u ZIGMINI_HOME -u ZGW_HOME GIT_INDEX_FILE=$IDX $HOME/.bun/bin/zigmini scan $S --scope tracked > $log.raw 2>&1; code=$?
+realafter=$(shasum -a 256 $W/../../zigmini-gateway/.git/worktrees/agent-isolation-8a5b5044-w4-t23/index 2>/dev/null | cut -c1-16)
+grep -E "SECURITY_FINDING_COUNTS|SECURITY_SCAN_SUMMARY" $log.raw | sed "s|$HOME|~|g" > $log
+echo "scan_exit=$code staged=$staged evidence_staged=$ev worktree-index before=$realbefore after=$realafter" >> $log
+rm -f $log.raw; cat $log

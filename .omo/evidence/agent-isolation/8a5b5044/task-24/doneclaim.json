@@ -1,0 +1,80 @@
+{
+ "todo": 24,
+ "work": "8a5b5044",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t24",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t24",
+ "base": "d7b9606637ddc560b48cb66ef0e53d7d57a5f498",
+ "committed": false,
+ "model": "anthropic-subscription / claude-opus-5-5",
+ "sourceSha256": {
+  "host/omo-bridge/agent-collaboration-files.ts": "c27821fb6c1fd584d1c832c8652b5e58d5374958cd83b37a8c19b8e7a9e08e56",
+  "host/omo-bridge/agent-control.ts": "bdd0912162a12229b6cf798cca8139ce1f40f967d1241a68f1b2b0b87d704c1b",
+  "src/agent/artifacts.ts": "4409d43157b094c206f3ce063e814de0cef0ac6318c824a37674208f57a6cc0a",
+  "src/agent/collaboration.ts": "c438cfb87b28c9871760f07795f8e1e519e6da5880f780038309b75709124047",
+  "src/agent/file-core.ts": "969c48830de16924b7e71b17e09e8fd99d586144f9c54c4d4a49f11c80e8a0ab",
+  "src/housekeeping/collectors/agent-collaboration.ts": "2ac5cb9f70f44ae1a3163369ca0672e94e19bfee819b29a5d10050d939977d23",
+  "src/main.ts": "319508059ccf851abcc977111d40396859879fd7430dc772ea43fd02bedcaec8",
+  "src/store.ts": "d10a056f59ae04b1298216852f873b41f2b3ec37d889332322bfeb640f3d41b8",
+  "test/contract/housekeeping.contract.test.ts": "28167c66b3b1af62f788e7b669518b66459d89ee75557b58a539f49c17f75cc6",
+  "test/mutation/agent-collaboration-gaps-http.test.ts": "7fd7cb440a83c0ffe1ba3808c3a96fb2e437a5c72c16c3b9a4f109aa75ce9070",
+  "test/unit/agent-collaboration-artifacts-boundaries.guards.ts": "60f4c9cd453478f546ca723ee1cb012bfdd2a21bb1e98abd0959903a6e8a2917",
+  "test/unit/agent-collaboration-cleanup.test.ts": "de51505c01e6e1e912f1667c67cccf8a4428c3172bc6eb0b5758d6c7637630ce",
+  "test/unit/agent-collaboration-gaps-http.guards.ts": "dcdb0f8f89612fe987ac17607850d470fa3784d2ef0f4b48ef7291eaf691f837",
+  "test/unit/agent-compaction.guards.ts": "e701912e3d64d2082bf882ee81150e0c478efb0492389ec04b3ea68b9bd758f5",
+  "test/unit/agent-control.guards.ts": "2e750b9903e610085ea05be7b9dabc47ffbc170cbb8284e06f7cd519d17bf029",
+  "test/fixtures/agent-lock-holder.ts": "b1a4ec78ed6ea8eb1f7b86aa0c7d42f4dd286f9b1b26275e6e26c8cb1be6955b",
+  "test/fixtures/file-lock-holder.ts": "755fe619a4fe4ed5522ff943fae1ebf5c444f74e5f3808547b302f1a3b85dd97",
+  "test/mutation/agent-isolation-t24.test.ts": "802f2d46d8a585b9d8eb617fb21efc439d611117a8b548d1acb9581f2bf9ea18",
+  "test/unit/agent-isolation-t24.guards.ts": "afa1d98fa2bc8d15e99834ee81cc41d8594645eefe6ad61e155b0627236c59d7"
+ },
+ "gateBytes": "All gates ran on these bytes, except that test/unit/agent-compaction.guards.ts and test/unit/agent-control.guards.ts changed only their MUTATION_REGIONS anchors after the unit and contract gates (read only by the mutation runs, which ran after the change).",
+ "engines": {
+  "contract": "own 5.1.79-a08207ad32a97e5e (5.1.79-zgw.7) built from the shared stock 5.1.79 + this tree's patches, no network",
+  "agentToolEngineSource": "own E2 revision 3 5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 built from git archive 5a774c7f patches + shared stock",
+  "rev7Gate": "the own contract engine 5.1.79-zgw.7"
+ },
+ "failFirst": "fail-first.md: L1-L4 and C1-C5 reproduced on d7b96066 with the inputs the final tests use",
+ "premises": "progress.md P1-P4",
+ "foundBugs": [
+  "B-t24-1 publish(exact) left a pending file on every snapshot replay (fixed here: file-core exact pre-check)",
+  "B-t24-2 pre-existing agent-control mutation survivor: apply_patch '..' check deletion (anchor matches 2 lines); not changed"
+ ],
+ "newTests": {
+  "cases": 18,
+  "mutationSentinels": 16,
+  "ratio": "89%"
+ },
+ "gates": {
+  "tsc": "exit 0 (gates/g-tsc.log)",
+  "whole unit suite (bun scripts/test-split.ts unit)": "6233 pass / 1 fail: T12 generate_image (known pre-existing order-dependent case, same as the todo-23 gate); 5 isolated files pass (gates/g-units.log)",
+  "plan QA (bun test test/unit/agent-collaboration-cleanup.test.ts test/contract/housekeeping.contract.test.ts)": "22/0, incl. scenarios A-E on the real OMO and G (gates/g-planqa.log)",
+  "collaboration batch 1": "20/4, the 4 known Q-10 restart cases (gates/g-collab-1.log)",
+  "collaboration batch 2": "20/0 (gates/g-collab-2.log)",
+  "todo 17-19 and 22 contracts": "76/0 (gates/g-t17-19-22.log)",
+  "todo-18 QA command": "169/0 (gates/g-t18-stop.log)",
+  "affected call paths (agent-control-native, agent-research, agent-tool-aside-hold, gateway-host, agent-compaction, agent-media-tools)": "31/0 (gates/g-affected.log)",
+  "agent-tool-engine": "8 failures, the same 8 names on pristine d7b96066 (gates/g-tool-engine*.log, *.fails.txt)",
+  "rev-7 policy-gate + registry": "2/0 (gates/g-rev7.log)",
+  "ownership x3": "48/0 (gates/g-ownership-x3.log)",
+  "todo-16 probes (copy with the task-16 verify-5 probes)": "16/0 (gates/g-t16.log)",
+  "known-failure group": "9/19 on final and on pristine d7b96066, the same 19 names (gates/g-known*.log, *.fails.txt)",
+  "mutation x2 (fresh seeds, all candidates)": "seed 1293524088 88/88; seed 666626268 88/88 (gates/g-mutation-1.log, g-mutation-2.log, mutation-runs/)",
+  "re-anchored existing mutation specs": "gaps-http 10/10; agent-compaction 8/8; agent-control 37/38, only survivor the pre-existing apply_patch '..' deletion that survives on pristine with the same seed (B-t24-2) (mutation.md)",
+  "candidate manifest re-derive": "not needed: no engine file, patch, manifest or src/engine file changed"
+ },
+ "scan": "~/.bun/bin/zigmini scan <copy> --scope tracked with a temporary GIT_INDEX_FILE (all changed and new files + task-24 evidence forced): exit 0, didScan true, total 0, baseline revision 6 verified; 67 files staged (48 evidence); the worktree's real index hash unchanged. Re-run after this field was written: see cleanup.md.",
+ "evidence": [
+  "progress.md",
+  "fail-first.md",
+  "failfirst-probe.test.ts.txt",
+  "H.md",
+  "F.md",
+  "A.md",
+  "mutation.md",
+  "cleanup.md",
+  "gates/",
+  "mutation-runs/",
+  "build-engine.ts.txt",
+  "engine-key.ts.txt"
+ ]
+}

@@ -1,0 +1,285 @@
+{
+  "target": "agent isolation todo 14: host/omo-bridge/agent-tool-adapters.ts intersectGrants (GUARDS); omo-5.1.79-agent-isolation-t14.patch dispatch.js lineage registry, inherited authority, executor and owner, child model fence, inherited file policy and skill refusal (ENGINE_GUARDS)",
+  "seed": 1104106475,
+  "counts": {
+    "gateway": {
+      "candidates": 9,
+      "sample": 6
+    },
+    "engine": {
+      "candidates": 56,
+      "sample": 16
+    }
+  },
+  "excluded": {},
+  "ms": 4118,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#relational-flip#1#if (operations.length > 0 && (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 160,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (operations.length > 0 && (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "after": "\t\t\tif (operations.length > 0 && (resources.length >= 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "killedBy": "T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#const unnamed = grant.resources.length === 0 && limit.resources.length === 0;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 159,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst unnamed = grant.resources.length === 0 && limit.resources.length === 0;",
+      "after": "\t\t\tconst unnamed = grant.resources.length === 0 || limit.resources.length === 0;",
+      "killedBy": "T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#const unnamed = grant.resources.length === 0 && limit.resources.length === 0;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 159,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst unnamed = grant.resources.length === 0 && limit.resources.length === 0;",
+      "after": "\t\t\tconst unnamed = grant.resources.length !== 0 && limit.resources.length === 0;",
+      "killedBy": "T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#1#if (operations.length > 0 && (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 160,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (operations.length > 0 && (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "after": "\t\t\tif (operations.length > 0 && (resources.length > 0 && unnamed)) out.push({ ...grant, operations, resources });",
+      "killedBy": "T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (!sameKey(grant, limit)) continue;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 153,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!sameKey(grant, limit)) continue;",
+      "after": "\t\t\tif (sameKey(grant, limit)) continue;",
+      "killedBy": "T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (operations.length > 0 && (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 160,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (operations.length > 0 && (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "after": "\t\t\tif (operations.length > 0 || (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });",
+      "killedBy": "T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (parent === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "+    if (parent === undefined)",
+      "after": "+    if (parent !== undefined)",
+      "killedBy": "T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#negation-removal#0#+    if (parent === undefined || !externalAuthorities.has(parent))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 116,
+      "operator": "negation-removal",
+      "before": "+    if (parent === undefined || !externalAuthorities.has(parent))",
+      "after": "+    if (parent === undefined || externalAuthorities.has(parent))",
+      "killedBy": "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#1#+    if (typeof parentId !== \"string\" || parentId === session.getSessionId())",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "+    if (typeof parentId !== \"string\" || parentId === session.getSessionId())",
+      "after": "+    if (typeof parentId !== \"string\" || parentId !== session.getSessionId())",
+      "killedBy": "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+            return decision.action === \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "+            return decision.action === \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;",
+      "after": "+            return decision.action !== \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;",
+      "killedBy": "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 168,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#logical-flip#0#+    return agentLineage.sessions.get(link.parentId) === link.parent && link.parent.getSessionId() === link.parentId ? link.parent : null;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "+    return agentLineage.sessions.get(link.parentId) === link.parent && link.parent.getSessionId() === link.parentId ? link.parent : null;",
+      "after": "+    return agentLineage.sessions.get(link.parentId) === link.parent || link.parent.getSessionId() === link.parentId ? link.parent : null;",
+      "killedBy": "T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 166,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+            if (decision === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "+            if (decision === undefined)",
+      "after": "+            if (decision !== undefined)",
+      "killedBy": "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 163,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+        return own === undefined ? { allow: true } : own(request);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 147,
+      "operator": "equality-flip",
+      "before": "+        return own === undefined ? { allow: true } : own(request);",
+      "after": "+        return own !== undefined ? { allow: true } : own(request);",
+      "killedBy": "T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 169,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (own !== undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "+    if (own !== undefined)",
+      "after": "+    if (own === undefined)",
+      "killedBy": "T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#logical-flip#1#+        if (sha256(text) !== entry.digest || typeof skill.content !== \"string\" || !text.includes(skill.content))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 183,
+      "operator": "logical-flip",
+      "before": "+        if (sha256(text) !== entry.digest || typeof skill.content !== \"string\" || !text.includes(skill.content))",
+      "after": "+        if (sha256(text) !== entry.digest || typeof skill.content !== \"string\" && !text.includes(skill.content))",
+      "killedBy": "T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#2#+            if (entry === undefined || typeof skill.location !== \"string\" || realpathSync(skill.location) !== entry.filePath)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "+            if (entry === undefined || typeof skill.location !== \"string\" || realpathSync(skill.location) !== entry.filePath)",
+      "after": "+            if (entry === undefined || typeof skill.location !== \"string\" || realpathSync(skill.location) === entry.filePath)",
+      "killedBy": "T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (typeof parentId !== \"string\" || parentId === session.getSessionId())",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "+    if (typeof parentId !== \"string\" || parentId === session.getSessionId())",
+      "after": "+    if (typeof parentId === \"string\" || parentId === session.getSessionId())",
+      "killedBy": "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#1#+    if (own !== undefined && JSON.stringify(own) !== JSON.stringify(required))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "+    if (own !== undefined && JSON.stringify(own) !== JSON.stringify(required))",
+      "after": "+    if (own !== undefined && JSON.stringify(own) === JSON.stringify(required))",
+      "killedBy": "T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#logical-flip#0#+    if (typeof parentId !== \"string\" || parentId === session.getSessionId())",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 113,
+      "operator": "logical-flip",
+      "before": "+    if (typeof parentId !== \"string\" || parentId === session.getSessionId())",
+      "after": "+    if (typeof parentId !== \"string\" && parentId === session.getSessionId())",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 161,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+        if (up === session)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "+        if (up === session)",
+      "after": "+        if (up !== session)",
+      "killedBy": "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 170,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#logical-flip#0#+    if (session === undefined || !agentLineage.parents.has(session))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "+    if (session === undefined || !agentLineage.parents.has(session))",
+      "after": "+    if (session === undefined && !agentLineage.parents.has(session))",
+      "killedBy": "T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 171,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#boolean-flip#0#+    externalAuthorities.set(session, { authority: inheritedPermissionAuthority(session), retired: false });",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 129,
+      "operator": "boolean-flip",
+      "before": "+    externalAuthorities.set(session, { authority: inheritedPermissionAuthority(session), retired: false });",
+      "after": "+    externalAuthorities.set(session, { authority: inheritedPermissionAuthority(session), retired: true });",
+      "killedBy": "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 168,
+      "suite": "engine"
+    }
+  ],
+  "survivors": [
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#logical-flip#0#+    if (typeof parentId !== \"string\" || parentId === session.getSessionId())"
+  ]
+}

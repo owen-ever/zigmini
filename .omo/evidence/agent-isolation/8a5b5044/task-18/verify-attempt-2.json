@@ -1,0 +1,126 @@
+{
+ "verify": "todo 18 attempt 2 (operator q1 '(A) one Stop state', q2 'fix the todo-17 restore loop here', attempt-1 F-ABORT and F-D1), independent adversarial verifier",
+ "plan": "~/Developer/zigmini-gateway/.omo/plans/agent-isolation-review-20261114.md todo 18; design task-18/arch-review-stop-turns.md option (e)",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t18",
+ "head": "56046f7f + uncommitted todo 18 and t17 restore fix; all 32 files of attempt-2/doneclaim.json match their sha256",
+ "model": "claude-opus-5-5",
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "summary": "The operator's (A) holds for registered agents through the real Hub and bridge, fail-first on exact attempt-1 logic: an owner Stop now holds the agent (exit notices start no turn, an idle Stop also ends the agent's shell and watch), a peer request waits queued with one notice to the requester, survives a gateway restart and runs once after the owner speaks, and a stopped work runs main's next instruct. Non-owner prompt/steer/follow_up, a forged human receipt and expectedTurnId inputs are refused. F-ABORT and F-D1 are fixed at the cause and the T17 restore loop is gone (9.91 -> 0.05 claims/s, restore 10/10). Needs-fix for three things the executor's gates missed: (1) the new D1 keep reason `owned_running` has no web label, so test/unit/gc-web.test.ts fails 3 cases (PRE 19/0, POST 16/3) and test:all would fail; (2) for works, a Stop with a running detached eval cell is followed by an automatic turn and a model call from the cell's 'Eval interrupted' notice after session_paused and after the work was stored cancelled (PRE and POST alike), so 'no notice wakes a turn while the Stop stands' does not hold for works; (3) an owner message queued in the engine as a steer before the Stop runs one turn after the Stop (PRE and POST alike), against 'a user Stop cancels unstarted effects' and (A).",
+ "trees": "see verify-attempt-2/task-18-manual-qa.md (PRE = attempt-1 bytes of hub.ts and work.ts and the attempt-1 engine: recomputed candidate manifest sha256 8a9d5e9e..., equal to attempt 1)",
+ "q1_attacks": {
+  "exit notice after owner Stop": {
+   "pre": "FAIL: lifecycle done, 1 turn before the owner",
+   "post": "PASS: paused, 0 turns before the owner, 1 after"
+  },
+  "peer request after owner Stop": {
+   "pre": "FAIL: completed at once, B ran a turn, C told 0",
+   "post": "PASS: queued, told 1, 0 prompts; after the owner ['owner','collaboration'], completed once"
+  },
+  "work Stop then main's next instruct": {
+   "pre": "FAIL: accepted, never reached the model",
+   "post": "PASS: reached the model"
+  }
+ },
+ "bypasses": {
+  "non-owner prompt / steer / follow_up": "refused agent_session_stopped, 0 turns (PRE: prompt started a turn)",
+  "forged well-formed human receipt": "refused agent_session_stopped",
+  "expectedTurnId on steer / follow_up / steer-mode prompt": "refused: no turn is running",
+  "gateway restart with a queued peer request": "still queued, told 1 (no duplicate), 0 prompts, 0 turns; after the owner runs once; no interrupted/cancelled state written",
+  "merge notice and watcher status request to a stopped work": "held as notices, no release",
+  "thread tools": "none can resume a session (code); their inputs are non-interactive and refused",
+  "recovery replay / auto-continue": "code: an owner message written before the Stop never lifts (reference <= revision); not run end to end",
+  "artifact read": "same Hub gate as peer inputs (code)",
+  "non-owner resume_session": "releases the engine hold (F-RESUME)",
+  "queued owner steer before the Stop": "runs a turn after the Stop (F-STEER)",
+  "work: detached eval cell interrupted by the Stop": "its notice runs a turn after the Stop (F-WORKWAKE)",
+  "agent: detached eval cell": "0 turns in 20 s (PRE and POST)"
+ },
+ "findings": [
+  {
+   "id": "F-GCWEB",
+   "severity": "medium (blocks the dev merge: test:all)",
+   "title": "The new housekeeping keep reason `owned_running` has no Korean/English web label",
+   "evidence": "src/housekeeping/reconcile/work.ts:81 keep(\"owned_running\"). test/unit/gc-web.test.ts: 'every reason code the housekeeping collectors, engine and API emit has a Korean and an English label' (gc.reason.owned_running undefined), 'gc-web guard: every reason code the gateway emits reads as a Korean sentence' (AssertionError: owned_running), 'gc-web guard: 기록 보기 shows no raw code ...'. PRE 19/0, POST 16/3 (logs/units-post.log). The executor's 127-file unit sweep did not include gc-web.",
+   "fix_direction": "add gc.reason.owned_running to the web dictionaries (ko and en) like the other reconcile keep reasons"
+  },
+  {
+   "id": "F-WORKWAKE",
+   "severity": "high for (A) on works (a cancelled work runs a model turn with its tools after the Stop); not on the agent path",
+   "title": "A work Stop with a running detached eval cell: the cell's 'Eval interrupted' notice starts a turn while the Stop stands, after the work closed cancelled",
+   "evidence": "Real bridge harness, work-stop model mode 'hold' (the T18-H setup), nothing sent after the Stop, 20 s window: events agent_end aborted -> session_paused -> agent_start -> custom senpi-codemode:notification 'Detached eval cell t18_cell_quiet (js) failed. Eval interrupted' -> assistant 'WSTOP_NOTED' -> agent_end; status cancelled, lifecycle paused (logs/post-work-quiet.log; PRE identical, logs/pre-work-quiet.log). Same turn in the later-instruct run (logs/post-work-turns2.log). The T18-H contract and the later-instruct contract do not check for turns after the close, so they pass. The registered-agent path with a detached cell had 0 turns (out/bypass4-*.json).",
+   "cause": "suspected, not confirmed: the session Stop's running-turn path (session-control-actions-data interruptRunningTurn) awaits stop() = session.abort() first and stamps the hold only afterwards in stopOwnedExecution; a notice sent while the session is still streaming is not held (agent-session.js _holdForInterruptedRun returns false while isStreaming) and is queued, and the queue runs after the abort. The engine's own user stop() stamps the hold before aborting.",
+   "fix_direction": "stamp the hold before the running turn is aborted (or drop the stopped turn's queued wakes), then prove 0 turns after a work Stop with a detached cell"
+  },
+  {
+   "id": "F-STEER",
+   "severity": "medium (owner's own text, but written before the Stop; contradicts 'Stop cancels unstarted effects' and the executor's 'an owner message written before the Stop never lifts')",
+   "title": "An owner message queued in the engine as a steer before the Stop runs a turn after the Stop",
+   "evidence": "P1 V18B-1: owner message while B's turn runs (sent as a steer), then Hub.interrupt: after the Stop one more turn started and the model answered the steer (steerModelCalls 1, ends [aborted, ended]); the Hub sent nothing after the Stop (promptsToBAfterStop 0); lifecycle paused afterwards, the Stop still stands (out/bypass2-post.json queuedSteer; PRE identical except lifecycle done).",
+   "cause": "suspected: same ordering as F-WORKWAKE; the engine keeps queued steers across abort (clearQueue exists but no Stop path calls it)"
+  },
+  {
+   "id": "F-RESUME",
+   "severity": "low (trusted-client boundary)",
+   "title": "Any engine client can lift an agent's Stop with resume_session",
+   "evidence": "P1 V18B-2: after a second owner Stop, the gateway's own client sent resume_session {mode:release}: resumed true; a non-owner prompt then started a turn while the Hub still reported the Stop standing (out/bypass2-post.json idle.nonOwnerResume). The engine refusal text says 'only the owner's own input resumes it'; that rule is the gateway's discipline, not enforced in the engine. No agent tool reaches resume_session (thread tools have none).",
+   "fix_direction": "record it in the plan or bind resume_session to the interactive role for registered agents"
+  },
+  {
+   "id": "F-PROVIDER",
+   "severity": "info (pre-existing intermittent; frequency suspected higher on POST)",
+   "title": "agent-tool-provider-process.contract.test.ts:250 extra HOST_CAPTURE send in plainAfter",
+   "evidence": "POST failed 4 of 4 runs (batch + 3 alone), PRE (attempt-1 logic) passed 2 of 3 and failed once with the same shape (logs/post-provider*.log, pre-provider*.log). The same pattern was recorded on pre-t17 trees in task-17 verify attempts."
+  },
+  {
+   "id": "F-DOC",
+   "severity": "info",
+   "title": "Stale engine docblock",
+   "evidence": "t18 patch stopOwnedExecution docblock still says 'Automatic turns of a session that is not a registered agent hold as after stop()' while the code now holds every session."
+  }
+ ],
+ "item3_release_turn": "Not reproduced (agent: 1 turn, the only model call answered the owner; work: 1 turn after the instruct). Judged not a defect against the plan or (A): the Stop ends at the owner's input. If observed, a low deviation from the reviewed design (notices belong in the owner's turn). What did reproduce is F-WORKWAKE, a turn while the Stop stands.",
+ "item4_attempt1": {
+  "F-ABORT": "fixed at the cause, assertions stronger; PRE F2-2 fails (two stops on A's session) on revision 7 and candidate; POST 6/0 on both",
+  "F-D1": "fixed at the cause: U1 inputs PRE close, POST keep owned_running; quiet paused read closes; no lifecycle keeps",
+  "T17 restore": "PRE 9.91 claims/s, POST 0.05 (30 s window); restore x10 10/0",
+  "todo-17 F1/F6/F7": "agent-goal-wake and agent-goal-wake-hub pass in the sweep",
+  "T17-A change": "matches the operator decision only"
+ },
+ "mutation_checks": {
+  "excluded_hub_lines": "queue gate, requester notice, lift call each mutated by me: killed by 2, 2 and 4 of the 4 real-Hub cases",
+  "equivalent": "4 reviewed, all valid"
+ },
+ "gates": {
+  "tsc": "exit 0 (POST + probes)",
+  "units": "168 call-path files (attempt-1 union + importers of the changed modules): 3166 pass / 3 fail, all three test/unit/gc-web.test.ts (F-GCWEB; PRE 19/0, POST 16/3); decision-reconcile alone 9/0",
+  "contracts": "62 call-path files: batches 55/0, 91/1, 30/0; alone reopened-rotation 2/0, update-restart-continuity 2/0, work-routing 13/0, agent-research 2/0. The 1 failure: agent-tool-provider-process :250 (F-PROVIDER, pre-existing shape). agent-code-tools not run (needs T10_AST_GREP_SG; fails on PRE trees too, attempt 1)",
+  "q1_and_F-ABORT": "agent-stop-evidence + work-stop-evidence PRE 5/3 (the three q1 cases fail), POST 8/0; gaps-race + collaboration-stop PRE 5/1 on revision 7 and candidate (F2-2 double stop), POST 6/0 on both",
+  "planQA": "bun test test/unit/work-watch.test.ts test/unit/work.test.ts test/contract/agent-collaboration-stop.contract.test.ts on the home scratch copy: 169/0",
+  "knownFailures": "6 files 11 pass / 19 fail, the same 19 names as task-16 verify-attempt-5 known-names.txt (0 new, 0 gone)",
+  "ownershipX3": "48/0",
+  "task16_task17": "agent-native-children, agent-process-children, agent-terminal-handles, agent-goal-wake (F6, restore), agent-goal-wake-hub (T17-A, F7) pass in the sweep; T17-H/A restore x10 10/0",
+  "mutation": "fresh seeds, full candidate sets (sample = candidates, so the seed does not change the sample): t18 seed 773681900 176/176 (150 gateway incl. 19 src/hub.ts + 26 engine), 0 survivors, 4 EQUIVALENT (reviewed valid), 48 killed by wiring guards, 4 engine mutants killed only by patch_context_mismatch; t17 seed 591327056 30/30; reconcile-work seed 1881698522 182/182. The 3 Hub lines outside the regions killed by real-Hub contracts (manual mutants). Sentinels: the 2 new contract cases plus the reworked Hub F2/peer case fail on PRE; executor's 8 of 10 new cases are guards: >= 20 %",
+  "manifest": "re-derived by my own script from the E2 revision-3 files: 14 patches, 78 files, sha256 e98e235a...73af68 equal to the worktree manifest (every patched hash recomputed); the attempt-1 patch set re-derives to 8a9d5e9e... (attempt-1 manifest); shipped manifest and compat.json unchanged vs HEAD",
+  "rev7": "later instruct after a work Stop runs on revision 7 (resume_session release accepted); revision-7 receipt is the known failed engine_without_session_stop item (attempt-1 F-REV7 unchanged)"
+ },
+ "cleanup": {
+  "scratchRoot": "~/Developer/zigmini-gateway-wt/.v18b-<id> removed (236574 files, 5.2 GiB: POST, PRE, mutant tree, my engine builds, candidate clones, logs, scripts)",
+  "processesLeft": 0,
+  "engineBuilds": "revision 3 32b1b0dbccffd34e before and after; revision 7 63343 -> 63344 files (OMO's own first-launch preparation stamp and rpc-mode.js, as in attempt 1)",
+  "sharedEngine": "read only, fe02032d9c0e04aa, 63344 files before and after",
+  "tmpdir": "no v18b engine folders left",
+  "productionHome": "nothing written under ~/.zigmini apart from heavy slots; ~/.zigmini/data not opened; only the read-only revision GET of zigmini scan reached the production gateway",
+  "environment": "df -k ~ >= 105 GiB before every heavy command; fseventsd RSS 12.2-15.3 MB, CPU at most 59.8 % in single samples (after the scratch removal), never two high samples in a row"
+ },
+ "scan": {
+  "command": "temp index (copy of the worktree index + `git add -N` of every untracked file, incl. this evidence) `~/.bun/bin/zigmini scan <worktree> --scope tracked`, ZGW_PORT unset",
+  "exit": 0,
+  "listed": 14362,
+  "untrackedLeft": 0,
+  "summary": "status complete, didScan true, source baseline, revision 6, freshness verified, counts total 0",
+  "realIndex": "sha256 f1a118483e30926f before and after (unchanged)",
+  "log": "verify-attempt-2/logs/scan-tracked.log",
+  "final": "rerun after this write: in the report"
+ }
+}

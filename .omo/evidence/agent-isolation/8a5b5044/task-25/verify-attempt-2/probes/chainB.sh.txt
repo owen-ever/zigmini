@@ -1,0 +1,13 @@
+#!/bin/sh
+# todo-25 verifier attempt 2: sequential mutation-slot steps; fresh random seeds unless a seed is named; evidence JSON to my logs.
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+export ZGW_MUTATION_EVIDENCE_DIR=$R/logs/mutation-evidence
+PROBE_SET=hub $H $T/qag mutation 2400 m-hub-exhaustive 'bun test test/contract/zz-b3.test.ts'
+$H $T/finalg mutation 1800 m-app-1 'bun scripts/mutation-run.ts agent-tool-application'
+$H $T/finalg mutation 1800 m-app-2 'bun scripts/mutation-run.ts agent-tool-application'
+$H $T/finalg mutation 2400 m-t05-1 'bun scripts/mutation-run.ts agent-isolation-t05'
+$H $T/finalg mutation 2400 m-t05-2 'bun scripts/mutation-run.ts agent-isolation-t05'
+$H $T/t05p mutation 2400 m-pre-pristine 'bun test test/contract/zz-v2-pre.test.ts'
+$H $T/qag mutation 2400 m-pre-final 'bun test test/contract/zz-v2-pre.test.ts'
+for s in 582908817 765057836 1925273775; do ZGW_MUTATION_SEED=$s $H $T/t05p mutation 2400 m-t05-pristine-seed$s 'bun scripts/mutation-run.ts agent-isolation-t05'; done
+echo CHAIN_B_DONE > $R/logs/chainB.done

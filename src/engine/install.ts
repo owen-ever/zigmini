@@ -201,7 +201,7 @@ export const ENGINE_CAPABILITY_MISSING = "engine_capability_missing";
 type EngineCommand = (type: string, params: Record<string, unknown>) => Promise<unknown>;
 
 /** One live proof per engine capability the gateway pin requires (compat.json `capabilities`). */
-const CAPABILITY_PROBES: Readonly<Record<string, (command: EngineCommand, sessionId: string, candidate: string) => Promise<boolean>>> = {
+const CAPABILITY_PROBES: Readonly<Record<string, (command: EngineCommand, sessionId: string, candidate: string, cwd: string | undefined) => Promise<boolean>>> = {
 	// 294: the host pushes a revisioned policy and the engine acknowledges exactly it. Governed eval needs QuickJS.
 	async agent_tool_authority(command, sessionId, candidate) {
 		if (!existsSync(join(candidate, "node_modules/quickjs-wasi/package.json"))) return false;
@@ -209,16 +209,39 @@ const CAPABILITY_PROBES: Readonly<Record<string, (command: EngineCommand, sessio
 			{ readonly revision?: unknown; readonly grants?: unknown; readonly missing?: unknown } | null | undefined;
 		return ack?.revision === 1 && ack.grants === 0 && ack.missing === "deny";
 	},
+	// Agent isolation todos 2 and 30: a session the host marks managed when it creates it refuses a policy without its binding,
+	// installs only a policy bound to its own durable session, and starts deciding tool calls only after the exact activate.
+	async agent_tool_authority_binding(command, _sessionId, _candidate, cwd) {
+		const identity = { role: "agent", agentId: "zigmini-install-probe", convId: "zigmini-install-probe" };
+		const opened = await command("open_session", { ...(cwd === undefined ? {} : { cwd }), kind: "interactive",
+			context: { zgw_tool_binding: JSON.stringify(identity) } }) as { readonly sessionId?: unknown } | null | undefined;
+		if (typeof opened?.sessionId !== "string") return false;
+		const sessionId = opened.sessionId;
+		try {
+			const state = await command("get_state", { sessionId }) as { readonly sessionId?: unknown } | null | undefined;
+			if (typeof state?.sessionId !== "string") return false;
+			const policy = { revision: 1, grants: [], missing: "deny" };
+			if (await command("zgw.agent_tool_policy", { sessionId, policy }).then(() => true, () => false)) return false;
+			const binding = { ...identity, convEpoch: 1, lifecycleEpoch: 1, durableSessionId: state.sessionId, sessionIncarnation: "probe", gatewayGeneration: "probe" };
+			const installed = await command("zgw.agent_tool_policy", { sessionId, policy, binding }) as { readonly phase?: unknown; readonly digest?: unknown } | null | undefined;
+			if (installed?.phase !== "installed" || typeof installed.digest !== "string") return false;
+			const active = await command("zgw.agent_tool_activate", { sessionId, binding, revision: 1, digest: installed.digest }) as
+				{ readonly phase?: unknown; readonly digest?: unknown } | null | undefined;
+			return active?.phase === "active" && active.digest === installed.digest;
+		} finally {
+			await command("close_session", { sessionId });
+		}
+	},
 };
 
 /** Refuses the candidate unless every required capability passes its probe; a failed command is a missing capability. */
-export async function proveCapabilities(command: EngineCommand, sessionId: string, candidate: string, capabilities: readonly string[]): Promise<void> {
+export async function proveCapabilities(command: EngineCommand, sessionId: string, candidate: string, capabilities: readonly string[], cwd?: string): Promise<void> {
 	for (const capability of capabilities) {
 		const probe = Object.hasOwn(CAPABILITY_PROBES, capability) ? CAPABILITY_PROBES[capability] : undefined;
 		if (probe === undefined) throw new Error(`engine_capability_unknown:${capability}`);
 		let proven: boolean;
 		try {
-			proven = await probe(command, sessionId, candidate);
+			proven = await probe(command, sessionId, candidate, cwd);
 		} catch (error) {
 			throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`, { cause: error });
 		}
@@ -320,7 +343,7 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 		const tools = await bounded(client.command<string[]>("extension_request", { sessionId: opened.sessionId, name: "zigmini.install.probe" }), timeout);
 		if (!tools.includes("zigmini_install_probe")) throw new Error("engine_smoke_extension_missing");
 		const live = client;
-		await bounded(proveCapabilities((type, params) => live.command(type, params), opened.sessionId, candidate, options.capabilities ?? []), timeout);
+		await bounded(proveCapabilities((type, params) => live.command(type, params), opened.sessionId, candidate, options.capabilities ?? [], scratch), timeout);
 		await bounded(client.command("close_session", { sessionId: opened.sessionId }), timeout);
 	} finally {
 		client?.stop();

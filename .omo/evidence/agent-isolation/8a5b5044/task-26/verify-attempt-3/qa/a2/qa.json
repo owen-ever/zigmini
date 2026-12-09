@@ -1,0 +1,870 @@
+[
+  {
+    "step": "gateway",
+    "mode": "a2",
+    "port": "free port",
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify3-root/qa-homes/qa-home-a2-PFbfqv",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin",
+    "engine": "wire-level double (install+activate, skills report, commands)"
+  },
+  {
+    "step": "agents",
+    "S": "8159eb90",
+    "B": "d2c44c41",
+    "N": "06ad2b07",
+    "A": null,
+    "C": null
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "NEW agent box",
+    "capState": "loading",
+    "capBusy": "true",
+    "can": [],
+    "cannot": [],
+    "pageErrors": []
+  },
+  {
+    "step": "NEW agent box after typing a name",
+    "capState": "loading",
+    "capBusy": "true",
+    "can": [],
+    "cannot": [],
+    "pageErrors": []
+  },
+  {
+    "step": "screenshot",
+    "name": "new-agent-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "new-agent-mobile.png"
+  },
+  {
+    "step": "V2 fresh agent B",
+    "applied": "No tool permission has been saved yet.",
+    "summary": "Tool access open · policy revision 0",
+    "empty": "When the agent needs a tool during its work, it asks for permission in the inbox.",
+    "revokeAll": {
+      "disabled": false,
+      "bg": "rgb(218, 55, 60)",
+      "opacity": "1",
+      "cursor": "pointer"
+    },
+    "tools": [
+      {
+        "col": "cannot",
+        "key": "read",
+        "text": "Read files in its knowledge folder",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "write",
+        "text": "Write to outputs/, notes/ and MEMORY.md",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "history",
+        "text": "Search its own conversation history",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "web",
+        "text": "Web research (web_search, webfetch)",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "v2-fresh-desktop.png"
+  },
+  {
+    "step": "N1 no session",
+    "runtimeApi": {
+      "convId": "cmx9wwnlc2",
+      "definitionSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "recordedSha": null,
+      "session": "none",
+      "skills": null
+    },
+    "skillLines": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "2 allowed skills: alpha, beta",
+        "tip": "No session is open. These skills appear in the / menu when the next session opens."
+      }
+    ],
+    "pageRuntimeReads": [
+      {
+        "method": "GET",
+        "path": "/api/agents/8159eb90/runtime",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-nosession-desktop.png"
+  },
+  {
+    "step": "S session open",
+    "commands": 200,
+    "menu": [
+      "skill:alpha",
+      "help",
+      "version",
+      "usage",
+      "compact"
+    ]
+  },
+  {
+    "step": "N1 applied alpha (saved alpha+beta)",
+    "savedSkills": [
+      "alpha",
+      "beta"
+    ],
+    "runtimeApi": {
+      "convId": "cmx9wwnlc2",
+      "definitionSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "recordedSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "session": "open",
+      "skills": {
+        "state": "applied",
+        "appliedSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+        "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "items": [
+          {
+            "name": "alpha",
+            "state": "ready"
+          }
+        ]
+      }
+    },
+    "menuApi": [
+      "skill:alpha",
+      "help",
+      "version",
+      "usage",
+      "compact"
+    ],
+    "skillLines": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "In the / menu now (1): alpha",
+        "tip": "The open session applied these skills, so only these appear in this agent's / menu."
+      },
+      {
+        "col": "cannot",
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (1): beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens."
+      }
+    ],
+    "pageRuntimeReads": [
+      {
+        "method": "GET",
+        "path": "/api/agents/8159eb90/runtime",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-desktop-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-desktop-dark.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-mobile-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-mobile-dark.png"
+  },
+  {
+    "step": "N1 beta missing_resource",
+    "savedSkills": [
+      "alpha",
+      "beta"
+    ],
+    "runtimeApi": {
+      "convId": "cmx9wwnlc2",
+      "definitionSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "recordedSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "session": "open",
+      "skills": {
+        "state": "applied",
+        "appliedSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+        "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "items": [
+          {
+            "name": "alpha",
+            "state": "ready"
+          },
+          {
+            "name": "beta",
+            "state": "missing_resource"
+          }
+        ]
+      }
+    },
+    "menuApi": [
+      "skill:alpha",
+      "skill:beta",
+      "help",
+      "version",
+      "usage",
+      "compact"
+    ],
+    "skillLines": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "In the / menu now (1): alpha",
+        "tip": "The open session applied these skills, so only these appear in this agent's / menu."
+      },
+      {
+        "col": "cannot",
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (1): beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens."
+      }
+    ],
+    "pageRuntimeReads": [
+      {
+        "method": "GET",
+        "path": "/api/agents/8159eb90/runtime",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-missing-resource-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-missing-resource-mobile.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-ready-missing-resource-box-a2.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-ready-missing-resource-slash-a2.png"
+  },
+  {
+    "step": "F2 ready+missing_resource",
+    "runtimeStatus": 200,
+    "runtimeKeys": [
+      "convId",
+      "definitionSha",
+      "recordedSha",
+      "session",
+      "skills"
+    ],
+    "skillsKeys": [
+      "appliedSha",
+      "items",
+      "manifest",
+      "state"
+    ],
+    "runtimeMenu": "(absent)",
+    "runtimeItems": [
+      {
+        "name": "alpha",
+        "state": "ready"
+      },
+      {
+        "name": "beta",
+        "state": "missing_resource"
+      }
+    ],
+    "menuApi": [
+      "alpha",
+      "beta"
+    ],
+    "slashSkillRows": [
+      "/skill:alpha",
+      "/skill:beta"
+    ],
+    "skillLines": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "In the / menu now (1): alpha",
+        "tip": "The open session applied these skills, so only these appear in this agent's / menu."
+      },
+      {
+        "col": "cannot",
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (1): beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens."
+      }
+    ],
+    "pageErrors": []
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-missing-resource-pending-box-a2.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-missing-resource-pending-slash-a2.png"
+  },
+  {
+    "step": "F2 missing_resource+pending",
+    "runtimeStatus": 200,
+    "runtimeKeys": [
+      "convId",
+      "definitionSha",
+      "recordedSha",
+      "session",
+      "skills"
+    ],
+    "skillsKeys": [
+      "appliedSha",
+      "items",
+      "manifest",
+      "state"
+    ],
+    "runtimeMenu": "(absent)",
+    "runtimeItems": [
+      {
+        "name": "alpha",
+        "state": "missing_resource"
+      },
+      {
+        "name": "beta",
+        "state": "pending"
+      }
+    ],
+    "menuApi": [
+      "alpha"
+    ],
+    "slashSkillRows": [
+      "/skill:alpha"
+    ],
+    "skillLines": [
+      {
+        "col": "cannot",
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (2): alpha, beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens."
+      }
+    ],
+    "pageErrors": []
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-all-8-SkillStates-box-a2.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "f2-all-8-SkillStates-slash-a2.png"
+  },
+  {
+    "step": "F2 all 8 SkillStates",
+    "runtimeStatus": 200,
+    "runtimeKeys": [
+      "convId",
+      "definitionSha",
+      "recordedSha",
+      "session",
+      "skills"
+    ],
+    "skillsKeys": [
+      "appliedSha",
+      "items",
+      "manifest",
+      "state"
+    ],
+    "runtimeMenu": "(absent)",
+    "runtimeItems": [
+      {
+        "name": "s-ready",
+        "state": "ready"
+      },
+      {
+        "name": "s-missing_resource",
+        "state": "missing_resource"
+      },
+      {
+        "name": "s-changed",
+        "state": "changed"
+      },
+      {
+        "name": "s-rebound",
+        "state": "rebound"
+      },
+      {
+        "name": "s-unavailable",
+        "state": "unavailable"
+      },
+      {
+        "name": "s-untrusted",
+        "state": "untrusted"
+      },
+      {
+        "name": "s-over_cap",
+        "state": "over_cap"
+      },
+      {
+        "name": "s-pending",
+        "state": "pending"
+      }
+    ],
+    "menuApi": [
+      "s-ready",
+      "s-missing_resource"
+    ],
+    "slashSkillRows": [
+      "/skill:s-missing_resource",
+      "/skill:s-ready"
+    ],
+    "skillLines": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "In the / menu now (1): s-ready",
+        "tip": "The open session applied these skills, so only these appear in this agent's / menu."
+      },
+      {
+        "col": "cannot",
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (2): alpha, beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens."
+      }
+    ],
+    "pageErrors": []
+  },
+  {
+    "step": "N2/N3 pending",
+    "api": {
+      "application": {
+        "policyRevision": 1,
+        "state": "pending",
+        "appliedRevision": null,
+        "sessions": [
+          {
+            "convId": "cmx9wwnlc2",
+            "state": "installed",
+            "revision": 1
+          }
+        ]
+      },
+      "revision": 1,
+      "grants": [
+        "read"
+      ]
+    },
+    "searchChip": {
+      "text": "Applying",
+      "cls": "inbox-chip chip-applying"
+    },
+    "posts": 1,
+    "rowChips": [
+      "Read the knowledge folder=Applying"
+    ],
+    "notes": [
+      "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox.",
+      "Read the knowledge folder was added. Its chip in the list shows when the open sessions apply it.",
+      "Tool access open · policy revision 1",
+      "Saved as policy revision 1. Waiting for the open sessions to apply it."
+    ],
+    "status": "Read the knowledge folder was added. Its chip in the list shows when the open sessions apply it.",
+    "applied": "Saved as policy revision 1. Waiting for the open sessions to apply it.",
+    "toolLines": [
+      {
+        "col": "cannot",
+        "key": "read",
+        "text": "Read files in its knowledge folder",
+        "tip": "Allowed, but the open sessions haven't applied it yet. It counts once they do."
+      },
+      {
+        "col": "cannot",
+        "key": "write",
+        "text": "Write to outputs/, notes/ and MEMORY.md",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "history",
+        "text": "Search its own conversation history",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "web",
+        "text": "Web research (web_search, webfetch)",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n2-pending-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n3-pending-capabilities-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n2-pending-mobile.png"
+  },
+  {
+    "step": "N2/N3 applied (after reopen)",
+    "api": {
+      "policyRevision": 1,
+      "state": "applied",
+      "appliedRevision": 1,
+      "sessions": [
+        {
+          "convId": "cmx9wwnlc2",
+          "state": "applied",
+          "revision": 1
+        }
+      ]
+    },
+    "searchChip": {
+      "text": "Allowed",
+      "cls": "inbox-chip chip-allowed"
+    },
+    "rowChips": [
+      "Read the knowledge folder=Allowed"
+    ],
+    "applied": "Every open session applied policy revision 1.",
+    "toolLines": [
+      {
+        "col": "can",
+        "key": "read",
+        "text": "Read files in its knowledge folder",
+        "tip": "source/, outputs/, notes/ and MEMORY.md under knowledge/, with the read tool. Allowed by a tool permission."
+      },
+      {
+        "col": "cannot",
+        "key": "write",
+        "text": "Write to outputs/, notes/ and MEMORY.md",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "history",
+        "text": "Search its own conversation history",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "web",
+        "text": "Web research (web_search, webfetch)",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n2-applied-desktop.png"
+  },
+  {
+    "step": "N2/N3 refused activate",
+    "api": {
+      "application": {
+        "policyRevision": 2,
+        "state": "pending",
+        "appliedRevision": null,
+        "sessions": [
+          {
+            "convId": "cmx9wwnlc2",
+            "state": "installed",
+            "revision": 2
+          }
+        ]
+      },
+      "revision": 2
+    },
+    "searchChipRightAfterAdd": {
+      "text": "Applying",
+      "cls": "inbox-chip chip-applying"
+    },
+    "searchChipAfterReopen": {
+      "text": "Applying",
+      "cls": "inbox-chip chip-applying"
+    },
+    "rowChips": [
+      "Read the knowledge folder=Applying",
+      "Conversation history search=Applying"
+    ],
+    "applied": "Saved as policy revision 2. Waiting for the open sessions to apply it.",
+    "toolLines": [
+      {
+        "col": "cannot",
+        "key": "read",
+        "text": "Read files in its knowledge folder",
+        "tip": "Allowed, but the open sessions haven't applied it yet. It counts once they do."
+      },
+      {
+        "col": "cannot",
+        "key": "write",
+        "text": "Write to outputs/, notes/ and MEMORY.md",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "history",
+        "text": "Search its own conversation history",
+        "tip": "Allowed, but the open sessions haven't applied it yet. It counts once they do."
+      },
+      {
+        "col": "cannot",
+        "key": "web",
+        "text": "Web research (web_search, webfetch)",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n3-refused-capabilities-desktop.png"
+  },
+  {
+    "step": "N2/N3 no session",
+    "api": {
+      "application": {
+        "policyRevision": 1,
+        "state": "no_session",
+        "appliedRevision": null,
+        "sessions": []
+      },
+      "revision": 1
+    },
+    "searchChip": {
+      "text": "Saved",
+      "cls": "inbox-chip chip-saved"
+    },
+    "rowChips": [
+      "Read the knowledge folder=Saved"
+    ],
+    "notes": [
+      "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox.",
+      "Read the knowledge folder was added. Its chip in the list shows when the open sessions apply it.",
+      "Tool access open · policy revision 1",
+      "Saved as policy revision 1. No session is open, so it applies when the next one opens."
+    ],
+    "status": "Read the knowledge folder was added. Its chip in the list shows when the open sessions apply it.",
+    "applied": "Saved as policy revision 1. No session is open, so it applies when the next one opens.",
+    "toolLines": [
+      {
+        "col": "cannot",
+        "key": "read",
+        "text": "Read files in its knowledge folder",
+        "tip": "Allowed, but the open sessions haven't applied it yet. It counts once they do."
+      },
+      {
+        "col": "cannot",
+        "key": "write",
+        "text": "Write to outputs/, notes/ and MEMORY.md",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "history",
+        "text": "Search its own conversation history",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      },
+      {
+        "col": "cannot",
+        "key": "web",
+        "text": "Web research (web_search, webfetch)",
+        "tip": "No permission yet. Add it under Tool permissions below, or allow the agent's request in the inbox."
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n2-nosession-desktop.png"
+  },
+  {
+    "step": "H-G06 empty list blocked + V1",
+    "api": {
+      "accessState": "blocked",
+      "revision": 1
+    },
+    "posts": 1,
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/api/agents/d2c44c41/tool-permissions/revoke-all",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/d2c44c41/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/d2c44c41/tool-permissions",
+        "status": 200
+      }
+    ],
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "All tool access was revoked.",
+      "applied": "Saved as policy revision 1. No session is open, so it applies when the next one opens.",
+      "summary": "All tool access blocked · policy revision 1",
+      "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.Find a tool to add",
+      "notes": [
+        "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox.",
+        "All tool access was revoked.",
+        "All tool access blocked · policy revision 1",
+        "Saved as policy revision 1. No session is open, so it applies when the next one opens.",
+        "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.Find a tool to add"
+      ],
+      "empty": null,
+      "revokeAllDisabled": true,
+      "retry": false,
+      "switchesEnabled": 0,
+      "capState": "ready",
+      "capBusy": "false",
+      "can": [
+        {
+          "key": "ask",
+          "text": "Ask you a confirmation question",
+          "tip": "The ask_user_question tool; the question appears in the inbox."
+        }
+      ],
+      "cannot": [
+        {
+          "key": "shell",
+          "text": "Shell or code execution",
+          "tip": "Shell and code execution bypass the knowledge folder path checks, so they are blocked."
+        },
+        {
+          "key": "source",
+          "text": "Change files in source/",
+          "tip": "Uploaded files are read-only for the agent; upload a new file from this screen instead."
+        },
+        {
+          "key": "outside",
+          "text": "Files outside its knowledge folder",
+          "tip": "Every path is checked against knowledge/; symbolic links cannot leave it either."
+        },
+        {
+          "key": "works",
+          "text": "Manage gateway work",
+          "tip": "The zgw_work_* tools belong to main only."
+        },
+        {
+          "key": "others",
+          "text": "See other agents' or main's conversations",
+          "tip": "History search covers only its own conversation."
+        },
+        {
+          "key": "read",
+          "text": "Read files in its knowledge folder",
+          "tip": "All tool access is blocked. Add a tool under Tool permissions below to open it again."
+        },
+        {
+          "key": "write",
+          "text": "Write to outputs/, notes/ and MEMORY.md",
+          "tip": "All tool access is blocked. Add a tool under Tool permissions below to open it again."
+        },
+        {
+          "key": "history",
+          "text": "Search its own conversation history",
+          "tip": "All tool access is blocked. Add a tool under Tool permissions below to open it again."
+        },
+        {
+          "key": "web",
+          "text": "Web research (web_search, webfetch)",
+          "tip": "All tool access is blocked. Add a tool under Tool permissions below to open it again."
+        },
+        {
+          "key": "skills",
+          "text": "Skills (no allowed skills)",
+          "tip": "Only the checked skills appear in this agent's / menu."
+        }
+      ]
+    },
+    "revokeAllBefore": {
+      "disabled": false,
+      "bg": "rgb(218, 55, 60)",
+      "color": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "cursor": "pointer"
+    },
+    "disabledRevokeAll": {
+      "disabled": true,
+      "bg": "rgb(56, 58, 64)",
+      "color": "rgb(148, 155, 164)",
+      "opacity": "0.5",
+      "cursor": "default"
+    },
+    "disabledHover": {
+      "bg": "rgb(56, 58, 64)",
+      "cursor": "default",
+      "opacity": "0.5"
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "v1-blocked-desktop-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "v1-blocked-desktop-dark.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "v1-blocked-mobile-light.png"
+  },
+  {
+    "step": "V1 disabled click",
+    "requests": [],
+    "confirmShown": false
+  },
+  {
+    "step": "page errors at the end",
+    "pageErrors": []
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify3-root/qa-homes/qa-home-a2-PFbfqv",
+    "scenarioFailures": []
+  }
+]

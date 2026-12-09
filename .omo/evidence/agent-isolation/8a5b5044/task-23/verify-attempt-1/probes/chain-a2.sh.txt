@@ -1,0 +1,19 @@
+#!/bin/sh
+# Todo-23 verifier attempt 1: the gate list on the final bytes, one heavy command at a time (scratch only).
+R=$HOME/Developer/zigmini-gateway-wt/t23-verify1-root; H=$R/probes/heavy.sh
+REV7=$R/engines/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7
+step() { echo "STEP $1 exit=$2 $(date -u +%T)" >> $R/logs/chain-gates.out; }
+$H $R/final test 3600 g-t17-19-22 "bun test test/contract/agent-skill-workspace.contract.test.ts test/contract/agent-skill-registry.contract.test.ts test/contract/agent-goal-wake.contract.test.ts test/contract/agent-goal-wake-hub.contract.test.ts test/contract/agent-stop-evidence.contract.test.ts test/contract/work-stop-evidence.contract.test.ts test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts 2>&1"; step t17-19-22 $?
+$H $R/final test 1800 g-att-api "bun test test/unit/attachment-api.test.ts 2>&1"; step att-api $?
+$H $R/final test 2400 g-att-engine "bun test test/contract/attachment-engine.contract.test.ts 2>&1"; step att-engine $?
+AGENT_SRC=$REV7 $H $R/final test 2400 g-rev7 "bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts 2>&1"; step rev7 $?
+$H $R/final test 2400 g-ownership-x3 "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts 2>&1"; step ownership $?
+$H $R/qa test 2400 g-t16 "bun test test/contract/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts 2>&1"; step t16 $?
+$H $R/final test 3600 g-known "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts 2>&1"; step known $?
+$H $R/final test 3600 g-affected "bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/gateway-host.contract.test.ts 2>&1"; step affected $?
+$H $R/final test 3600 g-tool-engine-final "bun test test/contract/agent-tool-engine.contract.test.ts 2>&1"; step tool-engine-final $?
+$H $R/head test 3600 g-tool-engine-head "bun test test/contract/agent-tool-engine.contract.test.ts 2>&1"; step tool-engine-head $?
+$H $R/qa test 1800 g-rederive "bun scratch/rederive.ts $R/rederive 2>&1"; step rederive $?
+$H $R/final test 900 g-t04-t12-final "bun test test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t12.test.ts 2>&1"; step t12-alone-final $?
+$H $R/head test 900 g-t04-t12-head "bun test test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t12.test.ts 2>&1"; step t12-alone-head $?
+echo "CHAIN_DONE $(date -u +%T)" >> $R/logs/chain-gates.out

@@ -1,0 +1,10 @@
+#!/bin/sh
+# todo-26 verifier attempt 3: the t05 gateway suite on every candidate through the project runner (its temp dirs must be under /tmp:
+# the direct `bun test -t gateway` runs with a scratch TMPDIR were refused by mutation-safe.ts, logs m3/m4). The engine suite of the same
+# file then runs every candidate too and is cut by the runner's 300 s file limit (unchanged engine region; the default run m5 covers it).
+R=$HOME/Developer/zigmini-gateway-wt/t26-verify3-root; H=$R/probes/heavy.sh; T=$R/trees
+seed() { od -An -N4 -tu4 /dev/urandom | tr -d ' ' | awk 'NF{print $1 % 2147483647; exit}'; }
+export ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-runs
+ZGW_MUTATION_SEED=$(seed) $H $T/finalg mutation 3000 m3b-final-t05-all 'ZGW_MUTATION_COUNT=1000 bun scripts/mutation-run.ts agent-isolation-t05'
+ZGW_MUTATION_SEED=$(seed) $H $T/headg mutation 3000 m4b-pristine-t05-all 'ZGW_MUTATION_COUNT=1000 bun scripts/mutation-run.ts agent-isolation-t05'
+echo CHAINM2_DONE

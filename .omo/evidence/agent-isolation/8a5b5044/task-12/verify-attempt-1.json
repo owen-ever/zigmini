@@ -1,0 +1,86 @@
+{
+ "AdversarialVerify": {
+  "task": "12. 미디어 입력·송신·출력과 HTML 표시 경계 연결",
+  "attempt": 1,
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": 0.9,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t12",
+  "branch": "feat/agent-isolation-8a5b5044-w2e2-t12",
+  "head": "3c48443221b6314ceb551bb2bbf99c54a0c750ac (+ uncommitted todo 12 changes, untouched by the verifier)",
+  "t12_patch_sha256": "3ae8777fa0baa694687b87c970a451094d4e9e92d3e9048dd057f9119fb6e0a2",
+  "candidate_manifest_sha256": "7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f",
+  "manual_qa": ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/task-12-manual-qa.md",
+  "checks": {
+   "1_root_cause_real_engine": "confirmed. The verifier wrote 36 rows of its own (links, hard link, .., /var alias, host path, renamed, empty, 10 MiB+1, http and file URLs, a linked outputs/ dir, an out-of-copy existing output, case-variant overwrite, outputs/.., another agent's outputs, the temp root, HTML srcset, svg href, script string, poster, file and data URIs, remote beacon, revoked grant, ordinary session). On the pre-change copy (HEAD product files, no t12 patch, same inputs) the engine read, sent or inlined another agent's or host bytes (A1, A3, A4b, A4c, A9a/b, A10a/b, A15a-e) and wrote outside outputs/ and into another agent's outputs through a link (A11, A14a-c). After the change every one of these is refused, with 0 such bytes in any model or Images request, 0 hits on the owned remote server, the other agent's folder digest unchanged and every media launch released with its root gone. A file swapped after admission is not seen (guard level).",
+   "2_outputs": "confirmed. generate_image and show_html_page outputs are published only under outputs/ through the media launch's release (todo 7 publish). A linked outputs/ dir is refused (unsafe_path). An existing output is never overwritten: a copied one is refused with 'already exists', and one left out of the copy is published under a new name (F2). The executor guard shows that a governed session never routes show_html_page to a host tool (real host-tools.js) and that an unreadable session context never routes.",
+   "3_main_work_unchanged": "confirmed. In an ordinary session generate_image writes <cwd>/generated-images with 0 media launches on both copies. look_at is not active in this fixture's ordinary session on either copy (F4). The guards cover agentMediaScope being undefined for an ordinary session and the ordinary show_html_page path. Granted use passes (H1 and the executor's 26/26 contract batch).",
+   "4_one_boundary_and_manifest": "confirmed. Inputs come from scanCopy (todo 4, agent-control.ts:384, nlink==1, size <= MEDIA_MAX_BYTES) through createRestrictedExecutor. Outputs go through the same executor's release and publish (agent-execution.ts:259). No parallel copy or publish exists. The re-derivation on the verifier's own clone applied 10 patches in the order t02,t03,t05,t07,t08,t09,t11,t10,t13,t12 to 62 files with 0 mismatches and 0 unlisted files. compat.json and the shipped manifest are unchanged against HEAD. engine-boundary.test.ts passes.",
+   "5_appended_adapter_guards": "confirmed. test/unit/agent-tool-adapters.guards.ts has only additions (2 t12 guards, 1 MUTATION_REGIONS entry, 3 coverage guards for todo 8/13 code). No existing assertion changed and no product line changed. The guards call authorize/htmlPaths only, and neither guard module spawns a process.",
+   "6_tests": "bunx tsc --noEmit exit 0. Units 671/671 (31 files). Plan QA plus todo 6-10 QA: 74/74 (7 files). Call-path contracts: 26/26 (11 files, incl. agent-media-tools with counters identical to the executor's). Todo 4 QA plus known failures: 30 pass / 19 fail, with the failing-name set identical to the executor's (13 agent_authority_unsupported lines). Mutation with fresh seeds: agent-isolation-t12 seed 1276431115 full sweep 67/67; agent-tool-adapters seed 1791639600 full sweep 172/172; 0 survivors, 0 equivalent. Sentinels 12/14 = 86%.",
+   "7_scan": "zigmini scan through a temporary index (read-tree HEAD + add -A, untracked files and this file included), run after the verifier's last write; the result is in the final report"
+  },
+  "findings": [
+   {"id": "F1", "severity": "low", "blocking": false, "where": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch:43-52 (dispatch.js agentMediaScope locate)", "what": "An absolute path to the agent's OWN knowledge file through a symlinked ancestor alias (/var for /private/var) is refused with agent_path_outside_knowledge; the pre-change engine accepted it. It fails closed (no bytes leave) and only affects usability; production agent homes normally have no alias.", "evidence": "adversarial-real-engine-after.log A4a vs adversarial-real-engine-before.log A4a"},
+   {"id": "F2", "severity": "info", "blocking": false, "where": "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch:418-420 with the todo 7 publish", "what": "An output_path naming an existing output that the descriptor copy left out (over MEDIA_MAX_BYTES) passes the copy's existsSync check. The publish refuses to overwrite and saves 'outputs/big-existing (2).png'; the result reports that name. Nothing is overwritten (original size 11534406 unchanged), but the message differs from 'already exists'.", "evidence": "adversarial-real-engine-after.log A12"},
+   {"id": "F3", "severity": "info", "blocking": false, "where": "engine extensions/html-render/bootstrap.js HTML_RENDER_CONTENT_SECURITY_POLICY (upstream, unchanged by todo 12)", "what": "Inline scripts are allowed and there is no navigation directive, so a script could navigate the top frame where a renderer shows the page. No gateway renderer of show_html_page exists today (0 hits in web/, src/, host/, android/app/src). Follow-up for any future renderer: sandboxed frame without allow-top-navigation. This is the executor's risk 3 restated.", "evidence": "task-12-manual-qa.md Findings"},
+   {"id": "F4", "severity": "info", "blocking": false, "where": "test fixture (ordinary session tool set)", "what": "look_at is not active in an ordinary session of this harness on either copy, so the main/work look_at path is proven at guard level only. Ordinary generate_image is proven unchanged on the real engine.", "evidence": "adversarial-real-engine-after.log M1, adversarial-real-engine-before.log M1"},
+   {"id": "F5", "severity": "info", "blocking": false, "where": "host/omo-bridge/agent-control.ts:384", "what": "A hard-linked knowledge file is not readable by media tools (nlink==1 rule), consistent with the read tool (agent-control.ts:1188).", "evidence": "adversarial-real-engine-after.log R1"}
+  ],
+  "commands": [
+   "engine: bun hashes.ts <wt> <shared>/5.1.79-6ba5b04bd562aab0 and <own clone>, before and after: 91/91 each, ZIGMINI-MODIFIED.md e2d894921e308d767e352bed881680b5b4cf06023afd8f387abc18806304a11f",
+   "bun rederive.ts <wt> <own clone>/omo/5.1.79-zgw <fresh clone>: patches=10 files=62 mismatches=0 unlisted=0",
+   "cd $VROOT/after && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=$VROOT/cache/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw ZGW_CONTRACT_ENGINE_CACHE=$VROOT/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1500 bun test test/contract/v12-adversarial.contract.test.ts -> exit 1 by design (5 strict-text rows reviewed by hand: A8b and A16 refused, A12 not overwritten, M1 unchanged, A4a = F1); 0 leaks",
+   "cd $VROOT/before && <same> -> fail-first: leaks and writes outside outputs/ as listed",
+   "cd $VROOT/after && <env> bun run heavy test -- ... 300 bun test test/unit/v12-swap.test.ts -> 1 pass",
+   "cd <wt> && <env> bun run heavy test -- ... 1500 bun test test/unit/agent-isolation-t*.test.ts test/unit/agent-tool-*.test.ts test/unit/agent-files.test.ts test/unit/agent-control.test.ts test/unit/engine-boundary.test.ts -> exit 0, 671 pass, 31 files",
+   "cd <wt> && <env> bun run heavy test -- ... 2400 bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-migration.contract.test.ts -> exit 0, 74 pass",
+   "cd <wt> && <env> bun run heavy test -- ... 3000 bun test test/contract/agent-media-tools.contract.test.ts agent-collaboration-baseline agent-collaboration-tool-permission agent-memory-identity agent-terminal-handles agent-tool-aside-hold agent-tool-provider-process agent-tool-policy-gate agent-tool-registry agent-history harness-isolation -> exit 0, 26 pass",
+   "cd <wt> && <env> bun run heavy test -- ... 2400 bun test test/unit/agent-files.test.ts agent-api agent-control-native agent-collaboration-gaps-restart agent-maintenance agent-session-resume attachment-flow -> 30 pass / 19 fail (identical names)",
+   "cd <wt> && env -i ... bun run heavy test -- ... 900 bunx tsc --noEmit -> exit 0",
+   "cd <wt> && <env> ZGW_MUTATION_EVIDENCE_DIR=$VROOT/mutation ZGW_MUTATION_COUNT=80 bun run heavy mutation -- ... 1500 bun run test:mutation agent-isolation-t12 -> seed 1276431115, 67/67, exit 0",
+   "cd <wt> && <env> ZGW_MUTATION_EVIDENCE_DIR=$VROOT/mutation ZGW_MUTATION_COUNT=200 bun run heavy mutation -- ... 1500 bun run test:mutation agent-tool-adapters -> seed 1791639600, 172/172, exit 0"
+  ],
+  "counts": {
+   "adversarial_rows": 36,
+   "adversarial_leaks_after": 0,
+   "remote_hits_after": 0,
+   "other_agent_folder_changes_after": 0,
+   "units": "671/671",
+   "plan_and_t06_t10_qa": "74/74",
+   "call_path_contracts": "26/26",
+   "known_failures": "19 (identical set)",
+   "tsc_exit": 0,
+   "mutation_t12": "67/67 seed 1276431115",
+   "mutation_adapters": "172/172 seed 1791639600",
+   "sentinel_share": "12/14"
+  },
+  "cleanup": {
+   "worktree_product_or_test_edits": 0,
+   "worktree_git_status": "unchanged (6 modified, 7 new, task-12/ untracked)",
+   "f3_receipts_changed": 0,
+   "attachment_model_logs": "9 written by the attachment-flow run, moved to the Trash; left 0",
+   "owned_temp_root": "moved to the Trash (engine clone, scratch copies, logs, scripts); left 0",
+   "worktree_node_modules_copy": "moved to the Trash; left 0",
+   "processes_left": 0,
+   "launchd_test_labels": 0,
+   "home_entries_newer_than_marker": "~/.zigmini: only the running gateway's own logs and data files (not opened); ~/.senpi: 0",
+   "trash_emptied": false
+  },
+  "evidence": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/task-12-manual-qa.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/adversarial-real-engine-after.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/adversarial-real-engine-before.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/swap-after-admission.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/engine-hashes-and-rederive.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/units.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/qa-plan-and-t06-t10-contracts.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/call-path-contracts.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/known-failures-and-t04.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/tsc.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/mutation-t12.log",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/verify-attempt-1/mutation-adapters.log"
+  ],
+  "repro": "APFS-clone the shared E2 root into an owned temp root; copy the worktree twice (after; before = HEAD agent-execution.ts, agent-tool-adapters.ts and candidate manifest, t12 patch removed); drop verify-attempt-1/v12-adversarial.contract.test.ts.txt into test/contract/ of each as .ts and run it with the env above."
+ }
+}

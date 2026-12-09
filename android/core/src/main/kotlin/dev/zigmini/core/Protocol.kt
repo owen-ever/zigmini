@@ -51,15 +51,64 @@ data class AgentAccessInfo(
     val policyRevision: Int = 0,
 )
 
-/** `GET /api/agents/:id/tool-permissions`: one page of grants that are not revoked. */
+/** `GET /api/agents/:id/tool-permissions`: one page of grants that are not revoked (50 per page, cursor bound to agent and policy revision). */
 @Serializable
-data class AgentToolPermissions(val items: List<AgentToolGrant> = emptyList(), val policy: AgentAccessInfo? = null, val nextCursor: String? = null) {
-    /** The active grant a decision created, else the active grant covering the same tool and operation. */
-    fun grantFor(decisionId: String, proposal: ToolGrantProposal): AgentToolGrant? {
-        val active = items.filter { it.state == "active" }
-        return active.firstOrNull { it.originDecisionId == decisionId }
-            ?: active.firstOrNull { it.toolKey.originalName == proposal.tool && proposal.operation in it.operations }
+data class AgentToolPermissions(val items: List<AgentToolGrant> = emptyList(), val policy: AgentAccessInfo? = null, val nextCursor: String? = null)
+
+/** Where a tool card's grant stands, read from the whole grant list of one policy revision. */
+sealed interface ToolGrantLookup {
+    data class Found(val grant: AgentToolGrant, val policyRevision: Int) : ToolGrantLookup
+    /** Every page up to the end of the list was read: the card has no active grant. */
+    data class NoGrant(val policyRevision: Int) : ToolGrantLookup
+}
+
+/** Fresh reads after a `cursor_stale` reply before the lookup fails with it. */
+const val TOOL_GRANT_STALE_RETRIES = 3
+
+/**
+ * The grant of a tool card, following the list from its first page with only the cursor each page returns. The card's own
+ * grant (an edit card's grant id, else the grant its decision created) wins wherever it is; failing that, after the last
+ * page, the first active grant the gateway would have reused for this proposal: same agent, ToolKey and scope, of the
+ * list's lifecycle incarnation and authority epoch (gateway tool-permissions.ts answer; a restored agent's older grants are
+ * still listed). A grant of another agent, registration, scope, incarnation or authority epoch is never the card's grant. Pages of another policy revision are never mixed:
+ * the whole read starts again from the first page. Any failure throws; only a complete read concludes [ToolGrantLookup.NoGrant].
+ */
+fun findToolGrant(decisionId: String, proposal: ToolGrantProposal, load: (cursor: String?) -> AgentToolPermissions): ToolGrantLookup {
+    var stale = 0
+    while (true) {
+        try {
+            return readToolGrant(decisionId, proposal, load)
+        } catch (e: GatewayException) {
+            if (e.error != "cursor_stale" || stale++ >= TOOL_GRANT_STALE_RETRIES) throw e
+        }
     }
+}
+
+private fun readToolGrant(decisionId: String, proposal: ToolGrantProposal, load: (cursor: String?) -> AgentToolPermissions): ToolGrantLookup {
+    var cursor: String? = null
+    var revision: Int? = null
+    var reused: AgentToolGrant? = null
+    val followed = HashSet<String>()
+    do {
+        val page = load(cursor)
+        val pageRevision = page.policy?.policyRevision ?: 0
+        if (revision != null && revision != pageRevision) throw GatewayException(409, "cursor_stale")
+        revision = pageRevision
+        val mine = page.items.filter { it.agentId == proposal.agentId }
+        mine.firstOrNull { if (proposal.editGrantId != null) it.id == proposal.editGrantId else it.originDecisionId == decisionId }?.let { own ->
+            return if (own.state == "active") ToolGrantLookup.Found(own, pageRevision) else ToolGrantLookup.NoGrant(pageRevision)
+        }
+        val policy = page.policy
+        if (reused == null && proposal.editGrantId == null && proposal.purpose == "agent_tool_grant" && policy != null) {
+            reused = mine.firstOrNull {
+                it.state == "active" && it.toolKey == proposal.toolKey && it.scope == proposal.scope &&
+                    it.incarnation == policy.lifecycleEpoch && it.authorityEpoch == policy.authorityEpoch
+            }
+        }
+        cursor = page.nextCursor
+        if (cursor != null && !followed.add(cursor)) throw GatewayException(200, "cursor_repeated")
+    } while (cursor != null)
+    return reused?.let { ToolGrantLookup.Found(it, revision!!) } ?: ToolGrantLookup.NoGrant(revision!!)
 }
 
 /** How the gateway took a grant revoke. A transport failure throws instead: then nobody knows whether it was applied. */

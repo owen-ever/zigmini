@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ToolGrantPagesLiveTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-04T11:05:54.740Z" hostname="09c510a25e10" time="3.987">
+  <properties/>
+  <testcase name="aStaleCursorDropsTheMixedPagesAndReadsTheNewState" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.449"/>
+  <testcase name="anAlreadyRevokedGrantShowsNoActiveAccess" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.7"/>
+  <testcase name="afterARestoreTheCardTakesOnlyTheGrantOfTheCurrentIncarnation" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.523"/>
+  <testcase name="aCursorOfAnotherAgentIsRefused" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.217"/>
+  <testcase name="aDoubleTapSendsOneRevoke" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.281"/>
+  <testcase name="theFiftyFirstGrantIsShownAndRevokedOnce" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.457"/>
+  <testcase name="theLookupFollowsOnlyTheCursorOfItsOwnPreviousPage" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.256"/>
+  <testcase name="aReusedGrantOfTheSameIncarnationIsTheCardsGrant" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.373"/>
+  <testcase name="aNetworkFailureShowsTheFailureAndNoActiveGrant" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.398"/>
+  <testcase name="anEndedDevicePermissionIsAFailureNotNoAccess" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.329"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

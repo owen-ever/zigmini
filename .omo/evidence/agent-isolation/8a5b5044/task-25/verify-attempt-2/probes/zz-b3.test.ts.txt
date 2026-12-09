@@ -1,0 +1,37 @@
+import { test } from "bun:test";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant, type Mutant } from "../fixtures/mutation.ts";
+import { ENGINE_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolation-t05.guards.ts";
+
+// Todo-25 verifier probe (scratch). PROBE_SET=hub: every t05-spec mutant in src/hub.ts against the t05 gateway guards and, when the file
+// exists, the todo-25 guards. PROBE_SET=pre: the agent-control.ts:980 and t05 engine patch survivors against this tree's guards.
+const T05 = join(import.meta.dir, "../unit/agent-isolation-t05.guards.ts");
+const gateway = { module: T05, copy: ["src", "host/omo-bridge", "assets"], timeoutMs: 60_000 };
+const engine = { module: T05, guards: ["ENGINE_GUARDS"], copy: ["src", "host/omo-bridge", "assets", "host/omo-check/patches",
+	"test/fixtures/agent-isolation-baseline.manifest.json", "test/fixtures/agent-isolation-candidate.manifest.json"], timeoutMs: 150_000 };
+const app = { module: join(import.meta.dir, "../unit/agent-tool-application.guards.ts") };
+const show = (label: string, r: { line: number; operator: string; after: string; killedBy: string | null }) =>
+	console.log(`B3_RESULT ${JSON.stringify({ label, line: r.line, operator: r.operator, after: r.after.trim().slice(0, 220), killedBy: r.killedBy === null ? null : r.killedBy.slice(0, 120) })}`);
+test("B3", async () => {
+	const set = process.env.PROBE_SET;
+	if (set === "hub") {
+		const hub = enumerateMutants(MUTATION_REGIONS).filter((m) => m.file === "src/hub.ts");
+		console.log(`B3_HUB count=${hub.length}`);
+		await runControl(hub[0]!, gateway);
+		for (const m of hub) show("t05-gateway", await runMutant(m, gateway));
+		const has = await Bun.file(app.module).exists();
+		if (has) {
+			const report = hub.filter((m) => m.line >= 3340 && m.line <= 3352);
+			await runControl(report[0]!, app);
+			for (const m of report) show("todo25-guards", await runMutant(m, app));
+		}
+	} else {
+		const pre = enumerateMutants(MUTATION_REGIONS).filter((m) => m.file === "host/omo-bridge/agent-control.ts" && m.before.includes("if (final && !workspaceIssued) issueWorkspace();"));
+		console.log(`B3_PRE count=${pre.length}`);
+		await runControl(pre[0]!, gateway);
+		for (const m of pre) show("t05-gateway", await runMutant(m, gateway));
+		const eng = enumerateMutants(ENGINE_MUTATION_REGIONS).filter((m: Mutant) => m.operator === "negation-removal" && m.before.includes("(binding !== undefined && !preview)"));
+		console.log(`B3_ENGINE count=${eng.length}`);
+		if (eng[0]) { await runControl(eng[0], engine); for (const m of eng) show("t05-engine", await runMutant(m, engine)); }
+	}
+}, 900_000);

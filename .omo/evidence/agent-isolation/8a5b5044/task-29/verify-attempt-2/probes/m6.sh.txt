@@ -1,0 +1,13 @@
+#!/bin/sh
+# t29 verifier attempt 2: M6 = blocked + empty list shows the empty-list inbox hint (guard at the rows.length === 0 branch removed).
+export GIT_MASTER=1; R=$HOME/Developer/zigmini-gateway-wt/t29-verify2-root; cd $R/repo || exit 5
+cp web/app.js $R/final-app.js; cp test/unit/agent-tool-web.test.ts $R/final-test.ts
+perl -pi -e 's/^\t\tif \(page\.policy\?\.accessState !== "blocked"\) section\.append\(make\("p", "pe-empty"/\t\tif (true) section.append(make("p", "pe-empty"/' web/app.js
+echo "mutated lines: $(grep -c 'if (true) section.append(make("p", "pe-empty"' web/app.js)"
+TESTS="test/unit/agent-tool-web.test.ts test/unit/agent-tool-names.test.ts test/unit/agent-web.test.ts test/unit/agent-isolation-t26.test.ts test/unit/agent-editor-update.test.ts test/unit/agent-collaboration-web.test.ts"
+ls $TESTS 2>&1 | grep -v "^test/" ; 
+echo "=== M6 vs FINAL tests"; bun test $(ls $TESTS 2>/dev/null) 2>&1 | grep -E "^\(fail\)|^ [0-9]+ (pass|fail)|^Ran"
+git show HEAD:test/unit/agent-tool-web.test.ts > test/unit/agent-tool-web.test.ts
+echo "=== M6 vs HEAD agent-tool-web test (attempt-1 test bytes)"; bun test test/unit/agent-tool-web.test.ts 2>&1 | grep -E "^\(fail\)|^ [0-9]+ (pass|fail)"
+cp $R/final-app.js web/app.js; cp $R/final-test.ts test/unit/agent-tool-web.test.ts
+shasum -a 256 web/app.js test/unit/agent-tool-web.test.ts

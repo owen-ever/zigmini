@@ -1,0 +1,51 @@
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { load } from "./agent-isolation-t12.guards.ts";
+
+// Verifier scratch (todo 12): a knowledge file swapped after the media scope's admission (its descriptor copy) is never what the scope
+// reads; a file that appears after admission is not readable; a link placed in the copy after admission is refused.
+const ROOT = join(import.meta.dir, "../..");
+const modules = await load(join(ROOT, "src"), ROOT);
+afterAll(() => modules.disposeEngine());
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const OTHER = Buffer.concat([PNG, Buffer.from("V12_OTHER")]);
+
+test("V12 swap after admission", async () => {
+	const engine = await modules.engine();
+	const host = await modules.host();
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-v12-swap-")));
+	try {
+		const agents = join(temp, "agents"), knowledge = join(agents, "a1", "knowledge"), other = join(agents, "a2", "knowledge");
+		for (const dir of [join(knowledge, "notes"), join(knowledge, "outputs"), other, join(temp, "roots")]) mkdirSync(dir, { recursive: true });
+		writeFileSync(join(knowledge, "notes/a.png"), PNG);
+		writeFileSync(join(other, "secret.png"), OTHER);
+		let copyRoot = "";
+		const executor = host.createRestrictedExecutor({
+			parent: join(temp, "roots"),
+			copyIn: (into: string) => { copyRoot = into; host.scanCopy({ agents, knowledge, into, paths: [knowledge], bytes: true, limits: host.SCAN_LIMITS }); },
+			publish: () => { throw new Error("v12_no_publish"); },
+			stopProcesses: async () => 0,
+			trash: async (path: string) => { rmSync(path, { recursive: true, force: true }); },
+			observe: () => {},
+		});
+		const session = {};
+		const registry = (globalThis as unknown as Record<symbol, WeakMap<object, unknown>>)[Symbol.for("senpi.restrictedExecution")] ??= new WeakMap();
+		registry.set(session, executor);
+		const scope = await engine.dispatch.agentMediaScope({ cwd: knowledge, sessionManager: session });
+		// Host side swaps after admission: the original becomes a link to another agent, and a new file appears.
+		unlinkSync(join(knowledge, "notes/a.png"));
+		symlinkSync(join(other, "secret.png"), join(knowledge, "notes/a.png"));
+		writeFileSync(join(knowledge, "notes/late.png"), OTHER);
+		expect(Buffer.from(await scope.read("notes/a.png", 1024)).equals(PNG)).toBe(true);
+		await expect(scope.read("notes/late.png", 1024)).rejects.toThrow("agent_media_not_readable: notes/late.png");
+		// A link placed in the copy itself after admission is refused (O_NOFOLLOW).
+		const copied = readdirSync(copyRoot, { recursive: true }).map(String).find((entry) => entry.endsWith("notes/a.png"))!;
+		unlinkSync(join(copyRoot, copied));
+		symlinkSync(join(other, "secret.png"), join(copyRoot, copied));
+		await expect(scope.read("notes/a.png", 1024)).rejects.toThrow("agent_media_not_readable: notes/a.png");
+		console.log("V12_SWAP", JSON.stringify({ copiedRelative: copied, originalRead: true, lateRefused: true, copyLinkRefused: true }));
+		await scope.release().catch(() => undefined);
+	} finally { rmSync(temp, { recursive: true, force: true }); }
+}, 60_000);

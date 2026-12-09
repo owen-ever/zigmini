@@ -1,0 +1,19 @@
+// verifier scratch: writes a candidate manifest for a patch folder: the current manifest's patch list and file list, original hashes kept,
+// patched hashes recomputed by the gateway's own applier on the E2 (revision-3) files; files no patch touches are dropped.
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+const [repo, manifestIn, patchDir, base, out] = process.argv.slice(2);
+const { applyPatch } = await import(join(repo, "src/engine/apply-patch.ts"));
+const m = JSON.parse(readFileSync(manifestIn!, "utf8"));
+const files = new Map<string, string>();
+const read = (p: string) => files.get(p) ?? readFileSync(join(base!, m.patchRoot, p), "utf8");
+const touched = new Set<string>();
+for (const patch of m.patches) for (const [path, text] of applyPatch(readFileSync(join(patchDir!, patch), "utf8"), read)) { files.set(path, text); touched.add(`${m.patchRoot}/${path}`); }
+const sha = (t: string | Buffer) => createHash("sha256").update(t).digest("hex");
+m.files = m.files.filter((f: { path: string }) => touched.has(f.path)).map((f: { path: string; originalSha256: string; patchedSha256: string }) =>
+  ({ ...f, patchedSha256: sha(files.get(f.path.slice(m.patchRoot.length + 1))!) }));
+const missing = [...touched].filter((p) => !m.files.some((f: { path: string }) => f.path === p));
+const text = JSON.stringify(m, null, 2) + (readFileSync(manifestIn!, "utf8").endsWith("\n") ? "\n" : "");
+writeFileSync(out!, text);
+console.log(JSON.stringify({ files: m.files.length, unlisted: missing, sha256: sha(text) }));

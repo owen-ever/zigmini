@@ -1,0 +1,232 @@
+{
+ "verifier": "independent verifier, todo 1 E2 (OMO 5.1.79) attempt 2, operator decision 2026-11-21 command_seq 64 option B",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2",
+ "head": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+ "committed": false,
+ "engine": {
+  "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+  "manifestRevision": 1,
+  "hashCheck": "verifyHashes(clone, omo-5.1.79-gateway-port manifest, patchedSha256) passed in each of my probe runs (x1, x2) and in the executor's policy-gate contract that I re-ran (x4)"
+ },
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "F1-F4 of attempt 1 are fixed. On a production-started E2 clone (omo-ai/bin/omo.js --mode rpc), stored grants of thread_close, thread_archive, js_kernel_guard and thread_bind, plus alias keys under other sources or owners, run 0 times after the production push (pushSessionPolicy over engineCommands). The same probe on the reconstructed attempt-1 product runs them 9 times. A granted read still runs. Compared with HEAD, enginePolicy drops exactly the 11 excluded catalog tools and nothing else. All re-runs, the mutation run and the scan pass.",
+ "checks": {
+  "1_real_engine_F1_F2_F3": {
+   "result": "pass",
+   "detail": "My own probe test (scratch, outside the repo) stored grants through Store.createAgentToolRequest plus an owner allow. Phase A had only alias keys: extension/cli:vx.ts/thread_close, gateway/gateway/thread_archive, mcp/vxsrv/thread_close, mcp/vxsrv/js_kernel_guard, builtin/engine/Thread_Close, and read. Phase B added the direct builtin/engine grants of thread_close, thread_archive, js_kernel_guard and thread_bind. Each phase ran the production push (applied), then called executeTool for thread_close self/other, thread_archive self/other, js_kernel_guard, thread_bind and Thread_Close. New code: A={\"thread_close self\":\"blocked\",\"thread_close other\":\"blocked\",\"thread_archive self\":\"blocked\",\"thread_archive other\":\"blocked\",\"js_kernel_guard\":\"blocked\",\"thread_bind\":\"unknown_tool\",\"Thread_Close\":\"unknown_tool\"}, B identical, 0 executions in total, so 0 effects; the pushed policy had no plain thread_close/thread_archive/js_kernel_guard/thread_bind (only the owner-bound MCP alias entries thread_close@vxsrv and js_kernel_guard@vxsrv, which the engine does not match for a native call). An ungranted write was blocked and created no file."
+  },
+  "2_not_blanket_deny": {
+   "result": "pass",
+   "detail": "The granted read ran in both phases (its output contained the file text), and the executor's contract control read ran too (x4). On a 23-grant representative set, I compared enginePolicy, grantedOperations and authorizeRecipientTool across HEAD, the attempt-1 product and the new code. HEAD and attempt-1 are identical. The new code removes exactly thread_close, thread_archive, js_kernel_guard, thread_bind, thread_unbind, web_search_exa, mcp, zgw_work_report and zgw_merge, plus the extension-sourced thread_close alias. It keeps computer, omo_browser_bridge, omo_desktop_toolkit, list_relocation_targets, relocate_session, the unclassified extension exec tool, the MCP query-docs grant (with owner and operation), thread_list, read, eval and zgw_aside byte-identical, and the legacy list is unchanged. The recipient check changed only for those excluded keys (allow to deny)."
+  },
+  "3_policyExclusion_lookup": {
+   "result": "pass",
+   "detail": "Computed from the catalog: 11 excluded rows. No catalogued row shares an excluded name while not being excluded, no non-MCP row has exposedName != originalName, and no non-MCP exposedName is duplicated, so a key-identity hit can never un-exclude an engine name. A non-MCP key from any source or owner under an excluded name falls back to BY_ENGINE_NAME and is excluded (extension/cli:evil.ts/thread_close -> adapter_pending, builtin/other/zgw_merge -> role_only). MCP keys skip the fallback and are delivered with owner and operation. The engine (dispatch.js:66-70 policyGrantMatches) then requires call.identity.owner, which agent-session.js:1466-1475 sets only from a registered dispatch identity (dispatch-metadata.js), not for the native thread_close/js_kernel_guard; on the real engine they stayed blocked. Unknown alias keys (Thread_Close, a trailing space) are delivered as before, but the engine matches names exactly and has no tool by that name (unknown_tool on the real engine); I found no tool-name case normalization in agent-session.js. Policy producers: enginePolicy (pushSessionPolicy tool-delivery.ts:476-477, deliverGrantedOperation :322-323, Hub policyOf hub.ts:4509-4511 with main.ts:494 policy: enginePolicy), grantedOperations (hub.ts:4567, tool-permissions.ts:1042) and authorizeRecipientTool (tool-delivery.ts:121) all go through usable() (tool-delivery.ts:46-48). The only other policy builder is src/engine/install.ts:208 (a smoke check with grants [] and missing deny). withSessionBaseline adds only the baseline and legacy names, none excluded. The trade-off of the name fallback: a legitimate extension tool that happens to be named like an excluded engine tool is suppressed too. That is the safe direction, given that the engine matches by name (inferred)."
+  },
+  "4_request_route_and_list": {
+   "result": "pass",
+   "detail": "hub.ts:4526-4527 refuses before the card is built and before createCollaborationToolRequest/createAgentToolRequest (:4537/:4545). The executor's route unit test (0 request rows after 5 refusals, thread_close and read still 200 permission_pending) passes now and fails on the attempt-1 product (x3 vs x4). list() maps only the response (tool-permissions.ts:355-358, :1362); the unit test asserts that 4 stored rows stay active. Consumers: the only list() caller is the HTTP route (tool-permissions.ts:1564). web/agents.js:1557/1597 already handles 'suspended' (label agents.tool.state.suspended). android core Protocol.kt:39 documents active|revoked|suspended, and the DB CHECK allows it (tool-permissions.ts:396). No consumer breaks. Minor wording note: the web label for suspended reads 'Target needs confirmation', which does not describe a prohibited tool (executor assumption: list wording is todo 26; not blocking)."
+  },
+  "5_main_work_unchanged": {
+   "result": "pass",
+   "detail": "The diff touches only agent-policy paths: enginePolicy, grantedOperations, authorizeRecipientTool, the agent-only request route (hub.ts:4485 requires the agent role) and list(). No change in authorizeTool role handling or in the main/work session setup. The call-path units (396/0) and contracts (38 tests across 7 summarized groups, 0 fail) pass (inferred from code plus tests)."
+  },
+  "6_fail_first": {
+   "result": "pass",
+   "detail": "Attempt-1 product reconstructed: HEAD tool-delivery/tool-permissions/hub plus the attempt-1 tool-catalog. My rebuilt catalog's SHA-256 equals doneclaim-e2.json's 398c0041...2a7852, and types and adapters are unchanged from attempt 1. Real-engine probe on it (x2): exit 1, 4+5=9 executions (A={\"thread_close self\":\"ran\",\"thread_close other\":\"ran\",\"thread_archive self\":\"ran\",\"thread_archive other\":\"ran\",\"js_kernel_guard\":\"blocked\",\"thread_bind\":\"unknown_tool\",\"Thread_Close\":\"unknown_tool\"}; B adds js_kernel_guard ran). The thread host returned host_unavailable from the tool body, which proves the bodies ran. Unit/route/list on it (x3): 89 pass / 4 fail (2 policy-gate guards, route, list). Both pass on the new code (x1, x4)."
+  },
+  "7_reruns": {
+   "result": "pass",
+   "detail": "Plan QA + gate unit 93/0; registry contract 1/0; policy-gate contract 1/0 (executions 0, control ran); call-path units 396/0 (19 files); call-path contracts exit 0, 0 fail (x6b; x6 was my own setup error, no contract engine in my cache, rerun after cloning E2 into it); tsc --noEmit exit 0 on a dependency-installed copy whose changed files are hash-equal to the worktree. Known-failure sample (agent-maintenance, agent-session-resume): 0 pass / 2 fail, the same two tests and the same assertion (Expected 200, Received 503 at :44 and :27) as the executor's a2-r14 log."
+  },
+  "8_mutation": {
+   "result": "pass",
+   "detail": "Own fresh seed 1512572615, sample 20 of 161 candidates, killed 20/20, survivors 0, excluded 0. 4 of the 20 mutants were killed by the T01 policy gate guards. Sentinel share across attempts: attempt 1 has 3 of 4 new cases, attempt 2 has 2 of 5, together 5 of 9 (56%, at least 20%)."
+  },
+  "9_scan": {
+   "result": "pass",
+   "exit": 0,
+   "paths": 33,
+   "realIndexUnchanged": true,
+   "lines": [
+    "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}",
+    "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+   ],
+   "note": "GIT_INDEX_FILE temporary index (read-tree HEAD, add -A, includes untracked evidence and this file) scanned with 'sh bin/zigmini scan .'; rescanned after the final write"
+  }
+ },
+ "findings": [
+  {
+   "id": "V1",
+   "severity": "none",
+   "status": "confirmed",
+   "title": "Attempt-1 F1/F2/F3 fixed: excluded grants never reach the engine policy",
+   "evidence": [
+    "src/agent/tool-delivery.ts:46-48 usable() adds policyExclusion(grant.toolKey) === null",
+    "src/agent/tool-catalog.ts:296-305 policyExclusion",
+    "src/hub.ts:4526-4527",
+    "src/agent/tool-permissions.ts:355-358,1362",
+    "probe x1 0 executions vs x2 9 executions"
+   ]
+  },
+  {
+   "id": "V2",
+   "severity": "none",
+   "status": "confirmed",
+   "title": "F4 fixed: test/contract/agent-tool-policy-gate.contract.test.ts uses a production-started E2 clone (omo-ai/bin/omo.js --mode rpc) that registers the plugin tools",
+   "evidence": [
+    "x4 AGENT_TOOL_POLICY_GATE executions 0, control ran"
+   ]
+  },
+  {
+   "id": "N1",
+   "severity": "info",
+   "status": "inferred",
+   "title": "The name fallback also suppresses any non-MCP tool that shares an excluded engine name (by design, because the engine matches by name)",
+   "evidence": [
+    "src/agent/tool-catalog.ts:297-298"
+   ]
+  },
+  {
+   "id": "N2",
+   "severity": "info",
+   "status": "inferred",
+   "title": "Suspended label wording 'Target needs confirmation' does not describe a prohibited tool; the executor defers it to todo 26",
+   "evidence": [
+    "web/i18n/agents.js:102,228",
+    "web/agents.js:1597"
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "name": "x1-probe-new",
+   "kind": "test",
+   "cmd": "cd $SCRATCH/new && VX_DIR=$SCRATCH/vx-new bun test ./test/contract/zz-vx-probe.contract.test.ts",
+   "exit": 0,
+   "seconds": 8,
+   "freeGiBBefore": 74.6,
+   "summary": "1 pass 0 fail"
+  },
+  {
+   "name": "x2-probe-attempt1",
+   "kind": "test",
+   "cmd": "cd $SCRATCH/old1 && VX_DIR=$SCRATCH/vx-old1 bun test ./test/contract/zz-vx-probe.contract.test.ts",
+   "exit": 1,
+   "seconds": 9,
+   "freeGiBBefore": 74.5,
+   "summary": "0 pass 1 fail"
+  },
+  {
+   "name": "x3-failfirst-unit-attempt1",
+   "kind": "test",
+   "cmd": "cd $SCRATCH/old1 && bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-isolation-t01-gate.test.ts",
+   "exit": 1,
+   "seconds": 0,
+   "freeGiBBefore": 74.4,
+   "summary": "89 pass 4 fail"
+  },
+  {
+   "name": "x4-qa-gate-registry-policygate",
+   "kind": "test",
+   "cmd": "cd ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2 && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-isolation-t01-gate.test.ts && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/contract/agent-tool-registry.contract.test.ts && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 0,
+   "seconds": 19,
+   "freeGiBBefore": 74.4,
+   "summary": "93 pass 0 fail 1 pass 0 fail 1 pass 0 fail"
+  },
+  {
+   "name": "x5-call-path-units",
+   "kind": "test",
+   "cmd": "cd ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2 && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/unit/agent-collaboration-baseline.test.ts test/unit/agent-collaboration-owner-api.test.ts test/unit/agent-collaboration-tool-permission.test.ts test/unit/agent-control.test.ts test/unit/agent-isolation-t01-gate.test.ts test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t05.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-client-origin.test.ts test/unit/agent-tool-continuation-action.test.ts test/unit/agent-tool-delivery-recovery.test.ts test/unit/agent-tool-edit.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-packaging.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-production.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-tool-resume.test.ts",
+   "exit": 0,
+   "seconds": 16,
+   "freeGiBBefore": 74.2,
+   "summary": "396 pass 0 fail"
+  },
+  {
+   "name": "x6-call-path-contracts",
+   "kind": "test",
+   "cmd": "cd ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2 && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-f3.contract.test.ts test/contract/agent-collaboration-final-reply.contract.test.ts test/contract/agent-collaboration-gaps-counterexample.contract.test.ts test/contract/agent-collaboration-gaps-engine.contract.test.ts test/contract/agent-collaboration-notice.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-resume.contract.test.ts",
+   "exit": 1,
+   "seconds": 221,
+   "freeGiBBefore": 74.2,
+   "summary": "17 pass 0 fail 22 pass 0 fail 9 pass 0 fail 6 pass 0 fail 8 pass 0 fail 3 pass 0 fail 20 pass 18 fail"
+  },
+  {
+   "name": "x7-known-failures-sample",
+   "kind": "test",
+   "cmd": "cd ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2 && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts",
+   "exit": 1,
+   "seconds": 0,
+   "freeGiBBefore": 72.8,
+   "summary": "0 pass 2 fail"
+  },
+  {
+   "name": "x8-mutation-t01",
+   "kind": "mutation",
+   "cmd": "cd ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2 && ZGW_MUTATION_SEED=1512572615 ZGW_MUTATION_EVIDENCE_DIR=$SCRATCH/mut bun run test:mutation agent-isolation-t01",
+   "exit": 0,
+   "seconds": 3,
+   "freeGiBBefore": 72.8,
+   "summary": "1 pass 0 fail"
+  },
+  {
+   "name": "x6b-call-path-contracts",
+   "kind": "test",
+   "cmd": "cd ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2 && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-f3.contract.test.ts test/contract/agent-collaboration-final-reply.contract.test.ts test/contract/agent-collaboration-gaps-counterexample.contract.test.ts test/contract/agent-collaboration-gaps-engine.contract.test.ts test/contract/agent-collaboration-notice.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-resume.contract.test.ts",
+   "exit": 0,
+   "seconds": 344,
+   "freeGiBBefore": 72.8,
+   "summary": "17 pass 0 fail 22 pass 0 fail 9 pass 0 fail 6 pass 0 fail 8 pass 0 fail 3 pass 0 fail 38 pass 0 fail"
+  },
+  {
+   "name": "x7b-known-failures-sample",
+   "kind": "test",
+   "cmd": "cd ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2 && ZGW_CONTRACT_ENGINE_CACHE=$SCRATCH/cache/zgw-contract-engine bun test test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts",
+   "exit": 1,
+   "seconds": 9,
+   "freeGiBBefore": 69.5,
+   "summary": "0 pass 2 fail"
+  },
+  {
+   "name": "x9-tsc",
+   "kind": "test",
+   "cmd": "cd $SCRATCH/new && bun install --frozen-lockfile >/dev/null 2>&1; bunx tsc --noEmit; echo TSC_EXIT=$?",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 69.5,
+   "summary": ""
+  },
+  {
+   "name": "x0-policy-compare",
+   "kind": "light",
+   "cmd": "bun zz-cmp.ts in $SCRATCH/{head,old1,new} (scratch script)",
+   "exit": 0,
+   "summary": "head==old1; new removes only the excluded names"
+  }
+ ],
+ "mutation": {
+  "seed": 1512572615,
+  "sample": 20,
+  "candidates": 161,
+  "killed": 20,
+  "survivors": 0,
+  "excluded": 0,
+  "gateKills": 4,
+  "sentinelShareAcrossAttempts": "5/9 (56%)",
+  "evidence": "kept in TMPDIR scratch, moved to Trash after"
+ },
+ "cleanup": {
+  "trashed": [
+   "~/.Trash/f3-receipts-vt01e2a2-e2f80c05.jsonl (copy of rewritten f3-receipts.jsonl; file restored from HEAD)",
+   "~/.Trash/vt01e2a2-fa0531dc-5546c629 (scratch: new/old1/head copies, probe test, policy compare script, contract-engine cache clone, probe engine clones, logs, mutation JSON, temp index)",
+   "~/.Trash/vt01e2a2-idx-9a9d33cd (temporary index of the final rescan: 33 paths, total 0, exit 0)"
+  ],
+  "processesLeft": 0,
+  "tempLeft": 0,
+  "worktree": "git status equals the state before my runs; the f3-receipts.jsonl that a contract rewrote was restored from HEAD (copy in Trash); no attachment model-logs were created"
+ },
+ "heavyEnv": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl alarm <cmd>; ZGW_CONTRACT_ENGINE_CACHE pointed at my own scratch cache (an E2 clone); df checked before each run"
+}

@@ -1,0 +1,7 @@
+$ curl -i -sS -H 'origin: <base>' '<base>/api/commands?conv=cmx9wy4xb2'
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Sat, 05 Dec 2026 04:29:32 GMT
+Content-Length: 576
+
+[{"name":"skill:alpha","description":"alpha","source":"skill"},{"name":"skill:beta","description":"beta","source":"skill"},{"name":"help","description":"help","source":"builtin"},{"name":"version","description":"View gateway and engine versions (answered by the gateway)","source":"extension"},{"name":"usage","description":"View usage for signed-in model accounts (answered by the gateway)","source":"extension"},{"name":"compact","description":"Summarize the conversation, e.g. /compact focus on decisions (sent directly to the engine by the gateway)","source":"extension"}]

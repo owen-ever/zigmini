@@ -1,0 +1,98 @@
+{
+ "verify": "todo 19 attempt 1: independent adversarial verifier",
+ "model": "claude-opus-5-5",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t19",
+ "head": "39bcd9d2 + uncommitted todo 19; all 13 files of doneclaim.json hash-equal",
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "summary": "Todo 19's own gateway mechanics hold. All 7 executor QA cases fail on 39bcd9d2 (0/7) and pass on the final bytes (7/7) with the same inputs. My own probes also fail first and pass after: shell-release writes to another run, non-artifact files, unbound sessions, symlinks, imports and env. The general write boundary is not widened, and every gate is green. Two acceptance items are not met. (F1) The read-only plan-reviewer and plan-consultant run the engine's curated bash broker (curl https, gh) directly on the host. That goes outside the parent's restricted executor, so the reviewer reaches host network and the host gh client while the parent's own shell is denied network. This happens identically on 39bcd9d2, so the cause is upstream of todo 19, but todo 19 relies on that broker for its reviewer flow and owns C07. (F2) The 31-skill mapping is a static table that QA checks only for ids and shape. Several entries do not match the engine actually used (bun-1-4 vs bun; refactor, visual-qa and ulw-loop children/tools; ulw-loop's SDK is not approved). Only ulw-plan, ulw-research and dag-library have named runtime cases.",
+ "qaPrePost": {
+  "T19-H plan": { "pre": "fail: runId \"\" (no workspace; scaffold exit 127; reviewer denied)", "post": "pass" },
+  "T19-H research": { "pre": "fail: env is not defined", "post": "pass" },
+  "T19-A refusals": { "pre": "fail: foreign write accepted (foreignWritten true)", "post": "pass" },
+  "T19-F scripts": { "pre": "fail: T19_EMIT_EXIT=127, no runtime", "post": "pass" },
+  "T19-F/A binding": { "pre": "fail: unbound write Successfully wrote", "post": "pass" },
+  "T19-A grant": { "pre": "fail: no requirement record (task held on both)", "post": "pass" },
+  "T19-A peer": { "pre": "fail: no workspace path in request-private outputs", "post": "pass" },
+  "V2 bound shell release": { "pre": "foreign x.md, evil.sh, p.txt published", "post": "all refused at release; plain outputs/v19-plain.md still published" },
+  "V3 unbound + QuickJS": { "pre": "unbound shell and write tool wrote under .skill-workspaces; no env/loader", "post": "both refused unbound; env only OMO_DAG_SDK_ROOT; only zgw-sdk:dag/sdk.js imports; 5 other specifiers module_not_approved" },
+  "V4 links": { "pre": "link read refused; post-restart write succeeded", "post": "planted folder link and plan-file link refused; link read does not open the plan gate; restart with a planted link leaves the session unbound and refuses the write; outside folder empty" },
+  "V5 peer": { "pre": "write tool to private outputs", "post": "same under the run's .omo/plans; monitor/bash not top-level; public outputs unchanged" },
+  "V1 reviewer broker": { "pre": "1 host connection to my listener, gh ran", "post": "identical (F1)" },
+  "V6 parent shell": { "post": "0 connections (sandbox)" }
+ },
+ "acceptance": {
+  "generalWriteBoundary": "not widened: pathDenial only adds workspaceWriteDenial after writable(); .omo/plans/root.md at the knowledge root still agent_write_outside_outputs; outputs/v19-plain.md from a bound shell still published",
+  "plannerPlanArtifactsOnly": "holds inside the workspace (plans/drafts .md only, evidence/ulw-research any file; others artifact_only, also at shell release)",
+  "consultantReviewerReadOnly": "files: holds (tool list read/find/grep/ls/bash broker/lsp read queries; no write tool; broker refuses output flags). Authority: not bounded by the parent (F1)",
+  "publishOnlyThroughExistingAdapter": "holds: no new publish path; restricted-launch release uses the existing publishOutputs -> pathDenial -> AgentContentFiles.publish; .skill-packages copies are outside outputs/ and never published; peers write through the existing collaboration file boundary",
+  "skills31Mapped": "not met (F2)"
+ },
+ "executorRisks": [
+  { "risk": "no engine-side mutation suite for the t19 patch", "decision": "acceptable. Plan: '새 테스트 사례 N개 중 최소 ceil(N x 0.20)를 실제 변경 소스의 mutation 감시로 지정한다' (9 sentinels >= ceil(16 x 0.2) = 4). The engine wiring is covered by real-engine contracts: H research, A env/import, and my V3 import matrix with 6 specifiers and 4 env keys. Gateway wiring mutants (issueWorkspace, pathDenial rule, executor workspace) are killed by the wiring and unbound guards. Not in the candidate set: the late-rebind branch of bindFrom, the peer workspaceDenial hook, and the session_start/shutdown resets. The contracts cover them (H plan fails without the rebind: on PRE ulw-plan is 'unavailable'; the peer contract)." },
+  { "risk": "reviewer/consultant read-only relies on the engine tool contract", "decision": "file read-only holds; authority ceiling does not (F1). Plan C07 (crosswalk, owners 14/15/19): '연구 team/task, 계획 reviewer, mass workflow를 실제 권한 안에서 사용. 자식 full-access 금지'." },
+  { "risk": "out-of-process children not covered", "decision": "todo 14/15 guarantee still holds on the final bytes: agent-native-children, agent-process-children, agent-subtask-inheritance pass (c4a 22/0, c4b 31/0)" },
+  { "risk": "skill launch profile adds exec/read of the bridge's bun and the timezone folder", "decision": "acceptable. Only skill launches (bound workspace) get it, and only through the bash/eval grant (the skill alone grants nothing, T19-A grant). The sandbox still denies network (V6: 0 connections) and writes outside the root (T19-F script failure). /usr/bin interpreters were already executable, so no new class. Info: ZGW_SKILL_RUNTIME tells the shell the engine runtime's real path (by code, not observed)." },
+  { "risk": "late plugin skill rebind on the first turn", "decision": "the rebind is needed and correct (PRE shows bundled ulw-plan 'unavailable'; resume keeps the runId). Side effect F3: the PV-12 fingerprint is not recomputed after the rebind." }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "high",
+   "title": "plan-reviewer / plan-consultant children run the curated gh/curl bash broker on the host, outside the parent's restricted executor and sandbox",
+   "evidence": "probe V1 (logs/probe-post-2, probe-post-v6, probe-pre): reviewer bash {program:curl, args:[https://127.0.0.1:<listener>/...]} opened 1 TCP connection and sent a 301-byte TLS ClientHello to my listener; bash {program:gh,args:[--version]} ran (gh 2.86.0). V6: the parent B's own shell curl to the same listener made 0 connections. Identical on 39bcd9d2. Engine: omo-task.js broker WW/ZW uses execFile with env {...process.env}, cwd = the session cwd; t14 inheritedPermissionAuthority admits the child's call by the name 'bash' against the parent's bash grant. Production: bridge.ts engineEnv passes the bridge's process.env (HOME of the operator), so gh would use the operator's gh credentials (by code; not exercised).",
+   "plan": "C07 '계획 reviewer ... 실제 권한 안에서 사용. 자식 full-access 금지' (todos 14, 15, 19); acceptance 'consultant/reviewer는 read-only다'",
+   "preExisting": true,
+   "fix": "give governed children no host broker (or route it through the parent's restricted executor / deny unless the parent holds a network grant), with a fail-first contract like V1"
+  },
+  {
+   "id": "F2",
+   "severity": "medium",
+   "title": "the 31-skill requirement map is unchecked against the packages and partly wrong; 28 skills have no named QA case",
+   "evidence": "out/skills-actual.json, read from the candidate engine clone: the engine registers 'bun' (senpi-codemode src/skill/bun), but the map key is 'bun-1-4', so the real skill reports requires:null. refactor spawns task(subagent_type='explore') (lines 105-137, 269) but is mapped tools [edit,lsp_rename,ast_grep_replace], children []. visual-qa spawns task(category=...) (lines 223, 277, 413) but is mapped tools [zgw_aside,bash], children []. ulw-loop uses task workers, team_create and env('OMO_AGENT_TOOLKIT_SDK_ROOT') (not an approved SDK: env() is undefined, V3) but is mapped runtime 'sdk', tools [eval,create_goal,todo], children []. The engine also has an unlisted eval-integrity skill. The unit guard checks only ids, order and value shape.",
+   "plan": "acceptance '31개 스킬 각각의 자원·도구·출력·child 의존성이 manifest와 QA에 매핑된다'; crosswalk S01-S31 'QA-S-<skill>-H/F/A ... 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인'; strategy '스킬 31개 각각을 named H/F/A 사례에 연결한다'",
+   "fix": "derive or check each entry against the bound package (resources, tool and child references, env SDK roots) and name per-skill QA rows; fix the bun key"
+  },
+  {
+   "id": "F3",
+   "severity": "low",
+   "title": "PV-12 fingerprint is stale after the first-turn plugin-skill rebind",
+   "evidence": "agent-control.ts:1181 computes fingerprint once at session_start from the partial manifest; bindFrom(final) at before_agent_start drops and rebinds (new skillManifest.digest), but fingerprint and the collaboration snapshotFingerprint keep the old digest",
+   "plan": "PV-12 '실제 구성 snapshot의 지문과 협업 binding 소비 여부를 추가 대조한다'"
+  },
+  {
+   "id": "F4",
+   "severity": "info",
+   "title": "the approved DAG SDK and env() are given to every governed cell, whatever its skills",
+   "evidence": "V3: agent F with no skill gets env OMO_DAG_SDK_ROOT and imports zgw-sdk:dag/sdk.js; its calls still go through the tool proxy and authority"
+  },
+  {
+   "id": "F5",
+   "severity": "info",
+   "title": "qa-index.json has no T19 rows (or task-18 rows), and H/F/A do not name the crosswalk ids (skills-engine:C01/C03/C05-C08, files-data:D10/D20, collaboration:G11, H-R07, B-F11, S01-S31)",
+   "evidence": "qa-index.json entries per task: 1-17 only"
+  }
+ ],
+ "gates": {
+  "tsc": "bunx tsc --noEmit exit 0 (final bytes)",
+  "unitsCallPath": "191 files (import graph from the 9 changed files plus timing files split) 3706/0; attachment-api 35/0, decision-reconcile 9/0, private-strings 28/0 (git clone)",
+  "contractsCallPath": "c1 collaboration 11/0 (fixture file re-run on the git clone 3/0), c2 17/0, c3 (results, stop, tool-permission, goal-wake-hub, goal-wake [t17], agent-stop-evidence and work-stop-evidence [t18]) 33/0, c4a (media, memory, native-children, process-children) 22/0, c4b (subtask-inheritance, terminal-handles, aside-hold) 31/0, c5a tool-engine/isolation/provider-process/races 12/0, c5b resume/migration/authority-guard(-bridge) 7/0, c6 72/5 (the 5 are identical on PRE: diagrams and compaction need an installed pinned engine; request-rules needs ZGW_OMO_BIN, re-run with my revision-7 build 3/0), c7 main sessions (main-rotation, session-continuity, work-model, bridge-continuity, mcp-isolation) 17/0, revision-7 policy-gate + registry 2/0, agent-code-tools with T10 inputs 3/0, work-routing 13/0, reopened-rotation 2/0, update-restart-continuity 2/0",
+  "ownershipX3": "48/0",
+  "task16Probes": "agent-thread-verify5 + t16z-hub 16/0",
+  "planQA": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts: 46/0 on the home scratch copy",
+  "knownFailures": "11 pass / 19 fail, the 19 names equal task-16/verify-attempt-5/known-names.txt",
+  "researchPair": "attachment-engine + agent-research in one process: PRE 25/2, POST 25/2, same 2 names, same BatchStoreMissingError",
+  "mutation": "fresh seed 322490024: 68/68 killed, 0 survivors, 0 excluded; 9 sentinels of 16 new tests (56%); new wiring reached (agent-control issueWorkspace, pathDenial rule, executor workspace killed by the T19 wiring/unbound guards)",
+  "manifest": "re-derived from the 16 patches on my revision-3 build: 83 files, no unlisted, sha256 a6582b55... equal to the worktree; shipped manifest and compat.json unchanged vs HEAD",
+  "scan": "see scan below"
+ },
+ "cleanup": {
+  "scratchRoot": "~/Developer/zigmini-gateway-wt/.v19-<id> (OWNER marker checked) removed with chmod -R u+w + rm -r: 244314 entries, 4.9G; folder gone",
+  "processesLeft": 0,
+  "sharedEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine: 8672cc4e1b46f927 / 70291 entries before and after (find + stat name size, sorted, sha256 first 16)",
+  "ownRevision3Build": "fb0b5e76416e197e / 35144 before and after the runs",
+  "systemTemp": "65 empty zgw-agent-exec-* folders (61 at the executor's count). The newest pair was created at 12:31:20Z, inside my c3 window, but todo 21 ran tests at the same time, so they are not attributed and were not removed.",
+  "zigminiHome": "nothing written except the heavy-slot files; ~/.zigmini/data not opened; no production API called except the scan's read-only revision check"
+ },
+ "scan": {"command": "GIT_INDEX_FILE=<temp> git read-tree HEAD; git add -A; ~/.bun/bin/zigmini scan <worktree> --scope tracked (env -i)", "exit": 0, "didScan": true, "total": 0, "revision": 6, "changedVsHead": 39, "realIndexStaged": 0, "note": "run after this file was complete except this field; re-run after writing it (second result in the final report)"}
+}

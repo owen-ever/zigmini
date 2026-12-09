@@ -1,0 +1,143 @@
+{
+  "target": "bug 260 chat message labels (web/app.js)",
+  "seed": 1698335386,
+  "count": 12,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1276,
+  "results": [
+    {
+      "id": "web/app.js#assignment-deletion#0#readReceipt.el.textContent = t(\"chat.read\");",
+      "file": "web/app.js",
+      "line": 685,
+      "operator": "assignment-deletion",
+      "before": "\treadReceipt.el.textContent = t(\"chat.read\");",
+      "after": "",
+      "killedBy": "the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#assignment-deletion#0#box.className = \"thinking\";",
+      "file": "web/app.js",
+      "line": 760,
+      "operator": "assignment-deletion",
+      "before": "\t\tbox.className = \"thinking\";",
+      "after": "",
+      "killedBy": "the-thinking-summary-is-made-once-and-follows-a-language-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!item.thinking) {",
+      "file": "web/app.js",
+      "line": 758,
+      "operator": "negation-removal",
+      "before": "\tif (!item.thinking) {",
+      "after": "\tif (item.thinking) {",
+      "killedBy": "the-thinking-summary-is-made-once-and-follows-a-language-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (typeof seq !== \"number\" || seq <= readReceipt.seq) return;",
+      "file": "web/app.js",
+      "line": 680,
+      "operator": "logical-flip",
+      "before": "\tif (typeof seq !== \"number\" || seq <= readReceipt.seq) return;",
+      "after": "\tif (typeof seq !== \"number\" && seq <= readReceipt.seq) return;",
+      "killedBy": "the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#value-swap#0#tagEl.dataset.i18n = tag;",
+      "file": "web/app.js",
+      "line": 664,
+      "operator": "value-swap",
+      "before": "\t\ttagEl.dataset.i18n = tag;",
+      "after": "\t\ttagEl.dataset.i18n = \"chat.tag.voice\";",
+      "killedBy": "a-message-tag-is-drawn-from-its-key-and-follows-a-language-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#assignment-deletion#0#readReceipt.el.dataset.i18n = \"chat.read\";",
+      "file": "web/app.js",
+      "line": 684,
+      "operator": "assignment-deletion",
+      "before": "\treadReceipt.el.dataset.i18n = \"chat.read\";",
+      "after": "",
+      "killedBy": "the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#assignment-deletion#0#tagEl.className = \"msg-tag\";",
+      "file": "web/app.js",
+      "line": 663,
+      "operator": "assignment-deletion",
+      "before": "\t\ttagEl.className = \"msg-tag\";",
+      "after": "",
+      "killedBy": "a-message-tag-is-drawn-from-its-key-and-follows-a-language-change: null is not an object (evaluating 'tag.className')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#assignment-deletion#0#tagEl.textContent = t(tag);",
+      "file": "web/app.js",
+      "line": 665,
+      "operator": "assignment-deletion",
+      "before": "\t\ttagEl.textContent = t(tag);",
+      "after": "",
+      "killedBy": "a-message-tag-is-drawn-from-its-key-and-follows-a-language-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (readReceipt.el && !readReceipt.el.isConnected) readReceipt.seq = -1;",
+      "file": "web/app.js",
+      "line": 679,
+      "operator": "negation-removal",
+      "before": "\tif (readReceipt.el && !readReceipt.el.isConnected) readReceipt.seq = -1;",
+      "after": "\tif (readReceipt.el && readReceipt.el.isConnected) readReceipt.seq = -1;",
+      "killedBy": "the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#assignment-deletion#0#label.textContent = t(\"chat.thinking\");",
+      "file": "web/app.js",
+      "line": 764,
+      "operator": "assignment-deletion",
+      "before": "\t\tlabel.textContent = t(\"chat.thinking\");",
+      "after": "",
+      "killedBy": "the-thinking-summary-is-made-once-and-follows-a-language-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return item.thinking;",
+      "file": "web/app.js",
+      "line": 771,
+      "operator": "statement-deletion",
+      "before": "\treturn item.thinking;",
+      "after": "",
+      "killedBy": "the-thinking-summary-is-made-once-and-follows-a-language-change: undefined is not an object (evaluating 'pre.className')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/app.js#assignment-deletion#0#item.thinking = pre;",
+      "file": "web/app.js",
+      "line": 769,
+      "operator": "assignment-deletion",
+      "before": "\t\titem.thinking = pre;",
+      "after": "",
+      "killedBy": "the-thinking-summary-is-made-once-and-follows-a-language-change: undefined is not an object (evaluating 'pre.className')",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

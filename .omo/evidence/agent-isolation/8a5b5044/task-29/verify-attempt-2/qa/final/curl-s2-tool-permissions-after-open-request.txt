@@ -1,0 +1,8 @@
+$ curl -i <owner client headers> <base>/api/agents/50ab08f0/tool-permissions
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: application/json;charset=utf-8
+Date: Sat, 05 Dec 2026 12:17:02 GMT
+Content-Length: 1020
+
+{"items":[{"id":"fce87f3a-2ec1-42e2-9579-fe677e764030","agentId":"50ab08f0","incarnation":1,"authorityEpoch":1,"toolKey":{"originalName":"write","ownerId":"engine","registrationDigest":"legacy:unbound","sourceKind":"builtin"},"operations":["write"],"scope":null,"originDecisionId":"owner-grant:4fd21345-4d68-4a05-8b80-68c36826fb78","state":"active","revision":1,"resources":null}],"pending":[{"id":"4b0e5812-1db7-4ea7-a3cc-be9ade37b157","agentId":"50ab08f0","incarnation":1,"convId":"cmxadngrk2","decisionId":"9bd2c954-08c1-418d-aa4d-bb0b2102dbfa","proposalDigest":"b4109ab476ffe7bf7a960cc89e686ef777243180835ae9967ab930f4cb17e86d","argsDigest":"2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd","state":"pending","revision":1}],"policy":{"agentId":"50ab08f0","lifecycleEpoch":1,"accessState":"open","authorityEpoch":1,"policyRevision":3,"appliedRevision":null},"nextCursor":null,"mode":"managed","baseline":[],"application":{"policyRevision":3,"state":"no_session","appliedRevision":null,"sessions":[]}}

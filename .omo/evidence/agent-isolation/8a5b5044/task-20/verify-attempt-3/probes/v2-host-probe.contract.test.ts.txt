@@ -1,0 +1,122 @@
+// t20 verifier attempt 2 (scratch, never in the product tree): a real isolated gateway of this tree, probed with Host forms the
+// executor did not try. VP_TS selects the tailscale CLI stub: stub | none | hang-exec | hang-wrapper | bad-dns.
+import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
+import { request } from "node:http";
+import { hostname, networkInterfaces, tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import type { Subprocess } from "bun";
+import { startHarness, waitForLine, within } from "./harness.ts";
+
+const ROOT = join(import.meta.dir, "../..");
+const ALIAS = "gw-alias.example";
+const DOMAIN = "gw.example.net";
+const VARIANT = process.env.VP_TS ?? "none";
+
+function freePort(exclude: number[] = []): number {
+	for (let port = 18721; port <= 18760; port++) {
+		if (exclude.includes(port)) continue;
+		try { const p = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response() }); p.stop(true); return port; } catch {}
+	}
+	throw new Error("no_port");
+}
+function raw(port: number, path: string, host: string, headers: Record<string, string> = {}, method = "GET"): Promise<{ status: number; body: string }> {
+	return new Promise((resolve) => {
+		const req = request({ host: "127.0.0.1", port, path, method, headers: { ...headers, host }, timeout: 10_000 }, (res) => {
+			let body = ""; res.setEncoding("utf8"); res.on("data", (c: string) => { body += c; }); res.on("end", () => resolve({ status: res.statusCode ?? 0, body }));
+		});
+		req.on("upgrade", (res, socket) => { socket.destroy(); resolve({ status: res.statusCode ?? 0, body: "" }); });
+		req.on("timeout", () => req.destroy(new Error("timeout")));
+		req.on("error", (e) => resolve({ status: -1, body: String(e.message) }));
+		req.end();
+	});
+}
+/** A hand-written request (absolute-form target, duplicate Host, no Host). */
+function tcp(port: number, text: string): Promise<string> {
+	return new Promise((resolve) => {
+		const s = connect(port, "127.0.0.1", () => s.write(text));
+		let out = ""; s.setEncoding("utf8"); s.on("data", (d: string) => { out += d; if (out.includes("\r\n\r\n")) { s.destroy(); resolve(out); } });
+		s.on("error", (e) => resolve(`error ${e.message}`)); s.on("close", () => resolve(out)); setTimeout(() => { s.destroy(); resolve(out || "timeout"); }, 10_000);
+	});
+}
+const statusOf = (resp: string) => Number(/^HTTP\/1\.\d (\d+)/.exec(resp)?.[1] ?? -1);
+
+test(`v2 host probe (${VARIANT})`, async () => {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "t20v2-host-")));
+	const webPort = freePort(); const appPort = freePort([webPort]);
+	const lan = Object.values(networkInterfaces()).flat().find((e) => e && e.family === "IPv4" && !e["inter" + "nal"])?.address ?? null;
+	const tsName = ["gw", crypto.randomUUID().slice(0, 8), "tail0", "ts", "net"].join(".");
+	const tsBin = join(root, "tsbin"); mkdirSync(tsBin);
+	const status = JSON.stringify({ BackendState: "Running", Self: { DNSName: VARIANT === "bad-dns" ? "bad host%zz." : `${tsName}.`, TailscaleIPs: [] } });
+	const script = VARIANT === "hang-exec" ? "#!/bin/sh\nexec sleep 20\n"
+		: VARIANT === "hang-wrapper" ? `#!/bin/sh\n# like a CLI wrapper script: the real binary runs as a child of the shell and keeps stdout\nsleep 20\necho '${status}'\n`
+		: `#!/bin/sh\necho '${status}'\n`;
+	writeFileSync(join(tsBin, "tailscale"), script, { mode: 0o755 });
+	let gateway: Subprocess<"ignore", "pipe", "pipe"> | undefined; let drained: Promise<void> | undefined;
+	let harness: Awaited<ReturnType<typeof startHarness>> | undefined;
+	const ev: Record<string, unknown> = { variant: VARIANT };
+	try {
+		harness = await startHarness();
+		mkdirSync(harness.home, { recursive: true });
+		writeFileSync(join(harness.home, "access.json"), `${JSON.stringify({ choice: "domain", url: `https://${DOMAIN}` })}\n`);
+		const started = performance.now();
+		gateway = Bun.spawn(["bun", join(ROOT, "src/main.ts")], { cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: {
+			...process.env, PATH: [...(VARIANT === "none" ? [] : [tsBin]), dirname(process.execPath), "/usr/bin", "/bin"].join(":"), HOME: root, ZIGMINI_HOME: harness.home, ZGW_HOME: harness.home,
+			ZGW_HOST: "127.0.0.1", ZGW_PORT: String(webPort), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(appPort), ZGW_DATA_DIR: join(root, "data"), ZGW_OMO_URL: harness.url,
+			ZGW_OMO_TOKEN_FILE: join(harness.home, "secrets", "omo-ws-token"), ZGW_OMO_CWD: harness.workDir, ZGW_OMO_SESSION_DIR: harness.sessionDir, ZGW_OMO_PERMISSION_PRESET: "read-only",
+			ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_MEDIA_HOST_DIR: "", ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
+			ZGW_NOTION_TOKEN_FILE: join(root, "no-notion-token"), ZGW_SCHEDULE_FILE: join(root, "schedule.json") } });
+		const monitor = waitForLine(gateway, /zigmini-gateway listening/, "v2 host probe", 60_000, () => {});
+		drained = monitor.drained;
+		try { await monitor.ready; ev.startupMs = Math.round(performance.now() - started); }
+		catch (error) { ev.startupError = String(error).slice(0, 300); ev.exitCode = gateway.exitCode; throw error; }
+		const ws = { connection: "Upgrade", upgrade: "websocket", "sec-websocket-version": "13", "sec-websocket-key": Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64") };
+		const machine = hostname();
+		const browserForms: [string, string][] = [
+			["alias", `${ALIAS}:${webPort}`], ["ALIAS upper", `${ALIAS.toUpperCase()}:${webPort}`], ["alias trailing dot", `${ALIAS}.:${webPort}`], ["alias other port", `${ALIAS}:443`],
+			["alias no port", ALIAS], ["127.0.0.1", `127.0.0.1:${webPort}`], ["LOCALHOST", `LOCALHOST:${webPort}`], ["localhost.", `localhost.:${webPort}`],
+			["127.0.0.1.", `127.0.0.1.:${webPort}`], ["localhost port mismatch", "localhost:1"], ["[::1]", `[::1]:${webPort}`], ["[::ffff:7f00:1]", `[::ffff:7f00:1]:${webPort}`],
+			["machine name", `${machine}:${webPort}`], ["machine .local", `${machine.includes(".") ? machine : `${machine}.local`}:${webPort}`],
+			["tailscale name", tsName], ["tailscale name trailing dot", `${tsName}.`], ["tailscale name :443", `${tsName}:443`], ["access.json domain on web port", DOMAIN],
+			["127.0.0.1.nip.io-style", `127.0.0.1.nip.io:${webPort}`], ["xn--idn alias", `xn--bcher-kva.example:${webPort}`],
+			...(lan ? [["lan address", `${lan}:${webPort}`] as [string, string]] : []),
+		];
+		const rows: Record<string, unknown>[] = [];
+		for (const [label, host] of browserForms) {
+			const health = await raw(webPort, "/api/health", host);
+			const pageRes = await raw(webPort, "/", host);
+			const sock = await raw(webPort, "/ws", host, ws);
+			rows.push({ label, browserProducible: true, health: health.status, page: pageRes.status, pageHtml: /<html|<!doctype/i.test(pageRes.body), ws: sock.status });
+		}
+		// Non-browser Host forms (a raw client can send any Host anyway; recorded for completeness).
+		for (const [label, host] of [["userinfo alias@127.0.0.1", `${ALIAS}@127.0.0.1:${webPort}`], ["127.0.0.1@alias", `127.0.0.1@${ALIAS}`], ["path trick 127.0.0.1/x", `127.0.0.1/x`],
+			["empty", ""], ["127.1", "127.1"], ["decimal", "2130706433"]] as [string, string][]) {
+			const health = await raw(webPort, "/api/health", host);
+			rows.push({ label, browserProducible: false, health: health.status });
+		}
+		const absAliasTarget = statusOf(await tcp(webPort, `GET http://${ALIAS}/api/health HTTP/1.1\r\nHost: 127.0.0.1:${webPort}\r\nConnection: close\r\n\r\n`));
+		const absLocalTargetAliasHost = statusOf(await tcp(webPort, `GET http://127.0.0.1:${webPort}/api/health HTTP/1.1\r\nHost: ${ALIAS}\r\nConnection: close\r\n\r\n`));
+		const dupHost = statusOf(await tcp(webPort, `GET /api/health HTTP/1.1\r\nHost: 127.0.0.1:${webPort}\r\nHost: ${ALIAS}\r\nConnection: close\r\n\r\n`));
+		const dupHostRev = statusOf(await tcp(webPort, `GET /api/health HTTP/1.1\r\nHost: ${ALIAS}\r\nHost: 127.0.0.1:${webPort}\r\nConnection: close\r\n\r\n`));
+		const noHost = statusOf(await tcp(webPort, `GET /api/health HTTP/1.1\r\nConnection: close\r\n\r\n`));
+		const http10 = statusOf(await tcp(webPort, `GET /api/health HTTP/1.0\r\n\r\n`));
+		const app = { aliasPing: (await raw(appPort, "/api/enroll/ping", `${ALIAS}:${appPort}`)).status, localPing: (await raw(appPort, "/api/enroll/ping", `127.0.0.1:${appPort}`)).status,
+			domainPing: (await raw(appPort, "/api/enroll/ping", DOMAIN)).status, tsPing: (await raw(appPort, "/api/enroll/ping", tsName)).status,
+			aliasWs: (await raw(appPort, "/ws", `${ALIAS}:${appPort}`, ws)).status };
+		// Request path latency right after startup (the tailscale refresh must never sit on it).
+		const t0 = performance.now(); await raw(webPort, "/api/health", `127.0.0.1:${webPort}`); const healthMs = Math.round(performance.now() - t0);
+		Object.assign(ev, { rows: rows.map((r) => JSON.parse(JSON.stringify(r).replaceAll(tsName, "<ts-name>").replaceAll(machine, "<machine>").replaceAll(lan ?? "\u0000", "<lan>"))),
+			raw: { absAliasTarget, absLocalTargetAliasHost, dupHost, dupHostRev, noHost, http10 }, app, healthMs });
+		expect(true).toBe(true);
+	} finally {
+		const out = process.env.VP_OUT;
+		if (out) writeFileSync(join(out, `host-probe-${VARIANT}.json`), `${JSON.stringify(ev, null, 1)}\n`);
+		if (gateway) { if (gateway.exitCode === null) gateway.kill("SIGTERM"); await within(gateway.exited, "exit", 30_000).catch(() => gateway?.kill("SIGKILL")); }
+		if (drained) await within(drained, "pipes", 10_000).catch(() => {});
+		await harness?.stop().catch(() => {});
+		const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], { cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		await cleanup.exited;
+		rmSync(root, { recursive: true, force: true });
+	}
+}, 240_000);

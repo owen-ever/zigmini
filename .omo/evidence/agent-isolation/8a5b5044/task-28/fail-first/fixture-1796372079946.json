@@ -1,0 +1,41 @@
+[
+  {
+    "at": "2026-12-04T08:13:00.561Z",
+    "self": {
+      "agentAFirstPage": 50,
+      "agentASecondPage": [
+        "322a1693-0289-4670-9b00-3e92a697f576"
+      ],
+      "targetIsFiftyFirst": true,
+      "otherOnFirstPage": true,
+      "allActive": true,
+      "agentBTotal": 51
+    }
+  },
+  {
+    "at": "2026-12-04T08:14:39.925Z",
+    "command": "bash android/build.sh app-test dev.zigmini.app.ToolGrantPagesLiveTest",
+    "status": 1,
+    "lastAudit": [
+      {
+        "method": "GET",
+        "path": "/api/decisions/5c27f3d9-4e93-4e4d-8620-4fd8e5a50c85",
+        "cursor": null,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/agent-a/tool-permissions",
+        "cursor": null,
+        "status": 401
+      }
+    ]
+  },
+  {
+    "at": "2026-12-04T08:14:39.946Z",
+    "cleanup": {
+      "serverStopped": true,
+      "tempRemoved": true
+    }
+  }
+]

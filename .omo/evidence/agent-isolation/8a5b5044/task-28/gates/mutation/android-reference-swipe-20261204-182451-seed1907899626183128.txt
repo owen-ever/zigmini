@@ -1,0 +1,18 @@
+seed=1907899626183128 mutants=54 excluded=5 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeActions@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<*>
+referenceSwipeCancels@ICONST_0#0:0to1 killed: AssertionError: a clean horizontal move continues
+referenceSwipeOffset@IFNE#0:negate killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeStarted@IFLE#0:boundary killed: AssertionError: exactly the slop does not start
+referenceSwipeCancels@IF_ICMPNE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFGE#0:boundary killed: AssertionError: reaching the long-press time before the swipe started cancels
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeOffset@LDC#0:-64.0to-128.0 killed: AssertionError: density=1.0: clamps past the max expected:<-64.0> but was:<-114.0>
+referenceSwipeStarted@ICONST_0#0:0to-1 killed: AssertionError: exactly the slop does not start
+referenceSwipeCancels@ICONST_0#0:0to-1 killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@ICONST_1#1:1to0 killed: AssertionError: an event a child consumed cancels
+referenceSwipeCancels@IFNE#0:negate killed: AssertionError: a clean horizontal move continues

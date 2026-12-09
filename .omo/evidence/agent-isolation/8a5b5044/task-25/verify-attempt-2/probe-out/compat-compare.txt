@@ -1,0 +1,3 @@
+list pristine keys 9 missing in final [] added ["application","application.appliedRevision","application.policyRevision","application.sessions","application.sessions.[].convId","application.sessions.[].revision","application.sessions.[].state","application.state","baseline","mode","policy.appliedRevision"]
+catalog pristine keys 12 missing in final [] added []
+catalog tool names equal: true

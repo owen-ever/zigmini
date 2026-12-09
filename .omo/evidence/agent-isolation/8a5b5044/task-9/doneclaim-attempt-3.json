@@ -1,0 +1,66 @@
+{
+  "DoneClaim": {
+    "task": "9. provider-native tools and image save final fence",
+    "attempt": 3,
+    "status": "done",
+    "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+    "changed_files": [
+      "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      "test/unit/agent-isolation-t09.guards.ts",
+      "test/mutation/agent-isolation-t09.test.ts",
+      "test/contract/agent-tool-provider-process.contract.test.ts",
+      "test/contract/agent-tool-provider.contract.inproc.ts",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json"
+    ],
+    "root_cause": [
+      "V9-3b: final check read only SDK tool names; hooks could change permissionMode/canUseTool/hooks/mcpServers/settingSources and more",
+      "attempt-2 websearch hook deleted the empty SDK tools list in governed sessions (SDK default tools)"
+    ],
+    "fix": "baseline of engine-built SDK controls taken before hooks; any change refused (claude-sdk-controls:<key>), no re-apply, no retry; SDK tools must be an array; websearch hook leaves SDK options untouched",
+    "tests": [
+      "fail-first: t09 unit 8/3 and process 0/1 (x2) on attempt-2 patch",
+      "t09 unit 11/11",
+      "process+policy-gate+isolation 7/7",
+      "plan QA outer 8/8 (inner 22,9,11,8,6)",
+      "unit call path 251/1 (inherited engine-boundary only)",
+      "tsc exit 0",
+      "contract sweep shared 288/22 (19 known + 3 load timeouts, pass alone), alone 17/0"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-3/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-3/H.md"
+    ],
+    "mutation": {
+      "new_cases": 1,
+      "sentinels": 1,
+      "cumulative_new_cases": 26,
+      "cumulative_sentinels": 16,
+      "seed": 387831512,
+      "mutants": 14,
+      "lane_seed": 1345271372,
+      "lane_mutants": 10,
+      "survivors": 0,
+      "equivalent": 0
+    },
+    "shared_file_edits": {
+      "dispatch.js": "925bf4dad211 -> 0ba87417b17c",
+      "runner.js": "06b2d464aea1 -> 9aabc50c37e3",
+      "websearch/index.js": "1e8d6cfce3be -> 5ba8e4ab6617"
+    },
+    "candidate_manifest_sha256": "12239ecfb6911d07808b611f3a400398f6d8b12fea4328f25519aecd83d0b965",
+    "t09_patch_sha256": "52e8365896078672db2173e1e45d3ad49deba0ea148f9d98e72386958157587f",
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-3/cleanup.md"
+    ],
+    "risks": [
+      "D-1 Cursor API lane (cursor-agent) vendor-side tools: open, operator decision with main",
+      "N-1 one-argument transformPayload refused in governed sessions (fail-safe, no caller)",
+      "N-2 gateway save checks provider id only; engine refuses the api lane",
+      "3 sweep timeouts (policy-gate, provider-process session_start; races Q06/Q12 tool_started) pass alone: timing-list candidates, not edited",
+      "inherited engine-boundary failure (todo 7 key, fixed at fc71b614)",
+      "orchestrator: record the attempt-2 tools-deletion defect in patch notes if wanted (not edited here)",
+      "dist/bundle/chunks engine copies are not patched by any candidate patch; production load path not examined"
+    ]
+  }
+}

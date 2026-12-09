@@ -1,0 +1,201 @@
+{
+  "todo": 22,
+  "attempt": 2,
+  "work": "8a5b5044",
+  "verifier": "omo senpi-task child st_01a23647 (claude-opus-5-5)",
+  "date": "2026-12-02/03",
+  "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22",
+  "branch": "feat/agent-isolation-8a5b5044-w4-t22",
+  "head": "4810fd63d9049ea17c54faefb17b5a1d5f4c62d3",
+  "committed": false,
+  "finalBytes": "16 files of attempt-2/doneclaim.json: sha256 equal in the worktree and in the scratch `final2` copy (git archive 4810fd63 + those files); final2 equals the worktree byte for byte (diff -rq without node_modules/.git/.omo)",
+  "attempt1Bytes": "my attempt-1 scratch `final` copy; its 14 files re-checked equal to attempt-1 doneclaim sha256. `pre2` = final2 with agent-control.ts and agent-tool-adapters.ts from it (the other product files equal attempt 1; adapters = the 4810fd63 blob)",
+  "verdict": "confirmed",
+  "confidence": 0.88,
+  "summary": "V22-F1 is fixed at the cause. For a bound peer request, runCode gives CodeProject a `fill` that runs peerScanCopy, the same single rule copyIn and startScan use. The launch baseline is taken from that copy. The same real-engine input as attempt 1 (peer lsp_symbols on outputs/v22pub.ts) leaks on the attempt-1 bytes and does not on the final bytes. On the final bytes no peer LSP reader returns a public symbol, text or resolved public location; that covers document symbols under four path spellings, go-to-definition through an import, references, diagnostics, and an owner-planted symlink and hardlink. The request's own output stays readable, and a peer rename of it is refused (agent_code_peer_write_refused) with no file appearing in the public outputs. A closed request refuses, because peerOutputs() throws before any copy. Capture, the root check and the fill run in one synchronous stretch, so the check the executor removed was truly redundant and opens no race. The T19-A fixture move is needed (with the old fixture the final bytes answer ENOENT and never reach the refusal) and keeps the test's intent and assertions. The V22-F2 mutants (assertCurrent deletion, startScan ignoring the peer) and four new runCode/CodeProject mutants are killed by unit guards. Mutation with two fresh seeds kills 60/60 with 0 survivors. All gates pass except the known groups, and everything confirmed in attempt 1 still holds. Remaining notes are low/info and non-blocking.",
+  "perCase": [
+    {
+      "case": "V22-F1 real engine, my probe (same peer lsp_symbols input as attempt 1 + definition, references, diagnostics, spellings, links, own output, own-output rename)",
+      "attempt1": "0/1: peer document symbols return V22PUBLICSYMBOL/V22PUBLICOTHER (plain, `./outputs/`, `source/../outputs/`); peer definition resolves to outputs/v22pub.ts; references and diagnostics answer from the public file; own output ENOENT",
+      "final": "1/0: every public row ENOENT or unresolved (diagnostics: Cannot find module '../outputs/v22pub'); own output V22OWNSYMBOL; own-output rename agent_code_peer_write_refused; public outputs/v22own.ts absent; bytes unchanged",
+      "logs": [
+        "verify-attempt-2/logs/code2-a1.log",
+        "verify-attempt-2/logs/code2-final.log"
+      ]
+    },
+    {
+      "case": "Executor contract T22-A peer code read + T19-A peer code write",
+      "pre2": "1/1: T22-A fails (V22PUBLICSYMBOL), T19-A passes",
+      "final": "agent-code-tools LSP cases 4/0",
+      "logs": [
+        "verify-attempt-2/logs/codetools-pre2.log",
+        "verify-attempt-2/logs/g-code-tools.log"
+      ]
+    },
+    {
+      "case": "Executor unit guards (21)",
+      "pre2": "19/2 (runCode launch copy; code-copy rule + AST mapping)",
+      "final": "21/0",
+      "logs": [
+        "verify-attempt-2/logs/units-t22-pre2.log",
+        "verify-attempt-2/logs/units-t22-final2.log"
+      ]
+    },
+    {
+      "case": "T19-A with the old fixture (files in outputs/) on the final bytes",
+      "final": "0/1: lsp_rename answers ENOENT for outputs/a.ts (not in the peer copy); agent_code_peer_write_refused never reached, so the fixture move is required",
+      "logs": [
+        "verify-attempt-2/logs/t19old-final.log"
+      ]
+    },
+    {
+      "case": "Manual mutants (each alone, t22 unit file)",
+      "final": "killed: M1 assertCurrent deletion, M2 startScan ignores peer, M7 runCode without fill, M8 CodeProject.copy ignores fill, M9 fill baseline from the knowledge folder, M11 fill without bytes; survives: M10 (todo-19 peer write refusal removed; outside todo-22 regions)",
+      "logs": [
+        "verify-attempt-2/logs/manual-mutants-a2.log"
+      ]
+    },
+    {
+      "case": "Attempt-1 confirmed cases",
+      "final": "stage wiring: product files other than agent-control.ts byte-equal to attempt 1, plan QA 5/0; D10 scan tools: T22-A peer scan in the todo 17-19 gate 71/0; beforeAll grant: skill-workspace contract byte-equal; 5 EQUIVALENT: mutation file byte-equal; todo 19/20/21 regressions 206/0",
+      "logs": [
+        "verify-attempt-2/logs/g-planqa-final.log",
+        "verify-attempt-2/logs/g-t17-19.log",
+        "verify-attempt-2/logs/g-t19-21-qa.log"
+      ]
+    }
+  ],
+  "judgements": {
+    "V22-F1": "fixed at the cause: one rule (peerScanCopy) for copyIn, startScan and runCode; no second selection; closed request refuses; peer writes still refused; code tools not refused outright (own output and source/ answer)",
+    "T19-A fixture move": "keeps intent: same refusal reached, assertions unchanged; with D10 a public output is not in a peer copy, so the old fixture could only test ENOENT. A real-engine case for a peer code rename of its own request output is recommended (V22A2-F1); my probe shows it is refused today",
+    "removed check()": "redundant: runCode captures peerOutputs(), prepare runs check(root, false) and then project.copy(fill) with no await between them (runRestrictedCode reaches prepare synchronously); per-file read checks add nothing to peerScanCopy, which reads through the descriptor core, never follows links and would be denied by pathDenial for the request folder anyway",
+    "V22-F2": "fixed: stageScoped body, startScan peer branch, runCode construction and the CodeProject fill branch are in the regions; M1/M2 killed by unit guards"
+  },
+  "gates": [
+    {
+      "name": "tsc",
+      "result": "exit 0",
+      "log": "verify-attempt-2/logs/g-tsc.log"
+    },
+    {
+      "name": "call-path units (101 files: attempt-1 96 + units naming agent-tool-adapters/agent-execution; attachment-api alone)",
+      "result": "1764 / 0",
+      "log": "verify-attempt-2/logs/g-units.log"
+    },
+    {
+      "name": "attachment-api",
+      "result": "35 / 0",
+      "log": "verify-attempt-2/logs/g-att-api.log"
+    },
+    {
+      "name": "plan QA todo 22 (fresh copy)",
+      "result": "5 / 0",
+      "log": "verify-attempt-2/logs/g-planqa-final.log"
+    },
+    {
+      "name": "collaboration batch 1",
+      "result": "14 / 4 (the 4 known Q-10 SIGKILL restart cases)",
+      "log": "verify-attempt-2/logs/g-collab-1.log"
+    },
+    {
+      "name": "collaboration batch 2",
+      "result": "17 / 3 in the archive copy (the 3 = agent-collaboration-fixture, needs git); that file in the worktree 3 / 0, git status unchanged -> 20 / 0",
+      "log": "verify-attempt-2/logs/g-collab-2.log, verify-attempt-2/logs/g-fixture-wt.log"
+    },
+    {
+      "name": "todo 17-19 contracts (incl. T22-A peer scan)",
+      "result": "71 / 0",
+      "log": "verify-attempt-2/logs/g-t17-19.log"
+    },
+    {
+      "name": "attachment-engine",
+      "result": "27 / 0",
+      "log": "verify-attempt-2/logs/g-att-engine.log"
+    },
+    {
+      "name": "rev-7 policy-gate + registry (own 5.1.79-zgw.7)",
+      "result": "2 / 0",
+      "log": "verify-attempt-2/logs/g-rev7.log"
+    },
+    {
+      "name": "ownership x3",
+      "result": "48 / 0",
+      "log": "verify-attempt-2/logs/g-ownership-x3.log"
+    },
+    {
+      "name": "todo-16 probes",
+      "result": "16 / 0",
+      "log": "verify-attempt-2/logs/g-t16.log"
+    },
+    {
+      "name": "known-failure group",
+      "result": "9 / 19; the 19 names identical to the attempt-1 list (diff empty)",
+      "log": "verify-attempt-2/logs/g-known.log, verify-attempt-2/logs/known-mine.txt"
+    },
+    {
+      "name": "todo 19/20/21 regressions (agent-control unit, control-native, research, aside unit/hold, gateway-host, gateway-hosts, isolated-home, tool-engine)",
+      "result": "206 / 0",
+      "log": "verify-attempt-2/logs/g-t19-21-qa.log"
+    },
+    {
+      "name": "agent-code-tools (LSP cases, own TypeScript 6.0.3)",
+      "result": "4 / 0",
+      "log": "verify-attempt-2/logs/g-code-tools.log"
+    },
+    {
+      "name": "mutation (fresh random seeds, ZGW_MUTATION_COUNT=1000)",
+      "result": "seed 1711480191: 60/60; seed 998198563: 60/60; 0 survivors; 5 excluded (same list as attempt 1); regions in agent-control.ts, agent-tool-adapters.ts, collaboration.ts, service.ts; sentinels 21 of 26 new tests (81%)",
+      "log": "verify-attempt-2/mutation-runs/"
+    },
+    {
+      "name": "manifest re-derive",
+      "result": "16 patches, 83/83/83, 0 unlisted, sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; git diff 4810fd63 of host/omo-check, src/engine, manifests: 0 lines",
+      "log": "verify-attempt-2/logs/g-rederive.log"
+    },
+    {
+      "name": "zigmini scan",
+      "command": "GIT_INDEX_FILE=<temp: HEAD + all changed and untracked paths> ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+      "result": "exit 0, didScan true, total 0, source baseline, revision 6, freshness verified; temp index held HEAD + 77 changed/untracked paths (the 16 files and all task-22 evidence incl. this report); real index unchanged; repeated after this update with the same result (logs/scan.log)",
+      "log": "verify-attempt-2/logs/scan.log"
+    }
+  ],
+  "findings": [
+    {
+      "id": "V22A2-F1",
+      "severity": "low",
+      "blocking": false,
+      "title": "No real-engine case pins a peer code edit of the request's own output",
+      "detail": "With `fill`, the peer copy's outputs/ holds the request's own outputs, while CodeProject.apply maps copy paths onto the knowledge folder (public outputs/). Only the todo-19 blanket refusal (check(path, true) -> PEER_CODE_WRITE_REASON) and apply's identity check stand between a peer rename of its own output and a public write. The T19-A contract now exercises the refusal on source/ files only. My probe shows that a peer lsp_rename of its own output is refused today and creates nothing in the public outputs.",
+      "fix": "Add a real-engine case (or extend T22-A peer code read): peer lsp_rename on outputs/<own>.ts is refused; no public outputs file appears; the request file is unchanged.",
+      "artifacts": [
+        "verify-attempt-2/logs/code2-final.log"
+      ]
+    },
+    {
+      "id": "V22A2-F2",
+      "severity": "info",
+      "blocking": false,
+      "title": "The todo-19 peer write refusal is not covered by the todo-22 unit guards",
+      "detail": "Manual mutant M10 (remove `if (write && collaboration?.isPeer()) throw PEER_CODE_WRITE_REASON`) survives the 21 todo-22 unit guards. The line belongs to todo 19 and lies outside the todo-22 regions. By code flow the T19-A contract catches it, because the refusal text would become agent_source_read_only; I did not run that. Even with M10, apply's identity check (knowledge path missing or a different file) stops a write of the peer's own output to the public folder."
+    },
+    {
+      "id": "V22A2-F3",
+      "severity": "info",
+      "blocking": false,
+      "title": "Workspace symbols are not a discriminating surface",
+      "detail": "lsp_symbols scope workspace answers 'No Project' (TypeScript 6.0.3) for the owner's own turn as well as for the peer, in the executor's case and in mine, so the no-leak result for workspace queries says nothing. Document symbols, definition, references and diagnostics do discriminate."
+    },
+    {
+      "id": "V22A2-F4",
+      "severity": "info",
+      "blocking": false,
+      "title": "Environment",
+      "detail": "One chain was restarted, because perl alarms counted the slot wait while another work's test:all and mutation runs held both test slots. The interrupted manual-mutant run left no trace (alarm while waiting, nothing started). Engine digests (own E2 rev 3, own rev-7, shared stock) are unchanged since attempt 1. $TMPDIR has 81 zgw-contract-* folders from many works and cannot be attributed; left in place. My own probe temps were removed by the tests' removeOwnedTemp. No process of mine remains."
+    }
+  ],
+  "notVerified": [
+    "mcp__ast_grep_* on the real engine (no pinned sg binary on this Mac): same runCode -> CodeProject(fill) path by code flow; the executor's unit guard covers the AST path mapping",
+    "M10 against the T19-A contract (code flow only)"
+  ],
+  "evidence": "verify-attempt-2/task-22-manual-qa.md (manualQa matrix), verify-attempt-2/notes.md, verify-attempt-2/probes/, verify-attempt-2/logs/, verify-attempt-2/mutation-runs/"
+}

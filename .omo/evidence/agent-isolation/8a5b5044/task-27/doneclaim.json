@@ -1,0 +1,99 @@
+{
+ "todo": 27,
+ "work": "8a5b5044",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t27",
+ "branch": "feat/agent-isolation-8a5b5044-w5-t27",
+ "head": "d9c36fbc495d16c6dc2a356064031a07650c3e47",
+ "committed": false,
+ "model": "claude-opus-5-5",
+ "sourceSha256": {
+  "web/collaboration.js": "a89d2356a85326eb5cd98c632cc8eda6395d639074b673a54f275e55d314cf5b",
+  "web/collaboration.d.ts": "e16b422ebf52e7470e77f29c7d462bdadc4bc10a4361a70dba6ed7d315dfee70",
+  "web/app.js": "aaf278cc1f2966b89c1d63c7aee86274295a31a157ebda55926b9b7fc8ffc321",
+  "test/unit/agent-collaboration-web.guards.ts": "e1f5beb23cd69d3992e592255fa8f5138bf2cc917005b64dc9bebffa6728ef74",
+  "test/unit/agent-collaboration-web.test.ts": "367585bcf252fbbe9c2bf3792376f42cff418c4910c8b2ad47d78110201cbcca",
+  "test/unit/agent-isolation-t27.guards.ts": "4803e49e59d94a3cddde7248df7577f37e615c4dd41f0afc3fef8f363619f97f",
+  "test/unit/agent-isolation-t27.test.ts": "e0d33ad44e559479305b384d4a533b4a75027b8e055d56e881bcca89dba7de03",
+  "test/mutation/agent-isolation-t27.test.ts": "263151b176fc51f3ea1aa287dbdb86a31e316aee55c100759be28ad7f00e3050"
+ },
+ "failFirst": {
+  "snapshot": "fail-first/bytes/sha256.json",
+  "first": "fail-first/fail-first-unit.log 12/15 fail",
+  "final": "fail-first/fail-first-final.log 14/36 fail (final tests, pristine source)"
+ },
+ "gates": [
+  {
+   "name": "g1 tsc",
+   "result": "exit 0",
+   "log": "gates/g1-tsc.log"
+  },
+  {
+   "name": "g2 whole unit suite",
+   "result": "6438 pass / 2 fail (T12 generate_image shared-run case; bug-418 lab) - known pre-existing, same as todos 25/26; timing files 8/35/9/28/21 pass",
+   "log": "gates/g2-units.log"
+  },
+  {
+   "name": "g3 plan QA + todo 27",
+   "result": "36/0",
+   "log": "gates/g3-planqa-t27.log"
+  },
+  {
+   "name": "g4a collaboration batch 1",
+   "result": "20/4, the 4 known Q-10 restart cases",
+   "log": "gates/g4a-collab-1.log"
+  },
+  {
+   "name": "g4b collaboration batch 2",
+   "result": "20/0",
+   "log": "gates/g4b-collab-2.log"
+  },
+  {
+   "name": "g4c todo-23 tests",
+   "result": "54/0",
+   "log": "gates/g4c-t23.log"
+  },
+  {
+   "name": "g5 todo-26 tests (t26 unit, agent-tool-web, owner-grant contract)",
+   "result": "83/0",
+   "log": "gates/g5-t26.log"
+  },
+  {
+   "name": "g6 ownership x3",
+   "result": "48/0",
+   "log": "gates/g6-ownership-x3.log"
+  },
+  {
+   "name": "g7 known group",
+   "result": "final 12/19, pristine-source clone 12/19, identical 19 names, equal to todo-26 list",
+   "log": "gates/g7-known-final.log, gates/g7-known-pristine.log, gates/g7-known-names.txt"
+  },
+  {
+   "name": "g8 mutation",
+   "result": "agent-isolation-t27 30/30 (seed 1134035874), 30/30 (1585959394); agent-collaboration-web 24/24 (240924391), 24/24 (1144948376)",
+   "log": "gates/g8*.log, mutation-runs/"
+  },
+  {
+   "name": "g9 scan",
+   "result": "see the final report (run after this file)",
+   "log": "gates/scan-1.log"
+  }
+ ],
+ "gateRerun": "g1, g2, g3, g8c, g8d were run again after a test-only guard addition (run-1 logs kept in gates/run-1-before-guard-fix/); g4-g7 do not read that file.",
+ "qa": {
+  "realSurface": "qa-run-3.log, qa/qa.json 14/14, qa/*.png (desktop 1440x900, mobile 390x844)",
+  "browser": "Aside CLI repl (rank 1)",
+  "attempts": "qa-run-1/2 failed on B-t27-1 (request never dispatched); control-f3fix-run.log reproduces it with the earlier unchanged driver"
+ },
+ "newTests": {
+  "count": 17,
+  "mutationSentinels": 8,
+  "ratio": 0.47
+ },
+ "bugs": [
+  "B-t27-1 (progress.md): main -> agent request never dispatched on an isolated real gateway (symptom confirmed, cause not confirmed)"
+ ],
+ "notDone": [
+  "Real-surface completed-with-result through an agent (blocked by B-t27-1; unit H covers it)",
+  "CHANGELOG.md / docs/patch-notes-next.md (todo 29 owns them; bugs recorded in progress.md)"
+ ]
+}

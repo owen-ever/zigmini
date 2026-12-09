@@ -1,0 +1,5 @@
+#!/bin/sh
+# usage: wait.sh <pid> <seconds> <tick-label>: waits in the foreground up to <seconds> for <pid>, then shows the chain output (verifier scratch)
+perl -e 'alarm shift; my $p=shift; while (kill 0, $p) { select(undef,undef,undef,3) }' "$2" "$1" 2>/dev/null
+kill -0 "$1" 2>/dev/null && s=running || s=ended
+echo "tick=$3 chain=$s $(date -u +%T)"; tail -4 $HOME/Developer/zigmini-gateway-wt/t22-verify1-root/logs2/chain-a2-D.out

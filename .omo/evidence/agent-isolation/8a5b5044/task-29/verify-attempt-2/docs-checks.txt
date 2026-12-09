@@ -1,0 +1,11 @@
+LINKS added=35 bad=0
+DIAGRAMS docs/manual.md openers=6 rendered=6 rejected=0
+DIAGRAMS docs/manual.ko.md openers=6 rendered=6 rejected=0
+PRIVACY dash=0
+PRIVACY home=0
+PRIVACY user=0
+PRIVACY email=0
+PRIVACY ipv4=0
+PRIVACY url=0
+PRIVACY token=0
+ADDED lines=428

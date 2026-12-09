@@ -1,0 +1,75 @@
+{
+  "gate": "F2",
+  "round": 3,
+  "scope": "code changed since 466b9881: ffix-r4 (8f99c7da), ffix-r3 (07a29477), ffix-r2 (795241a5)",
+  "work": "8a5b5044",
+  "reviewer": { "task": "st_01a25137", "model": "claude-opus-5-5", "panel": false },
+  "date": "2026-12-08",
+  "target": { "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int", "head": "f63282ff07a4d7f6391df30a25caada43b5aa91e",
+    "codeTree": "b341f1a3a9119ffe9816ecad104dd5b7917a5a03 (be468f84; f63282ff adds only .omo records)" },
+  "verdict": "fail",
+  "blockers": [
+    {
+      "id": "B1-r3",
+      "title": "A not-ready agent session's warning is dropped silently; the owner's input is swallowed with no notice (regression from ffix-r3)",
+      "status": "confirmed",
+      "basis": "agent-control.ts warn() no longer calls ui.notify and emits zgw.agent_warning with startup: !ready; src/hub.ts agentWarningNotice drops startup !== false; the Hub reads the startup list only once at open; the input handler of a session whose session_start failed returns handled and warns agent_not_ready with startup: true",
+      "counterexample": {
+        "test": "scratch test/unit/f2r3-ce.test.ts (withAgent fixture): failed reload (definition 404), then input 'hello', then agentWarningNotice(emitted warning)",
+        "after_f63282ff": "{result: handled, warnings: [{code: agent_not_ready, startup: true}], uiNotices: [], hubNotices: [null]}",
+        "before_466b9881": "{result: handled, warnings: [{code: agent_not_ready}], uiNotices: [{message: '에이전트 요청이 제한되었습니다: agent_not_ready', level: warning}]}"
+      },
+      "fixOwner": "ffix-r3 lane (F4-B3; todos 5/25 area)",
+      "fix": "mark a warning startup only while session_start runs (flag set at its start, cleared in finally), or have the Hub show startup:true events that arrive after its open-time read (deduped against that list)",
+      "recheck": [
+        "new guard: failed reload -> input -> the emitted warning gives a non-null agentWarningNotice (fails before the fix, passes after)",
+        "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun test test/unit/agent-control.test.ts test/unit/agent-isolation-t05.test.ts test/unit/agent-isolation-t19.test.ts",
+        "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation agent-skill-sdk-readiness"
+      ]
+    }
+  ],
+  "handMutants": {
+    "setup": "scratch worktree ~/Developer/zigmini-gateway-wt/f2-root at f63282ff (removed); AGENT_TOOL_ENGINE_SOURCE = APFS clone of isolation base 5.1.79-zgw.14 (contract cache 5.1.79-eb37bf37507c7453); own ZGW_CONTRACT_ENGINE_CACHE; heavy-slot test --clean-env + env -i; one-line mutants, restored after each run",
+    "controls": [
+      { "file": "test/unit/agent-isolation-t17.test.ts", "filter": "F1-r4", "result": "2 pass", "exit": 0 },
+      { "file": "test/unit/agent-isolation-t05.test.ts", "filter": "F4-B3", "result": "1 pass", "exit": 0 },
+      { "file": "test/unit/agent-isolation-t19.test.ts", "filter": "F4-B3", "result": "2 pass", "exit": 0 }
+    ],
+    "mutants": [
+      { "id": "M1", "line": "t17 patch agentWakeAdmission owner-loop pending -> allow", "guard": "t17 F1-r4", "result": "killed", "exit": 1 },
+      { "id": "M2", "line": "t17 patch loop/index.js source = \"loop\" always", "guard": "t17 unit file (15 tests)", "result": "survived at unit level; caught by contract T17-A T066 revoked (recorded pass in merge2; not rerun, no revision-16 engine left)", "exit": 0 },
+      { "id": "M3", "line": "skill-requirements.ts unapprovedSdkRoots filter flipped", "guard": "t19 F4-B3", "result": "killed (2 guards)", "exit": 1 },
+      { "id": "M4", "line": "hub.ts agentWarningNotice startup !== false -> startup === true", "guard": "t05 F4-B3", "result": "killed", "exit": 1 },
+      { "id": "M5", "line": "agent-control.ts prompt missing_sdk filter removed", "guard": "t05 F4-B3 and t19 F4-B3", "result": "killed by both", "exit": 1 }
+    ],
+    "killedByUnitGuards": 5,
+    "total": 6
+  },
+  "nonBlocking": [
+    { "id": "R2-r3", "severity": "low", "status": "estimated", "finding": "an await (resolveLoopFileSafely) between the tick admission and sendUserMessage lets a Stop or revoke in that window pass one tick (its tools stay governed)", "owner": "todo 17" },
+    { "id": "R3-r3", "severity": "low", "status": "confirmed by code (designed)", "finding": "a crash-remnant tick (wakeupSource null) is re-delivered as an owner-loop tick with no grant, even when schedule_wakeup set it and was revoked during downtime; one replay", "owner": "todo 17 (owner to confirm the intent)" },
+    { "id": "R4-r3", "severity": "low", "status": "confirmed (M2)", "finding": "the loop/index.js admission wiring has no t17 mutation region; only contracts cover it", "owner": "todo 17 / todo 30" },
+    { "id": "R5-r3", "severity": "info", "status": "confirmed by code", "finding": "a backtick mention of an unapproved SDK root marks the skill missing_sdk (fails closed)", "owner": "todo 19" },
+    { "id": "R6-r3", "severity": "low", "status": "estimated", "finding": "a loop of a stopped session keeps ticking and appends one agent-wake-refused entry per tick until the user speaks", "owner": "todo 17" }
+  ],
+  "closedFromRound2": ["R1 (Android Korean typo fixed)", "R2 (t08 comments fixed in revision 16)"],
+  "openOperatorDecisions": [
+    "G19 source_copy entry (importSource has no production caller)",
+    "P09 native bash in codemode sessions",
+    "X01 x_search send fence without a plugin fixture"
+  ],
+  "ruleB": {
+    "reused": "final-fix/merge2/records.jsonl on be468f84, tree b341f1a3: engine revision 16 build; installer smoke; tsc 0; unit 484/0 (20 files); contracts 119/0 (9 files); mutation 6 specs 0 survivors; android test 0 failures",
+    "myRuns": "3 controls, 6 mutant runs, 2 counterexample runs (after, before); test slot; batch in background with short foreground checks",
+    "resources": { "before": { "dfFreeGiB": 95, "fseventsdRssMB": 7.7 }, "after": { "dfFreeGiB": 95, "fseventsdRssMB": 10.5 } },
+    "scratch": "removed; git worktree prune done",
+    "zigminiHome": "no find/ls/stat/du; only exact-path reads of stock engine sources under ~/.zigmini/omo/5.1.79; ~/.zigmini/data never opened",
+    "network": false
+  },
+  "f3f4CrossCheck": [
+    "after the B1-r3 fix: an agent whose definition fetch fails at open shows a notice when the owner types (web and Android)",
+    "a skill with an unapproved SDK root reads can't-run in the editor (web and Android)",
+    "revoked schedule_wakeup leaves the owner's fixed /loop ticking while the agent's wake is refused (recorded contract)"
+  ],
+  "report": "final/F2-r3.md"
+}

@@ -1,0 +1,20 @@
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+const [finalTree, pristineTree, e2r3, scratch] = process.argv.slice(2) as [string, string, string, string];
+const { applyPatch } = await import(join(finalTree, "src/engine/apply-patch.ts"));
+const build = (tree: string, name: string) => { const root = join(scratch, name); rmSync(root, { recursive: true, force: true });
+  if (Bun.spawnSync(["cp", "-cR", e2r3, root]).exitCode !== 0) throw new Error("clone");
+  const m = JSON.parse(readFileSync(join(tree, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8"));
+  const base = join(root, m.patchRoot);
+  for (const p of m.patches) for (const [path, body] of applyPatch(readFileSync(join(tree, "host/omo-check/patches", p), "utf8"), (q: string) => readFileSync(join(base, q), "utf8"))) writeFileSync(join(base, path), body);
+  return root; };
+const a = build(pristineTree, "ed-pristine"), b = build(finalTree, "ed-final");
+const diff = Bun.spawnSync(["diff", "-rq", a, b]).stdout.toString().split("\n").filter(Boolean).map((l) => l.replaceAll(a, "<pristine>").replaceAll(b, "<final>"));
+const f = "node_modules/omo-ai/plugin/extensions/omo.js";
+const x = readFileSync(join(a, f), "utf8"), y = readFileSync(join(b, f), "utf8");
+const segs: string[] = []; let i = 0, j = 0;
+while (i < x.length && j < y.length) { if (x[i] === y[j]) { i++; j++; continue; }
+  let k = 1; for (; k < 4000; k++) { const ax = x.indexOf(y.slice(j + k, j + k + 40), i); if (ax >= 0 && ax - i < 4000) { segs.push(`@${i}: -${JSON.stringify(x.slice(i, ax))} +${JSON.stringify(y.slice(j, j + k))}`); i = ax; j = j + k; break; } }
+  if (k >= 4000) { segs.push("unaligned"); break; } }
+console.log("ENGINE_DIFF", JSON.stringify({ filesDiffering: diff, segments: segs }));
+rmSync(a, { recursive: true, force: true }); rmSync(b, { recursive: true, force: true });

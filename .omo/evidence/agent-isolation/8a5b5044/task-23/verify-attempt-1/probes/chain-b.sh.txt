@@ -1,0 +1,10 @@
+#!/bin/sh
+# Todo-23 verifier attempt 1: the gate list on the final bytes, one heavy command at a time (scratch only).
+R=$HOME/Developer/zigmini-gateway-wt/t23-verify1-root; H=$R/probes/heavy.sh
+REV7=$R/engines/contract/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7
+export OMO_BIN=$(cat $R/engines/e2r3-path.txt)/node_modules/.bin/omo
+step() { echo "STEP $1 exit=$2 $(date -u +%T)" >> $R/logs/chain-gates.out; }
+mkdir -p $R/mutation-runs
+ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_BUDGET_MS=3000000 ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-runs $H $R/final mutation 3500 g-mutation-1 "bun test test/mutation/agent-isolation-t23.test.ts 2>&1"; step mutation-1 $?
+ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_BUDGET_MS=3000000 ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-runs $H $R/final mutation 3500 g-mutation-2 "bun test test/mutation/agent-isolation-t23.test.ts 2>&1"; step mutation-2 $?
+echo "CHAIN2_DONE $(date -u +%T)" >> $R/logs/chain-gates.out

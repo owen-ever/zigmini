@@ -1,0 +1,105 @@
+{
+ "verify": "todo 17 (goal, todo, schedule and the real wake bound to a registered agent's own state), attempt 2 (fix of verify-attempt-1 F1), independent adversarial verifier",
+ "plan": "~/Developer/zigmini-gateway/.omo/plans/agent-isolation-review-20261114.md todo 17",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t17",
+ "head": "e475e13dae250abae38ccb8fb017b120b8aa4410 + uncommitted todo 17 attempt 2 (patch sha256 39e160bad5758dbd..., candidate manifest d1258399710cf31f..., equal to attempt-2/doneclaim.json)",
+ "model": "claude-opus-5-5",
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "failure_class": "todo-17 defect: the owner's /goal resume (an engine extension command) is invisible to the stop release and to the blocked audit",
+ "summary": "F1 is fixed at its cause and holds through the real Hub: a peer agent's collaboration request no longer releases the owner's Stop, the owner's own message still does, and the blocked count goes owner 1, peer 2, owner 1. Fail-first was run on an exact rebuild of the attempt-1 tree. No bypass of the new owner decision was found from a peer, an extension, a delegated, replayed or id-less receipt, a queued steer, '.' or the agent's own shell. A todo-17 defect remains, reproduced on both trees: after the owner runs /goal resume on a goal the agent blocked, the agent re-blocks in its very next goal turn, because the engine runs extension commands before any input event and the audit restarts only at a release marker. The same root leaves a goal shown active but refused after an owner Stop followed by /goal resume. Most gates were not run because of the orchestrator's hold for work 47ab61b9.",
+ "trees": {
+  "POST": "~/Developer/zigmini-gateway-wt/.v17b-post-ff393e: byte copy of every tracked and untracked worktree file (equal check 0 differences) + node_modules APFS clone",
+  "PRE_fail_first": "~/Developer/zigmini-gateway-wt/.v17b-pre-ff393e: the same copy with attempt 1 rebuilt from the attempt-2 patch (agent-session.js and runner.js sections and agentOwnerInput removed, the attempt-1 direct-input-lifecycle hunk restored, manifest hash values re-derived): patch sha256 2d9a21503ea95bd5... and manifest sha256 4a74e5206fb03a6e..., both byte-equal to the attempt-1 digests (doneclaim.json, verify-attempt-1). This also shows attempt 2 changed only those four pieces (verify-attempt-2/mk-a1.py.txt, v17b-fixmanifest.ts.txt).",
+  "engines": "$TMPDIR/v17b-root/zgw-contract-engine: APFS clone of the read-only shared stock 5.1.79 built to revision 3 (5a774c7f patches, 5.1.79-4bd5aba13b689e01) and revision 7 (this tree, 5.1.79-a08207ad32a97e5e) in one cache; candidate t02..t17 applied per world by buildEngineClone. Shared folder hash before 002aa45f4ed40ec1... (63344 files)."
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "resolved (was high)",
+   "kind": "verify-attempt-1 F1, fixed",
+   "title": "A peer agent's collaboration request no longer releases the owner's Stop or restarts the blocked audit; the owner's own message does",
+   "evidence": {
+    "real_hub_before": "PRE logs/pre-hub.log H1 (my probe, real Hub, bridge, DecisionService, collaboration ingress): owner Stop after Hub.activity(conv).main (Hub.interrupt sent 'abort'), stop marker 1, prompt due while stopped refused agent_wake_stopped_by_user; the peer's ZGW_COLLABORATION_INPUT prompt (receipt null) wrote agent-wake-release; the prompt due after it was delivered. H2 blocked count owner, peer, owner: 1, 1, 1 of 3. Executor Hub contract on PRE: 0/1 (release after peer 1) (logs/pre-run1.log).",
+    "real_hub_after": "POST logs/post.log H1: peer prompt receipt null, release after peer 0, after-peer prompt refused agent_wake_stopped_by_user, owner message receipt human released (1), the owner's next prompt delivered. Executor Hub contract 1/0 (same order).",
+    "engine_before_after": "E1 on the real engine host: PRE: the peer-shaped prompt (clientInputId, no receipt) released 1 and the job due while stopped was delivered. POST: peer 0, delegated receipt 0, job due while stopped refused, queued peer steer 0, queued owner follow_up (human receipt) 1, then the job delivered. Executor engine contract owner/peer/owner on POST: lasted 1, 2, 1 of 3, 1 release.",
+    "cause_check": "Code path confirmed: src/hub.ts:2884-2893 sends originalInput {origin human} only on the owner's non-authored message; the engine accepts originalInput only on RPC prompt/steer/follow_up from a host client (modes/rpc/client-input-handler.js:73,137; rpc-input-validation.js:83-84 rejects inputId != clientInputId); no builtin extension sets it; the fix passes options.originalInput.origin into the input event (runner.js emitInput, agent-session.js prompt and queued paths) and direct-input-lifecycle.js releases only for agentOwnerInput (origin human)."
+   }
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "kind": "todo-17 defect (present in attempt 1 and attempt 2; missed in verify-attempt-1)",
+   "title": "After the owner's /goal resume of a goal the agent blocked, the blocked audit does not restart: the agent re-blocks on its next goal turn",
+   "plan_text": ["What to do: '같은 blocker의 3 goal-turn 미충족 동안 blocked 전이를 기계적으로 거부하고 실제 user input 때 audit를 초기화한다'"],
+   "patch_text": "dispatch.js (t17): 'update_goal \"blocked\" of a governed session is refused ... before the same blocker lasted three goal turns since the goal became active or the user last spoke'; the refusal text says '... goal turns since the goal became active or the user last spoke'",
+   "evidence": "E4 (real engine host, logs/pre-run1.log and logs/post.log, identical on PRE and POST): the agent's update_goal blocked refused 1 of 3, 2 of 3, accepted at the third goal turn; status blocked; the owner sends '/goal resume' as the Hub does (clientInputId + originalInput origin human) -> status active; the agent's very next goal turn calls the same blocked and it is ACCEPTED (4 audit entries, 0 release markers). Plan and patch comment require a refusal ('lasted 1 of 3').",
+   "cause": "core/agent-session.js prompt() lines 5058-5068: a registered extension command ('/goal ...') is executed by _tryExecuteExtensionCommand and returns before the input event (emitInput at line 5313), so goal/direct-input-lifecycle.js never sees the owner's command and writes no agent-wake-release; dispatch.js agentGoalBlockedTurns breaks only at a release marker, another goal id or another blocker, not when the goal became active again. The Hub does send /goal resume with a human receipt (H3: 'prompt:/goal resume receipt=human'), so the receipt exists but is never read on that path.",
+   "fix_hint": "Restart the audit when the goal becomes active (e.g. break at an activation marker the goal extension writes on resume, or key the audit by an activation counter), and/or let the goal command handler of a governed session write the release for the owner's own command (only the Hub's non-authored path sends native commands)."
+  },
+  {
+   "id": "F7",
+   "severity": "low (same root as F6)",
+   "kind": "point 3: fail-closed side effect, decided",
+   "title": "After an owner Stop, the owner's /goal resume does not release the stop: the goal shows active while its continuation is refused until the owner's next ordinary message",
+   "plan_text": ["QA-T17-A: '저장된 grant·deadline·사용자 중단을 무시한 무제한 재개를 허용하지 않는다'", "Acceptance: 'paused/blocked/active/complete와 실제 wake source를 구분한다'", "coverage.md F03: '사용자 stop·deadline·stale 제한 유지'"],
+   "evidence": "Real Hub H3 (logs/pre-hub.log; same engine path on POST, E1 POST step '/goal resume' release 0, resumeOutcome refused): owner Stop of B's running goal turn; owner '/goal resume' sent with receipt human; release 0; the goal continuation refused agent_wake_stopped_by_user; continuations 0; the owner's next ordinary message releases and the continuation runs (1).",
+   "decision": "Not a security conflict: QA-T17-A forbids resumption that ignores a user stop, and refusing the owner's own resume is stricter. It does conflict with the intent of the plan's '실제 user input' (the owner's /goal resume is real user input, the engine's own notice says 'Send a message or run /goal resume to continue') and leaves a status 'active' with no real wake source, which the acceptance asks to keep apart. It is fixed by the same change as F6; on its own it would be low."
+  },
+  {
+   "id": "B1",
+   "severity": "info",
+   "kind": "point 2: bypass attempts on the new owner decision (all failed)",
+   "evidence": "E1 POST: peer prompt (clientInputId only) 0 releases; 'delegated' receipt 0; human receipt with another inputId (replayed) and human receipt without clientInputId rejected by the engine ('originalInput.inputId must equal clientInputId'); '/goal resume' 0; '.' manual continue 0 (it returns before the input event); queued peer steer 0; extension inputs (scheduled prompts, pi.sendUserMessage) have source 'extension' and are skipped before the owner check (direct-input-lifecycle onInput). E3 POST: the governed agent's own bash (restricted executor) sees the socket file but its forged get_protocol_info + prompt frames got no reply and 0 releases; listing the engine agent dir (RPC key root) and the runtime secrets is 'Operation not permitted'. Hub code: originalInput only when !authored (src/hub.ts:2884); work sessions use origin 'delegated' (src/work.ts:194) and are ungoverned anyway. Receipt trust: set by the Hub only for the owner's own message, as far as reachable by an agent."
+  },
+  {
+   "id": "C2",
+   "severity": "info (pre-existing, out of todo-17 scope)",
+   "kind": "unauthenticated engine socket",
+   "title": "Any same-user process that can open the host's Unix socket can send a prompt with a forged owner receipt",
+   "evidence": "E3 PRE and POST: a raw client of the host socket with no authentication got get_protocol_info success and prompt success (disposition started); on POST its forged origin-human receipt released the stop (1). The engine's auth client itself says it continues unauthenticated without a key record ('refused from the next release'; modes/rpc/rpc-auth-client.js). A governed agent cannot reach it (B1). Carry to the RPC-auth / host boundary work, not todo 17."
+  },
+  {
+   "id": "C3",
+   "severity": "info",
+   "kind": "executor count difference",
+   "title": "Fail-first engine contract count",
+   "evidence": "The executor reports the attempt-1 tree as 'engine contract 9/3'; agent-goal-wake.contract.test.ts has 11 tests and on my exact attempt-1 rebuild it is 9 pass / 2 fail (T17-F owner and peer input; T17-F cancelled and stopped schedules) (logs/pre-run1.log). The failing cases are the intended ones; only the number differs."
+  },
+  {
+   "id": "C4",
+   "severity": "info",
+   "kind": "ship note (todo 30)",
+   "title": "The candidate patches do not apply on the shipped revision 7",
+   "evidence": "In-memory apply of the 13 candidate patches in manifest order onto my revision-7 build (rev7-apply.json): only t11 applies; t02, t03, t05, t09 fail on agent-session.js context, t07, t08, t10, t12, t14, t17 on dispatch.js context, t13 and t16 on dispatch.js hunk position. Not specific to t17 (t02 already fails); the whole candidate set needs a rebase onto revision 7 when it ships (todo 30)."
+  },
+  {
+   "id": "P1",
+   "severity": "info",
+   "kind": "verifier probe defects (own)",
+   "evidence": "My Hub probe: run 1 asked for B's session before B had one (PRE run 1); the POST run timed out in H2 because it picked A's request by list position while the store lists newest first (H1 had passed). Fixed in v17b-hub.contract.test.ts.txt; the fixed probe was not rerun because of the hold, so H2/H3 on POST come only from the executor's engine contract (owner/peer/owner 1,2,1) and E1/E4."
+  }
+ ],
+ "fix_at_cause_F1": "Yes: one decision (dispatch.js agentOwnerInput: originalOrigin === 'human') over the Hub's existing original-input receipt, read at the one release point (direct-input-lifecycle.js onDisposition); unknown origin fails closed; ungoverned sessions unchanged (V7 PRE and POST).",
+ "regressions_confirmed_here": "My attempt-1 cases on POST: V1 revoked goal grant refused, V2 user stop refuses the scheduled prompt, V2b paused told apart from blocked/active/complete, V3 live child refuses blocked, V5 real deadline stop refuses the scheduled prompt, V6 another governed thread, V7 ungoverned unchanged: all pass (logs/post.log). Executor contract agent-goal-wake 11/0 and agent-goal-wake-hub 1/0 on POST.",
+ "manual_qa": "task-17/verify-attempt-2/task-17-manual-qa.md",
+ "gates": {
+  "tsc": "bunx tsc --noEmit on POST (TypeScript 7.0.2) exit 0 (logs/tsc-post.log; light, not a heavy slot)",
+  "manifest": "re-derive on my revision-3 build: 13 patches, 72 files, original 72/72, patched 72/72, 0 unlisted; manifest sha256 d1258399... (rederive-post.json)",
+  "probe_and_contract_runs": "PRE (logs/pre-run1.log, logs/pre-hub.log) and POST (logs/post.log 21/2: the 2 = E4 (F6) and my Hub probe's own H2 bug)",
+  "not_run_because_of_the_47ab61b9_hold": [
+   "call-path units (27 files: the executor's 20 + engine-compaction-preservation (compaction pin), engine-5148-compaction, engine-5179-account-hold-recheck, engine-5179-resume-release-barrier, engine-5179-settle-order, engine-request-rules, compaction-original-input)",
+   "call-path contracts (18 files incl. agent-goal-wake-hub and harness-cleanup) and the provider-process pattern check",
+   "rev-7 policy-gate + registry",
+   "plan QA command on the home scratch copy",
+   "ownership contract x3 and task-16 round-5 probes",
+   "known-failure group (19 names)",
+   "mutation with a fresh seed",
+   "my fixed Hub probe rerun (H2, H3 on POST and PRE)",
+   "temp-index zigmini scan --scope tracked (run only at the end of a verify, after the last evidence write)"
+  ]
+ },
+ "environment": "every heavy command: verify-attempt-2/heavy.sh.txt (df -k ~ >= 28 GiB, lowest 119 GiB; fseventsd before and after, every 120 s during, plus manual samples) -> env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<own rev-3 build> ZGW_CONTRACT_ENGINE_CACHE=<own cache> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl alarm, foreground. fseventsd RSS 3.6-9.3 MB, CPU at most 38% in a sample (logs/fsev-manual.txt). Another task's test:all and an Android build ran in parallel during the runs.",
+ "kept_for_attempt_3": ["~/Developer/zigmini-gateway-wt/.v17b-post-ff393e", "~/Developer/zigmini-gateway-wt/.v17b-pre-ff393e", "$TMPDIR/v17b-root (engine builds rev 3 + rev 7 in one cache, read clone, scripts, logs)"],
+ "cleanup": "No process of mine is running. Scratch trees and $TMPDIR/v17b-root kept on the orchestrator's order (listed above and in verify-attempt-2/progress.md). Nothing written under ~/.zigmini by me except what bun's NODE_COMPILE_CACHE setting may add; nothing deleted there. Shared engine folder read only (hash after pending with the final cleanup)."
+}

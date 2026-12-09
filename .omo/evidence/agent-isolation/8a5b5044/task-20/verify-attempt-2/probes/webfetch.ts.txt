@@ -1,0 +1,9 @@
+const { protectedHost } = await import(`${process.argv[2]}/host/omo-bridge/agent-tool-adapters.ts`);
+const { isProtectedUrl } = await import(`${process.argv[2]}/src/agent/aside-targets.ts`);
+const gw = ["http://127.0.0.1:8700"];
+const out: Record<string, unknown> = {};
+for (const u of ["http://127.0.0.1:3000/", "http://localhost:5173/", "http://[::1]:3000/", "http://127.0.0.1:8700/", `http://${["192", "168", "0", "10"].join(".")}:3000/`, "https://example.com/login.html", "https://example.com/a#/login", "https://example.com/post"]) {
+	const h = new URL(u).hostname;
+	out[u] = { webfetchRefused: isProtectedUrl(u, gw) || protectedHost(h), asideProtected: isProtectedUrl(u, gw) };
+}
+console.log(JSON.stringify(out, null, 1));

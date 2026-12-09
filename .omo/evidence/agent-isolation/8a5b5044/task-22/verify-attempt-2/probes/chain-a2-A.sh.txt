@@ -1,0 +1,8 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root; W=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22; F=$R/final2; H=$R/probes/heavy.sh; export LOGDIR=logs2
+$H $F test 8400 g-collab-1 "bun test $(cat $R/logs/collab-1.txt | tr '\n' ' ')"; echo "collab1 $?"
+$H $F test 8400 g-collab-2 "bun test $(cat $R/logs/collab-2.txt | tr '\n' ' ')"; echo "collab2 $?"
+GIT_MASTER=1 git -C $W status --porcelain > $R/logs2/wt-status-before.txt
+$H $W test 6600 g-fixture-wt "bun test test/contract/agent-collaboration-fixture.contract.test.ts"; echo "fixture-wt $?"
+GIT_MASTER=1 git -C $W status --porcelain | diff - $R/logs2/wt-status-before.txt > /dev/null && echo "wt-status unchanged" || echo "wt-status CHANGED"
+$H $F test 8400 g-t17-19 "bun test test/contract/agent-skill-workspace.contract.test.ts test/contract/agent-skill-registry.contract.test.ts test/contract/agent-goal-wake.contract.test.ts test/contract/agent-goal-wake-hub.contract.test.ts test/contract/agent-stop-evidence.contract.test.ts test/contract/work-stop-evidence.contract.test.ts"; echo "t17-19 $?"

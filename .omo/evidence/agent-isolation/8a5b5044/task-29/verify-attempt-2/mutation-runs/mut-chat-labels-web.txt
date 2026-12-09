@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+test/mutation/chat-labels-web.test.ts:
+MUTATION_SEED seed=1698335386 sample=12 candidates=26 excluded=0
+MUTATION_CONTROL ms=58 limit=10000
+MUTANT {"file":"web/app.js","line":685,"operator":"assignment-deletion","before":"readReceipt.el.textContent = t(\"chat.read\");","after":"","killedBy":"the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":760,"operator":"assignment-deletion","before":"box.className = \"thinking\";","after":"","killedBy":"the-thinking-summary-is-made-once-and-follows-a-language-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":758,"operator":"negation-removal","before":"if (!item.thinking) {","after":"if (item.thinking) {","killedBy":"the-thinking-summary-is-made-once-and-follows-a-language-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":680,"operator":"logical-flip","before":"if (typeof seq !== \"number\" || seq <= readReceipt.seq) return;","after":"if (typeof seq !== \"number\" && seq <= readReceipt.seq) return;","killedBy":"the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":664,"operator":"value-swap","before":"tagEl.dataset.i18n = tag;","after":"tagEl.dataset.i18n = \"chat.tag.voice\";","killedBy":"a-message-tag-is-drawn-from-its-key-and-follows-a-language-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":684,"operator":"assignment-deletion","before":"readReceipt.el.dataset.i18n = \"chat.read\";","after":"","killedBy":"the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":663,"operator":"assignment-deletion","before":"tagEl.className = \"msg-tag\";","after":"","killedBy":"a-message-tag-is-drawn-from-its-key-and-follows-a-language-change: null is not an object (evaluating 'tag.className')"}
+MUTANT {"file":"web/app.js","line":665,"operator":"assignment-deletion","before":"tagEl.textContent = t(tag);","after":"","killedBy":"a-message-tag-is-drawn-from-its-key-and-follows-a-language-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":679,"operator":"negation-removal","before":"if (readReceipt.el && !readReceipt.el.isConnected) readReceipt.seq = -1;","after":"if (readReceipt.el && readReceipt.el.isConnected) readReceipt.seq = -1;","killedBy":"the-read-marker-follows-a-language-change-and-a-re-attached-marker-is-drawn-in-the-current-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":764,"operator":"assignment-deletion","before":"label.textContent = t(\"chat.thinking\");","after":"","killedBy":"the-thinking-summary-is-made-once-and-follows-a-language-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":771,"operator":"statement-deletion","before":"return item.thinking;","after":"","killedBy":"the-thinking-summary-is-made-once-and-follows-a-language-change: undefined is not an object (evaluating 'pre.className')"}
+MUTANT {"file":"web/app.js","line":769,"operator":"assignment-deletion","before":"item.thinking = pre;","after":"","killedBy":"the-thinking-summary-is-made-once-and-follows-a-language-change: undefined is not an object (evaluating 'pre.className')"}
+MUTATION_RESULT seed=1698335386 killed=12/12 ms=1276
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/t29-verify2-root/mutation-evidence/2026-12-05T121858.714Z-chat-labels-web-seed1698335386.json
+(pass) bug 260 guard tests kill a seeded sample of code mutants of the chat message labels in web/app.js [1277.57ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1291.00ms]

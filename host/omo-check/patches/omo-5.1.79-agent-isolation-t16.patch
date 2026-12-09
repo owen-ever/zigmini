@@ -1,0 +1,213 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -1606,6 +1606,112 @@
+     }
+     catch {
+         return false;
++    }
++}
++// Threads and relocation of a managed agent session (zigmini agent isolation todo 16). A governed session's thread tools reach only the
++// threads it owns: itself (agentSelfThreadOwned) and the threads the engine's thread store records as created by it (thread_creations, written
++// by the engine's own create path; the caller passes that list in). Nothing in the session file grants ownership. Another session, main and
++// work threads, other devices and names are refused before anything runs. A thread it creates takes its current authority, starts on the
++// creator's model, and a model change stays inside the creator's model and allowed fallbacks. It never answers a user's question for another
++// session, and reads or acknowledges only its own bindings' outboxes. A move to another computer needs a grant that names that destination.
++// Ordinary sessions (CLI, main, work) are unchanged.
++const AGENT_THREAD_TARGETS = new Set(["thread_read", "thread_send", "thread_handoff", "thread_interrupt", "thread_close", "thread_rename", "thread_set_model",
++    "thread_set_reasoning", "thread_archive"]);
++const agentThreadRefused = (code, message) => ({ code, message });
++/** The live governed session of this id, or undefined (no such session, or no external authority governs it). */
++function agentThreadSession(sessionId) {
++    const session = typeof sessionId === "string" ? agentLineage.sessions.get(sessionId) : undefined;
++    return session !== undefined && externalAuthorities.has(session) ? session : undefined;
++}
++/**
++ * The one decision point for a registered agent's own session ("self" or its own id), operator decision 3755c9bf (2026-11-26): it closes
++ * or archives only threads it created, never its own session (closing itself mid-turn ended the turn and removed the session the
++ * operator stops). Every other thread tool (rename, read, send, model, ...) may act on itself.
++ */
++export function agentSelfThreadOwned(toolName) {
++    return toolName !== "thread_close" && toolName !== "thread_archive";
++}
++/** The created thread ids the caller passed (the thread store's record), as a set; nothing for a malformed list. */
++const createdSet = (created) => new Set(Array.isArray(created) ? created.filter((id) => typeof id === "string") : []);
++/** Whether the session of `sessionId` may act on thread `threadId`: always for an ungoverned caller, else itself or a thread it created. */
++export function agentThreadOwned(sessionId, threadId, created) {
++    const session = agentThreadSession(sessionId);
++    return session === undefined || threadId === session.getSessionId() || createdSet(created).has(threadId);
++}
++/**
++ * Why a thread tool call of the governed caller is refused before it runs, or undefined. Targets are addressed by "self" (an omitted
++ * thread means self) or the exact id of a thread it created (`created`, the thread store's record); a name, alias, link, fuzzy match or
++ * device is never resolved for it.
++ */
++export function agentThreadRefusal(sessionId, toolName, args, created) {
++    const session = agentThreadSession(sessionId);
++    if (session === undefined)
++        return undefined;
++    const input = args ?? {};
++    if (toolName === "thread_answer")
++        return agentThreadRefused("agent_thread_answer_refused", "A registered agent never answers a question for a user.");
++    if (input.device !== undefined)
++        return agentThreadRefused("agent_thread_device_refused", "A registered agent's threads stay on this device.");
++    if (toolName === "thread_handoff" && input.match === "fuzzy")
++        return agentThreadRefused("agent_thread_not_owned", "A registered agent addresses its own threads by id, never by a fuzzy name.");
++    const targets = toolName === "thread_create" ? [input.thread, input.fork_from].filter((target) => target !== undefined)
++        : AGENT_THREAD_TARGETS.has(toolName) ? [input.thread ?? "self"] : [];
++    const owned = createdSet(created);
++    for (const target of targets) {
++        const self = target === "self" || target === session.getSessionId();
++        if (self && !agentSelfThreadOwned(toolName))
++            return agentThreadRefused("agent_thread_self_refused", "A registered agent closes or archives only threads it created, never its own session.");
++        if (!self && !owned.has(target))
++            return agentThreadRefused("agent_thread_not_owned", "A registered agent reaches only itself and the threads it created, by their id.");
+     }
++    return undefined;
+ }
++/** The model a thread the governed caller creates starts on: the caller's own current model. Undefined for an ungoverned caller. */
++export function agentThreadModel(sessionId) {
++    const session = agentThreadSession(sessionId);
++    return session === undefined ? undefined : agentAllowedModels(session)[0];
++}
++/** Why the governed caller may not put a thread on `model`: it is outside the caller's model and allowed fallbacks. */
++export function agentThreadModelRefusal(sessionId, model) {
++    const session = agentThreadSession(sessionId);
++    if (session === undefined || agentAllowedModels(session).some((allowed) => allowed.provider === model?.provider && allowed.id === model?.id))
++        return undefined;
++    return agentThreadRefused("agent_thread_model_outside_ceiling", `A registered agent's thread stays on its own model and allowed fallbacks, never ${model?.provider}/${model?.id}.`);
++}
++/**
++ * Why the governed caller may not read or acknowledge the outbox of binding `bindingId`: no binding of its own session has that id.
++ * `list` pages the bindings of one session (the thread store's listBindings); a failed lookup refuses.
++ */
++export async function agentThreadBindingRefusal(sessionId, bindingId, list) {
++    if (agentThreadSession(sessionId) === undefined)
++        return undefined;
++    let cursor;
++    try {
++        do {
++            const page = await list({ filter: { session_durable_id: sessionId }, limit: 200, ...(cursor === undefined ? {} : { cursor }) });
++            if (page?.kind !== "ok" || !Array.isArray(page.bindings))
++                break;
++            if (page.bindings.some((binding) => binding?.binding_id === bindingId))
++                return undefined;
++            cursor = typeof page.next_cursor === "string" ? page.next_cursor : undefined;
++        } while (cursor !== undefined);
++    }
++    catch {
++        return agentThreadRefused("agent_thread_binding_unknown", "The thread store did not confirm this binding's session; nothing was read.");
++    }
++    return agentThreadRefused("agent_thread_binding_not_owned", "A registered agent reads and acknowledges only its own bindings' outboxes.");
++}
++/** The governed caller's thread list without the threads it does not own (`created`: the thread store's record); any other result unchanged. */
++export function agentThreadList(sessionId, result, created) {
++    if (agentThreadSession(sessionId) === undefined || result?.kind !== "ok" || !Array.isArray(result.threads))
++        return result;
++    return { ...result, threads: result.threads.filter((row) => agentThreadOwned(sessionId, row?.thread, created)) };
++}
++/** Whether a governed session may move to `target`: its relocate_session grant must name relocation:<target>. True when ungoverned. */
++export function agentRelocationAllowed(ctx, toolCallId, target) {
++    const guard = agentToolGuard(ctx, "relocate_session", toolCallId);
++    return guard === undefined || (typeof target === "string" && agentResourceAllowed(guard, `relocation:${target}`));
++}
++Object.assign(agentLineage, { threadRefusal: agentThreadRefusal, threadOwned: agentThreadOwned, threadModel: agentThreadModel,
++    threadModelRefusal: agentThreadModelRefusal, threadBindingRefusal: agentThreadBindingRefusal, threadList: agentThreadList });
+ //# sourceMappingURL=dispatch.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js
+@@ -1,5 +1,6 @@
+ import { Type } from "typebox";
+ import { RELOCATION_TOOL_NAMES, } from "../../session-control-types.js";
++import { agentRelocationAllowed } from "../permission-system/dispatch.js";
+ function toolText(text, details) {
+     return { content: [{ type: "text", text }], details };
+ }
+@@ -62,8 +63,12 @@
+         parameters: Type.Object({}, { additionalProperties: false }),
+         exposure: "search",
+         allowLazyActivation: false,
+-        async execute(_toolCallId, _params, signal) {
+-            const result = await pi.session.relocationTargets(signal);
++        async execute(_toolCallId, _params, signal, _onUpdate, ctx) {
++            const offered = await pi.session.relocationTargets(signal);
++            // zigmini agent isolation todo 16: a registered agent sees only the destinations its grant names.
++            const result = offered.status === "listed"
++                ? { ...offered, targets: offered.targets.filter((target) => agentRelocationAllowed(ctx, _toolCallId, target.name)) }
++                : offered;
+             return toolText(targetsText(result), result);
+         },
+     });
+@@ -78,7 +83,12 @@
+         }, { additionalProperties: false }),
+         exposure: "search",
+         allowLazyActivation: false,
+-        async execute(_toolCallId, params, signal) {
++        async execute(_toolCallId, params, signal, _onUpdate, ctx) {
++            // zigmini agent isolation todo 16: a registered agent moves only to a destination its grant names; nothing is asked otherwise.
++            if (!agentRelocationAllowed(ctx, _toolCallId, params.target)) {
++                const refusal = { status: "refused", reason: "agent_relocation_target_not_granted", detail: `moving to ${params.target} is not granted to this agent` };
++                return toolText(requestText(refusal), refusal);
++            }
+             const result = await pi.session.requestRelocation({ target: params.target, reason: params.reason }, signal);
+             return toolText(requestText(result), result);
+         },
+--- a/omo-ai/plugin/extensions/omo.js
++++ b/omo-ai/plugin/extensions/omo.js
+@@ replace @@
+-v=CP(OP[e],i);if("error"===v.kind)return FP(v);let y,w=v.value,
++v=CP(OP[e],i);if("error"===v.kind)return FP(v);let zgwR=await zgwT16.refusal(t.store,LP,g,e,v.value);if(void 0!==zgwR)return FP(zgwR);let y,w=v.value,
+@@ replace @@
+-execute:(e,n,r,i,o)=>h("thread_list",e,n,o,async(e,n)=>await(async(...e)=>await(await LC()).listAcross(...e))(t.remote,vbe(t,e,n.all_scope,n.state),!0===n.all_scope,n.state))}
++execute:(e,n,r,i,o)=>h("thread_list",e,n,o,async(e,n,r,i)=>await zgwT16.list(t.store,i,await(async(...e)=>await(await LC()).listAcross(...e))(t.remote,vbe(t,e,n.all_scope,n.state),!0===n.all_scope,n.state)))}
+@@ replace @@
+-async function obe(e,t,n,r,i){let o=ST(HP(e,t,n,!0)),a=await QP(e,o,n,i,r,"exact",!0);
++async function obe(e,t,n,r,i){let o=ST(HP(e,t,n,!0)),a=await QP(e,o,n,i,r,"exact",!0);if("ok"===a.kind){let zgwO=await zgwT16.resolved(e.store,LP,i,a.entry.thread_id);if(void 0!==zgwO)return{kind:"error",result:zgwO}}
+@@ replace @@
+-:"not_live"===o.kind?l_e:await d_e(o.control,n.model,n.provider)}
++:"not_live"===o.kind?l_e:await d_e(o.control,n.model,n.provider,i)}
+@@ replace @@
+-async function d_e(e,t,n){
++async function d_e(e,t,n,zgwC){
+@@ replace @@
+-if("match"!==l.kind)return l;try{i=await e.setModel(l.model.provider,l.model.id)}
++if("match"!==l.kind)return l;let zgwF=zgwT16.model(LP,zgwC,l.model);if(void 0!==zgwF)return zgwF;try{i=await e.setModel(l.model.provider,l.model.id)}
+@@ replace @@
+-if(n.model.provider===l.model.provider&&n.model.id===l.model.id)throw t;i=await e.setModel(n.model.provider,n.model.id)}
++if(n.model.provider===l.model.provider&&n.model.id===l.model.id)throw t;let zgwN=zgwT16.model(LP,zgwC,n.model);if(void 0!==zgwN)return zgwN;i=await e.setModel(n.model.provider,n.model.id)}
+@@ replace @@
+-}(n,e.remote?.permissionPreset?.());if("kind"in l)return l;
++}(n,e.remote?.permissionPreset?.());if("kind"in l)return l;let zgwP=zgwT16.profile(LP,o,n,l.profile),zgwX={};if(void 0!==zgwP.refusal)return zgwP.refusal;l={...l,profile:zgwP.profile};
+@@ replace @@
+-else try{g=await f.host.open({...f.request,
++else{let zgwD=zgwT16.device(LP,o,f.creates,f.host.device);if(void 0!==zgwD)return zgwD;zgwX=await zgwT16.transfer(LP,o,f.creates,h);if(void 0!==zgwX.refusal)return zgwX.refusal;try{g=await f.host.open({...f.request,...void 0===zgwX.transfer?{}:{context:{zgw_child_authority:zgwX.transfer.context}},
+@@ replace @@
+-if(void 0===n)throw t;g=n}if("error"===g.kind)return g;c=g.thread;
++if(void 0===n)throw t;g=n}}if("error"===g.kind)return zgwX.transfer?.close(),g;let zgwU=await zgwT16.confirmed(LP,zgwX.transfer,g);if(void 0!==zgwU)return zgwU;c=g.thread;
+@@ replace @@
+-let s=o?.sessionManager?.getSessionId?.()??t.callerSessionId(),l=CP(OP[e],i);if("error"===l.kind)return FP(l);
++let s=o?.sessionManager?.getSessionId?.()??t.callerSessionId(),l=CP(OP[e],i);if("error"===l.kind)return FP(l);let zgwR=await zgwT16.refusal(t.store,r,s,e,l.value);if(void 0!==zgwR)return FP(zgwR);
+@@ replace @@
+-o("thread_report",async({value:e,callerId:o,key:a})=>{let s=e;
++o("thread_report",async({value:e,callerId:o,key:a})=>{let s=e;if(void 0!==s.binding_id){let e=await zgwT16.binding(r,o,s.binding_id,n.bindings,"Report without binding_id, or through one of your own bindings.");if(void 0!==e)return e}
+@@ replace @@
+-o("thread_outbox",async({value:e})=>{let t=e;return await n.outbox(
++o("thread_outbox",async({value:e,callerId:zgwC})=>{let t=e,zgwB=await zgwT16.binding(r,zgwC,t.binding_id,n.bindings,"Read only your own bindings' outboxes.");if(void 0!==zgwB)return zgwB;return await n.outbox(
+@@ replace @@
+-o("thread_outbox_ack",async({value:e})=>{let t=e;return await n.ack(
++o("thread_outbox_ack",async({value:e,callerId:zgwC})=>{let t=e,zgwB=await zgwT16.binding(r,zgwC,t.binding_id,n.bindings,"Acknowledge only your own bindings' outboxes.");if(void 0!==zgwB)return zgwB;return await n.ack(
+@@ replace @@
+-function _be(e){let{options:t,relay:n,failure:r}=e;
++var zgwT16=(()=>{let L=()=>globalThis[Symbol.for("senpi.agentLineage")],G=c=>!0===L()?.governed?.(c),N="Use thread_list for the threads you own and address one by its thread value.",X=(f,r,n)=>f("scope_denied",r.message,n,{reason:r.code}),C=async(s,c)=>{if(!G(c))return;try{let r=await s.threadCreationsOf({creator_durable_id:c});return Array.isArray(r)?r:[]}catch{return[]}};return{refusal:async(s,f,c,t,a)=>{let r=L()?.threadRefusal?.(c,t,a,await C(s,c));return void 0===r?void 0:X(f,r,N)},resolved:async(s,f,c,i)=>!1===L()?.threadOwned?.(c,i,await C(s,c))?X(f,{code:"agent_thread_not_owned",message:"A registered agent reaches only itself and the threads it created, by their id."},N):void 0,list:async(s,c,r)=>L()?.threadList?.(c,r,await C(s,c))??r,model:(f,c,m)=>{let r=L()?.threadModelRefusal?.(c,m);return void 0===r?void 0:X(f,r,"Keep the thread on your own model or one of its allowed fallbacks.")},profile:(f,c,a,p)=>{if(!G(c)||void 0!==a.thread)return{profile:p};let m=void 0===p.provider?L().threadModel?.(c):{provider:p.provider,id:p.modelId},r=void 0===m?{code:"agent_thread_model_outside_ceiling",message:"A registered agent's thread needs its own model."}:L().threadModelRefusal?.(c,m);return void 0!==r?{refusal:X(f,r,"Create the thread on your own model, or leave model unset.")}:{profile:{...p,provider:m.provider,modelId:m.id}}},device:(f,c,k,d)=>G(c)&&k&&void 0!==d?X(f,{code:"agent_thread_device_refused",message:"A registered agent's threads stay on this device."},"Create the thread on this device."):void 0,transfer:async(f,c,k,h)=>{if(!G(c)||!k)return{};try{return{transfer:await L().transfer(c,h??"thread")}}catch(e){return{refusal:X(f,{code:"agent_thread_authority_unavailable",message:`The new thread could not take this agent's authority: ${e instanceof Error?e.message:String(e)}`},"Retry later; nothing was created.")}}},confirmed:async(f,t,g)=>{if(void 0===t||await t.confirmed())return;t.close();return X(f,{code:"agent_thread_authority_unconfirmed",message:`Thread ${g?.thread?.thread_id??""} did not confirm it took this agent's authority, so it was not given a prompt and is not yours.`},"Retry the create; the unconfirmed thread runs nothing.")},binding:async(f,c,b,l,n)=>{let r=await L()?.threadBindingRefusal?.(c,b,l);return void 0===r?void 0:X(f,r,n)}}})();function _be(e){let{options:t,relay:n,failure:r}=e;
+@@ replace @@
+-recordThreadCreation:e=>t("record_thread_creation",{...e,now:n()})}}function Aj(
++recordThreadCreation:e=>t("record_thread_creation",{...e,now:n()}),threadCreationsOf:e=>t("thread_creations_of",e)}}function Aj(
+--- a/omo-ai/plugin/extensions/omo-thread-client.js
++++ b/omo-ai/plugin/extensions/omo-thread-client.js
+@@ replace @@
+-void 0===t?{}:{context:{[xe]:JSON.stringify(t)}}
++void 0===t?{}:{context:{...n.context,[xe]:JSON.stringify(t)}}
+--- a/omo-ai/plugin/extensions/gateway-store-worker.mjs
++++ b/omo-ai/plugin/extensions/gateway-store-worker.mjs
+@@ replace @@
+-case"record_thread_creation":
++case"thread_creations_of":return await Be(l,"thread_creations_of",()=>l.sql.all(["created_durable_id"],"SELECT created_durable_id FROM thread_creations WHERE creator_durable_id = ?",[d.creator_durable_id]).map(e=>String(e.created_durable_id)));case"record_thread_creation":

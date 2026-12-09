@@ -1,0 +1,38 @@
+{
+  "DoneClaim": {
+    "task": "wave-1 integration fix: todo-6 registered-path card request answers 409 after merging todo 3",
+    "changed_files": [
+      "test/contract/agent-tool-engine.contract.inproc.ts (callTool records the owner input the way Hub.prompt does: message.user, then main.input with origin user, input_ref.message_seq, session_path, handoff null, input_id = the prompt's clientInputId, wire_message, native_identity)"
+    ],
+    "root_cause": "confirmed by run (repro.md): the bridge signs the native input id of the call's turn (t06-input-N); callTool recorded only message.user and never the main.input the Hub records before the RPC write, so Store.inputSeqOf returned null and the Hub refused 409 tool_request_origin_unknown. Product behavior is correct; no product change.",
+    "tests": [
+      "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test <wt>/test/contract/zz-w1fix-repro.inproc.ts -> exit 0 (scratch repro: before 409 {error: tool_request_origin_unknown}, signed t06-input-1, inputSeqOf null; with main.input 200 permission_pending, inputSeqOf 2); probe file trashed",
+      "fail-before: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 1 (inproc 19 pass / 3 fail: T06-H, T06-F resume admission, T06-F provider send, each Received 409)",
+      "pass-after: same command -> exit 0 (inproc 22 pass / 0 fail; outer 9 pass / 0 fail and 5 pass / 0 fail)",
+      "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts -> exit 0 (all pass, 0 fail)",
+      "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts -> exit 0 (43 pass / 0 fail; the glob test/unit/agent-isolation-t0*.test.ts matches only t03 and t04 in this tree)",
+      "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bunx tsc --noEmit -> exit 0 (no diagnostics; tsconfig includes test/)"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/wave-1/integration-fix/repro.md",
+      ".omo/evidence/agent-isolation/8a5b5044/wave-1/integration-fix/{repro,qa-before,qa-after,t3-qa,t0x-units,tsc}.log",
+      ".omo/evidence/agent-isolation/8a5b5044/wave-1/integration-fix/diff.patch"
+    ],
+    "mutation": {
+      "new_cases": 0,
+      "sentinels": 0,
+      "seed": null,
+      "mutants": 0,
+      "survivors": 0,
+      "note": "not applicable: no guard or mutation sentinel changed (the edit is the contract's turn driver callTool, not in test/unit/agent-isolation-t06.guards.ts or test/mutation/**), and no new test case was written"
+    },
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/wave-1/integration-fix/cleanup.md: processes 0, launchd test labels 0, temp folders 0, scratch probe trashed; ~/.zigmini newer-than-marker entries 337, all attributed (inferred) to the concurrent production update umwp42pi2, none from my runs"
+    ],
+    "risks": [
+      "A production update (1.1.1-beta -> 1.1.2-beta, origin cli) ran while these tests ran. The tests did not use the production home, and the installed engine was unchanged (engineChanged 0).",
+      "callToolText (attachment reads) still records no main.input. Its tests pass because attachments.bind records its own owner input. A future held-card test that drives callToolText would hit the same 409.",
+      "Not committed; the orchestrator commits. CHANGELOG.md and docs/patch-notes-next.md were not touched."
+    ]
+  }
+}

@@ -1,0 +1,764 @@
+{
+ "classes": {
+  "dev.zigmini.core.AgentToolPermissionTest": {
+   "tests": 31,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.VoiceInstallApiTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.SlashCommandsTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.ProtocolTest": {
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.PairingStatusTest": {
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.DecisionStateTest": {
+   "tests": 26,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.ImagesTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.ReminderTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.I18nTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.AppUpdateApiTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.HostDocumentsTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.SecurityHoldsTest": {
+   "tests": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.HostDocumentContractTest": {
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.MessageReferenceTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.HeldCardTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.ManualApiTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.ChatImagesTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.SecurityHoldTransportTest": {
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.TurnStatsTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.WorkStatusTest": {
+   "tests": 14,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.AppDictionariesTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.AgentConversationTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.HostPathTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.NotificationSettingsApiTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.StringsCoverageTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.QuestionNotificationsTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.EnrollmentTest": {
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.core.GatewayLiveTest": {
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1
+  },
+  "dev.zigmini.core.ChatStateTest": {
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.QuestionInputTest": {
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ErrorNoticeGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AttachmentsTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostDocumentAsyncTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ChatOrderGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.GatewayUpdateTest": {
+   "tests": 14,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostDocumentScreenTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AgentToolPermissionGuardTest": {
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.WorkModelGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.VoiceInstallEquivalenceTest": {
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecuritySettingsGuardTest": {
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.GatewayUpdateGuardTest": {
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.WorkStatusScreenTest": {
+   "tests": 32,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostDocumentRevokeTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.MessageReferenceScreenTest": {
+   "tests": 25,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.CopyNoticeGuardTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HeaderLayoutGuardTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.VoiceAvailabilityGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostDocumentModelTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostPickerReopenTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.QuestionInputSplitGuardTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.NotificationSettingsNarrowScreenTest": {
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AgentToolMigrationScreenTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecurityHoldGuardTest": {
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecurityHoldScreenTest": {
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.GatewayStoreTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.GatewayUnreachableTest": {
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.StatusGatewaysScreenTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AppUpdateEquivalenceTest": {
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.NotificationSettingsScreenTest": {
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.QuestionMultilineGuardTest": {
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ManualGuardTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.NotifyConnectionsTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AgentProfileGatewayTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.StreamFramesGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.WorkStatusLayoutGuardTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.NotificationSettingsGuardTest": {
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.EnrollmentGuardTest": {
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.VersionNoticeTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ReferenceSwipeGuardTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecuritySettingsScreenTest": {
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.TurnStatsScreenTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.StatusGatewaysGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SourceContextGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.NotifyRoutingGuardTest": {
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ScreensTest": {
+   "tests": 58,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.PairingStatusGuardTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.MemoLayoutGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.DiagramGuardTest": {
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ReminderNotifierTest": {
+   "tests": 16,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.InboxRulesGuardTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostDocumentGuardTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.MarkdownBlocksTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AppVersionTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecuritySettingsNarrowCaptureTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AutoCopyGuardTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.GatewayUnreachableScreenTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AgentConversationGuardTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostRevokeScreenTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.CompactionNoticeScreenTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.GatewayIsolationTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecuritySettingsModelTest": {
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.PersonalValuesGuardTest": {
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostPickerStyleTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ChatCopyTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AgentProfileGuardTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AppUpdateTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.VoiceInstallGuardTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ChatTableTest": {
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.VoiceInstallStatusTest": {
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AgentConversationAppTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.NotificationSettingsModelTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.MarkdownLiteCacheTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.QuestionMarkdownGuardTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HeaderLayoutTest": {
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HeavySlotGuardTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.CodeMutatorTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AppModelTest": {
+   "tests": 41,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ChatDiagramTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ParticleWhiteGuardTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.MainActivityTest": {
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AppUpdateGuardTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.HostGrantRevokedTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ToolGrantPagesLiveTest": {
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ErrorNoticeTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecurityHoldModelTest": {
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.InboxNotificationTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.KoreanWrapTest": {
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ManualScreenTest": {
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.ManualModelTest": {
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.QuestionMarkdownTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.SecuritySettingsCaptureTest": {
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.AgentProfileScreenTest": {
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.TurnStatsGuardTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "dev.zigmini.app.StreamingLagTest": {
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  }
+ },
+ "total": {
+  "tests": 847,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 1
+ },
+ "exit": 0,
+ "state": {
+  "head": "c98e183b7d53efc8362eb015c04ebecc03f8b795",
+  "tree": "4eabcaf7c12a35fa76aaf41cb63a1d848c7df002",
+  "uncommittedSha256": "38746ef018a0f781f92ef2d676a05270ddc9b57e8a1cbd013f339c6dc2617482"
+ },
+ "cmd": "cd \"~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30\" && exec env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 3600 bun \"~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts\" run android --clean-env -- bash -c 'exec env ZIGMINI_HOME=\"~/Developer/zigmini-gateway-wt/.t30-root/android-home/zh\" ZGW_HOME=\"~/Developer/zigmini-gateway-wt/.t30-root/android-home/gh\" bun test/fixtures/agent-tool-grant-pages-live.ts \"~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30/.omo/evidence/agent-isolation/8a5b5044/task-30/android-gate2\" -- bash android/build.sh test' > \"~/Developer/zigmini-gateway-wt/.t30-root/runs/android-gate4.log\" 2>&1",
+ "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/android-gate4.log",
+ "fixtureEvidence": "android-gate2/fixture-1796629322666.json",
+ "note": "GatewayLiveTest skip: runs only under build.sh test-live (real gateway), outside the todo-28 fixture; ToolGrantPagesLiveTest 10/10 ran"
+}

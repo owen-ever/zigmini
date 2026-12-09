@@ -1,0 +1,54 @@
+{
+  "gate": "F2",
+  "round": 5,
+  "scope": "code since 280ae428: ffix-g19 a93bcd42, ffix-p09 e4db06a5, ffix-mut dcae5690, 62c2bf71",
+  "work": "8a5b5044",
+  "reviewer": { "task": "st_01a25137", "model": "claude-opus-5-5", "panel": false },
+  "date": "2026-12-08",
+  "target": { "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int", "head": "efbff96ddbec0b7a9b8fc24eec179a9d00b36e68",
+    "codeTree": "71ea38d8897852ccbf91728330daf2346c70eeb1 (df1495fe; efbff96d adds only .omo files)" },
+  "verdict": "pass",
+  "blockers": [],
+  "operatorDecisions": { "G19": "(가) wire source copy", "P09": "(가) no native bash where bash is eval-only", "X01": "(가) follow-up improvement 585; unmet by decision, not a defect", "bug580": "open operator question" },
+  "handMutants": {
+    "setup": "scratch worktree ~/Developer/zigmini-gateway-wt/f2-root at efbff96d (removed); AGENT_TOOL_ENGINE_SOURCE and ZGW_CONTRACT_ENGINE_CACHE under $(getconf DARWIN_USER_CACHE_DIR)f2r5 (outside home, removed); heavy-slot test --clean-env + env -i; one-line mutants restored after each run",
+    "controls": [
+      { "files": "test/unit/agent-collaboration-copy.test.ts", "result": "8 pass", "exit": 0 },
+      { "files": "test/unit/agent-isolation-t09.test.ts -t T09/P09", "result": "1 pass", "exit": 0 },
+      { "files": "wiring set (copy, t23, collaboration-recovery, collaboration-admission, f1-rows)", "result": "101 pass", "exit": 0 },
+      { "files": "test/unit/agent-api.test.ts", "result": "37 pass", "exit": 0 }
+    ],
+    "mutants": [
+      { "id": "G1", "line": "artifacts.ts importSource readGranted -> direct files.read (no grant)", "result": "killed (G19 revoked grant)", "exit": 1 },
+      { "id": "G4", "line": "artifacts.ts importSource committed check dropped", "result": "killed (G19 unsealed/unconsumed)", "exit": 1 },
+      { "id": "P4", "line": "t09 agentWithholdsNativeBash -> granted === false", "result": "killed (T09/P09)", "exit": 1 },
+      { "id": "P6", "line": "t09 agentWithholdsNativeBash -> granted === true && isEvalOnlyRouting", "result": "killed (T09/P09)", "exit": 1 },
+      { "id": "G3", "line": "store.ts consumeMainInput reply queue -> direction === \"never\"", "result": "survived 101 unit tests; covered only by contract G19-H (recorded pass in merge4)", "exit": 0 },
+      { "id": "H5", "line": "hub.ts materializeCollaborationCopies call deleted", "result": "survived 101 unit tests; covered only by contract G19-H", "exit": 0 },
+      { "id": "G2", "line": "artifacts.ts unfinished-claim early return deleted", "result": "survived (output-equivalent; one extra granted read on a repeat)", "exit": 0 },
+      { "id": "M5", "line": "files.ts restoreAs this.checked(...) deleted", "result": "survived 37 agent-api tests (likely equivalent)", "exit": 0 }
+    ],
+    "killedByUnitGuards": 4,
+    "total": 8
+  },
+  "nonBlocking": [
+    { "id": "R8-r5", "severity": "low", "status": "confirmed (G3, H5)", "finding": "copy wiring (Store queue, Hub call) has no unit guard or mutation region; only the engine contract G19-H covers it", "owner": "G19 lane" },
+    { "id": "R9-r5", "severity": "low", "status": "confirmed by code", "finding": "materialize_refused events and Hub copy errors are not shown to the owner (not published, no web/Android renderer)", "owner": "G19 lane" },
+    { "id": "R10-r5", "severity": "low", "status": "estimated", "finding": "the in-memory materialization outbox loses a copy if the gateway stops between the consume commit and the next microtask; no restart scan", "owner": "G19 lane" },
+    { "id": "R11-r5", "severity": "info", "status": "confirmed (G2)", "finding": "the unfinished-claim early return is unguarded (output-equivalent)", "owner": "G19 lane" },
+    { "id": "R12-r5", "severity": "info", "status": "confirmed (M5)", "finding": "restoreAs this.checked(...) is as redundant as the removed lstat check", "owner": "ffix-mut lane" },
+    { "id": "R13-r5", "severity": "info", "status": "confirmed by code", "finding": "isEvalOnlyRouting answers false without getAllTools; a granted governed session would then be advertised native bash (grant and provider fence still apply)", "owner": "todo 9" },
+    { "id": "earlier", "severity": "as before", "status": "unchanged", "finding": "R2-r3, R3-r3 (= bug 580, open operator question), R5-r3, R6-r3, R7-r4" }
+  ],
+  "ruleB": {
+    "reused": "final-fix/merge4/records.jsonl (tree 71ea38d8): engine revision 17 build/check; tsc 0; unit 259/0; contracts 55/0 incl. agent-collaboration-copy; installer smoke; mutation 5 files 0 survivors",
+    "laneEvidence": ["final-fix/G19/README.md", "P09 and mut lanes as summarized in merge4"],
+    "myRuns": "4 controls + 8 one-line mutants via the test slot",
+    "resources": { "before": { "dfFreeGiB": 89, "fseventsdRssMB": 11.1 }, "after": { "dfFreeGiB": 89, "fseventsdRssMB": 14.1 } },
+    "scratch": "worktree removed and pruned; outside-home engine clone and cache removed",
+    "zigminiHome": "no find/ls/stat/du; exact-path read of ~/.zigmini/omo/5.1.79 eval-only-routing.js only; ~/.zigmini/data never opened",
+    "network": false,
+    "pendingFinalGate": "bun run test:all, bun run test:mutation, ./android/build.sh test on the final tree"
+  },
+  "report": "final/F2-r5.md"
+}

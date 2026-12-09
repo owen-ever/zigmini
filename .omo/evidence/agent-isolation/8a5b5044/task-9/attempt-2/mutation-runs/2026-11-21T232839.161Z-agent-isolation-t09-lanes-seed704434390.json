@@ -1,0 +1,117 @@
+{
+  "seed": 704434390,
+  "suite": "lanes",
+  "results": [
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#0#return model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 6,
+      "operator": "logical-flip",
+      "before": "\treturn model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "\treturn model.provider === \"cursor-cli-oauth\" && model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "killedBy": "T09 lane policy refuses agent model saves before changing stored records: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "logical-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" && model === null) return null;",
+      "killedBy": "T09 lane policy keeps other agent lanes and main session startup working: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "web/agent-model-lanes.js#statement-deletion#0#return model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 6,
+      "operator": "statement-deletion",
+      "before": "\treturn model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "",
+      "killedBy": "T09 lane policy keeps other agent lanes and main session startup working: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#if (agentModelLaneError(model) !== null) throw new AgentModelLaneError();",
+      "file": "src/agent/model-lanes.ts",
+      "line": 11,
+      "operator": "equality-flip",
+      "before": "\tif (agentModelLaneError(model) !== null) throw new AgentModelLaneError();",
+      "after": "\tif (agentModelLaneError(model) === null) throw new AgentModelLaneError();",
+      "killedBy": "T09 lane policy refuses agent model saves before changing stored records: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/agent/model-lanes.ts#statement-deletion#0#if (agentModelLaneError(model) !== null) throw new AgentModelLaneError();",
+      "file": "src/agent/model-lanes.ts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\tif (agentModelLaneError(model) !== null) throw new AgentModelLaneError();",
+      "after": "",
+      "killedBy": "T09 lane policy refuses agent model saves before changing stored records: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "web/agent-model-lanes.js#return-change#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "return-change",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" || model === null) return \"context_changed\";",
+      "killedBy": "T09 lane policy keeps other agent lanes and main session startup working: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model === \"object\" || model === null) return null;",
+      "killedBy": "T09 lane policy refuses agent model saves before changing stored records: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#1#return model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 6,
+      "operator": "equality-flip",
+      "before": "\treturn model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "\treturn model.provider === \"cursor-cli-oauth\" || model.api !== \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "killedBy": "T09 lane policy keeps other agent lanes and main session startup working: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#1#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" || model !== null) return null;",
+      "killedBy": "T09 lane policy refuses agent model saves before changing stored records: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "web/agent-model-lanes.js#statement-deletion#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "",
+      "killedBy": "T09 lane policy keeps other agent lanes and main session startup working: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 147
+    }
+  ],
+  "survivors": []
+}

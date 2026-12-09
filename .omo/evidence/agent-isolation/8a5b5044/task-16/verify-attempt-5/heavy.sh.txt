@@ -1,0 +1,16 @@
+#!/bin/sh
+# usage: heavy.sh <tree> <test|mutation> <alarm-s> <logname> <cmd...>
+tree=$1; kind=$2; alarm=$3; log=$TMPDIR/t16z-root/logs/$4.log; shift 4
+free=$(df -k ~ | tail -1 | awk '{print $4}')
+fse=$(ps -o rss= -p $(pgrep -x fseventsd) | tr -d ' ')
+echo "pre-check free_kib=$free fseventsd_kib=$fse at=$(date -u +%FT%TZ)" > $log
+cat $log
+if [ "$free" -lt 15728640 ]; then echo "STOP disk below 15 GiB" | tee -a $log; exit 4; fi
+if [ "$free" -lt 29360128 ]; then echo "WAIT disk below 28 GiB" | tee -a $log; exit 3; fi
+cd "$tree" || exit 5
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+  AGENT_TOOL_ENGINE_SOURCE=${AGENT_SRC:-$TMPDIR/t16z-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3} ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/t16z-root/zgw-contract-engine \
+  ${ZGW_MUTATION_EVIDENCE_DIR:+ZGW_MUTATION_EVIDENCE_DIR=$ZGW_MUTATION_EVIDENCE_DIR} ${ZGW_MUTATION_COUNT:+ZGW_MUTATION_COUNT=$ZGW_MUTATION_COUNT} \
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy $kind -- perl -e 'alarm shift; exec @ARGV' $alarm "$@" >> $log 2>&1
+echo "exit=$?" >> $log
+tail -1 $log

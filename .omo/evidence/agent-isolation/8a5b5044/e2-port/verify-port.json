@@ -1,0 +1,252 @@
+{
+  "verdict": "confirmed",
+  "confidence": "high",
+  "subject": {
+    "work": "agent-isolation 8a5b5044 E1->E2 port, todos 2/3/5",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+    "head": "5968833b",
+    "state": "uncommitted port, not staged or committed by verifier",
+    "e2Source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw"
+  },
+  "checks": {
+    "1_patches": {
+      "result": "pass",
+      "evidence": [
+        "E2 source: 91/91 files equal patchedSha256 of host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json (revision 1), 0 mismatches (confirmed)",
+        "test/fixtures/agent-isolation-baseline.manifest.json minus its 'about' key is byte-identical (JSON) to the shipped 5.1.79 manifest (confirmed)",
+        "fresh APFS clone of E2 in $TMPDIR: 9/9 candidate originalSha256 match; t02 (5 files), t03 (2), t05 (5) applied in order with src/engine/apply-patch.ts applyPatch; 9/9 patchedSha256 of test/fixtures/agent-isolation-candidate.manifest.json match; 0 unlisted files touched (confirmed)",
+        "host/omo-check/patches: only omo-5.1.51-agent-isolation-t02/t03/t05.patch deleted and omo-5.1.79-agent-isolation-t02/t03/t05.patch added; git diff HEAD on src/engine and the shipped 5.1.79 manifest is empty (compat.json omo 5.1.79 unchanged) (confirmed)",
+        "~/.zigmini/omo directory listing and current-link mtime identical before and after all my runs (confirmed)"
+      ]
+    },
+    "2_semantics": {
+      "result": "pass",
+      "findings": [
+        {
+          "where": "patch line sets",
+          "status": "confirmed",
+          "text": "t02: '+'/'-' line multisets of the 5.1.51 and 5.1.79 patches are identical (0 differences). t03: one line differs, the resume admission call. t05: E1 '+' line 'skillDecls = parseSkillMcpDeclarations(skills, binding)' is replaced by the startTurn forwarding and the dispose composition; every other t05 '+' line is kept verbatim."
+        },
+        {
+          "where": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:1592-1597",
+          "status": "confirmed",
+          "text": "t03 block: the 'answer' wrapper (operationId, continuationId, accepted, duplicate, recovered) is passed as io.output AND 5.1.79's 4th argument { interactiveUser: false, connectionOrigin: turnOrigin() } is kept. handleClientInput (modes/rpc/client-input-handler.js:26) still answers through io.output with { id, type:'response', command, success, data } (:42, :161), so the wrapper still matches its frames."
+        },
+        {
+          "where": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js:173",
+          "status": "confirmed",
+          "text": "t05 import block: t05's skill-access import (boundSkill, SKILL_BINDING_EVENT, SkillBindingError, skillBindingOf, skillTextDigest) plus upstream 5.1.79 skill-invocation import (formatSkillReferenceBody, SKILL_INLINE_BUDGET_CHARS); no duplicate import."
+        },
+        {
+          "where": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js:5657-5679,5699",
+          "status": "confirmed",
+          "text": "t05 _expandSkillTokens: binding lookup, not_applied throw (5665-5667), digest check 'changed' (5678-5679) and SkillBindingError rethrow (5699) present; upstream-removed unloadedTokens/skippedSkillNames not reintroduced; one _expandSkillTokens definition."
+        },
+        {
+          "where": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js:11022-11027",
+          "status": "confirmed",
+          "text": "t05 _buildRuntime: SKILL_BINDING_EVENT subscription on this._extensionRunner.eventBus right after upstream bootstrapRuntime assignment; bootstrapRuntime builds the runner with extensionsResult.eventBus (core/runtime/bootstrap.js:50), runner exposes eventBus (core/extensions/runner.js:438) - same bus as E1. Exactly one subscription."
+        },
+        {
+          "where": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js:11-12,25-36",
+          "status": "confirmed",
+          "text": "t05 imports and control-inventory: upstream forwardMcpControlInventory kept (as disposeInventoryForwarding), skillBindings map + SKILL_BINDING_EVENT subscription added, disposeControlInventory = forwarding dispose + unsubscribe; called at 196, 203, 210. Forwarding dispose is idempotent (control-inventory.js:39-42); the unsubscribe is emitter.off (core/event-bus.js:26), idempotent - E1's explicit disposed flag is not needed. safeEventBusOn still exported (mcp/wrap.js:110)."
+        },
+        {
+          "where": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js:164-168",
+          "status": "confirmed",
+          "text": "t05 before_agent_start: binding lookup, bound-skill filter, same condition 'skills.length > 0 || (binding !== undefined && !preview)', startTurn(contextKey(ctx), skills, binding)."
+        },
+        {
+          "where": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js:23-27,34",
+          "status": "confirmed",
+          "text": "new target: startTurn forwards binding to parseSkillMcpDeclarations and sets state.skills from the filtered list, so reveal() (34) refuses unbound skills and an empty bound list leaves nothing revealable - E1 behaviour kept under 5.1.79's per-scope state."
+        },
+        {
+          "where": "overlap with omo-5.1.79-agent-tool-authority.patch",
+          "status": "confirmed",
+          "text": "agent-session.js: applyAgentToolPolicy (1465), executeAgentToolOperation (1640), acceptAgentToolContinuation (1693) each defined once; the authority import (line 16) carries t02's agentToolBinding/agentPolicyFence etc. without duplication. permission-system/dispatch.js imports only node:crypto and ./types.js (lines 1-2), revision floor '< 0' at 213. connection-handler.js: agent_tool_authority_binding capability (1080, also host-capabilities.js:137), zgw.agent_tool_policy (1537), zgw.agent_tool_activate (1546). senpi-codemode src/tool/eval-tool.ts and eval-tool-options.ts are byte-identical to E2 after the candidate patches (not touched)."
+        }
+      ]
+    },
+    "3_harness": {
+      "result": "pass",
+      "findings": [
+        {
+          "where": "test/fixtures/agent-tool-engine.ts",
+          "status": "confirmed",
+          "text": "only comments, BASE_VERSION from baseline upstream.omo for the manifest name, and the default source (AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot()). Hash-check order, candidate-in-base/missing refusals and the home guard (applySandbox/homeGuardSpec, line 266) are unchanged vs 5968833b."
+        },
+        {
+          "where": "test/fixtures/contract-engine.ts",
+          "status": "confirmed",
+          "text": "new contractEngineRoot() = 3x dirname of contractEngineOmo(..., exists = () => true); ZGW_OMO_BIN first, else the pin's cache path. Only skips the existence throw at import; the clone's baseline hash check still refuses a missing or wrong engine."
+        },
+        {
+          "where": "test/contract/agent-tool-engine.contract.inproc.ts:189-194",
+          "status": "confirmed",
+          "text": "Cursor bridge options getExecutionScope/openBatchStore match 5.1.79 core/cursor-exec-bridge-session.js:35-43 (and are required by core/cursor-exec-bridge.js:139-141). Both preflight assertions unchanged. Minor: the test's openBatchStore calls batchStoreFactory() directly instead of throwing BatchStoreMissingError when it is absent; that only matters when the factory is missing and does not loosen anything."
+        },
+        {
+          "where": "test/unit/agent-isolation-t06.guards.ts:66-68",
+          "status": "confirmed",
+          "text": "in-base refusal now names omo-5.1.79-rpc-port.patch, which is in the E2 baseline patches (baseline manifest line 14); same refusal message and no-copy assertion."
+        },
+        {
+          "where": "test/unit/agent-isolation-t05.guards.ts:605-610",
+          "status": "confirmed",
+          "text": "one sessionManager object per session id, matching 5.1.79's contextKey = ctx.sessionManager WeakMap keying (mcp/index.js:24); assertions unchanged."
+        },
+        {
+          "where": "test/unit/agent-isolation-t02.guards.ts, t05.guards.ts, baseline/candidate manifests, mutation comments, agent-control.ts comment",
+          "status": "confirmed",
+          "text": "PATCH names, the E2 default source and the version from the baseline only; the dispatch.js original-hash strictEqual is kept. Candidate manifest revision 2: 9 files, originals = E2 hashes."
+        },
+        {
+          "where": "test/contract/agent-tool-registry.contract.test.ts:80",
+          "status": "confirmed",
+          "text": "manifestOf(compat pin) instead of '5.1.51': hash check kept, now against the engine it resolves."
+        }
+      ]
+    },
+    "4_reruns": {
+      "result": "pass",
+      "text": "All plan QA for todos 2/3/5/6, the isolation units and tsc exit 0. 19 agent_authority_unsupported failures: sampled 3 of the 5 files (agent-api 8, agent-maintenance 1, agent-session-resume 1). The same 10 tests fail on E2 port and on clean E1 6f449242 (identical name list, 4 pass / 10 fail both, all 'Expected 200 Received 503'). The managed-session capability gate src/hub.ts:3917-3921 (AGENT_AUTHORITY_CAPABILITY missing from the shipped/installed engine) is present on both trees (gate confirmed; 503 attribution inferred). Not caused by the port. Registry contract test fails only at the ToolInfo keys assertion (agent-tool-registry.contract.test.ts:128: received extra renderCall, renderResult) - the todo-1 registry difference, out of scope, no other failure."
+    },
+    "5_mutation": {
+      "result": "pass",
+      "text": "own random seeds via ZGW_MUTATION_SEED, evidence written to my scratch dir (not to the executor's folder): t02 seed 648497124 32/32 killed (gateway 12, hub 8, engine 12 of t02-patch lines); t03 seed 487702731 16/16; t05 seed 1199839630 gateway 12/12 + engine 8/8 (t05-patch lines). Survivors 0; exclusions only the existing t05 agent-control.ts return-undefined entry."
+    },
+    "6_scan": {
+      "result": "pass",
+      "text": "temporary index (read-tree HEAD + add -A, 32 paths incl. untracked evidence and patches) -> zigmini scan exit 0: SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}; summary complete, baseline revision 6, verified. Real index sha256 unchanged. A second scan including this file is reported in the verifier's final message."
+    }
+  },
+  "runs": [
+    {
+      "label": "qa-t02",
+      "kind": "test",
+      "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 55,
+      "freeGiB": 86.6
+    },
+    {
+      "label": "qa-t03",
+      "kind": "test",
+      "cmd": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 21,
+      "freeGiB": 85.9
+    },
+    {
+      "label": "qa-t05",
+      "kind": "test",
+      "cmd": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 1,
+      "freeGiB": 85.7
+    },
+    {
+      "label": "qa-t06",
+      "kind": "test",
+      "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 62,
+      "freeGiB": 85.7
+    },
+    {
+      "label": "isolation-units",
+      "kind": "test",
+      "cmd": "bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 15,
+      "freeGiB": 85.3
+    },
+    {
+      "label": "tsc",
+      "kind": "test",
+      "cmd": "bunx tsc --noEmit",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 1,
+      "freeGiB": 85.1
+    },
+    {
+      "label": "cmp-e2-port-sample",
+      "kind": "test",
+      "cmd": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 1,
+      "secs": 12,
+      "freeGiB": 85.1,
+      "failCount": 10
+    },
+    {
+      "label": "cmp-e1-6f449242-sample",
+      "kind": "test",
+      "cmd": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts",
+      "cwd": "$TMPDIR/zgw-e2port-verifier/e1",
+      "exit": 1,
+      "secs": 10,
+      "freeGiB": 85,
+      "failCount": 10
+    },
+    {
+      "label": "registry-e2",
+      "kind": "test",
+      "cmd": "bun test test/contract/agent-tool-registry.contract.test.ts",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 1,
+      "secs": 9,
+      "freeGiB": 85,
+      "failCount": 1
+    },
+    {
+      "label": "mutation-agent-isolation-t02",
+      "kind": "mutation",
+      "cmd": "bun run test:mutation agent-isolation-t02",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 5,
+      "freeGiB": 84.8,
+      "seed": 648497124
+    },
+    {
+      "label": "mutation-agent-isolation-t03",
+      "kind": "mutation",
+      "cmd": "bun run test:mutation agent-isolation-t03",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 2,
+      "freeGiB": 84.8,
+      "seed": 487702731
+    },
+    {
+      "label": "mutation-agent-isolation-t05",
+      "kind": "mutation",
+      "cmd": "bun run test:mutation agent-isolation-t05",
+      "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+      "exit": 0,
+      "secs": 68,
+      "freeGiB": 84.8,
+      "seed": 1199839630
+    }
+  ],
+  "runEnv": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2 source> ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/zgw-e2port-verifier/cache/zgw-contract-engine (symlink to the E2 engine folder) env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy <test|mutation> --; E1 sample: cwd = git archive of 6f449242, AGENT_TOOL_ENGINE_SOURCE and ZGW_OMO_BIN = ~/.zigmini/omo/5.1.51-zgw.8 (read only)",
+  "seeds": {
+    "t02": 648497124,
+    "t03": 487702731,
+    "t05": 1199839630
+  },
+  "survivors": 0,
+  "scan": "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}",
+  "outOfScope": "todo-1 registry difference (registry-diff.md) not judged",
+  "sideEffects": "no tracked file changed by my runs (.omo/evidence/agent-collaboration-292 and attachments-293 clean in git status); no write under ~/.zigmini; no production gateway API call besides scan's read-only baseline GET",
+  "cleanup": "created: $TMPDIR/zgw-e2port-verifier (E2 clone, E1 archive, cache symlink, logs, mutation JSON, temp scan indexes) and <worktree>/node_modules (bun install --frozen-lockfile --ignore-scripts, gitignored); all moved to ~/.Trash after the final scan; left 0"
+}

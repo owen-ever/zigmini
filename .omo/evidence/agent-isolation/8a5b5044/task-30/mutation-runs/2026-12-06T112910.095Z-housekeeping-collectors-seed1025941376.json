@@ -1,0 +1,237 @@
+{
+  "target": "housekeeping collectors (src/housekeeping/collectors)",
+  "seed": 1025941376,
+  "count": 20,
+  "candidates": 414,
+  "excluded": {
+    "src/housekeeping/collectors/docker-image.ts#logical-flip#0#return m && unit ? Math.round(Number(m[1]) * unit) : null;": "parseDockerSize: unit is truthy exactly when m matched (every [kMGT]?B suffix is a UNITS key, none is 0) and null when m is null, so m || unit and m && unit pick the same branch for every input",
+    "src/housekeeping/collectors/agent-drafts.ts#statement-deletion#0#if (text === null) return null;": "updatedAt: without the early return JSON.parse(null) reads the string \"null\" and gives null, value?.updatedAt is undefined and the function returns null, the same answer for every input",
+    "src/housekeeping/collectors/agent-drafts.ts#statement-deletion#0#return null;": "updatedAt: without the catch's return, value stays undefined after a JSON error, value?.updatedAt is undefined and the function returns null, the same answer for every input",
+    "src/merge/work-branches.ts#statement-deletion#0#if (raw === null) return [];": "WorkBranches.list: without the early return JSON.parse(null) reads the string \"null\" and gives null, Array.isArray(null) is false and list returns [], the same answer for every input",
+    "src/agent/files.ts#number-shift#0#if (!match?.[1] || !match[2]) return null;": "parseAgentFileTrashName: groups 1 (the fixed-width time) and 2 (one or more path characters) are both mandatory and never empty, so for a match both !match[1] and !match[2] are false and for no match both !match?.[1] and !match?.[2] are true; the test is the same for every entry"
+  },
+  "ms": 2291,
+  "results": [
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#logical-flip#0#if (value && typeof value === \"object\") out.push(value as Record<string, unknown>);",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 58,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (value && typeof value === \"object\") out.push(value as Record<string, unknown>);",
+      "after": "\t\t\tif (value || typeof value === \"object\") out.push(value as Record<string, unknown>);",
+      "killedBy": "docker-sizes-and-json-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/merge/work-branches.ts#logical-flip#0#const kept = all.filter((b) => !(b.workId === workId && b.repo === repo && b.branch === branch));",
+      "file": "src/merge/work-branches.ts",
+      "line": 42,
+      "operator": "logical-flip",
+      "before": "\t\tconst kept = all.filter((b) => !(b.workId === workId && b.repo === repo && b.branch === branch));",
+      "after": "\t\tconst kept = all.filter((b) => !(b.workId === workId || b.repo === repo && b.branch === branch));",
+      "killedBy": "work-branches-keep-one-short-name-record-per-work-repo-and-branch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/agent/files.ts#equality-flip#0#return timestamp === undefined ? null : utcIsoTime(timestamp) ?? Number.NaN;",
+      "file": "src/agent/files.ts",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\treturn timestamp === undefined ? null : utcIsoTime(timestamp) ?? Number.NaN;",
+      "after": "\treturn timestamp !== undefined ? null : utcIsoTime(timestamp) ?? Number.NaN;",
+      "killedBy": "archive-times-parse-strictly-and-impossible-ones-are-never-candidates: 2026-02-30T00:00:00.000Z",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#equality-flip#0#if (!out || out.code !== 0) return null;",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\tif (!out || out.code !== 0) return null;",
+      "after": "\tif (!out || out.code === 0) return null;",
+      "killedBy": "docker-image-find-skips-protected-invalid-and-foreign-images: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#statement-deletion#0#if (d === null) return keep(\"unreadable_candidate\");",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 206,
+      "operator": "statement-deletion",
+      "before": "\tif (d === null) return keep(\"unreadable_candidate\");",
+      "after": "",
+      "killedBy": "work-worktree-judge-acts-only-when-every-rule-holds: null is not an object (evaluating 'd.workIds')",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#logical-flip#0#.filter((i) => i.Repository === REPOSITORY && typeof i.Tag === \"string\" && typeof i.ID === \"string\")",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\t\t.filter((i) => i.Repository === REPOSITORY && typeof i.Tag === \"string\" && typeof i.ID === \"string\")",
+      "after": "\t\t.filter((i) => i.Repository === REPOSITORY || typeof i.Tag === \"string\" && typeof i.ID === \"string\")",
+      "killedBy": "docker-image-find-skips-protected-invalid-and-foreign-images: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#statement-deletion#0#return out;",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "docker-sizes-and-json-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/merge/work-branches.ts#equality-flip#1#if (all.some((b) => b.workId === entry.workId && b.repo === entry.repo && b.branch === branch)) return;",
+      "file": "src/merge/work-branches.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\t\tif (all.some((b) => b.workId === entry.workId && b.repo === entry.repo && b.branch === branch)) return;",
+      "after": "\t\tif (all.some((b) => b.workId === entry.workId && b.repo !== entry.repo && b.branch === branch)) return;",
+      "killedBy": "work-branches-keep-one-short-name-record-per-work-repo-and-branch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/housekeeping/collectors/agent-file-trash.ts#equality-flip#0#if (entry.type !== \"file\") continue;",
+      "file": "src/housekeeping/collectors/agent-file-trash.ts",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (entry.type !== \"file\") continue;",
+      "after": "\t\t\tif (entry.type === \"file\") continue;",
+      "killedBy": "archive-times-parse-strictly-and-impossible-ones-are-never-candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#5#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{3}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "killedBy": "archive-times-parse-strictly-and-impossible-ones-are-never-candidates: 2026-02-30T00:00:00.000Z",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#equality-flip#0#.filter((i) => i.Repository === REPOSITORY && typeof i.Tag === \"string\" && typeof i.ID === \"string\")",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\t\t.filter((i) => i.Repository === REPOSITORY && typeof i.Tag === \"string\" && typeof i.ID === \"string\")",
+      "after": "\t\t.filter((i) => i.Repository !== REPOSITORY && typeof i.Tag === \"string\" && typeof i.ID === \"string\")",
+      "killedBy": "docker-image-find-skips-protected-invalid-and-foreign-images: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#negation-removal#0#if (!m) return null;",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\tif (!m) return null;",
+      "after": "\tif (m) return null;",
+      "killedBy": "docker-image-find-skips-protected-invalid-and-foreign-images: null is not an object (evaluating 'm[1]')",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#negation-removal#0#if (!moved.ok) return { ok: false, method: \"trash\", error: moved.error ?? \"trash_failed\" };",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 185,
+      "operator": "negation-removal",
+      "before": "\t\tif (!moved.ok) return { ok: false, method: \"trash\", error: moved.error ?? \"trash_failed\" };",
+      "after": "\t\tif (moved.ok) return { ok: false, method: \"trash\", error: moved.error ?? \"trash_failed\" };",
+      "killedBy": "worktree-act-re-judges-trashes-then-prunes-and-keeps-branches: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/housekeeping/collectors/orphan-test-process.ts#statement-deletion#0#return { ok: false, method: \"sigterm\", error: error instanceof Error ? error.message : String(error) };",
+      "file": "src/housekeeping/collectors/orphan-test-process.ts",
+      "line": 108,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { ok: false, method: \"sigterm\", error: error instanceof Error ? error.message : String(error) };",
+      "after": "",
+      "killedBy": "orphan-judge-acts-only-when-every-rule-holds-and-act-sends-sigterm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#3#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{3}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "killedBy": "archive-times-parse-strictly-and-impossible-ones-are-never-candidates: 2026-02-30T00:00:00.000Z",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#negation-removal#0#if (!line.trim()) continue;",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\t\tif (!line.trim()) continue;",
+      "after": "\t\tif (line.trim()) continue;",
+      "killedBy": "docker-sizes-and-json-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#number-shift#0#return out.code === 0 ? { ok: true, method: \"docker_rmi\" } : { ok: false, method: \"docker_rmi\", error: out.stderr.trim() || `exit_${out.code}` };",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 133,
+      "operator": "number-shift",
+      "before": "\t\treturn out.code === 0 ? { ok: true, method: \"docker_rmi\" } : { ok: false, method: \"docker_rmi\", error: out.stderr.trim() || `exit_${out.code}` };",
+      "after": "\t\treturn out.code === 1 ? { ok: true, method: \"docker_rmi\" } : { ok: false, method: \"docker_rmi\", error: out.stderr.trim() || `exit_${out.code}` };",
+      "killedBy": "docker-image-judge-and-act-never-force-remove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/housekeeping/collectors/orphan-test-process.ts#statement-deletion#0#if (exists) return keep(\"temp_path_exists\");",
+      "file": "src/housekeeping/collectors/orphan-test-process.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (exists) return keep(\"temp_path_exists\");",
+      "after": "",
+      "killedBy": "orphan-judge-acts-only-when-every-rule-holds-and-act-sends-sigterm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/housekeeping/collectors/orphan-test-process.ts#logical-flip#0#if (p.pid <= 1 || p.user !== deps.user) continue;",
+      "file": "src/housekeeping/collectors/orphan-test-process.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (p.pid <= 1 || p.user !== deps.user) continue;",
+      "after": "\t\t\tif (p.pid <= 1 && p.user !== deps.user) continue;",
+      "killedBy": "orphan-find-lists-own-processes-naming-temp-folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/files.ts#return-change#0#if (deletedAt === null) return null;",
+      "file": "src/agent/files.ts",
+      "line": 41,
+      "operator": "return-change",
+      "before": "\tif (deletedAt === null) return null;",
+      "after": "\tif (deletedAt === null) return \"context_changed\";",
+      "killedBy": "archive-times-parse-strictly-and-impossible-ones-are-never-candidates: 2026-02-30T00:00:00.000Z",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

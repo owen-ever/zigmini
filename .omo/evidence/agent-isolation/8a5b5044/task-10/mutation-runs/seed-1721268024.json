@@ -1,0 +1,188 @@
+{
+ "seed": 1721268024,
+ "results": [
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#boolean-flip#0#this.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 689,
+   "operator": "boolean-flip",
+   "before": "\t\t\t\t\tthis.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "after": "\t\t\t\t\tthis.deps.check(join(this.deps.knowledge, path), false, next.bytes);",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 290
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#if (kind !== \"lsp\") return server.initialization;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 549,
+   "operator": "equality-flip",
+   "before": "\tif (kind !== \"lsp\") return server.initialization;",
+   "after": "\tif (kind === \"lsp\") return server.initialization;",
+   "killedBy": "T10 sentinel: one-call LSP initialization forces the semantic server and keeps other host options: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 1722
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return probe.exitCode === 0 && probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 510,
+   "operator": "statement-deletion",
+   "before": "\t\treturn probe.exitCode === 0 && probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "after": "",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 1400
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#const slug = `${process.platform === \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 522,
+   "operator": "equality-flip",
+   "before": "\tconst slug = `${process.platform === \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "after": "\tconst slug = `${process.platform !== \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 1408
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (before === undefined) throw new CodeScopeError(\"agent_code_copy_missing\");",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 671,
+   "operator": "statement-deletion",
+   "before": "\t\tif (before === undefined) throw new CodeScopeError(\"agent_code_copy_missing\");",
+   "after": "",
+   "killedBy": "T10 sentinel: applying without a copied snapshot is refused by name: The input did not match the regular expression /agent_code_copy_missing/. Input:",
+   "verdict": "killed",
+   "ms": 984
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (!statSync(path).isFile()) return false;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 508,
+   "operator": "statement-deletion",
+   "before": "\t\tif (!statSync(path).isFile()) return false;",
+   "after": "",
+   "killedBy": null,
+   "verdict": "survived",
+   "ms": 1820
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return out;",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 556,
+   "operator": "statement-deletion",
+   "before": "\treturn out;",
+   "after": "",
+   "killedBy": "T10 sentinel: copy mapping checks every AST path and rule file: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 710
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (args.paths !== undefined) {",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 551,
+   "operator": "equality-flip",
+   "before": "\tif (args.paths !== undefined) {",
+   "after": "\tif (args.paths === undefined) {",
+   "killedBy": "T10 sentinel: copy mapping checks every AST path and rule file: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 725
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (!Array.isArray(args.paths)) throw new CodeScopeError(\"agent_code_path_invalid\");",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 552,
+   "operator": "negation-removal",
+   "before": "\t\tif (!Array.isArray(args.paths)) throw new CodeScopeError(\"agent_code_path_invalid\");",
+   "after": "\t\tif (Array.isArray(args.paths)) throw new CodeScopeError(\"agent_code_path_invalid\");",
+   "killedBy": "T10 sentinel: copy mapping checks every AST path and rule file: agent_code_path_invalid",
+   "verdict": "killed",
+   "ms": 733
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (target !== undefined) return this.deps.queue(join(this.deps.knowledge, target.path), () => lock(index + 1));",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 683,
+   "operator": "equality-flip",
+   "before": "\t\t\tif (target !== undefined) return this.deps.queue(join(this.deps.knowledge, target.path), () => lock(index + 1));",
+   "after": "\t\t\tif (target === undefined) return this.deps.queue(join(this.deps.knowledge, target.path), () => lock(index + 1));",
+   "killedBy": "T10 sentinel: every changed target is written inside its own file queue, in path order: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 926
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (kind === \"lsp\") return { ...args, filePath: intoCopy(args.filePath, scope.knowledge, scope) };",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 547,
+   "operator": "statement-deletion",
+   "before": "\tif (kind === \"lsp\") return { ...args, filePath: intoCopy(args.filePath, scope.knowledge, scope) };",
+   "after": "",
+   "killedBy": "T10 sentinel: copy mapping checks every AST path and rule file: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 701
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#1#const slug = `${process.platform === \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 522,
+   "operator": "equality-flip",
+   "before": "\tconst slug = `${process.platform === \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "after": "\tconst slug = `${process.platform === \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch !== \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 1300
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#return probe.exitCode === 0 && probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 510,
+   "operator": "equality-flip",
+   "before": "\t\treturn probe.exitCode === 0 && probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "after": "\t\treturn probe.exitCode !== 0 && probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 1469
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (changes.some(change => change.kind !== \"changed\")) throw new CodeScopeError(\"agent_code_resource_operation\");",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 678,
+   "operator": "equality-flip",
+   "before": "\t\tif (changes.some(change => change.kind !== \"changed\")) throw new CodeScopeError(\"agent_code_resource_operation\");",
+   "after": "\t\tif (changes.some(change => change.kind === \"changed\")) throw new CodeScopeError(\"agent_code_resource_operation\");",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: The input did not match the regular expression /source_read_only/. Input:",
+   "verdict": "killed",
+   "ms": 182
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#logical-flip#1#return candidates.find((path): path is string => path !== undefined && path !== null && answersAsAstGrep(path));",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 528,
+   "operator": "logical-flip",
+   "before": "\treturn candidates.find((path): path is string => path !== undefined && path !== null && answersAsAstGrep(path));",
+   "after": "\treturn candidates.find((path): path is string => path !== undefined && path !== null || answersAsAstGrep(path));",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 1106
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#...(cache === undefined ? [] : [join(cache, \"ast-grep\"), join(cache, \"sg\")]), Bun.which(\"ast-grep\"), Bun.which(\"sg\"),",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 526,
+   "operator": "equality-flip",
+   "before": "\t\t...(cache === undefined ? [] : [join(cache, \"ast-grep\"), join(cache, \"sg\")]), Bun.which(\"ast-grep\"), Bun.which(\"sg\"),",
+   "after": "\t\t...(cache !== undefined ? [] : [join(cache, \"ast-grep\"), join(cache, \"sg\")]), Bun.which(\"ast-grep\"), Bun.which(\"sg\"),",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: The \"paths[0]\" property must be of type string, got undefined",
+   "verdict": "killed",
+   "ms": 1307
+  }
+ ],
+ "survivors": [
+  "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (!statSync(path).isFile()) return false;"
+ ],
+ "equivalent": {
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an object-ending JSON text always starts with {",
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#2#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an array-ending JSON text always starts with ["
+ }
+}

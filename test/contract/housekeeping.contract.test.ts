@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import type { Subprocess } from "bun";
@@ -8,6 +8,7 @@ import type { Envelope } from "../../src/protocol.ts";
 import { Store, type WorkUpdate } from "../../src/store.ts";
 import { freePort, installedVersions, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Housekeeping todo 14 (.omo/plans/housekeeping.md) = bug 282 todo 6 (.omo/plans/submitted-work-gc.md) plus scenario D.
 // A-C: the real bridge, OMO and gateway (src/main.ts) on the fake model. The isolated database is seeded while the
@@ -77,7 +78,6 @@ function gatewayEnv(root: string, h: { home: string; url: string; agentDir: stri
 		ZGW_OMO_PERMISSION_PRESET: "full-access",
 		ZGW_SESSION_SWEEP_MS: "600000",
 		ZGW_REMINDER_TICK_MS: "600000",
-		ZGW_WATCH_SETTLE_MS: "1000",
 		ZGW_TRASH_BIN: fakeTrash(root),
 		ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
 		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
@@ -685,5 +685,92 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 		console.log(`HOUSEKEEPING_CLEANUP ${JSON.stringify({ fixtures: fixtures.map((f) => f.pid), alive: left, watchers: fixtures.map((f) => [f.watcher.pid, f.watcher.exitCode]), gateway: gateway?.proc.pid ?? null, gatewayExit: gateway?.proc.exitCode ?? null })}`);
 		if (left.length === 0) rmSync(root, { recursive: true, force: true });
 		expect(left).toEqual([]);
+	}
+}, 300_000);
+
+// G (todo 24, QA-T24-H/F/A): the real gateway (src/main.ts, no OMO) lists collaboration leftovers in its agents folder with why each
+// stays, moves only the operator's selection to the product trash (.collaboration/trash, never the macOS Trash), keeps a pending
+// file whose writer is alive (a separate process holds its kernel lock) and unknown leftovers, and refuses a selection whose path
+// was replaced after the scan.
+test("collaboration leftovers: candidates and kept items with why, only the selection moves to the product trash, a replaced path never (G)", async () => {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-collab-cleanup-")));
+	const home = join(root, "gateway-home");
+	const collaboration = join(home, "agents", ".collaboration");
+	const port = freePort();
+	const base = `http://127.0.0.1:${port}`;
+	const logs: string[] = [];
+	let gateway: { proc: Proc; drained: Promise<void> } | null = null;
+	let writer: Subprocess<"pipe", "pipe", "inherit"> | null = null;
+	try {
+		for (const dir of [join(root, "home"), join(home, "secrets"), join(home, "data"), join(home, "transcripts"), join(home, "media"), join(root, "work"), join(root, "sessions"),
+			join(collaboration, "artifacts"), join(collaboration, "snapshots", "k-older"), join(collaboration, "work", "agent", "1", "no-such-request")]) mkdirSync(dir, { recursive: true });
+		const version = (JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string }).version;
+		writeConsent(home, newRecord(loadNotice(join(ROOT, "assets/permission-notice.json")), version, new Date()));
+		writeFileSync(join(home, "secrets", "omo-ws-token"), "housekeeping-contract-token\n");
+		// A sealed file no DB row names (a result whose DB commit failed), a publish that crashed, a publish still writing (held by a
+		// separate process), a receipt from an older bridge (no request ID) and the workspace of a request with no row.
+		const orphan = crypto.randomUUID();
+		writeFileSync(join(collaboration, "artifacts", orphan), "ORPHAN", { mode: 0o400 });
+		writeFileSync(join(collaboration, "artifacts", ".pending-crashed"), "PARTIAL");
+		writeFileSync(join(collaboration, "artifacts", ".pending-live"), "WRITING");
+		writeFileSync(join(collaboration, "snapshots", "k-older", "claim.json"), JSON.stringify({ payload: "p" }));
+		writeFileSync(join(collaboration, "work", "agent", "1", "no-such-request", "draft.txt"), "DRAFT");
+		writer = Bun.spawn(["bun", join(ROOT, "test/fixtures/file-lock-holder.ts"), join(ROOT, "src/agent/file-core.ts"), join(collaboration, "artifacts", ".pending-live")],
+			{ stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+		const locked = (async () => { for await (const chunk of writer.stdout) if (new TextDecoder().decode(chunk).includes("LOCKED")) return; throw new Error("writer_not_locked"); })();
+		await within(locked, "pending writer holds its lock", 30_000);
+
+		const env = {
+			...inherited(), HOME: join(root, "home"), ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(port),
+			ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(freePort()), ZGW_DATA_DIR: join(home, "data"), ZGW_TRANSCRIPT_DIR: join(home, "transcripts"),
+			ZGW_MEDIA_DIR: join(home, "media"), ZGW_WEB_DIR: join(ROOT, "web"), ZGW_OMO_URL: `ws://127.0.0.1:${freePort()}`,
+			ZGW_OMO_TOKEN_FILE: join(home, "secrets", "omo-ws-token"), ZGW_OMO_CWD: join(root, "work"), ZGW_OMO_SESSION_DIR: join(root, "sessions"),
+			ZGW_OMO_AGENT_DIR: join(root, "agent"), ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZGW_TRASH_BIN: fakeTrash(root),
+			ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"), ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"), ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
+		};
+		const proc = Bun.spawn(["bun", join(ROOT, "src", "main.ts")], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => logs.push(text));
+		gateway = { proc, drained: watched.drained };
+		await watched.ready;
+
+		type Report = { roles: { gc: { candidates: { id: string; collector: string; target: string }[]; kept: { id: string; collector: string; target: string; why: string }[] } } };
+		const scan = async () => (await (await fetch(`${base}/api/housekeeping`, { signal: AbortSignal.timeout(60_000) })).json() as Report).roles.gc;
+		const clean = async (ids: string[]) => (await fetch(`${base}/api/housekeeping/clean`, { method: "POST", headers: { "content-type": "application/json" },
+			body: JSON.stringify({ ids }), signal: AbortSignal.timeout(60_000) })).json() as Promise<{ cleaned: { id: string }[]; failed: { id: string; error: string }[]; kept: { id: string; why: string }[]; missing: string[] }>;
+		const gc = await scan();
+		const ours = (list: readonly { collector: string; target: string }[]) => list.filter((c) => c.collector === "agent-collaboration").map((c) => c.target.slice(collaboration.length + 1)).sort();
+		// The scan lists every leftover, the deletable ones as candidates and the rest as kept with why, and moves nothing.
+		expect(ours(gc.candidates)).toEqual(["artifacts/.pending-crashed", `artifacts/${orphan}`]);
+		expect(gc.kept.filter((c) => c.collector === "agent-collaboration").map((c) => [c.target.slice(collaboration.length + 1), c.why]).sort())
+			.toEqual([["artifacts/.pending-live", "publish_active"], ["snapshots/k-older", "receipt_unknown"], ["work/agent/1/no-such-request", "request_unknown"]]);
+		const id = (target: string) => [...gc.candidates, ...gc.kept].find((c) => c.target === join(collaboration, target))!.id;
+		// The operator selects the sealed file and the kept items: only the sealed file moves, into the product trash.
+		const picked = await clean([id(`artifacts/${orphan}`), id("artifacts/.pending-live"), id("snapshots/k-older")]);
+		expect(picked.cleaned.map((c) => c.id)).toEqual([id(`artifacts/${orphan}`)]);
+		expect(picked.kept.map((k) => k.why).sort()).toEqual(["publish_active", "receipt_unknown"]);
+		expect(readFileSync(join(collaboration, "trash", orphan), "utf8")).toBe("ORPHAN");
+		expect(existsSync(join(collaboration, "artifacts", orphan))).toBe(false);
+		for (const kept of ["artifacts/.pending-live", "artifacts/.pending-crashed", "snapshots/k-older/claim.json", "work/agent/1/no-such-request/draft.txt"]) expect(existsSync(join(collaboration, kept))).toBe(true);
+		expect(existsSync(join(root, "Trash"))).toBe(false);
+		// A crashed publish's file replaced after the scan: the selection names the scanned file, so nothing moves.
+		const crashed = id("artifacts/.pending-crashed");
+		writeFileSync(join(root, "replacement"), "REPLACEMENT");
+		renameSync(join(root, "replacement"), join(collaboration, "artifacts", ".pending-crashed"));
+		const replaced = await clean([crashed]);
+		expect(replaced).toMatchObject({ cleaned: [], missing: [crashed] });
+		expect(readFileSync(join(collaboration, "artifacts", ".pending-crashed"), "utf8")).toBe("REPLACEMENT");
+		// When the writer ends (its process exits), its pending file becomes a deletable candidate.
+		writer.stdin.end();
+		await within(writer.exited, "pending writer exit", 30_000);
+		expect(ours((await scan()).candidates)).toContain("artifacts/.pending-live");
+		const audit = auditRows(join(home, "logs", "housekeeping.jsonl")).filter((row) => row.collector === "agent-collaboration" && row.verdict === "act");
+		expect(audit.map((row) => [row.id, row.method, row.ok])).toEqual([[id(`artifacts/${orphan}`), "trash", true]]);
+	} catch (error) {
+		throw new Error(`${error instanceof Error ? `${error.message}\n${error.stack ?? ""}` : String(error)}\n--- gateway ---\n${logs.join("").slice(-6000)}`);
+	} finally {
+		if (writer !== null && writer.exitCode === null) { writer.kill("SIGKILL"); await within(writer.exited, "pending writer exit", 30_000).catch(() => {}); }
+		if (gateway !== null) await stopProc(gateway.proc, gateway.drained).catch(() => {});
+		console.log(`COLLAB_CLEANUP ${JSON.stringify({ gateway: gateway?.proc.pid ?? null, gatewayExit: gateway?.proc.exitCode ?? null, writer: writer?.pid ?? null, writerExit: writer?.exitCode ?? null })}`);
+		removeOwnedTemp(root);
 	}
 }, 300_000);

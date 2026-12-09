@@ -1,0 +1,35 @@
+{
+  "task": 29,
+  "attempt": 3,
+  "work": "8a5b5044",
+  "status": "done (docs uncommitted)",
+  "executor": "senpi-task, Claude Opus 5.5",
+  "input": "verify-attempt-2.json (needs-fix 0.87)",
+  "head": "1d5eadac5e4219efa7739ae13aae96c6ac948f4f",
+  "fixed": {
+    "N1": "T26 H blocked empty-list case restored exactly; revoked-row assertions in a separate T29 F1 case; M-A kills the restored case (test line 801), M-B kills the new case (test line 814)",
+    "N2": "two comments (web/app.js revokeAllGrants, src/agent/tool-permissions.ts ownerGrant)",
+    "N5": "recorded as bug 554 (cause confirmed by code flow), owner todo 30, release-blocking"
+  },
+  "snapshot": "fail-first/bytes/sha256.json",
+  "gates": {
+    "tsc": 0,
+    "units": "286 pass / 0 fail, 11 files",
+    "scan": "scan-final.txt"
+  },
+  "sourceSha256": {
+    "CHANGELOG.md": "9823473fb38db8214bcb50e9a106b673a78bb3bfb365b4481d92b5af8816cc8b",
+    "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt": "473e38c564732c87ceb52d0f52b1352c2fa5b782a15850f71c4bec88ff272f22",
+    "docs/agent-sessions-design.md": "5d62d8c29f24154e807c8b66994a7e87a5727187ad14eb01b9e78332d1afd5d6",
+    "docs/manual.md": "b43bb0f61d55c34b59ee1974b6174227c25941b8f4948852b463cb960ffc762c",
+    "docs/manual.ko.md": "1479a30720c8c79c070a8fff478515f60ae33887fc35f961a13c37847b2f1b36",
+    "docs/open-issues.md": "9b12c7363e615bfaf1709bb330693218144b08549339e3542fb9158e4163af6d",
+    "docs/operator.md": "a832dc40a521c252e4abc2bf08ee8c8476b6a2882a0652a6d1e59fa0eae270f5",
+    "docs/operator.ko.md": "42bcdd3a8a1bd6d92fab4a0c32c0427a04cce0dbdce5215a13f23d6c7a66fe47",
+    "docs/patch-notes-next.md": "f1238ac6500a0f7047926dce66bd5f7bd08f77b4a7700f33c0beff89fa6e7b01",
+    "web/i18n/agents.js": "7409ef1df3d936ad67b40b1869c1e707734c981543b643377504e78964b84c43",
+    "web/app.js": "f5fc22fd194b3ee3635b6bbb38bfac74906eaacb2b6e5de2d14f0e2cb4a768b1",
+    "src/agent/tool-permissions.ts": "194b404dbdc02149bb5b792c5a02e807d3c207a9c6ca5d91b7cd9f024122e6ce",
+    "test/unit/agent-tool-web.test.ts": "d49c38be44d3ce1d5d8067c7c6abbed86b2acd2e80b1e005458e1f73171ba16b"
+  }
+}

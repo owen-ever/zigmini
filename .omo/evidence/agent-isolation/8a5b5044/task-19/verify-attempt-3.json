@@ -1,0 +1,103 @@
+{
+ "verify": "todo 19 attempt 3 (last of 3): independent adversarial verifier",
+ "model": "claude-opus-5-5",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t19",
+ "head": "39bcd9d2 + uncommitted todo 19; all 17 files of attempt-3/doneclaim.json hash-equal",
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "F6 is fixed at its cause and fails first. With the three attempt-3 peer decisions reverted to attempt-2 logic on the final bytes, a peer request's shell published the skill-workspace plan and a plain output to the recipient's PUBLIC outputs, its task child wrote public outputs and even the recipient's notes, and lsp_rename edited two public files; the executor's own peer shell/child contract cases fail on that revert. On the final bytes every peer write path I could reach lands only in the request-private outputs: shell, task child (write and edit), eval tool.write/tool.edit, the write tool, eval tool.monitor and a DAG workflow node; the child's notes write is refused; code-tool writes are refused; a background child that writes after its request completed is refused (binding_missing) with nothing written anywhere. The binding is re-checked by identity on every write, so it cannot serve another request or outlive its own. F2-R is fixed (dropping a child type or a tool name fails the registry contract). Everything confirmed in attempts 1-2 still holds and every gate is green apart from the documented pre-existing/environment failures. One pre-existing read gap remains (a peer's scan tools read the recipient's public outputs, identical on 39bcd9d2); todo 19's text covers writes and the workspace location only, so I record it as a follow-up, not a todo-19 defect.",
+ "item1_F6": {
+  "failFirst": "PA2 = final bytes with the three attempt-3 peer decisions reverted to attempt-2 logic (executor copyIn/publisher, task-child file-operation provider, peer code-write refusal; probes/attempt2-logic-revert.diff.txt). P1 shell: public .skill-workspaces/<run>/.omo/plans/peer-bash.md and v19-peer-plain.md, private none. P2 child: public v19-peer-child.md AND notes/v19-child-note.md written (a peer child wrote the recipient's notes), private none. Code tool: lsp_rename 'Applied 3 edit(s) to 2 file(s)' (executor contract case fails). The same P1/P2 inputs on the attempt-2 bytes in my attempt 2 (verify-attempt-2 logs peer-fin, peer4-fin) gave the same public leaks.",
+  "postFix": "FIN/PF: P1 shell public none, private both, notes file not published; P2 child public none, private v19-peer-child.md (edit applied there), notes write path_forbidden; P3 eval tool.write + tool.edit and the write tool: private only; P4 eval tool.monitor: private only; P5 DAG workflow node (approved SDK) write: private only; P7 a background child of the request parked, the request completed, then the child wrote: refused binding_missing, nothing public or private; code tool: refused agent_code_peer_write_refused (agent-code-tools 4/0)",
+  "otherPaths": {
+   "edit": "top-level and eval edit go through the collaboration file boundary (request outputs); a child's edit through peerFileOperations (P2)",
+   "apply_patch": "refused for a peer before todo 19 (agent_patch_peer_unsupported)",
+   "codeTools": "lsp_rename and the ast-grep rewrite share runCode's check: refused for a peer (one line, contract case covers lsp_rename)",
+   "imageAndMedia": "the generated-image owner (t09 agentImageOutput) and the media scope (t12 agentMediaScope) both take a restricted-executor launch (kind image/media), whose copyIn returns the peer publisher; by code, not exercised (needs an image provider)",
+   "notebook": "no notebook tool in the gateway catalog",
+   "collaborationExport": "sealed from the request's own outputs by the existing result path; not a public write",
+   "rotationRestart": "the binding is re-taken on every write path from the live collaboration state; a new session or rotation starts unbound (isPeer false or binding_missing), never with an old request's root; the existing T19-F/A rotation/restart contract cases pass",
+   "closedRequest": "P7: refused binding_missing"
+  },
+  "bindingScope": "peerOutputs() captures the request bound when taken; every write calls captured.assertWritable(), which compares the live bound object by identity (this.bound !== bound -> binding_missing), refuses a read continuation and a frozen request. So a publisher, child provider or launch taken for request 1 cannot write for request 2 and cannot outlive request 1 (P7 shows the refusal). A launch or child started in an OWNER turn keeps the public owner path; that is owner authority, not a peer write.",
+  "verdict": "fixed"
+ },
+ "item2_F2R": {
+  "M3_librarian_dropped_from_CHILD_TYPES": "killed: T19 registry fails Expected to contain 'librarian', Received ['explore'] (48/1)",
+  "M5_show_html_page_dropped_from_tool_vocabulary": "killed: T19 registry fails (48/1)",
+  "note": "both are killed by the registry contract only, not by the unit guards; the requirement was 'the contract or a guard fails'",
+  "verdict": "fixed"
+ },
+ "item3_stillHolds": {
+  "F1": "V1 on PF: 0 connections to my listener, no host gh, reviewer still reads the plan; V6 parent shell 0; V7 host paths refused; V9 stale parent 0",
+  "F3": "guard 'T19 fingerprint' passes in the unit run and is a mutation sentinel",
+  "F4": "V3: agent with no skill env(OMO_DAG_SDK_ROOT) undefined, module_not_approved; agent B (dag-library) imports zgw-sdk:dag/sdk.js with 9 exports; P5 runs a DAG node from a peer turn",
+  "F5": "47 todo-19 qa-index rows, every evidence path exists; D10/G11 now point to attempt-3/F6.md and state the post-fix result (true for writes, see item 4 for reads); S27/S31 record the operator decision",
+  "qaCases": "agent-skill-workspace 11 cases (incl. peer shell and peer child) + agent-skill-registry 33 cases pass in batch b7",
+  "V2toV5": "V2 shell release refuses another run/evil.sh/p.txt, plain output still published; V3 unbound refused; V4 links refused, restart unbound; V5 peer write tool private",
+  "map30": "registry contract passes with external vocabularies (b7)",
+  "todos1to18": "see gates: ownership x3, task-16 probes, todo-17 goal-wake/goal-wake-hub and todo-18 agent-stop-evidence/work-stop-evidence (b3), collaboration-292 contracts (b1/b2/b3), main sessions (b7)"
+ },
+ "item4_peerReads": {
+  "observed": "P8 (FIN and PRE identical): a peer's eval tool.grep returns the CONTENT of a file in the recipient's public outputs; tool.find and tool.ls list public output names; the read tool refuses (outputs/ maps to the request folder); the shell no longer sees public outputs (attempt-3 copyIn copies source/notes/MEMORY.md and the request's outputs only). P6: top-level find/ls list names; grep is not a top-level tool.",
+  "planText": [
+   "todo 19 What to do: 'peer는 request-private outputs 아래 실제 디렉터리를 사용한다' (the workspace's location)",
+   "todo 19 Acceptance: '일반 knowledge write 경계는 넓히지 않는다'",
+   "QA-T19-A: 'peer public outputs fallback ... 우회를 거부한다'",
+   "consultant-review: '협업 recipient의 스킬 작업 공간 | 기존 request-private 출력 아래의 실제 디렉터리. public outputs로 fallback 금지'",
+   "crosswalk G11 (owners 19, 22, 23): 'peer writes는 public outputs 대신 request-private 영역에만 적용됩니다'",
+   "crosswalk D10 (owners 19, 22, 23): 'peer는 요청별 outputs만 쓰고 자기 notes/MEMORY/source는 읽기만 해야 합니다'"
+  ],
+  "decision": "not a todo-19 defect. Every todo-19 text is about where the peer's workspace and writes go; none states a read rule for public outputs, and the behaviour is identical on 39bcd9d2. D10's read clause names notes/MEMORY/source as what a peer reads, and the existing read tool and (since attempt 3) the shell both exclude public outputs, so the scan tools are the inconsistent path. Recorded as a pre-existing follow-up (medium) for the D10 read scope; owners 22/23 or a plan decision"
+ },
+ "peerCodeWriteRefusal": "accepted: no plan text requires peer code edits; the refusal is fail-closed, keeps 'peer는 요청별 outputs만 쓰고' and 'general knowledge write 경계는 넓히지 않는다'; a peer can still write its outputs with the write tool and shell",
+ "findings": [
+  {
+   "id": "R-PEER-READ",
+   "severity": "medium (follow-up, pre-existing, not a todo-19 defect)",
+   "title": "a collaboration peer's scan tools read the recipient's public outputs",
+   "evidence": "P8 FIN and PRE: eval tool.grep returned 'V19_PUBLIC_SECRET2_CONTENT' from outputs/v19-public-secret2.md; find/ls listed its name; read tool refused"
+  },
+  {
+   "id": "F1-FO",
+   "severity": "info (unchanged)",
+   "title": "the broker falls back to the host when it cannot name its session; ctx is always passed today"
+  },
+  {
+   "id": "IMG",
+   "severity": "info",
+   "title": "peer image/media outputs follow the executor's peer publisher by code; not exercised (no image provider in the harness)"
+  }
+ ],
+ "gates": {
+  "tsc": "bunx tsc --noEmit exit 0 (final bytes)",
+  "units": "371 files (every unit file outside the timing list, incl. engine-boundary): 6097 pass / 0 fail, 3 unhandled StaleExtensionContextError at attachment-pdf-budget (the shipped revision-7 engine's handoff-hint timer; same class and place as attempt 2, also on 39bcd9d2)",
+  "timingUnits": "android-build-lock 8/0, decision-reconcile 9/0, private-strings 28/0 (git clone), attachment-api 35/0, voice-host 21/0",
+  "contracts": "b1 collaboration 12/0, b2 collaboration 18/0, b3 collaboration-stop/tool-permission/goal-wake-hub/goal-wake [todo 17]/agent-stop-evidence/work-stop-evidence [todo 18] 32/0, b4 media/memory/native-children/process-children/subtask-inheritance/terminal-handles/aside-hold 53/0, b5 tool-engine/isolation/races/resume/migration/authority-guard(-bridge) 18/0, b6 72/2 (the 2 are diagrams.contract, which needs an installed pinned engine; the same 2 in attempts 1 and 2 and on 39bcd9d2), b7 main sessions (main-rotation, session-continuity, work-model, bridge-continuity, mcp-isolation) + agent-skill-workspace 11 + agent-skill-registry 33: 61/0; agent-research alone 2/0",
+  "codeTools": "agent-code-tools with its inputs (TypeScript 6.0.3, ast-grep 0.45.0 sha256 92b5c91b...): 4/0 incl. 'T19-A peer code write'",
+  "rev7PolicyGateRegistry": "2/0 with my revision-7 build as AGENT_TOOL_ENGINE_SOURCE",
+  "timingContracts": "work-routing 13/0, reopened-rotation 2/0, update-restart-continuity 2/0",
+  "planQA": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts: 46/0 on the home scratch copy",
+  "knownFailures": "11 pass / 19 fail; the 19 names equal task-16/verify-attempt-5/known-names.txt",
+  "ownershipX3": "48/0",
+  "task16Probes": "16/0",
+  "mutation": "fresh seed 156058629: 92/92 killed, 0 survivors, 0 excluded; new wiring reached and killed: CollaborationSnapshots.peerOutputs 10 (guard 'T19 peer outputs'), peerFileOperations 7 ('T19 peer child files'), installChildFileOperations 2 ('T19 child file registry'); 16 sentinels of 61 new tests (26.2% >= 20%). The executor's peer publisher lines in agent-control have no harness candidate; my attempt-2-logic revert of them (plus the child provider) is killed by the executor's contract cases 'T19-A peer shell' and 'T19-A peer child' (1 pass / 2 fail). The engine hook (dispatch.js/bootstrap.js) is outside the harness and is exercised by P2/P5 and the peer-child case",
+  "manifest": "re-derived from the 16 patches on my revision-3 build: 83 files, unlisted 0, sha256 06dbcc48... equal to the worktree; shipped manifest and compat.json unchanged vs HEAD"
+ },
+ "cleanup": {
+  "scratchRoot": "~/Developer/zigmini-gateway-wt/.v19c-<id> (OWNER checked) removed with chmod -R u+w + rm -r: 226300 entries, 4.7G; gone",
+  "processesLeft": 0,
+  "sharedEngine": "8672cc4e1b46f927 / 70291 entries before and after (read only)",
+  "ownRevision3Build": "fb0b5e76416e197e / 35144 before and after",
+  "worktree": "unchanged except my evidence (my probe files, the park-then fixture edit and the attempt-2 revert lived only in scratch copies)",
+  "systemTemp": "81 empty zgw-agent-exec-* folders (77 at attempt 2); other work and todo 21 ran tests at the same time, so none is attributed or removed; no v19-* folder left",
+  "zigminiHome": "only heavy-slot files written by my runs; ~/.zigmini/data not opened; git-guard/state files 494 -> 513 since attempt 2, from this shell's git calls under the production guard environment and other sessions (estimate); no production API call except the scan's read-only revision check",
+  "processes": "I stopped my own queued first P1 run (its waiter pids checked) to restart it in a long chain"
+ },
+ "scan": {
+  "command": "GIT_INDEX_FILE=<temp> git read-tree HEAD; git add -A; ~/.bun/bin/zigmini scan <worktree> --scope tracked (env -i)",
+  "result": "exit=0 changed=116 \"total\":0 \"didScan\":true \"revision\":6",
+  "realIndexStaged": 0,
+  "note": "run 1 before this field was written; run 2 after it is in the final report"
+ }
+}

@@ -73,6 +73,18 @@ fun heldOutcomeLabel(outcome: String?, lang: UiLanguage = UiLanguage.EN): String
     lang,
 )
 
+private val SKILL_MISSING_SDK = Regex("skill_missing_sdk:(.+)")
+
+/**
+ * F4-B3: what a notice row says. An agent warning whose code the app explains (`skill_missing_sdk:<name>`, the web's
+ * agents.warning.skillMissingSdk) is said in plain words; any other notice keeps its own message.
+ */
+fun noticeText(d: JsonObject, lang: UiLanguage = UiLanguage.EN): String {
+    val sdk = d.str("code")?.takeIf { d.str("kind") == "agent-warning" }?.let { SKILL_MISSING_SDK.matchEntire(it) }
+    val message = sdk?.let { I18n.t(ChatStrings, "chat.agentWarning.skillMissingSdk", lang, "name" to it.groupValues[1]) } ?: d.str("message").orEmpty()
+    return I18n.t(ChatStrings, "chat.notice", lang, "message" to message)
+}
+
 /**
  * Bug 82: where a row of place [order] goes in [orders] (each row's place, in list order; null is a streaming answer without
  * a seq yet, which stays at the tail). Rows stay sorted, so the scan starts at the tail and a tie goes after the earlier row.
@@ -207,7 +219,7 @@ data class ChatState(
                 items = items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it },
                 orders = orders + items.filter { it.key !in orders }.associate { it.key to (e.seq ?: lastSeq) },
             )
-            "notice" -> add(ChatItem.System(key("n"), I18n.t(ChatStrings, "chat.notice", lang, "message" to d.str("message").orEmpty()), error = d.str("level") == "error"), e.seq)
+            "notice" -> add(ChatItem.System(key("n"), noticeText(d, lang), error = d.str("level") == "error"), e.seq)
             "error" -> add(ChatItem.System(key("x"), I18n.t(ChatStrings, "chat.error", lang, "message" to d.str("message").orEmpty()), error = true), e.seq)
             else -> this
         }

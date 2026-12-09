@@ -57,6 +57,8 @@ export interface HarnessOptions {
 	readonly modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	/** Recovery tests must switch between different real model budgets. */
 	readonly secondModelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
+	/** Input kinds the fake models declare (default: the engine's, text only), for media tool contracts. */
+	readonly modelInput?: readonly ("text" | "image" | "video")[];
 	readonly compactionSettings?: Readonly<Record<string, unknown>>;
 	/** OMO config (`<user home>/.omo/omo.json`), written before the engine starts: the engine reads it once at start. */
 	readonly omoConfig?: Readonly<Record<string, unknown>>;
@@ -76,6 +78,11 @@ export interface HarnessOptions {
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
 	readonly extensions?: readonly string[];
+	/**
+	 * Opt-in MCP for a contract that tests MCP tools themselves: the engine's MCP extension stays on and these local stdio servers are
+	 * its mcp.json (a test shadows the bundled network servers by name). Without it the harness loads no MCP server (Bug 63).
+	 */
+	readonly mcpServers?: Readonly<Record<string, { readonly command: string; readonly args: readonly string[] }>>;
 	/** OMO `askUser.timeoutMinutes` (minimum 1) for question-timeout fixtures. */
 	readonly askUserTimeoutMinutes?: number;
 	readonly workUrl?: string;
@@ -190,6 +197,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 						contextWindow: options.modelGeometry.contextWindow, maxTokens: options.modelGeometry.maxTokens,
 					}),
 					...(id === SECOND_FAKE_MODEL ? options.secondModelGeometry ?? {} : {}),
+					...(options.modelInput === undefined ? {} : { input: options.modelInput }),
 					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
 					...(options.modelDefaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.modelDefaultThinkingLevel }),
 				})),
@@ -212,6 +220,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		// uncontrolled time after the session binds, and OMO aborts any in-flight compaction on that tool change
 		// (agent-session.js setActiveToolsByName). No contract test uses MCP; senpi docs/mcp.md "Disabling MCP entirely".
 		disabledBuiltinExtensions: ["mcp"],
+		...(options.mcpServers === undefined ? {} : { disabledBuiltinExtensions: [] }),
 		...(extensions === undefined ? {} : { extensions }),
 		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
 		...(options.defaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.defaultThinkingLevel }),
@@ -228,6 +237,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(agentDir, "settings.json"), canonicalSettings);
 	writeFileSync(join(agentDir, "auth.json"), canonicalAuth);
 	if (options.agentState !== undefined) writeFileSync(join(agentDir, "state.json"), JSON.stringify(options.agentState));
+	if (options.mcpServers !== undefined) writeFileSync(join(agentDir, "mcp.json"), JSON.stringify({ mcpServers: options.mcpServers }));
 	for (const [path, content] of Object.entries(options.agentFiles ?? {})) {
 		mkdirSync(dirname(join(agentDir, path)), { recursive: true });
 		writeFileSync(join(agentDir, path), content);
