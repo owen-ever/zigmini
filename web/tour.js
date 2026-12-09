@@ -96,6 +96,12 @@ export function nextShown(mode, step) {
 /** The step id while the tour runs; the stylesheet draws the composer's focus outline only while its step is shown. */
 export const TOUR_STEP_ATTR = "data-tour-step";
 
+/**
+ * A step's target may carry this attribute: the dictionary key of the sentence the step shows instead of its own, while
+ * the target stands for something else (app.js marks the Agents button while agents are locked).
+ */
+export const TOUR_TEXT_ATTR = "data-tour-text";
+
 /** The hint line names every way the step goes on; `next` tells whether 다음 is shown beside a click. */
 export function hintKey(mode, next = false) {
 	if (mode === "click") return next ? "tour.hint.clickNext" : "tour.hint.click";
@@ -320,7 +326,7 @@ export function installTour(doc, win, storage) {
 	};
 
 	const hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => !el.disabled));
-	const sentence = () => t(`tour.step.${step.id}`, { name: subjectName(agentName()) });
+	const sentence = () => t(doc.querySelector(firstSelector(step))?.getAttribute(TOUR_TEXT_ATTR) ?? `tour.step.${step.id}`, { name: subjectName(agentName()) });
 
 	/** A step whose element became usable or unusable changes mode: every mark of the old mode goes before the new one is drawn. */
 	const switchMode = (wanted) => {

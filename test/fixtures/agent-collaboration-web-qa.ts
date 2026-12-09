@@ -509,7 +509,7 @@ async function collectBrowserSavedFiles(since: number, seeded: Seed): Promise<{ 
 const startedAt = Date.now();
 const environment = { scrubbed: scrubbedEnv, engine: engineUnderTest() };
 const seedBox: { value: Seed | null } = { value: null };
-const server = await startInboxServer({ prepare: (harness, dataDir) => { seedBox.value = seed(harness.home, dataDir, join(harness.sessionDir, "zgw-main.jsonl"), harness.sessionDir); } });
+const server = await startInboxServer({ agentsOpen: true, prepare: (harness, dataDir) => { seedBox.value = seed(harness.home, dataDir, join(harness.sessionDir, "zgw-main.jsonl"), harness.sessionDir); } });
 if (!seedBox.value) throw new Error("seed_missing");
 const seeded: Seed = seedBox.value;
 // The browser opens the page on localhost: the agent-tool client cookie is host-scoped (not port-scoped), and the operator's

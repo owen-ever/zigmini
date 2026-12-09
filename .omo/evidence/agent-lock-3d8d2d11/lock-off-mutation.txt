@@ -1,0 +1,18 @@
+# Lock-measuring tests with AGENT_FEATURE_LOCKED = false (temporary worktree at c563331b, one-line change in src/agent/lock.ts)
+# test/contract/agent-lock.contract.test.ts + test/unit/agent-lock.test.ts; expected: the locked cases fail
+(fail) the shipped gateway entry stays locked whatever its environment holds: it refuses agent creation, use and new collaboration, and leaves main and the agent data as they were [677.39ms]
+(pass) the test-only open entry gives the unlocked behaviour: the gateway lists the agent and admits a collaboration request to authentication [292.02ms]
+(fail) agent lock guard: the-shipped-lock-is-on-and-no-environment-value-opens-it [2.13ms]
+(pass) agent lock guard: the-locked-routes-are-the-agent-api-and-the-main-agent-list-only [0.05ms]
+(pass) agent lock guard: only-a-new-request-and-its-staged-file-are-locked-collaboration-operations [0.02ms]
+(pass) agent lock guard: the-refusal-is-http-423-with-the-agents-locked-code [0.05ms]
+(pass) agent lock guard: a-locked-hub-refuses-messages-to-an-agent-conversation-and-stores-nothing [18.95ms]
+(pass) agent lock guard: a-locked-hub-still-takes-main-messages-and-an-unlocked-hub-takes-agent-messages [48.18ms]
+(pass) agent lock guard: a-locked-hub-refuses-only-the-manual-new-session-of-an-agent [32.76ms]
+(pass) agent lock guard: only-a-locked-agent-turn-with-no-gateway-input-counts-as-the-engines-own-wake [46.59ms]
+(pass) agent lock guard: a-locked-collaboration-refuses-a-new-request-before-authentication-and-keeps-the-rest [32.47ms]
+(fail) agent lock guard: the-test-entry-open-call-opens-the-lock-of-its-own-process [0.19ms]
+ 9 pass
+ 3 fail
+Ran 12 tests across 2 files. [1196.00ms]
+EXIT 1

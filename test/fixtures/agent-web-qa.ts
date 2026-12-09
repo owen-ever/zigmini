@@ -275,7 +275,7 @@ const mobile = (webUrl: string) => `${common(webUrl, 390, 844)}
 	await shot("17-mobile-agent-conversation");
 ${finish}`;
 
-const server = await startInboxServer({});
+const server = await startInboxServer({ agentsOpen: true });
 // The checks compare the Korean texts; since improvement 251 a fresh home comes up in English, so the UI language is set first.
 const language = await fetch(`${server.webUrl}/api/settings/language`, { method: "PUT", body: JSON.stringify({ language: "ko" }), headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10_000) });
 console.log(`AGENT_QA_READY ${JSON.stringify({ webUrl: server.webUrl, language: language.status })}`);

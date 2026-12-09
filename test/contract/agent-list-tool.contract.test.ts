@@ -20,7 +20,7 @@ test("main's agent list endpoint lists two agents, drops a trashed one and never
 	const GOOD_AUTH = "Bearer question-contract-token";
 	const list = (auth = GOOD_AUTH) => api("/internal/agent-list", "GET", undefined, { authorization: auth });
 	try {
-		gateway = await startQuestionGateway(home, port, lan, rpc.url);
+		gateway = await startQuestionGateway(home, port, lan, rpc.url, { agentsOpen: true });
 		const created: { id: string; name: string; convId: string }[] = [];
 		for (const [name, body] of [["Interviewer", "ROLE-BODY-SECRET"], ["Coach", "COACH-BODY-SECRET"]] as const) {
 			const response = await api("/api/agents", "POST", { source: definition(name, body) });

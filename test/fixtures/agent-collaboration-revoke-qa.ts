@@ -91,7 +91,7 @@ try {
 `;
 
 const seedBox: { value: Seed | null } = { value: null };
-const server = await startInboxServer({ prepare: (harness, dataDir) => { seedBox.value = seed(harness.home, dataDir, join(harness.sessionDir, "zgw-main.jsonl"), harness.sessionDir); } });
+const server = await startInboxServer({ agentsOpen: true, prepare: (harness, dataDir) => { seedBox.value = seed(harness.home, dataDir, join(harness.sessionDir, "zgw-main.jsonl"), harness.sessionDir); } });
 const results: Awaited<ReturnType<typeof runStep>>[] = [];
 let cleanup: Record<string, unknown> = {};
 try {

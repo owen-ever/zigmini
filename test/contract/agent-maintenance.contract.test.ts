@@ -8,6 +8,7 @@ import { cleanupInbox, startInboxServer } from "../fixtures/inbox-server.ts";
 test("main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed", async () => {
 	// Given an isolated gateway, real bridge/native host and the local fake model.
 	const server = await startInboxServer({
+		agentsOpen: true,
 		modelFixture: new URL("../fixtures/fake-model.ts", import.meta.url).pathname,
 		prepare(_harness, dataDir) {
 			const db = new Database(join(dataDir, "gateway.sqlite"));
