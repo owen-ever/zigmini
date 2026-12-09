@@ -1,0 +1,23 @@
+Bug 591 mutation runs (local, bun run heavy mutation --clean-env -- bun run test:mutation git-guard-recheck; fresh random seed each run)
+
+Run 1 (commit e2ccad82 code): seed=1343728101, sample=16 of 111 candidates, killed 11/16 -> FAILED (5 survivors)
+  evidence: .omo/evidence/mutation/2026-12-09T064611.607Z-git-guard-recheck-seed1343728101.json
+  survivors and what was done:
+  1. src/store.ts noteReplacementRejected: "old.workId !== workId ||" -> "&&" survived. The work id check is implied by the
+     command id check (a command id belongs to one work), so the check was redundant: removed from the code.
+  2. src/store.ts decisionContextReason main branch: question "&&" -> "||" survived: no guard had an ordinary main select.
+     Guard added: an unmarked main select still becomes context_changed after a chat message.
+  3. src/store.ts gitGuardCard: "gitGuard === true" -> "=== false" survived: every guard card also had a tool call id.
+     Guard changed: main's engine-git guard card is marked with no tool call id (the real shape of that card).
+  4. src/security/git-guard.ts takeGuardAllow validation "&&" -> "||" survived: no guard fed a malformed allow line.
+     Guard added: malformed allow lines (11 shapes) never become an allow and still mark the card; 20 values of 200 chars are an allow.
+  5. src/store.ts noteReplacementRejected appendEvent deletion survived. Guard added: the refusal event is recorded once
+     with its code, and a second refused report on the same command records nothing more.
+  Equivalent mutants excluded: none.
+
+Run 2 (code and guards after the changes above): seed=1030946453, sample=16 of 109 candidates, killed 16/16 -> PASSED
+  evidence: .omo/evidence/mutation/2026-12-09T074621.934Z-git-guard-recheck-seed1030946453.json
+  survivors: none
+
+New tests: 9 in test/unit/git-guard-recheck.guards.ts (all 9 are mutation guards, run by test/unit/git-guard-recheck.test.ts
+and test/mutation/git-guard-recheck.test.ts). Mutation guard share of new tests: 9/9 = 100%.

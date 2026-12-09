@@ -3654,7 +3654,7 @@ export class Store {
 				} catch (error) {
 					if (!(error instanceof DecisionStoreError)) throw error;
 					// Bug 591: the work still gets the refusal, and the card it rechecked says so instead of waiting for a result.
-					this.noteReplacementRejected(workId, command.id, report, error);
+					this.noteReplacementRejected(command.id, report, error);
 					return error;
 				}
 			}
@@ -3708,12 +3708,12 @@ export class Store {
 		return result;
 	}
 
-	/** Bug 591: inside recordWorkUpdate. Only the card this work's recheck command asked about, while it waits for the result. */
-	private noteReplacementRejected(workId: string, commandId: string, report: WorkReport, error: DecisionStoreError): void {
+	/** Bug 591: inside recordWorkUpdate. Only the card this work's recheck command (its own command id) asked about, while it waits for the result. */
+	private noteReplacementRejected(commandId: string, report: WorkReport, error: DecisionStoreError): void {
 		const details = report.details as Record<string, unknown>;
 		const old = this.getDecision(String(details.replaces_decision_id));
 		const operation = old ? this.latestDecisionOperation(old.id) : null;
-		if (!old || old.workId !== workId || old.status !== "submitted" || operation?.data.commandId !== commandId ||
+		if (!old || old.status !== "submitted" || operation?.data.commandId !== commandId ||
 			!["recheck", "request_permission"].includes(operation.data.request.mode)) return;
 		this.transitionDecision(old.id, old.revision, { status: "needs_review", reason: REPLACEMENT_REJECTED });
 		this.appendEvent(old.ownerConv, "decision.replacement_rejected", { scope: old.scope, reportId: report.sourceKey, oldId: old.id, code: error.code });

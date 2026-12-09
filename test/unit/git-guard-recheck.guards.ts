@@ -138,11 +138,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "an ordinary select card without the guard mark still becomes recheck-only after a main instruction",
+		name: "an ordinary select card without the guard mark still becomes recheck-only after a main instruction or a main chat message",
 		run: (m) => withSetup(m, (t) => {
 			const card = t.guardCard(t.workOwner, {});
 			t.instruct("Change the plan");
 			deepStrictEqual(t.state(card.id), { status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
+			const mainCard = t.guardCard(t.mainOwner, {});
+			t.chat("Change the plan");
+			deepStrictEqual(t.state(mainCard.id), { status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
 		}),
 	},
 	{
@@ -176,9 +179,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "main's guard card stays answerable after a chat message and closes when its dialog times out",
+		name: "main's guard card (marked, no tool call: the engine's own git) stays answerable after a chat message and closes when its dialog times out",
 		run: (m) => withSetup(m, (t) => {
-			const card = t.guardCard(t.mainOwner);
+			const card = t.guardCard(t.mainOwner, { gitGuard: true });
 			t.chat("What is the status?");
 			deepStrictEqual(t.state(card.id), { status: "pending", reason: null, allowedActions: ["answer"] });
 			t.timeout(card.id, t.mainOwner);
@@ -218,6 +221,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.service.refresh(`work:${t.work.id}`);
 			deepStrictEqual(t.state(card.id), { status: "needs_review", reason: "replacement_rejected", allowedActions: ["recheck"] });
 			strictEqual(t.store.getDecision(older.id)!.supersededBy, null, "the named card is not touched");
+			// A second refused report on the same command finds the card no longer waiting: it is recorded once.
+			throws(() => t.store.recordWorkUpdate(t.work.id, { sourceKey: JSON.stringify([WORK_PATH, "report-2"]), kind: "question", commandSeq: control.seq, summary: "replaced", details }),
+				(error: unknown) => code(error) === "invalid_decision");
+			const rejected = t.store.recentEvents("main").filter((event) => event.type === "decision.replacement_rejected").map((event) => event.data);
+			deepStrictEqual(rejected, [{ scope: `work:${t.work.id}`, reportId: JSON.stringify([WORK_PATH, "report"]), oldId: card.id, code: "invalid_decision" }]);
 		}),
 	},
 	{
@@ -228,6 +236,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.takeGuardAllow(m.withGuardAllow("head\nbody", allow)), { title: "head\nbody", allow, guard: true });
 			deepStrictEqual(m.takeGuardAllow("head\nbody"), { title: "head\nbody", allow: null, guard: false });
 			ok(m.withGuardAllow("head", null).startsWith("head\n"), "the mark is its own last line");
+			// A malformed allow never becomes an allow, and the line still marks the card as the guard's.
+			const line = (value: unknown) => `head\nzgw-git-guard-allow:${Buffer.from(JSON.stringify(value)).toString("base64url")}`;
+			for (const bad of [null, [], { option: "", values: allow.values }, { option: "x", values: [] }, { option: "x", values: "abc" },
+				{ option: "x", values: [{ value: " ", rule: "email" }] }, { option: "x", values: [{ value: "a\nb", rule: "email" }] },
+				{ option: "x", values: [{ value: "v", rule: "Email Rule" }] }, { option: "x", values: [{ value: "x".repeat(201), rule: "email" }] },
+				{ option: "x", values: [{ value: 7, rule: "email" }] }, { option: "x", values: Array.from({ length: 21 }, (_, i) => ({ value: `v${i}`, rule: "email" })) }]) {
+				deepStrictEqual(m.takeGuardAllow(line(bad)), { title: "head", allow: null, guard: true }, JSON.stringify(bad));
+			}
+			deepStrictEqual(m.takeGuardAllow("head\nzgw-git-guard-allow:%%%"), { title: "head", allow: null, guard: true });
+			const edge = { option: "x", values: Array.from({ length: 20 }, (_, i) => ({ value: `${"v".repeat(199)}${i % 10}`, rule: "email" })) };
+			deepStrictEqual(m.takeGuardAllow(line(edge)), { title: "head", allow: edge, guard: true }, "20 values of 200 characters are still an allow");
 		},
 	},
 ];
