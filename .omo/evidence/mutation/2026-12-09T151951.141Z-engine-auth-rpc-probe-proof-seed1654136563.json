@@ -1,0 +1,32 @@
+{
+  "target": "web onboarding todo 5 auth_rpc install probe: proof",
+  "seed": 1654136563,
+  "count": 8,
+  "candidates": 2,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#return true;",
+      "file": "src/engine/install.ts",
+      "line": 241,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login: engine_capability_missing:auth_rpc",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return true;",
+      "file": "src/engine/install.ts",
+      "line": 241,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login: engine_capability_missing:auth_rpc",
+      "verdict": "killed",
+      "ms": 83
+    }
+  ],
+  "survivors": []
+}

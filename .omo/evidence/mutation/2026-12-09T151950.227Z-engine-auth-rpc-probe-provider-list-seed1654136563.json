@@ -1,0 +1,54 @@
+{
+  "target": "web onboarding todo 5 auth_rpc install probe: provider-list",
+  "seed": 1654136563,
+  "count": 8,
+  "candidates": 4,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!Array.isArray(listed?.providers)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 239,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!Array.isArray(listed?.providers)) return false;",
+      "after": "",
+      "killedBy": "auth-rpc-a-missing-provider-array-or-a-failed-command-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/engine/install.ts#provider-list-session-drop#0#const listed = await command(\"get_auth_providers\", { sessionId }) as { readonly providers?: unknown } | null | undefined;",
+      "file": "src/engine/install.ts",
+      "line": 238,
+      "operator": "provider-list-session-drop",
+      "before": "\t\tconst listed = await command(\"get_auth_providers\", { sessionId }) as { readonly providers?: unknown } | null | undefined;",
+      "after": "\t\tconst listed = await command(\"get_auth_providers\", {}) as { readonly providers?: unknown } | null | undefined;",
+      "killedBy": "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!Array.isArray(listed?.providers)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 239,
+      "operator": "negation-removal",
+      "before": "\t\tif (!Array.isArray(listed?.providers)) return false;",
+      "after": "\t\tif (Array.isArray(listed?.providers)) return false;",
+      "killedBy": "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login: engine_capability_missing:auth_rpc",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (!Array.isArray(listed?.providers)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 239,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!Array.isArray(listed?.providers)) return false;",
+      "after": "\t\tif (!Array.isArray(listed?.providers)) return true;",
+      "killedBy": "auth-rpc-a-missing-provider-array-or-a-failed-command-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 72
+    }
+  ],
+  "survivors": []
+}

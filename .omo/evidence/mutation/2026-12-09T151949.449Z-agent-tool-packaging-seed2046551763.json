@@ -1,0 +1,186 @@
+{
+  "target": "294 item 13 engine capability proof and package files",
+  "seed": 2046551763,
+  "count": 16,
+  "candidates": 62,
+  "excluded": {},
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 89,
+      "operator": "statement-deletion",
+      "before": "\tif (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "after": "",
+      "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 331
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 263,
+      "operator": "logical-flip",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "\tif (!Array.isArray(pin.capabilities) && !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: The input did not match the regular expression /^Error: engine_pin_invalid:capabilities$/. Input:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "scripts/package-shape.ts#negation-removal#0#return required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 104,
+      "operator": "negation-removal",
+      "before": "\treturn required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "after": "\treturn required.filter((file) => info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "killedBy": "engine-pack-violations-report-each-missing-file-by-name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (probe === undefined) throw new Error(`engine_capability_unknown:${capability}`);",
+      "file": "src/engine/install.ts",
+      "line": 249,
+      "operator": "statement-deletion",
+      "before": "\t\tif (probe === undefined) throw new Error(`engine_capability_unknown:${capability}`);",
+      "after": "",
+      "killedBy": "an-unknown-required-capability-refuses-instead-of-passing: The input did not match the regular expression /^Error: engine_capability_unknown:agent_tool_future$/. Input:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 263,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return pin.capabilities;",
+      "file": "src/engine/install.ts",
+      "line": 264,
+      "operator": "statement-deletion",
+      "before": "\treturn pin.capabilities;",
+      "after": "",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 227,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "after": "\t\t\tif (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return true;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"install\":{\"phase\":\"active\",\"digest\":\"d1\"}}",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#if (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 227,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "after": "\t\t\tif (installed?.phase !== \"installed\" || typeof installed.digest === \"string\") return false;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "file": "src/engine/install.ts",
+      "line": 256,
+      "operator": "negation-removal",
+      "before": "\t\tif (!proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "after": "\t\tif (proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision === 1 && ack.grants !== 0 && ack.missing === \"deny\";",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return [`omo-${version}-gateway-port.manifest.json`, ...patches].map((name) => `${ENGINE_PATCH_DIR}/${name}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\treturn [`omo-${version}-gateway-port.manifest.json`, ...patches].map((name) => `${ENGINE_PATCH_DIR}/${name}`);",
+      "after": "",
+      "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 335
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "file": "src/engine/install.ts",
+      "line": 207,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "after": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return true;",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (typeof opened?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof opened?.sessionId !== \"string\") return false;",
+      "after": "\t\tif (typeof opened?.sessionId === \"string\") return false;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/engine/install.ts#capability-proof-deletion#0#await bounded(proveCapabilities((type, params) => live.command(type, params), opened.sessionId, candidate, options.capabilities ?? [], scratch), timeout);",
+      "file": "src/engine/install.ts",
+      "line": 354,
+      "operator": "capability-proof-deletion",
+      "before": "\t\tawait bounded(proveCapabilities((type, params) => live.command(type, params), opened.sessionId, candidate, options.capabilities ?? [], scratch), timeout);",
+      "after": "\t\tvoid 0;",
+      "killedBy": "auth-rpc-the-install-smoke-pins-an-engine-that-answers-it-and-refuses-one-without-providers: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (typeof opened?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 218,
+      "operator": "boolean-flip",
+      "before": "\t\tif (typeof opened?.sessionId !== \"string\") return false;",
+      "after": "\t\tif (typeof opened?.sessionId !== \"string\") return true;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#0#if (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "\tif (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "after": "\tif (patches.length === 0 && patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 336
+    }
+  ],
+  "survivors": []
+}
