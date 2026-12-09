@@ -63,3 +63,29 @@ Fail-before details:
 
 New guard cases: 1 (`bug 580`); 2 changed. All are in `ENGINE_GUARDS`, which the t17 mutation spec runs against every mutant, so
 every new case is a mutation guard (100 percent, rule: 20 percent or more).
+
+## Mutation (local, before the dev merge)
+
+`bun run heavy mutation --clean-env -- bun run test:mutation agent-isolation-t17` on 658f7bc9, new random seed.
+
+- Seed 1683118954, sample 40 of 48 candidates, 0 excluded, killed 40/40, 0 survivors (`runs/mutation-t17.txt`,
+  `../mutation/2026-12-09T094210.382Z-agent-isolation-t17-seed1683118954.json`).
+- The run used the contract engine `5.1.79-zgw.18`, built from the revision 18 manifest by `host/omo-check/check.ts`.
+- The mutation regions now anchor `wakeupSourceOf(entry, recovery = false)`. Five sampled mutants hit the bug 580 lines, and
+  each was killed:
+  - `recovery = true`: killed by the `F1-r4, bug 580` guard.
+  - `entry.kind !== "dynamic"`: killed by the `F1-r4, bug 580` guard.
+  - The two equality flips on the `source` line: killed by the `F2 R4-r3` guard.
+  - The `"unknown"` literal swap: killed by the `bug 580` guard.
+
+## test:all run 1 (658f7bc9): exit 1, known bug 572 only
+
+`env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all`, 18:42-20:05 KST (`runs/test-all-1-summary.txt`).
+
+- tsc 0. Unit: shared 397 files and 5 alone files, `failed=none`.
+- Contract (engine `5.1.79-zgw.18`, built by `host/omo-check/check.ts` from the revision 18 manifest): shared 139 files, 555
+  pass, 1 skip (the existing packaged beta7 case), 1 fail; the 3 alone files pass. `TREE_CHECK result clean`.
+- The one fail is `(fail) (unnamed) [6460.48ms] a beforeEach/afterEach hook timed out`, right after the last shared file
+  (`work-stop-evidence`, all of its cases pass). This is bug 572 exactly (patch notes: the preload's global afterAll passes Bun's
+  5 s hook limit after the last shared contract file; first seen at 5649 ms). No named test failed. This work does not touch
+  `test/preload.ts` or the compile cache. Bug 572 is not fixed here (out of scope); a second run decides the gate.
