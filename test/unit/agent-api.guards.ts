@@ -159,6 +159,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([refused.status, await refused.json()], [400, { error: "unsafe_path" }]);
 			deepStrictEqual(files.list().map((row) => row.id).sort(), [id, detail.id].sort());
 			strictEqual(existsSync(join(files.root, ".trash", plain)), true);
+			// And an entry that is a dangling link is refused by the agent root check (path) before the folder move, the refusal a
+			// same-id restore gives; without that check the move would answer unsafe_path instead.
+			const dangling = `${id}-2026-01-04T00:00:00.000Z`;
+			symlinkSync(join(files.root, ".trash", "missing-target"), join(files.root, ".trash", dangling));
+			const linkRefused = await api.handle(request(`/trash/${encodeURIComponent(dangling)}/restore`, "POST", { newId: true }), true);
+			deepStrictEqual([linkRefused.status, await linkRefused.json()], [400, { error: "path" }]);
+			deepStrictEqual(files.list().map((row) => row.id).sort(), [id, detail.id].sort());
 			// And a folder whose name has no archive time is not an archive entry.
 			const untimed = `${id}-not-a-time`;
 			mkdirSync(join(files.root, ".trash", untimed));

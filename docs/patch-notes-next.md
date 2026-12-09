@@ -1287,10 +1287,10 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r5.md`(R8-r5, 변이 G3·H5 표).
 
-### 590. 참고: restoreAs의 중복 경로 검사와 getAllTools가 없을 때의 isEvalOnlyRouting
+### 590. 참고: getAllTools가 없을 때의 isEvalOnlyRouting(restoreAs 경로 검사는 중복이 아니어서 감시를 붙임)
 
 - **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 검토 F2-r5(R12-r5, R13-r5, 정보 수준). 운영자는 아직 모릅니다.
-- **내용 1(확인됨, 변이 M5):** `restoreAs`의 `this.checked(join(".trash", entry))`(`src/agent/files.ts:301`)를 지워도 agent-api 단위 시험 37개가 모두 통과합니다. 항목 이름은 정규식으로 구분자를 막고, 옮기기는 `O_NOFOLLOW` descriptor로 하므로 이 검사는 이미 지운 lstat 검사처럼 중복으로 보입니다(추정). 지우고 이유를 적거나 감시를 붙일지 정해야 합니다.
+- **내용 1(확인됨, 고침):** `restoreAs`(`src/agent/files.ts:301`)와 `restore`(`:291`)의 `this.checked(join(".trash", entry))`는 중복이 아닙니다. 보관 항목이 끊긴 링크(dangling symlink)면 이 검사가 폴더 옮기기 전에 `path`로 거절합니다. 검사가 없으면 옮기기가 `unsafe_path`로 거절해 거절 이름이 바뀝니다. 처음 적은 "중복으로 보임"(추정)은 틀렸습니다. 이 변경을 잡는 감시가 없어 최종 게이트 2의 `test:mutation`에서 agent-api(시드 416791741)와 agent-files(시드 1100764823)가 실패했습니다. 두 감시 시험에 끊긴 링크 항목의 거절(`path`, 아무것도 옮기지 않음)을 더했고, 같은 시드로 두 변이가 잡힙니다.
 - **내용 2(확인됨, 코드):** 버그 582 수정(t09 패치 `agentWithholdsNativeBash`, `host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch:669`)은 stock `isEvalOnlyRouting`에 기댑니다. 이 함수는 호스트에 `pi.getAllTools`가 없으면 false를 냅니다. 그러면 허가된 등록 에이전트에 네이티브 bash 스키마가 다시 실립니다. bash 허가와 provider 차단은 그대로 적용됩니다.
 - **영향 범위:** 낮음(정보). 지금 동작에 보이는 결함은 없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.

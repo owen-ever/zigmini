@@ -51,7 +51,7 @@ const BINDING = { toolCallId: "call_1", toolName: "edit", args: { path: "a.md" }
 const held = (operationId: string) => ({ operationId, toolCallId: "call_1", toolName: "edit", input: { path: "a.md" }, sessionId: "durable-b", onBranch: true, state: "held" as const,
 	origin: { clientInputId: "input-1", userEntryId: "u-1", assistantEntryId: "a-1" } });
 /** In-memory ledger with the item 4 state machine and call counters. */
-export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart?: boolean; engineState?: string; executeThrows?: boolean; ack?: number } = {}) {
+export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart?: boolean; engineState?: string; executeThrows?: boolean; ack?: number; resumeRefused?: boolean } = {}) {
 	const calls = { execute: 0, resume: 0, policy: 0, ack: 0, result: 0, start: 0 };
 	let state: State = initial;
 	let generation = initial === "ready" ? 0 : 1;
@@ -85,7 +85,7 @@ export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart
 			if (options.executeThrows) throw new Error("transport_closed");
 			return { executed: true, state: options.engineState ?? "succeeded", result: { content: [{ type: "text", text: "done" }] } };
 		},
-		resume: async (_op, id) => { calls.resume++; const fresh = !continuations.has(id); continuations.add(id); return { accepted: fresh, duplicate: !fresh }; },
+		resume: async (_op, id) => { calls.resume++; if (options.resumeRefused) return { accepted: false, duplicate: false }; const fresh = !continuations.has(id); continuations.add(id); return { accepted: fresh, duplicate: !fresh }; },
 	};
 	return { ledger, engine, calls, block: () => { blocked = true; }, state: () => state };
 }
@@ -395,6 +395,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		throws(() => m.resumeAnswer({}), /agent_tool_resume_answer_invalid/);
 		throws(() => m.resumeAnswer(null), /agent_tool_resume_answer_invalid/);
 		deepStrictEqual(m.resumeAnswer({ accepted: false, duplicate: false }), { accepted: false, duplicate: false });
+		// The admission must be this continuation's: another admitted id is refused; without an expected id any admission counts.
+		throws(() => m.resumeAnswer({ disposition: "started", clientInputId: "c-2" }, "c-1"), /agent_tool_resume_admission_mismatch/);
+		throws(() => m.resumeAnswer({ disposition: "queued", admission: { clientMessageId: "c-2" } }, "c-1"), /agent_tool_resume_admission_mismatch/);
+		deepStrictEqual(m.resumeAnswer({ disposition: "started", clientInputId: "c-2" }), { accepted: true, duplicate: false });
+	} },
+	{ name: "an engine refusal of the continuation is reported as continuation_refused, not as a duplicate or a resume", run: async (m) => {
+		const w = fakeWorld("ready", { resumeRefused: true });
+		deepStrictEqual(await m.deliverGrantedOperation(w, input()), { state: "continuation_refused", continuationId: "cont-1" });
+		deepStrictEqual([w.calls.execute, w.calls.resume], [1, 1]);
 	} },
 	{ name: "cancelled and missing invocations are not delivered", run: async (m) => {
 		const w = fakeWorld("cancelled");

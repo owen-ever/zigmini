@@ -170,6 +170,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			throws(() => store.save(id, BASE.replace("Role", "Changed")), /escapes/);
 			for (const invalid of ["../outside", "/outside", ".trash", "1234567g", ""]) throws(() => store.read(invalid), /id/);
 			throws(() => store.restore("../outside"), /entry/);
+			// And an archive entry that is a dangling link is refused as a path before the folder move and stays archived.
+			const dangling = "0badc0de-2026-01-04T00:00:00.000Z";
+			mkdirSync(join(store.root, ".trash"), { recursive: true });
+			symlinkSync(join(store.root, ".trash", "missing-target"), join(store.root, ".trash", dangling));
+			throws(() => store.restore(dangling), /Dangling agent symlink/);
+			deepStrictEqual([existsSync(join(store.root, "0badc0de")), readdirSync(join(store.root, ".trash")).includes(dangling)], [false, true]);
 			strictEqual(readFileSync(join(outside, "agent.md"), "utf8"), BASE);
 		});
 	} },
