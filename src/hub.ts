@@ -3796,7 +3796,7 @@ export class Hub {
 		}
 		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
 		if (owner.scope === this.conversationScope(owner.conv)) this.unwatchConversation(owner.conv);
-		const { title: rawTitle, allow } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
+		const { title: rawTitle, allow, guard } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
 		const permission = method === "select" && (event.nativePermission === undefined
 			? rawTitle.startsWith(PERMISSION_PREFIX) : event.nativePermission !== null);
 		const [firstLine, ...rest] = rawTitle.split("\n");
@@ -3826,7 +3826,8 @@ export class Hub {
 			...(typeof event.required === "boolean" ? { required: event.required } : {}),
 			payload: { title: request.title, detail: request.detail, options: request.options,
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
-				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}) },
+				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}),
+				...(method === "select" && guard && !permission ? { gitGuard: true } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
