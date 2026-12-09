@@ -36,3 +36,8 @@
 - `diag-after-run1.txt`, `diag2-after.txt`: 보고 요청이 오지 않은 원인 진단. 읽기 전용 작업 세션이 `zgw_work_report` 전에 도구 허가 카드를 띄웠고 시험이 답하지 않았습니다. `work-routing.contract.test.ts`처럼 시험이 “Allow once”로 답하게 고쳤습니다. 제품 결함은 아닙니다.
 
 ## 뮤테이션 — `mutation-run1.txt`, `.omo/evidence/mutation/*-session-entries-seed*.json`
+
+- 1회차(`mutation-run1.txt`): reconcile-stall 시드 1447325455 20/20 죽음. session-entries 시드 1114586661 17/20(생존 3: `stall.ts` 시각 검사 `&&`→`||`, `mainReport` ledger 검사 `||`→`&&`, `reportEntries`의 "Entry not found" 아닌 거절 다시 던지기 삭제).
+- 원인: 기록 시험이 같은 코드끼리 비교했고, ledger 불일치와 다른 거절 갈래를 보는 시험이 없었습니다. 독립 기준(`forwardRecord`, 고치기 전 앞으로 읽기 규칙)과 감시 시험 2개를 더했습니다.
+- 같은 시드 재생(`mutation-replay.txt`, 1114586661): 20/20 죽음.
+- 새 시드(`mutation-fresh.txt`, 833872416): 20/20 죽음, 생존 0.
