@@ -30,6 +30,8 @@ const server = createServer((connection) => {
         case "open_session": data = {sessionId:"probe-session"}; break;
         case "extension_request": data = ${JSON.stringify(tools)}; break;
         case "close_session": data = {}; break;
+        case "get_auth_providers": data = {providers:[{id:"zgw-fake",name:"Fake provider",authType:"api_key"}]}; break;
+        case "login_cancel": data = {}; break;
         default: connection.write(JSON.stringify({type:"response",id:command.id,success:false,error:"unexpected-command"}) + "\\n"); continue;
       }
       connection.write(JSON.stringify({type:"response",id:command.id,success:true,data}) + "\\n");

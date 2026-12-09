@@ -232,6 +232,14 @@ const CAPABILITY_PROBES: Readonly<Record<string, (command: EngineCommand, sessio
 			await command("close_session", { sessionId });
 		}
 	},
+	// Web onboarding todo 5: the gateway signs model accounts in over the engine's auth RPC on its own session. The probe lists the
+	// providers and cancels a login that never started (a no-op that still needs the command); it never sends login_start.
+	async auth_rpc(command, sessionId) {
+		const listed = await command("get_auth_providers", { sessionId }) as { readonly providers?: unknown } | null | undefined;
+		if (!Array.isArray(listed?.providers)) return false;
+		await command("login_cancel", { sessionId, provider: "zgw-probe-none" });
+		return true;
+	},
 };
 
 /** Refuses the candidate unless every required capability passes its probe; a failed command is a missing capability. */
