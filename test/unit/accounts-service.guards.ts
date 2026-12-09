@@ -1,0 +1,774 @@
+// Web onboarding todo 2: the accounts service (src/accounts/service.ts) against a scripted engine RPC. Guard names start with
+// the mutation region they watch, so test/mutation/accounts-service.test.ts runs one group per region.
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+interface Modules {
+	readonly service: typeof import("../../src/accounts/service.ts");
+	readonly types: typeof import("../../src/accounts/types.ts");
+}
+
+export async function load(src: string): Promise<Modules> {
+	return { service: await import(join(src, "accounts/service.ts")), types: await import(join(src, "accounts/types.ts")) };
+}
+
+const SERVICE = "src/accounts/service.ts";
+const region = (anchor: string): MutationRegion => ({ file: SERVICE, anchor });
+export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]>> = {
+	start: [region("async startLogin("), region("function sameOwner(")],
+	answer: [region("async answer(")],
+	cancel: [region("async cancelLogin("), region("private async cancelRunning(")],
+	dispatch: [region("onEvent(event: AccountsEvent): boolean {")],
+	login: [region("private loginEvent("), region("function httpsUrl(")],
+	finish: [region("private finish(")],
+	deadline: [region("private expire(")],
+	quiesce: [region("async quiesce(")],
+	restart: [region("onStatus(status: string): void {"), region("private async reconcile(")],
+	session: [region("private async session("), region("private async use<"), region("private async release(")],
+	attach: [region("private async open("), region("private async close("), region("private async attachments(")],
+	attention: [region("export function needsAttention(")],
+	status: [region("async status(")],
+	keys: [region("async setApiKey("), region("private async change<")],
+	view: [region("export function accountView("), region("async providers(")],
+	test: [region("async test(")],
+};
+
+const DIR = join(tmpdir(), "zgw-accounts-guards", "run", "accounts");
+const MAC = { surface: "mac", deviceId: null } as const;
+const PHONE = { surface: "device", deviceId: "dev-1" } as const;
+const PHONE2 = { surface: "device", deviceId: "dev-2" } as const;
+const SECRET_KEY = "zgw-test-secret-7f3a91";
+const SECRET_CODE = "zgw-test-code-55aa";
+const NAME_PROMPT = "Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it)";
+
+type Call = { type: string; params: Record<string, unknown> };
+type Reply = (params: Record<string, unknown>) => unknown;
+
+interface Rig {
+	readonly svc: InstanceType<Modules["service"]["AccountsService"]>;
+	readonly calls: Call[];
+	readonly logs: string[];
+	readonly settings: Map<string, string>;
+	readonly timers: { ms: number; run: () => void; cancelled: boolean }[];
+	readonly replies: Map<string, Reply>;
+	changes: number;
+	busy: string | null;
+	types(): string[];
+	emit(type: string, fields?: Record<string, unknown>): boolean;
+	sessionId(): string;
+}
+
+const ROWS = [
+	{ id: "zgw-fake-key", name: "Fake Key", authType: "api_key", status: { configured: false }, origin: { kind: "extension", extensionPath: "/zgw-test/ext.ts" } },
+	{ id: "chatgpt-subscription", name: "ChatGPT", authType: "oauth", status: { configured: false }, origin: { kind: "builtin" } },
+	{ id: "zgw-fake-oauth", name: "Fake OAuth", authType: "oauth", status: { configured: false } },
+	{ id: "anthropic-subscription", name: "Claude", authType: "oauth", status: { configured: false } },
+];
+
+function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig {
+	const calls: Call[] = [];
+	const replies = new Map<string, Reply>();
+	let opened = 0;
+	let current = "";
+	replies.set("open_session", () => ({ sessionId: (current = `acc-${++opened}`) }));
+	replies.set("get_auth_providers", () => ({ providers: ROWS }));
+	replies.set("get_provider_accounts", () => ({ accounts: [] }));
+	replies.set("verify_api_key", () => ({ ok: true }));
+	const r: Rig = {
+		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, busy: null,
+		svc: undefined as never,
+		types: () => calls.map((call) => call.type),
+		emit: (type, fields = {}) => r.svc.onEvent({ type, sessionId: current, ...fields }),
+		sessionId: () => current,
+	};
+	const rpc = {
+		async command<T>(type: string, params: Record<string, unknown> = {}): Promise<T> {
+			calls.push({ type, params });
+			const reply = replies.get(type);
+			return (reply ? await reply(params) : undefined) as T;
+		},
+	};
+	(r as { svc: Rig["svc"] }).svc = new m.service.AccountsService({
+		rpc, dir: DIR,
+		settings: { get: (key) => r.settings.get(key) ?? null, set: (key, value) => { r.settings.set(key, value); }, delete: (key) => { r.settings.delete(key); } },
+		busy: () => r.busy,
+		log: (line) => { r.logs.push(line); },
+		sanitize: (text) => text.replaceAll(SECRET_KEY, "[redacted]"),
+		schedule: (ms, run) => {
+			const timer = { ms, run, cancelled: false };
+			r.timers.push(timer);
+			return () => { timer.cancelled = true; };
+		},
+		onChange: () => { r.changes += 1; },
+	});
+	return r;
+}
+
+/** The engine answers login_cancel the way connection-handler.js does: the aborted login then ends with success false. */
+function engineCancels(r: Rig): void {
+	r.replies.set("login_cancel", (params) => {
+		queueMicrotask(() => r.emit("auth_login_end", { provider: params.provider, success: false, error: "Login cancelled" }));
+		return undefined;
+	});
+}
+
+async function code(promise: Promise<unknown>): Promise<string> {
+	try {
+		await promise;
+	} catch (error) {
+		return `${(error as { status?: number }).status}:${(error as Error).message}`;
+	}
+	return "resolved";
+}
+
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+const lastLog = (r: Rig) => JSON.parse((r.logs.at(-1) ?? "").replace(/^accounts_change /, "")) as Record<string, unknown>;
+const params = (r: Rig, type: string) => r.calls.filter((call) => call.type === type).map((call) => call.params);
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{
+		name: "start: a login opens the accounts session without zgw_conv and only its starter sees the view",
+		async run(m) {
+			const r = rig(m);
+			const view = await r.svc.startLogin("zgw-fake-oauth", MAC);
+			deepStrictEqual(r.calls.slice(0, 2), [
+				{ type: "open_session", params: { cwd: DIR, sessionPath: `${DIR}/session.jsonl` } },
+				{ type: "login_start", params: { sessionId: "acc-1", provider: "zgw-fake-oauth" } },
+			]);
+			deepStrictEqual(view, { provider: "zgw-fake-oauth", phase: "starting" });
+			deepStrictEqual(r.svc.view(MAC), view);
+			strictEqual(r.svc.view(PHONE), null);
+			deepStrictEqual(JSON.parse(r.settings.get("accounts.login") ?? "null"), { provider: "zgw-fake-oauth", surface: "mac", deviceId: null });
+			ok(r.changes > 0);
+		},
+	},
+	{
+		name: "start: a re-login always passes slotId; a phone owner keeps its device id",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("chatgpt-subscription", { ...PHONE, slotId: "default" });
+			deepStrictEqual(params(r, "login_start"), [{ sessionId: "acc-1", provider: "chatgpt-subscription", slotId: "default" }]);
+			strictEqual(r.svc.view(PHONE)?.provider, "chatgpt-subscription");
+			strictEqual(r.svc.view(PHONE2), null);
+			strictEqual(r.svc.view(MAC), null);
+			r.emit("extension_ui_request", { id: "n1", method: "input", title: NAME_PROMPT });
+			await settle();
+			deepStrictEqual(params(r, "extension_ui_response"), [{ uiRequestId: "n1", sessionId: "acc-1", value: "default" }]);
+			const plain = rig(m);
+			await plain.svc.startLogin("zgw-fake-oauth", MAC);
+			plain.emit("extension_ui_request", { id: "n2", method: "input", title: NAME_PROMPT });
+			strictEqual(plain.svc.view(MAC)?.prompt?.dialogId, "n2");
+		},
+	},
+	{
+		name: "start: a login the engine cannot start ends failed with the engine message kept, is logged and leaves no record",
+		async run(m) {
+			const r = rig(m);
+			r.replies.set("login_start", () => { throw new Error(`login_start: no such provider ${SECRET_KEY}`); });
+			let thrown: unknown;
+			try { await r.svc.startLogin("zgw-none", MAC); } catch (error) { thrown = error; }
+			deepStrictEqual([(thrown as { status: number }).status, (thrown as Error).message, (thrown as { detail?: string }).detail], [502, "engine_error", "login_start: no such provider [redacted]"]);
+			deepStrictEqual(r.svc.view(MAC), { provider: "zgw-none", phase: "failed", error: "engine_error" });
+			strictEqual(r.settings.has("accounts.login"), false);
+			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-none", action: "login", outcome: "engine_error" });
+			strictEqual(r.timers[0]?.cancelled, true);
+			strictEqual((await r.svc.startLogin("zgw-fake-oauth", PHONE).catch(() => null)), null);
+		},
+	},
+	{
+		name: "start: another surface or another device gets 409 login_in_progress and nothing is sent",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", PHONE);
+			const before = r.calls.length;
+			strictEqual(await code(r.svc.startLogin("zgw-fake-key", MAC)), "409:login_in_progress");
+			strictEqual(await code(r.svc.startLogin("zgw-fake-key", PHONE2)), "409:login_in_progress");
+			strictEqual(r.calls.length, before);
+			strictEqual(r.svc.view(PHONE)?.provider, "zgw-fake-oauth");
+		},
+	},
+	{
+		name: "start: the starter switching provider cancels the running login first, then starts the new one",
+		async run(m) {
+			const r = rig(m);
+			engineCancels(r);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			r.emit("auth_login_url", { provider: "zgw-fake-oauth", url: "https://example.com/a" });
+			const view = await r.svc.startLogin("chatgpt-subscription", MAC);
+			deepStrictEqual(r.types().filter((type) => type.startsWith("login_")), ["login_start", "login_cancel", "login_start"]);
+			deepStrictEqual(params(r, "login_cancel"), [{ sessionId: "acc-1", provider: "zgw-fake-oauth" }]);
+			deepStrictEqual(view, { provider: "chatgpt-subscription", phase: "starting" });
+			strictEqual(r.types().filter((type) => type === "open_session").length, 1);
+			strictEqual(r.logs.some((line) => line.includes('"outcome":"cancelled"') && line.includes('"provider":"zgw-fake-oauth"')), true);
+		},
+	},
+	{
+		name: "start: a finished login lets anyone start the next one; busy refuses every write with 409 accounts_busy",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", PHONE);
+			r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true });
+			await settle();
+			strictEqual((await r.svc.startLogin("zgw-fake-key", MAC)).provider, "zgw-fake-key");
+			r.emit("auth_login_end", { provider: "zgw-fake-key", success: true });
+			await settle();
+			r.busy = "maintenance";
+			const before = r.calls.length;
+			for (const write of [
+				() => r.svc.startLogin("zgw-fake-oauth", MAC), () => r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY),
+				() => r.svc.logout(MAC, "zgw-fake-key"), () => r.svc.pin(MAC, "zgw-fake-key", "default"), () => r.svc.remove(MAC, "zgw-fake-key", "default"),
+				() => r.svc.reset(MAC, "zgw-fake-key", "default"), () => r.svc.order(MAC, "zgw-fake-key", ["default"]),
+				() => r.svc.test(MAC, "anthropic-subscription", "default"), () => r.svc.answer(MAC, "d1", "x"),
+			]) strictEqual(await code(write()), "409:accounts_busy");
+			strictEqual(r.calls.length, before);
+		},
+	},
+	{
+		name: "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			r.emit("extension_ui_request", { id: "d1", method: "select", title: "Pick", options: ["Browser login (default)", "Paste code login (headless)"] });
+			r.busy = "update";
+			strictEqual(await code(r.svc.answer(MAC, "d1", "Paste code login (headless)")), "409:accounts_busy");
+			r.busy = null;
+			strictEqual(await code(r.svc.answer(MAC, "d1", "manual")), "400:invalid_answer");
+			strictEqual(await code(r.svc.answer(MAC, "d0", "Paste code login (headless)")), "409:prompt_gone");
+			strictEqual(await code(r.svc.answer(PHONE, "d1", "Paste code login (headless)")), "409:prompt_gone");
+			deepStrictEqual(params(r, "extension_ui_response"), []);
+			const changes = r.changes;
+			const view = await r.svc.answer(MAC, "d1", "Paste code login (headless)");
+			strictEqual(r.changes, changes + 1);
+			deepStrictEqual(params(r, "extension_ui_response"), [{ uiRequestId: "d1", sessionId: "acc-1", value: "Paste code login (headless)" }]);
+			deepStrictEqual(view, { provider: "zgw-fake-oauth", phase: "starting" });
+			strictEqual(await code(r.svc.answer(MAC, "d1", "Paste code login (headless)")), "409:prompt_gone");
+		},
+	},
+	{
+		name: "answer: an input takes any text, a cancel sends cancelled:true, and the phase returns to url when a URL was shown",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			r.emit("auth_login_url", { provider: "zgw-fake-oauth", url: "https://example.com/x" });
+			r.emit("extension_ui_request", { id: "d2", method: "input", title: "Paste" });
+			strictEqual((await r.svc.answer(MAC, "d2", SECRET_CODE)).phase, "url");
+			r.emit("extension_ui_request", { id: "d3", method: "input", title: "Paste" });
+			await r.svc.answer(MAC, "d3", { cancelled: true });
+			deepStrictEqual(params(r, "extension_ui_response"), [
+				{ uiRequestId: "d2", sessionId: "acc-1", value: SECRET_CODE },
+				{ uiRequestId: "d3", sessionId: "acc-1", cancelled: true },
+			]);
+			strictEqual(JSON.stringify(r.svc.view(MAC)).includes(SECRET_CODE), false);
+			strictEqual(r.logs.join("\n").includes(SECRET_CODE), false);
+		},
+	},
+	{
+		name: "cancel: the owner's cancel sends login_cancel for the running provider; others get 409; nothing to cancel is a no-op",
+		async run(m) {
+			const r = rig(m);
+			engineCancels(r);
+			await r.svc.cancelLogin(MAC);
+			deepStrictEqual(r.calls, []);
+			await r.svc.startLogin("zgw-fake-oauth", PHONE);
+			strictEqual(await code(r.svc.cancelLogin(MAC)), "409:login_in_progress");
+			await r.svc.cancelLogin(PHONE);
+			deepStrictEqual(params(r, "login_cancel"), [{ sessionId: "acc-1", provider: "zgw-fake-oauth" }]);
+			await settle();
+			deepStrictEqual(r.svc.view(PHONE), { provider: "zgw-fake-oauth", phase: "failed", error: "cancelled" });
+			deepStrictEqual(lastLog(r), { surface: "device", device: "dev-1", provider: "zgw-fake-oauth", action: "login", outcome: "cancelled" });
+			await r.svc.cancelLogin(PHONE);
+			strictEqual(params(r, "login_cancel").length, 1);
+		},
+	},
+	{
+		name: "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others",
+		async run(m) {
+			const r = rig(m);
+			strictEqual(r.svc.onEvent({ type: "extension_ui_request", sessionId: "main-1", id: "q", method: "input" }), false);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			strictEqual(r.svc.onEvent({ type: "extension_ui_request", sessionId: "main-1", id: "q", method: "input", title: "x" }), false);
+			strictEqual(r.emit("extension_ui_request", { id: "n1", method: "notify", message: "hi" }), true);
+			strictEqual(r.svc.view(MAC)?.phase, "starting");
+			strictEqual(r.emit("auth_accounts_changed", { provider: "zgw-fake-oauth" }), false);
+			strictEqual(r.svc.onEvent({ type: "auth_accounts_changed", provider: "zgw-fake-oauth" }), false);
+			strictEqual(r.emit("auth_login_end", { provider: "chatgpt-subscription", success: true }), true);
+			strictEqual(r.svc.view(MAC)?.phase, "starting");
+			strictEqual(r.svc.onEvent({ type: "auth_login_end", sessionId: "main-1", provider: "zgw-fake-oauth", success: true }), false);
+			strictEqual(r.svc.view(MAC)?.phase, "starting");
+			strictEqual(r.emit("extension_ui_request", { id: "d1", method: "select", title: "Pick", options: ["A"] }), true);
+			strictEqual(r.svc.view(MAC)?.prompt?.dialogId, "d1");
+			strictEqual(r.emit("auth_login_url", { provider: "zgw-fake-oauth", url: "https://example.com/d" }), true);
+			strictEqual(r.svc.view(MAC)?.url, "https://example.com/d");
+		},
+	},
+	{
+		name: "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			let changes = r.changes;
+			r.emit("auth_login_url", { provider: "zgw-fake-oauth", url: "https://example.com/fake-login?state=1" });
+			deepStrictEqual(r.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "url", url: "https://example.com/fake-login?state=1" });
+			strictEqual(r.changes, changes + 1);
+			changes = r.changes;
+			r.emit("auth_login_progress", { provider: "zgw-fake-oauth", text: `Waiting ${SECRET_KEY}` });
+			strictEqual(r.changes, changes + 1);
+			r.emit("auth_login_progress", { provider: "zgw-fake-oauth", text: 5 });
+			strictEqual(r.svc.view(MAC)?.progress, "Waiting [redacted]");
+			strictEqual(r.svc.view(MAC)?.progress, "Waiting [redacted]");
+			r.emit("extension_ui_request", { id: "d1", method: "select", title: "Pick", options: ["A", "B"] });
+			deepStrictEqual(r.svc.view(MAC)?.prompt, { dialogId: "d1", method: "select", title: "Pick", options: ["A", "B"], secret: false });
+			strictEqual(r.svc.view(MAC)?.phase, "prompt");
+			await r.svc.answer(MAC, "d1", "B");
+			r.emit("extension_ui_request", { id: "d2", method: "input", title: "Paste the code", placeholder: "code" });
+			deepStrictEqual(r.svc.view(MAC)?.prompt, { dialogId: "d2", method: "input", title: "Paste the code", placeholder: "code", secret: true });
+			r.emit("extension_ui_request", { id: "d3", method: "editor", title: "Paste more" });
+			strictEqual(r.svc.view(MAC)?.prompt?.secret, true);
+			r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true, email: "person@example.com", orgName: "Example Org" });
+			await settle();
+			deepStrictEqual(r.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "done", url: "https://example.com/fake-login?state=1", progress: "Waiting [redacted]" });
+			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "login", outcome: "done" });
+			deepStrictEqual(r.types().at(-1), "close_session");
+			deepStrictEqual(params(r, "close_session"), [{ sessionId: "acc-1" }]);
+			strictEqual(r.settings.has("accounts.login"), false);
+			strictEqual(JSON.stringify([r.svc.view(MAC), r.logs]).includes("example.com\"") || JSON.stringify(r.logs).includes("person@"), false);
+		},
+	},
+	{
+		name: "login: a non-https or unreadable URL fails with unsafe_url, is never shown and the login is cancelled",
+		async run(m) {
+			for (const [error, expected] of [["Login cancelled", { error: "cancelled" }], ["Nope", { error: "login_failed", message: "Nope" }], [undefined, { error: "login_failed" }]] as const) {
+				const end = rig(m);
+				await end.svc.startLogin("zgw-fake-oauth", MAC);
+				end.emit("auth_login_end", { provider: "zgw-fake-oauth", success: false, ...(error === undefined ? {} : { error }) });
+				deepStrictEqual(end.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "failed", ...expected });
+			}
+			for (const url of ["http://example.com/login", "javascript:alert(1)", "not a url", 7]) {
+				const r = rig(m);
+				await r.svc.startLogin("zgw-fake-oauth", MAC);
+				r.emit("auth_login_url", { provider: "zgw-fake-oauth", url });
+				await settle();
+				deepStrictEqual(r.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "failed", error: "unsafe_url" });
+				deepStrictEqual(params(r, "login_cancel"), [{ sessionId: "acc-1", provider: "zgw-fake-oauth" }]);
+				deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "login", outcome: "unsafe_url" });
+			}
+		},
+	},
+	{
+		name: "login: Claude-shaped name prompt of a slot re-login is answered with the account name; a new login shows it",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("anthropic-subscription", { ...MAC, slotId: "work-1" });
+			r.emit("extension_ui_request", { id: "n1", method: "input", title: NAME_PROMPT, placeholder: "account-2" });
+			await settle();
+			deepStrictEqual(params(r, "extension_ui_response"), [{ uiRequestId: "n1", sessionId: "acc-1", value: "work-1" }]);
+			strictEqual(r.svc.view(MAC)?.prompt, undefined);
+			strictEqual(r.svc.view(MAC)?.phase, "starting");
+			r.emit("extension_ui_request", { id: "n2", method: "input", title: `x ${NAME_PROMPT}` });
+			strictEqual(r.svc.view(MAC)?.prompt?.dialogId, "n2");
+			const fresh = rig(m);
+			await fresh.svc.startLogin("anthropic-subscription", MAC);
+			fresh.emit("extension_ui_request", { id: "n3", method: "input", title: NAME_PROMPT });
+			deepStrictEqual(fresh.svc.view(MAC)?.prompt, { dialogId: "n3", method: "input", title: NAME_PROMPT, secret: true });
+			deepStrictEqual(params(fresh, "extension_ui_response"), []);
+			const select = rig(m);
+			await select.svc.startLogin("anthropic-subscription", { ...MAC, slotId: "work-1" });
+			select.emit("extension_ui_request", { id: "s1", method: "select", title: NAME_PROMPT, options: ["a"] });
+			strictEqual(select.svc.view(MAC)?.prompt?.dialogId, "s1");
+		},
+	},
+	{
+		name: "finish: an engine failure ends failed with a sanitized message; a cancel ends cancelled; later frames change nothing",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			r.emit("extension_ui_request", { id: "d1", method: "input", title: "Paste" });
+			const changes = r.changes;
+			r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: false, error: `Rejected ${SECRET_KEY}` });
+			strictEqual(r.changes, changes + 1);
+			strictEqual(r.settings.has("accounts.login"), false);
+			await settle();
+			deepStrictEqual(r.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "failed", error: "login_failed", message: "Rejected [redacted]" });
+			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "login", outcome: "login_failed" });
+			r.emit("auth_login_url", { provider: "zgw-fake-oauth", url: "https://example.com/late" });
+			r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true });
+			strictEqual(r.svc.view(MAC)?.phase, "failed");
+			strictEqual(r.logs.length, 1);
+			const c = rig(m);
+			await c.svc.startLogin("zgw-fake-oauth", MAC);
+			c.emit("auth_login_end", { provider: "zgw-fake-oauth", success: false, error: "Login cancelled" });
+			await settle();
+			deepStrictEqual(c.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "failed", error: "cancelled" });
+			strictEqual(c.timers[0]?.cancelled, true);
+		},
+	},
+	{
+		name: "deadline: 15 minutes after the start the login fails with deadline and login_cancel is sent; a finished login ignores it",
+		async run(m) {
+			strictEqual(m.service.LOGIN_DEADLINE_MS, 15 * 60 * 1000);
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			deepStrictEqual(r.timers.map((timer) => timer.ms), [15 * 60 * 1000]);
+			r.timers[0]?.run();
+			await settle();
+			deepStrictEqual(r.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "failed", error: "deadline" });
+			deepStrictEqual(params(r, "login_cancel"), [{ sessionId: "acc-1", provider: "zgw-fake-oauth" }]);
+			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "login", outcome: "deadline" });
+			const done = rig(m);
+			await done.svc.startLogin("zgw-fake-oauth", MAC);
+			done.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true });
+			await settle();
+			done.timers[0]?.run();
+			await settle();
+			strictEqual(done.svc.view(MAC)?.phase, "done");
+			deepStrictEqual(params(done, "login_cancel"), []);
+		},
+	},
+	{
+		name: "quiesce: maintenance cancels a running login, closes the session and marks it interrupted; idle quiesce sends nothing",
+		async run(m) {
+			const idle = rig(m);
+			await idle.svc.quiesce("maintenance");
+			deepStrictEqual(idle.calls, []);
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", PHONE);
+			r.emit("extension_ui_request", { id: "d1", method: "input", title: "Paste" });
+			await r.svc.quiesce("update");
+			deepStrictEqual(r.types().slice(-2), ["login_cancel", "close_session"]);
+			deepStrictEqual(params(r, "login_cancel"), [{ sessionId: "acc-1", provider: "zgw-fake-oauth" }]);
+			deepStrictEqual(r.svc.view(PHONE), { provider: "zgw-fake-oauth", phase: "interrupted", error: "update" });
+			strictEqual(r.settings.has("accounts.login"), false);
+			deepStrictEqual(lastLog(r), { surface: "device", device: "dev-1", provider: "zgw-fake-oauth", action: "login", outcome: "interrupted" });
+			strictEqual(r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: false }), false);
+			strictEqual(r.timers[0]?.cancelled, true);
+			await r.svc.status();
+			strictEqual(r.types().at(-1), "close_session");
+			strictEqual(r.types().filter((type) => type === "open_session").length, 2);
+		},
+	},
+	{
+		name: "restart: a disconnect mid-login interrupts it and keeps the record; ready reopens the same path, cancels and reconciles",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			r.svc.onStatus("disconnected");
+			deepStrictEqual(r.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "interrupted", error: "engine_disconnected" });
+			ok(r.settings.has("accounts.login"));
+			const before = r.calls.length;
+			r.svc.onStatus("connecting");
+			strictEqual(r.calls.length, before);
+			r.svc.onStatus("ready");
+			await settle();
+			await settle();
+			deepStrictEqual(r.types().slice(before), ["open_session", "login_cancel", "get_auth_providers", "close_session"]);
+			deepStrictEqual(r.calls[before]?.params, { cwd: DIR, sessionPath: `${DIR}/session.jsonl` });
+			deepStrictEqual(params(r, "login_cancel"), [{ sessionId: "acc-2", provider: "zgw-fake-oauth" }]);
+			strictEqual(r.settings.has("accounts.login"), false);
+			strictEqual((await r.svc.startLogin("zgw-fake-key", PHONE)).phase, "starting");
+		},
+	},
+	{
+		name: "restart: a new gateway finds the saved login, shows interrupted only to its starter, and a ready without a record does nothing",
+		async run(m) {
+			const settings = new Map([["accounts.login", JSON.stringify({ provider: "zgw-fake-oauth", surface: "device", deviceId: "dev-1" })]]);
+			const r = rig(m, { settings });
+			r.svc.onStatus("ready");
+			await settle();
+			await settle();
+			deepStrictEqual(r.svc.view(PHONE), { provider: "zgw-fake-oauth", phase: "interrupted", error: "gateway_restarted" });
+			strictEqual(r.svc.view(MAC), null);
+			strictEqual(r.svc.view(PHONE2), null);
+			deepStrictEqual(r.types(), ["open_session", "login_cancel", "get_auth_providers", "close_session"]);
+			deepStrictEqual(lastLog(r), { surface: "device", device: "dev-1", provider: "zgw-fake-oauth", action: "login", outcome: "interrupted" });
+			const seen = r.changes;
+			const again = rig(m, { settings: new Map(r.settings) });
+			again.settings.set("accounts.login", JSON.stringify({ provider: "zgw-fake-oauth", surface: "mac", deviceId: null }));
+			const login = await again.svc.startLogin("zgw-fake-key", PHONE);
+			strictEqual(login.phase, "starting");
+			again.svc.onStatus("disconnected");
+			const changesBefore = again.changes;
+			again.svc.onStatus("ready");
+			await settle();
+			await settle();
+			ok(again.changes > changesBefore);
+			ok(seen > 0);
+			const empty = rig(m);
+			empty.svc.onStatus("ready");
+			await settle();
+			deepStrictEqual(empty.calls, []);
+			const failing = rig(m, { settings: new Map([["accounts.login", JSON.stringify({ provider: "zgw-fake-oauth", surface: "mac", deviceId: null })]]) });
+			failing.replies.set("open_session", () => { throw new Error("open_session: maintenance_held"); });
+			failing.svc.onStatus("ready");
+			await settle();
+			await settle();
+			ok(failing.settings.has("accounts.login"));
+			strictEqual(failing.logs.at(-1), "accounts reconcile failed: open_session: maintenance_held");
+			ok(failing.changes > 0);
+			const broken = rig(m, { settings: new Map([["accounts.login", "{"]]) });
+			broken.svc.onStatus("ready");
+			await settle();
+			await settle();
+			deepStrictEqual(broken.calls, []);
+			strictEqual(broken.settings.has("accounts.login"), false);
+		},
+	},
+	{
+		name: "session: reads open the session lazily, share it while in flight, and close it when nothing runs",
+		async run(m) {
+			const r = rig(m);
+			const gate = Promise.withResolvers<void>();
+			r.replies.set("get_provider_accounts", async () => { await gate.promise; return { accounts: [] }; });
+			const one = r.svc.accounts("zgw-fake-oauth");
+			const two = r.svc.accounts("zgw-fake-key");
+			await settle();
+			deepStrictEqual(r.types(), ["open_session", "get_provider_accounts", "get_provider_accounts"]);
+			gate.resolve();
+			await Promise.all([one, two]);
+			deepStrictEqual(r.types(), ["open_session", "get_provider_accounts", "get_provider_accounts", "close_session"]);
+			r.replies.set("get_provider_accounts", () => { throw new Error("get_provider_accounts: boom"); });
+			let thrown: unknown;
+			try { await r.svc.accounts("zgw-fake-oauth"); } catch (error) { thrown = error; }
+			deepStrictEqual([(thrown as { status: number }).status, (thrown as { detail?: string }).detail], [502, "get_provider_accounts: boom"]);
+			strictEqual(r.types().at(-1), "close_session");
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			await r.svc.providers();
+			strictEqual(r.types().at(-1), "get_auth_providers");
+			strictEqual(r.types().filter((type) => type === "open_session").length, 3);
+			r.replies.set("close_session", () => { throw new Error("close_session: gone"); });
+			r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true });
+			await settle();
+			strictEqual(r.types().at(-1), "close_session");
+			strictEqual(r.logs.some((line) => line.startsWith("accounts session close failed")), true);
+			const failedOpen = rig(m);
+			failedOpen.replies.set("open_session", () => { throw new Error("open_session: maintenance_held"); });
+			strictEqual(await code(failedOpen.svc.startLogin("zgw-fake-oauth", MAC)), "502:engine_error");
+			deepStrictEqual(failedOpen.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "failed", error: "engine_error" });
+			strictEqual((await failedOpen.svc.startLogin("zgw-fake-oauth", PHONE).catch(() => null)), null);
+			strictEqual(failedOpen.svc.view(PHONE)?.phase, "failed");
+		},
+	},
+	{
+		name: "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close",
+		async run(m) {
+			const r = rig(m);
+			r.replies.set("open_session", () => ({ sessionId: "acc-old", attached: true }));
+			r.replies.set("list_sessions", () => ({ sessions: [{ sessionId: "other", attachments: 5 }, { sessionId: "acc-old", attachments: 2 }] }));
+			await r.svc.providers();
+			deepStrictEqual(r.calls.map((call) => [call.type, call.params]), [
+				["open_session", { cwd: DIR, sessionPath: `${DIR}/session.jsonl` }],
+				["list_sessions", { include_workers: true }],
+				["get_auth_providers", { sessionId: "acc-old" }],
+				["close_session", { sessionId: "acc-old" }],
+				["close_session", { sessionId: "acc-old" }],
+			]);
+			strictEqual(r.svc.sessionOpen, false);
+			r.replies.set("list_sessions", () => ({ sessions: [] }));
+			const before = r.calls.length;
+			await r.svc.providers();
+			deepStrictEqual(r.types().slice(before), ["open_session", "list_sessions", "get_auth_providers", "close_session"]);
+			for (const sessions of [[{ sessionId: "acc-old", attachments: 0 }], [{ sessionId: "acc-old" }], undefined]) {
+				const odd = rig(m);
+				odd.replies.set("open_session", () => ({ sessionId: "acc-old", attached: true }));
+				odd.replies.set("list_sessions", () => (sessions === undefined ? {} : { sessions }));
+				await odd.svc.providers();
+				strictEqual(odd.types().filter((type) => type === "close_session").length, 1);
+			}
+			const failingClose = rig(m);
+			failingClose.replies.set("close_session", () => { throw new Error("close_session: gone"); });
+			await failingClose.svc.providers();
+			deepStrictEqual(failingClose.logs, ["accounts session close failed: close_session: gone"]);
+			const fresh = rig(m);
+			const changesBefore = fresh.changes;
+			await fresh.svc.providers();
+			strictEqual(fresh.changes, changesBefore + 1);
+			deepStrictEqual(fresh.types(), ["open_session", "get_auth_providers", "close_session"]);
+			const gate = Promise.withResolvers<void>();
+			fresh.replies.set("close_session", async () => { await gate.promise; });
+			await fresh.svc.startLogin("zgw-fake-oauth", MAC);
+			fresh.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true });
+			await settle();
+			strictEqual(fresh.svc.sessionOpen, true);
+			let quiesced = false;
+			const quiescing = fresh.svc.quiesce("maintenance").then(() => { quiesced = true; });
+			const reading = fresh.svc.providers();
+			await settle();
+			strictEqual(fresh.types().at(-1), "close_session");
+			strictEqual(quiesced, false);
+			gate.resolve();
+			await Promise.all([reading, quiescing]);
+			strictEqual(fresh.svc.sessionOpen, false);
+			deepStrictEqual(fresh.types().slice(-4), ["close_session", "open_session", "get_auth_providers", "close_session"]);
+		},
+	},
+	{
+		name: "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not",
+		run(m) {
+			const need = m.service.needsAttention;
+			strictEqual(need([]), false);
+			strictEqual(need([{ name: "a", signIn: "signed_in" }]), false);
+			strictEqual(need([{ name: "a", signIn: "needs_sign_in" }]), true);
+			strictEqual(need([{ name: "a" }, { name: "b", signedOut: true }]), true);
+			strictEqual(need([{ name: "a", signedOut: false }]), false);
+			strictEqual(need([{ name: "a", blocked: true, blockedReason: "auth_error" }]), true);
+			strictEqual(need([{ name: "a", blocked: true, blockedReason: "disabled" }]), true);
+			strictEqual(need([{ name: "a", blocked: true, blockedReason: "rate_limit" }]), false);
+			strictEqual(need([{ name: "a", blocked: false, blockedReason: "auth_error" }]), false);
+			strictEqual(need([{ name: "a", blocked: true }]), false);
+		},
+	},
+	{
+		name: "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first",
+		async run(m) {
+			const r = rig(m);
+			strictEqual((await r.svc.status()).ready, false);
+			r.replies.set("get_auth_providers", () => ({ providers: [
+				...ROWS.filter((row) => row.id !== "anthropic-subscription"),
+				{ id: "anthropic-subscription", name: "Claude", authType: "oauth", status: { configured: true } },
+				{ id: "zgw-fake-key", name: "Fake Key", authType: "oauth", status: { configured: true } },
+			] }));
+			const accounts: Record<string, unknown[]> = { "anthropic-subscription": [{ name: "default", signIn: "needs_sign_in", email: "person@example.com" }], "zgw-fake-key": [{ name: "k" }] };
+			r.replies.set("get_provider_accounts", (p) => ({ accounts: accounts[String(p.provider)] ?? [] }));
+			const status = await r.svc.status();
+			deepStrictEqual(status, { ready: true, unsupported: false, providers: [
+				{ id: "anthropic-subscription", name: "Claude", state: "needs_attention" },
+				{ id: "chatgpt-subscription", name: "ChatGPT", state: "none" },
+				{ id: "zgw-fake-key", name: "Fake Key", state: "ok" },
+				{ id: "zgw-fake-oauth", name: "Fake OAuth", state: "none" },
+			] });
+			deepStrictEqual(params(r, "get_provider_accounts").map((p) => p.provider), ["anthropic-subscription", "zgw-fake-key"]);
+			r.replies.set("get_auth_providers", () => ({ providers: [
+				{ id: "zgw-fake-key", name: "Fake Key", authType: "oauth", status: { configured: true } },
+				{ id: "zgw-fake-key", name: "Fake Key", authType: "api_key", status: { configured: false } },
+			] }));
+			deepStrictEqual((await r.svc.status()).providers, [{ id: "zgw-fake-key", name: "Fake Key", state: "ok" }]);
+			accounts["zgw-fake-key"] = [{ name: "k", blocked: true, blockedReason: "auth_error" }];
+			strictEqual((await r.svc.status()).ready, false);
+			strictEqual(r.types().at(-1), "close_session");
+		},
+	},
+	{
+		name: "status: an engine without the auth RPC answers unsupported; other errors are engine errors",
+		async run(m) {
+			const r = rig(m);
+			r.replies.set("get_auth_providers", () => { throw new Error("get_auth_providers: Unknown command: get_auth_providers"); });
+			deepStrictEqual(await r.svc.status(), { ready: false, unsupported: true, providers: [] });
+			r.replies.set("get_auth_providers", () => { throw new Error("get_auth_providers: maintenance_held"); });
+			strictEqual(await code(r.svc.status()), "502:engine_error");
+			r.replies.set("get_auth_providers", () => ({ providers: ROWS }));
+			deepStrictEqual(await r.svc.status(), { ready: false, unsupported: false, providers: [
+				{ id: "anthropic-subscription", name: "Claude", state: "none" }, { id: "chatgpt-subscription", name: "ChatGPT", state: "none" },
+				{ id: "zgw-fake-key", name: "Fake Key", state: "none" }, { id: "zgw-fake-oauth", name: "Fake OAuth", state: "none" },
+			] });
+		},
+	},
+	{
+		name: "keys: a key is verified, then stored; only its hint comes back; the log line carries no key",
+		async run(m) {
+			const r = rig(m);
+			r.replies.set("get_auth_providers", () => ({ providers: [
+				{ id: "zgw-fake-key", name: "Fake Key", authType: "oauth", status: { configured: false } },
+				{ id: "zgw-fake-key", name: "Fake Key", authType: "api_key", status: { configured: true }, keyHint: "a91" },
+			] }));
+			r.busy = "handoff";
+			strictEqual(await code(r.svc.setApiKey(PHONE, "zgw-fake-key", SECRET_KEY)), "409:accounts_busy");
+			deepStrictEqual(r.calls, []);
+			r.busy = null;
+			const changes = r.changes;
+			deepStrictEqual(await r.svc.setApiKey(PHONE, "zgw-fake-key", SECRET_KEY, "eu"), { keyHint: "a91" });
+			ok(r.changes >= changes + 2);
+			deepStrictEqual(r.calls.slice(1, 3), [
+				{ type: "verify_api_key", params: { sessionId: "acc-1", provider: "zgw-fake-key", key: SECRET_KEY, region: "eu" } },
+				{ type: "login_api_key", params: { sessionId: "acc-1", provider: "zgw-fake-key", key: SECRET_KEY, region: "eu" } },
+			]);
+			deepStrictEqual(r.logs, [`accounts_change ${JSON.stringify({ surface: "device", device: "dev-1", provider: "zgw-fake-key", action: "key", outcome: "ok" })}`]);
+			await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+			strictEqual("region" in (params(r, "login_api_key")[1] ?? {}), false);
+			r.replies.set("get_auth_providers", () => ({ providers: [] }));
+			deepStrictEqual(await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY), { keyHint: null });
+		},
+	},
+	{
+		name: "keys: a rejected key is not stored; engine errors never carry the key or its message",
+		async run(m) {
+			const r = rig(m);
+			r.replies.set("verify_api_key", () => ({ ok: false, reason: "rejected", status: 401 }));
+			strictEqual(await code(r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY)), "400:key_rejected");
+			deepStrictEqual(params(r, "login_api_key"), []);
+			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-key", action: "key", outcome: "key_rejected" });
+			r.replies.set("verify_api_key", () => ({ ok: true }));
+			r.replies.set("login_api_key", () => { throw new Error(`login_api_key: bad key ${SECRET_KEY}`); });
+			let thrown: unknown;
+			try { await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY); } catch (error) { thrown = error; }
+			strictEqual((thrown as Error).message, "engine_error");
+			strictEqual(JSON.stringify(thrown).includes(SECRET_KEY) || String((thrown as { detail?: unknown }).detail).includes("bad key"), false);
+			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-key", action: "key", outcome: "engine_error" });
+			strictEqual(r.logs.join("\n").includes(SECRET_KEY), false);
+			strictEqual(r.types().at(-1), "close_session");
+		},
+	},
+	{
+		name: "keys: account writes send the engine command and log one line each",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.logout(MAC, "chatgpt-subscription", "default");
+			await r.svc.logout(MAC, "zgw-fake-key");
+			await r.svc.pin(MAC, "zgw-fake-oauth", null);
+			await r.svc.remove(MAC, "zgw-fake-oauth", "default");
+			await r.svc.reset(MAC, "zgw-fake-oauth", "default");
+			await r.svc.order(MAC, "zgw-fake-oauth", ["b", "a"]);
+			deepStrictEqual(r.calls.filter((call) => !["open_session", "close_session"].includes(call.type)), [
+				{ type: "logout", params: { sessionId: "acc-1", provider: "chatgpt-subscription", slotId: "default" } },
+				{ type: "logout", params: { sessionId: "acc-2", provider: "zgw-fake-key" } },
+				{ type: "account_pin", params: { sessionId: "acc-3", provider: "zgw-fake-oauth", name: null } },
+				{ type: "account_remove", params: { sessionId: "acc-4", provider: "zgw-fake-oauth", name: "default" } },
+				{ type: "account_reset", params: { sessionId: "acc-5", provider: "zgw-fake-oauth", name: "default" } },
+				{ type: "account_order", params: { sessionId: "acc-6", provider: "zgw-fake-oauth", names: ["b", "a"] } },
+			]);
+			deepStrictEqual(r.logs.map((line) => JSON.parse(line.replace(/^accounts_change /, "")).action), ["logout", "logout", "pin", "remove", "reset", "order"]);
+			r.replies.set("account_remove", () => { throw new Error("account_remove: Provider account not found: default"); });
+			let thrown: unknown;
+			try { await r.svc.remove(MAC, "zgw-fake-oauth", "default"); } catch (error) { thrown = error; }
+			deepStrictEqual([(thrown as { status: number }).status, (thrown as Error).message, (thrown as { detail?: string }).detail], [502, "engine_error", "account_remove: Provider account not found: default"]);
+		},
+	},
+	{
+		name: "view: account rows keep only non-identifying fields; providers come primary first without extension paths",
+		async run(m) {
+			deepStrictEqual(m.service.accountView({
+				name: "default", source: "login", pinned: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in",
+				store: "claude-cli", unused: true, route: "siwc", email: "person@example.com", orgName: "Example Org", displayName: "person@example.com",
+				subscriptionType: "max", check: { outcome: "failed", message: "x" },
+			}), { name: "default", source: "login", pinned: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in", store: "claude-cli", unused: true, route: "siwc" });
+			deepStrictEqual(m.service.accountView({ name: "k" }), { name: "k", pinned: false });
+			const r = rig(m);
+			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "a", email: "person@example.com", pinned: false, source: "env" }] }));
+			deepStrictEqual(await r.svc.accounts("anthropic-subscription"), [{ name: "a", pinned: false, source: "env" }]);
+			r.replies.set("get_auth_providers", () => ({ providers: [...ROWS, { id: "zgw-fake-key", name: "Fake Key", authType: "oauth", status: { configured: true }, keyHint: "a91" }] }));
+			deepStrictEqual(await r.svc.providers(), [
+				{ id: "anthropic-subscription", name: "Claude", authType: "oauth", configured: false },
+				{ id: "chatgpt-subscription", name: "ChatGPT", authType: "oauth", configured: false },
+				{ id: "zgw-fake-key", name: "Fake Key", authType: "api_key", configured: false },
+				{ id: "zgw-fake-oauth", name: "Fake OAuth", authType: "oauth", configured: false },
+				{ id: "zgw-fake-key", name: "Fake Key", authType: "oauth", configured: true, keyHint: "a91" },
+			]);
+		},
+	},
+	{
+		name: "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported",
+		async run(m) {
+			const r = rig(m);
+			const rows: Record<string, unknown[]> = { "anthropic-subscription": [{ name: "cli", store: "claude-cli" }, { name: "env", source: "env" }], "zgw-fake-oauth": [{ name: "cli", store: "claude-cli" }] };
+			r.replies.set("get_provider_accounts", (p) => ({ accounts: rows[String(p.provider)] ?? [] }));
+			r.replies.set("test_provider_account", () => ({ check: { outcome: "ok", model: "m", at: 1 } }));
+			deepStrictEqual(await r.svc.test(MAC, "anthropic-subscription", "cli"), { outcome: "ok", model: "m", at: 1 });
+			deepStrictEqual(params(r, "test_provider_account"), [{ sessionId: "acc-1", provider: "anthropic-subscription", name: "cli" }]);
+			for (const [provider, name] of [["anthropic-subscription", "env"], ["anthropic-subscription", "missing"], ["zgw-fake-oauth", "cli"]] as const) {
+				strictEqual(await code(r.svc.test(MAC, provider, name)), "409:test_unsupported");
+			}
+			strictEqual(params(r, "test_provider_account").length, 1);
+			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "test", outcome: "test_unsupported" });
+		},
+	},
+];

@@ -77,14 +77,15 @@ import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
-import { type RuntimeSlot, runtimeHome, runtimePaths } from "./runtime/paths.ts";
+import { type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "./runtime/paths.ts";
+import { AccountsService } from "./accounts/service.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
 import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
@@ -211,7 +212,10 @@ const updateApi: UpdateApiDeps = {
 	store: () => readStoreSchema(agentDir()),
 	globalEngine: () => globalEngineVersion(bunInstallDir(process.env)),
 	snapshot: (path) => store.snapshotTo(path),
-	launch: () => launchUpdater(systemDeps(), systemContext()),
+	launch: async () => {
+		await accounts.quiesce("update");
+		return launchUpdater(systemDeps(), systemContext());
+	},
 	now: () => new Date(),
 };
 
@@ -365,11 +369,13 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	onLifecycle: (record) => console.log(NATIVE_LIFECYCLE_PREFIX + JSON.stringify(record)),
 	onRecoveryReceipt: (record) => console.log(RECOVERY_RECEIPT_PREFIX + JSON.stringify(record)),
 	onEvent: (e) => {
+		if (accounts.onEvent(e)) return;
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
 		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error));
 	},
 	onStatus: (s, d) => {
+		accounts.onStatus(s);
 		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
@@ -389,6 +395,21 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 			if (generation === connectionGeneration && omo.currentStatus === "ready" && !hub.maintenanceOwner()) await omo.resumeUi();
 			return new Response();
 		}).catch((error) => console.error("work recovery:", error));
+	},
+});
+// Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
+let accountsChecker: ReturnType<typeof defaultChecker> | undefined;
+const accounts = new AccountsService({
+	rpc: omo,
+	dir: join(runtime.run, `accounts${slotSuffix(runtime.slot)}`),
+	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
+	busy: () => hub.maintenanceOwner() !== null ? "maintenance" : updateRunning(readState(runtime.home), Date.now()) ? "update"
+		: updateApi.draining?.() === true ? "handoff" : null,
+	log: (line) => console.log(line),
+	sanitize: (text) => sanitizeProviderError(text, accountsChecker ??= defaultChecker()),
+	schedule: (ms, run) => {
+		const timer = setTimeout(run, ms);
+		return () => clearTimeout(timer);
 	},
 });
 // Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
@@ -803,7 +824,13 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		return agentApi.handle(req, trusted);
 	}
 	if (url.pathname.startsWith("/api/agent-collaboration/")) return agentCollaboration.handleOwner(req, trusted);
-	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/maintenance") {
+		// Todo 1 fact 1d: an open accounts session or a retained login dialog blocks bridge maintenance; end both before the hold.
+		if (!maintenanceAuth(req, trusted, omoToken) && (await req.clone().json().catch(() => null) as { operation?: unknown } | null)?.operation === "acquire") {
+			await accounts.quiesce("maintenance");
+		}
+		return maintenance.handle(req, trusted);
+	}
 	if (url.pathname === "/internal/agent-collaboration" || url.pathname.startsWith("/internal/agent-collaboration/")) {
 		return agentCollaboration.handle(req, trusted);
 	}
@@ -1030,6 +1057,7 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 		if (registry === null) return Response.json({ error: "runtime_slots_missing", ...runtimeView() }, { status: 409 });
 		for (const record of registry.slots) omo.addSlot({ slot: record.slot, url: slotUrl(record) });
 		try {
+			await accounts.quiesce("handoff");
 			await omo.promote(activeRecord(registry).slot);
 		} catch (error) {
 			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });

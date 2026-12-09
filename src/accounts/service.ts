@@ -1,0 +1,557 @@
+// Web onboarding todo 2 (plan web-onboarding-login): model accounts and sign-in through the engine's own auth RPC, from a
+// dedicated engine session under <home>/run/accounts<slot suffix>/. The session carries no zgw_conv, so the bridge never tags
+// it main and the hub drops its frames (no inbox card); src/main.ts hands its frames here before any other consumer.
+// The session is open only while an operation or a login runs: an open session not owned by main or an agent makes
+// nativeMaintenanceBlocker answer native_owner_unverified (src/maintenance.ts, todo 1 fact 1d), so bridge maintenance and
+// updates would wait on it.
+// Secrets: keys and pasted codes pass through to the engine and never into the view, logs, errors or the settings store;
+// account rows lose e-mail addresses and organization names; auth.json is never read.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import type { OmoEvent } from "../omo/client.ts";
+import { CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_PROVIDER, PRIMARY_PROVIDERS } from "./engine-methods.ts";
+import {
+	AccountsError, type AccountRow, type AccountsStatus, type AuthProvider, type LoginAnswer, type LoginOwner, type LoginPhase,
+	type LoginPrompt, type LoginView, type ProviderState,
+} from "./types.ts";
+
+/**
+ * A login still running this long after its start is cancelled. Cause: an abandoned prompt keeps its dialog retained in the
+ * bridge, and a retained dialog blocks bridge maintenance (host/omo-bridge/bridge.ts:197, idle transport needs no UI frame).
+ * 15 minutes equals the longest engine login deadline (pi-ai auth/oauth/chatgpt-subscription.js:31).
+ */
+export const LOGIN_DEADLINE_MS = 15 * 60 * 1000;
+/** Who started the running login, kept across a gateway restart so the next gateway can end it and tell its starter. */
+const LOGIN_SETTING = "accounts.login";
+const RUNNING: ReadonlySet<LoginPhase> = new Set(["starting", "url", "prompt"]);
+const DIALOGS: ReadonlySet<unknown> = new Set(["select", "input", "confirm", "editor"]);
+
+export type AccountsEvent = OmoEvent;
+
+export interface AccountsRpc {
+	command<T = unknown>(type: string, params?: Record<string, unknown>): Promise<T>;
+}
+
+export interface AccountsDeps {
+	readonly rpc: AccountsRpc;
+	/** <home>/run/accounts<slot suffix> (src/runtime/paths.ts slot suffix rule). */
+	readonly dir: string;
+	readonly settings: { get(key: string): string | null; set(key: string, value: string): void; delete(key: string): void };
+	/** A reason while bridge maintenance, an update or a generation handoff runs; account writes then answer 409 accounts_busy. */
+	readonly busy: () => string | null;
+	readonly log: (line: string) => void;
+	readonly sanitize: (text: string) => string | null;
+	/** Runs `run` after `ms`; returns a cancel. Injected so tests drive the login deadline with a fake clock. */
+	readonly schedule: (ms: number, run: () => void) => () => void;
+	readonly onChange?: () => void;
+}
+
+interface Login {
+	readonly provider: string;
+	readonly owner: LoginOwner;
+	readonly slotId?: string;
+	phase: LoginPhase;
+	url?: string;
+	progress?: string;
+	prompt?: LoginPrompt;
+	error?: string;
+	message?: string;
+	stopDeadline?: () => void;
+	readonly ended: ReturnType<typeof Promise.withResolvers<void>>;
+}
+
+interface ProviderRow {
+	readonly id: string;
+	readonly name: string;
+	readonly authType: string;
+	readonly status?: { readonly configured?: boolean };
+	readonly keyHint?: unknown;
+}
+
+type Row = Record<string, unknown>;
+
+function sameOwner(a: LoginOwner, b: LoginOwner): boolean {
+	return a.surface === b.surface && a.deviceId === b.deviceId;
+}
+
+/** Only an https sign-in address reaches a surface (plan todo 2); anything else ends the login with unsafe_url. */
+function httpsUrl(value: unknown): string | null {
+	if (typeof value !== "string" || !URL.canParse(value)) return null;
+	return new URL(value).protocol === "https:" ? value : null;
+}
+
+/** Plan G21, all providers: an account the user has to sign in again (engine core/credential-accounts.js:24-31,83). */
+export function needsAttention(accounts: readonly Row[]): boolean {
+	return accounts.some((account) => account.signIn === "needs_sign_in" || account.signedOut === true ||
+		(account.blocked === true && (account.blockedReason === "auth_error" || account.blockedReason === "disabled")));
+}
+
+/** The listing fields a surface may show; e-mail, organization, display name and check messages stay in the engine. */
+export function accountView(row: Row): AccountRow {
+	const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true };
+	for (const key of ["source", "blockedReason", "signIn", "store", "route"]) if (typeof row[key] === "string") view[key] = row[key];
+	for (const key of ["blocked", "signedOut", "unused"]) if (typeof row[key] === "boolean") view[key] = row[key];
+	return view as unknown as AccountRow;
+}
+
+function rank(id: string): number {
+	const at = PRIMARY_PROVIDERS.indexOf(id);
+	return at < 0 ? PRIMARY_PROVIDERS.length : at;
+}
+
+function ordered(rows: readonly ProviderRow[]): ProviderRow[] {
+	return [...rows].sort((a, b) => rank(a.id) - rank(b.id));
+}
+
+function savedLogin(raw: string): { provider: string; owner: LoginOwner } | null {
+	let value: unknown;
+	try {
+		value = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	if (typeof value !== "object" || value === null) return null;
+	const { provider, surface, deviceId } = value as Row;
+	if (typeof provider !== "string" || (surface !== "mac" && surface !== "device") || (deviceId !== null && typeof deviceId !== "string")) return null;
+	return { provider, owner: { surface, deviceId } };
+}
+
+export class AccountsService {
+	private sessionId: string | null = null;
+	private opening: Promise<string> | null = null;
+	private closing: Promise<void> | null = null;
+	/** Attachments this gateway holds on the session: one per open, plus the one a gateway before a restart left on its link. */
+	private held = 0;
+	private users = 0;
+	private login: Login | null = null;
+
+	constructor(private readonly deps: AccountsDeps) {}
+
+	/** True until a close has finished in the engine: a closing session still blocks native maintenance. */
+	get sessionOpen(): boolean {
+		return this.sessionId !== null || this.closing !== null;
+	}
+
+	async providers(): Promise<AuthProvider[]> {
+		return this.use(async (sessionId) => ordered(await this.rows(sessionId)).map((row) => ({
+			id: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,
+			...(typeof row.keyHint === "string" ? { keyHint: row.keyHint } : {}),
+		})));
+	}
+
+	async accounts(provider: string): Promise<AccountRow[]> {
+		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map(accountView));
+	}
+
+	/** Plan G32: ready when one provider is configured and none of its accounts needs the user. */
+	async status(): Promise<AccountsStatus> {
+		try {
+			return await this.use(async (sessionId) => {
+				const merged = new Map<string, { name: string; configured: boolean }>();
+				for (const row of ordered(await this.rows(sessionId))) {
+					const seen = merged.get(row.id);
+					merged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });
+				}
+				const providers: { id: string; name: string; state: ProviderState }[] = [];
+				for (const [id, { name, configured }] of merged) {
+					const state: ProviderState = !configured ? "none" : needsAttention(await this.accountRows(sessionId, id)) ? "needs_attention" : "ok";
+					providers.push({ id, name, state });
+				}
+				return { ready: providers.some((provider) => provider.state === "ok"), unsupported: false, providers };
+			});
+		} catch (error) {
+			// Plan G17: an engine without the auth RPC answers "Unknown command" (connection-handler.js default case).
+			if (error instanceof AccountsError && error.detail?.includes("Unknown command") === true) return { ready: false, unsupported: true, providers: [] };
+			throw error;
+		}
+	}
+
+	/**
+	 * One login at a time gateway-wide: dialogs carry no provider, so two logins could not be told apart. The starter may
+	 * switch provider; the running login is then cancelled explicitly first, because the engine aborts only a login of the
+	 * same provider (connection-handler.js:942). A re-login always passes `slotId`: without it the engine adds an account.
+	 */
+	async startLogin(provider: string, options: LoginOwner & { readonly slotId?: string }): Promise<LoginView> {
+		this.refuseBusy();
+		const owner: LoginOwner = { surface: options.surface, deviceId: options.deviceId };
+		this.users += 1;
+		try {
+			const running = this.running();
+			if (running !== null) {
+				if (!sameOwner(running.owner, owner)) throw new AccountsError("login_in_progress", 409);
+				await this.cancelRunning(running);
+			}
+			const login: Login = { provider, owner, ...(options.slotId === undefined ? {} : { slotId: options.slotId }), phase: "starting", ended: Promise.withResolvers<void>() };
+			this.login = login;
+			this.deps.settings.set(LOGIN_SETTING, JSON.stringify({ provider, surface: owner.surface, deviceId: owner.deviceId }));
+			login.stopDeadline = this.deps.schedule(LOGIN_DEADLINE_MS, () => this.expire(login));
+			this.changed();
+			try {
+				const sessionId = await this.session();
+				await this.deps.rpc.command("login_start", { sessionId, provider, ...(options.slotId === undefined ? {} : { slotId: options.slotId }) });
+			} catch (error) {
+				const failure = this.engineError(error, false);
+				this.finish(login, { phase: "failed", error: failure.code });
+				throw failure;
+			}
+			return this.snapshot(login);
+		} finally {
+			this.users -= 1;
+			await this.release();
+		}
+	}
+
+	/** The running or last login, only for the surface and device that started it. */
+	view(owner: LoginOwner): LoginView | null {
+		const login = this.login;
+		return login !== null && sameOwner(login.owner, owner) ? this.snapshot(login) : null;
+	}
+
+	async answer(owner: LoginOwner, dialogId: string, answer: LoginAnswer): Promise<LoginView> {
+		this.refuseBusy();
+		const login = this.running();
+		const prompt = login?.prompt;
+		if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
+		if (typeof answer === "string" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError("invalid_answer", 400);
+		login.prompt = undefined;
+		login.phase = login.url === undefined ? "starting" : "url";
+		await this.respond(dialogId, typeof answer === "string" ? { value: answer } : { cancelled: true });
+		this.changed();
+		return this.snapshot(login);
+	}
+
+	/** Ends the running login (D6: only its starter). Its end event then marks it failed/cancelled. */
+	async cancelLogin(owner: LoginOwner): Promise<void> {
+		const login = this.running();
+		if (login === null) return;
+		if (!sameOwner(login.owner, owner)) throw new AccountsError("login_in_progress", 409);
+		await this.sendCancel(login.provider);
+	}
+
+	/** Plan todo 2: `verify_api_key` first, then `login_api_key`; only the engine's `keyHint` comes back. */
+	async setApiKey(owner: LoginOwner, provider: string, key: string, region?: string): Promise<{ keyHint: string | null }> {
+		return this.change(owner, provider, "key", async (sessionId) => {
+			const params = { sessionId, provider, key, ...(region === undefined ? {} : { region }) };
+			const verdict = await this.deps.rpc.command<{ ok?: unknown } | undefined>("verify_api_key", params);
+			if (verdict?.ok !== true) throw new AccountsError("key_rejected", 400);
+			await this.deps.rpc.command("login_api_key", params);
+			const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === "api_key");
+			return { keyHint: typeof row?.keyHint === "string" ? row.keyHint : null };
+		}, true);
+	}
+
+	async logout(owner: LoginOwner, provider: string, slotId?: string): Promise<void> {
+		await this.change(owner, provider, "logout", (sessionId) =>
+			this.deps.rpc.command("logout", { sessionId, provider, ...(slotId === undefined ? {} : { slotId }) }));
+	}
+
+	async pin(owner: LoginOwner, provider: string, name: string | null): Promise<void> {
+		await this.change(owner, provider, "pin", (sessionId) => this.deps.rpc.command("account_pin", { sessionId, provider, name }));
+	}
+
+	async remove(owner: LoginOwner, provider: string, name: string): Promise<void> {
+		await this.change(owner, provider, "remove", (sessionId) => this.deps.rpc.command("account_remove", { sessionId, provider, name }));
+	}
+
+	async reset(owner: LoginOwner, provider: string, name: string): Promise<void> {
+		await this.change(owner, provider, "reset", (sessionId) => this.deps.rpc.command("account_reset", { sessionId, provider, name }));
+	}
+
+	async order(owner: LoginOwner, provider: string, names: readonly string[] | null): Promise<void> {
+		await this.change(owner, provider, "order", (sessionId) => this.deps.rpc.command("account_order", { sessionId, provider, names }));
+	}
+
+	/** G24: the engine tests Claude CLI accounts only, and the test spends one short request. */
+	async test(owner: LoginOwner, provider: string, name: string): Promise<unknown> {
+		return this.change(owner, provider, "test", async (sessionId) => {
+			if (provider !== CLAUDE_PROVIDER) throw new AccountsError("test_unsupported", 409);
+			if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === "claude-cli")) throw new AccountsError("test_unsupported", 409);
+			return (await this.deps.rpc.command<{ check?: unknown }>("test_provider_account", { sessionId, provider, name })).check;
+		});
+	}
+
+	/** Frames of the accounts session; true when consumed (src/main.ts then gives them to no one else). */
+	onEvent(event: AccountsEvent): boolean {
+		if (event.type === "auth_accounts_changed" || this.sessionId === null || event.sessionId !== this.sessionId) return false;
+		const login = this.running();
+		if (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);
+		return true;
+	}
+
+	/** A lost engine link interrupts the login; on ready a login saved by this or an earlier gateway is ended and reconciled. */
+	onStatus(status: string): void {
+		if (status === "ready") {
+			void this.reconcile();
+			return;
+		}
+		this.sessionId = null;
+		this.opening = null;
+		const login = this.running();
+		if (login !== null) this.finish(login, { phase: "interrupted", error: "engine_disconnected" }, true);
+	}
+
+	/** Before bridge maintenance, an update start and a generation handoff: no login and no open accounts session remain. */
+	async quiesce(reason: string): Promise<void> {
+		const login = this.running();
+		if (login !== null) {
+			this.finish(login, { phase: "interrupted", error: reason });
+			await this.sendCancel(login.provider);
+		}
+		await this.close();
+	}
+
+	private loginEvent(login: Login, event: AccountsEvent): void {
+		switch (event.type) {
+			case "auth_login_url": {
+				const url = httpsUrl(event.url);
+				if (url === null) {
+					this.finish(login, { phase: "failed", error: "unsafe_url" });
+					void this.sendCancel(login.provider).then(() => this.release());
+					return;
+				}
+				login.url = url;
+				if (login.phase === "starting") login.phase = "url";
+				break;
+			}
+			case "auth_login_progress": {
+				const text = typeof event.text === "string" ? this.deps.sanitize(event.text) : null;
+				if (text) login.progress = text;
+				break;
+			}
+			case "extension_ui_request":
+				this.dialog(login, event);
+				return;
+			case "auth_login_end": {
+				if (event.success === true) this.finish(login, { phase: "done" });
+				else if (event.error === "Login cancelled") this.finish(login, { phase: "failed", error: "cancelled" });
+				else this.finish(login, { phase: "failed", error: "login_failed", message: this.deps.sanitize(String(event.error ?? "")) ?? undefined });
+				void this.release();
+				return;
+			}
+			default:
+				return;
+		}
+		this.changed();
+	}
+
+	private dialog(login: Login, event: AccountsEvent): void {
+		if (!DIALOGS.has(event.method) || typeof event.id !== "string") return;
+		const method = event.method as LoginPrompt["method"];
+		const title = typeof event.title === "string" ? event.title : "";
+		// G23: a Claude re-login asks the account name; the gateway answers with the account being signed in again.
+		if (login.slotId !== undefined && method === "input" && title.startsWith(CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX)) {
+			void this.respond(event.id, { value: login.slotId }).catch((error: unknown) => this.deps.log(`accounts name answer failed: ${this.text(error)}`));
+			return;
+		}
+		login.prompt = {
+			dialogId: event.id, method, title,
+			...(typeof event.message === "string" ? { message: event.message } : {}),
+			...(typeof event.placeholder === "string" ? { placeholder: event.placeholder } : {}),
+			...(method === "select" && Array.isArray(event.options) ? { options: event.options.map(String) } : {}),
+			secret: method === "input" || method === "editor",
+		};
+		login.phase = "prompt";
+		this.changed();
+	}
+
+	private finish(login: Login, outcome: { phase: LoginPhase; error?: string; message?: string }, keepRecord = false): void {
+		login.phase = outcome.phase;
+		login.prompt = undefined;
+		if (outcome.error !== undefined) login.error = outcome.error;
+		if (outcome.message) login.message = outcome.message;
+		login.stopDeadline?.();
+		login.ended.resolve();
+		if (!keepRecord) this.deps.settings.delete(LOGIN_SETTING);
+		this.record(login.owner, login.provider, "login", outcome.phase === "failed" ? outcome.error ?? "failed" : outcome.phase);
+		this.changed();
+	}
+
+	private expire(login: Login): void {
+		if (this.login !== login || !RUNNING.has(login.phase)) return;
+		this.finish(login, { phase: "failed", error: "deadline" });
+		void this.sendCancel(login.provider).then(() => this.release());
+	}
+
+	private async cancelRunning(login: Login): Promise<void> {
+		if (await this.sendCancel(login.provider)) await login.ended.promise;
+		else this.finish(login, { phase: "failed", error: "cancelled" });
+	}
+
+	private async reconcile(): Promise<void> {
+		const raw = this.deps.settings.get(LOGIN_SETTING);
+		if (raw === null) return;
+		const saved = savedLogin(raw);
+		if (saved === null) {
+			this.deps.settings.delete(LOGIN_SETTING);
+			return;
+		}
+		if (this.login === null) {
+			const ended = Promise.withResolvers<void>();
+			ended.resolve();
+			this.login = { provider: saved.provider, owner: saved.owner, phase: "interrupted", error: "gateway_restarted", ended };
+			this.record(saved.owner, saved.provider, "login", "interrupted");
+		}
+		try {
+			// Reopening the same session path takes back the dialogs the bridge kept for this gateway (bridge.ts:286-300);
+			// the cancel releases them, and the provider list re-reads what the interrupted login left.
+			await this.use(async (sessionId) => {
+				await this.deps.rpc.command("login_cancel", { sessionId, provider: saved.provider });
+				await this.rows(sessionId);
+			});
+			this.deps.settings.delete(LOGIN_SETTING);
+		} catch (error) {
+			this.deps.log(`accounts reconcile failed: ${this.text(error)}`);
+		}
+		this.changed();
+	}
+
+	private async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {
+		this.refuseBusy();
+		try {
+			const result = await this.use(run, secretInput);
+			this.record(owner, provider, action, "ok");
+			this.changed();
+			return result;
+		} catch (error) {
+			const failure = error as AccountsError;
+			this.record(owner, provider, action, failure.code);
+			throw failure;
+		}
+	}
+
+	private async session(): Promise<string> {
+		if (this.sessionId !== null) return this.sessionId;
+		this.opening ??= this.open().finally(() => { this.opening = null; });
+		return this.opening;
+	}
+
+	private async open(): Promise<string> {
+		// An open while the last close still finalizes would join the closing session and leave it half closed.
+		await this.closing;
+		mkdirSync(this.deps.dir, { recursive: true });
+		const opened = await this.deps.rpc.command<{ sessionId: string; attached?: boolean }>("open_session", { cwd: this.deps.dir, sessionPath: join(this.deps.dir, "session.jsonl") });
+		this.held = opened.attached === true ? await this.attachments(opened.sessionId) : 1;
+		this.sessionId = opened.sessionId;
+		return opened.sessionId;
+	}
+
+	/**
+	 * The bridge keeps a gateway's link, and so its attachment, across a gateway restart; reopening the same path on that link
+	 * attaches again (`attached: true`). Only this gateway opens this path, so every attachment is its own to close.
+	 */
+	private async attachments(sessionId: string): Promise<number> {
+		const listed = await this.deps.rpc.command<{ sessions?: Row[] }>("list_sessions", { include_workers: true });
+		const count = listed.sessions?.find((row) => row.sessionId === sessionId)?.attachments;
+		return typeof count === "number" ? Math.max(1, count) : 1;
+	}
+
+	private async use<T>(run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {
+		this.users += 1;
+		try {
+			return await run(await this.session());
+		} catch (error) {
+			throw error instanceof AccountsError ? error : this.engineError(error, secretInput);
+		} finally {
+			this.users -= 1;
+			await this.release();
+		}
+	}
+
+	/** Closes the session once no operation and no login uses it (todo 1 fact 1d). */
+	private async release(): Promise<void> {
+		if (this.users > 0 || this.running() !== null) return;
+		await this.close();
+	}
+
+	private async close(): Promise<void> {
+		const sessionId = this.sessionId;
+		if (sessionId === null) {
+			await this.closing;
+			return;
+		}
+		this.sessionId = null;
+		const held = this.held;
+		const closing = (async () => {
+			try {
+				for (let released = 0; released < held; released++) await this.deps.rpc.command("close_session", { sessionId });
+			} catch (error) {
+				this.deps.log(`accounts session close failed: ${this.text(error)}`);
+			}
+		})();
+		this.closing = closing;
+		await closing;
+		if (this.closing === closing) this.closing = null;
+		this.changed();
+	}
+
+	private async sendCancel(provider: string): Promise<boolean> {
+		const sessionId = this.sessionId;
+		if (sessionId === null) return false;
+		try {
+			await this.deps.rpc.command("login_cancel", { sessionId, provider });
+			return true;
+		} catch (error) {
+			this.deps.log(`accounts login cancel failed: ${this.text(error)}`);
+			return false;
+		}
+	}
+
+	private async respond(dialogId: string, answer: { value: string } | { cancelled: true }): Promise<void> {
+		try {
+			await this.deps.rpc.command("extension_ui_response", { uiRequestId: dialogId, sessionId: this.sessionId, ...answer });
+		} catch (error) {
+			throw this.engineError(error, true);
+		}
+	}
+
+	private async rows(sessionId: string): Promise<ProviderRow[]> {
+		return (await this.deps.rpc.command<{ providers?: ProviderRow[] }>("get_auth_providers", { sessionId })).providers ?? [];
+	}
+
+	private async accountRows(sessionId: string, provider: string): Promise<Row[]> {
+		return (await this.deps.rpc.command<{ accounts?: Row[] }>("get_provider_accounts", { sessionId, provider })).accounts ?? [];
+	}
+
+	private running(): Login | null {
+		const login = this.login;
+		return login !== null && RUNNING.has(login.phase) ? login : null;
+	}
+
+	private snapshot(login: Login): LoginView {
+		return {
+			provider: login.provider, phase: login.phase,
+			...(login.url === undefined ? {} : { url: login.url }),
+			...(login.progress === undefined ? {} : { progress: login.progress }),
+			...(login.prompt === undefined ? {} : { prompt: { ...login.prompt } }),
+			...(login.error === undefined ? {} : { error: login.error }),
+			...(login.message === undefined ? {} : { message: login.message }),
+		};
+	}
+
+	private refuseBusy(): void {
+		const reason = this.deps.busy();
+		if (reason !== null) throw new AccountsError("accounts_busy", 409, reason);
+	}
+
+	private engineError(error: unknown, secretInput: boolean): AccountsError {
+		return new AccountsError("engine_error", 502, secretInput ? undefined : this.deps.sanitize(this.rawText(error)) ?? undefined);
+	}
+
+	private rawText(error: unknown): string {
+		return error instanceof Error ? error.message : String(error);
+	}
+
+	private text(error: unknown): string {
+		if (error instanceof AccountsError) return error.detail ?? error.code;
+		return this.deps.sanitize(this.rawText(error)) ?? "unknown";
+	}
+
+	/** IS-8 / G13: one non-secret gateway.log line per account change. */
+	private record(owner: LoginOwner, provider: string, action: string, outcome: string): void {
+		this.deps.log(`accounts_change ${JSON.stringify({ surface: owner.surface, ...(owner.deviceId === null ? {} : { device: owner.deviceId }), provider, action, outcome })}`);
+	}
+
+	private changed(): void {
+		this.deps.onChange?.();
+	}
+}
