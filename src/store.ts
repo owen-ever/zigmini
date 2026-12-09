@@ -421,6 +421,19 @@ function consumableDialog(decision: Pick<Decision, "workId" | "method" | "permis
 	return decision.workId !== null && decision.method === "select" && !decision.permission && decision.answerRoute === "live_response";
 }
 
+/**
+ * Bug 591: a git guard card (main's or a work's). It belongs to the git tool call that waits on it, not to the conversation:
+ * only that call's live dialog takes its choice. The hub marks it from the guard's title line (gitGuard); a work card stored
+ * before that mark is known by the guard's tool call id, the same identity bug 419 closes guard cards by.
+ */
+export function gitGuardCard(decision: Pick<Decision, "method" | "permission" | "payload">): boolean {
+	return decision.method === "select" && !decision.permission && object(decision.payload) &&
+		(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === "string");
+}
+
+/** Bug 591: the card's recheck asked its owner for a replacement and the gateway refused the owner's report. */
+export const REPLACEMENT_REJECTED = "replacement_rejected";
+
 export function releasedWorkQuestion(decision: Pick<Decision, "workId" | "method" | "permission" | "bindingState" | "reason">): boolean {
 	return decision.workId !== null && decision.method === "question" && !decision.permission &&
 		decision.bindingState === "closed" && decision.reason === INSTRUCTION_RELEASED;
@@ -3633,10 +3646,17 @@ export class Store {
 			}
 			// Bug 401: closing a consumed dialog card is not a question, so any report kind may carry it.
 			if (command && replacing && (report.kind === "question" || (report.details as Record<string, unknown>).answer_consumed !== undefined)) {
-				this.replaceDecisionFromReport({
-					scope: `work:${workId}`, sourceSessionPath: work.sessionPath,
-					reportId: report.sourceKey, commandId: command.id, details: report.details,
-				});
+				try {
+					this.replaceDecisionFromReport({
+						scope: `work:${workId}`, sourceSessionPath: work.sessionPath,
+						reportId: report.sourceKey, commandId: command.id, details: report.details,
+					});
+				} catch (error) {
+					if (!(error instanceof DecisionStoreError)) throw error;
+					// Bug 591: the work still gets the refusal, and the card it rechecked says so instead of waiting for a result.
+					this.noteReplacementRejected(workId, command.id, report, error);
+					return error;
+				}
 			}
 			// A report can prove the answer command's receipt even if its prompt ACK was lost.
 			// Reconcile before inspecting required decisions, inside this same transaction.
@@ -3684,8 +3704,19 @@ export class Store {
 				.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, update.receivedAt, workId);
 			return update;
 		}).immediate();
-		if (result instanceof WorkStoreError) throw result;
+		if (result instanceof WorkStoreError || result instanceof DecisionStoreError) throw result;
 		return result;
+	}
+
+	/** Bug 591: inside recordWorkUpdate. Only the card this work's recheck command asked about, while it waits for the result. */
+	private noteReplacementRejected(workId: string, commandId: string, report: WorkReport, error: DecisionStoreError): void {
+		const details = report.details as Record<string, unknown>;
+		const old = this.getDecision(String(details.replaces_decision_id));
+		const operation = old ? this.latestDecisionOperation(old.id) : null;
+		if (!old || old.workId !== workId || old.status !== "submitted" || operation?.data.commandId !== commandId ||
+			!["recheck", "request_permission"].includes(operation.data.request.mode)) return;
+		this.transitionDecision(old.id, old.revision, { status: "needs_review", reason: REPLACEMENT_REJECTED });
+		this.appendEvent(old.ownerConv, "decision.replacement_rejected", { scope: old.scope, reportId: report.sourceKey, oldId: old.id, code: error.code });
 	}
 
 	/** Per work, the event seq of the latest report main published to the user; status observations are not reports. */
@@ -3915,7 +3946,7 @@ export class Store {
 			if (!work) return "owner_unknown";
 			if (terminalWork(work.status)) return `work_${work.status}`;
 			if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return "owner_unknown";
-			if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;
+			if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;
 			// Bug 508: only a main or user instruction changes the card's context; a gateway notice does not.
 			const newer = this.listWorkCommands(work.id).some((command) =>
 				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&
@@ -3926,7 +3957,7 @@ export class Store {
 		if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";
 		// Bug 93: an answer to a main question reaches main after any chat sent since (the native wait, or a follow-up
 		// command carrying the question), and main judges it there; a chat line alone never discards the chosen answer.
-		if (decision.method === "question" && !decision.permission) return null;
+		if (gitGuardCard(decision) || (decision.method === "question" && !decision.permission)) return null;
 		const sourceEventSeq = object(decision.payload) ? decision.payload.sourceEventSeq : undefined;
 		if (typeof sourceEventSeq === "number" && this.eventsAfter(decision.ownerConv, sourceEventSeq).some((event) =>
 			event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {
@@ -3973,12 +4004,26 @@ export class Store {
 			}
 			const contextReason = this.decisionContextReason(decision);
 			if (contextReason?.startsWith("work_")) throw new DecisionStoreError("decision_conflict", decision);
+			const guardCard = gitGuardCard(decision);
+			// Bug 591: a git guard card takes a choice only live, from the git tool call that waits on it. A resume or an answer with
+			// no waiting call would hand "proceed" to a session that has nothing to approve with it.
+			if (guardCard && (request.mode === "resume" ||
+				(request.mode === "answer" && liveBinding === undefined))) throw new DecisionStoreError("invalid_decision_answer", decision);
 			if (contextReason && request.mode !== "recheck") {
 				if (decision.status !== "needs_review" || decision.reason !== contextReason) {
 					decision = this.transitionDecision(id, decision.revision, { status: "needs_review", reason: contextReason });
 				}
 				// Preserve this newly observed stale state, then return the conflict after commit.
 				return new DecisionStoreError("decision_conflict", decision);
+			}
+			// Bug 591: the gateway settles a guard card's recheck; its session cannot replace the card. A tool call that still
+			// waits makes the card answerable again, one that ended closes it as expired. No command goes out and no choice is set.
+			if (guardCard && request.mode === "recheck" && decision.submissionId === null && decision.status !== "submitted") {
+				const live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;
+				this.db.query("UPDATE decisions SET binding_state = ?, status = ?, reason = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+					.run(live ? "live" : "closed", live ? "pending" : "closed", live ? null : "git_guard_expired", new Date().toISOString(), id);
+				const operation = this.appendEvent(decision.ownerConv, "decision.operation", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null } satisfies DecisionOperation) as DecisionOperationEvent;
+				return { decision: this.getDecision(id)!, operation, fresh: true };
 			}
 			// Bug 511: a recheck of an answer that never left the gateway sends that answer; the owner is not asked again.
 			const resend = request.mode === "recheck" && contextReason === null && unsentAnswer(decision);
@@ -4022,10 +4067,7 @@ export class Store {
 						: "Recheck the current question without resending an earlier answer. Report kind=question with details as a JSON object naming replaces_decision_id, submission_id and either replacement:{method,payload,required} or the replacement_decision_id of a newer question already asked. Do not complete work while required decisions are unresolved." +
 							(consumableDialog(decision)
 								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
-								// Bug 419: an unanswered guard card closes by the guard's own pass, not by a report.
-								: decision.method === "select" && decision.submissionId === null
-									? " If this card is a git security guard card whose tool call already ended without an answer, no replacement exists and answer_consumed does not apply: fix the files if needed and run the same git command again. The card closes when the check passes."
-									: "")
+								: "")
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,

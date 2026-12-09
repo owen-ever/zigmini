@@ -460,17 +460,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const allow = { option: "Allow and proceed", values: [{ value: VALUE, rule: "credential-assignment" }] };
 		const sent = guard.withGuardAllow("head\nbody", allow);
 		ok(sent.startsWith("head\nbody\nzgw-git-guard-allow:") && !sent.includes(VALUE));
-		deepStrictEqual(guard.takeGuardAllow(sent), { title: "head\nbody", allow });
-		strictEqual(guard.withGuardAllow("head", null), "head");
-		deepStrictEqual(guard.takeGuardAllow("head\nbody"), { title: "head\nbody", allow: null });
-		deepStrictEqual(guard.takeGuardAllow("zgw-git-guard-allow:x"), { title: "zgw-git-guard-allow:x", allow: null }, "a one-line title has no allow line");
+		deepStrictEqual(guard.takeGuardAllow(sent), { title: "head\nbody", allow, guard: true });
+		// Bug 591: a card without allow still carries the guard line (empty), so the gateway knows it is the guard's card.
+		strictEqual(guard.withGuardAllow("head", null), "head\nzgw-git-guard-allow:");
+		deepStrictEqual(guard.takeGuardAllow(guard.withGuardAllow("head", null)), { title: "head", allow: null, guard: true });
+		deepStrictEqual(guard.takeGuardAllow("head\nbody"), { title: "head\nbody", allow: null, guard: false });
+		deepStrictEqual(guard.takeGuardAllow("zgw-git-guard-allow:x"), { title: "zgw-git-guard-allow:x", allow: null, guard: false }, "a one-line title has no allow line");
 		const line = (value: unknown) => `head\nzgw-git-guard-allow:${Buffer.from(JSON.stringify(value)).toString("base64url")}`;
 		for (const bad of [null, [], { option: "", values: allow.values }, { option: "x", values: [] }, { option: "x", values: [{ value: " ", rule: "email" }] },
 			{ option: "x", values: [{ value: "a\nb", rule: "email" }] }, { option: "x", values: [{ value: "v", rule: "Email Rule" }] },
 			{ option: "x", values: [{ value: "x".repeat(201), rule: "email" }] }, { option: "x", values: [null] }, { option: "x", values: ["v"] }, { option: "x", values: Array.from({ length: 21 }, (_, i) => ({ value: `v${i}`, rule: "email" })) }]) {
-			deepStrictEqual(guard.takeGuardAllow(line(bad)), { title: "head", allow: null }, JSON.stringify(bad));
+			deepStrictEqual(guard.takeGuardAllow(line(bad)), { title: "head", allow: null, guard: true }, JSON.stringify(bad));
 		}
-		deepStrictEqual(guard.takeGuardAllow("head\nzgw-git-guard-allow:%%%"), { title: "head", allow: null });
+		deepStrictEqual(guard.takeGuardAllow("head\nzgw-git-guard-allow:%%%"), { title: "head", allow: null, guard: true });
 		strictEqual(guard.takeGuardAllow(line({ option: "x", values: Array.from({ length: 20 }, (_, i) => ({ value: `v${i}`, rule: "email" })) })).allow?.values.length, 20);
 	} },
 	{ name: "scan-reveal-rows-reach-the-card-in-their-own-shape-only", run: ({ guard }) => {
