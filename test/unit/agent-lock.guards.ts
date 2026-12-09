@@ -35,6 +35,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/lock.ts", anchor: "export function agentsLockedResponse(" },
 	{ file: "src/hub.ts", anchor: "private refuseLockedAgent(" },
 	{ file: "src/hub.ts", anchor: 'if (reason === "manual") this.refuseLockedAgent(convId);', lines: 1 },
+	{ file: "src/hub.ts", anchor: "private engineStartedLockedAgentTurn(" },
 	{ file: "src/agent/collaboration.ts", anchor: "if (this.host.agentsLocked && collaborationLocked(payload.operation))", lines: 1 },
 ];
 
@@ -148,6 +149,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await fixture(m, false, async ({ hub, agentConv }) => {
 			strictEqual(await outcome(() => hub.rotateSession(agentConv, "manual")), "session_ownership_unknown");
 		});
+	} },
+	{ name: "only-a-locked-agent-turn-with-no-gateway-input-counts-as-the-engines-own-wake", async run(m) {
+		const own = (hub: InstanceType<Modules["hub"]["Hub"]>, conv: string): boolean => hub["engineStartedLockedAgentTurn"](conv);
+		await fixture(m, true, async ({ hub, store, agentConv }) => {
+			strictEqual(own(hub, agentConv), true);
+			strictEqual(own(hub, "main"), false);
+			const admissions = hub["rt"](agentConv).promptAdmissions;
+			const admission = () => {};
+			admissions.add(admission);
+			strictEqual(own(hub, agentConv), false);
+			admissions.delete(admission);
+			strictEqual(own(hub, agentConv), true);
+			const message = store.appendEvent(agentConv, "message.user", { text: "waiting" }).seq;
+			store.appendEvent(agentConv, "main.user.pending", { message_seq: message });
+			strictEqual(store.pendingMainUsers(agentConv).length, 1);
+			strictEqual(own(hub, agentConv), false);
+		});
+		for (const locked of [false, undefined]) await fixture(m, locked, async ({ hub, agentConv }) => strictEqual(own(hub, agentConv), false));
 	} },
 	{ name: "a-locked-collaboration-refuses-a-new-request-before-authentication-and-keeps-the-rest", async run(m) {
 		for (const locked of [true, false]) {

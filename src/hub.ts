@@ -3515,6 +3515,7 @@ export class Hub {
 				rt.running = true;
 				this.publishActivity(conv);
 				this.startMainTurn(conv);
+				if (this.engineStartedLockedAgentTurn(conv)) void this.stopLockedAgentTurn(conv, sessionId);
 				return;
 			case "message_start": {
 				const message = event.message as { role?: string } | undefined;
@@ -4229,6 +4230,28 @@ export class Hub {
 
 	private refuseLockedAgent(convId: string): void {
 		if (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);
+	}
+
+	/**
+	 * Improvement 592: a locked agent turn the gateway did not start is the engine's own wake (goal continuation, scheduled prompt,
+	 * /loop). Every turn the gateway starts holds a prompt admission until the engine settles it or leaves a dispatched input.
+	 */
+	private engineStartedLockedAgentTurn(convId: string): boolean {
+		return Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&
+			this.store.mainTurn(convId) === null && this.store.pendingMainUsers(convId).length === 0;
+	}
+
+	/**
+	 * Stops that run only (`background: "stop"`): turns and background work of requests accepted before the lock keep running. The
+	 * engine records the user abort as the agent's wake stop, so its later wakes are refused until the owner's own next message.
+	 */
+	private async stopLockedAgentTurn(convId: string, sessionId: string): Promise<void> {
+		try {
+			await this.stopSession(convId, sessionId, "run");
+			console.error("agent_locked_wake_stopped", JSON.stringify({ conv: convId }));
+		} catch (error) {
+			console.error("agent_locked_wake_stop_failed", JSON.stringify({ conv: convId, error: errorMessage(error) }));
+		}
 	}
 
 	private requireVisibleAgent(convId: string): void {

@@ -3793,6 +3793,7 @@
   - 서버: `/api/agents`와 그 아래 경로(목록, 만들기, 보기, 편집, 공통 기본값, 초안, 보관함, 파일), main의 에이전트 목록 도구(`/internal/agent-list`), 새 협업 요청(`/internal/agent-collaboration`의 `request`, `files.stage`)을 HTTP 423 `{"error":"agents_locked"}`로 거절합니다(`src/main.ts`, `src/agent/collaboration.ts`).
   - 대화: 에이전트 대화로 보내는 메시지와 수동 새 세션을 `agents_locked` 오류로 거절합니다(`src/hub.ts` `refuseLockedAgent`).
   - 웹: 에이전트 목록과 에이전트 창이 "업데이트 예정" 안내만 보입니다. 에이전트 대화는 고를 수 없습니다.
+  - 엔진 자체 깨우기(목표 이어가기, `schedule_prompt`, `/loop`): 게이트웨이가 시작하지 않은 에이전트 턴이 시작되면 그 실행만 멈춥니다(`src/hub.ts` `engineStartedLockedAgentTurn`, `stopLockedAgentTurn`). 엔진은 이것을 사용자 중지로 기록하고(엔진 패치 t17의 `agent-wake-stop`) 주인의 다음 메시지까지 깨우기를 거절합니다. 목표와 예약은 지우지 않습니다. 다시 열면 주인의 첫 메시지가 이 중지를 풀고(`agent-wake-release`), 예약이 다시 돕니다(`test/contract/agent-lock-wake.contract.test.ts`).
   - 열어 두는 것: 도구 권한 관리 경로(`/api/agents/<id>/tool-permissions`, 확인함 카드와 권한 회수), 협업 요청 목록·취소·결과 파일 경로(`/api/agent-collaboration/...`), 에이전트 세션 자신의 기록 검색(`/internal/agent-history`), 진행 중인 턴과 잠금 전에 받은 협업 요청의 처리(배달, 답, 회신), 자동 세션 교체.
   - 지키는 것: 에이전트 정의, 대화 기록, 지식 파일, 권한 기록은 잠금이 지우거나 바꾸지 않습니다.
 - **다시 여는 조건:** 운영자가 따로 여는 지시를 할 때만 엽니다(2026-12-09 운영자 결정 원문: "3d8d2d11-15c1-4223-8414-e68815461db1 이대로 가야한다. 에이전트 기능은 내가 나중에 따로 오픈 지시할거야."). 다른 작업이 끝나도 자동으로 열지 않습니다.
