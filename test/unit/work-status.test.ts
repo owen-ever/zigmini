@@ -355,7 +355,7 @@ test("a work's reported rises when main publishes its report to the user, never 
 	expect(reportedOf(feed.refresh(), b.work.id)).toEqual({ slot: 0, item: 0 });
 });
 
-test("the board shows the watcher's verdicts: unresponsive and broken carry their reason, only broken can be cleared, and a run brings it back", () => {
+test("the board shows the watcher's verdicts: unresponsive and broken carry their reason, neither can be cleared, and a run brings it back", () => {
 	const store = open();
 	const watcher = judge(store, true);
 	const feed = new WorkStatusFeed(store, { activity: idle }, watcher, () => {});
@@ -378,7 +378,9 @@ test("the board shows the watcher's verdicts: unresponsive and broken carry thei
 	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.brokenAfterMs));
 	expect(slot(feed.refresh())).toMatchObject({ state: "broken", note: "No activity for over 30 min" });
 	expect(feed.refresh().items.find((item) => item.id === id)?.state).toBe("broken");
-	expect(slot(feed.dismiss(id))).toBeUndefined();
+	// Bug 597: a broken card stays until the work moves on; the operator answers the gateway's card instead.
+	expect(() => feed.dismiss(id)).toThrow(new WorkSlotError("broken"));
+	expect(slot(feed.refresh())).toMatchObject({ state: "broken" });
 	expect(store.getWork(id)?.status).toBe("submitted");
 
 	event("message_update");

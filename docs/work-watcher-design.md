@@ -21,7 +21,7 @@
 | `waiting` | 대기 중 | 불가 | 실행은 멈췄고 작업이 마지막 지시 뒤에 진행·대기 보고를 남겼다 |
 | `waiting_input` | 입력 대기 | 불가 | 미해결 결정(질문·권한)이 있다 |
 | `unresponsive` | 응답 없음 | 불가 | 실행 중인데 활동이 기준 시간 이상 없다 |
-| `broken` | 고장 | 가능 | 아래 고장 규칙 중 하나에 해당한다 |
+| `broken` | 고장 | 불가(버그 597) | 아래 고장 규칙 중 하나에 해당한다 |
 | `completed` / `failed` / `cancelled` | 완료 / 실패 / 취소됨 | 가능 | 작업 보고(또는 취소 명령 뒤 소유 실행이 모두 멈췄다는 증거)로 끝났다 |
 | `unknown` | 확인 중 | 불가 | 그 밖의 경우. 보고 요청 전후의 짧은 구간을 포함한다 |
 
@@ -116,6 +116,17 @@ OMO 5.1.10-zgw의 senpi-task 확장(`omo-ai/plugin/extensions/omo-task.js`)은 �
 고장이 되면 감시자는 작업 업데이트 하나를 기록한다. 종류는 기존 체계의 `failed`이고, `commandSeq`는 마지막 명령, `sourceKey`는 `watch:broken:<work_id>:<마지막 명령 seq>`, `details`는 `{ source: "watcher", verdict: "broken", reason, evidence }`이다. 이 업데이트는 observation이 아니므로 기존 `notifyWorkUpdates` 경로로 main을 깨운다. 저장된 작업 상태와 결정은 바꾸지 않는다(`Store.recordWatchAlert`). 새 종류를 만들지 않은 이유: `work_updates.kind`의 CHECK 제약을 바꾸려면 테이블을 다시 만들어야 하고, 롤백한 이미지도 이 행을 읽을 수 있어야 하기 때문이다.
 
 알림은 마지막 명령 하나당 한 번이다. 작업이 다시 실행되어 판정이 풀린 뒤 같은 명령에서 다시 고장이 되어도 다시 알리지 않는다. main이나 사용자가 새 명령을 보내면 다시 알릴 수 있다.
+
+### 6.1 고장 작업 조치 카드(버그 597)
+
+고장 카드는 상태창에서 지울 수 없다(`WorkSlotError("broken")`, HTTP 409). 대신 감시자가 운영자에게 직접 묻는다. 예전에는 위 알림으로 main에게 "물어봐 달라"고만 했다. main이 알림을 오판정으로 보면 아무도 묻지 않았다.
+
+- 카드 주인: 작업을 맡긴 main 대화(`scope conv:<대화>`, `workId` 없음, `sourceSessionPath` 없음). 작업 범위로 만들면 답이 작업에 가고, 열린 결정이 판정을 `waiting_input`으로 바꿔 고장 표시가 사라진다. 세션 경로가 없으므로 main 세션 교체로 낡지 않는다.
+- 카드: 방식 `question`, 필수, 바인딩 `closed`(`report_only`). 원천 요청 id는 `watch:broken:<작업>:<명령 seq>:<번호>`다. 내용은 작업 제목·짧은 id, 판정 이유, 고장으로 본 시각, 근거, 선택지 세 개(취소, 새 지시 보내기, 계속 기다리기)와 각 결과다(`src/work-broken-card.ts`).
+- 답: 기존 resume 경로(`follow_up_command`)로 main에 `ZGW_DECISION_COMMAND`가 간다. 지시문은 고른 답에 따라 `zgw_work_cancel`, `zgw_work_send`, 또는 아무 조치 없음을 시킨다. 재확인(recheck)은 받지 않는다. 바꿀 세션이 없기 때문이다.
+- 중복 방지: 고장 한 번에 카드 하나다. 답하지 않은 카드가 있으면 새로 열지 않는다. 답했거나 지운 카드는 작업이 그 뒤에 살아난 증거(이 연결이 본 엔진 이벤트, 또는 작업 보고)가 있을 때만 새 카드를 연다. 그래서 "계속 기다리기"는 같은 고장에서 다시 묻지 않는다. 게이트웨이 재시작은 증거가 아니다.
+- 닫기: 고장이 아닌 판정에서, 카드가 열린 뒤 작업이 살아난 증거가 있으면 답하지 않은 카드를 `work_broken_recovered`로 닫는다. 새 명령이 오면 이전 명령의 카드를 `work_broken_replaced`로 닫는다. 작업이 끝나면(완료·실패·취소) 결정 서비스가 `work_<상태>`로 닫는다. 재시작 직후의 새 시간 창만으로는 닫지 않는다.
+- 위 알림은 그대로 명령당 한 번이고, 카드 id(`details.decision_id`)를 담는다. 요약은 main에게 따로 묻지 말고 답을 기다리라고 한다.
 
 ## 7. 기준 시간 (설정값)
 

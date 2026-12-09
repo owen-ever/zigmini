@@ -342,11 +342,12 @@ class AppModelTest {
     }
 
     @Test
-    fun brokenSlotsCanBeDismissedButUnresponsiveAndUnknownSlotsCannot() {
+    fun brokenUnresponsiveAndUnknownSlotsCannotBeDismissedButAFinishedOneCan() {
         val broken = WorkStatusItem(WorkItemKind.Work, "broken", "main", "고장 작업", WorkItemState.Broken, "2026-10-03T00:00:00Z")
         val unresponsive = broken.copy(id = "unresponsive", state = WorkItemState.Unresponsive)
         val unknown = broken.copy(id = "unknown", state = WorkItemState.Unknown)
-        val status = WorkStatus(4, listOf(broken, unresponsive, unknown))
+        val done = broken.copy(id = "done", state = WorkItemState.Completed)
+        val status = WorkStatus(4, listOf(broken, unresponsive, unknown, done))
         val reply = WorkStatus(5, listOf(unresponsive, unknown), listOf(null, unresponsive, unknown, null, null, null))
         val calls = mutableListOf<String>()
         val model = AppModel(app, AppModelTestHooks(
@@ -355,14 +356,15 @@ class AppModelTest {
             answerDecision = { _, _ -> null },
             dismissWork = { id -> calls.add(id); reply },
         ))
+        model.dismissWorkSlot("broken")
         model.dismissWorkSlot("unresponsive")
         model.dismissWorkSlot("unknown")
         drainMain()
         assertTrue(calls.isEmpty())
         assertEquals(status, model.ui.value.workStatus)
-        model.dismissWorkSlot("broken")
+        model.dismissWorkSlot("done")
         drainMain()
-        assertEquals(listOf("broken"), calls)
+        assertEquals(listOf("done"), calls)
         assertEquals(reply, model.ui.value.workStatus)
     }
 
