@@ -16,6 +16,7 @@ import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, age
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { isMergeNotice } from "./merge/notice.ts";
+import { brokenCardRef, brokenCardSource, WORK_BROKEN_ANSWER_INSTRUCTIONS, WORK_BROKEN_SOURCE } from "./work-broken-card.ts";
 
 export interface SecurityBaselineTerm {
 	readonly id: string;
@@ -4263,6 +4264,28 @@ export class Store {
 		).all(scope ?? null, scope ?? null).map(toDecision);
 	}
 
+	/** Bug 597: the gateway's cards about broken work [workId] in its owner's conversation, oldest first (src/work-broken-card.ts). */
+	workBrokenCards(conv: string, workId: string): Decision[] {
+		const prefix = `${WORK_BROKEN_SOURCE}${workId}:`;
+		return this.db.query<DecisionRow, [string, number, string]>(
+			`SELECT ${decisionColumns} FROM decisions WHERE scope = ? AND work_id IS NULL AND source_session_path IS NULL AND substr(source_request_id, 1, ?) = ?`,
+		).all(`conv:${conv}`, prefix.length, prefix)
+			.map(toDecision).filter((decision) => brokenCardRef(decision)?.workId === workId)
+			.sort((a, b) => brokenCardRef(a)!.commandSeq - brokenCardRef(b)!.commandSeq || brokenCardRef(a)!.number - brokenCardRef(b)!.number);
+	}
+
+	/** Bug 597: opens the next broken-work card for [commandSeq] of [work]; the caller decides that a new one is due. */
+	createWorkBrokenCard(work: Pick<WorkItem, "id" | "ownerConv">, commandSeq: number, payload: Record<string, unknown>): Decision {
+		return this.db.transaction(() => {
+			const number = this.workBrokenCards(work.ownerConv, work.id).filter((card) => brokenCardRef(card)!.commandSeq === commandSeq).length + 1;
+			return this.createDecision({
+				ownerConv: work.ownerConv, scope: `conv:${work.ownerConv}`, sourceSessionPath: null,
+				sourceRequestId: brokenCardSource(work.id, commandSeq, number), method: "question", permission: false, required: true,
+				payload, bindingState: "closed",
+			});
+		}).immediate();
+	}
+
 	decisionOperation(submissionId: string): DecisionOperationEvent | null {
 		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(
 			"SELECT * FROM events WHERE type = 'decision.operation' AND json_extract(data, '$.request.submissionId') = ?",
@@ -4283,6 +4306,12 @@ export class Store {
 	 */
 	decisionContextReason(decision: Decision): string | null {
 		if (securityDecision(decision)) return null;
+		// Bug 597: the gateway's broken-work card answers to the conversation's current main, whatever its session; it ends with its work.
+		const broken = brokenCardRef(decision);
+		if (broken) {
+			const work = this.getWork(broken.workId);
+			return !work ? "owner_unknown" : terminalWork(work.status) ? `work_${work.status}` : null;
+		}
 		if (decision.workId !== null) {
 			const work = this.getWork(decision.workId);
 			if (!work) return "owner_unknown";
@@ -4341,6 +4370,8 @@ export class Store {
 				return { decision, operation: null, fresh: false };
 			}
 			if (this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError("tool_grant_response_required", decision);
+			// Bug 597: nothing can replace the gateway's broken-work card, so it takes only the operator's answer (by resume).
+			if (brokenCardRef(decision) && request.mode !== "resume") throw new DecisionStoreError("invalid_decision_answer", decision);
 			if (decision.revision !== request.expectedRevision || decision.status === "closed" || decision.status === "delivered") {
 				throw new DecisionStoreError("decision_conflict", decision);
 			}
@@ -4410,6 +4441,7 @@ export class Store {
 							(consumableDialog(decision)
 								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
 								: "")
+					: brokenCardRef(decision) ? WORK_BROKEN_ANSWER_INSTRUCTIONS
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,

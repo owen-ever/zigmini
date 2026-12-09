@@ -1,0 +1,485 @@
+$ bun host/heavy-slot.ts run android --clean-env -- ./android/build.sh test
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :core:processTestResources UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :core:compileTestKotlin
+> Task :app:compileDebugKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+
+> Task :core:test
+
+AgentConversationTest > agentConversationEventsAreNotAddedToTheMainChat() PASSED
+
+AgentConversationTest > unknownAgentIdValuesDoNotThrow() PASSED
+
+AgentConversationTest > snapshotWithAnAgentConversationParsesAndTheChatStaysOnMain() PASSED
+
+AgentToolPermissionTest > aMigrationCardListsEveryItemWithItsToolsAndTargets() PASSED
+
+AgentToolPermissionTest > aGrantAnswerIsNeverSentForAnOrdinaryDecision() PASSED
+
+AgentToolPermissionTest > aMigrationAnswerMissingAnItemOrForAnotherDigestIsNeverSent() PASSED
+
+AgentToolPermissionTest > aStaleCursorDropsTheReadPagesAndStartsFromTheFirstPage() PASSED
+
+AgentToolPermissionTest > theChatCardNeverAnswersAToolPurposeOverTheSocket() PASSED
+
+AgentToolPermissionTest > aListThatStaysStaleFailsAfterTheRetries() PASSED
+
+AgentToolPermissionTest > theToolCardTextsExistInBothLanguages() PASSED
+
+AgentToolPermissionTest > allowAndDenyBuildTheStructuredGrantAnswer() PASSED
+
+AgentToolPermissionTest > theGrantTheGatewayReusedCountsOnlyAfterTheWholeList() PASSED
+
+AgentToolPermissionTest > aGrantOfAnotherRegistrationScopeOrAgentIsNeverTheCardsGrant() PASSED
+
+AgentToolPermissionTest > everyCatalogToolHasAReadableNameInBothLanguages() PASSED
+
+AgentToolPermissionTest > anOldRevisionProposalIsBlocked() PASSED
+
+AgentToolPermissionTest > aMalformedProposalIsReviewedOnTheWebOnly() PASSED
+
+AgentToolPermissionTest > theGatewayClientFollowsTheCursorOfThePreviousPage() PASSED
+
+AgentToolPermissionTest > theProposalCarriesItsWholeToolKey() PASSED
+
+AgentToolPermissionTest > anUnlistedOperationStillParsesWithoutBecomingDisplayText() PASSED
+
+AgentToolPermissionTest > resourcesShowFromTheKnowledgeFolderOnAndNeverTheHomePath() PASSED
+
+AgentToolPermissionTest > aFailureOnAnyPageThrowsAndIsNeverNoGrant() PASSED
+
+AgentToolPermissionTest > answersCarryTheFeatureMarkerAndRefusalsAreResults() PASSED
+
+AgentToolPermissionTest > anActionCardConfirmsOneActionOnceAndAGrantCardLastsUntilRevoked() PASSED
+
+AgentToolPermissionTest > aMigrationAnswerCarriesOneChoicePerItemForTheShownDigest() PASSED
+
+AgentToolPermissionTest > aRepeatedCursorStopsTheRead() PASSED
+
+AgentToolPermissionTest > noGrantIsConcludedOnlyAfterTheLastPage() PASSED
+
+AgentToolPermissionTest > anEditCardFindsItsGrantByIdOnly() PASSED
+
+AgentToolPermissionTest > theFiftyFirstGrantOnPageTwoIsTheCardsGrant() PASSED
+
+AgentToolPermissionTest > aToolPurposeDecisionShowsItsServerProposal() PASSED
+
+AgentToolPermissionTest > pagesOfTwoPolicyRevisionsAreNeverMixed() PASSED
+
+AgentToolPermissionTest > plainAnswersAreNeverSentForAToolPurpose() PASSED
+
+AgentToolPermissionTest > theReusedGrantIsOnlyOneOfTheCurrentIncarnationAndAuthorityEpoch() PASSED
+
+AgentToolPermissionTest > aMalformedMigrationIsReviewedOnTheWebOnly() PASSED
+
+AgentToolPermissionTest > revokeSendsTheShownRevisionAndReportsConflicts() PASSED
+
+AppDictionariesTest > aKeyGivesTheChosenLanguageWithItsValues() PASSED
+
+AppDictionariesTest > everyKeyHasEnglishAndKorean() PASSED
+
+AppDictionariesTest > englishAndKoreanUseTheSamePlaceholders() PASSED
+
+AppUpdateApiTest > theDownloadLinkIsJoinedToTheAddressTheAppAlreadyUses() PASSED
+
+AppUpdateApiTest > noServedAppAnOlderGatewayAndAnErrorAreTold() PASSED
+
+AppUpdateApiTest > theServedVersionIsReadWithTheCredential() PASSED
+
+ChatImagesTest > userMessagesCarryTheirUploadedImages() PASSED
+
+ChatImagesTest > preparedImageLimitRejectsBeforeHttpAndAcceptsEqualityAsRawMultipart() PASSED
+
+ChatImagesTest > uploadImagePostsOneMultipartFieldWithTheDeviceCredential() PASSED
+
+ChatImagesTest > nonJsonUpload413PreservesStatusWithoutLeakingResponseBody() PASSED
+
+ChatImagesTest > textFramesAddImagesOnlyWhenThereAreSome() PASSED
+
+ChatImagesTest > uploadImageErrorsBecomeGatewayExceptions() PASSED
+
+ChatStateTest > aPrecommentIsItsOwnLighterMessageAndNeverTheAnswer() PASSED
+
+ChatStateTest > bug82AnAnswerWithoutFinalKeepsItsPlaceAfterTurnCompleted() PASSED
+
+ChatStateTest > bug82FinalMovesTheStreamingRowAboveRowsStoredAfterIt() PASSED
+
+ChatStateTest > olderPagesKeepItemKeysStableAndAStreamingAnswer() PASSED
+
+ChatStateTest > bug82AStoredEventIsAppliedOnceSoReplayedHistoryAddsNoRow() PASSED
+
+ChatStateTest > decisionInboxCommandsToMainAreNotChatMessages() PASSED
+
+ChatStateTest > actionFramesMatchTheGatewayActionAnswerShape() PASSED
+
+ChatStateTest > activityIsReadStrictlyFromSnapshotsAndUpdatesAndLeavesTheChatAlone() PASSED
+
+ChatStateTest > questionAnswersAndTimeoutsReadLikeTheWebCard() PASSED
+
+ChatStateTest > streamingDeltasMergeIntoOneAnswerThatTheFinalReplaces() PASSED
+
+ChatStateTest > bug82ReconnectRaceMissedUserMessageGoesAboveTheEarlyStreamingAnswer() PASSED
+
+ChatStateTest > historyRebuildsMessagesCardsAndRunningState() PASSED
+
+ChatStateTest > deviceCookieIsReadOnlyFromAWellFormedSetCookie() PASSED
+
+DecisionStateTest > aReplacementQuestionShowsItsChoicesOnlyInTheStoredCardShape() PASSED
+
+DecisionStateTest > controlRequestsOmitOldAnswers() PASSED
+
+DecisionStateTest > aPageOrEventCanRestoreAPrunedBodyAtItsRetainedRevision() PASSED
+
+DecisionStateTest > theChatCardAndTheInboxShareOneSubmissionSlotPerDecision() PASSED
+
+DecisionStateTest > pageResetPrunesOnlyUnreferencedDetailCopies() PASSED
+
+DecisionStateTest > decisionsParseTheGatewayShape() PASSED
+
+DecisionStateTest > identicalRetriesKeepTheSubmissionIdAndAConflictKeepsTheDraftOnlyAsReference() PASSED
+
+DecisionStateTest > explicitReviewRetiresUncertaintyWithoutReplayingTheOldAnswer() PASSED
+
+DecisionStateTest > uncertaintySurvivesModeChangesAndRequiresReviewBeforeDifferentAnswers() PASSED
+
+DecisionStateTest > completenessMirrorsTheGatewayRule() PASSED
+
+DecisionStateTest > anHttpSubmissionKeepsItsChatCardLockedAcrossAValidFirstPageReset() PASSED
+
+DecisionStateTest > mountedAliasKeepsTerminalIdentityWhenAReplacementReusesItsAlias() PASSED
+
+DecisionStateTest > uncertainRetryKeepsOriginalRequestAfterCanonicalRevisionAdvances() PASSED
+
+DecisionStateTest > presentationFollowsAllowedActionsAndNeverOffersAnExpiredApprovalAgain() PASSED
+
+DecisionStateTest > aSocketConflictKeepsItsSubmittedDraftForExplicitReconfirmation() PASSED
+
+DecisionStateTest > explicitMissingIdentityNeverFallsBackToAnExactAlias() PASSED
+
+DecisionStateTest > moreAppendsTheNextPageInServerOrderAndTheBadgeFollowsTheServerCounters() PASSED
+
+DecisionStateTest > countersConvergeAcrossSameRevisionEventsAndOvertakenPagedSnapshots() PASSED
+
+DecisionStateTest > prunedDetailReturnsAtRetainedRevisionWithoutChangingCountersOrMembership() PASSED
+
+DecisionStateTest > aReconnectSnapshotReplacesTheListYetKeepsWhatNewerEventsShowed() PASSED
+
+DecisionStateTest > deletingCancelsOnlyAQuestionWhoseAskerStillWaits() PASSED
+
+DecisionStateTest > onlyNewerRevisionsApplyAndResolvedDecisionsLeaveTheListButKeepTheirRevision() PASSED
+
+DecisionStateTest > aToolGrantAnswerReadsBackOnlyWithAKnownChoice() PASSED
+
+DecisionStateTest > ambiguousAliasesNeverPickOrSubmitAnArbitraryDecision() PASSED
+
+DecisionStateTest > detailCopiesStayCanonicalWithoutJoiningPagedMembership() PASSED
+
+DecisionStateTest > answerRepliesBecomeResults() PASSED
+
+EnrollmentTest > theListKeepsOneActiveGatewayAndSurvivesARoundTrip() PASSED
+
+EnrollmentTest > malformedPayloadsAreRefused() PASSED
+
+EnrollmentTest > provisionalIdsAreSixteenHexDigitsOfTheAddress() PASSED
+
+EnrollmentTest > theGatewayInfoIsNullOnAnOlderGatewayAndAnErrorOtherwise() PASSED
+
+EnrollmentTest > theExchangeSendsNoCredentialAndReturnsTheNewOne() PASSED
+
+EnrollmentTest > requestsSendBearerAndTheCookieOnlyWhileTheEntryNeedsIt() PASSED
+
+EnrollmentTest > aMovedGatewayTakesItsRealIdOnceItAnswers() PASSED
+
+EnrollmentTest > plainHttpIsOnlyForHomeAndPrivateAddresses() PASSED
+
+EnrollmentTest > theGatewaysPayloadParsesIntoAddressTokenIdAndName() PASSED
+
+GatewayLiveTest > realGatewayAuthInboxCasNativePermissionRestartAndRegressions() SKIPPED
+
+HeldCardTest > droppedAndLostCardsSayTheMessageWasNotSent() PASSED
+
+HeldCardTest > aHeldMessageShowsOneCardWithItsValuesUntilResolved() PASSED
+
+HostDocumentContractTest > onlyServerFallbackMarkerWithValidDocumentChipsHidesStoredLabel() PASSED
+
+HostDocumentContractTest > readyAdmissionRequiresCompleteDigestPreparationRouteAndMetadata() PASSED
+
+HostDocumentContractTest > rawDownloadChecksDigestAndKeepsOriginalBinaryBytesWhileRefusalsStayTyped() PASSED
+
+HostDocumentContractTest > command12InitialStatusesKeepTruthfulNullDigestAndPreparationZero() PASSED
+
+HostDocumentContractTest > statusCannotRewriteImmutableOriginalMetadataOrRegressRevision() PASSED
+
+HostDocumentContractTest > unresolvedOperationsAndAnyFailedMemberBlockWholeDraft() PASSED
+
+HostDocumentContractTest > realHttpClientUsesEnrollmentHeadersExactTokensAndOperationBodies() PASSED
+
+HostDocumentContractTest > submissionCarriesOnlyAttachmentIdsAndNeverDraftOrAuthorityFields() PASSED
+
+HostDocumentContractTest > updatesCannotResurrectRemovedTerminalOrAnotherDraftAttachment() PASSED
+
+HostDocumentContractTest > queryPreservesSurroundingTextAndTreatsEmailsEscapesQuotesAsLiterals() PASSED
+
+HostDocumentsTest > helloAdvertisesHostDocumentsWithoutRemovingExistingIdentity() PASSED
+
+HostDocumentsTest > aDocumentOnlyOwnerMessageCanBeReferenced() PASSED
+
+HostPathTest > onlyADotPrefixShowsHiddenEntries() PASSED
+
+HostPathTest > thePrefixFilterIsCaseInsensitiveAndAnchoredAtTheStart() PASSED
+
+HostPathTest > aQueryIsFoldersUnderHomeThenAPrefix() PASSED
+
+HostPathTest > pickingAFolderRewritesOnlyTheAtSpan() PASSED
+
+I18nTest > theLanguageIsReadWithTheGivenCredentialAndAnOlderGatewayGivesNull() PASSED
+
+I18nTest > theWireValueIsParsedFromTheApiAndTheEvent() PASSED
+
+I18nTest > savingPutsTheWireValueAndARefusalThrows() PASSED
+
+I18nTest > theChosenLanguageIsUsedAndPlaceholdersAreFilled() PASSED
+
+I18nTest > blankKeysListsEveryKeyWithABlankSide() PASSED
+
+I18nTest > aBlankOrMissingStringFallsBackToEnglishThenTheKey() PASSED
+
+ImagesTest > splitsImagesOutOfTheAnswerInOrder() PASSED
+
+ImagesTest > plainAnswersStayOneTextPart() PASSED
+
+ImagesTest > theDeviceCookieIsOnlyForTheServerOrigin() PASSED
+
+ImagesTest > gatewayMediaOnTheMacGoesToTheConfiguredServer() PASSED
+
+ImagesTest > otherImagesAreKeptOrResolvedAgainstTheServer() PASSED
+
+ImagesTest > loopbackImagesPointAtTheGatewayHost() PASSED
+
+ManualApiTest > theManualIsReadInTheAskedLanguageWithTheCredential() PASSED
+
+ManualApiTest > anOlderGatewayAndAMissingFileAreMissingAndOtherErrorsFail() PASSED
+
+MessageReferenceTest > onlyFinalMessagesGiveBotIdentityEvenWhenHistoryOrTurnEndsDeltas() PASSED
+
+MessageReferenceTest > userIdentityImagesAndSentSnapshotsSurviveLiveAndHistory() PASSED
+
+MessageReferenceTest > textFramesOmitEmptyReferencesAndSendOnlyStoredSequences() PASSED
+
+NotificationSettingsApiTest > getReadsTheGatewayModeWithApprovedAppAuthentication() PASSED
+
+NotificationSettingsApiTest > putWritesExactlyTheSharedWireModeAndParsesTheConfirmation() PASSED
+
+NotificationSettingsApiTest > unsupportedForbiddenAndMalformedResponsesNeverBecomeDefaults() PASSED
+
+PairingStatusTest > validNoneIsTheGatewaysAnswer() PASSED
+
+PairingStatusTest > proxyHtml502Throws() PASSED
+
+PairingStatusTest > networkErrorThrows() PASSED
+
+PairingStatusTest > nonJson200Throws() PASSED
+
+PairingStatusTest > validApprovedIsTheGatewaysAnswer() PASSED
+
+PairingStatusTest > json200WithoutStateThrows() PASSED
+
+PairingStatusTest > json502ErrorThrowsWithTheGatewayError() PASSED
+
+ProtocolTest > aReplacedOrStoppedConnectionReportsNothingAnyMore() PASSED
+
+ProtocolTest > theCommandListIsFetchedForTheConversationAndAnOmoOutageIsAGatewayError() PASSED
+
+ProtocolTest > memoPhotosRoundTripAndOnlyTheGivenFieldsArePatched() PASSED
+
+ProtocolTest > dismissWorkPostsTheIdAndChecksGatewayErrorsAndMalformedBodies() PASSED
+
+ProtocolTest > reportOnlyTurnsSpeakTheirPublishedMessageAndUserTurnsTheLastAnswer() PASSED
+
+ProtocolTest > aTransportFailureIsNotAnAnswerResult() PASSED
+
+ProtocolTest > cardAnswersCarryTheKnownRevisionAndSubmissionId() PASSED
+
+ProtocolTest > theInboxPagesAndAnswersOverHttpWithTheDeviceCredential() PASSED
+
+ProtocolTest > answerBodiesFollowTheGatewayModes() PASSED
+
+QuestionNotificationsTest > rejectsMalformedAndForeignEnvelopes() PASSED
+
+QuestionNotificationsTest > parsesQuestionNotificationPayload() PASSED
+
+QuestionNotificationsTest > buildsQuestionNotificationAckFrame() PASSED
+
+ReminderTest > ackFrame() PASSED
+
+ReminderTest > parsesAFullReminder() PASSED
+
+ReminderTest > malformedOrForeignEnvelopesGiveNull() PASSED
+
+ReminderTest > parsesAnAllDayReminderWithNullEnd() PASSED
+
+SecurityHoldTransportTest > httpFailuresRetainAuthoritativeHeldState() PASSED
+
+SecurityHoldTransportTest > baselineDeleteUsesExactMethodEncodedPathAndRevisionOnlyBody() PASSED
+
+SecurityHoldTransportTest > legacySendOmitsRememberAndNewApprovalIncludesExplicitTrue() PASSED
+
+SecurityHoldTransportTest > deletionCarriesDisplayedRevisionAndEncodedIdentity() PASSED
+
+SecurityHoldTransportTest > heldListReadsOnlyLiveHolds() PASSED
+
+SecurityHoldTransportTest > allowedEndpointSuccessNotLegacyEnabledFlagProvesRememberSupport() PASSED
+
+SecurityHoldTransportTest > baselineGetUsesAuthenticatedAppEndpointAndDecodesTerms() PASSED
+
+SecurityHoldTransportTest > missingDetailDoesNotBecomeDroppedAndTerminalDetailCanRecoverOutcome() PASSED
+
+SecurityHoldsTest > legacyDetailsAndOfflineCannotApproveButCanCancelOnline() PASSED
+
+SecurityHoldsTest > equalOpaqueStatePreservesCanonicalDetailAndDoesNotUnlockHttp() PASSED
+
+SecurityHoldsTest > failedPersistenceAndUnknownDispatchKeepRememberingSeparate() PASSED
+
+SecurityHoldsTest > localSlotLocksBothChoicesBeforeAnyRequestStarts() PASSED
+
+SecurityHoldsTest > missingAndNotFoundNeverClaimCancellationOrAllowResend() PASSED
+
+SecurityHoldsTest > blockedAnswerRetainsOriginalDecisionAndItsResponseDraft() PASSED
+
+SecurityHoldsTest > higherEventWinsOverAnOlderHttpResponse() PASSED
+
+SecurityHoldsTest > staleAllowedListCannotRestoreRemovedEntries() PASSED
+
+SecurityHoldsTest > genericSecurityRowCannotUseNativeAnswerOrDismiss() PASSED
+
+SecurityHoldsTest > globalInboxKeepsOtherConversationsAndChatUsesSameIdentity() PASSED
+
+SecurityHoldsTest > receiptsRecoverResultsAndHiddenTerminalsStayHidden() PASSED
+
+SecurityHoldsTest > explicitRefreshOfPendingCanReleaseLocalUncertainty() PASSED
+
+SlashCommandsTest > aPickedCommandBecomesTheDraftWithRoomForItsArguments() PASSED
+
+SlashCommandsTest > onlyADraftThatIsOneLeadingSlashWordOpensTheMenu() PASSED
+
+SlashCommandsTest > matchesRankNamePrefixesThenNameThenDescriptionWithSkillsFirstAmongEquals() PASSED
+
+StringsCoverageTest > everyCoreDictionaryHasEnglishAndKoreanForEveryKey() PASSED
+
+StringsCoverageTest > theCoreTextsFollowTheLanguageAndEnglishIsTheDefault() PASSED
+
+TurnStatsTest > aWrongOrMissingTargetNeverLandsOnTheLatestAnswer() PASSED
+
+TurnStatsTest > liveStatsAfterTheFinalAttachToThatAnswerOnly() PASSED
+
+TurnStatsTest > statsThatArriveBeforeTheirFinalWaitForIt() PASSED
+
+TurnStatsTest > unknownAndInvalidValuesAreLeftOutAndNoneKnownMeansNoStats() PASSED
+
+TurnStatsTest > aPrecommentOrAnUnfinishedTurnGetsNoStatistics() PASSED
+
+TurnStatsTest > duplicateAndReplayedStatsLeaveOneValueAndHistoryRebuildsTheSame() PASSED
+
+VoiceInstallApiTest > theStatusIsReadWithTheCredentialAndOnlyWithAGet() PASSED
+
+VoiceInstallApiTest > anOlderGatewayIsNullAndAnErrorOrAMalformedAnswerThrows() PASSED
+
+WorkStatusTest > watcherStatesAndNotesReachItemsAndSlotsInSnapshotsAndUpdates() PASSED
+
+WorkStatusTest > childrenWaitingReasonIsKeptOnlyForAWaitingWork() PASSED
+
+WorkStatusTest > malformedHeavyFieldsDoNotDropValidUsesOrCards() PASSED
+
+WorkStatusTest > missingSlotsUseFirstSixWorksInLegacyItemOrder() PASSED
+
+WorkStatusTest > anOlderGatewayOrMalformedListIsRejectedAndBadEntriesAreDropped() PASSED
+
+WorkStatusTest > notesAcceptOnlyStringsOnWorksAndUnknownStateHandlingIsUnchanged() PASSED
+
+WorkStatusTest > publishedReportSequenceIsOptionalAndNeverDropsAnItem() PASSED
+
+WorkStatusTest > aRecordedModelIsReadOnWorkItemsAndSlotsButNeverOnSessions() PASSED
+
+WorkStatusTest > heavyUsesAreReadOnMainAndExplicitWorkSlots() PASSED
+
+WorkStatusTest > noHeavyDataLeavesCardsUnmarked() PASSED
+
+WorkStatusTest > snapshotAndFrameCarryTheOrderedList() PASSED
+
+WorkStatusTest > slotsKeepPositionsPadTrimAndRejectNonWorks() PASSED
+
+WorkStatusTest > aMissingOrMalformedModelNeverDropsTheWork() PASSED
+
+WorkStatusTest > timesReadAsRelativeKorean() PASSED
+
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics UP-TO-DATE
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleDebug
+> Task :app:compileDebugUnitTestKotlin
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/HostRevokeMutationTest.kt:13:34 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'Any?'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 5m 18s
+53 actionable tasks: 14 executed, 39 up-to-date

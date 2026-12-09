@@ -1,0 +1,22 @@
+test:all on 21f6d3af (bug 597 + origin/dev a0270553), command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all, exit 0
+TEST_SPLIT shared files=403 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [28634.16ms]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=403 alone=5 failed=none
+TEST_SPLIT shared files=143 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=143 alone=3 failed=none
+(pass) broken work card guard: the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one [11.91ms]
+(pass) broken work card guard: a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume [11.10ms]
+(pass) broken work card guard: the operator's answer goes to main as a ZGW_DECISION_COMMAND with the broken-work instructions, and a recheck is refused [11.47ms]
+(pass) broken work card guard: keep waiting: the same breakage is not asked again, also after a restart; life after the answer and a new breakage ask again [11.71ms]
+(pass) broken work card guard: a work that shows life again closes its open card, and breaking again on the same command opens a new one [11.24ms]
+(pass) broken work card guard: a restart while broken keeps the one open card until the work shows life, and a report is life [11.35ms]
+(pass) broken work card guard: a newer command closes the open card of the older one, and a work that ends closes its open card [12.05ms]
+(pass) real gateway: a broken work keeps its card, the gateway asks the operator, and the answer reaches main as a decision command [11824.99ms]

@@ -313,6 +313,7 @@ const watcher = new WorkWatcher(store, {
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(alerted.ownerConv);
 	},
+	cardsChanged: () => decisions.refresh(),
 	changed: () => workStatus.schedule(),
 	// Bug 383: work compactions log like main's. The hub's listed-model set is read through its private field: no accessor yet.
 	compactionLog: (line, fields) => console.error(line, JSON.stringify(fields)),

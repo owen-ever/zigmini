@@ -1,7 +1,8 @@
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
-import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
+import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 import { isMergeNotice } from "./merge/notice.ts";
+import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 /**
@@ -267,8 +268,11 @@ const NOTE_UNCARDED: Text = { en: "The work waits for an answer, but no card is 
 const SECONDS: Text = { en: "{count} sec", ko: "{count}초" };
 const MINUTES: Text = { en: "{count} min", ko: "{count}분" };
 const ALERT_SUMMARY: Text = {
-	en: "Work watcher verdict: failed ({note}). The stored work status was not changed, and no automatic restart or cancel was done.",
-	ko: "작업 감시자 판정: 고장 ({note}). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.",
+	en: "Work watcher verdict: failed ({note}). The stored work status was not changed, and no automatic restart or cancel was done. " +
+		"The gateway opened an action card in the operator's inbox (decision {decision}). Do not ask the operator yourself; when the answer " +
+		"arrives as a ZGW_DECISION_COMMAND, act on it.",
+	ko: "작업 감시자 판정: 고장 ({note}). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. " +
+		"게이트웨이가 운영자 확인함에 조치 카드(결정 {decision})를 열었습니다. 운영자에게 따로 묻지 말고, 답이 ZGW_DECISION_COMMAND로 오면 그 답대로 처리하세요.",
 };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -281,6 +285,11 @@ export function isStatusRequest(command: WorkCommand | undefined): boolean {
 
 export function isWatchAlert(update: WorkUpdate): boolean {
 	return record(update.details) && update.details.source === "watcher";
+}
+
+/** A merge notice (work 3680071a) asks for no report, so the latest command a work answers is the one before it. */
+function judgedCommand(commands: readonly WorkCommand[]): WorkCommand | undefined {
+	return commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
 }
 
 /** The work's own reports: status observations and the watcher's alerts are not. */
@@ -333,8 +342,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "broken", reason: "human_request_without_card", note: say(NOTE_UNCARDED), since: uncarded.since, next: Infinity,
 			evidence: { signal: "human_request_without_card", request_ids: [...uncarded.ids], since: iso(uncarded.since) } };
 	}
-	// A merge notice (work 3680071a) asks for no report, so the latest command the work answers is the one before it.
-	const command = commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
+	const command = judgedCommand(commands);
 	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
 	const commandAt = Date.parse(command.createdAt);
 	const reports = workReports(updates);
@@ -474,6 +482,8 @@ export interface WorkWatcherHooks {
 	requestStatus(workId: string, requestKey: string, instructions: string): void;
 	/** A broken alert was recorded: wake main and refresh the board. */
 	alerted(work: WorkItem): void;
+	/** Bug 597: the watcher opened or closed a broken-work card, or a work ended: refresh and publish the decisions. */
+	cardsChanged?(): void;
 	/** A verdict changed: refresh the board. */
 	changed(): void;
 	/** Bug 383: one gateway log line per failed blocking compaction and per deterministic fallback, like main's. */
@@ -787,11 +797,13 @@ export class WorkWatcher {
 		const now = this.clock();
 		let next = Infinity;
 		let changed = false;
+		let cards = false;
 		const seen = new Set<string>();
 		for (const conv of this.store.listConversations()) {
 			for (const work of this.store.listWorks(conv.id)) {
 				if (TERMINAL.has(work.status)) {
-					if (this.lastKeys.delete(work.id)) changed = true;
+					// A work that just ended closes its open broken-work card through the decision service (its context ends).
+					if (this.lastKeys.delete(work.id)) changed = cards = true;
 					this.lives.delete(work.id);
 					continue;
 				}
@@ -801,14 +813,19 @@ export class WorkWatcher {
 				if (verdict.reason === "cancel_stopped" && this.store.closeStoppedCancel(work.id, work.latestCommandSeq)) {
 					this.lastKeys.delete(work.id);
 					this.lives.delete(work.id);
-					changed = true;
+					changed = cards = true;
 					continue;
 				}
 				if (verdict.action === "request_status") {
 					this.requestStatus(work);
 					verdict = this.verdict(this.store.getWork(work.id) ?? work, now);
 				}
-				if (verdict.state === "broken") this.alert(work, verdict);
+				if (verdict.state === "broken") {
+					if (this.brokenCard(work, verdict)) cards = true;
+					this.alert(work, verdict);
+				} else if (this.ready && verdict.reason !== "runtime_unknown" && this.recovered(work)) {
+					cards = true;
+				}
 				next = Math.min(next, verdict.next);
 				// The card shows the running sub-tasks' models too, so a change of them alone refreshes the board.
 				const key = `${verdict.state}|${verdict.waitingFor ?? ""}|${verdict.reason}|${verdict.note ?? ""}|${JSON.stringify(this.childModels(work.id))}`;
@@ -820,6 +837,7 @@ export class WorkWatcher {
 		}
 		for (const id of [...this.lastKeys.keys()]) if (!seen.has(id)) this.lastKeys.delete(id);
 		if (changed) this.hooks.changed();
+		if (cards) this.hooks.cardsChanged?.();
 		if (this.ready && Number.isFinite(next)) {
 			this.timer = setTimeout(() => this.schedule(), Math.max(0, next - now) + 25);
 			this.timer.unref?.();
@@ -835,13 +853,66 @@ export class WorkWatcher {
 	private alert(work: WorkItem, verdict: Verdict): void {
 		const command = this.store.listWorkCommands(work.id).at(-1);
 		if (!command) return;
+		const card = this.store.workBrokenCards(work.ownerConv, work.id).at(-1)?.id ?? null;
 		const recorded = this.store.recordWatchAlert(work.id, {
 			sourceKey: `watch:broken:${work.id}:${command.seq}`,
 			commandSeq: command.seq,
-			summary: say(ALERT_SUMMARY, { note: verdict.note ?? verdict.reason }),
-			details: { source: "watcher", verdict: "broken", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },
+			summary: say(ALERT_SUMMARY, { note: verdict.note ?? verdict.reason, decision: card ?? "-" }),
+			details: { source: "watcher", verdict: "broken", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null, decision_id: card },
 		});
 		if (recorded) this.hooks.alerted(work);
+	}
+
+	/**
+	 * Bug 597: one gateway card per breakage of a work's judged command (src/work-broken-card.ts). An unanswered card covers
+	 * the breakage; an answered or deleted one covers it until the work shows life again, so "keep waiting" is not asked
+	 * again, while a new breakage after the work moved is. Open cards of an older command close. True when a card changed.
+	 */
+	private brokenCard(work: WorkItem, verdict: Verdict): boolean {
+		// Every work has its start command (Store.createWork), so a judged command always exists.
+		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
+		const cards = this.store.workBrokenCards(work.ownerConv, work.id);
+		const changed = this.closeCards(cards.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
+		const latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === command.seq).at(-1);
+		if (latest && (unansweredCard(latest) ||
+			(latest.reason !== WORK_BROKEN_RECOVERED && !this.alive(work, Date.parse(latest.updatedAt))))) return changed;
+		this.store.createWorkBrokenCard(work, command.seq, brokenCardPayload(work, command.seq, verdict));
+		return true;
+	}
+
+	/**
+	 * Bug 597: a work that is not broken now closes its unanswered cards once it showed life after a card opened or got a
+	 * newer command. A verdict alone is no life: right after a restart the watcher starts its windows again. True when a card closed.
+	 */
+	private recovered(work: WorkItem): boolean {
+		const open = this.store.workBrokenCards(work.ownerConv, work.id).filter(unansweredCard);
+		if (open.length === 0) return false;
+		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
+		const replaced = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
+		const revived = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq >= command.seq &&
+			this.alive(work, Date.parse(card.createdAt))), WORK_BROKEN_RECOVERED);
+		return replaced || revived;
+	}
+
+	/**
+	 * Bug 597: the work showed life after [since]: an engine event this connection observed after it, or a report of its own.
+	 * Stored times have millisecond resolution, so a report in the same millisecond counts: whichever came first, the work
+	 * reported. An engine event must be strictly later, so the event that broke the work is not its recovery.
+	 */
+	private alive(work: WorkItem, since: number): boolean {
+		const live = this.lives.get(work.id);
+		if (live && live.lastActivityAt > live.observedSince && live.lastActivityAt > since) return true;
+		return workReports(this.store.listWorkUpdates(work.id)).some((update) => Date.parse(update.receivedAt) >= since);
+	}
+
+	private closeCards(cards: readonly Decision[], reason: string): boolean {
+		let closed = false;
+		for (const card of cards) {
+			if (!unansweredCard(card)) continue;
+			this.store.transitionDecision(card.id, card.revision, { status: "closed", reason });
+			closed = true;
+		}
+		return closed;
 	}
 
 	stop(): void {

@@ -141,7 +141,10 @@ test("the broken alert summary is made in the Korean UI language and the machine
 	advance(DEFAULT_WATCH.reportResponseMs + 1000);
 	t.watcher.evaluate();
 	const [alert] = t.alerts(id);
-	expect(alert?.summary).toBe("작업 감시자 판정: 고장 (상태 보고 요청에 응답이 없습니다). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.");
+	const card = (alert?.details as { decision_id?: unknown } | undefined)?.decision_id;
+	expect(typeof card).toBe("string");
+	expect(alert?.summary).toBe("작업 감시자 판정: 고장 (상태 보고 요청에 응답이 없습니다). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. " +
+		`게이트웨이가 운영자 확인함에 조치 카드(결정 ${String(card)})를 열었습니다. 운영자에게 따로 묻지 말고, 답이 ZGW_DECISION_COMMAND로 오면 그 답대로 처리하세요.`);
 	expect(alert?.details).toMatchObject({ verdict: "broken", reason: "status_request_unanswered" });
 });
 
@@ -163,7 +166,10 @@ test("an unanswered status request is broken, alerts main once without changing 
 	const [alert] = t.alerts(id);
 	if (!alert) throw new Error("alert missing");
 	expect(t.alerts(id)).toHaveLength(1);
-	expect(alert.summary).toBe("Work watcher verdict: failed (The status report request got no response). The stored work status was not changed, and no automatic restart or cancel was done.");
+	const card = (alert.details as { decision_id?: unknown }).decision_id;
+	expect(typeof card).toBe("string");
+	expect(alert.summary).toBe("Work watcher verdict: failed (The status report request got no response). The stored work status was not changed, and no automatic restart or cancel was done. " +
+		`The gateway opened an action card in the operator's inbox (decision ${String(card)}). Do not ask the operator yourself; when the answer arrives as a ZGW_DECISION_COMMAND, act on it.`);
 	expect(alert).toMatchObject({ kind: "failed", commandSeq: 2, sourceKey: `watch:broken:${id}:2`, details: { source: "watcher", verdict: "broken", reason: "status_request_unanswered" } });
 	expect(t.store.unreportedWorkUpdates("main").map((update) => update.id)).toContain(alert.id);
 	expect(t.store.getWork(id)?.status).not.toBe("failed");
