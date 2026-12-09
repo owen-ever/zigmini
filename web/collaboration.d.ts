@@ -61,7 +61,8 @@ export interface CardView {
 	readonly cancellable: boolean;
 	readonly notes: CardNote[];
 }
-export interface CardContext { readonly agents: readonly { readonly id: string; readonly name: string }[] | null; readonly agentId: string | null; readonly mainName: string }
+/** `unnamedAgent`: how a card names an agent the list does not carry; without it, as a deleted agent. */
+export interface CardContext { readonly agents: readonly { readonly id: string; readonly name: string }[] | null; readonly agentId: string | null; readonly mainName: string; readonly unnamedAgent?: string | null }
 
 export interface ApiRequest { readonly method: string; readonly path: string; readonly headers?: Record<string, string>; readonly body?: string }
 export interface CancelOutcome { readonly ok: boolean; readonly state: string | null; readonly revision: number | null; readonly line: string }

@@ -395,6 +395,8 @@ Voice features work only while voice is on (음성 켜짐).
 
 ### 2.11 Agents
 
+**Coming in an update:** agents are paused in this version. The sidebar agent group and the Agents dialog show "Coming in an update", and you can't create, open, edit or message an agent. The default agent can't send collaboration requests to agents either. Agents you already made, their conversations and their files stay as they are, and you can use them again after the update. The rest of this section describes the feature as it works when it's open.
+
 An agent is a conversation with a role, which you create on the web. Each agent has its own conversation, history, engine session and knowledge folder. It's separate from the default agent (main, Zig). The default agent stays your assistant and keeps managing work and the inbox. An agent does one job, like interview practice, and doesn't manage work or other sessions. No agents come built in.
 
 Terms: the default agent (main, Zig) is the conversation the gateway has from the start. An agent is a role conversation that you create. A work session or a sub-task is a separate engine session that runs one job; it is not an agent.

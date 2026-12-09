@@ -52,6 +52,8 @@ type Hooks = {
 	readonly env?: Readonly<Record<string, string>>;
 	/** Todo 22: the 293 attachment service as main.ts wires it (Hub documents and the collaboration exporter), over the rig Store and home. */
 	readonly documents?: (store: Store, home: string) => AttachmentService;
+	/** Improvement 592: read at each build, so a rebuilt gateway after crash() can come up with the agent lock on (a release that locks). */
+	readonly agentsLocked?: () => boolean;
 };
 const TOOL_OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
@@ -131,6 +133,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
 			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
 			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}), ...(bindings ? { agentTools: { bindings } } : {}), ...(documents ? { documents } : {}),
+			...(hooks.agentsLocked?.() ? { agentsLocked: true } : {}),
 		}, frame => { hooks.broadcast?.(frame); queueMicrotask(poke); });
 		const decisions = new DecisionService(store, {
 			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),

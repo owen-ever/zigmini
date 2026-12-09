@@ -1,0 +1,143 @@
+{
+  "target": "improvement 592 web/agent-lock.js: lock answer, selectable conversation, locked row and panel",
+  "seed": 88806277,
+  "count": 24,
+  "candidates": 12,
+  "excluded": {},
+  "ms": 722,
+  "results": [
+    {
+      "id": "web/agent-lock.js#equality-flip#0#return data?.message === LOCKED_CODE ? t(\"agents.locked.error\") : null;",
+      "file": "web/agent-lock.js",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\treturn data?.message === LOCKED_CODE ? t(\"agents.locked.error\") : null;",
+      "after": "\treturn data?.message !== LOCKED_CODE ? t(\"agents.locked.error\") : null;",
+      "killedBy": "the-locks-error-envelope-becomes-its-dictionary-line-and-any-other-error-stays-null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/agent-lock.js#statement-deletion#0#return panel;",
+      "file": "web/agent-lock.js",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn panel;",
+      "after": "",
+      "killedBy": "the-dialog-panel-is-one-section-with-the-heading-and-the-body-text-and-no-control: undefined is not an object (evaluating 'panel.tagName')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/agent-lock.js#statement-deletion#0#return failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "file": "web/agent-lock.js",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\treturn failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "after": "",
+      "killedBy": "only-http-423-with-the-agents-locked-code-is-the-locks-refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/agent-lock.js#number-shift#0#const LOCKED_STATUS = 423;",
+      "file": "web/agent-lock.js",
+      "line": 8,
+      "operator": "number-shift",
+      "before": "const LOCKED_STATUS = 423;",
+      "after": "const LOCKED_STATUS = 424;",
+      "killedBy": "only-http-423-with-the-agents-locked-code-is-the-locks-refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/agent-lock.js#logical-flip#0#return failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "file": "web/agent-lock.js",
+      "line": 13,
+      "operator": "logical-flip",
+      "before": "\treturn failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "after": "\treturn failure?.status === LOCKED_STATUS || failure?.code === LOCKED_CODE;",
+      "killedBy": "only-http-423-with-the-agents-locked-code-is-the-locks-refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/agent-lock.js#equality-flip#0#return failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "file": "web/agent-lock.js",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\treturn failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "after": "\treturn failure?.status !== LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "killedBy": "only-http-423-with-the-agents-locked-code-is-the-locks-refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/agent-lock.js#statement-deletion#0#return data?.message === LOCKED_CODE ? t(\"agents.locked.error\") : null;",
+      "file": "web/agent-lock.js",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "\treturn data?.message === LOCKED_CODE ? t(\"agents.locked.error\") : null;",
+      "after": "",
+      "killedBy": "the-locks-error-envelope-becomes-its-dictionary-line-and-any-other-error-stays-null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/agent-lock.js#statement-deletion#0#return el;",
+      "file": "web/agent-lock.js",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\treturn el;",
+      "after": "",
+      "killedBy": "the-sidebar-row-is-one-plain-line-with-the-empty-rows-look-and-never-a-control: undefined is not an object (evaluating 'row.className = \"agent-empty agent-locked\"')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/agent-lock.js#equality-flip#1#return failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "file": "web/agent-lock.js",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\treturn failure?.status === LOCKED_STATUS && failure?.code === LOCKED_CODE;",
+      "after": "\treturn failure?.status === LOCKED_STATUS && failure?.code !== LOCKED_CODE;",
+      "killedBy": "only-http-423-with-the-agents-locked-code-is-the-locks-refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/agent-lock.js#statement-deletion#0#return row;",
+      "file": "web/agent-lock.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn row;",
+      "after": "",
+      "killedBy": "the-sidebar-row-is-one-plain-line-with-the-empty-rows-look-and-never-a-control: undefined is not an object (evaluating 'row.tagName')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/agent-lock.js#negation-removal#0#return !conversation?.agentId;",
+      "file": "web/agent-lock.js",
+      "line": 23,
+      "operator": "negation-removal",
+      "before": "\treturn !conversation?.agentId;",
+      "after": "\treturn conversation?.agentId;",
+      "killedBy": "while-locked-only-a-conversation-that-belongs-to-no-agent-opens: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/agent-lock.js#statement-deletion#0#return !conversation?.agentId;",
+      "file": "web/agent-lock.js",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn !conversation?.agentId;",
+      "after": "",
+      "killedBy": "while-locked-only-a-conversation-that-belongs-to-no-agent-opens: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}
