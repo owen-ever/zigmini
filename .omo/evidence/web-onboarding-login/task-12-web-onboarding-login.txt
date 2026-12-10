@@ -259,3 +259,100 @@ Result: identical. Only GET http://127.0.0.1:8700/api/health-class reads would h
   let the restarter also write (not reload) the bridge plist.
 - The 500 restart_failed message includes the plist path with the home folder when the gateway is not a launchd agent of this
   package (shown only to the Mac web; the QA logs above are redacted).
+
+== Todo 16 (separate commit "fix(accounts): publish the re-login notice from the running gateway (todo 16)")
+Cause 1 (confirmed by code flow and run a/b below): src/main.ts never called hub.attachAccounts(accounts), so the running gateway
+had no status source and never published accounts.attention. Fixed: hub.attachAccounts(accounts) right after the AccountsService is
+built (src/main.ts, before omo.start()).
+Cause 2 (confirmed by engine code and run b below): the engine sends no auth_accounts_changed for a key set. Contract engine
+modes/rpc/connection-handler.js case "login_api_key" stores the key and refreshes the registry but never calls
+emitProviderAccountsChanged; only case "logout" (and the OAuth login end, account order/reset/rename) do. The "late" event in the
+todo 8 run3-contract.log (ATTN_TRACE 66818) was not a delayed key-set event: it arrived in the same millisecond as the test's
+logout (svc accounts_change ... "action":"logout"), once per open engine session, so it was the logout's own event. (The comment in
+test/contract/accounts-attention.contract.test.ts that says a key set's event "reaches the link only when the accounts session opens
+again" describes the same observation with this unproven explanation; that file belongs to todo 8 and is not edited here.)
+Fix at the cause, no timer: AccountsDeps.onAccountsChanged, called in AccountsService.change() after every successful account change
+this gateway makes (key, logout, pin, remove, order, reset, test); src/main.ts routes it to the new Hub.onAccountsChanged(), which runs
+the same serialized re-read as the engine events (refreshAttention stays private so the todo 8 mutation anchors hold).
+Engine fact found on the way (run c6): a key set adds the key beside an existing flat key instead of replacing it (auth.json held both
+keys; the listing kept the old key's hint). The contract therefore starts without a key; see the test's seed comment.
+
+Integrated contract: test/contract/accounts-attention-gateway.contract.test.ts (real bun src/main.ts, real bridge, pinned contract
+engine with fakeAuth; seeded Claude CLI slot with signInRequired; engine health sidecar with an auth_error verdict on the key the test
+sets; key set through POST /api/accounts/key with curl; notice read from the gateway WebSocket; bounds only end failing runs).
+Staged runs on the final test (run-contract.sh, heavy test slot each):
+(a) source without the wiring and without the hook (fail-before):
+error: the notice (shown [], notices []; gateway: ) did not complete within 60000ms
+(fail) a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready [60000.80ms]
+error: the key provider on the notice (shown [], notices []; gateway: accounts_change {"surface":"mac","provider":"zgw-fake-key","action":"key","outcome":"ok"}) did not complete within 15000ms
+(fail) a key set through POST /api/accounts/key that the engine holds as rejected updates the notice without an engine event [16023.96ms]
+ 0 pass
+ 2 fail
+RUN_CONTRACT label=t16-final-a-unchanged status=1
+(b) wiring only (shows cause 2: the engine status already says needs_attention, the notice does not follow):
+(pass) a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready [865.56ms]
+error: the key provider on the notice (shown ["anthropic-subscription"], notices [["anthropic-subscription"]]; gateway: accounts_change {"surface":"mac","provider":"zgw-fake-key","action":"key","outcome":"ok"}) did not complete within 15000ms
+(fail) a key set through POST /api/accounts/key that the engine holds as rejected updates the notice without an engine event [15228.83ms]
+ 1 pass
+ 1 fail
+RUN_CONTRACT label=t16-final-b-wiring-only status=1
+(c) wiring + hook:
+(pass) a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready [925.09ms]
+ATTENTION_UPDATE_MS 0
+(pass) a key set through POST /api/accounts/key that the engine holds as rejected updates the notice without an engine event [229.13ms]
+ 2 pass
+ 0 fail
+RUN_CONTRACT label=t16-final-c-fixed status=0
+Earlier runs of the first test design (kept in the log folder: t16-run1/run2, t16-a/b, t16-c..c6) failed on the wrong premise that a
+key set replaces a rejected key; c4-c6 added diagnostics that found the engine fact above. They are not used as pass evidence.
+
+Final verification on the final tree (t16-final.log, t16-final2.log):
+ 94 pass
+ 0 fail
+Ran 94 tests across 5 files. [309.00ms]
+TSC_EXIT=0
+RUN_TESTS label=t16-unit-final status=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 3 files. [22.15s]
+RUN_CONTRACT label=t16-contracts-final status=0
+MUTATION_SEED seed=989523488 sample=18 candidates=18 excluded=0
+MUTATION_RESULT seed=989523488 killed=18/18
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [2.10s]
+after Hub.onAccountsChanged replaced the public refreshAttention (todo 8 anchors), rerun:
+ 66 pass
+ 0 fail
+Ran 66 tests across 3 files. [149.00ms]
+TSC_EXIT=0
+RUN_TESTS label=t16-unit-final2 status=0
+ATTENTION_UPDATE_MS 0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [4.70s]
+RUN_CONTRACT label=t16-contract-final2 status=0
+MUTATION_RESULT seed=175598356 killed=11/11 survivors=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [2.99s]
+Contracts in t16-final.log: the new gateway contract, test/contract/accounts-api.contract.test.ts (todo 4, real src/main.ts with key
+sets) and test/contract/accounts-attention.contract.test.ts (todo 8), all on the final service/main code.
+
+Mutation sentinel: test/mutation/accounts-change-notice.test.ts runs the "keys:" guards of test/unit/accounts-service.guards.ts against
+every mutant of the keys region (setApiKey, change). New guard "keys: every account change this gateway made asks for one notice
+re-read; a refused or failed one asks for none (todo 16)". Seed 989523488: 18/18 killed, including statement-deletion of
+"this.deps.onAccountsChanged?.();" (service.ts:547). Record .omo/evidence/mutation/web-onboarding-login-task-16-seed989523488.json.
+The todo 8 suite (bun run test:mutation accounts-attention) seed 175598356: 11/11 killed, record
+.omo/evidence/mutation/web-onboarding-login-task-8-seed175598356.json. The first sentinel run (seed 342810407) stopped at the control
+because the new guard expected 404 for a thrown account_remove; the service answers 502 engine_error there (same as the existing
+guard at the same file); the guard was corrected, no product change.
+Unit fail-before note: the new unit guard was written after the hook; its before-state is the deletion mutant above (killed), and the
+contract runs a/b are the fail-before of the behavior.
+New test cases: 1 contract file (2 tests) + 1 unit guard; the guard is a mutation sentinel (run against every keys mutant): 1 of 3 = 33%.
+Secrets: FAKE_KEY not in the curl response, the WebSocket frames, gateway stdout/stderr, harness process log or the isolated DB files
+(asserted in the contract).
+Production baselines after todo 16: BASELINE_SAME (same names under ~/.zigmini, same auth.json mtime, same LaunchAgents names).
+Cleanup fix before the final commit: the new contract's afterAll now removes its temp root (same guard as accounts-api.contract.test.ts:158);
+rerun t16-cleanup.log: 2 pass, 0 fail, ATTENTION_UPDATE_MS 0, and no new zgw-contract-attention-gw-* folder. The 14 folders the earlier runs left
+in the user temp folder were removed with rm after checking each path matched that prefix (count after: 0).

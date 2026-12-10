@@ -58,6 +58,7 @@ interface Rig {
 	readonly timers: { ms: number; run: () => void; cancelled: boolean }[];
 	readonly replies: Map<string, Reply>;
 	changes: number;
+	accountsChanged: number;
 	busy: string | null;
 	saved: string | null;
 	types(): string[];
@@ -83,7 +84,7 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 	replies.set("verify_api_key", () => ({ ok: true }));
 	replies.set("list_sessions", () => ({ sessions: [] }));
 	const r: Rig = {
-		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, busy: null, saved: null,
+		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, accountsChanged: 0, busy: null, saved: null,
 		svc: undefined as never,
 		types: () => calls.map((call) => call.type),
 		emit: (type, fields = {}) => r.svc.onEvent({ type, sessionId: current, ...fields }),
@@ -108,6 +109,7 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 			return () => { timer.cancelled = true; };
 		},
 		onChange: () => { r.changes += 1; },
+		onAccountsChanged: () => { r.accountsChanged += 1; },
 		savedModel: () => r.saved,
 	});
 	return r;
@@ -736,6 +738,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-key", action: "key", outcome: "engine_error" });
 			strictEqual(r.logs.join("\n").includes(SECRET_KEY), false);
 			strictEqual(r.types().at(-1), "close_session");
+		},
+	},
+	{
+		name: "keys: every account change this gateway made asks for one notice re-read; a refused or failed one asks for none (todo 16)",
+		async run(m) {
+			const r = rig(m);
+			await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+			strictEqual(r.accountsChanged, 1);
+			await r.svc.logout(MAC, "zgw-fake-key");
+			await r.svc.pin(MAC, "zgw-fake-oauth", null);
+			strictEqual(r.accountsChanged, 3);
+			r.replies.set("verify_api_key", () => ({ ok: false, reason: "rejected", status: 401 }));
+			strictEqual(await code(r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY)), "400:key_rejected");
+			r.replies.set("account_remove", () => { throw new Error("account_remove: Provider account not found: default"); });
+			strictEqual(await code(r.svc.remove(MAC, "zgw-fake-oauth", "default")), "502:engine_error");
+			r.busy = "maintenance";
+			strictEqual(await code(r.svc.logout(MAC, "zgw-fake-key")), "409:accounts_busy");
+			strictEqual(r.accountsChanged, 3);
 		},
 	},
 	{

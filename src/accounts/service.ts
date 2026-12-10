@@ -44,6 +44,12 @@ export interface AccountsDeps {
 	/** Runs `run` after `ms`; returns a cancel. Injected so tests drive the login deadline with a fake clock. */
 	readonly schedule: (ms: number, run: () => void) => () => void;
 	readonly onChange?: () => void;
+	/**
+	 * Todo 16: an account change this gateway made succeeded (key, logout, pin, remove, order, reset, test). The engine announces
+	 * some of these with auth_accounts_changed but not a key set (connection-handler.js login_api_key), so the re-login notice
+	 * re-reads from here.
+	 */
+	readonly onAccountsChanged?: () => void;
 	/** The gateway's saved model choice (settings key omo.model), the model hub and work sessions open with. */
 	readonly savedModel?: () => string | null;
 }
@@ -538,6 +544,7 @@ export class AccountsService {
 			const result = await this.use(run, secretInput);
 			this.record(owner, provider, action, "ok");
 			this.changed();
+			this.deps.onAccountsChanged?.();
 			return result;
 		} catch (error) {
 			const failure = error as AccountsError;

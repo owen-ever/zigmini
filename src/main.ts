@@ -415,6 +415,7 @@ const accounts = new AccountsService({
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
 	busy: accountsBusy,
 	onChange: () => accountsApi.invalidate(),
+	onAccountsChanged: () => hub.onAccountsChanged(),
 	log: (line) => console.log(line),
 	sanitize: (text) => sanitizeProviderError(text, accountsChecker ??= defaultChecker()),
 	schedule: (ms, run) => {
@@ -423,6 +424,8 @@ const accounts = new AccountsService({
 	},
 	savedModel: () => store.getSetting("omo.model"),
 });
+// Web onboarding todo 16: the re-login notice (todo 8) reads this service; attached before the engine link starts below.
+hub.attachAccounts(accounts);
 // Web onboarding todo 4: the accounts routes for the Mac web, approved phones and the status everyone may read (src/accounts/api.ts).
 const accountsApi = new AccountsApi({
 	service: accounts,
