@@ -264,7 +264,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "export function blockedMainQuestion(" },
-	{ file: "src/store.ts", anchor: "if (decision.method === \"question\" && !decision.permission) return null;", lines: 1 },
+	// Bug 599: bug 591 (e2ccad82) put the git guard card check in front of this line.
+	{ file: "src/store.ts", anchor: "if (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;", lines: 1 },
 	{ file: "src/store.ts", anchor: "\trecheckBlockedQuestion(" },
 	{ file: "src/decisions.ts", anchor: "const binding = this.ports.liveBinding(before);", lines: 6 },
 	// Bug 515: bug 511 folded the local recheck resend into the recheck_resend reason, so the live-send condition is one line.

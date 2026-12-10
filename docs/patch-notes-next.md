@@ -266,7 +266,6 @@
 | 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
 | 479 | [계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)](#479-계약-시험이-공용-엔진-캐시를-복사하는-동안-다른-시험이-그-안에-임시-폴더를-만들고-지워-복사가-실패함engine_clone_failed) | 미착수 | 미정 | 미배정 |
 | 505 | [무거운 명령 자리 규칙이 작업마다 자기 브랜치의 `host/heavy-slot.ts` 사본으로 돌아, 옛 브랜치 작업이 새 규칙(뮤테이션 단독 실행)을 지키지 않음](#505-무거운-명령-자리-규칙이-작업마다-자기-브랜치의-hostheavy-slotts-사본으로-돌아-옛-브랜치-작업이-새-규칙뮤테이션-단독-실행을-지키지-않음) | 미착수 | 미정 | 미배정 |
-| 522 | [에이전트 격리 트리가 배포 엔진(manifest 개정 10)에서는 등록 에이전트 실행 바인딩을 받지 못해 협업 전달이 실패함](#522-에이전트-격리-트리가-배포-엔진manifest-개정-10에서는-등록-에이전트-실행-바인딩을-받지-못해-협업-전달이-실패함) | 수정 중(할 일 30) | 이 작업의 dev 반영과 같은 배포 | 할 일 30(같은 작업) |
 | 523 | [게이트웨이가 재시작 전에 답이 확정된 협업 이어 가기를 재시작 뒤 배정하지 않음](#523-게이트웨이가-재시작-전에-답이-확정된-협업-이어-가기를-재시작-뒤-배정하지-않음) | 미착수(할 일 23에서 운영자 결정으로 기록만 함) | 미정 | 미배정 |
 | 524 | [전체 도구 접근 회수 뒤 요청한 쪽의 답 차례가 접근 검사에서 거절됨](#524-전체-도구-접근-회수-뒤-요청한-쪽의-답-차례가-접근-검사에서-거절됨) | 미착수(결정 필요) | 미정 | 미배정 |
 | 525 | [끝난 협업 요청에 연결된 운영자 질문이 남아 요청한 쪽의 답을 계속 막음](#525-끝난-협업-요청에-연결된-운영자-질문이-남아-요청한-쪽의-답을-계속-막음) | 미착수(끝난 요청의 질문을 닫을지 떼어 낼지 결정 필요) | 미정 | 미배정 |
@@ -274,7 +273,6 @@
 | 527 | [다른 사용자 프로세스를 가리키는 옛 claim 기록에서 claim이 EPERM으로 예외를 던짐](#527-다른-사용자-프로세스를-가리키는-옛-claim-기록에서-claim이-eperm으로-예외를-던짐) | 미착수 | 미정 | 미배정 |
 | 528 | [정리 화면에서 같은 바이트로 바뀐 협업 산출물 파일은 다시 확인하지 않고 옮김](#528-정리-화면에서-같은-바이트로-바뀐-협업-산출물-파일은-다시-확인하지-않고-옮김) | 미착수 | 미정 | 미배정 |
 | 529 | [agent-control 변이 시험에서 apply_patch '..' 검사 삭제와 scan 출력 조건 2개가 살아남음](#529-agent-control-변이-시험에서-apply_patch--검사-삭제와-scan-출력-조건-2개가-살아남음) | 미착수 | 미정 | 미배정 |
-| 530 | [agent-tool-adapters.ts의 조건 변이 2개를 t08·t01 감시가 잡지 못함](#530-agent-tool-adaptersts의-조건-변이-2개를-t08t01-감시가-잡지-못함) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 할 일 30 (e34f5ccc) |
 | 531 | [agent-web 변이 시험의 모델 경로 코드 생존 변이 4개로 test:mutation이 실행의 약 45%에서 실패함](#531-agent-web-변이-시험의-모델-경로-코드-생존-변이-4개로-testmutation이-실행의-약-45에서-실패함) | 미착수 | 이 작업과 같은 배포 | 할 일 30 |
 | 532 | [공용 stock 엔진으로 만든 계약 엔진에서 버그 418 lab 시험과 엔진 묶음 단위 시험이 engine_hash_mismatch로 실패함](#532-공용-stock-엔진으로-만든-계약-엔진에서-버그-418-lab-시험과-엔진-묶음-단위-시험이-engine_hash_mismatch로-실패함) | 미착수 | 미정 | 미배정 |
 | 533 | [t11 엔진 변이 대조 실행이 상한 24초에 붙어 test:mutation이 부하에서 실패함](#533-t11-엔진-변이-대조-실행이-상한-24초에-붙어-testmutation이-부하에서-실패함) | 미착수(엔진 공유·묶음 나누기로 가볍게) | 이 작업과 같은 배포 | 할 일 30 |
@@ -289,37 +287,26 @@
 | 542 | [Aside 보호 주소 이름 캐시가 게이트웨이 Host 검사보다 늦게 바뀜](#542-aside-보호-주소-이름-캐시가-게이트웨이-host-검사보다-늦게-바뀜) | 미착수(할 일 20에서 운영자 결정으로 기록만 함) | 미정 | 미배정 |
 | 543 | [끝난 협업 카드 아래에 늦게 온 취소 영수증 문장이 붙음](#543-끝난-협업-카드-아래에-늦게-온-취소-영수증-문장이-붙음) | 미착수 | 미정 | 미배정 |
 | 544 | [Android 도구 권한 카드에 범위 넓힘 경고가 나오지 않음](#544-android-도구-권한-카드에-범위-넓힘-경고가-나오지-않음) | 미착수 | 미정 | 미배정 |
-| 545 | [Android 닫힌 도구 권한 카드에 원래 사유 코드가 그대로 보임](#545-android-닫힌-도구-권한-카드에-원래-사유-코드가-그대로-보임) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 작업 8a5b5044 (4a50113d) |
 | 547 | [게이트웨이 권한 목록이 옛 생애(incarnation)의 권한을 활성으로 보임](#547-게이트웨이-권한-목록이-옛-생애incarnation의-권한을-활성으로-보임) | 미착수 | 미정 | 미배정 |
 | 548 | [협업 요청 산출물의 peer 코드 rename 거절을 실제 엔진으로 확인하는 시험이 없음](#548-협업-요청-산출물의-peer-코드-rename-거절을-실제-엔진으로-확인하는-시험이-없음) | 미착수 | 미정 | 미배정 |
-| 549 | [computer·omo_browser_bridge·omo_desktop_toolkit이 강제 어댑터 없이 카탈로그에서 허가 가능으로 남음](#549-computeromo_browser_bridgeomo_desktop_toolkit이-강제-어댑터-없이-카탈로그에서-허가-가능으로-남음) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 할 일 30 (d8d23d79) |
-| 550 | [Android가 세션 닫기·세션 보관 권한을 내부 이름으로 보임](#550-android가-세션-닫기세션-보관-권한을-내부-이름으로-보임) | 수정 중(할 일 29 변경, 커밋 전) | 이 작업과 같은 배포 | 할 일 29 |
 | 554 | [agent-collaboration-f3 뮤테이션 시험이 hook-not-registered 기준 줄을 찾지 못해 변이를 하나도 돌리지 않고 실패함](#554-agent-collaboration-f3-뮤테이션-시험이-hook-not-registered-기준-줄을-찾지-못해-변이를-하나도-돌리지-않고-실패함) | 미착수 | 이 작업과 같은 배포(dev 머지 전 필수) | 에이전트 격리 작업 8a5b5044 할 일 30 |
 | 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
 | 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
 | 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
-| 568 | [Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔](#568-docker가-꺼져-있어도-androidbuildsh가-빌드-도구-이미지가-없습니다로-알려-잘못된-조치이미지-재빌드로-이끔) | 미착수 | 미정 | 미배정 |
-| 569 | [게이트웨이 세션의 git-master 스킬에 엔진이 공동 작성자 줄(Co-authored-by) 지시를 붙여 보안검사가 커밋을 막음](#569-게이트웨이-세션의-git-master-스킬에-엔진이-공동-작성자-줄co-authored-by-지시를-붙여-보안검사가-커밋을-막음) | 수정 완료·배포 대기 | 다음 배포 | 작업 b79e7679, 43e30c37 |
 | 570 | [init-deep 계약 시험이 그냥 `bun test`에서 실패하면 가짜 모델·브리지·엔진 프로세스를 남김](#570-init-deep-계약-시험이-그냥-bun-test에서-실패하면-가짜-모델브리지엔진-프로세스를-남김) | 미착수 | 미정 | 미배정 |
 | 571 | [무거운 명령 자리를 기다리던 명령을 멈추면 `.wait-<pid>.json` 대기 기록이 남음](#571-무거운-명령-자리를-기다리던-명령을-멈추면-wait-pidjson-대기-기록이-남음) | 미착수 | 미정 | 미배정 |
 | 572 | [공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음](#572-공용-계약-시험-묶음이-끝날-때-preload-전역-afterall이-bun-기본-훅-한도-5초를-넘겨-이름-없는-실패가-남음) | 미착수 | 미정 | 미배정 |
-| 573 | [오래 돈 작업에서 `zgw_work_report`가 세션 기록 크기 한도(50331648바이트)로 503 거절돼 보고·완료를 못 함](#573-오래-돈-작업에서-zgw_work_report가-세션-기록-크기-한도50331648바이트로-503-거절돼-보고완료를-못-함) | 수정 완료·배포 대기 | 다음 배포 | 작업 bddb2dc5 |
 | 574 | [agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름](#574-agent-tool-registry-계약-시험이-정책-게이트-시험을-깨뜨린-것과-같은-방법으로-엔진을-고름) | 미착수 | 미정 | 미배정 |
-| 575 | [등록 에이전트의 /loop 틱이 깨우기 허가 검사 없이 턴을 시작함](#575-등록-에이전트의-loop-틱이-깨우기-허가-검사-없이-턴을-시작함) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 작업 8a5b5044 (8f99c7da) |
 | 576 | [에이전트 대화에 시작 알림 skill_unavailable:<스킬>이 잘못 나옴](#576-에이전트-대화에-시작-알림-skill_unavailable스킬이-잘못-나옴) | 미착수 | 미정 | 미배정 |
 | 577 | [세션이 열리기 전에는 편집기가 스킬의 missing_sdk 상태를 모름](#577-세션이-열리기-전에는-편집기가-스킬의-missing_sdk-상태를-모름) | 미착수 | 미정 | 미배정 |
 | 578 | [/loop 틱의 허가와 보내기 사이에 await가 하나 있어 그 사이의 Stop이나 허가 회수가 틱 하나를 놓침](#578-loop-틱의-허가와-보내기-사이에-await가-하나-있어-그-사이의-stop이나-허가-회수가-틱-하나를-놓침) | 미착수 | 미정 | 미배정 |
 | 579 | [멈춘 에이전트 세션의 /loop가 틱마다 거절 기록을 하나씩 남김](#579-멈춘-에이전트-세션의-loop가-틱마다-거절-기록을-하나씩-남김) | 미착수 | 미정 | 미배정 |
-| 582 | [codemode 등록 에이전트가 아무것도 실행하지 못하는 네이티브 bash 도구를 받음](#582-codemode-등록-에이전트가-아무것도-실행하지-못하는-네이티브-bash-도구를-받음) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 작업 8a5b5044 (e4db06a5) |
 | 583 | [PI_ANTHROPIC_BASH=1인 main·작업 세션이 실행되지 않는 네이티브 bash 도구를 받음](#583-pi_anthropic_bash1인-main작업-세션이-실행되지-않는-네이티브-bash-도구를-받음) | 미착수 | 미정 | 미배정 |
-| 584 | [에이전트 협업 결과 파일의 협업 사본이 만들어지지 않음](#584-에이전트-협업-결과-파일의-협업-사본이-만들어지지-않음) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 작업 8a5b5044 (a93bcd42) |
 | 587 | [게이트웨이가 답을 받은 직후 멈추면 그 답의 협업 사본이 만들어지지 않고 기록도 남지 않음](#587-게이트웨이가-답을-받은-직후-멈추면-그-답의-협업-사본이-만들어지지-않고-기록도-남지-않음) | 미착수 | 미정 | 미배정 |
 | 588 | [협업 사본이 거절되어도 웹과 앱에 보이지 않음](#588-협업-사본이-거절되어도-웹과-앱에-보이지-않음) | 미착수 | 미정 | 미배정 |
 | 589 | [협업 사본 연결(Store 대기열, Hub 호출)을 단위·뮤테이션 시험이 잡지 못함](#589-협업-사본-연결store-대기열-hub-호출을-단위뮤테이션-시험이-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 590 | [참고: getAllTools가 없을 때의 isEvalOnlyRouting(restoreAs 경로 검사는 중복이 아니어서 감시를 붙임)](#590-참고-getalltools가-없을-때의-isevalonlyroutingrestoreas-경로-검사는-중복이-아니어서-감시를-붙임) | 미착수 | 미정 | 미배정 |
-| 591 | [작업의 Git 보안검사 카드가 git이 끝난 뒤 main 지시로 현재 상황 확인만 남고 눌러도 바뀌지 않음](#591-작업의-git-보안검사-카드가-git이-끝난-뒤-main-지시로-현재-상황-확인만-남고-눌러도-바뀌지-않음) | 미착수 | 미정 | 미배정 |
 | 593 | [일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김](#593-일부-뮤테이션-시험이-증거-폴더-설정을-무시하고-저장소-안에-파일을-남김) | 미착수 | 미정 | 미배정 |
-| 597 | [고장 판정된 작업 카드가 눌러서 지워지고, 운영자에게 조치를 묻는 일이 main 판단에만 기대](#597-고장-판정된-작업-카드가-눌러서-지워지고-운영자에게-조치를-묻는-일이-main-판단에만-기대) | 수정 완료·배포 대기 | 다음 배포 | 작업 b246bc46 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -462,24 +449,6 @@
 - **영향 범위:** 시험을 돌릴 때마다 디스크와 $TMPDIR에 폴더가 쌓입니다. 정리 기록의 "남은 폴더 0"을 세기 어렵습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-2/cleanup.md`, `task-2/attempt-2/cleanup.md`.
-
-### 434. 등록 에이전트의 이미지 '내장 도구 사용' 전환이 프로세스 전체에 걸림
-
-- **발견:** 2026-11-22 KST, 작업 `8a5b5044` todo 9 실행 중.
-- **증상:** 한 세션에서 바꾼 이미지 처리 방식이 같은 엔진의 다른 세션에도 적용되었습니다(실행자·검증자 기록).
-- **원인:** 전환 값을 세션이 아니라 프로세스 전역에 두었습니다(확인됨, todo 9 실패 먼저 재현).
-- **영향 범위:** 등록 에이전트와 main·작업 세션의 이미지 처리 경로.
-- **담당 / 예정 버전 / 상태:** 작업 `8a5b5044` todo 9 / 다음 배포 / 수정 완료·배포 대기(세션마다 따로 둠).
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-9/` (attempt 2~5, verify-attempt-5.json).
-
-### 435. 허가한 MCP 도구를 등록 에이전트가 엔진 등록 이름으로 부를 수 없음
-
-- **발견:** 2026-11-21 KST, 작업 `8a5b5044` todo 8·10 검증.
-- **증상:** 허가된 MCP 도구가 실행되지 않고, 허가하지 않은 도구 스키마가 모델에 보였습니다. 나중에 등록된 도구는 다시 보내기 전까지 부를 수 없었습니다.
-- **원인:** 허가 모양과 엔진 등록 이름이 맞지 않았습니다(`src/agent/tool-delivery.ts`, 확인됨, 수정 전 origin/dev에서 재현).
-- **영향 범위:** 등록 에이전트의 MCP 도구 전체.
-- **담당 / 예정 버전 / 상태:** 작업 `8a5b5044` todo 10 / 다음 배포 / 수정 완료·배포 대기(이름·정의 해시로 맞춤, 바뀌면 `tool_changed`).
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-10/` (4차 시도, 검증 st_01a2086d).
 
 ### 436. MCP가 아닌 도구 허가는 이름만 맞춰 봄
 
@@ -1123,21 +1092,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt2.excerpt.txt`(실패 줄), `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt1-tree-check.excerpt.txt`(같은 시험 통과).
 
-### 569. 게이트웨이 세션의 git-master 스킬에 엔진이 공동 작성자 줄(Co-authored-by) 지시를 붙여 보안검사가 커밋을 막음
-
-- **발견:** 2026-12-07 KST. token-test 작업이 첫 커밋에 `--trailer "Co-authored-by: sisyphus-dev-ai <…>"`를 넣었고, `zigmini scan`이 그 이메일을 잡아 커밋을 다시 만들어야 했습니다(main 보고). Git 보안검사의 commit·push 검사는 커밋 메시지를 보지 않아 그때는 통과했습니다(main 확인, `src/security/git-guard.ts:769` 부근). 운영자 지시로 작업 b79e7679가 고쳤습니다.
-- **증상(확인됨, 재현):** 게이트웨이 세션이 git-master 스킬을 읽거나(`read`) 하위 작업이 `load_skills: ["git-master"]`로 스킬을 받으면, 스킬 글 끝에 `<commit_attribution>` 블록("Commit Attribution (MANDATORY)")이 붙습니다. 이 블록은 모든 커밋에 `Co-authored-by: sisyphus-dev-ai` 꼬리말을 넣으라고 지시합니다. omo.json에 `commit_footer`가 있으면 꼬리말 문구(footer) 지시도 붙습니다. 엔진 `5.1.79-zgw.12`에서 계약 시험이 기본 설정과 "넣으라"는 설정 모두, 읽기·process 하위 작업·in-process 하위 작업 모두에서 이 블록을 봤습니다(`.omo/evidence/bug569-git-master-attribution-b79e7679/before-contract.txt`).
-- **원인(확인됨, 코드):** 엔진이 스킬 글을 두 곳에서 고쳐 씁니다.
-  - `omo-ai/plugin/extensions/omo.js`: `EM`(이름 `git-master-attribution`)이 `read`의 `tool_result`에서 `*/git-master/SKILL.md`를 보고, `kM`→`bM`이 만든 블록을 덧붙입니다. 설정은 `$M`이 omo.json의 `git_master`에서 읽습니다.
-  - `omo-ai/plugin/extensions/omo-task.js`: `Xle`가 `load_skills`의 git-master에 같은 블록(`Zle`→`Kle`)을 덧붙입니다. 설정은 `Qle`가 읽습니다.
-  - `include_co_authored_by`의 기본값이 true입니다(스키마 `Ua`/`bd`). 게이트웨이 엔진은 운영자의 `~/.omo/omo.jsonc`를 읽고, 거기에는 `git_master`가 없어 기본값이 쓰입니다.
-- **"다시"의 근거(확인됨, npm 원본 비교):** 엔진 5.1.44까지는 이 꼬리말 지시가 없었습니다(블록은 footer를 켤 때만 생기고 "Do NOT add a Co-authored-by trailer."라고 적음). 업스트림 5.1.45가 꼬리말을 기본으로 되살렸습니다(엔진 CHANGELOG 1527행). 게이트웨이는 0.9.0-beta.2(엔진 5.1.48)부터 이 동작을 받았습니다. 게이트웨이 패치가 전에 이 줄을 지운 기록은 없습니다(`.omo/evidence/bug569-git-master-attribution-b79e7679/old-engines.txt`).
-- **고친 내용:** 엔진 패치 `omo-5.1.79-git-master-original.patch`(manifest revision 13 `5.1.79-zgw.13`, 접두 블록까지 뺄 배포본은 revision 14 `5.1.79-zgw.14`)가 `$M`과 `Qle`이 돌려주는 설정에서 `commit_footer`와 `include_co_authored_by`를 omo.json과 관계없이 false로 둡니다. 그러면 엔진이 블록을 만들지 않습니다. 운영자의 `~/.omo/omo.jsonc`와 다른 OMO 설치는 바꾸지 않습니다.
-- **`GIT_MASTER=1` 접두 블록(revision 14, 작업 43e30c37):** 운영자가 원본 스킬을 그대로 쓰라고 정했습니다(2026-12-07). 그래서 같은 패치가 `git_env_prefix`도 omo.json과 관계없이 `""`(빈 값)로 둡니다. 엔진은 빈 접두를 "고쳐 쓰지 않음"으로 처리하므로(`kM`/`Zle`), 스킬 글 앞의 "EVERY git command MUST be prefixed" 블록과 명령 예시의 `GIT_MASTER=1` 접두가 모두 사라집니다. 이제 받은 스킬 글은 원본 `SKILL.md`와 바이트까지 같습니다(`load_skills`는 엔진의 일반 스킬 로더가 모든 스킬에서 앞머리(front matter)를 떼므로 앞머리를 뺀 본문과 같음). 이 표시를 읽는 곳은 없습니다. 엔진과 게이트웨이(Git 보안검사, 훅)에서 값을 읽는 코드가 없고, 저장소에서는 시험 픽스처가 git 실행 환경에 넣을 뿐입니다. 다른 설치에 이 표시를 찾는 git 훅이 있으면, 그 훅은 게이트웨이 세션의 git 명령에서 표시를 보지 못합니다. 고치기 전(revision 13)과 후(revision 14)를 같은 계약 시험으로 비교했습니다(`.omo/evidence/bug569-git-master-prefix-43e30c37/`).
-- **영향 범위:** 모든 게이트웨이 설치의 main·작업·하위 작업 세션의 git-master 스킬 글입니다. 다른 기능은 바뀌지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 b79e7679(꼬리말), 43e30c37(접두 블록) / 다음 배포 / 수정 완료·배포 대기(dev 머지, 운영 미배포).
-- **근거:** `host/omo-check/patches/omo-5.1.79-git-master-original.patch`, `host/omo-check/patches/README.md`(revision 13·14 절), 시험 `test/unit/engine-5179-git-master-original.guards.ts`, `test/mutation/engine-5179-git-master-original.test.ts`, `test/contract/git-master-attribution.contract.test.ts`, 증거 `.omo/evidence/bug569-git-master-attribution-b79e7679/`, `.omo/evidence/bug569-git-master-prefix-43e30c37/`.
-
 ### 570. init-deep 계약 시험이 그냥 `bun test`에서 실패하면 가짜 모델·브리지·엔진 프로세스를 남김
 
 - **발견:** 2026-12-07 KST, 에이전트 격리 작업 8a5b5044 할 일 30의 검증(실패한 init-deep 계약 시험만 따로 다시 돌릴 때). 운영자는 아직 모릅니다.
@@ -1166,28 +1120,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-30/F.md`("Open: `(unnamed)` hook timeout"), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(gate 5b), `runs/testall-gate5b.json`(작업 루트 `.t30-root`, 저장소 밖).
 
-### 573. 오래 돈 작업에서 `zgw_work_report`가 세션 기록 크기 한도(50331648바이트)로 503 거절돼 보고·완료를 못 함
-
-- **발견:** 2026-12-07 KST, 에이전트 격리 작업 8a5b5044의 오케스트레이터 세션(운영 게이트웨이에서 오래 돈 작업). 운영자는 아직 모릅니다.
-- **증상(확인됨, 재현 2/2):** 한 줄짜리 보고도 `zgw_work_report`가 `work_http_503` `work_unavailable`과 "The session history is larger than one answer can carry (50331648 bytes)"로 거절됩니다. 그 작업은 진행·질문·완료 보고를 모두 할 수 없습니다.
-- **원인(확인됨, 재현과 코드 흐름):** 이 문구는 엔진 RPC `get_entries`가 쪽 나누기 없는 읽기의 답이 한 응답 상한(48 MiB)을 넘을 때 냅니다(엔진 5.1.79 `@code-yeongyu/senpi/dist/modes/rpc/get-entries-command.js:45`). 고치기 전 게이트웨이 작업 라우터는 보고 확인과 증거 읽기에서 세션 기록을 쪽 나누기 없이 읽었습니다(`wholeSession`, `entriesAfter`). 네 갈래 모두 거절에 닿고, `handleHttp`가 그 오류를 503 `work_unavailable`로 바꿉니다. 실제 엔진과 가짜 모델로 재현했습니다(`test/contract/work-report-large-session.contract.test.ts`, 고치기 전 origin/dev 8515459e에서 5/5 실패).
-  - 커서 없음(80 MiB): `entriesAfter`가 `wholeSession`으로 전체를 읽다가 거절됩니다. 503.
-  - 커서가 오래됨(커서 뒤 52 MiB): `since` 읽기 자체가 거절됩니다. "Entry not found"가 아니라서 오류가 그대로 올라갑니다. 503. main이 들던 세 갈래에 없던 네 번째 갈래입니다.
-  - 엔진이 커서를 모름: "Entry not found" 뒤 `wholeSession`이 거절됩니다. 503.
-  - 보고가 커서 앞(증거 읽기가 먼저 지나감): 커서 뒤 읽기는 성공하지만 보고가 없어 `wholeSession`이 거절됩니다. 503.
-  - 증거 읽기(`readEvidence`)도 같은 거절을 4번 냈습니다. 운영 `gateway.log`의 "work routing: … larger than one answer" 77건과 같은 모양입니다. 감시자의 멈춤 판정도 같은 `wholeSession`을 썼습니다.
-  - 작업 8a5b5044가 이 네 갈래 중 어느 것에 걸렸는지는 추정입니다. 그 작업의 커서는 운영 DB에만 있어서 보지 않았습니다. 세션이나 커서 뒤 기록이 48 MiB를 넘으면 네 갈래 모두 같은 503이 됩니다.
-- **수정:** 작업 라우터의 모든 세션 읽기를 쪽 읽기로 바꿉니다(`src/omo/session-entries.ts`). 엔진은 고치지 않았습니다.
-  - 보고 확인: 커서 뒤 한 쪽(4 MiB)을 읽고, 거기에 보고가 없으면 끝에서부터 거꾸로 읽습니다(256 KiB부터 두 배씩 4 MiB까지). 보고 기록을 찾으면 멈춥니다. 끝에서 32 MiB 안에 없으면 `report_entry_unread`로 거절합니다. 보고 진위 확인(기록과 요청 내용 비교)은 그대로입니다.
-  - 증거 읽기: 커서부터(없거나 엔진이 모르면 처음부터) 4 MiB 쪽으로 앞으로 읽습니다.
-  - 감시자 멈춤 판정: 끝에서부터 읽어 마지막 활동·lifecycle·todo·이 작업의 마지막 보고 4가지를 모두 찾으면 멈춥니다(`sessionRecordReader`). 32 MiB 안에 못 찾으면 `stall_session_unread`로 작업을 그대로 두고 명령을 보내지 않습니다(감사 기록 `session_read_limit`).
-  - main 보고 확인(Hub ledger가 없을 때만): 끝에서부터 읽어 보고 기록과 그 결정 명령 문장이 든 user 메시지를 찾으면 멈춥니다. 저장소는 그 메시지 하나만 확인하므로 user 메시지 전부는 필요하지 않습니다. 운영은 Hub ledger 경로를 씁니다.
-  - 긴 읽기(처음부터 또는 끝에서부터)는 예전 전체 읽기처럼 작업 사이에서 한 번에 하나만 돕니다.
-  - 검증: 고친 뒤 같은 계약 시험 5/5 통과. 80 MiB 세션의 보고 확인은 읽기 1번, 11,550바이트입니다(고치기 전에는 약 84 MB 전체 읽기가 거절됨).
-- **영향 범위:** 기록이 상한을 넘은 긴 작업은 더 보고하거나 끝낼 수 없었습니다. 감시자가 보고 없음으로 보고 상태 요청을 거듭 보내 작업 모델이 헛도는 차례를 돌았습니다(8a5b5044 명령 508, 510, 511). 운영 게이트웨이에서 생겼고, 조사 중 운영 게이트웨이는 건드리지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 작업 bddb2dc5 / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 오케스트레이터 관찰(2026-12-07, 두 번 모두 같은 응답), 수정 커밋 0b44d26c(뮤테이션 증거 fb208717), 브랜치 `fix/work-report-tail-read-573-bddb2dc5-v2`(test:all 통과 3c3ba379), `.omo/evidence/bug573-work-report-tail-bddb2dc5/`(repro-before.log, repro-after.log), `test/unit/session-entries.guards.ts`.
-
 ### 574. agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름
 
 - **발견:** 2026-12-07 KST, 작업 8a5b5044 최종 수정 ffix-f3의 F3-N5 수정 중. 운영자는 아직 모릅니다.
@@ -1196,24 +1128,6 @@
 - **영향 범위:** 시험만입니다. 낮음.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `test/contract/agent-tool-registry.contract.test.ts:23-27`, `test/contract/agent-tool-policy-gate.contract.test.ts:29`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F3/F3-fix.md`(4절).
-
-### 575. 등록 에이전트의 /loop 틱이 깨우기 허가 검사 없이 턴을 시작함
-
-- **발견:** 2026-12-07 KST, 에이전트 격리 작업 8a5b5044 최종 검토 F1-r2(R2-B1, 도구 행 T066 `schedule_wakeup`). 운영자는 아직 모릅니다.
-- **증상(확인됨, 실제 엔진 재현):**
-  - 주인이 `schedule_wakeup`을 거둔 뒤에도, 에이전트가 이미 걸어 둔 깨우기가 모델 턴을 시작합니다.
-  - 호스트가 다시 뜬 뒤, 밀린 루프 틱이 Hub가 다시 연 세션을 묶기 전에 모델 턴을 시작합니다(정책이 아직 대기 중인데 틱 2개).
-- **원인(확인됨, 코드 흐름과 재현):** t17 엔진 패치는 목표 이어 가기와 예약 프롬프트만 `agentWakeAdmission`(dispatch.js)으로 허가했습니다. 루프 확장은 모든 틱을 `dispatchTick`(loop/index.js)으로 보냅니다. 타이머의 `fireDue`, 세션 시작 복구 틱, 합쳐진 틱이 모두 그렇습니다. 이 셋 중 어느 것도 허가를 묻지 않았습니다. 확장 자체의 보류 검사(`sessionHeld`)는 엔진 일시정지 보류만 봅니다.
-- **수정:** 커밋 8f99c7da(`host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch`).
-  - `dispatchTick`이 등록 에이전트의 모든 틱에서 기록을 쓰거나 보내기 전에 허가를 먼저 묻습니다.
-  - `loop_wakeup`(에이전트의 `schedule_wakeup`이 건 틱)은 지금의 `schedule_wakeup` 허가가 필요합니다. `loop`(주인 자신의 `/loop` 틱)은 도구 허가 없이 적용된 정책만 필요합니다. 둘 다 주인이 마지막으로 말한 뒤의 Stop과 마감 정지가 없어야 합니다.
-  - 보류된 틱은 Hub의 묶기가 끝난 뒤 다시 판정합니다. 거절된 틱은 아무것도 실행하지 않고 `agent-wake-refused` 기록을 남깁니다. 예약 프롬프트와 같은 규칙입니다.
-  - main·작업·CLI 세션의 틱은 이전과 같습니다.
-  - 엔진 manifest 개정 16(`5.1.79-zgw.16`)입니다. 같은 패치 39개이고, 해시는 stock 5.1.79에서 다시 구했습니다. t08 패치의 낡은 주석 2개(지워진 `agent-tool-adapters.ts` `argsDigest`·`covers`를 가리킴, F2-r2 R2)도 이 개정에서 고쳤습니다.
-- **검증:** 수정 전(개정 15) T066 계약 사례 3건이 실패했고, 수정 뒤(개정 16) `agent-goal-wake` 20/0입니다. 새 단위 감시 2건은 뮤테이션 감시이고, t17 변이 35/35를 잡았습니다.
-- **영향 범위:** 등록 에이전트의 `/loop`입니다. 운영 엔진은 다음 게이트웨이 배포 때 바뀝니다.
-- **담당 / 예정 버전 / 상태:** 작업 8a5b5044 최종 수정 ffix-r4 / 이 작업과 같은 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/F1-r4/README.md`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F1-r2/README.md`(R2-B1), `.omo/evidence/agent-isolation/8a5b5044/final/F2-r2.md`(R2).
 
 ### 576. 에이전트 대화에 시작 알림 skill_unavailable:<스킬>이 잘못 나옴
 
@@ -1251,16 +1165,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정(할 일 17 영역) / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r3.md`(R6-r3).
 
-### 582. codemode 등록 에이전트가 아무것도 실행하지 못하는 네이티브 bash 도구를 받음
-
-- **발견:** 2026-12-07 KST, 작업 8a5b5044 최종 수정 F1-links(행 P09). 2026-12-08 운영자 결정 (가): 고침.
-- **증상(확인됨, 재현):** `PI_ANTHROPIC_BASH=1`이고 bash 허가가 있는 등록 에이전트의 Anthropic 요청에 네이티브 `bash_20250124` 도구와 그 안내 문단이 실렸습니다. 모델이 이 도구를 부르면 "Tool bash not found. Run bash inside an eval cell via tool.bash(...)"라는 답만 돌아오고 아무것도 실행되지 않았습니다.
-- **원인(확인됨, 코드):** 엔진의 anthropic-bash 확장은 `PI_ANTHROPIC_BASH`가 켜져 있으면 네이티브 bash를 항상 넣습니다. codemode에서는 bash가 eval 안에서만 돌기 때문에 직접 부른 호출은 거절됩니다. t09 패치는 허가 검사만 더했습니다. 자세한 코드 흐름은 근거 파일에 있습니다.
-- **수정:** 등록 에이전트는 bash가 eval 전용일 때(codemode) 네이티브 bash를 받지 않습니다. bash는 지금처럼 eval 안에서 제한 실행기로만 돕니다. codemode가 꺼진 에이전트(게이트웨이는 끄지 않음)는 허가 아래 네이티브 bash를 그대로 받습니다. main과 작업 세션은 바꾸지 않았습니다(버그 583). 엔진 manifest revision 17(`5.1.79-zgw.17`).
-- **영향 범위:** 등록 에이전트의 네이티브 bash 호출만입니다. 아무것도 실행되지 않았으므로 허가를 넘은 실행은 없었습니다.
-- **담당 / 예정 버전 / 상태:** 작업 8a5b5044(e4db06a5) / 이 작업과 같은 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md`(P09).
-
 ### 583. PI_ANTHROPIC_BASH=1인 main·작업 세션이 실행되지 않는 네이티브 bash 도구를 받음
 
 - **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 수정 ffix-p09. 운영자는 아직 모릅니다.
@@ -1269,16 +1173,6 @@
 - **영향 범위:** 낮음. `PI_ANTHROPIC_BASH=1`을 켜 둔 설치에서만 생깁니다. 모델이 실패한 호출 뒤 eval로 다시 부르면 동작하지만, 도구 목록과 토큰이 낭비됩니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md`("Stock main and work", 실행 `fail-before-rev16-provider`의 사례 `QA-P09 main and work stay stock`).
-
-### 584. 에이전트 협업 결과 파일의 협업 사본이 만들어지지 않음
-
-- **발견:** 2026-12-07 KST, 작업 8a5b5044 최종 수정 F1-links(행 collaboration:G19). 2026-12-08 운영자 결정 (가): 사본을 만듦.
-- **증상(확인됨, 재현):** 에이전트 A가 B에게 요청하고 B가 결과 파일로 답해도, A의 지식 파일(`knowledge/source/`)에 아무 파일도 생기지 않았습니다. 설명서(`docs/manual.md`, `docs/manual.ko.md`)는 1.1.0-beta.1부터 이 파일이 **협업 사본**(Collaboration copy)으로 보인다고 적었습니다.
-- **원인(확인됨, 코드):** 사본을 만드는 `AgentArtifacts.importSource`(`src/agent/artifacts.ts`)를 부르는 제품 코드가 없었습니다.
-- **수정:** 요청한 에이전트의 실행이 답을 받는 순간(`Store.consumeMainInput`), 그 에이전트 자신의 읽기 허가로 결과 파일마다 사본을 한 번만 만듭니다. 이름은 `<요청 id 앞 8자>--<파일 이름>`이고, 이름이 겹치면 다음 빈 번호를 붙이며 덮어쓰지 않습니다. 다시 받아도(주인이 사본을 지운 뒤에도) 다시 쓰지 않습니다. 거절된 파일은 대화에 기록합니다. 범위 문서, 요청에 붙은 파일(개선 586), main(Zig)은 사본을 받지 않습니다.
-- **영향 범위:** 에이전트 사이 협업의 결과 파일입니다. 다른 길(결과 읽기, 범위 문서)은 바뀌지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 작업 8a5b5044(a93bcd42) / 이 작업과 같은 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md`, 실패 재현 실행 `fail-before-contract-3`(`final-fix/G19/records.json`).
 
 ### 587. 게이트웨이가 답을 받은 직후 멈추면 그 답의 협업 사본이 만들어지지 않고 기록도 남지 않음
 
@@ -1374,75 +1268,6 @@
 - **영향 범위:** 시험 환경만입니다. 제품 동작에는 영향이 없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-gate2/records.jsonl`(gate run 2·3). 남은 파일은 작업 트리 밖 `~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/final-gate2-logs/`의 `in-repo-writes/`로 옮겨 보관했습니다.
-
-### 568. Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔
-
-- **발견:** 2026-12-07 15시대 KST, 2.3.0-beta 배포 작업 db1fa07d가 태그 작업 폴더에서 `scripts/release-pack.ts`를 돌렸을 때입니다. 종료 코드 1, `release-pack: apk_build_failed`, 바로 앞 줄은 "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요."입니다. main이 실제 원인(Docker 꺼짐)을 찾았습니다.
-- **증상(확인됨):** `android/build.sh`는 Docker에 닿지 못해도 "이미지가 없다"고 알리고 종료 코드 1로 끝납니다. 운영자와 작업은 이 문장을 보고 `./android/toolchain/setup.sh`로 이미지를 다시 만들려 합니다. 이 조치는 오래 걸리고, Docker가 꺼져 있으면 문제를 풀지 못합니다.
-- **원인(확인됨, 코드):** `android/build.sh:102`는 `docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "빌드 도구 이미지가 없습니다. …"; exit 1; }`입니다. inspect의 오류 출력을 버리고, 실패하면 이유를 나누지 않고 모두 "이미지 없음"으로 알립니다. Docker 데몬 꺼짐, 소켓 권한 오류도 같은 문장이 됩니다.
-- **원인(확인됨, 이번 사례):** Docker Desktop이 꺼져 있었습니다.
-  - Docker Desktop 기록(`~/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log`)에 2026-12-07T01:04:13Z(10:04 KST) `POST /app/quit`, `actionMenuQuit`이 있습니다. 화면 메뉴의 종료입니다. 01:04:18Z에 `~/.docker/run/docker.sock`을 닫은 줄이 이 기록의 마지막 줄이고, 그 뒤 다시 켠 기록이 없습니다(15:3x KST 확인).
-  - 15:3x KST에 `docker info`가 종료 코드 1입니다. `docker image inspect zigmini-android-toolchain`(이 스크립트의 `IMAGE`, `android/build.sh:22`)을 오류 출력을 버리지 않고 돌리면 "failed to connect to the docker API … connect: no such file or directory", 종료 코드 1입니다. 즉 이미지 유무와 관계없이 데몬 연결 실패로 inspect가 실패하고, 102행이 이를 "이미지 없음"으로 바꿉니다.
-  - 이 맥에 이미지가 있었던 기록: 같은 날 2.3.0-beta 준비의 `./android/build.sh test`(a8849114)가 `BUILD SUCCESSFUL`입니다(`.omo/evidence/release/2.3.0-beta/android-build-test-a8849114.txt`). 지금 이미지가 있는지는 데몬이 꺼져 있어 확인하지 못했습니다(모름).
-- **버그 565 작업(7beaa335)의 Android 변이 실패와의 관계:**
-  - 확인됨: 그 작업의 전체 `bun run test:mutation`에서 첫 파일 `agent-android.test.ts`(시드 1726042763)가 변이를 하나도 돌리기 전에 같은 문장으로 실패했습니다(`.omo/evidence/bug565-7beaa335/mutation-full-run-stopped.raw.txt` 201~231행). 이 시험은 `android/build.sh`를 부릅니다(`test/unit/agent-android.guards.ts:22`).
-  - 확인됨: 같은 실행에서 두 파일 뒤의 증거 파일 시각이 2026-12-07T05:14:29Z(14:14 KST)입니다(같은 파일 270행). Docker는 10:04 KST에 꺼진 뒤 다시 켠 기록이 없습니다.
-  - 추정: 실행 시작 시각은 기록에 없습니다. 실행 전체 상한이 3600초(`scripts/mutation-run.ts:28`)라서 시작은 13:14 KST 뒤로 봅니다. 그러면 실패는 Docker가 꺼진 동안이고, 원인은 이 버그와 같다고 추정합니다. 실패 당시 `docker info` 결과는 따로 남지 않았습니다. 그 작업의 증거는 "이 맥에 Android 빌드 도구 이미지가 없음"이라고 적었지만, 이는 이 문장만 보고 내린 판단입니다.
-- **관련 기존 항목:** [버그 245](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함)도 같은 문장을 보고 "이미지 없음"으로 기록했습니다. 그때 Docker가 꺼져 있었는지는 확인할 수 없습니다(지금 Docker 기록은 11월 중순 이후만 있음). 245는 "이미지가 없을 때 변이 시험이 실패로 셈"이라는 다른 문제라 번호를 합치지 않았습니다.
-- **영향 범위(코드 검색, origin/dev 5630c511):**
-  - `android/build.sh:102`: 모든 하위 명령(apk, test, release, mutation, app-test 등)이 이 줄을 먼저 지납니다. 무거운 명령 슬롯을 잡기 전(106행 이후)에 끝나므로 슬롯은 쓰지 않습니다.
-  - `scripts/release-pack.ts:202`: `build.sh release`의 종료 코드만 보고 `apk_build_failed`로 알립니다. 앞 줄에 102행의 잘못된 문장이 그대로 나옵니다.
-  - `test/unit/agent-android.guards.ts:22`와 이를 쓰는 `test/mutation/agent-android.test.ts`: 위 문장을 시험 실패로 보여 줍니다.
-  - 그 밖의 Android 검사(`./android/build.sh test`, dev 머지 전 Android 시험)도 같은 줄을 지납니다.
-  - 같은 판정이 없는 곳(참고): `scripts/docker-image-check.sh:56`, `start.sh:48`, `stop.sh:25`, `doctor.sh:44`는 `docker info`로 데몬 상태를 먼저 따로 봅니다. `android/build.sh:261`(clamav 이미지)은 inspect 실패 때 `docker build`를 돌리고 그 오류를 숨기지 않습니다. `host/heavy-slot.ts`에는 Docker 판정이 없습니다.
-  - 제품 동작(게이트웨이·앱) 영향은 없습니다. 배포·Android 시험·변이 시험에서 원인 판단과 복구 시간에 영향이 있습니다.
-- **고칠 방향 후보(정하지 않음):**
-  - 102행 앞에서 `docker info`로 데몬 상태를 먼저 보고, "Docker가 꺼져 있음(Docker Desktop을 켜세요)"과 "이미지 없음(setup.sh)"을 나눠 알립니다.
-  - 또는 inspect의 오류 출력을 보고 이유를 나눕니다. 어느 쪽이든 `release-pack.ts`의 `apk_build_failed` 앞 줄이 바른 원인을 보이는지 시험으로 확인합니다.
-- **수정(작업 ef581051, 커밋 8bd1a2ad):** `android/build.sh`가 이미지 확인 전에 `docker info`로 데몬을 먼저 봅니다(`start.sh`, `stop.sh`, `doctor.sh`와 같은 판정). 데몬에 닿지 못하면 "Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요."로 알리고, setup.sh 안내는 실제로 이미지가 없을 때만 납니다. `scripts/release-pack.ts`는 `build.sh release`를 부모의 표준 출력·오류로 돌려 새 문장이 `apk_build_failed` 앞에 그대로 나옵니다(코드 확인, release-pack은 돌리지 않음). 고치기 전 재현은 `DOCKER_HOST`를 없는 소켓으로 줌(`.omo/evidence/bugs-591-568-ef581051/bug568-before.txt`), 고친 뒤 세 경우는 `bug568-after.txt`, 뮤테이션은 `bug568-mutation.txt`입니다.
-- **담당 / 예정 버전 / 상태:** 작업 ef581051 / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 커밋 8bd1a2ad. `android/build.sh:22,102`, `scripts/release-pack.ts:202`, `test/unit/agent-android.guards.ts:22`, `scripts/mutation-run.ts:28`(origin/dev 5630c511). Docker Desktop 기록 2026-12-07T01:04:13Z~01:04:18Z. 15:3x KST의 `docker info`, `docker image inspect` 실행 결과(종료 코드 1, 데몬 연결 실패). `.omo/evidence/bug565-7beaa335/mutation-full-run-stopped.raw.txt`, `.omo/evidence/release/2.3.0-beta/android-build-test-a8849114.txt`.
-
-### 591. 작업의 Git 보안검사 카드가 git이 끝난 뒤 main 지시로 현재 상황 확인만 남고 눌러도 바뀌지 않음
-
-- **발견:** 2026-12-08 KST. 운영자의 다른 맥 설치(2.2.0-beta, 엔진 `5.1.79-zgw.10`)에서 생긴 일입니다. 그 맥의 에이전트가 정리한 자료를 운영자가 드라이브의 2026-12-08 폴더(`git-guard-recheck-bug-20261208.md`)로 전달했습니다. 이 맥에서는 재현하지 않았습니다.
-- **증상(다른 맥 보고, 이 맥에서 확인 안 함):** 시각은 KST입니다.
-  1. 11:53 작업의 `git commit`에서 Git 보안검사가 카드 312b1db6을 띄웠습니다.
-  2. 12:03 10분 동안 답이 없어 커밋 명령이 끝났습니다. 카드는 `bindingState expired`, `reason timeout`이 됐습니다.
-  3. 12:04:34 main이 같은 작업에 새 지시(seq 124)를 보냈습니다. 12:15에 카드는 `needs_review`/`context_changed`였습니다. 바뀐 시각은 기록에 없습니다.
-  4. 12:47:54, 12:48:50, 12:50:02 운영자가 "현재 상황 확인"을 세 번 눌렀습니다. 매번 작업에 재확인 명령(seq 127, 128, 131, `decision_operation=recheck`, revision 3, 6, 9)이 들어갔습니다.
-  5. 12:48:27 작업이 `replaces_decision_id=312b1db6`, `replacement_decision_id=22aa7bb2`(같은 커밋을 다시 막은 다음 카드)로 질문 보고를 보냈습니다. 게이트웨이는 400 `invalid_decision`으로 거절했습니다.
-  6. 그 뒤 작업은 "대신할 카드가 없다"는 진행 보고만 했고, 카드는 `needs_review` 그대로였습니다. 화면에는 실패 표시가 없었습니다. 12:54:49 운영자가 카드를 취소했습니다(`closed`/`user_cancelled`). 이 취소도 seq 133 명령으로 작업에 들어갔습니다.
-- **원인(확인됨, 코드 흐름, origin/dev 38ad0564):** `git diff v2.2.0-beta origin/dev`에는 아래 함수를 고친 줄이 없습니다. 다른 맥의 2.2.0-beta도 같은 흐름입니다.
-  1. 만료된 카드가 열린 채 남습니다. 가드 카드는 확장 대화상자(`ctx.ui.select`)입니다(`host/omo-bridge/git-guard.ts:106-118`). 대화상자가 시간 초과로 끝나면 `dialogEnded`는 카드를 `expired`/`timeout`으로만 바꿉니다(`src/decisions.ts:600-612`). 확장도 답 없는 카드 기록을 지우지 않습니다(`git-guard.ts:110`). 이런 카드는 같은 세션의 git이 나중에 검사를 통과할 때만 닫힙니다(버그 419, `git-guard.ts:171-176`, `src/decisions.ts:619-632`). 이번 사례처럼 다시 커밋해도 검사가 또 막으면 닫히지 않습니다.
-  2. main 지시 하나로 `context_changed`가 됩니다. `decisionContextReason`(`src/store.ts:3911-3923`)은 보안검사 보류 카드(`payload.kind === "security-check"`, `src/security-allow.ts:129-131`)만 빼고 봅니다. 작업 카드의 예외는 `question` 종류의 대기 질문뿐입니다(`blockedQuestion`, `releasedWorkQuestion`, `src/store.ts:404-427`). 가드 카드는 `select`라서 예외가 아닙니다. 그래서 카드보다 뒤의 main·사용자 지시 하나로 `context_changed`가 되고, `refresh`가 카드를 `needs_review`로 바꿉니다(`src/decisions.ts:687-695`). 카드가 이미 만료됐는지, 도구 호출이 아직 기다리는지는 보지 않습니다.
-  3. 버튼은 "현재 상황 확인" 하나만 남습니다. 맥락 사유가 있으면 허용 동작은 `recheck`뿐입니다(`src/decisions.ts:247-249`).
-  4. 재확인을 작업 세션에 넘깁니다. `claimDecision`은 카드를 `submitted`/`recheck_requested`로 바꾸고 작업에 instruct 명령을 넣습니다(`src/store.ts:3986-4035`). 지시문은 교체 질문(`replacement`)이나 `replacement_decision_id`를 보고하라고 합니다. 답 없이 끝난 가드 카드에는 "git을 다시 실행하면 통과할 때 카드가 닫힌다"를 덧붙입니다(`src/store.ts:4022-4027`). 작업 세션은 가드 카드를 만들거나 바꿀 수단이 없습니다.
-  5. 교체 보고는 거절됩니다. `replaceDecisionFromReport`는 `replacement_decision_id`가 가리키는 결정이 재확인 명령보다 뒤에 생겼을 때만 받습니다(`src/store.ts:4232-4246`). `answer_consumed`는 답이 실제로 도구 호출에 간 카드(`answerRoute === "live_response"`)만 받습니다(`src/store.ts:420-422`, `:4219-4220`).
-  6. 실패가 카드에 보이지 않고 같은 일이 반복됩니다. 거절은 트랜잭션 안의 예외라 카드 상태를 바꾸지 않고(`src/store.ts:4173-4287`), 400은 작업 세션에만 갑니다. 재확인 명령을 받은 뒤 결과가 없으면 `refresh`가 카드를 `needs_review`/`recheck_incomplete`로 되돌립니다(`src/decisions.ts:714-718`). 그러면 다시 "현재 상황 확인"만 남고, 누를 때마다 작업에 명령이 하나씩 쌓입니다.
-- **원인(추정):** 12:48:27 보고의 400은 위 5의 첫 조건에 걸린 것으로 봅니다. 즉 22aa7bb2가 재확인 명령(seq 127)보다 먼저 생긴 카드입니다. 자료에 22aa7bb2의 생성 시각과 `sourceCommandSeq`가 없어 확인하지 못했습니다.
-- **모름:**
-  - 다른 맥의 결정 행과 명령 기록. 이 맥에서 볼 수 없습니다.
-  - 다른 맥 보고는 12/3에도 main 지시가 열린 보안 카드를 `context_changed`로 바꿨다고 씁니다. 위 2와 같은 경로로 보이지만 그 사례 기록은 확인하지 않았습니다.
-  - main 세션의 가드 카드(작업이 아님)가 채팅 뒤 같은 상태가 되는지. main 경로(`src/store.ts:3925-3935`)는 조사하지 않았습니다.
-- **관련 항목:** 버그 401(가드 카드 답 영수증), 419(같은 세션의 git 통과로 가드 카드 자동 닫힘, 1.2.1-beta), 508(게이트웨이 알림 명령은 카드 맥락을 바꾸지 않음), 511(저장된 답의 재확인 재전송)은 모두 출하했습니다. 같은 원인의 열린 항목이 없어 새 번호를 씁니다.
-- **영향 범위:** 작업 세션의 Git 보안검사 카드 전부입니다(웹 확인함, 채팅 카드, Android 확인함은 같은 허용 동작을 씁니다). 답 없이 끝난 카드는 같은 세션의 git이 통과하거나 사용자가 취소할 때까지 "현재 상황 확인"만 남습니다. 누를 때마다 작업 세션에 모델 호출이 생기고 작업 흐름이 끊깁니다. 아직 기다리는 카드도 main 지시 하나로 답할 수 없게 됩니다.
-- **고칠 방향 후보(정하지 않음):** 다른 맥 보고가 "전부 필요"로 낸 다섯 가지입니다.
-  1. 가드 카드를 `decisionContextReason`의 `context_changed` 대상에서 뺍니다. 가드 카드는 대화 맥락이 아니라 git 도구 호출에 묶입니다. 가드 카드를 다른 `select`와 가려낼 표시가 필요합니다.
-  2. 도구 호출이 끝나 답할 대상이 없는 가드 카드는 바로 만료로 닫습니다. 재확인 버튼 대신 "다시 커밋하면 새 카드가 뜹니다" 안내만 보입니다(`dialogEnded`, `info`). 버그 419의 자동 닫힘과 함께 맞춥니다.
-  3. 가드 카드의 재확인은 작업 세션에 보내지 않고 게이트웨이가 판단합니다. 도구 호출이 살아 있으면 원래 카드로 되돌리고, 끝났으면 만료로 닫습니다.
-  4. 재확인·교체가 실패하면(400 포함) 그 사실을 카드에 보입니다.
-  5. 위 경과 1~6을 재현하는 시험을 먼저 넣고, 고치기 전 실패와 고친 뒤 통과를 보입니다.
-- **수정(작업 ef581051, 커밋 e2ccad82·655afdc2):** 이 맥에서 실제 저장소 코드 경로로 경과 1~6을 재현했습니다(확인됨, `.omo/evidence/bugs-591-568-ef581051/bug591-before-trace.txt`: 시간 초과 → main 지시로 `context_changed` → 재확인이 작업 명령으로 감 → 교체 보고 `invalid_decision` → 다시 `context_changed`·재확인만 남음). main 세션 분기도 같은 원인이라 함께 고쳤습니다.
-  1. 확장이 모든 가드 카드 제목 끝에 가드 줄(`zgw-git-guard-allow:`, 허용 값이 없으면 빈 값)을 붙이고, 게이트웨이가 `payload.gitGuard`로 저장합니다. 그 전에 저장된 작업 카드는 가드의 `toolCallId`로 알아봅니다(`gitGuardCard`).
-  2. 가드 카드는 `decisionContextReason`의 `context_changed` 대상에서 빠집니다(작업·main).
-  3. 도구 호출이 답 없이 끝난(`expired`) 가드 카드는 바로 `git_guard_expired`로 닫고, 채팅 카드에 "다시 실행하면 새 카드가 뜹니다"를 보입니다.
-  4. 가드 카드의 재확인은 게이트웨이가 판단합니다. 도구 호출이 기다리면 답할 수 있는 카드로 되돌리고, 끝났으면 닫습니다. 세션에는 명령을 보내지 않습니다.
-  5. 가드 카드의 `resume`과 기다리는 도구 호출 없는 `answer`는 거절합니다. 선택은 기다리는 도구 호출에 바로 가는 답으로만 전달됩니다.
-  6. 작업의 교체 보고를 거절하면(400) 카드가 `needs_review`/`replacement_rejected`로 바뀌어 웹·Android 확인함에 사유가 보입니다.
-  - 시험: `test/unit/git-guard-recheck.guards.ts`(9개, 모두 뮤테이션 감시). 고치기 전 8개 실패, 고친 뒤 9개 통과(`bug591-before.txt`, `bug591-after.txt`).
-- **담당 / 예정 버전 / 상태:** 작업 ef581051 / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 커밋 e2ccad82, 655afdc2(뮤테이션 감시 보강, `bug591-mutation.txt`). 위 파일:줄(origin/dev 38ad0564), `web/i18n/main.js:241`("현재 상황 확인" 문구). 다른 맥 자료 `git-guard-recheck-bug-20261208.md`(4663바이트, 결정 312b1db6, 22aa7bb2, 작업 명령 seq 124, 127, 128, 131, 133).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
@@ -1732,6 +1557,7 @@
 - **증상(확인됨):** 전체 `bun run test:mutation`에서 `test/mutation/private-strings.test.ts`가 시드 `30951180`로 20개 중 19개만 잡고 실패합니다. 살아남은 변이는 `src/security/repo-scan.ts:128`의 `if (start !== undefined && end !== undefined)`를 `||`로 바꾼 변이(`logical-flip#0`)입니다. dev(09050faf)에서도 같은 시드로 같은 변이가 살아남습니다.
 - **원인(추정):** `mapped.starts`와 `mapped.ends`가 같은 범위에서 함께 채워지면 한쪽만 `undefined`인 입력이 없어 동등 변이에 가까울 수 있습니다. 동등 변이이면 근거와 함께 `EQUIVALENT` 제외 목록에 넣습니다. 아니면 한쪽만 비는 입력을 넣는 감시 테스트를 보강합니다. 버그 287(같은 파일의 보안 기준 salt 판별 변이)과는 다른 변이입니다.
 - **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패합니다. 기능 동작 영향은 확인되지 않았습니다.
+- **추가 관찰(2026-12-10 KST, 작업 d6a14a6d, 전수 실행):** 버그 603을 고친 뒤 후보 329개를 모두 돌렸습니다(시드 `414842962`). 301개만 잡혔습니다. 살아남은 28개는 모두 `src/security/repo-scan.ts`입니다. 주로 검사 결과 위치 찾기(140-182행), git 일괄 읽기(576-589행), 검사 캐시 저장(637-638행), 예외·해시 파일 읽기(108, 679-680행)의 경계 조건이며, 버그 287의 salt 판별 변이도 들어 있습니다. 관련 코드와 감시는 v2.3.0-beta 뒤 바뀌지 않았습니다(확인됨, `git log`). 무작위 20개 표본은 이 비율이면 대부분의 실행에서 생존 변이를 하나 이상 뽑습니다(추정, 비율 계산). 목록은 `.omo/evidence/mutation-guards-599-603/README.md`에 있습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 개선 294 도구 권한 작업) / 미정 / 미착수.
 - **근거:** 개선 294 도구 권한 작업 통합 트리의 `.omo/evidence/agent-tool-permissions-294/implementation/gate-test-mutation-run1.log`(4008-4056행, `MUTATION_RESULT seed=30951180 killed=19/20`)와 같은 트리의 `.omo/evidence/mutation/2026-11-11T163001.177Z-private-strings-seed30951180.json`. 두 파일은 그 작업 worktree에만 있습니다.
 - **재발(2026-11-19, 작업 90f218a9):** 시드 `692642709`에서 `src/security/repo-scan.ts:126`의 `hit.value.length > 0`을 `> 1`로 바꾼 변이가 살아남았습니다(20개 중 19개). 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
@@ -1931,15 +1757,6 @@
 - **담당:** 미배정(발견: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** origin/dev `c069c32a`에서 위 시드로 다시 실행한 결과. `test/fixtures/mutation.ts:299`(`mutation_control_killed`).
 
-### 522. 에이전트 격리 트리가 배포 엔진(manifest 개정 10)에서는 등록 에이전트 실행 바인딩을 받지 못해 협업 전달이 실패함
-
-- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** 배포 manifest 개정 10 엔진으로 띄운 격리 트리에서 main→에이전트 협업 요청이 대기(rev 1)에 머물고 끝나지 않습니다. 계약 시험의 알려진 실패 19건 일부도 같은 원인입니다.
-- **원인:** 확인됨(코드·재현): 이 트리의 게이트웨이는 엔진에 `agent_tool_authority_binding` 기능을 요구하는데(검증 당시 `src/main.ts:289`, `src/hub.ts:4328-4335`), 그 기능의 t02 패치는 시험 전용 후보 manifest에만 있고 배포 manifest에는 아직 없습니다. 엔진은 `agent_authority_unsupported`로 답합니다.
-- **영향 범위:** 출시 게이트입니다. 할 일 30이 패치를 배포 manifest에 넣기 전에 이 작업이 dev에 들어가면 등록 에이전트가 동작하지 않습니다.
-- **담당 / 예정 버전 / 상태:** 할 일 30(같은 작업) / 이 작업의 dev 반영과 같은 배포 / 수정 중(할 일 30).
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-27/verify-attempt-1.json`(N1, N2), `.omo/evidence/agent-isolation/8a5b5044/task-27/CORRECTIONS.md`.
-
 ### 523. 게이트웨이가 재시작 전에 답이 확정된 협업 이어 가기를 재시작 뒤 배정하지 않음
 
 - **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
@@ -2002,16 +1819,6 @@
 - **영향 범위:** 해당 시드가 뽑히면 `bun run test:mutation`이 실패합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-24/mutation.md:44-46`, `.omo/evidence/agent-isolation/8a5b5044/task-24/verify-attempt-1.json`(F3).
-
-### 530. agent-tool-adapters.ts의 조건 변이 2개를 t08·t01 감시가 잡지 못함
-
-- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** t08 감시는 unnamedCovers의 `owned_session || owned_thread`→`&&` 변이를 잡지 못하고(t16 감시는 잡음), t01 감시는 이동 대상 `str(a.target) === null` 비교 변이를 잡지 못했습니다(시드 76068730). 두 줄은 게이트웨이 쪽 엔진 울타리 사본(`AgentToolAdapters`)에 있었고, 이 클래스에는 운영 호출자가 없었습니다.
-- **원인:** 확인됨(재현, 할 일 16 코드, 이 작업 전부터 같음): 두 묶음의 감시가 해당 줄을 직접 확인하지 않았습니다.
-- **수정:** 작업 8a5b5044 최종 수정 ffix-adapters(커밋 e34f5ccc)가 쓰이지 않는 `AgentToolAdapters`와 그 시험·변이 묶음을 지웠습니다. 같은 규칙은 엔진 패치의 감시가 확인합니다: t08 `UNNAMED_COVERS`(ENGINE 감시 "policy resources"), t16 `agentRelocationAllowed`(대상 없음·빈 대상 사례 추가).
-- **영향 범위:** 해당 변이가 뽑히면 그 변이 묶음이 실패했습니다(B-t26-2는 실행의 약 12%). 코드를 지워 더는 생기지 않습니다.
-- **담당 / 예정 버전 / 상태:** 할 일 30(ffix-adapters) / 이 작업과 같은 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3.json`(unnamedCoversSurvivor), `.omo/evidence/agent-isolation/8a5b5044/task-26/progress.md:37`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md`(2·3절).
 
 ### 531. agent-web 변이 시험의 모델 경로 코드 생존 변이 4개로 test:mutation이 실행의 약 45%에서 실패함
 
@@ -2139,16 +1946,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:57`.
 
-### 545. Android 닫힌 도구 권한 카드에 원래 사유 코드가 그대로 보임
-
-- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** 닫힌 도구 카드의 상태 줄이 "tool_grant_allowed. You can no longer answer."처럼 사유 코드를 그대로 보입니다.
-- **원인:** 확인됨(화면): 카드 상태 문구가 닫힌 사유 코드를 번역하지 않습니다. 이 작업 전부터 같습니다.
-- **영향 범위:** 화면 표시만.
-- **수정:** 작업 8a5b5044 최종 수정 ffix-f3(커밋 4a50113d): 닫힌 카드는 사유 코드 대신 사전 문구를 보입니다(`Decisions.kt` closedReasonText, `screens.reason.tool_grant_*`, 알 수 없는 코드는 "요청이 끝났습니다"). 거절된 도구 답과 접근 상태 불러오기 실패도 코드 대신 문구로 보입니다(toolErrorText).
-- **담당 / 예정 버전 / 상태:** 작업 8a5b5044(4a50113d) / 이 작업과 같은 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:53`, `.omo/evidence/agent-isolation/8a5b5044/task-28/gates/screens/agent-tool-grant-live-51st-grant.png`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F3/F3-fix.md`(2절).
-
 ### 547. 게이트웨이 권한 목록이 옛 생애(incarnation)의 권한을 활성으로 보임
 
 - **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
@@ -2166,25 +1963,6 @@
 - **영향 범위:** 회귀가 생겨도 시험이 잡지 못할 수 있습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-22/verify-attempt-2/notes.md:44`, `.omo/evidence/agent-isolation/8a5b5044/task-22/verify-attempt-2.json`(V22A2-F1).
-
-### 549. computer·omo_browser_bridge·omo_desktop_toolkit이 강제 어댑터 없이 카탈로그에서 허가 가능으로 남음
-
-- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** 세 도구의 카탈로그 행은 `grantable: true`이지만 강제 어댑터가 없습니다(`adapterReady` false). 지금은 운영자 추가 목록과 에이전트 요청 목록 어디에도 없어서 새 권한이 생기지 않습니다.
-- **원인:** 확인됨(코드): `src/agent/tool-catalog.ts`의 ENGINE_ROWS browser 행과 `adapterReadyOf`. 운영자 결정(할 일 26, 2026-12-04 D)으로 할 일 30 점검 항목입니다.
-- **수정(확인됨, 코드):** 할 일 30 커밋 d8d23d79가 세 도구를 `NO_ADAPTER_TOOLS`로 묶어 허가할 수 없게 했습니다(`src/agent/tool-catalog.ts:66,84`, `grantable: false`). `policyExclusion`이 이 도구들을 `not_grantable`로 빼므로 카드가 생기지 않고, 저장된 옛 권한도 엔진에 가지 않습니다(`src/agent/tool-catalog.ts:315-325`). 시험 `test/unit/agent-tool-catalog.test.ts:253`이 금지 목록에 세 도구가 있는지 확인합니다. 최종 검토 F4(F4-N1)가 상태 갱신을 요청했습니다.
-- **영향 범위:** 옛 권한이나 다른 경로로 권한이 생기면 강제 어댑터 없이 실행될 수 있는지 할 일 30이 확인합니다.
-- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 수정 완료·배포 대기.
-- **근거:** `src/agent/tool-catalog.ts:37,66,84,315-325`, 원장 기록 974(할 일 26 결정 D), `.omo/evidence/agent-isolation/8a5b5044/final/F4.md`(F4-N1).
-
-### 550. Android가 세션 닫기·세션 보관 권한을 내부 이름으로 보임
-
-- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** 운영자가 웹에서 `thread_close`나 `thread_archive` 권한을 추가하면 Android 권한 목록과 카드에 "thread_close"처럼 내부 이름이 나옵니다.
-- **원인:** 확인됨(코드): `android/core/.../strings/ScreensStrings.kt`의 `screens.tool.name.*`에 두 도구가 없고, `toolDisplayName`은 모르는 도구를 식별자로 보입니다(`Decisions.kt:245-246`). 웹 사전(`web/i18n/decisions.js`)에는 "Close session"/"세션 닫기", "Archive session"/"세션 보관"이 있습니다.
-- **영향 범위:** Android 화면 표시만.
-- **담당 / 예정 버전 / 상태:** 할 일 29 / 이 작업과 같은 배포 / 수정 중(할 일 29 변경, 커밋 전).
-- **근거:** `android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt`, `src/agent/tool-catalog.ts`(OWNER_GRANT_TOOLS).
 
 ### 554. agent-collaboration-f3 뮤테이션 시험이 hook-not-registered 기준 줄을 찾지 못해 변이를 하나도 돌리지 않고 실패함
 
@@ -2810,7 +2588,6 @@
 | 552 | [에이전트 대화에서 /reflect·/dream 거절 안내를 알아듣기 쉽게](#552-에이전트-대화에서-reflectdream-거절-안내를-알아듣기-쉽게) | 미착수 | 미정 | 미배정 |
 | 553 | [Android 권한 목록에서 policy 없는 페이지를 실패한 읽기로 다루기](#553-android-권한-목록에서-policy-없는-페이지를-실패한-읽기로-다루기) | 미착수 | 미정 | 미배정 |
 | 564 | [작업 카드를 눌러 작업 ID 복사·상세 보기, 사용자 안내 투어에 작업 카드 안내 추가](#564-작업-카드를-눌러-작업-id-복사상세-보기-사용자-안내-투어에-작업-카드-안내-추가) | 미착수, **우선순위: 높음** | 미정 | 미배정 |
-| 580 | [운영자 확인 질문: 호스트가 꺼진 동안 남은 /loop 틱은 허가 검사 없이 주인 루프 틱으로 한 번 다시 보냄](#580-운영자-확인-질문-호스트가-꺼진-동안-남은-loop-틱은-허가-검사-없이-주인-루프-틱으로-한-번-다시-보냄) | 운영자 결정 대기(설계대로 동작, 수정 아님) | 미정 | 미배정 |
 | 585 | [x_search 보내기 제한을 증명할 omo-ai 플러그인 시험 고정 장치](#585-x_search-보내기-제한을-증명할-omo-ai-플러그인-시험-고정-장치) | 미착수 | 미정 | 미배정 |
 | 586 | [요청에 붙은 파일도 받는 에이전트의 지식 파일로 복사하기(후보)](#586-요청에-붙은-파일도-받는-에이전트의-지식-파일로-복사하기후보) | 운영자 판단 후보 | 미정 | 미배정 |
 | 592 | [등록 에이전트(멀티 에이전트) 기능 다시 열기: 운영자의 별도 지시 뒤](#592-등록-에이전트멀티-에이전트-기능-다시-열기-운영자의-별도-지시-뒤) | 미착수(잠금 중) | 미정 | 미배정 |
@@ -3863,17 +3640,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄(origin/dev `f57dcd50`), 작업 fd1f2f81.
 
-### 580. 호스트가 꺼진 동안 남은 /loop 틱을 허가 검사 없이 주인 루프 틱으로 한 번 다시 보냄
-
-- **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 검토 F2-r3(R3-r3). 운영자는 아직 모릅니다.
-- **고치기 전 동작(확인됨, 코드):** 호스트가 틱을 보내다 꺼지면 세션 파일에 출처를 모르는 틱 기록이 남습니다. 다시 열 때 `wakeupSourceOf`(`host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch:554`)는 이 기록의 출처를 null로 보고, 그 틱을 주인 자신의 `/loop` 틱으로 한 번 다시 보냅니다. 그래서 `schedule_wakeup` 허가는 묻지 않습니다. 에이전트가 건 깨우기였고 꺼진 동안 허가를 거뒀어도 같습니다. Hub의 묶기, Stop과 마감 정지 검사는 그대로 받습니다.
-- **운영자 결정(2026-12-09 KST, 확인함 카드):** "허가 확인 뒤 보내기 (권장)". 출처를 모르는 틱도 `schedule_wakeup` 허가를 확인한 뒤 보냅니다. 허가가 없으면 보내지 않습니다.
-- **원인(확인됨, 코드 흐름과 시험):** 엔진 `loop/scheduler.js`의 `onDue`는 틱을 보낼 때 그 틱이 답한 깨우기(`pendingWakeup`)를 null로 지웁니다. 호스트가 그 틱을 보내는 중에 꺼지면 저장된 루프는 "보내는 중"(`running`·`queued`)이고 깨우기가 없습니다. 다시 열 때 `restore()`가 이 루프를 한 번 다시 보내는데, `wakeupSourceOf`는 깨우기가 없으니 null을 돌려주고 `loop/index.js`는 null을 주인 루프(`loop`, 허가 없음)로 판정했습니다. 고치기 전 시험에서 허가 없는 에이전트의 남은 틱이 보내졌습니다(`.omo/evidence/fix-580-4b3f7d63/`).
-- **고친 방법:** `restore()`가 깨우기 없이 다시 보내는 동적 루프 틱은 출처를 `unknown`으로 적습니다. `loop/index.js`는 `unknown`을 에이전트 깨우기와 같은 `loop_wakeup`으로 판정하고, 기존 `agentWakeAdmission`의 `schedule_wakeup` 허가 검사를 그대로 씁니다. 허가가 없으면 틱을 보내지 않고 세션에 `agent-wake-refused` 기록(`wakeupSource: "unknown"`)을 남깁니다. 고정 주기 루프의 남은 틱과 동적 루프의 첫 틱은 주인 일정이라 출처가 분명하므로 그대로 허가 없이 보냅니다. main·작업·CLI 세션은 판정하지 않으므로 바뀌지 않습니다. 엔진 manifest revision 18(`5.1.79-zgw.18`).
-- **영향 범위:** 낮음. 호스트가 꺼진 뒤 한 번뿐이고, 그 턴의 도구 호출은 도구 허가 검사를 받습니다. 허가가 없는 에이전트의 동적 루프는 거부된 남은 틱 뒤에 다음 깨우기가 없어 멈춥니다(에이전트 깨우기가 거부될 때와 같은 기존 동작).
-- **담당 / 예정 버전 / 상태:** 작업 4b3f7d63(`fix/loop-wakeup-unknown-source-580-4b3f7d63`) / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r3.md`(R3-r3), `.omo/evidence/fix-580-4b3f7d63/README.md`, `host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch`(`wakeupSourceOf`, `dispatchTick`의 source 판정).
-
 ### 585. x_search 보내기 제한을 증명할 omo-ai 플러그인 시험 고정 장치
 
 - **요청:** 2026-12-08 KST 운영자 결정 (가), 작업 8a5b5044 최종 검토의 행 X01: 후속 개선으로 둠.
@@ -4004,21 +3770,6 @@
 ### 596. 무거운 명령 슬롯을 정한 순서로 배정하기: 요청 순서, 짧은 명령 먼저(추월 상한), 작업 생성 순서, 운영자 조정
 
 - 개선 514에 합쳤습니다(2026-12-09 KST). 내용은 개선 514의 "배정 순서(개선 596에서 합침, 2026-12-09)" 절에 있습니다. 운영자 원문: "권장대로 596을 514에 합치도록 내용 수정해." 번호 596은 다시 쓰지 않습니다.
-
-### 597. 고장 판정된 작업 카드가 눌러서 지워지고, 운영자에게 조치를 묻는 일이 main 판단에만 기대
-
-- **발견:** 2026-12-09 23:01 KST, 작업 4b3f7d63 건. 운영자 지시 원문: "작업카드 고장일 때는 클릭해서 안사라지게 수정해야됨, 사용자에게 메인이 조치받고 처리해야됨."
-- **증상:** 작업 감시자가 고장으로 판정한 작업 카드를 웹과 Android 작업 현황에서 한 번 누르면 칸에서 사라집니다. 고장에 대한 후속 조치는 main에게 가는 감시자 알림 하나뿐입니다. main이 그 알림을 오판정으로 보면 운영자는 아무 질문도 받지 않습니다. 작업 4b3f7d63 건에서 main이 그렇게 했습니다(main 보고 기준, 버그 475와 같은 모양).
-- **원인(확인됨, 코드 흐름, origin/dev `cf4e7123`):**
-  1. 서버가 고장 카드 지우기를 받습니다. `src/work-status.ts:122-123`의 `DISMISSIBLE`에 `broken`이 있고, `dismiss()`가 이 집합만 봅니다.
-  2. 웹은 `web/workstatus.js:44`의 `FINISHED`에 `broken`이 있어 고장 카드를 지우기 버튼으로 그립니다(`:695`, `:705`, `:712-717`). Android는 `ui/WorkStatus.kt:137` `finished()`와 `AppModel.kt:2576`이 `Broken`을 지울 수 있는 상태로 봅니다.
-  3. 고장 뒤 운영자에게 묻는 일은 게이트웨이 코드에 없습니다. `src/work-watch.ts`의 `alert()`는 `recordWatchAlert`로 main에게 작업 업데이트만 남깁니다. 그다음 일은 main 모델의 판단에 달려 있습니다.
-  - 재현: `test/unit/work-broken-card.test.ts`의 가드 7개와 바꾼 기존 시험 2개가 고치기 전 코드에서 실패합니다(고장 카드 지우기가 성공하고, 카드가 열리지 않음). 근거: `.omo/evidence/bug597-b246bc46/unit-before-fix.txt`.
-- **수정:** 고장 카드는 지울 수 없습니다(서버 409 `broken`, 웹·Android는 눌러도 동작 없음). 고장이면 감시자가 main 대화에 "고장 작업 조치" 카드를 직접 엽니다(취소, 새 지시 보내기, 계속 기다리기). 답은 기존 resume 경로로 main에게 `ZGW_DECISION_COMMAND`로 가고, main이 그대로 처리합니다. 고장 한 번에 카드 하나입니다. 작업이 다시 움직이거나 새 명령을 받거나 끝나면 답하지 않은 카드는 닫힙니다. 설계는 `docs/work-watcher-design.md` 6.1절입니다.
-- **영향 범위:** 모든 설치의 작업 현황(웹, Android)과 확인함. 이전 게이트웨이에서 지운 고장 카드는 업데이트 뒤 칸에 다시 나타납니다.
-- **담당:** 작업 b246bc46. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
-- **근거:** `src/work-broken-card.ts`, `src/work-watch.ts`(`brokenCard`, `recovered`, `alive`), `src/work-status.ts`(`dismiss`), `src/store.ts`(`workBrokenCards`, `createWorkBrokenCard`, `decisionContextReason`), `test/contract/work-broken-card.contract.test.ts`.
-- **후속 후보(미착수):** housekeeping 재조정의 확인 알림(`RECONCILE_CONFIRM_SUMMARIES`, `src/work.ts`의 `reconcile_confirm_*`)도 같은 방식으로 main에게 "운영자에게 물어봐 달라"는 글만 보냅니다. 이 버그의 범위가 아니어서 고치지 않았습니다.
 
 ## 운영 메모 (제품 버그 아님)
 
