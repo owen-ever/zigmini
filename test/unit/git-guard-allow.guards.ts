@@ -19,7 +19,8 @@ export interface Modules {
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/hub.ts", anchor: "\t\tconst { title: rawTitle, allow } = takeGuardAllow(", lines: 1 },
+	// Bug 599: bug 591 (e2ccad82) also takes the guard flag on this line.
+	{ file: "src/hub.ts", anchor: "\t\tconst { title: rawTitle, allow, guard } = takeGuardAllow(", lines: 1 },
 	{ file: "src/hub.ts", anchor: "(resolution) => this.onDialogResolved(owner, requestId, resolution, method === \"select\" ? allow : null),", lines: 1 },
 	{ file: "src/hub.ts", anchor: "\t\tif (allow !== null && resolution.by === \"user\"", lines: 8 },
 	{ file: "src/store.ts", anchor: "\taddSecurityRepoValues(" },

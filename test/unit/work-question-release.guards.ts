@@ -175,7 +175,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "export function releasedWorkQuestion(" },
-	{ file: "src/store.ts", anchor: "if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;", lines: 1 },
+	// Bug 599: bug 591 (e2ccad82) added the git guard card check to this line.
+	{ file: "src/store.ts", anchor: "if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;", lines: 1 },
 	{ file: "src/store.ts", anchor: "export const RESUMABLE_CLOSED:", lines: 1 },
 	{ file: "src/decisions.ts", anchor: "\treleaseWorkWait(" },
 	{ file: "src/decisions.ts", anchor: "const released = (decision.bindingState === \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);", lines: 1 },

@@ -231,7 +231,9 @@ const inside = (root: string, path: string) => { const part = relative(root, pat
  * and writes under the real home for the whole test process and its children, except what the test run itself needs: the worktree
  * under test (sources, evidence), the test runtime's own Bun folders, the CoreFoundation text-encoding file a child reads at start,
  * the engine source (read only) and the listings of the worktree's ancestor folders (Bun's module resolver lists them; their files
- * stay guarded). The Trash is guarded like the rest of the home: a fixture removes its own temp roots (bug 450, owned-temp.ts) and the
+ * stay guarded). Bug 604: the operator's ~/.agents/skills is read only too. The engine's resource loader lists that folder and
+ * reads its skills through os.homedir() on every start, with --no-skills too (senpi core/package-manager.js user agents skills),
+ * and has no switch to turn it off; a guarded read killed every engine start once the folder existed. Writes there stay killed. The Trash is guarded like the rest of the home: a fixture removes its own temp roots (bug 450, owned-temp.ts) and the
  * executor's roots go through the execution host's test trash, so nothing a test does may write there.
  */
 export interface HomeGuardSpec { readonly home: string; readonly readWrite: readonly string[]; readonly readOnly: readonly string[]; readonly listOnly: readonly string[] }
@@ -239,7 +241,7 @@ export function homeGuardSpec(home: string, repo: string, sources: readonly stri
 	const listOnly: string[] = [];
 	for (let dir = dirname(repo); inside(home, dir); dir = dirname(dir)) listOnly.push(dir);
 	return { home, readWrite: [repo, join(home, ".bun"), join(home, "Library/Caches/bun")],
-		readOnly: [...sources.filter((source) => inside(home, source)), join(home, ".CFUserTextEncoding")], listOnly };
+		readOnly: [...sources.filter((source) => inside(home, source)), join(home, ".CFUserTextEncoding"), join(home, ".agents", "skills")], listOnly };
 }
 /**
  * The sandbox profile of a spec: everything is allowed, then the home's file data and writes are denied, then the exceptions apply

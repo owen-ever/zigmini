@@ -123,6 +123,8 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 	const reads: Read[] = [];
 	/** A refusal every `since` read gets, as an engine whose session file cannot be read. */
 	const fault = { since: null as Error | null };
+	/** Bug 602: runs during a `since` read, before it answers (for example to stop the router while the read is in flight). */
+	const during = { since: null as (() => void) | null };
 	let prompts = 0;
 	const errors: unknown[] = [];
 	const omo = {
@@ -139,6 +141,7 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 				result = { sessionId: id, attached: true, state: { pendingQuestions: [], isStreaming: false } };
 			} else if (type === "get_entries") {
 				if (fault.since && params.since !== undefined) throw fault.since;
+				if (params.since !== undefined) during.since?.();
 				result = answer(m, session?.entries ?? [], params, reads);
 			}
 			else if (type === "get_state") result = { isStreaming: false, pendingQuestions: [] };
@@ -168,7 +171,7 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 	const db = Reflect.get(store, "db") as { query(sql: string): { run(...args: unknown[]): unknown } };
 	const clearCursor = () => db.query("UPDATE work_items SET entry_cursor = NULL WHERE id = ?").run(work.id);
 	const cleanup = () => { router.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
-	return { store, router, work, command: created.command, sessions, workEntries, reads, errors, fault, prompts: () => prompts, ready, report, clearCursor, mainPath, cleanup };
+	return { store, router, work, command: created.command, sessions, workEntries, reads, errors, fault, during, prompts: () => prompts, ready, report, clearCursor, mainPath, cleanup };
 }
 
 async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => Promise<void>, wire: Partial<WorkRouterOptions> = {}) {
@@ -347,6 +350,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(reader.page([{ type: "custom", customType: "senpi.todo-state", data: { phases: [] } }]), false);
 		strictEqual(reader.page([{ type: "custom", customType: "zgw.work_report", data: { work_id: workId, kind: "waiting", command_seq: 2 } }]), true);
 		deepStrictEqual(reader.record(), { lastActivityAt: at(1), lifecycle: "held", todo: { open: 0, done: 0 }, lastReport: { kind: "waiting", commandSeq: 2, at: null } });
+		// Bug 602: only a custom entry with object data counts; a custom entry without data and another type with lifecycle data do not.
+		const strict = m.stall.sessionRecordReader(workId);
+		strictEqual(strict.page([{ type: "custom", customType: "session-lifecycle", data: null }, { type: "custom_message", customType: "session-lifecycle", data: { state: "held" } }]), false);
+		strictEqual(strict.record().lifecycle, null, "neither entry is a lifecycle record");
 	} },
 	{ name: "router-a-report-after-a-history-over-the-bound-is-accepted-on-every-cursor-path", run: async (m) => {
 		for (const path of ["no-cursor", "old-cursor", "lost-cursor", "report-before-cursor"] as const) {
@@ -390,6 +397,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.workEntries.push(later.entry);
 		await rejects(t.router.request({ ...later.request, payload: { ...later.request.payload, report: { ...later.request.payload.report, summary: "changed" } } }),
 			(error: unknown) => (error as { code?: string }).code === "report_entry_mismatch", "a found entry that differs stays a mismatch");
+	}) },
+	// Bug 602: a router that stopped while the report read was in flight refuses the report it read; the session is no longer current.
+	{ name: "router-a-report-read-that-ends-after-the-router-stopped-is-not-current", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		const { entry, request } = t.report("stopped");
+		t.workEntries.push(entry);
+		t.during.since = () => t.router.stop();
+		await rejects(t.router.request(request), (error: unknown) => (error as { code?: string }).code === "source_session_not_current");
+		deepStrictEqual(t.store.listWorkUpdates(t.work.id).filter((u) => u.kind === "progress"), [], "nothing is recorded");
 	}) },
 	{ name: "router-evidence-recovery-reads-a-history-over-the-bound-in-pages", run: (m) => withRig(m, async (t) => {
 		t.workEntries.push(...filler("h", 55, 1));
@@ -472,7 +488,61 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.reads, [], "no read from the start or the end stands in for it");
 		strictEqual(t.store.workEntryCursor(t.work.id), "seed");
 	}) },
+	// Bug 602 (exhaustive run): a page that says no more, or gives no next position, ends a read in either direction after one page.
+	{ name: "a-page-with-no-more-or-no-next-position-ends-the-read", run: async (m) => {
+		for (const tail of [{ hasMore: true }, { hasMore: false, nextSince: "e1", next_before: "e1" }]) {
+			let calls = 0;
+			const omo = { command: async <T>(): Promise<T> => ({ entries: [{ id: `e${++calls}`, type: "message" }], ...tail }) as T };
+			let turns = 0;
+			deepStrictEqual((await m.entries.readForward<Entry>(omo, "s", null, () => ++turns < 5))?.map((e) => e.id), ["e1"], JSON.stringify(tail));
+			strictEqual(calls, 1, `forward ${JSON.stringify(tail)}`);
+			calls = 0;
+			turns = 0;
+			strictEqual(await m.entries.readBackward<Entry>(omo, "s", () => false, () => ++turns < 5), "start", JSON.stringify(tail));
+			strictEqual(calls, 1, `backward ${JSON.stringify(tail)}`);
+		}
+	} },
+	{ name: "router-a-report-whose-entry-is-not-in-a-short-session-is-a-mismatch", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		const { request } = t.report("absent");
+		await rejects(t.router.request(request), (error: unknown) => (error as { code?: string }).code === "report_entry_mismatch",
+			"read to the first entry without it: a mismatch, not unread");
+	}) },
+	{ name: "router-a-main-report-needs-the-command-in-a-user-message-not-an-assistant-one", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		const { old, text, data, request } = mainReport(t);
+		t.sessions.get("main")!.entries.push({ id: "echo", type: "message", timestamp: at(100), message: { role: "assistant", content: text } },
+			{ id: "main-report", type: "custom", customType: "zgw.work_report", timestamp: at(200), data });
+		await t.router.request(request).catch(() => undefined);
+		strictEqual(t.store.getDecision(old.id)?.supersededBy, null, "main's own echo of the command does not stand in for the command");
+	}) },
+	{ name: "router-a-main-report-naming-an-unknown-command-is-refused-with-a-code", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		const { data, request } = mainReport(t);
+		const unknown = { ...data, command_id: crypto.randomUUID() };
+		t.sessions.get("main")!.entries.push({ id: "main-report", type: "custom", customType: "zgw.work_report", timestamp: at(200), data: unknown });
+		await rejects(t.router.request({ ...request, payload: { ...request.payload, report: unknown } }),
+			(error: unknown) => typeof (error as { code?: unknown }).code === "string", "a refusal with a code, not a crash");
+	}) },
+	{ name: "router-a-main-report-is-read-from-the-ledger-when-one-is-attached", run: async (m) => {
+		let path = "";
+		await withRig(m, async (t) => {
+			path = t.mainPath;
+			await t.ready();
+			const { old, text, data, request } = mainReport(t);
+			const row = (entryId: string, fields: Partial<LedgerRow>): LedgerRow => ({ entryId, parentId: null, type: "message", ts: at(1), role: null, stopReason: null,
+				customType: null, clientInputId: null, notificationId: null, text: null, data: null, ...fields });
+			t.store.rebuildLedger("main", t.mainPath, "durable-main", [row("command", { role: "user", text: `note\n${text}` }),
+				row("main-report", { type: "custom", customType: "zgw.work_report", data: JSON.stringify(data) })], "main-report");
+			t.reads.length = 0;
+			const result = await t.router.request(request) as { decision: { id: string } };
+			strictEqual(t.store.getDecision(old.id)?.supersededBy, result.decision.id);
+			deepStrictEqual(t.reads, [], "a ledger answer reads no session");
+		}, { mainLedger: async () => ({ sessionPath: path }) as Awaited<ReturnType<NonNullable<WorkRouterOptions["mainLedger"]>>> });
+	} },
 ];
+
+type LedgerRow = Parameters<InstanceType<Modules["store"]["Store"]>["rebuildLedger"]>[3][number];
 
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	entries: await import(join(src, "omo/session-entries.ts")),

@@ -9,7 +9,15 @@ import { MUTATION_REGIONS } from "../unit/git-guard-recheck.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/git-guard-recheck.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// Bug 601: found by an exhaustive run of the 2.4.0-beta guard fix.
+	"src/store.ts#boolean-flip#0#return { decision: this.getDecision(id)!, operation, fresh: true };":
+		"Only DecisionService.answer reads this claim's fresh. The guard-card settle path sets no live route, no main input and no work command, so after it fresh only decides whether answer() calls refresh() once more right after the refresh in its own finally block; nothing changes between the two, so the second finds nothing to do.",
+	"src/decisions.ts#equality-flip#0#!(decision.status === \"needs_review\" && decision.reason === context)) {":
+		"Only pending and needs_review cards reach this line (submitted is excluded before it, the rest are resolved). A pending card's reason is always null and context is not, so the flipped test still calls review() for it; for a needs_review card it now also calls review() with the same reason, and review() returns at once for that.",
+	"src/decisions.ts#literal-swap#0#!(decision.status === \"needs_review\" && decision.reason === context)) {":
+		"Only pending and needs_review cards reach this line. A pending card's reason is always null and context is not, so the swapped test is always true: review() runs for every card here, and for a needs_review card with the same reason review() returns at once.",
+};
 
 test("git guard recheck guards (bug 591) kill a seeded sample of code mutants of the guard card rules", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

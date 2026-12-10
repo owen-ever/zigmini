@@ -28,6 +28,8 @@ const T02_PATCH = "omo-5.1.79-agent-isolation-t02.patch";
  */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FIXTURE, anchor: "\tif (libSystem().sandbox_init(", lines: 1 },
+	// Bug 604: the read-only exceptions, the operator's ~/.agents/skills among them.
+	{ file: FIXTURE, anchor: "export function homeGuardSpec(" },
 	{ file: REAPER, anchor: "export function reapable(" },
 	{ file: REAPER, anchor: "export async function readOrders(" },
 	{ file: REAPER, anchor: "\t\t\tif (!existsSync(root)) continue;", lines: 2 },
@@ -112,6 +114,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const folder of [repo, source, join(home, "Documents"), tmp]) mkdirSync(folder, { recursive: true });
 		// Bug 450: the only writable home folders are the worktree and Bun's own; no Trash or other home folder is an exception.
 		deepStrictEqual(fixture.homeGuardSpec(home, repo, [source]).readWrite, [repo, join(home, ".bun"), join(home, "Library/Caches/bun")]);
+		// Bug 604: the engine reads ~/.agents/skills on every start; that folder is readable, nothing in it is writable, its parent stays guarded.
+		deepStrictEqual(fixture.homeGuardSpec(home, repo, [source]).readOnly, [source, join(home, ".CFUserTextEncoding"), join(home, ".agents", "skills")]);
+		mkdirSync(join(home, ".agents", "skills", "fixture"), { recursive: true });
+		writeFileSync(join(home, ".agents", "skills", "fixture", "SKILL.md"), "---\nname: fixture\n---\n");
+		writeFileSync(join(home, ".agents", "other.txt"), "o");
 		for (const [path, text] of [[join(home, ".zigmini", "secret.txt"), "s"], [join(repo, "file.txt"), "r"], [join(source, "package.json"), "{}"], [join(tmp, "plain.txt"), "p"]]) writeFileSync(path!, text!);
 		// Each run is a child process: a sandbox can never be removed from the process that applied it, and a refused access kills it.
 		const run = async (ops: readonly string[]) => {
@@ -121,9 +128,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await child.exited;
 			return { done: out.includes("PROFILE_CHILD_DONE"), applied: out.includes("PROFILE_CHILD_APPLIED"), signal: child.signalCode, code: child.exitCode, err };
 		};
-		const allowed = await run(["homeList", "repoRead", "repoWrite", "sourceRead", "otherTmp", "ps"]);
+		const allowed = await run(["homeList", "repoRead", "repoWrite", "sourceRead", "otherTmp", "ps", "agentsSkillsList", "agentsSkillsRead"]);
 		deepStrictEqual({ done: allowed.done, code: allowed.code }, { done: true, code: 0 }, allowed.err);
-		for (const op of ["homeFile", "homeWrite", "homeFolderWrite", "zigminiList", "sourceWrite"]) {
+		for (const op of ["homeFile", "homeWrite", "homeFolderWrite", "zigminiList", "sourceWrite", "agentsSkillsWrite", "agentsOtherRead"]) {
 			deepStrictEqual({ op, ...(({ applied, done, signal }) => ({ applied, done, signal }))(await run([op])) }, { op, applied: true, done: false, signal: "SIGKILL" });
 		}
 		strictEqual(readFileSync(join(source, "package.json"), "utf8"), "{}");
@@ -223,6 +230,10 @@ const access = {
 	homeFolderWrite: () => fs.writeFileSync(c.home + "/Documents/t.txt", "x"),
 	otherTmp: () => fs.readdirSync(require("node:os").tmpdir()),
 	ps: () => { if (Bun.spawnSync(["/bin/ps", "-p", String(process.pid)]).exitCode !== 0) throw new Error("ps_refused"); },
+	agentsSkillsList: () => fs.readdirSync(c.home + "/.agents/skills"),
+	agentsSkillsRead: () => fs.readFileSync(c.home + "/.agents/skills/fixture/SKILL.md"),
+	agentsSkillsWrite: () => fs.writeFileSync(c.home + "/.agents/skills/fixture/SKILL.md", "x"),
+	agentsOtherRead: () => fs.readFileSync(c.home + "/.agents/other.txt"),
 };
 f.applySandbox(f.homeGuardProfile(f.homeGuardSpec(c.home, c.repo, [c.source])));
 console.log("PROFILE_CHILD_APPLIED");
