@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { closeSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { engine } from "../../src/engine/index.ts";
@@ -423,6 +423,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(join(root, "a/x-original"), "utf8"), "X");
 		});
 	} },
+	// Bug 600: a move given the identity the caller read refuses an entry that is no longer that file, and moves nothing.
+	{ name: "T04 D09: a move with an expected identity refuses a replaced source and moves the one it names", async run(m) {
+		await files(m, (store) => {
+			const root = store.root;
+			mkdirSync(join(root, "a"));
+			mkdirSync(join(root, "b"));
+			writeFileSync(join(root, "a/x"), "OLD");
+			const read = m.core.contentIdentity(lstatSync(join(root, "a/x"), { bigint: true }));
+			renameSync(join(root, "a/x"), join(root, "a/x-kept"));
+			writeFileSync(join(root, "a/x"), "NEW");
+			using core = new m.core.AgentContentFiles(root);
+			const code = (run: () => void) => { try { run(); return "moved"; } catch (error) { return error instanceof m.core.AgentContentError ? `${error.code}:${error.status}` : String(error); } };
+			strictEqual(code(() => core.move({ from: ["a", "x"], to: ["b", "x"], kind: "file", expected: read })), "file_changed:409");
+			deepStrictEqual([readFileSync(join(root, "a/x"), "utf8"), existsSync(join(root, "b/x"))], ["NEW", false]);
+			const current = m.core.contentIdentity(lstatSync(join(root, "a/x"), { bigint: true }));
+			strictEqual(code(() => core.move({ from: ["a", "x"], to: ["b", "x"], kind: "file", expected: current })), "moved");
+			strictEqual(readFileSync(join(root, "b/x"), "utf8"), "NEW");
+		});
+	} },
 	// Todo 30 (fresh-seed survivor): an `unlocked` move takes the source's kernel lock; a free file moves, one a live holder locks is file_busy.
 	{ name: "T04 D09: an unlocked move moves a free file and refuses one another descriptor holds locked", async run(m) {
 		await files(m, (store) => {
@@ -637,6 +656,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(input.path, "notes");
 			strictEqual(check("enumerate", "grep"), false);
 		}, await agentOptions());
+	} },
+	// Bug 600: a named path whose folder on the way is missing or a file copies nothing, not a same-named entry from the folder above.
+	{ name: "T04 F: a scan path through a missing folder or a file is left out and never copies a same-named entry above it", async run(m) {
+		await withAgent(m.control, async (f) => {
+			const agents = dirname(dirname(f.knowledge));
+			writeFileSync(join(f.knowledge, "source/a.txt"), "AAAA");
+			for (const bytes of [true, false]) {
+				for (const path of ["source/missing/a.txt", "source/a.txt/a.txt"]) {
+					const into = join(f.home, `copy-${++callId}`);
+					const result = m.control.scanCopy({ agents, knowledge: f.knowledge, into, paths: [join(f.knowledge, path)], bytes, limits: { bytes: 1000, entries: 1000 } });
+					strictEqual(result.skipped, 0, path);
+					deepStrictEqual(readdirSync(join(into, "source")), [], `${path}: nothing from the folder above`);
+				}
+			}
+		});
 	} },
 	{ name: "T04 F: a scan copy over its entry or byte budget is refused and leaves nothing; copies keep only checked bytes", async run(m) {
 		await withAgent(m.control, async (f) => {

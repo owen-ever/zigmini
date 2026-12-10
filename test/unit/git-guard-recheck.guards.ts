@@ -178,6 +178,49 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		}),
 	},
+	// Bug 601 (exhaustive run): a recheck of a guard card that is still answerable settles it in the gateway too: no command, no choice.
+	{
+		name: "a recheck of a guard card that is still pending keeps it answerable and sends the work nothing",
+		run: (m) => withSetup(m, (t) => {
+			const card = t.guardCard();
+			const before = t.workCommands();
+			const again = t.recheck(card.id);
+			deepStrictEqual([again.status, again.bindingState, again.allowedActions], ["pending", "live", ["answer"]]);
+			strictEqual(t.workCommands(), before, "no recheck command reaches the work");
+			deepStrictEqual([t.store.getDecision(card.id)!.submissionId, t.sent], [null, []]);
+		}),
+	},
+	// Bug 601 (exhaustive run): an ordinary card that already waits for review for another reason takes the newer context reason.
+	{
+		name: "an ordinary card under review for a lost owner takes the context reason a later instruction gives it",
+		run: (m) => withSetup(m, (t) => {
+			const card = t.guardCard(t.workOwner, {});
+			t.release();
+			deepStrictEqual(t.state(card.id), { status: "needs_review", reason: "owner_disconnected", allowedActions: ["recheck"] });
+			t.instruct("Change the plan");
+			deepStrictEqual(t.state(card.id), { status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
+		}),
+	},
+	// Bug 601 (exhaustive run): the lines bug 591 extended still keep the questions they kept before (bugs 93, 43 and 236).
+	{
+		name: "a main question and a work's blocked question stay answerable after a chat message or a later instruction",
+		run: (m) => withSetup(m, (t) => {
+			const ask = (owner: typeof t.workOwner) => {
+				const requestId = crypto.randomUUID();
+				t.waiting.add(requestId);
+				const decision = t.service.observe(owner, { actionId: `${owner.scope}::${requestId}`, sourceRequestId: requestId, method: "question", permission: false,
+					required: true, payload: { title: "Which branch?", detail: "" }, deadlineAt: null });
+				if (!decision) throw new Error("decision_missing");
+				return decision;
+			};
+			const mainQuestion = ask(t.mainOwner);
+			t.chat("Use dev");
+			strictEqual(t.store.decisionContextReason(t.store.getDecision(mainQuestion.id)!), null, "a main question waits for main, not for the chat line");
+			const workQuestion = ask(t.workOwner);
+			t.instruct("Use dev");
+			strictEqual(t.store.decisionContextReason(t.store.getDecision(workQuestion.id)!), null, "a work's blocked question is not stale after an instruction");
+		}),
+	},
 	{
 		name: "main's guard card (marked, no tool call: the engine's own git) stays answerable after a chat message and closes when its dialog times out",
 		run: (m) => withSetup(m, (t) => {
@@ -210,11 +253,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => withSetup(m, (t) => {
 			const card = t.guardCard(t.workOwner, {});
 			const older = t.guardCard(t.workOwner, {});
-			t.instruct("Change the plan");
+			const plan = t.instruct("Change the plan");
 			const claim = t.recheck(card.id);
 			strictEqual(claim.status, "submitted");
 			const control = t.store.listWorkCommands(t.work.id).at(-1)!;
 			const details = { replaces_decision_id: card.id, submission_id: (control.payload as { submission_id: string }).submission_id, replacement_decision_id: older.id };
+			// Bug 601 (exhaustive run): a refused report on another command is not this card's recheck result; the card keeps waiting.
+			throws(() => t.store.recordWorkUpdate(t.work.id, { sourceKey: JSON.stringify([WORK_PATH, "report-other"]), kind: "question", commandSeq: plan.seq, summary: "replaced", details }));
+			strictEqual(t.store.getDecision(card.id)!.status, "submitted", "a report on another command leaves the rechecked card waiting");
 			// The work names a card asked before the recheck command: the gateway refuses it, and the work gets the error.
 			throws(() => t.store.recordWorkUpdate(t.work.id, { sourceKey: JSON.stringify([WORK_PATH, "report"]), kind: "question", commandSeq: control.seq, summary: "replaced", details }),
 				(error: unknown) => code(error) === "invalid_decision");
@@ -241,7 +287,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const bad of [null, [], { option: "", values: allow.values }, { option: "x", values: [] }, { option: "x", values: "abc" },
 				{ option: "x", values: [{ value: " ", rule: "email" }] }, { option: "x", values: [{ value: "a\nb", rule: "email" }] },
 				{ option: "x", values: [{ value: "v", rule: "Email Rule" }] }, { option: "x", values: [{ value: "x".repeat(201), rule: "email" }] },
-				{ option: "x", values: [{ value: 7, rule: "email" }] }, { option: "x", values: Array.from({ length: 21 }, (_, i) => ({ value: `v${i}`, rule: "email" })) }]) {
+				{ option: "x", values: [{ value: 7, rule: "email" }] },
+				// Bug 601: a null value entry is refused like any other malformed entry, not thrown on.
+				{ option: "x", values: [null] }, { option: "x", values: [{ value: "v", rule: "email" }, null] }, { option: "x", values: Array.from({ length: 21 }, (_, i) => ({ value: `v${i}`, rule: "email" })) }]) {
 				deepStrictEqual(m.takeGuardAllow(line(bad)), { title: "head", allow: null, guard: true }, JSON.stringify(bad));
 			}
 			deepStrictEqual(m.takeGuardAllow("head\nzgw-git-guard-allow:%%%"), { title: "head", allow: null, guard: true });

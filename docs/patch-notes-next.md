@@ -320,6 +320,11 @@
 | 591 | [작업의 Git 보안검사 카드가 git이 끝난 뒤 main 지시로 현재 상황 확인만 남고 눌러도 바뀌지 않음](#591-작업의-git-보안검사-카드가-git이-끝난-뒤-main-지시로-현재-상황-확인만-남고-눌러도-바뀌지-않음) | 미착수 | 미정 | 미배정 |
 | 593 | [일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김](#593-일부-뮤테이션-시험이-증거-폴더-설정을-무시하고-저장소-안에-파일을-남김) | 미착수 | 미정 | 미배정 |
 | 597 | [고장 판정된 작업 카드가 눌러서 지워지고, 운영자에게 조치를 묻는 일이 main 판단에만 기대](#597-고장-판정된-작업-카드가-눌러서-지워지고-운영자에게-조치를-묻는-일이-main-판단에만-기대) | 수정 완료·배포 대기 | 다음 배포 | 작업 b246bc46 |
+| 599 | [버그 591 수정 뒤 뮤테이션 감시 3개가 기준 줄을 찾지 못해 변이를 하나도 돌리지 않음](#599-버그-591-수정-뒤-뮤테이션-감시-3개가-기준-줄을-찾지-못해-변이를-하나도-돌리지-않음) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
+| 600 | [t04 뮤테이션 감시가 move()의 expected 확인 삭제 변이를 잡지 못함](#600-t04-뮤테이션-감시가-move의-expected-확인-삭제-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
+| 601 | [git-guard-recheck 뮤테이션 감시가 허용 값의 null 항목 처리 변이를 잡지 못함](#601-git-guard-recheck-뮤테이션-감시가-허용-값의-null-항목-처리-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
+| 602 | [session-entries 뮤테이션 감시가 보고 읽기의 live 확인과 stall 기록의 custom 항목 조건 변이를 잡지 못함](#602-session-entries-뮤테이션-감시가-보고-읽기의-live-확인과-stall-기록의-custom-항목-조건-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
+| 603 | [private-strings 뮤테이션의 변이 없는 대조 실행이 한도의 10분의 1(1초)을 넘어 변이를 돌리지 못함](#603-private-strings-뮤테이션의-변이-없는-대조-실행이-한도의-10분의-11초을-넘어-변이를-돌리지-못함) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1363,6 +1368,58 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 기록과 도구는 저장소 밖 `~/Documents/zigmini-output/fseventsd-investigation-20261210/`에 있습니다. `raw/sysmon.jsonl`(1분 fseventsd·부하·슬롯), `raw/fsevents.jsonl`(1분 경로별 이벤트), `raw/clients.jsonl`(클라이언트 등록), `raw/resets.jsonl`(초기화), `experiments/*.json`(실험별 측정), `history/`(시스템 로그, 무거운 명령 이력). 기록기 자신도 fseventsd 클라이언트입니다. 처음 파일 단위로 띄웠을 때 자기 큐가 넘쳐(userDropped 40) 폴더 단위로 바꿨고, 기록기를 끈 30초 동안에도 메모리가 늘어(637MB → 682MB) 증가가 기록기 때문이 아님을 확인했습니다.
 
+### 599. 버그 591 수정 뒤 뮤테이션 감시 3개가 기준 줄을 찾지 못해 변이를 하나도 돌리지 않음
+
+- **발견:** 2026-12-10 KST, 2.4.0-beta 릴리스 커밋 797ef7be의 전체 `bun run test:mutation`(작업 d6a14a6d). 운영자에게 main이 보고함.
+- **증상(확인됨, 시험 기록):** `blocked-main-question`, `work-question-release`, `git-guard-allow`가 `mutation_anchor_missing`으로 멈추고 변이를 하나도 돌리지 않았습니다. 이 세 파일이 지키는 코드가 감시되지 않았습니다.
+- **원인(확인됨, `git log -S`):** 버그 591 수정 `e2ccad82`가 `src/store.ts`의 두 줄(`gitGuardCard(decision)` 추가)과 `src/hub.ts`의 `takeGuardAllow` 줄(`guard` 추가)을 바꿨는데, 감시 파일의 기준 줄은 옛 글을 그대로 찾았습니다.
+- **영향 범위:** 시험만입니다. 제품 동작은 바뀌지 않습니다.
+- **수정:** 세 감시의 기준 줄을 지금 코드 줄로 바꿨습니다(`test/unit/blocked-main-question.guards.ts`, `work-question-release.guards.ts`, `git-guard-allow.guards.ts`). 새 시드로 세 파일 모두 변이를 다 잡습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d6a14a6d / 2.4.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-599-603/README.md`.
+
+### 600. t04 뮤테이션 감시가 move()의 expected 확인 삭제 변이를 잡지 못함
+
+- **발견:** 2026-12-10 KST, 2.4.0-beta 릴리스 커밋 797ef7be의 전체 `bun run test:mutation`(작업 d6a14a6d). 운영자에게 main이 보고함.
+- **증상(확인됨, 시험 기록):** 시드 `1035023234`에서 `src/agent/file-core.ts:472`의 `if (input.expected !== undefined && contentIdentity(before) !== input.expected) throw ... file_changed` 삭제 변이가 살아남았습니다(12개 중 11개). 고치기 전 트리의 전수 실행(시드 `913197253`, 164개)에서는 3개가 살아남았습니다. 같은 줄의 삭제와 `!==`→`===` 변이, 그리고 `host/omo-bridge/agent-control.ts:473` `scanCopy`의 `absent = true`→`false` 변이입니다.
+- **원인(확인됨, 코드):** t04 감시의 move 시험은 `expected`를 넘기지 않습니다. 기존 `file_changed` 확인은 경로 재확인에서 나오는 다른 검사입니다. 같은 변이를 t24 감시는 잡지만, t04 변이 실행은 t04 감시만 씁니다. `scanCopy`는 가는 길의 폴더가 없거나 파일일 때 그 경로를 빼는데, 감시에 그런 경로가 없어서 위 폴더의 같은 이름 항목을 복사하는 변이를 보지 못했습니다.
+- **영향 범위:** 시험만입니다.
+- **수정:** `test/unit/agent-isolation-t04.guards.ts`에 읽은 뒤 바뀐 원본을 `expected`로 옮기면 `file_changed`로 거절하고 아무것도 옮기지 않으며, 지금 식별값으로는 옮기는 시험을 더했습니다. 또 가는 길의 폴더가 없거나 파일인 검색 경로는 아무것도 복사하지 않고, 위 폴더의 같은 이름 파일도 복사하지 않는 시험을 더했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d6a14a6d / 2.4.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-599-603/README.md`.
+
+### 601. git-guard-recheck 뮤테이션 감시가 허용 값의 null 항목 처리 변이를 잡지 못함
+
+- **발견:** 2026-12-10 KST, 2.4.0-beta 릴리스 커밋 797ef7be의 전체 `bun run test:mutation`(작업 d6a14a6d). 운영자에게 main이 보고함.
+- **증상(확인됨, 시험 기록):** 시드 `2113784691`에서 `src/security/git-guard.ts:439`의 `typeof entry === "object" && entry !== null`을 `||`로 바꾼 변이가 살아남았습니다(16개 중 15개).
+- **원인(확인됨, 코드):** 변이에서는 `null` 항목이 객체로 넘어가 구조 분해에서 예외가 납니다. 감시의 잘못된 모양 목록에 `null` 항목이 없었습니다.
+- **영향 범위:** 시험만입니다.
+- **수정:** `test/unit/git-guard-recheck.guards.ts`의 잘못된 모양 목록에 `values: [null]`과 `[정상 항목, null]`을 더했습니다. 둘 다 허용 없이 가드 카드로만 읽혀야 합니다.
+- **전수 실행에서 더 찾은 것(확인됨, 시드 `1058348697`, 후보 109개 중 99개):** 버그 591 코드의 다른 변이 9개도 살아남았습니다. 다른 명령의 거절된 보고가 재확인 카드를 바꾸는 경우(`src/store.ts:4059`), 아직 답할 수 있는 가드 카드의 재확인(`:4394`), 다른 이유로 검토 중인 일반 카드가 새 맥락 이유를 받는 경우(`src/decisions.ts:703`의 두 변이), main 질문과 작업의 막힌 질문이 채팅·지시 뒤에도 답할 수 있는 경우(`src/store.ts:4320`, `:4331`)를 감시가 넣지 않았습니다. 이 경우마다 시험을 더했습니다. 나머지 3개(`fresh` 값, `:703`의 상태 비교 두 개)는 어떤 입력으로도 결과가 같아 근거와 함께 `test/mutation/git-guard-recheck.test.ts`의 EQUIVALENT에 적었습니다. 같은 시드로 고친 뒤 106개 모두 잡습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d6a14a6d / 2.4.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-599-603/README.md`.
+
+### 602. session-entries 뮤테이션 감시가 보고 읽기의 live 확인과 stall 기록의 custom 항목 조건 변이를 잡지 못함
+
+- **발견:** 2026-12-10 KST, 2.4.0-beta 릴리스 커밋 797ef7be의 전체 `bun run test:mutation`(작업 d6a14a6d). 운영자에게 main이 보고함.
+- **증상(확인됨, 시험 기록):** 시드 `950850787`에서 두 변이가 살아남았습니다(20개 중 18개). `src/work.ts:564` `if (!read || !live())`의 `&&` 변이와 `src/housekeeping/reconcile/stall.ts:82` `if (entry.type !== "custom" || data === null) continue;`의 `&&` 변이입니다.
+- **원인(확인됨, 코드):** 감시에 읽기 도중 라우터가 멈춰 세션이 더 이상 현재가 아닌 경우가 없었습니다. 또 data가 없는 custom 항목과, custom이 아닌 항목에 lifecycle 데이터가 붙은 경우가 없었습니다.
+- **영향 범위:** 시험만입니다.
+- **전수 실행에서 더 찾은 것(확인됨, 시드 `918136035`, 후보 102개 중 93개):** 버그 573 코드의 다른 변이 6개도 살아남았습니다. 더 없음·다음 위치 없음 페이지에서 읽기를 끝내는 조건(`src/omo/session-entries.ts:31`, `:54`), 짧은 세션에서 보고 항목이 없을 때의 거절 코드(`src/work.ts:567`), main 보고 확인의 명령 글 찾기(`:1046`, `:1052`), 원장(ledger)에서 읽는 main 보고(`:1060`)입니다. 이 경우마다 시험을 더했고, 같은 시드로 고친 뒤 102개 모두 잡습니다.
+- **수정:** `test/unit/session-entries.guards.ts`에 두 시험을 더했습니다. 보고 읽기 도중 라우터가 멈추면 `source_session_not_current`로 거절하고 아무것도 기록하지 않습니다. 기록 읽기는 data가 없는 custom 항목과 custom이 아닌 항목을 lifecycle로 세지 않습니다. 시험 장치에 읽기 도중 실행할 함수(`during.since`)를 더했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d6a14a6d / 2.4.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-599-603/README.md`.
+
+### 603. private-strings 뮤테이션의 변이 없는 대조 실행이 한도의 10분의 1(1초)을 넘어 변이를 돌리지 못함
+
+- **발견:** 2026-12-10 KST, 2.4.0-beta 릴리스 커밋 797ef7be의 전체 `bun run test:mutation`(작업 d6a14a6d). 운영자에게 main이 보고함.
+- **증상(확인됨, 시험 기록):** `mutation_control_slow: 1149 ms`(시드 `117641945`), 다시 돌려도 `1159 ms`(시드 `331215750`). 한도는 변이 한도 10초의 10분의 1인 1초입니다.
+- **원인(확인됨, 측정):** 변이 없는 감시 75개 실행이 약 1.1초입니다. 그중 약 1000 ms가 git 프로세스 시작 80번입니다(한 번 약 12 ms, `/usr/bin/git` 중계 실행 파일 10.4 ms, 실제 git 4.3 ms). 66번은 검사 대상 코드가, 14번은 감시의 git 고정 장치가 부릅니다. 관련 코드는 v2.3.0-beta 뒤 바뀌지 않았고, 2026-12-07에도 같은 코드로 930 ms였습니다. git을 쓰는 감시가 늘어나는 동안 이 파일의 변이 한도는 기본 10초 그대로여서, 맥 상태에 따라 경계를 넘었습니다.
+- **영향 범위:** 시험만입니다.
+- **수정(운영자 결정, 지시 3):** `test/mutation/private-strings.test.ts`의 스펙에 측정 근거와 함께 변이 한도 `timeoutMs: 20_000`을 두었습니다. 대조가 2초 안에 들어야 하는 10배 규칙은 그대로이고, 측정 비용은 한도의 약 18분의 1입니다.
+- **담당 / 예정 버전 / 상태:** 작업 d6a14a6d / 2.4.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-599-603/README.md`.
+
 ### 593. 일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김
 
 - **발견:** 2026-12-08~09 KST, 작업 8a5b5044 최종 게이트(gate run 2·3)의 전체 `bun run test:mutation`. 운영자는 아직 모릅니다.
@@ -1732,6 +1789,7 @@
 - **증상(확인됨):** 전체 `bun run test:mutation`에서 `test/mutation/private-strings.test.ts`가 시드 `30951180`로 20개 중 19개만 잡고 실패합니다. 살아남은 변이는 `src/security/repo-scan.ts:128`의 `if (start !== undefined && end !== undefined)`를 `||`로 바꾼 변이(`logical-flip#0`)입니다. dev(09050faf)에서도 같은 시드로 같은 변이가 살아남습니다.
 - **원인(추정):** `mapped.starts`와 `mapped.ends`가 같은 범위에서 함께 채워지면 한쪽만 `undefined`인 입력이 없어 동등 변이에 가까울 수 있습니다. 동등 변이이면 근거와 함께 `EQUIVALENT` 제외 목록에 넣습니다. 아니면 한쪽만 비는 입력을 넣는 감시 테스트를 보강합니다. 버그 287(같은 파일의 보안 기준 salt 판별 변이)과는 다른 변이입니다.
 - **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패합니다. 기능 동작 영향은 확인되지 않았습니다.
+- **추가 관찰(2026-12-10 KST, 작업 d6a14a6d, 전수 실행):** 버그 603을 고친 뒤 후보 329개를 모두 돌렸습니다(시드 `414842962`). 301개만 잡혔습니다. 살아남은 28개는 모두 `src/security/repo-scan.ts`입니다. 주로 검사 결과 위치 찾기(140-182행), git 일괄 읽기(576-589행), 검사 캐시 저장(637-638행), 예외·해시 파일 읽기(108, 679-680행)의 경계 조건이며, 버그 287의 salt 판별 변이도 들어 있습니다. 관련 코드와 감시는 v2.3.0-beta 뒤 바뀌지 않았습니다(확인됨, `git log`). 무작위 20개 표본은 이 비율이면 대부분의 실행에서 생존 변이를 하나 이상 뽑습니다(추정, 비율 계산). 목록은 `.omo/evidence/mutation-guards-599-603/README.md`에 있습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 개선 294 도구 권한 작업) / 미정 / 미착수.
 - **근거:** 개선 294 도구 권한 작업 통합 트리의 `.omo/evidence/agent-tool-permissions-294/implementation/gate-test-mutation-run1.log`(4008-4056행, `MUTATION_RESULT seed=30951180 killed=19/20`)와 같은 트리의 `.omo/evidence/mutation/2026-11-11T163001.177Z-private-strings-seed30951180.json`. 두 파일은 그 작업 worktree에만 있습니다.
 - **재발(2026-11-19, 작업 90f218a9):** 시드 `692642709`에서 `src/security/repo-scan.ts:126`의 `hit.value.length > 0`을 `> 1`로 바꾼 변이가 살아남았습니다(20개 중 19개). 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
