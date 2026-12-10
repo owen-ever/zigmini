@@ -1,0 +1,1 @@
+$ bun host/heavy-slot.ts run test --clean-env -- ./node_modules/.bin/tsc --noEmit

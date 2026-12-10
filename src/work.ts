@@ -17,7 +17,7 @@ import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 import { homedir } from "node:os";
-import { branchFiles } from "./merge/classify.ts";
+import { branchChanges } from "./merge/classify.ts";
 import { isMergeNotice } from "./merge/notice.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
@@ -152,7 +152,7 @@ export interface WorkRouterOptions {
 	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
 	stallMs?: number;
 	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
-	mergeGit?: Pick<QueueDeps, "repoOf" | "branchFiles">;
+	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges">;
 }
 class RoutingError extends Error {
 	constructor(readonly code: string, readonly status = 409) { super(code); }
@@ -344,7 +344,7 @@ export class WorkRouter {
 			save: (value) => store.setSetting(MERGE_QUEUE_SETTING, value),
 			now: () => new Date().toISOString(),
 			repoOf: options.mergeGit?.repoOf ?? repoIdentity,
-			branchFiles: options.mergeGit?.branchFiles ?? branchFiles,
+			branchChanges: options.mergeGit?.branchChanges ?? branchChanges,
 			active: (workId) => { const work = store.getWork(workId); return work !== null && !TERMINAL_WORK.has(work.status); },
 			title: (workId) => store.getWork(workId)?.title ?? workId,
 			display: homePath,

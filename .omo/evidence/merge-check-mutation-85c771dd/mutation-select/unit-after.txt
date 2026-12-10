@@ -1,0 +1,41 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/mutation-select.test.ts test/unit/mutation-runner.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-runner.test.ts:
+(pass) bug 121 mutation runner guard: sync-spin-mutant-ends-as-timeout-within-limit [1601.81ms]
+(pass) bug 121 mutation runner guard: killed-and-survived-verdicts-name-the-guard [193.35ms]
+(pass) bug 121 mutation runner guard: load-failure-kills-and-only-filters-guards [190.31ms]
+(pass) bug 121 mutation runner guard: child-exit-without-verdict-is-a-crash-kill-with-the-last-stderr-line [106.43ms]
+(pass) bug 121 mutation runner guard: finished-child-leaves-no-process-in-its-group-and-a-moved-line-is-refused [146.45ms]
+(pass) bug 121 mutation runner guard: timeout-kills-the-grandchildren-and-removes-the-tree [3212.27ms]
+(pass) bug 121 mutation runner guard: bug133-a-verdict-removes-the-temp-dirs-the-guards-made [131.92ms]
+(pass) bug 121 mutation runner guard: bug133-an-orphan-that-names-the-mutant-tree-is-ended-after-the-verdict [138.69ms]
+(pass) bug 121 mutation runner guard: bug133-killed-parent-ends-the-mutant-child-tree-and-removes-its-temp-dirs [217.70ms]
+MUTATION_CONTROL ms=52 limit=10000
+(pass) bug 121 mutation runner guard: slow-control-fails-the-run-and-fast-control-passes [998.90ms]
+(pass) bug 121 mutation runner guard: limit-follows-env-then-spec-then-default [0.08ms]
+(pass) bug 121 mutation runner guard: run-script-releases-the-lock-after-a-failing-suite [1062.70ms]
+(pass) bug 121 mutation runner guard: run-script-limits-a-spinning-suite-and-keeps-going [4689.56ms]
+(pass) bug 121 mutation runner guard: bug133-killed-run-script-ends-the-file-tree-and-removes-its-temp-dirs [618.96ms]
+(pass) bug 121 mutation runner guard: bug228-file-temp-dir-sits-under-the-short-base [957.12ms]
+(pass) bug 121 mutation runner guard: bug510-run-script-stops-without-posix-ids-before-a-temp-dir [814.18ms]
+(pass) bug 121 mutation runner guard: run-script-fails-when-no-file-matches-and-takes-no-lock [41.13ms]
+(pass) bug 121 mutation runner guard: run-script-cleans-a-finished-file-group-and-reports-an-unknown-seed [595.00ms]
+(pass) bug 121 mutation runner guard: run-script-total-limit-stops-the-rest [1473.02ms]
+(pass) bug 121 mutation runner guard: run-script-releases-the-lock-on-sigterm-and-reclaims-a-dead-owner [3121.46ms]
+(pass) bug 121 mutation runner guard: run-script-waits-for-a-live-owner-announces-once-and-leaves-its-lock [1547.74ms]
+(pass) bug 121 mutation runner guard: run-script-names-an-unknown-owner-reuses-pid-1-and-stops-on-a-bad-lock-path [2035.72ms]
+(pass) bug 121 mutation runner guard: run-script-keeps-an-ancestor-lock [514.42ms]
+
+test/unit/mutation-select.test.ts:
+(pass) mutation select guard: reads-the-targets-and-anchors-of-every-region-form [104.95ms]
+(pass) mutation select guard: selects-the-watchers-of-changed-files-with-their-reasons [100.10ms]
+(pass) mutation select guard: anchor-check-finds-a-changed-anchor-line-and-a-missing-file [98.78ms]
+(pass) mutation select guard: changed-files-are-the-diff-from-the-base-with-renames-and-untracked-files [191.33ms]
+(pass) mutation select guard: parses-run-arguments [0.14ms]
+(pass) mutation select guard: run-script-lists-the-watchers-of-a-commit-and-fails-on-its-broken-anchors [199.38ms]
+(pass) mutation select guard: run-script-defaults-to-the-merge-base-with-origin-dev-and-stops-on-a-bad-base [277.11ms]
+
+ 30 pass
+ 0 fail
+Ran 30 tests across 2 files. [25.40s]
