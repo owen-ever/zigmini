@@ -241,3 +241,37 @@ phone tailscale key | phone-tailscale (in-process table) | POST /api/app/account
   engine, fake servers) and removes its temp root; the in-process service quiesces and closes its link.
 - Production: no read of ~/.zigmini/data, ~/.omo/agent/auth.json contents, ~/.omo/agent/settings.json or the Keychain; no real provider login.
 
+## Todo 15: a deferred model pick runs when a hold, an update or a handoff ends without an engine restart
+
+Follow-up v2c-1 of the todo 2 verifier. Cause (confirmed by reading and by the fail-before guard below): `quiesce()` closes the accounts
+session and keeps a recorded pick (`pickDeferred`) without running it, and only `release()` or engine ready ran it. The omo-check
+accept path (host/omo-check/check.ts:140-145, release without restart), an update that ends without restarting this gateway
+(src/update/helper.ts NOT_RESTARTED) and a promote to an already ready generation (src/omo/generations.ts promote returns early when
+ready was already reported) bring no engine ready, so main and work sessions without a model waited for the next accounts call. A second
+gap in the same path: an account change event during a hold ran the handoff at once, and its engine pick reopened the accounts session
+during the hold.
+
+Fix:
+- src/accounts/service.ts: public `resume()` runs the recorded pick unless the accounts are still busy; `giveModels()` records the pick and
+  sends nothing while busy (maintenance, update or handoff), so the accounts session is never reopened during a hold.
+- src/main.ts: `accounts.resume()` at the end of the maintenance recovery callback (hold released or cancelled), on the
+  `update.result` the gateway the update left running announces, and at the end of a runtime reload (also when the promote is refused).
+  While an old generation still drains, `busy()` answers handoff and the pick waits for the reload that removes it.
+
+| Run | Command (one slot each) | Result |
+| --- | --- | --- |
+| 3 (fail-before, guards added, service.ts and main.ts without todo 15) | `check.sh <worktree> ./test/unit/accounts-service.test.ts` | 37 pass, 2 fail: `TypeError: r.svc.resume is not a function`; an account change during a hold sent list_sessions, get_state, open_session and close_session (the accounts session reopened during the hold) |
+| 4 | accounts-service unit with the fix (plus the contracts listed above: maintenance-guard, generation-handoff, accounts-service, accounts-model-handoff all pass) | 38/39: my second new guard used deferredRig, whose first opened session has no model (right for a login's session, wrong without a login); fixture fixed in the guard (every open carries the engine pick) |
+| 5, 6 | accounts-service unit, tsc | 39/39, tsc 0 |
+
+New guards (test/unit/accounts-service.guards.ts):
+1. `resume:` for maintenance, update and handoff: key set during a running login (pick deferred), quiesce, `resume()` while still busy sends
+   nothing and opens no session; after the hold `resume()` gives the main session exactly one pick from a newly opened accounts session; a
+   second `resume()` sends nothing; `resume()` with nothing deferred sends nothing.
+2. `handoff:` an account change during a hold sends no RPC at all and logs `accounts model handoff deferred: accounts busy (maintenance)`;
+   `resume()` after the hold gives the main session the model.
+
+Mutation (sentinel: new region `resume`, changed region `handoff`): `bun run heavy mutation --clean-env -- bun run test:mutation
+accounts-service`, seed 305131852, 225 mutants in 19 regions (resume 2, handoff 32), 0 survived, 0 EQUIVALENT; record
+.omo/evidence/mutation/web-onboarding-login-task-2-seed305131852.json (the suite names its records task-2). Cases: 2 guards + 1 sentinel
+region: 1 of 3 = 33%.

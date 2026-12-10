@@ -595,6 +595,8 @@ const maintenance = new MaintenanceController(hub, () => omo.slots().find((view)
 		}
 		return new Response();
 	});
+	// Todo 15: a hold released without an engine restart (omo-check accept) brings no engine ready; run a deferred model pick now.
+	accounts.resume();
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
@@ -1085,9 +1087,12 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 			await accounts.quiesce("handoff");
 			await omo.promote(activeRecord(registry).slot);
 		} catch (error) {
+			accounts.resume();
 			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });
 		}
 		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
+		// Todo 15: a promote to an already ready generation reports no new engine ready; resume() waits while the old one still drains.
+		accounts.resume();
 	} else if (body?.action === "notice") {
 		const message = (body as { message?: unknown }).message;
 		if (typeof message !== "string" || message.trim() === "") return Response.json({ error: "message_required" }, { status: 400 });
@@ -1326,7 +1331,11 @@ updateChecker.start();
 const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => {
 	publish(e);
 	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
-	if (e.type === UPDATE_RESULT) housekeepingScan("update_end");
+	if (e.type === UPDATE_RESULT) {
+		housekeepingScan("update_end");
+		// Todo 15: an update that ended without restarting this gateway (rolled back, NOT_RESTARTED) brings no engine ready.
+		accounts.resume();
+	}
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
