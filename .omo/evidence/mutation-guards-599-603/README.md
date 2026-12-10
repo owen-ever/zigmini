@@ -91,3 +91,11 @@ Not fixed in this release (operator decision, command 4). Pre-existing: the code
 - `src/security/repo-scan.ts#logical-flip#0#if (!value || !range || (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) || isAllowed(rule.id, value, ALLOW, f`
 - `src/security/repo-scan.ts#relational-flip#0#&& !publicRanges.some((range) => at >= range.start && at < range.end);`
 - `src/security/repo-scan.ts#logical-flip#0#if (error instanceof Error && "code" in error) throw new RepoScanError(error.code === "ENOENT" ? "private_scan_baseline_missing" `
+
+## Bug 604: agent tool contract files killed by the fixture's home guard
+
+- Fix branch `test:all` on 0376bd14 (19:16-20:30 KST): unit failed=none; contract failed only the seven `agent-tool-*.contract.inproc.ts` files, each with exit 137 in 7-9 s and no test output.
+- Kernel log (`log show`, Sandbox sender, 20:04-20:05 KST): `bun deny(1) file-read-data ~/.agents/skills` at each failure. `~/.agents` was created 16:27 KST and `~/.agents/skills/ddicode` 18:56 KST the same day (stat); the 15:32-16:54 run of the same files passed.
+- Engine reads that folder on every start, with `--no-skills` too: senpi `dist/core/package-manager.js:1949` and `:2007` (user agents skills), `dist/core/skills.js:274`.
+- Same condition, one file (`bun run heavy test --clean-env -- env ZGW_OMO_BIN=<contract engine 5.1.79-zgw.18> bun test test/contract/agent-tool-races.contract.test.ts`): before (release worktree, old fixture) exit 137 in 7.4 s, 0 pass 1 fail; after (fix branch) 1 pass 0 fail in 9.8 s.
+- t06 guards: the read-only list holds `~/.agents/skills`; listing and reading a skill there pass; writing a skill and reading another `~/.agents` file are killed. Exhaustive t06 mutation, seed 926935782: 26/26 killed, control 1289 ms of 60000. The new `homeGuardSpec` region adds no candidate under the current operators (no relational, logical or deletable statement in it); the guard still checks the spec values.

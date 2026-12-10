@@ -325,6 +325,7 @@
 | 601 | [git-guard-recheck 뮤테이션 감시가 허용 값의 null 항목 처리 변이를 잡지 못함](#601-git-guard-recheck-뮤테이션-감시가-허용-값의-null-항목-처리-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
 | 602 | [session-entries 뮤테이션 감시가 보고 읽기의 live 확인과 stall 기록의 custom 항목 조건 변이를 잡지 못함](#602-session-entries-뮤테이션-감시가-보고-읽기의-live-확인과-stall-기록의-custom-항목-조건-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
 | 603 | [private-strings 뮤테이션의 변이 없는 대조 실행이 한도의 10분의 1(1초)을 넘어 변이를 돌리지 못함](#603-private-strings-뮤테이션의-변이-없는-대조-실행이-한도의-10분의-11초을-넘어-변이를-돌리지-못함) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
+| 604 | [운영자의 ~/.agents/skills가 생기면 에이전트 도구 계약 시험 7개가 시험 홈 보호에 죽음](#604-운영자의-agentsskills가-생기면-에이전트-도구-계약-시험-7개가-시험-홈-보호에-죽음) | 수정 완료·배포 대기 | 2.4.0-beta | 작업 d6a14a6d |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1419,6 +1420,19 @@
 - **수정(운영자 결정, 지시 3):** `test/mutation/private-strings.test.ts`의 스펙에 측정 근거와 함께 변이 한도 `timeoutMs: 20_000`을 두었습니다. 대조가 2초 안에 들어야 하는 10배 규칙은 그대로이고, 측정 비용은 한도의 약 18분의 1입니다.
 - **담당 / 예정 버전 / 상태:** 작업 d6a14a6d / 2.4.0-beta / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/mutation-guards-599-603/README.md`.
+
+### 604. 운영자의 ~/.agents/skills가 생기면 에이전트 도구 계약 시험 7개가 시험 홈 보호에 죽음
+
+- **발견:** 2026-12-10 20:04 KST, 작업 d6a14a6d의 fix 브랜치(0376bd14) `test:all`. main이 운영자에게 보고함.
+- **증상(확인됨, 시험 기록):** `agent-tool-engine`, `agent-tool-authority-boundary`, `agent-tool-restricted-exec`, `agent-tool-network`, `agent-tool-provider`, `agent-tool-races`, `agent-tool-origin`의 `.contract.inproc.ts`가 7~9초 만에 종료 코드 137(SIGKILL)로 끝나고 시험 출력이 없습니다. 같은 파일은 같은 날 15:32~16:54 실행에서 통과했습니다.
+- **원인(확인됨, 코드와 커널 기록):**
+  1. 시험 고정 장치는 시험 엔진이 운영 홈을 건드리지 못하게 커널 샌드박스를 걸고, 허용 밖의 홈 읽기는 그 프로세스를 바로 죽입니다(`test/fixtures/agent-tool-engine.ts`의 `homeGuardSpec`, `homeGuardProfile`). Bun의 `os.homedir()`는 HOME 설정을 무시하므로 엔진은 진짜 홈을 봅니다.
+  2. 엔진의 자원 적재는 `--no-skills`여도 시작할 때마다 `join(getHomeDir(), ".agents", "skills")`를 목록으로 읽고 그 안의 스킬을 읽습니다(senpi `dist/core/package-manager.js:1949`, `:2007`, `dist/core/skills.js:274`). 이를 끄는 설정은 없습니다.
+  3. 운영자의 `~/.agents`가 2026-12-10 16:27 KST에 생겼고 `~/.agents/skills/ddicode`가 18:56에 생겼습니다(stat). 커널 기록(`log show`, 20:04~20:05)에 `bun deny(1) file-read-data ~/.agents/skills`가 실패 시각마다 남았습니다.
+- **영향 범위:** 시험만입니다. `~/.agents/skills`가 있는 맥에서는 모든 작업의 `test:all`이 이 7건으로 실패합니다. 운영 엔진은 이 샌드박스 없이 돌아 제품 동작에는 영향이 없습니다.
+- **수정(운영자 결정, 지시 5):** 홈 보호의 읽기 전용 예외에 `~/.agents/skills`만 더했습니다(`homeGuardSpec`). 그 안의 쓰기와 `~/.agents`의 다른 파일 읽기는 계속 죽습니다. t06 감시가 이 범위(읽기 허용, 쓰기와 상위 폴더 읽기 거부)를 확인하고, `homeGuardSpec`을 t06 변이 영역에 넣었습니다. 운영자 자료는 옮기거나 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d6a14a6d / 2.4.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-599-603/README.md`(604 절).
 
 ### 593. 일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김
 
