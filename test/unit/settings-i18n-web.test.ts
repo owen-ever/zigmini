@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as i18n from "../../web/i18n.js";
+import accountStrings from "../../web/i18n/accounts.js";
 import agentStrings from "../../web/i18n/agents.js";
 import mainStrings from "../../web/i18n/main.js";
 import manualStrings from "../../web/i18n/manual.js";
@@ -134,8 +135,9 @@ test("index.html and app.js carry no hard-coded Korean outside comments, every k
 	expect(html.split("\n").filter((line) => HANGUL.test(line))).toEqual([]);
 	expect(app.split("\n").filter((line) => HANGUL.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))).toEqual([]);
 	expect(html).toMatch(/^<html lang="en">$/m);
-	// app.js names keys of three dictionaries: main.js, manual.js and, since the agent screens (agent-ux todos 14-18), agents.js.
-	const keys = new Set([...Object.keys(mainStrings.en), ...Object.keys(manualStrings.en), ...Object.keys(agentStrings.en)]);
+	// app.js names keys of four dictionaries: main.js, manual.js, since the agent screens (agent-ux todos 14-18) agents.js, and
+	// since the model accounts and setup screens (web onboarding todo 7) accounts.js, whose keys index.html names too.
+	const keys = new Set([...Object.keys(mainStrings.en), ...Object.keys(manualStrings.en), ...Object.keys(agentStrings.en), ...Object.keys(accountStrings.en)]);
 	const named = new Set<string>();
 	for (const match of html.matchAll(/data-i18n(?:-tip)?="([^"]+)"/g)) named.add(match[1]!);
 	for (const match of html.matchAll(/data-i18n-attr="([^"]+)"/g)) for (const pair of match[1]!.split(";")) named.add(pair.split(":")[1]!.trim());
@@ -146,7 +148,7 @@ test("index.html and app.js carry no hard-coded Korean outside comments, every k
 	for (const prefix of [...app.matchAll(/\bt\(`([a-z.]+)\$\{/g)].map((match) => match[1]!)) {
 		expect([...keys].some((key) => key.startsWith(prefix)), prefix).toBe(true);
 	}
-	for (const lang of ["en", "ko"] as const) for (const key of named) expect(mainStrings[lang][key] ?? manualStrings[lang][key] ?? agentStrings[lang][key], `${lang}:${key}`).toBeTruthy();
+	for (const lang of ["en", "ko"] as const) for (const key of named) expect(mainStrings[lang][key] ?? manualStrings[lang][key] ?? agentStrings[lang][key] ?? accountStrings[lang][key], `${lang}:${key}`).toBeTruthy();
 	expect(app.match(/"ko-KR"/g)).toHaveLength(1);
 	expect(app.match(/toLocale(?:Time|Date)?String\(/g)?.length).toBe(app.match(/toLocale(?:Time|Date)?String\((?:uiLocale\(\)|"en-GB")/g)?.length);
 });

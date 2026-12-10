@@ -1,0 +1,88 @@
+web-onboarding-login todo 7: web onboarding steps (/setup) and the "Model accounts" settings section
+(work 8bd0f0d8, lane feat/web-onboarding-login-8bd0f0d8-t7, base 26de0113). Logs: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t7/
+
+== What was built
+- src/main.ts: /setup serves the web app; Mac-only write-only GET/PUT /api/settings/notion-token (config.notionTokenFile =
+  <home>/secrets/notion-token, mode 0600, folder 0700, GET answers only {set}, log line notion_token_change without the token).
+- web/accounts.js (+ .d.ts), web/i18n/accounts.js (en, ko): the section rules and drawing, the header button and notice.
+- web/onboarding.js (+ .d.ts): the four setup steps and the Notion field.
+- web/index.html, web/app.js, web/style.css: section #accounts after #update, #notion-settings, #setup-done, the setup footer,
+  the header button/notice instead of #login-notice, a sign-in button on a chat error the hub marks with action "login".
+
+== Existing tests changed on purpose (old intent replaced, not weakened)
+- test/unit/cli-setup.test.ts: "login notice follows health.providers" replaced by the header button/notice test (the text notice
+  and its /api/health read are gone by plan todo 7).
+- test/unit/settings-i18n-web.test.ts: the accounts dictionary joins the known key set (the way the agents dictionary did).
+
+== Fail-before (tests-only snapshot = HEAD 26de0113 + the 9 new/changed test files; final1.log, one heavy test slot)
+bun run heavy test --clean-env -- sh run-final.sh <snapshot> <worktree>
+- notion-token-route.test.ts: 0 pass, 9 fail (every guard: 404 where the route or /setup is missing)
+- accounts-web.test.ts, onboarding-web.test.ts, settings-i18n-web.test.ts: fail at load (web/accounts.js, web/i18n/accounts.js missing)
+- cli-setup.test.ts: 28 pass, 1 fail (the new header button/notice test)
+FAIL_BEFORE_RESULT files_failed=5 of 5
+Run 1 (run1.log) is not used for this: its route test stopped at the test trash guard (test_real_trash) on both trees; the
+guards now give the gateway a test trash (testTrashEnv), and the fail-before above is the valid one.
+
+== Pass-after
+final1.log (same slot command, worktree): tsc exit 0; the 5 files + agent-collaboration-notice.test.ts: 111 pass, 0 fail;
+bun scripts/test-split.ts unit: 6722 pass, 0 fail in 414 shared files; alone files 8, 35, 9, 21 pass; private-strings.test.ts
+27 pass, 1 fail -> RUN_FINAL_RESULT fail=1.
+  Cause (confirmed from the output): the secret rule credential-assignment read web/accounts.js:281, a ternary that chose the
+  input type (the hidden-input type word, a colon, then a quoted word), as a credential assignment. Fixed in the code (two
+  statements), no scanner change. The first commit attempt was refused by the git security guard for the same reason: this
+  file quoted that old line. The quote is removed; nothing was bypassed.
+final2.log (one heavy test slot, final tree): bun run heavy test --clean-env -- sh run-final2.sh <worktree>
+  tsc exit 0; the 6 files: 111 pass, 0 fail; private-strings.test.ts: 28 pass, 0 fail; RUN_FINAL2_RESULT fail=0.
+  The whole unit suite was not run again after that two-line change; its other 6722 cases do not read that line.
+Run 1 also showed that my first app.js edit broke the existing guard N5 (agent-collaboration-notice): I had put a sign-in branch
+into the "notice" case. The hub sends action "login" only on "error" events (turnError, a failed compaction), so the notice case
+is back to its original lines and N5 passes (in the 111 above).
+
+== Mutation (bun run heavy mutation --clean-env -- bun run test:mutation accounts-web; fresh seed each run)
+Run 1 (mut1.log, seed 188220650): exit 1. accounts 30/30 and route 10/10 killed; the setup bundle did not run: its control failed
+  to load (the mutant tree lacked web/accounts.js, which web/onboarding.js imports). Test wiring fixed (file added to the tree).
+Run 2 (mut2.log, seed 1032975139): exit 0. accounts 30 of 226 candidates, setup 24 of 73, route 10 of 22:
+  MUTATION_RESULT seed=1032975139 mutants=64 killed=64 survived=0. EQUIVALENT: none.
+Records: .omo/evidence/mutation/web-onboarding-login-task-7-seed1032975139.json (final), ...seed188220650.json (run 1).
+Sentinel share: the 47 guards (27 accounts, 11 setup, 9 route) run against every sampled mutant; they are 47 of the 62 new
+test cases of this todo (the rest: 11 page-wiring tests, 3 mutation tests, 1 replaced cli-setup test), above 20%.
+
+== Browser QA (qa-accounts.ts in this folder; qa-report.json; 44 screenshots)
+Engine: Aside CLI repl (rank 1; own tabs, each step closes its tabs and puts the viewport back to a fresh tab's size, checked
+equal in width and height). Desktop = the tab's own 1440x900, phone = 390x844.
+Run 1 (qa1.log): 9 of 10 steps; the first step failed because the driver hovered before the scroll event was delivered (the page
+hides a tooltip on scroll). Run 1 screenshots also showed: the re-login notice cut with an ellipsis at both widths, the
+terminal-only icon wrapping away from its button on a phone, the removal confirmation under the provider's last account instead
+of under the account, the Change and Make-a-new-one buttons below 44px on a phone. All fixed in code, then:
+Run 2 (qa2.log): QA_RESULT pass=true, 10 of 10 steps, 86 checks, 0 failing; all 44 screenshots looked at one by one: none blank,
+misframed or overlapping; fields that hold a code, a key or a token show dots or are empty; QR codes are blurred and LAN
+addresses replaced before a capture.
+World A (no account, app port on): header sign-in button opens #accounts; /setup steps; fake OAuth with the pasted code; wrong
+key -> error and empty field; right key -> only its last four characters; second account; Notion stand-in -> "set", file mode
+600, value shown nowhere; access form used at phone width (domain -> home Wi-Fi, QR remade); Done -> / with the tour; removal
+through the confirmation naming the shared folder; a chat turn answered through the gate with credential access-1.
+Front host (proxy with the front name as Host): status only, the Mac-or-phone line with its tooltip, no button, field or link.
+World B (seeded Claude CLI login that must sign in again, app port off): accounts.attention notice (1 event) with the re-login
+button opening #accounts; Test only on the Claude account, "Test (uses one short request)"; access form with the port off at
+both widths (not submitted: the turn-on restarts the gateway through launchd, todo 12's own QA); Korean.
+Secrets: zgw-test-secret..., zgw-test-code..., the Notion stand-in and fake access/refresh tokens were searched in the gateway
+output, the harness process log, the published events, every file of the isolated data folder and six route answers of both
+worlds: found in none (qa-report.json facts.*.secretsFoundIn = {}).
+
+== Isolation and cleanup
+- Every gateway, engine and home of the tests and the QA was under the temp folder with its own ports; production 8700 was only
+  read with GET /api/health (200). `ls -A ~/.zigmini` names before and after: identical (25 names).
+- ~/.omo/agent/auth.json mtime: before 1796857652, after 1796892503 (2026-12-10 17:48:23 KST). NOT equal. At that time the only
+  command of this lane was QA run 2 still waiting for the test slot (its worlds started after 17:54); nothing of this lane reads
+  or writes that file. Likely a token refresh by a live engine session (not verified: the file may not be read).
+- Temp: both QA worlds removed their roots (root_left=false); two leftover zgw-notion-route-* folders of my pre-check gateways
+  were removed (0 left); no process of this lane is left (pgrep: 0); the tests-only snapshot and preview folder were removed.
+- Aside: tabs left open by the QA = 0 (counted by the worlds' addresses and by recorded ids).
+
+== Notes for the orchestrator
+- web/i18n/main.js still has the key head.loginNotice; nothing uses it now (that file is outside this todo's list).
+- Info-tip tooltips do not open on touch (web/tooltip.js ignores touch pointers): on a phone browser the front-host line is
+  shown but its explanation cannot be opened.
+- The gateway marks every typed sign-in answer secret; the page shows the name of another Claude account as typed (recognised
+  by the engine's prompt prefix). A gateway-side flag would let the phone app do the same.
+- With the app port off the enrollment block says "The connection address is unknown. Connect your Mac to Wi-Fi" (existing text).

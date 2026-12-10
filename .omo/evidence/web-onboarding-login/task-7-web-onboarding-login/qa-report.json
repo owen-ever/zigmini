@@ -1,0 +1,1244 @@
+{
+  "task": "web-onboarding-login todo 7 browser QA",
+  "engine": "Aside CLI repl (browser order 1; own tabs, closed by each step)",
+  "widths": {
+    "desktop": "the tab's own size (recorded by each step's first check, at least 1280)",
+    "phone": "390x844"
+  },
+  "redaction": "the QR codes are blurred on every page a step loads; before a capture of the phone step every LAN address in the settings is replaced by <lan-ip>; no screenshot shows a code, a key or a token",
+  "pass": true,
+  "steps": [
+    {
+      "world": "A",
+      "name": "header-and-settings",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "before any account the header shows the sign-in button and no notice",
+          "pass": true,
+          "detail": {
+            "button": "Sign in to a model account",
+            "notice": false,
+            "sendable": true
+          }
+        },
+        {
+          "name": "sending is not blocked: the message field and Send are enabled",
+          "pass": true
+        },
+        {
+          "name": "the button opens the settings at the Model accounts section",
+          "pass": true,
+          "detail": {
+            "top": 0,
+            "focused": "accounts",
+            "onboarding": false
+          }
+        },
+        {
+          "name": "Claude and ChatGPT come first, each with Sign in",
+          "pass": true,
+          "detail": [
+            [
+              "anthropic-subscription",
+              "Sign in"
+            ],
+            [
+              "chatgpt-subscription",
+              "Sign in"
+            ]
+          ]
+        },
+        {
+          "name": "every other provider is under a closed Other providers list",
+          "pass": true,
+          "detail": {
+            "open": false,
+            "rows": 44,
+            "summary": "Other providers (44)"
+          }
+        },
+        {
+          "name": "a device-code provider is off as Terminal only (planned), with a tooltip that names omo and /login",
+          "pass": true,
+          "detail": {
+            "provider": "github-copilot",
+            "disabled": true,
+            "text": "Terminal only (planned)",
+            "tip": "This sign-in shows a device code, and the gateway cannot show that code yet. Until it can, run omo in the terminal and type /login."
+          }
+        },
+        {
+          "name": "the tooltip is drawn on hover",
+          "pass": true
+        },
+        {
+          "name": "phone width: the Model accounts section does not overflow sideways",
+          "pass": true,
+          "detail": {
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "phone width: the terminal-only button and its icon stay together on one row, and the button is 44px high",
+          "pass": true,
+          "detail": {
+            "sameRow": true,
+            "gap": 8,
+            "buttonHeight": 44
+          }
+        },
+        {
+          "name": "phone width: the sign-in button has the row beside the avatar, the header's buttons follow below at full width, and the page does not scroll sideways",
+          "pass": true,
+          "detail": {
+            "button": {
+              "left": 60,
+              "right": 227,
+              "top": 15,
+              "bottom": 31
+            },
+            "notice": null,
+            "noticeCut": false,
+            "noticeText": "",
+            "head": {
+              "left": 0,
+              "right": 390,
+              "top": 0,
+              "bottom": 144
+            },
+            "actions": {
+              "left": 16,
+              "right": 374,
+              "top": 46,
+              "bottom": 135
+            },
+            "actionRows": 3,
+            "viewport": 390,
+            "page": 390
+          }
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "01-desktop-header-sign-in.png",
+        "02-desktop-settings-accounts.png",
+        "03-desktop-terminal-only-tooltip.png",
+        "04-phone-settings-accounts.png",
+        "05-phone-other-providers.png",
+        "06-phone-header-sign-in.png"
+      ],
+      "error": null,
+      "ms": 10156
+    },
+    {
+      "world": "A",
+      "name": "front-host",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "a page opened with a front Host shows the status only: the Mac-or-phone line with its tooltip, no sign-in button, no field, no link",
+          "pass": true,
+          "detail": {
+            "line": "Sign in on the Mac or in the phone app",
+            "tip": "This page is open through a remote address. Sign-in, keys and account changes are accepted only in the gateway web page on the Mac itself (http://127.0.0.1) or in the phone app, so that nothing on the way can read them.",
+            "actions": 0,
+            "fields": 0,
+            "rows": [
+              [
+                "anthropic-subscription",
+                "none"
+              ],
+              [
+                "chatgpt-subscription",
+                "none"
+              ]
+            ],
+            "connection": "Gateway connected"
+          }
+        },
+        {
+          "name": "front host: the accounts step offers Skip for now and no Next",
+          "pass": true
+        },
+        {
+          "name": "front host: the tooltip says why sign-in is not offered here",
+          "pass": true
+        },
+        {
+          "name": "front host: the Notion token has no field, only where to set it",
+          "pass": true,
+          "detail": {
+            "status": "The Notion token can only be set in the gateway web page on the Mac itself.",
+            "formHidden": true,
+            "formShown": false
+          }
+        },
+        {
+          "name": "phone width: the front-host view does not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "07-desktop-front-host-status-only.png",
+        "08-desktop-front-host-notion.png",
+        "09-phone-front-host-status-only.png"
+      ],
+      "error": null,
+      "ms": 9793
+    },
+    {
+      "world": "A",
+      "name": "setup-oauth",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "/setup opens the setup at step 1 of 4: only Model accounts, Next off, Skip for now offered, and no tour over it",
+          "pass": true,
+          "detail": {
+            "title": "Set up zigmini",
+            "count": "Step 1 of 4",
+            "intro": "First, sign in to a model account. zigmini answers with it. You can add or change accounts later in Settings.",
+            "nextDisabled": true,
+            "skip": true,
+            "back": false,
+            "tour": false,
+            "sections": [
+              "accounts"
+            ]
+          }
+        },
+        {
+          "name": "the sign-in shows its address as a visible https link, the progress and the engine's question as written, with no helper line for this provider",
+          "pass": true,
+          "detail": {
+            "under": "zgw-fake-oauth",
+            "href": "https://example.com/fake-login?state=1",
+            "linkText": "https://example.com/fake-login?state=1",
+            "target": "_blank",
+            "rel": "noopener noreferrer",
+            "linkShown": true,
+            "progress": "Waiting for the fake sign-in to finish",
+            "title": "Select ZGW fake login method:",
+            "options": [
+              [
+                "Browser login (default)",
+                false
+              ],
+              [
+                "Paste code login (headless)",
+                false
+              ]
+            ],
+            "helpers": 0
+          }
+        },
+        {
+          "name": "the pasted code goes into a password field under the engine's own question",
+          "pass": true,
+          "detail": {
+            "type": "password",
+            "autocomplete": "off",
+            "title": "Paste the code shown after you sign in:"
+          }
+        },
+        {
+          "name": "after the fake OAuth sign-in the account is listed, the step may go on and the header button is gone",
+          "pass": true,
+          "detail": {
+            "note": "Signed in.",
+            "panels": 0,
+            "nextDisabled": false,
+            "skip": false,
+            "summary": "A model account is ready.",
+            "headHidden": true
+          }
+        },
+        {
+          "name": "the pasted code is nowhere in the page, in a field or in browser storage",
+          "pass": true
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "10-desktop-setup-step1.png",
+        "11-desktop-oauth-method-select.png",
+        "12-desktop-oauth-paste-code.png",
+        "13-desktop-setup-signed-in.png"
+      ],
+      "error": null,
+      "ms": 10057
+    },
+    {
+      "world": "A",
+      "name": "setup-key-and-second-account",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "a wrong key shows the error and the field is empty",
+          "pass": true,
+          "detail": {
+            "note": "The provider rejected this key. Check it and enter it again.",
+            "error": true,
+            "field": "",
+            "type": "password"
+          }
+        },
+        {
+          "name": "the right key is saved: only its last four characters show, the field is gone, and the key can be replaced or removed",
+          "pass": true,
+          "detail": {
+            "note": "Saved. The key ends in 3a91.",
+            "fields": 0,
+            "sub": "Signed in · key ending in 3a91",
+            "actions": [
+              "key",
+              "remove-key"
+            ]
+          }
+        },
+        {
+          "name": "no key is in the page, in a field or in browser storage",
+          "pass": true
+        },
+        {
+          "name": "a second sign-in shows the engine's name question as written, with a new, empty field",
+          "pass": true,
+          "detail": {
+            "title": "Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it)",
+            "value": "",
+            "placeholder": "account-2",
+            "helpers": 0
+          }
+        },
+        {
+          "name": "each account offers sign in again, pin, order and remove, and no Test outside Claude",
+          "pass": true,
+          "detail": [
+            [
+              "default",
+              [
+                "relogin",
+                "pin",
+                "down",
+                "remove"
+              ]
+            ],
+            [
+              "login-2",
+              [
+                "relogin",
+                "pin",
+                "up",
+                "remove"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "no code or key is in the page after the second sign-in",
+          "pass": true
+        },
+        {
+          "name": "phone width: the account rows do not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "14-desktop-key-rejected.png",
+        "15-desktop-key-saved.png",
+        "16-desktop-oauth-name-prompt.png",
+        "17-desktop-two-accounts.png",
+        "18-phone-two-accounts.png"
+      ],
+      "error": null,
+      "ms": 12572
+    },
+    {
+      "world": "A",
+      "name": "setup-notion",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "with a usable account step 1 goes on with Next and no longer offers the skip",
+          "pass": true
+        },
+        {
+          "name": "step 2 shows the Notion section alone, with no token set, its field, and Back",
+          "pass": true,
+          "detail": {
+            "count": "Step 2 of 4",
+            "intro": "Optional: connect a Notion calendar to get reminders. Leave this empty if you do not use one.",
+            "status": "No token is set.",
+            "focused": "settings-title",
+            "back": true,
+            "formShown": true,
+            "sections": [
+              "notion-settings"
+            ]
+          }
+        },
+        {
+          "name": "the Notion token is saved: the state says set, the field is empty and the value is shown nowhere",
+          "pass": true,
+          "detail": {
+            "status": "A token is set. Enter a new one to replace it.",
+            "field": "",
+            "type": "password"
+          }
+        },
+        {
+          "name": "phone width: the Notion step does not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "19-desktop-setup-notion-unset.png",
+        "20-desktop-setup-notion-set.png",
+        "21-phone-setup-notion-set.png"
+      ],
+      "error": null,
+      "ms": 8464
+    },
+    {
+      "world": "A",
+      "name": "setup-phone-and-done",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "step 3 shows device enrollment and the app download, with the external access choice ahead of the enrollment QR",
+          "pass": true,
+          "detail": {
+            "title": 0,
+            "current": 1,
+            "form": 2,
+            "message": 3,
+            "enrollTitle": 4,
+            "qr": 5,
+            "count": "Step 3 of 4",
+            "intro": "Optional: use zigmini from your phone. Choose how the phone connects, install the app with the download QR code, then scan the enrollment QR code in the app.",
+            "enabled": true,
+            "currentText": "Now: Your own domain · https://front.example.net",
+            "sections": [
+              "enroll",
+              "app-download"
+            ]
+          }
+        },
+        {
+          "name": "phone width: the access choice and the QR area do not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "phone width: Change and Next are 44px high",
+          "pass": true,
+          "detail": {
+            "change": 44,
+            "next": 44
+          }
+        },
+        {
+          "name": "phone width: the access choice changes to home Wi-Fi (no restart: the app port is on) and the enrollment QR is made again",
+          "pass": true,
+          "detail": {
+            "current": "Now: Home Wi-Fi only · http://<lan-ip>:63384",
+            "message": "Changed. The enrollment QR is remade for the new address.",
+            "error": false,
+            "qr": true,
+            "qrWasShownBefore": true
+          }
+        },
+        {
+          "name": "phone width: still no sideways overflow after the change",
+          "pass": true
+        },
+        {
+          "name": "step 4 says zigmini is ready and offers Start chatting",
+          "pass": true,
+          "detail": {
+            "count": "Step 4 of 4",
+            "line": "zigmini is ready. Press Start chatting.",
+            "next": "Start chatting",
+            "skip": false,
+            "sections": [
+              "setup-done"
+            ]
+          }
+        },
+        {
+          "name": "phone width: the last step does not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "Start chatting leaves setup: the normal page loads at / and the first-run tour starts there, not over the setup",
+          "pass": true,
+          "detail": {
+            "path": "/",
+            "onboarding": false,
+            "settingsHidden": true,
+            "tour": true
+          }
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "22-desktop-setup-phone-access.png",
+        "23-phone-setup-phone-access.png",
+        "24-phone-setup-phone-changed.png",
+        "25-phone-setup-phone-bottom.png",
+        "26-desktop-setup-phone-changed.png",
+        "27-desktop-setup-done.png",
+        "28-phone-setup-done.png",
+        "29-desktop-after-setup-tour.png"
+      ],
+      "error": null,
+      "ms": 9813
+    },
+    {
+      "world": "A",
+      "name": "remove-and-chat",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "with a usable account the header shows neither the sign-in button nor the notice",
+          "pass": true
+        },
+        {
+          "name": "removing asks first, right under the account it removes, and names the shared effect (OMO in the terminal that uses the same folder loses the sign-in too); Keep has the focus",
+          "pass": true,
+          "detail": {
+            "names": [
+              "default",
+              "login-2"
+            ],
+            "text": "This removes the sign-in from the engine's agent folder. OMO in the terminal that uses the same folder loses it too.",
+            "focus": "keep",
+            "buttons": [
+              "Remove",
+              "Keep"
+            ],
+            "under": "zgw-fake-oauth",
+            "rightUnder": "login-2"
+          }
+        },
+        {
+          "name": "phone width: the confirmation does not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "the account is removed and the list says so",
+          "pass": true,
+          "detail": {
+            "note": "login-2 was removed.",
+            "left": [
+              "default"
+            ],
+            "boxes": 0
+          }
+        },
+        {
+          "name": "a chat turn is answered after the account changes",
+          "pass": true
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "30-desktop-remove-confirmation.png",
+        "31-phone-remove-confirmation.png",
+        "32-desktop-account-removed.png",
+        "33-desktop-chat-answered.png",
+        "34-phone-chat-answered.png"
+      ],
+      "error": null,
+      "ms": 9656
+    },
+    {
+      "world": "B",
+      "name": "attention",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "with a provider that must sign in again the header shows the notice with its re-login button, and sending stays possible",
+          "pass": true,
+          "detail": {
+            "notice": "Needs a new sign-in: Anthropic Subscription (Claude Pro/Max)",
+            "button": "Sign in again",
+            "buttonShown": true,
+            "sendable": true,
+            "provider": "Anthropic Subscription (Claude Pro/Max)"
+          }
+        },
+        {
+          "name": "desktop width: the notice shows the provider's name in full, beside its button and clear of the header's buttons",
+          "pass": true,
+          "detail": {
+            "button": {
+              "left": 798,
+              "right": 878,
+              "top": 45,
+              "bottom": 61
+            },
+            "notice": {
+              "left": 580,
+              "right": 790,
+              "top": 37,
+              "bottom": 69
+            },
+            "noticeCut": false,
+            "noticeText": "Needs a new sign-in: Anthropic Subscription (Claude Pro/Max)",
+            "head": {
+              "left": 512,
+              "right": 1440,
+              "top": 0,
+              "bottom": 106
+            },
+            "actions": {
+              "left": 886,
+              "right": 1424,
+              "top": 8,
+              "bottom": 97
+            },
+            "actionRows": 3,
+            "viewport": 1440,
+            "page": 1440
+          }
+        },
+        {
+          "name": "its button opens Model accounts; the Claude account needs a new sign-in and is the only one with Test, labelled with its cost",
+          "pass": true,
+          "detail": {
+            "top": 0,
+            "focused": "accounts",
+            "state": "needs_attention",
+            "sub": "Needs a new sign-in",
+            "actions": [
+              [
+                "relogin",
+                "Sign in again"
+              ],
+              [
+                "test",
+                "Test (uses one short request)"
+              ],
+              [
+                "pin",
+                "Pin"
+              ],
+              [
+                "remove",
+                "Remove"
+              ]
+            ],
+            "summary": "An account needs a new sign-in. Press Sign in again on it.",
+            "tests": 1
+          }
+        },
+        {
+          "name": "phone width: the account with its buttons does not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "phone width: the notice has the row beside the avatar in full, its button and the header's buttons follow below, and the page does not scroll sideways",
+          "pass": true,
+          "detail": {
+            "button": {
+              "left": 16,
+              "right": 97,
+              "top": 48,
+              "bottom": 64
+            },
+            "notice": {
+              "left": 60,
+              "right": 374,
+              "top": 8,
+              "bottom": 40
+            },
+            "noticeCut": false,
+            "noticeText": "Needs a new sign-in: Anthropic Subscription (Claude Pro/Max)",
+            "head": {
+              "left": 0,
+              "right": 390,
+              "top": 0,
+              "bottom": 170
+            },
+            "actions": {
+              "left": 16,
+              "right": 374,
+              "top": 72,
+              "bottom": 161
+            },
+            "actionRows": 3,
+            "viewport": 390,
+            "page": 390
+          }
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "35-desktop-header-attention.png",
+        "36-desktop-accounts-attention.png",
+        "37-phone-accounts-attention.png",
+        "38-phone-header-attention.png"
+      ],
+      "error": null,
+      "ms": 9549
+    },
+    {
+      "world": "B",
+      "name": "access-port-off",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "with the app port off the access block says how to turn it on, and its choice and button stay usable (the turn-on itself restarts the gateway through launchd: todo 12's own QA, not run here)",
+          "pass": true,
+          "detail": {
+            "current": "The app port is off. Choose how the phone connects to turn it on; the gateway restarts for a few seconds.",
+            "choiceDisabled": false,
+            "saveDisabled": false,
+            "qr": false
+          }
+        },
+        {
+          "name": "phone width: the access block with the app port off does not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "phone width: Change and Make a new one are 44px high",
+          "pass": true,
+          "detail": {
+            "change": 44,
+            "renew": 44
+          }
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "39-desktop-access-port-off.png",
+        "40-phone-access-port-off.png"
+      ],
+      "error": null,
+      "ms": 7879
+    },
+    {
+      "world": "B",
+      "name": "korean",
+      "ok": true,
+      "checks": [
+        {
+          "name": "desktop width is the tab's own size, at least 1280 wide",
+          "pass": true,
+          "detail": {
+            "natural": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "in Korean the notice, its button and the Model accounts section are drawn again in Korean",
+          "pass": true,
+          "detail": {
+            "notice": "다시 로그인 필요: Anthropic Subscription (Claude Pro/Max)",
+            "button": "다시 로그인",
+            "title": "모델 계정",
+            "relogin": "다시 로그인",
+            "test": "시험 (짧은 요청 1회 사용)",
+            "summary": "다시 로그인해야 하는 계정이 있습니다. 그 계정의 다시 로그인을 누르세요."
+          }
+        },
+        {
+          "name": "phone width, Korean: the section does not overflow sideways",
+          "pass": true
+        },
+        {
+          "name": "phone width, Korean: the notice has the row beside the avatar in full, its button and the header's buttons follow below",
+          "pass": true,
+          "detail": {
+            "button": {
+              "left": 16,
+              "right": 76,
+              "top": 49,
+              "bottom": 66
+            },
+            "notice": {
+              "left": 60,
+              "right": 374,
+              "top": 8,
+              "bottom": 41
+            },
+            "noticeCut": false,
+            "noticeText": "다시 로그인 필요: Anthropic Subscription (Claude Pro/Max)",
+            "head": {
+              "left": 0,
+              "right": 390,
+              "top": 0,
+              "bottom": 174
+            },
+            "actions": {
+              "left": 16,
+              "right": 374,
+              "top": 74,
+              "bottom": 165
+            },
+            "actionRows": 3,
+            "viewport": 390,
+            "page": 390
+          }
+        },
+        {
+          "name": "desktop width, Korean: the notice shows the provider's name in full, beside its button and clear of the header's buttons",
+          "pass": true,
+          "detail": {
+            "button": {
+              "left": 809,
+              "right": 869,
+              "top": 29,
+              "bottom": 46
+            },
+            "notice": {
+              "left": 580,
+              "right": 801,
+              "top": 21,
+              "bottom": 54
+            },
+            "noticeCut": false,
+            "noticeText": "다시 로그인 필요: Anthropic Subscription (Claude Pro/Max)",
+            "head": {
+              "left": 512,
+              "right": 1440,
+              "top": 0,
+              "bottom": 75
+            },
+            "actions": {
+              "left": 877,
+              "right": 1424,
+              "top": 8,
+              "bottom": 66
+            },
+            "actionRows": 2,
+            "viewport": 1440,
+            "page": 1440
+          }
+        },
+        {
+          "name": "before the tab closes its viewport is back at the size of a fresh tab of the same window (width and height equal)",
+          "pass": true,
+          "detail": {
+            "reference": [
+              1440,
+              900
+            ],
+            "size": [
+              1440,
+              900
+            ],
+            "equal": true,
+            "sameWindow": true
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 2,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "41-desktop-accounts-attention-ko.png",
+        "42-phone-accounts-attention-ko.png",
+        "43-phone-header-attention-ko.png",
+        "44-desktop-header-attention-ko.png"
+      ],
+      "error": null,
+      "ms": 8318
+    }
+  ],
+  "facts": {
+    "worldA": {
+      "listed": {
+        "providers": 52,
+        "first": [
+          "anthropic-subscription",
+          "anthropic-subscription"
+        ],
+        "deviceCodeOnly": [
+          "github-copilot",
+          "kimi-coding",
+          "meta",
+          "xai",
+          "kimi-coding",
+          "xai"
+        ]
+      },
+      "notionRoute": {
+        "set": true
+      },
+      "notionFile": {
+        "mode": "600",
+        "holdsTheStandIn": true
+      },
+      "accountsReady": true,
+      "signedIn": [
+        {
+          "id": "zgw-fake-oauth",
+          "name": "ZGW Fake OAuth",
+          "state": "ok"
+        },
+        {
+          "id": "zgw-fake-key",
+          "name": "zgw-fake-key",
+          "state": "ok"
+        }
+      ],
+      "accountLines": [
+        "accounts_model_set {\"role\":\"main\",\"provider\":\"zgw-fake-oauth\",\"model\":\"fake-auth-1\"}",
+        "accounts_change {\"surface\":\"mac\",\"provider\":\"zgw-fake-oauth\",\"action\":\"login\",\"outcome\":\"done\"}",
+        "accounts_change {\"surface\":\"mac\",\"provider\":\"zgw-fake-key\",\"action\":\"key\",\"outcome\":\"key_rejected\"}",
+        "accounts_change {\"surface\":\"mac\",\"provider\":\"zgw-fake-key\",\"action\":\"key\",\"outcome\":\"ok\"}",
+        "accounts_change {\"surface\":\"mac\",\"provider\":\"zgw-fake-oauth\",\"action\":\"login\",\"outcome\":\"done\"}",
+        "notion_token_change {\"surface\":\"mac\",\"outcome\":\"set\"}",
+        "accounts_change {\"surface\":\"mac\",\"provider\":\"zgw-fake-oauth\",\"action\":\"remove\",\"outcome\":\"ok\"}"
+      ],
+      "gateCredentials": [
+        "rejected",
+        "key",
+        "access-1"
+      ],
+      "chatThroughTheGate": [
+        "access-1"
+      ],
+      "secretsFoundIn": {},
+      "events": 18
+    },
+    "worldAOk": true,
+    "worldB": {
+      "listed": {
+        "providers": 52,
+        "first": [
+          "anthropic-subscription",
+          "anthropic-subscription"
+        ],
+        "deviceCodeOnly": [
+          "github-copilot",
+          "kimi-coding",
+          "meta",
+          "xai",
+          "kimi-coding",
+          "xai"
+        ]
+      },
+      "attentionEvents": 1,
+      "snapshotCarriesTheNotice": false,
+      "gateRequests": 0,
+      "secretsFoundIn": {}
+    },
+    "worldBOk": true,
+    "tabsLeft": 0
+  },
+  "at": "2026-12-10T09:03:19.064Z"
+}

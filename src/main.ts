@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
 import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
@@ -9,7 +9,7 @@ import type { DeviceRecord } from "./store.ts";
 import { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError } from "./attachments/types.ts";
 import { tmpdir } from "node:os";
-import { join, normalize } from "node:path";
+import { dirname, join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
@@ -786,8 +786,32 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 	}
 }
 
+// Web onboarding todo 7 (plan IS-12, GAP-9): the Notion token is set from the gateway web page on the Mac itself only (macOnly,
+// for reading its state too) and is write-only: GET answers whether one is set, PUT stores it the way `zigmini setup
+// --notion-token-file` does (src/cli/setup.ts notionStep: trimmed, mode 0600, the secrets folder 0700). The reminder sources
+// read the file on every poll (src/schedule/reminders.ts readNotionConfig), so a new token applies without a restart. The log
+// line names the change, never the token.
+const NOTION_TOKEN_PATH = "/api/settings/notion-token";
+async function notionTokenApi(req: Request, trusted: boolean): Promise<Response> {
+	const denied = await macOnly(req, trusted, agentToolClients);
+	if (denied) return denied;
+	const headers = { "Cache-Control": "no-store" };
+	if (req.method === "GET") return Response.json({ set: existsSync(config.notionTokenFile) }, { headers });
+	if (req.method !== "PUT") return Response.json({ error: "method_not_allowed" }, { status: 405, headers });
+	const body = await req.json().catch(() => null) as { token?: unknown } | null;
+	const token = typeof body?.token === "string" ? body.token.trim() : "";
+	if (token === "" || /\s/.test(token)) return Response.json({ ok: false, error: "invalid_token" }, { status: 400, headers });
+	mkdirSync(dirname(config.notionTokenFile), { recursive: true, mode: 0o700 });
+	writeFileSync(config.notionTokenFile, token, { mode: 0o600 });
+	chmodSync(config.notionTokenFile, 0o600);
+	console.log(`notion_token_change ${JSON.stringify({ surface: "mac", outcome: "set" })}`);
+	return Response.json({ ok: true, set: true }, { headers });
+}
+
+/** Web onboarding todo 7: where `zigmini setup` and its bootstrap page lead; the web app starts its setup steps at this path. */
+const SETUP_PATH = "/setup";
 async function serveStatic(pathname: string): Promise<Response> {
-	const rel = pathname === "/" ? "index.html" : pathname.slice(1);
+	const rel = pathname === "/" || pathname === SETUP_PATH ? "index.html" : pathname.slice(1);
 	const full = normalize(join(config.webDir, rel));
 	if (!full.startsWith(normalize(config.webDir))) return new Response("not found", { status: 404 });
 	const file = Bun.file(full);
@@ -979,6 +1003,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	}
 	const documentResponse = await attachmentApi.handle(req, url, { trusted, device });
 	if (documentResponse) return documentResponse;
+	if (url.pathname === NOTION_TOKEN_PATH) return notionTokenApi(req, trusted);
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
 	const voiceDisabled = voiceGate(req, url, voiceSetting);

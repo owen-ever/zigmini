@@ -48,6 +48,8 @@ import {
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { mountAccounts, mountAccountsHead } from "./accounts.js";
+import { mountNotion, mountSetup } from "./onboarding.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
@@ -483,7 +485,6 @@ applyAgentIcon();
 fetch("/api/health")
 	.then((res) => (res.ok ? res.json() : null))
 	.then((health) => {
-		$("login-notice").hidden = health?.providers !== 0;
 		$("schema-notice").hidden = health?.omo !== "schema_too_new";
 		$("schema-notice").textContent = health?.schemaGuard ?? "";
 	})
@@ -693,6 +694,16 @@ function systemLine(text, error = false) {
 	const div = document.createElement("div");
 	div.className = `system${error ? " error" : ""}`;
 	div.textContent = text;
+	out(div);
+}
+
+/** Web onboarding todo 7: an error line that a new sign-in fixes carries the button to Settings > Model accounts. */
+function signInLine(text) {
+	const div = make("div", "system error", text);
+	const button = make("button", "text-btn", t("accounts.chat.relogin"));
+	button.type = "button";
+	button.onclick = () => openAccounts();
+	div.append(" ", button);
 	out(div);
 }
 
@@ -1474,7 +1485,9 @@ function renderEvent(e, fromHistory = false) {
 			renderCollaborationEvent(e, fromHistory);
 			break;
 		case "error":
-			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : lockedErrorLine(e.data, t) ?? t("chat.error", { message: e.data.message }), true);
+			// The hub marks an error that a new sign-in fixes with the action "login" (src/hub.ts turnError and a failed compaction).
+			if (e.data?.action === "login") signInLine(t("chat.error", { message: e.data.message }));
+			else systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : lockedErrorLine(e.data, t) ?? t("chat.error", { message: e.data.message }), true);
 			break;
 		case "notice":
 			// The C-4 collaboration fallback repeats a message this page already draws as its card.
@@ -2305,7 +2318,10 @@ function connect() {
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
-		onServerEvent(JSON.parse(m.data), generation, statusGeneration);
+		const e = JSON.parse(m.data);
+		// Web onboarding todo 7: the header's sign-in notice follows the gateway's events (web/accounts.js picks the ones it needs).
+		void accountsHead.event(e);
+		onServerEvent(e, generation, statusGeneration);
 	};
 	ws.onclose = () => {
 		if (ws !== state.ws) return;
@@ -5296,6 +5312,28 @@ accessEls.form.onsubmit = async (ev) => {
 	}
 };
 
+// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section, the header's sign-in notice, the Notion
+// field and the setup steps of /setup. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
+// binds them to the page. The accounts and Notion routes are Mac-only on the server (src/owner-guard.ts), so each request
+// carries this page's owner proof; the status every caller may read goes through the plain fetch.
+const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
+const accountsHead = mountAccountsHead({ notice: $("accounts-attention"), button: $("accounts-open"), fetch: (path, init) => fetch(path, init), open: () => openAccounts() });
+const accountsPanel = mountAccounts({
+	document, body: $("accounts-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init),
+	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
+	onStatus: (status) => {
+		accountsHead.status(status);
+		setup.status(status);
+	},
+});
+const notionToken = mountNotion({ status: $("notion-status"), form: $("notion-form"), input: $("notion-token"), save: $("notion-save"), message: $("notion-message"), request: accountsRequest });
+const setup = mountSetup({
+	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
+	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
+	section: (id) => $(id), enroll: $("enroll"), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
+});
+void accountsHead.refresh();
+
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
 const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
 
@@ -5510,6 +5548,8 @@ function openSettings() {
 	void enrollment.start();
 	showAccessMessage("", false);
 	void loadAccess();
+	void accountsPanel.start();
+	void notionToken.start();
 	void appDownload.start();
 	gcEls.message.textContent = "";
 	gcEls.auditList.hidden = true;
@@ -5527,6 +5567,16 @@ function closeSettings() {
 	const back = settings.returnFocus;
 	settings.returnFocus = null;
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : settings.toggle).focus();
+	// At /setup the dialog is the setup itself: closing it leaves setup (web/onboarding.js).
+	setup.closed();
+}
+
+/** The header's sign-in button, the re-login notice's button and a sign-in error line: the settings at the accounts section. */
+function openAccounts() {
+	openSettings();
+	const section = $("accounts");
+	section.scrollIntoView({ block: "start" });
+	section.focus({ preventScroll: true });
 }
 
 settings.el.addEventListener("keydown", (ev) => {
@@ -8211,6 +8261,9 @@ $("tour-replay").onclick = () => {
 	closeSettings();
 	tour.start();
 };
-if (autoStartWanted(localStorage)) tour.start();
+// Web onboarding todo 7: at /setup the setup steps take the page. The tour would cover them, so it starts on the normal page,
+// which setup loads when it ends.
+if (setup.active) setup.start();
+else if (autoStartWanted(localStorage)) tour.start();
 
 connect();
