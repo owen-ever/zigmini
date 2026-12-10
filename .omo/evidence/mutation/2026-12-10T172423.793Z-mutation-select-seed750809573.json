@@ -1,0 +1,194 @@
+{
+  "target": "work 85c771dd scripts/mutation-select.ts selection and anchor check",
+  "seed": 750809573,
+  "count": 16,
+  "candidates": 417,
+  "excluded": {},
+  "ms": 10208,
+  "results": [
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#if (this.scope?.info === info && this.scope.locals.has(name)) return this.scope.locals.get(name);",
+      "file": "scripts/mutation-select.ts",
+      "line": 513,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.scope?.info === info && this.scope.locals.has(name)) return this.scope.locals.get(name);",
+      "after": "\t\tif (this.scope?.info !== info && this.scope.locals.has(name)) return this.scope.locals.get(name);",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: null is not an object (evaluating 'this.scope.locals')",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#const target = [value, value.split(\":\")[0]!].map((candidate) => repoPath(root, candidate)).find((candidate) => candidate !== null && isRepoFile(root, candidate));",
+      "file": "scripts/mutation-select.ts",
+      "line": 723,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst target = [value, value.split(\":\")[0]!].map((candidate) => repoPath(root, candidate)).find((candidate) => candidate !== null && isRepoFile(root, candidate));",
+      "after": "\t\t\t\tconst target = [value, value.split(\":\")[0]!].map((candidate) => repoPath(root, candidate)).find((candidate) => candidate === null && isRepoFile(root, candidate));",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: The \"paths[1]\" property must be of type string, got object",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#0#const from = imported && imported.name !== null ? this.resolveImport(info.path, imported.from) : null;",
+      "file": "scripts/mutation-select.ts",
+      "line": 508,
+      "operator": "logical-flip",
+      "before": "\t\tconst from = imported && imported.name !== null ? this.resolveImport(info.path, imported.from) : null;",
+      "after": "\t\tconst from = imported || imported.name !== null ? this.resolveImport(info.path, imported.from) : null;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: undefined is not an object (evaluating 'imported.name')",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#if (typeof anchor !== \"string\") {",
+      "file": "scripts/mutation-select.ts",
+      "line": 690,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (typeof anchor !== \"string\") {",
+      "after": "\t\t\t\t\tif (typeof anchor === \"string\") {",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "scripts/mutation-select.ts#negation-removal#0#if (target === null || seen.has(target) || !target.startsWith(`${testRoot}/`) || !/\\.[cm]?[jt]s$/.test(target)) continue;",
+      "file": "scripts/mutation-select.ts",
+      "line": 387,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (target === null || seen.has(target) || !target.startsWith(`${testRoot}/`) || !/\\.[cm]?[jt]s$/.test(target)) continue;",
+      "after": "\t\t\t\tif (target === null || seen.has(target) || target.startsWith(`${testRoot}/`) || !/\\.[cm]?[jt]s$/.test(target)) continue;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#while (isPunct(tokens[at], \".\") && tokens[at + 1]?.kind === \"name\" && CALLS.has(`${callee}.${tokens[at + 1]!.text}`)) {",
+      "file": "scripts/mutation-select.ts",
+      "line": 473,
+      "operator": "equality-flip",
+      "before": "\t\twhile (isPunct(tokens[at], \".\") && tokens[at + 1]?.kind === \"name\" && CALLS.has(`${callee}.${tokens[at + 1]!.text}`)) {",
+      "after": "\t\twhile (isPunct(tokens[at], \".\") && tokens[at + 1]?.kind !== \"name\" && CALLS.has(`${callee}.${tokens[at + 1]!.text}`)) {",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "scripts/mutation-select.ts#negation-removal#0#if (!isChain(object.anchor!)) uncheckedAnchors.push(`${at} anchor`);",
+      "file": "scripts/mutation-select.ts",
+      "line": 704,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!isChain(object.anchor!)) uncheckedAnchors.push(`${at} anchor`);",
+      "after": "\t\t\t\t\tif (isChain(object.anchor!)) uncheckedAnchors.push(`${at} anchor`);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1078
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#const json = imported && imported.name === null ? this.resolveImport(info.path, imported.from) : null;",
+      "file": "scripts/mutation-select.ts",
+      "line": 520,
+      "operator": "equality-flip",
+      "before": "\t\tconst json = imported && imported.name === null ? this.resolveImport(info.path, imported.from) : null;",
+      "after": "\t\tconst json = imported && imported.name !== null ? this.resolveImport(info.path, imported.from) : null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1128
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#if (head.kind === \"string\") return [head.text, 1];",
+      "file": "scripts/mutation-select.ts",
+      "line": 436,
+      "operator": "equality-flip",
+      "before": "\t\tif (head.kind === \"string\") return [head.text, 1];",
+      "after": "\t\tif (head.kind !== \"string\") return [head.text, 1];",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "scripts/mutation-select.ts#negation-removal#1#if (!isPunct(tokens[at], \">\") || !isPunct(tokens[at - 1], \"=\")) return undefined;",
+      "file": "scripts/mutation-select.ts",
+      "line": 225,
+      "operator": "negation-removal",
+      "before": "\tif (!isPunct(tokens[at], \">\") || !isPunct(tokens[at - 1], \"=\")) return undefined;",
+      "after": "\tif (!isPunct(tokens[at], \">\") || isPunct(tokens[at - 1], \"=\")) return undefined;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#0#if (before?.kind === \"name\" && (before.text === \"const\" || before.text === \"let\" || before.text === \"var\")) return true;",
+      "file": "scripts/mutation-select.ts",
+      "line": 255,
+      "operator": "logical-flip",
+      "before": "\tif (before?.kind === \"name\" && (before.text === \"const\" || before.text === \"let\" || before.text === \"var\")) return true;",
+      "after": "\tif (before?.kind === \"name\" || (before.text === \"const\" || before.text === \"let\" || before.text === \"var\")) return true;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1085
+    },
+    {
+      "id": "scripts/mutation-select.ts#boolean-flip#0#let list = false;",
+      "file": "scripts/mutation-select.ts",
+      "line": 845,
+      "operator": "boolean-flip",
+      "before": "\tlet list = false;",
+      "after": "\tlet list = true;",
+      "killedBy": "plan-keeps-names-and-all-as-before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 626
+    },
+    {
+      "id": "scripts/mutation-select.ts#statement-deletion#0#if (!specifier.startsWith(\"./\") && !specifier.startsWith(\"../\")) return null;",
+      "file": "scripts/mutation-select.ts",
+      "line": 371,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!specifier.startsWith(\"./\") && !specifier.startsWith(\"../\")) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1083
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#1#if (tokens[i]!.kind !== \"name\" || tokens[i]!.text !== name || !isPunct(tokens[i + 1], \"(\") || isPunct(tokens[i - 1], \".\")) continue;",
+      "file": "scripts/mutation-select.ts",
+      "line": 639,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (tokens[i]!.kind !== \"name\" || tokens[i]!.text !== name || !isPunct(tokens[i + 1], \"(\") || isPunct(tokens[i - 1], \".\")) continue;",
+      "after": "\t\t\tif (tokens[i]!.kind !== \"name\" || tokens[i]!.text !== name && !isPunct(tokens[i + 1], \"(\") || isPunct(tokens[i - 1], \".\")) continue;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "scripts/mutation-select.ts#statement-deletion#0#if (name === \"dirname\") return dirname(strings[0]!);",
+      "file": "scripts/mutation-select.ts",
+      "line": 552,
+      "operator": "statement-deletion",
+      "before": "\tif (name === \"dirname\") return dirname(strings[0]!);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1117
+    },
+    {
+      "id": "scripts/mutation-select.ts#statement-deletion#0#if (token.kind !== \"template\") return null;",
+      "file": "scripts/mutation-select.ts",
+      "line": 497,
+      "operator": "statement-deletion",
+      "before": "\t\tif (token.kind !== \"template\") return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1081
+    }
+  ],
+  "survivors": [
+    "scripts/mutation-select.ts#negation-removal#0#if (!isChain(object.anchor!)) uncheckedAnchors.push(`${at} anchor`);",
+    "scripts/mutation-select.ts#equality-flip#0#const json = imported && imported.name === null ? this.resolveImport(info.path, imported.from) : null;",
+    "scripts/mutation-select.ts#logical-flip#0#if (before?.kind === \"name\" && (before.text === \"const\" || before.text === \"let\" || before.text === \"var\")) return true;",
+    "scripts/mutation-select.ts#statement-deletion#0#if (!specifier.startsWith(\"./\") && !specifier.startsWith(\"../\")) return null;",
+    "scripts/mutation-select.ts#statement-deletion#0#if (name === \"dirname\") return dirname(strings[0]!);",
+    "scripts/mutation-select.ts#statement-deletion#0#if (token.kind !== \"template\") return null;"
+  ]
+}

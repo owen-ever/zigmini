@@ -1,0 +1,193 @@
+{
+  "target": "work 85c771dd scripts/mutation-select.ts selection and anchor check",
+  "seed": 454446376,
+  "count": 16,
+  "candidates": 421,
+  "excluded": {},
+  "ms": 8330,
+  "results": [
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#0#for (; j < tokens.length && j < i + 400 && !isPunct(tokens[j], \";\"); j++) {",
+      "file": "scripts/mutation-select.ts",
+      "line": 324,
+      "operator": "logical-flip",
+      "before": "\t\t\tfor (; j < tokens.length && j < i + 400 && !isPunct(tokens[j], \";\"); j++) {",
+      "after": "\t\t\tfor (; j < tokens.length || j < i + 400 && !isPunct(tokens[j], \";\"); j++) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 997
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#if (files.length === 0) {",
+      "file": "scripts/mutation-select.ts",
+      "line": 895,
+      "operator": "equality-flip",
+      "before": "\t\tif (files.length === 0) {",
+      "after": "\t\tif (files.length !== 0) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1025
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#0#const cast = topLevelIndex(tokens, (token, i) => i > 0 && token.kind === \"name\" && (token.text === \"as\" || token.text === \"satisfies\"));",
+      "file": "scripts/mutation-select.ts",
+      "line": 408,
+      "operator": "logical-flip",
+      "before": "\t\tconst cast = topLevelIndex(tokens, (token, i) => i > 0 && token.kind === \"name\" && (token.text === \"as\" || token.text === \"satisfies\"));",
+      "after": "\t\tconst cast = topLevelIndex(tokens, (token, i) => i > 0 || token.kind === \"name\" && (token.text === \"as\" || token.text === \"satisfies\"));",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "scripts/mutation-select.ts#statement-deletion#0#return { name: name.text, params: splitTop(tokens.slice(open + 1, at), \",\").map((param) => param[0]?.kind === \"name\" ? param[0].text : \"\") };",
+      "file": "scripts/mutation-select.ts",
+      "line": 246,
+      "operator": "statement-deletion",
+      "before": "\treturn { name: name.text, params: splitTop(tokens.slice(open + 1, at), \",\").map((param) => param[0]?.kind === \"name\" ? param[0].text : \"\") };",
+      "after": "",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#2#if (head.text === \"import\" && isPunct(tokens[1], \".\") && tokens[2]?.text === \"meta\" && (tokens[4]?.text === \"dir\" || tokens[4]?.text === \"dirname\")) {",
+      "file": "scripts/mutation-select.ts",
+      "line": 467,
+      "operator": "logical-flip",
+      "before": "\t\tif (head.text === \"import\" && isPunct(tokens[1], \".\") && tokens[2]?.text === \"meta\" && (tokens[4]?.text === \"dir\" || tokens[4]?.text === \"dirname\")) {",
+      "after": "\t\tif (head.text === \"import\" && isPunct(tokens[1], \".\") && tokens[2]?.text === \"meta\" || (tokens[4]?.text === \"dir\" || tokens[4]?.text === \"dirname\")) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1024
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#3#if (token.kind === \"name\" && (token.text === \"const\" || token.text === \"let\" || token.text === \"var\") && tokens[i + 1]?.kind === \"name\") {",
+      "file": "scripts/mutation-select.ts",
+      "line": 306,
+      "operator": "equality-flip",
+      "before": "\t\tif (token.kind === \"name\" && (token.text === \"const\" || token.text === \"let\" || token.text === \"var\") && tokens[i + 1]?.kind === \"name\") {",
+      "after": "\t\tif (token.kind === \"name\" && (token.text === \"const\" || token.text === \"let\" || token.text !== \"var\") && tokens[i + 1]?.kind === \"name\") {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1008
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#if (anchor === undefined && isChain(object.anchor)) defaults.add(target);",
+      "file": "scripts/mutation-select.ts",
+      "line": 691,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (anchor === undefined && isChain(object.anchor)) defaults.add(target);",
+      "after": "\t\t\t\t\t\tif (anchor !== undefined && isChain(object.anchor)) defaults.add(target);",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#while (at < tokens.length && current !== undefined) {",
+      "file": "scripts/mutation-select.ts",
+      "line": 416,
+      "operator": "equality-flip",
+      "before": "\t\twhile (at < tokens.length && current !== undefined) {",
+      "after": "\t\twhile (at < tokens.length && current === undefined) {",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#0#if (isPunct(after, \":\") && (isPunct(before, \"(\") || isPunct(before, \",\"))) return true;",
+      "file": "scripts/mutation-select.ts",
+      "line": 257,
+      "operator": "logical-flip",
+      "before": "\tif (isPunct(after, \":\") && (isPunct(before, \"(\") || isPunct(before, \",\"))) return true;",
+      "after": "\tif (isPunct(after, \":\") || (isPunct(before, \"(\") || isPunct(before, \",\"))) return true;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#0#if (value === null || typeof value !== \"object\") return undefined;",
+      "file": "scripts/mutation-select.ts",
+      "line": 540,
+      "operator": "logical-flip",
+      "before": "\tif (value === null || typeof value !== \"object\") return undefined;",
+      "after": "\tif (value === null && typeof value !== \"object\") return undefined;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1003
+    },
+    {
+      "id": "scripts/mutation-select.ts#negation-removal#1#if (!key || (key.kind !== \"name\" && key.kind !== \"string\") || !isPunct(colon, \":\")) continue;",
+      "file": "scripts/mutation-select.ts",
+      "line": 270,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!key || (key.kind !== \"name\" && key.kind !== \"string\") || !isPunct(colon, \":\")) continue;",
+      "after": "\t\t\tif (!key || (key.kind !== \"name\" && key.kind !== \"string\") || isPunct(colon, \":\")) continue;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#1#if (tokens[i]!.kind !== \"name\" || tokens[i]!.text !== name || !isPunct(tokens[i + 1], \"(\") || isPunct(tokens[i - 1], \".\")) continue;",
+      "file": "scripts/mutation-select.ts",
+      "line": 639,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (tokens[i]!.kind !== \"name\" || tokens[i]!.text !== name || !isPunct(tokens[i + 1], \"(\") || isPunct(tokens[i - 1], \".\")) continue;",
+      "after": "\t\t\tif (tokens[i]!.kind !== \"name\" || tokens[i]!.text !== name && !isPunct(tokens[i + 1], \"(\") || isPunct(tokens[i - 1], \".\")) continue;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "scripts/mutation-select.ts#equality-flip#0#if (object.anchor === undefined) {",
+      "file": "scripts/mutation-select.ts",
+      "line": 675,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (object.anchor === undefined) {",
+      "after": "\t\t\t\tif (object.anchor !== undefined) {",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "scripts/mutation-select.ts#negation-removal#1#if (!specifier.startsWith(\"./\") && !specifier.startsWith(\"../\")) return null;",
+      "file": "scripts/mutation-select.ts",
+      "line": 371,
+      "operator": "negation-removal",
+      "before": "\t\tif (!specifier.startsWith(\"./\") && !specifier.startsWith(\"../\")) return null;",
+      "after": "\t\tif (!specifier.startsWith(\"./\") && specifier.startsWith(\"../\")) return null;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#0#if (target === null || seen.has(target) || !target.startsWith(`${testRoot}/`) || !/\\.[cm]?[jt]s$/.test(target)) continue;",
+      "file": "scripts/mutation-select.ts",
+      "line": 387,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (target === null || seen.has(target) || !target.startsWith(`${testRoot}/`) || !/\\.[cm]?[jt]s$/.test(target)) continue;",
+      "after": "\t\t\t\tif (target === null && seen.has(target) || !target.startsWith(`${testRoot}/`) || !/\\.[cm]?[jt]s$/.test(target)) continue;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: null is not an object (evaluating 'target.startsWith')",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "scripts/mutation-select.ts#logical-flip#1#if (before?.kind === \"name\" && (before.text === \"const\" || before.text === \"let\" || before.text === \"var\")) return true;",
+      "file": "scripts/mutation-select.ts",
+      "line": 255,
+      "operator": "logical-flip",
+      "before": "\tif (before?.kind === \"name\" && (before.text === \"const\" || before.text === \"let\" || before.text === \"var\")) return true;",
+      "after": "\tif (before?.kind === \"name\" && (before.text === \"const\" && before.text === \"let\" || before.text === \"var\")) return true;",
+      "killedBy": "reads-the-targets-and-anchors-of-every-region-form: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 144
+    }
+  ],
+  "survivors": [
+    "scripts/mutation-select.ts#logical-flip#0#for (; j < tokens.length && j < i + 400 && !isPunct(tokens[j], \";\"); j++) {",
+    "scripts/mutation-select.ts#equality-flip#0#if (files.length === 0) {",
+    "scripts/mutation-select.ts#logical-flip#2#if (head.text === \"import\" && isPunct(tokens[1], \".\") && tokens[2]?.text === \"meta\" && (tokens[4]?.text === \"dir\" || tokens[4]?.text === \"dirname\")) {",
+    "scripts/mutation-select.ts#equality-flip#3#if (token.kind === \"name\" && (token.text === \"const\" || token.text === \"let\" || token.text === \"var\") && tokens[i + 1]?.kind === \"name\") {",
+    "scripts/mutation-select.ts#logical-flip#0#if (value === null || typeof value !== \"object\") return undefined;"
+  ]
+}

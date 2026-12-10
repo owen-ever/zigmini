@@ -1,0 +1,231 @@
+{
+  "target": "improvement 504: zgw_work_retitle changes only the display title",
+  "seed": 1042901356,
+  "count": 20,
+  "candidates": 23,
+  "excluded": {},
+  "ms": 3943,
+  "results": [
+    {
+      "id": "src/store.ts#number-shift#0#if (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "file": "src/store.ts",
+      "line": 3665,
+      "operator": "number-shift",
+      "before": "\t\tif (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "after": "\t\tif (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 2) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: work_not_found",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return this.getWork(workId)!;",
+      "file": "src/store.ts",
+      "line": 3666,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.getWork(workId)!;",
+      "after": "",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: undefined is not an object (evaluating 'work.title')",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "file": "src/work.ts",
+      "line": 168,
+      "operator": "logical-flip",
+      "before": "\tif (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "after": "\tif (!title && title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "killedBy": "retitle-refuses-empty-blank-multiline-and-over-long-titles: Missing expected rejection: \"\"",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const title = typeof value === \"string\" ? value.trim() : \"\";",
+      "file": "src/work.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\tconst title = typeof value === \"string\" ? value.trim() : \"\";",
+      "after": "\tconst title = typeof value !== \"string\" ? value.trim() : \"\";",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: invalid_title",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "file": "src/work.ts",
+      "line": 168,
+      "operator": "logical-flip",
+      "before": "\tif (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "after": "\tif (!title || title.length > WORK_TITLE_MAX && /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "killedBy": "retitle-refuses-empty-blank-multiline-and-over-long-titles: Missing expected rejection: \"첫 줄\\n둘째 줄\"",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "file": "src/work.ts",
+      "line": 168,
+      "operator": "negation-removal",
+      "before": "\tif (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "after": "\tif (title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: invalid_title",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#return { work_id: work.id, title, previous_title: work.title, changed: true };",
+      "file": "src/work.ts",
+      "line": 651,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn { work_id: work.id, title, previous_title: work.title, changed: true };",
+      "after": "\t\t\treturn { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "file": "src/store.ts",
+      "line": 3665,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "after": "\t\tif (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes === 1) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: work_not_found",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "file": "src/work.ts",
+      "line": 647,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "after": "",
+      "killedBy": "retitle-with-the-same-title-changes-and-refreshes-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/work.ts#number-shift#0#![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);",
+      "file": "src/work.ts",
+      "line": 420,
+      "operator": "number-shift",
+      "before": "\t\t\t\t![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);",
+      "after": "\t\t\t\t![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 401);",
+      "killedBy": "the-internal-work-route-accepts-retitle-and-the-status-feed-publishes-the-new-title: an unknown operation is still refused",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "file": "src/work.ts",
+      "line": 647,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "after": "\t\t\tif (title !== work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/work.ts#relational-flip#0#if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "file": "src/work.ts",
+      "line": 168,
+      "operator": "relational-flip",
+      "before": "\tif (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "after": "\tif (!title || title.length >= WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "killedBy": "retitle-refuses-empty-blank-multiline-and-over-long-titles: invalid_title",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (request.operation === \"retitle\") {",
+      "file": "src/work.ts",
+      "line": 644,
+      "operator": "equality-flip",
+      "before": "\t\tif (request.operation === \"retitle\") {",
+      "after": "\t\tif (request.operation !== \"retitle\") {",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: invalid_work_request",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "file": "src/work.ts",
+      "line": 168,
+      "operator": "statement-deletion",
+      "before": "\tif (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "after": "",
+      "killedBy": "retitle-refuses-empty-blank-multiline-and-over-long-titles: Missing expected rejection: \"\"",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "src/work.ts#number-shift#0#if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "file": "src/work.ts",
+      "line": 168,
+      "operator": "number-shift",
+      "before": "\tif (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);",
+      "after": "\tif (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 401);",
+      "killedBy": "retitle-refuses-empty-blank-multiline-and-over-long-titles: \"\"",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/work.ts#retitle-dropped#0#![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);",
+      "file": "src/work.ts",
+      "line": 420,
+      "operator": "retitle-dropped",
+      "before": "\t\t\t\t![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);",
+      "after": "\t\t\t\t![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);",
+      "killedBy": "the-internal-work-route-accepts-retitle-and-the-status-feed-publishes-the-new-title: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "file": "src/store.ts",
+      "line": 3665,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);",
+      "after": "",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "file": "src/work.ts",
+      "line": 647,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };",
+      "after": "\t\t\tif (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: true };",
+      "killedBy": "retitle-with-the-same-title-changes-and-refreshes-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#retitle-dropped#0#for (const operation of isMain ? [\"start\", \"send\", \"list\", \"get\", \"cancel\", \"publish\", \"report\", \"retitle\"] : [\"report\"]) {",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 272,
+      "operator": "retitle-dropped",
+      "before": "\tfor (const operation of isMain ? [\"start\", \"send\", \"list\", \"get\", \"cancel\", \"publish\", \"report\", \"retitle\"] : [\"report\"]) {",
+      "after": "\tfor (const operation of isMain ? [\"start\", \"send\", \"list\", \"get\", \"cancel\", \"publish\", \"report\"] : [\"report\"]) {",
+      "killedBy": "only-a-main-session-gets-the-retitle-tool-and-it-posts-the-retitle-operation: main has the tool",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return title;",
+      "file": "src/work.ts",
+      "line": 169,
+      "operator": "statement-deletion",
+      "before": "\treturn title;",
+      "after": "",
+      "killedBy": "retitle-changes-only-the-display-title-and-wakes-nothing: NOT NULL constraint failed: work_items.title",
+      "verdict": "killed",
+      "ms": 129
+    }
+  ],
+  "survivors": []
+}

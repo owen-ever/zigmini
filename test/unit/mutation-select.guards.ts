@@ -148,6 +148,7 @@ const VALUES = [
 	"const ESCAPES = \"t\\tx\\x41\\u0042\\u{43}\\\nd\";",
 	"const { DESTRUCTURED } = PARSED;",
 	"const BRACES = `a{b}`;",
+	"const regex = \"not a regex literal\";",
 ].join("\n");
 const REGIONS = [
 	"type Region = { file: string; anchor: string };",
@@ -158,12 +159,15 @@ const REGIONS = [
 	"const b = { \"file\": \"src/b.ts\", \"anchor\": \"two\" };",
 	"const c = { file, anchor };",
 	"const { file: d } = a;",
+	"let { file, anchor } = a;",
 	"for (const { file, anchor } of [a]) console.log(file, anchor);",
 	"const e = [a].map(({ file }) => file);",
 	"const f = [\"x\", \"y\"].map((n) => ({ file: \"src/f.ts\", anchor: n }));",
 	"const g = LIST.map((n) => ({ file: \"src/g.ts\", anchor: n }));",
 	"const h = [\"x\"].filter((n) => ({ file: \"src/h.ts\", anchor: n }));",
 	"const m2 = [make()].map((n) => ({ file: \"src/m.ts\", anchor: n }));",
+	"const paren = ([\"u\"]).map((n) => ({ file: \"src/u.ts\", anchor: n }));",
+	"console.log(`${[\"p\"].map((n) => ({ file: \"src/p.ts\", anchor: n }))}`);",
 	"const rule = (file: string, anchor: string): Region => ({ file, anchor });",
 	"let rule2 = (file: string) => ({ file, anchor: \"r2\" });",
 	"obj.rule3 = (file: string) => ({ file, anchor: \"r3x\" });",
@@ -187,13 +191,22 @@ const PATTERNS = [
 	"console.log({ id: 2, file: `host/none-${V}/q.patch` });",
 	"console.log({ file: \"multi.txt\", anchor: \"line one\\nline two\" }, { file: \"multi.txt\", anchor: \"line two\\nline one\" });",
 	"console.log({ file: join(import.meta.dir, \"../..\"), anchor: \"root\" }, { file: \"../outside.ts\", anchor: \"out\" });",
+	"console.log({ file: `host/missing/omo-${V}.patch`, anchor: \"+kept\" });",
 ].join("\n");
 const EXTRA: Readonly<Record<string, string>> = {
 	"test/unit/values.ts": VALUES,
 	"test/unit/regions.ts": REGIONS,
 	"test/unit/patterns.ts": PATTERNS,
 	"multi.txt": "line one\nline two\n",
-	"test/unit/closure-a.ts": "import { B } from \"./closure-b\";\nimport { H } from \"../../src/hub.ts\";\nimport data from \"./data.json\";\nimport { readFileSync } from \"node:fs\";\nimport { M } from \"./missing.ts\";\nimport { D } from \"closure-d.ts\";\nconst C = await import(\"./closure-c.ts\");\nconst E = load(\"./closure-e.ts\");\nconsole.log(import.meta.dir, B, H, data, readFileSync, M, D, C, E);\n",
+	"test/unit/closure-a.ts": "import { B } from \"./closure-b\";\nimport { H } from \"../../src/hub.ts\";\nimport data from \"./data.json\";\nimport { readFileSync } from \"node:fs\";\nimport { M } from \"./missing.ts\";\nimport { D } from \"closure-d.ts\";\nconst C = await import(\"./closure-c.ts\");\nconst E = load(\"./closure-e.ts\");\nexport const G = \"./closure-g.ts\";\nexport default \"./closure-j.ts\";\nimport Cfg from \"./closure-f.ts\";\nimport Def, { H2 } from \"./closure-h.ts\";\nconsole.log(import.meta.dir, B, H, data, readFileSync, M, D, C, E, Cfg, Def, H2);\n",
+	"test/unit/closure-f.ts": "export default 1;\n",
+	"test/unit/closure-g.ts": "export const G = 1;\n",
+	"test/unit/closure-j.ts": "export const J = 1;\n",
+	"test/unit/closure-h.ts": "export const H2 = 1;\nexport default 2;\n",
+	// Objects that only copy a file from a list (`t.file`) declare no region.
+	"test/unit/derived.ts": "for (const t of list) console.log({ file: t.file, anchor: t.anchor });\n",
+	// Named repository files: a plain string counts, a string over several lines does not.
+	"test/unit/paths-c.ts": "console.log(\"test/fixtures/q.ts\", \"src/hub.ts: one\\ntwo\");\n",
 	"test/unit/closure-b.ts": "import { A } from \"./closure-a.ts\";\nexport const B = A;\n",
 	// Ends with an export list and no newline.
 	"test/unit/closure-c.ts": "export const C = 1;\nexport { C }",
@@ -231,7 +244,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				"name:x@1", "punct:=@1", "punct:regex@1", "punct:;@1", "name:y@1", "punct:=@1", "punct:regex@1", "punct:;@1",
 				"name:z@2", "punct:/@2", "number:2@2", "punct:/@2", "name:w@2", "punct:;@2", "name:return@2", "punct:regex@2",
 			]);
-			deepStrictEqual(kinds("a // c \"\nb /* d\n' */ `t${c}\n{` \u00e9_x"), ["name:a@1", "name:b@2", "template:t${}\n{@3", "name:\u00e9_x@4"]);
+			deepStrictEqual(kinds("a // c \"\nb /* d\n' */ `t${c}\n{` \u00e9_x a\u007fb"), ["name:a@1", "name:b@2", "template:t${}\n{@3", "name:\u00e9_x@4",
+				"name:a@4", "punct:\u007f@4", "name:b@4"]);
+			deepStrictEqual([kinds("`open"), kinds("'open")], [["template:open@1"], ["string:open@1"]]);
 			const [template] = m.select.tokenize("`a{b}${c}$d`");
 			deepStrictEqual([template!.quasis, template!.exprs!.map((expr) => expr.map((token) => token.text))], [["a{b}", "$d"], [["c"]]]);
 		},
@@ -253,7 +268,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				["VERSION.omo.length", undefined], ["\"s\".length", undefined], ["(A)", "a"], ["[A, B]", ["a", "b"]], ["[A, make()]", undefined],
 				["[A, ]", ["a"]], ["A as const", "a"], ["nothing", undefined], ["make(A)", undefined], ["join(A, N)", undefined], ["join()", undefined],
 				["import.meta.url", undefined], ["JSON.parse(A)", undefined], ["JSON.parse(N)", undefined], ["A.b", undefined], ["", undefined],
-				["BRACES", "a{b}"], ["make(JOINED)", undefined], ["join(A, )", "a"], ["Q", undefined],
+				["BRACES", "a{b}"], ["make(JOINED)", undefined], ["join(A, )", "a"], ["Q", undefined], ["/x/", undefined],
 			];
 			deepStrictEqual(cases.map(([expr]) => [expr, v(expr)]), cases);
 			const patterns: [string, string | null][] = [
@@ -273,14 +288,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const found = m.select.mutationTargets(new m.select.SourceReader(), rig.repo, join(rig.repo, "test/unit/regions.ts"));
 			const at = (part: string) => `test/unit/regions.ts:${lineOf(REGIONS, part)}`;
 			deepStrictEqual(found.targets, ["src/a.ts", "src/b.ts", "src/f.ts", "src/g.ts", "src/gt.ts", "src/h.ts", "src/last.ts", "src/m.ts", "src/num.ts",
-				"src/r1.ts", "src/r2.ts", "src/r3.ts", "src/t.ts"]);
+				"src/p.ts", "src/r1.ts", "src/r2.ts", "src/r3.ts", "src/t.ts", "src/u.ts"]);
 			deepStrictEqual(found.anchors.map(({ file, anchor, at: where }) => [file, anchor, where]), [
 				["src/a.ts", "one", at("const a = ")], ["src/b.ts", "two", at("const b = ")], ["src/f.ts", "x", at("const f = ")], ["src/f.ts", "y", at("const f = ")],
 				["src/r1.ts", "a1", at("const rule = ")], ["src/r2.ts", "a2", at("const rule = ")], ["src/r3.ts", "r2", at("let rule2")],
-				["src/gt.ts", "gt", at("src/gt.ts")], ["src/last.ts", "end", at("const last")], ["src/t.ts", "in template", at("in template")],
+				["src/gt.ts", "gt", at("src/gt.ts")], ["src/last.ts", "end", at("const last")], ["src/p.ts", "p", at("src/p.ts")],
+				["src/t.ts", "in template", at("in template")],
 			]);
 			deepStrictEqual([found.source, found.unknown, found.uncheckedAnchors], ["unknown", [`${at("const c = ")} file`, `${at("obj.rule3")} file`, `${at("notMaker")} file`],
-				[`${at("const g = ")} anchor`, `${at("const h = ")} anchor`, `${at("const m2")} anchor`, `${at("src/num.ts")} anchor`, `${at("src/num.ts")} anchor without a file`]]);
+				[`${at("const g = ")} anchor`, `${at("const h = ")} anchor`, `${at("const m2")} anchor`, `${at("const paren")} anchor`, `${at("src/num.ts")} anchor`,
+					`${at("src/num.ts")} anchor without a file`]]);
 		}),
 	},
 	{
@@ -289,7 +306,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const reader = new m.select.SourceReader();
 			const entry = join(rig.repo, "test/unit/closure-a.ts");
 			deepStrictEqual(reader.closure(entry, join(rig.repo, "test")).map((path) => path.slice(rig.repo.length + 1)),
-				["test/unit/closure-a.ts", "test/unit/closure-b.ts", "test/unit/closure-c.ts"]);
+				["test/unit/closure-a.ts", "test/unit/closure-b.ts", "test/unit/closure-c.ts", "test/unit/closure-f.ts", "test/unit/closure-h.ts"]);
+			const derived = m.select.mutationTargets(reader, rig.repo, join(rig.repo, "test/unit/derived.ts"));
+			deepStrictEqual([derived.source, derived.targets, derived.anchors], ["unknown", [], []]);
+			const named = m.select.mutationTargets(reader, rig.repo, join(rig.repo, "test/unit/paths-c.ts"));
+			deepStrictEqual([named.source, named.targets], ["path", ["test/fixtures/q.ts"]]);
 			strictEqual(reader.resolveImport(entry, "./closure-b"), join(rig.repo, "test/unit/closure-b.ts"));
 			strictEqual(reader.resolveImport(entry, "./data.json"), join(rig.repo, "test/unit/data.json"));
 			deepStrictEqual(["closure-d.ts", "node:fs", "./missing.ts", "./", "../unit"].map((specifier) => reader.resolveImport(entry, specifier)), [null, null, null, null, null]);
@@ -304,12 +325,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => within(async (rig) => {
 			const found = m.select.mutationTargets(new m.select.SourceReader(), rig.repo, join(rig.repo, "test/unit/patterns.ts"));
 			const at = (part: string) => `test/unit/patterns.ts:${lineOf(PATTERNS, part)}`;
-			deepStrictEqual(found.targets, ["host/*/x.patch", "host/patches/omo-*-x.patch", "host/patches/omo-*-y.patch", "host/patches/omo-*-z.patch", "multi.txt"]);
+			deepStrictEqual(found.targets, ["host/*/x.patch", "host/missing/omo-*.patch", "host/patches/omo-*-x.patch", "host/patches/omo-*-y.patch",
+				"host/patches/omo-*-z.patch", "multi.txt"]);
 			deepStrictEqual(found.uncheckedAnchors, [`${at("-y.patch")} anchor: host/patches/omo-*-y.patch names 2 files`, `${at("host/${V}")} anchor: host/*/x.patch names unknown files`]);
 			deepStrictEqual([found.source, found.unknown], ["unknown", [`${at("outside.ts")} file`, `${at("outside.ts")} file`]]);
 			const check = m.select.checkAnchors(rig.repo, join(rig.repo, "test/unit"), ["patterns.ts"]);
-			deepStrictEqual([check.checked, check.missing.map(({ file, anchor, reason }) => [file, anchor, reason])], [3, [
+			deepStrictEqual([check.checked, check.missing.map(({ file, anchor, reason }) => [file, anchor, reason])], [4, [
 				["host/patches/omo-*-z.patch", "+kept", "file_missing"], ["multi.txt", "line two\nline one", "anchor_missing"],
+				["host/missing/omo-*.patch", "+kept", "file_missing"],
 			]]);
 			deepStrictEqual(check.unchecked, [{ name: "patterns.ts", reasons: found.uncheckedAnchors }]);
 			strictEqual(m.select.targetMatches("host/patches/omo-*-y.patch", "host/patches/omo-1.2.3-y.patch"), true);
