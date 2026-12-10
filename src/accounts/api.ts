@@ -1,0 +1,312 @@
+// Web onboarding todo 4 (plan web-onboarding-login): the HTTP routes over the accounts service (src/accounts/service.ts) for
+// three caller classes. The Mac web (`macOnly`, src/owner-guard.ts) reads and changes everything; an approved phone on the app
+// listener (the app gate, src/enroll.ts appPortGate) views and signs in with the methods that need no Mac-local browser callback
+// (plan D6); everyone the host guard admits, the remote web front host included, reads only GET /api/accounts/status. A
+// device-code-only provider is refused on every surface (plan D5: the engine does not send the user code over RPC).
+// Every POST body is read once; every answer is no-store; a key is never echoed, only the engine's keyHint.
+import type { AccessRecord } from "../cli/access.ts";
+import { type AccountsHealth, accountsHealth } from "../model-accounts.ts";
+import { say, type Text } from "../server-text.ts";
+import {
+	CHATGPT_LOGIN_METHODS, CHATGPT_PROVIDER, CHATGPT_ROUTES, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, DEVICE_CODE_ONLY_PROVIDERS, terminalOnly,
+} from "./engine-methods.ts";
+import type { AccountsService } from "./service.ts";
+import { AccountsError, type AccountsStatus, type LoginAnswer, type LoginOwner, type LoginView } from "./types.ts";
+
+export const ACCOUNTS_PATH = "/api/accounts";
+export const APP_ACCOUNTS_PATH = "/api/app/accounts";
+export const ACCOUNTS_STATUS_PATH = "/api/accounts/status";
+
+/**
+ * Plan todo 4 / D6: per provider, the select labels a phone may answer, in preference order. Claude: copy code (the phone pastes
+ * the code it is shown). ChatGPT: the route that ends by pasting the final browser address, and on a stored legacy route its
+ * browser method, which takes the pasted redirect address too (todo 1 fact 5). Every other provider needs the Mac.
+ */
+export const PHONE_METHODS: Readonly<Record<string, readonly string[]>> = {
+	[CLAUDE_PROVIDER]: [CLAUDE_LOGIN_METHODS.copyCode.label],
+	[CHATGPT_PROVIDER]: [CHATGPT_ROUTES.siwc.label, CHATGPT_LOGIN_METHODS.browser.label],
+};
+
+const REFUSALS: Readonly<Record<string, Text>> = {
+	device_code_unsupported: {
+		en: "This sign-in needs a device code, which only the terminal can finish for now (omo, then /login)",
+		ko: "이 로그인은 기기 코드가 필요해서 지금은 터미널에서만 끝낼 수 있습니다(omo 실행 뒤 /login)",
+	},
+	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다" },
+	key_needs_secure_link: {
+		en: "API keys need Tailscale or an https address; enter the key on the Mac on a home Wi-Fi link",
+		ko: "API 키는 Tailscale이나 https 주소로 연결했을 때만 받습니다. 집 Wi-Fi 연결이면 맥에서 입력하세요",
+	},
+};
+
+export type AccountsApiService = Pick<AccountsService,
+	"providers" | "accounts" | "status" | "startLogin" | "view" | "answer" | "cancelLogin" | "setApiKey" | "logout" | "pin" | "remove" | "reset" | "order" | "test">;
+
+export interface AccountsApiDeps {
+	readonly service: AccountsApiService;
+	/** The Mac-only rule for the trusted listener (src/owner-guard.ts macOnly). */
+	readonly macOnly: (req: Request) => Promise<Response | null>;
+	/** The app listener's device check (src/enroll.ts appPortGate). */
+	readonly appGate: (headers: Headers) => { readonly device: { readonly id: string } } | { readonly status: number; readonly error: string };
+	/** The saved app access (src/cli/access.ts readAccess), read per request. */
+	readonly access: () => AccessRecord | null | "invalid";
+	/** The accounts service's busy reason (maintenance, update, handoff): reads then never reopen the accounts session. */
+	readonly busy: () => string | null;
+	readonly ready: () => boolean;
+	readonly log: (line: string) => void;
+	/** Tests add their fake provider; the gateway uses PHONE_METHODS. */
+	readonly phoneMethods?: Readonly<Record<string, readonly string[]>>;
+}
+
+type Body = Record<string, unknown>;
+type Handler = (owner: LoginOwner, body: Body) => Promise<unknown>;
+interface Route { readonly GET?: Handler; readonly POST?: Handler }
+
+const MAC: LoginOwner = { surface: "mac", deviceId: null };
+const OK = { ok: true } as const;
+
+function within(path: string, prefix: string): boolean {
+	return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+export function accountsRoute(path: string): boolean {
+	return within(path, ACCOUNTS_PATH) || within(path, APP_ACCOUNTS_PATH);
+}
+
+/** Plan D6: a phone sends a key only over Tailscale or an https domain, never over a plain home Wi-Fi link (src/cli/access.ts). */
+function secureLink(access: AccessRecord | null | "invalid"): boolean {
+	if (access === null || access === "invalid") return false;
+	return access.choice === "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
+}
+
+function reply(body: unknown, status = 200): Response {
+	return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function failure(error: AccountsError): Response {
+	return reply({ ok: false, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);
+}
+
+function refusal(code: keyof typeof REFUSALS): AccountsError {
+	return new AccountsError(code, 409, say(REFUSALS[code]!));
+}
+
+async function readBody(req: Request): Promise<Body> {
+	const raw = await req.text();
+	let value: unknown;
+	try {
+		value = raw === "" ? {} : JSON.parse(raw);
+	} catch {
+		throw new AccountsError("invalid_json", 400);
+	}
+	if (typeof value !== "object" || value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+	return value as Body;
+}
+
+function text(body: Body, field: string): string {
+	const value = body[field];
+	if (typeof value !== "string" || value === "") throw new AccountsError("invalid_request", 400, field);
+	return value;
+}
+
+function optionalText(body: Body, field: string): string | undefined {
+	return body[field] === undefined ? undefined : text(body, field);
+}
+
+function nameOrNull(body: Body): string | null {
+	return body.name === null ? null : text(body, "name");
+}
+
+function names(body: Body): readonly string[] | null {
+	const value = body.names;
+	if (value === null) return null;
+	if (!Array.isArray(value) || !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+	return value as string[];
+}
+
+/** G24: the outcome of a Claude account test; the engine's provider diagnostics stay out. */
+function checkView(check: unknown): Record<string, unknown> | null {
+	if (typeof check !== "object" || check === null) return null;
+	const row = check as Record<string, unknown>;
+	const view: Record<string, unknown> = {};
+	for (const key of ["model", "outcome", "reason", "status", "at"]) if (row[key] !== undefined) view[key] = row[key];
+	return view;
+}
+
+export class AccountsApi {
+	private readonly phoneMethods: Readonly<Record<string, readonly string[]>>;
+	private known: AccountsStatus | null = null;
+	private stale = true;
+	private reading: Promise<AccountsStatus | null> | null = null;
+
+	constructor(private readonly deps: AccountsApiDeps) {
+		this.phoneMethods = deps.phoneMethods ?? PHONE_METHODS;
+	}
+
+	private readonly macRoutes: Readonly<Record<string, Route>> = {
+		"": { GET: (owner) => this.listing(owner, false) },
+		"/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, false) },
+		"/login/answer": { POST: (owner, body) => this.answerMac(owner, body) },
+		"/login/cancel": { POST: (owner) => this.cancel(owner) },
+		"/key": { POST: (owner, body) => this.key(owner, body) },
+		"/logout": { POST: async (owner, body) => { await this.deps.service.logout(owner, text(body, "provider"), optionalText(body, "slotId")); return OK; } },
+		"/pin": { POST: async (owner, body) => { await this.deps.service.pin(owner, text(body, "provider"), nameOrNull(body)); return OK; } },
+		"/remove": { POST: async (owner, body) => { await this.deps.service.remove(owner, text(body, "provider"), text(body, "name")); return OK; } },
+		"/reset": { POST: async (owner, body) => { await this.deps.service.reset(owner, text(body, "provider"), text(body, "name")); return OK; } },
+		"/order": { POST: async (owner, body) => { await this.deps.service.order(owner, text(body, "provider"), names(body)); return OK; } },
+		"/test": { POST: async (owner, body) => ({ ok: true, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
+	};
+
+	/** D6: view, sign in, sign in again, cancel the phone's own login, and a key on a secure link; no remove, pin, order, reset or test. */
+	private readonly phoneRoutes: Readonly<Record<string, Route>> = {
+		"": { GET: (owner) => this.listing(owner, true) },
+		"/login": { GET: async (owner) => ({ login: await this.phoneView(owner) }), POST: (owner, body) => this.start(owner, body, true) },
+		"/login/answer": { POST: (owner, body) => this.answerPhone(owner, body) },
+		"/login/cancel": { POST: (owner) => this.cancel(owner) },
+		"/key": {
+			POST: (owner, body) => {
+				if (!secureLink(this.deps.access())) throw refusal("key_needs_secure_link");
+				return this.key(owner, body);
+			},
+		},
+	};
+
+	/** The response for an accounts route, or null for any other path. The trusted listener is the Mac's; the other one the app's. */
+	async handle(req: Request, url: URL, trusted: boolean): Promise<Response | null> {
+		const path = url.pathname;
+		if (!accountsRoute(path)) return null;
+		try {
+			let owner = MAC;
+			if (!trusted) {
+				const gate = this.deps.appGate(req.headers);
+				if ("error" in gate) return reply({ error: gate.error }, gate.status);
+				owner = { surface: "device", deviceId: gate.device.id };
+			}
+			if (path === ACCOUNTS_STATUS_PATH) return req.method === "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+			const prefix = trusted ? ACCOUNTS_PATH : APP_ACCOUNTS_PATH;
+			const route = within(path, prefix) ? (trusted ? this.macRoutes : this.phoneRoutes)[path.slice(prefix.length)] : undefined;
+			if (route === undefined) return reply({ error: "not_found" }, 404);
+			if (trusted) {
+				const denied = await this.deps.macOnly(req);
+				if (denied !== null) return denied;
+			}
+			const run = req.method === "GET" ? route.GET : req.method === "POST" ? route.POST : undefined;
+			if (run === undefined) return reply({ error: "method_not_allowed" }, 405);
+			return reply(await run(owner, req.method === "POST" ? await readBody(req) : {}));
+		} catch (error) {
+			if (error instanceof AccountsError) return failure(error);
+			throw error;
+		}
+	}
+
+	/** Marks the cached status old: an account change, a login step or an engine status change. */
+	invalidate(): void {
+		this.stale = true;
+	}
+
+	/** The `/api/health` field: the last known status, so health stays fast; an old one is re-read in the background. */
+	health(): AccountsHealth {
+		if (this.stale) void this.fresh().catch((error: unknown) => this.deps.log(`accounts status read failed: ${error instanceof AccountsError ? error.detail ?? error.code : String(error)}`));
+		return accountsHealth(this.known);
+	}
+
+	private fresh(): Promise<AccountsStatus | null> {
+		if (this.reading !== null) return this.reading;
+		if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+		this.reading = this.read().finally(() => { this.reading = null; });
+		return this.reading;
+	}
+
+	private async read(): Promise<AccountsStatus> {
+		this.stale = false;
+		try {
+			this.known = await this.deps.service.status();
+			return this.known;
+		} catch (error) {
+			this.stale = true;
+			throw error;
+		}
+	}
+
+	private async statusView(): Promise<AccountsStatus> {
+		const status = await this.fresh();
+		if (status === null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+		return { ready: status.ready, unsupported: status.unsupported, providers: status.providers.map(({ id, name, state }) => ({ id, name, state })) };
+	}
+
+	private async listing(owner: LoginOwner, phone: boolean): Promise<unknown> {
+		const busy = this.deps.busy();
+		if (busy !== null) throw new AccountsError("accounts_busy", 409, busy);
+		const rows: unknown[] = [];
+		for (const provider of await this.deps.service.providers()) {
+			const accounts = provider.configured && provider.authType === "oauth" ? await this.deps.service.accounts(provider.id) : [];
+			rows.push({
+				...provider, deviceCodeOnly: DEVICE_CODE_ONLY_PROVIDERS.includes(provider.id),
+				...(phone ? { phoneSignIn: provider.authType === "oauth" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+			});
+		}
+		if (!phone) return { providers: rows, login: this.deps.service.view(owner) };
+		return { providers: rows, keyAllowed: secureLink(this.deps.access()), login: await this.phoneView(owner) };
+	}
+
+	private async start(owner: LoginOwner, body: Body, phone: boolean): Promise<unknown> {
+		const provider = text(body, "provider");
+		const slotId = optionalText(body, "slotId");
+		if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) throw refusal("device_code_unsupported");
+		if (phone && this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
+		const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId === undefined ? {} : { slotId }) });
+		return { login: phone ? await this.phoneView(owner) : view };
+	}
+
+	private answerOf(body: Body): { dialogId: string; answer: LoginAnswer } {
+		const dialogId = text(body, "dialogId");
+		if (body.cancelled === true) return { dialogId, answer: { cancelled: true } };
+		if (typeof body.value !== "string") throw new AccountsError("invalid_request", 400, "value");
+		return { dialogId, answer: body.value };
+	}
+
+	/** The Mac answers every prompt except a device-code method (D5: the terminal finishes those). */
+	private async answerMac(owner: LoginOwner, body: Body): Promise<unknown> {
+		const { dialogId, answer } = this.answerOf(body);
+		const view = this.deps.service.view(owner);
+		if (typeof answer === "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+		return { login: await this.deps.service.answer(owner, dialogId, answer) };
+	}
+
+	/** A phone answers typed prompts only; the gateway answers the method select itself (phoneView). */
+	private async answerPhone(owner: LoginOwner, body: Body): Promise<unknown> {
+		const { dialogId, answer } = this.answerOf(body);
+		if (this.deps.service.view(owner)?.prompt?.method === "select") throw refusal("mac_only_method");
+		await this.deps.service.answer(owner, dialogId, answer);
+		return { login: await this.phoneView(owner) };
+	}
+
+	private async cancel(owner: LoginOwner): Promise<unknown> {
+		await this.deps.service.cancelLogin(owner);
+		return { login: this.deps.service.view(owner) };
+	}
+
+	private async key(owner: LoginOwner, body: Body): Promise<unknown> {
+		const stored = await this.deps.service.setApiKey(owner, text(body, "provider"), text(body, "key"), optionalText(body, "region"));
+		return { ok: true, keyHint: stored.keyHint };
+	}
+
+	/**
+	 * The phone's login view. A method select is answered here with the provider's phone-safe option; a select without one (an
+	 * engine that changed its labels) cancels the login instead of leaving the phone a choice it cannot finish. While the accounts
+	 * are busy the select waits.
+	 */
+	private async phoneView(owner: LoginOwner): Promise<LoginView | null> {
+		const view = this.deps.service.view(owner);
+		const prompt = view?.prompt;
+		if (view === null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+		const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === true);
+		try {
+			if (pick === undefined) await this.deps.service.cancelLogin(owner);
+			else await this.deps.service.answer(owner, prompt.dialogId, pick);
+		} catch (error) {
+			if (!(error instanceof AccountsError && error.code === "prompt_gone")) throw error;
+		}
+		return this.deps.service.view(owner);
+	}
+}

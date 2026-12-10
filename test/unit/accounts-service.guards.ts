@@ -36,6 +36,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	handoff: [region("private handOff("), region("private async completeLogin("), region("private async giveModels("), region("private async enginePick("),
 		region("private loginHoldsSession("), region("private runDeferredPick("), region("private async release(")],
 	pick: [region("private async offers("), region("function modelOf("), region("function parseModel(")],
+	resume: [region("resume(): void {")],
 };
 
 const DIR = join(tmpdir(), "zgw-accounts-guards", "run", "accounts");
@@ -1032,6 +1033,49 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await settle();
 			await settle();
 			strictEqual(lists, 2);
+		},
+	},
+	{
+		name: "resume: a pick deferred under a login and kept by quiesce runs exactly once when the hold ends without an engine restart, never while busy",
+		async run(m) {
+			for (const reason of ["maintenance", "update", "handoff"]) {
+				const r = deferredRig(m);
+				await r.svc.startLogin("zgw-fake-oauth", MAC);
+				await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+				r.busy = reason;
+				await r.svc.quiesce(reason);
+				r.svc.resume();
+				for (let i = 0; i < 4; i++) await settle();
+				deepStrictEqual(params(r, "extension_request"), [], reason);
+				strictEqual(r.types().filter((type) => type === "open_session").length, 1, reason);
+				r.busy = null;
+				r.svc.resume();
+				for (let i = 0; i < 6; i++) await settle();
+				deepStrictEqual(params(r, "extension_request").map((p) => [p.sessionId, p.data]), [["m1", { provider: "zgw-fake-oauth", modelId: "fake-auth-1" }]], reason);
+				r.svc.resume();
+				for (let i = 0; i < 4; i++) await settle();
+				strictEqual(params(r, "extension_request").length, 1, reason);
+			}
+			const idle = deferredRig(m);
+			idle.svc.resume();
+			for (let i = 0; i < 4; i++) await settle();
+			deepStrictEqual(idle.calls, []);
+		},
+	},
+	{
+		name: "handoff: an account change during a hold sends nothing and opens no accounts session; resume after the hold gives the model",
+		async run(m) {
+			const r = deferredRig(m);
+			r.replies.set("open_session", () => ({ sessionId: "acc-1", state: { model: { provider: "zgw-fake-oauth", id: "fake-auth-1" } } }));
+			r.busy = "maintenance";
+			r.svc.onEvent({ type: "auth_accounts_changed", provider: "zgw-fake-key" });
+			for (let i = 0; i < 4; i++) await settle();
+			deepStrictEqual(r.calls, []);
+			deepStrictEqual(r.logs, ["accounts model handoff deferred: accounts busy (maintenance)"]);
+			r.busy = null;
+			r.svc.resume();
+			for (let i = 0; i < 6; i++) await settle();
+			deepStrictEqual(params(r, "extension_request").map((p) => [p.sessionId, p.data]), [["m1", { provider: "zgw-fake-oauth", modelId: "fake-auth-1" }]]);
 		},
 	},
 	{

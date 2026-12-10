@@ -326,6 +326,16 @@ export class AccountsService {
 		if (login !== null) this.finish(login, { phase: "interrupted", error: "engine_disconnected" }, true);
 	}
 
+	/**
+	 * Todo 15 (verifier v2c-1): a maintenance hold, an update or a generation handoff that ends without an engine restart brings no
+	 * engine ready, so the gateway calls this when it ends; the model pick that a login or the hold deferred runs now. While still
+	 * busy it stays deferred: the accounts session is never reopened during a hold.
+	 */
+	resume(): void {
+		if (this.deps.busy() !== null) return;
+		this.runDeferredPick();
+	}
+
 	/** Before bridge maintenance, an update start and a generation handoff: no login and no open accounts session remain. */
 	async quiesce(reason: string): Promise<void> {
 		const login = this.running();
@@ -397,6 +407,13 @@ export class AccountsService {
 	}
 
 	private async giveModels(): Promise<void> {
+		// Todo 15: during maintenance, an update or a handoff nothing is sent and the accounts session stays closed; resume() runs it.
+		const busy = this.deps.busy();
+		if (busy !== null) {
+			this.pickDeferred = true;
+			this.deps.log(`accounts model handoff deferred: accounts busy (${busy})`);
+			return;
+		}
 		this.pickDeferred = false;
 		const listed = await this.deps.rpc.command<{ sessions?: Row[] }>("list_sessions", { include_workers: true });
 		const waiting: { sessionId: string; role: string }[] = [];

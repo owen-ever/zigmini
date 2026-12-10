@@ -1,0 +1,1494 @@
+{
+  "suite": "test/mutation/accounts-api.test.ts",
+  "seed": 2095645809,
+  "excluded": {},
+  "survivors": [],
+  "regions": {
+    "routing": {
+      "candidates": 21,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#const run = req.method === \"GET\" ? route.GET : req.method === \"POST\" ? route.POST : undefined;",
+          "file": "src/accounts/api.ts",
+          "line": 193,
+          "operator": "equality-flip",
+          "before": "\t\t\tconst run = req.method === \"GET\" ? route.GET : req.method === \"POST\" ? route.POST : undefined;",
+          "after": "\t\t\tconst run = req.method !== \"GET\" ? route.GET : req.method === \"POST\" ? route.POST : undefined;",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts as mac-loopback: {\"error\":\"method_not_allowed\"}",
+          "verdict": "killed",
+          "ms": 79
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return reply(await run(owner, req.method === \"POST\" ? await readBody(req) : {}));",
+          "file": "src/accounts/api.ts",
+          "line": 195,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn reply(await run(owner, req.method === \"POST\" ? await readBody(req) : {}));",
+          "after": "",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: undefined is not an object (evaluating 'res.text')",
+          "verdict": "killed",
+          "ms": 85
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (denied !== null) return denied;",
+          "file": "src/accounts/api.ts",
+          "line": 191,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\tif (denied !== null) return denied;",
+          "after": "",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts as front-host: {\"providers\":[{\"id\":\"anthropic-subscription\",\"name\":\"Claude\",\"authType\":\"oauth\",\"configured\":true,\"deviceCodeOnly\":false,\"accounts\":[{\"name\":\"default\",\"pinned\":true,\"store\":\"claude-cli\"}]},{\"id\":\"chatgpt-subscription\",\"name\":\"ChatGPT\",\"authType\":\"oauth\",\"configured\":false,\"deviceCodeOnly\":false,\"accounts\":[]},{\"id\":\"zgw-fake-key\",\"name\":\"Fake Key\",\"authType\":\"api_key\",\"configured\":true,\"keyHint\":\"a91\",\"deviceCodeOnly\":false,\"accounts\":[]},{\"id\":\"github-copilot\",\"name\":\"GitHub Copilot\",\"authType\":\"oauth\",\"configured\":false,\"deviceCodeOnly\":true,\"accounts\":[]}],\"login\":{\"provider\":\"zgw-fake-oauth\",\"phase\":\"prompt\",\"prompt\":{\"dialogId\":\"d1\",\"method\":\"input\",\"title\":\"Prompt\",\"secret\":true}}}",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (route === undefined) return reply({ error: \"not_found\" }, 404);",
+          "file": "src/accounts/api.ts",
+          "line": 188,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (route === undefined) return reply({ error: \"not_found\" }, 404);",
+          "after": "",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: undefined is not an object (evaluating 'route.GET')",
+          "verdict": "killed",
+          "ms": 79
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (denied !== null) return denied;",
+          "file": "src/accounts/api.ts",
+          "line": 191,
+          "operator": "equality-flip",
+          "before": "\t\t\t\tif (denied !== null) return denied;",
+          "after": "\t\t\t\tif (denied === null) return denied;",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts as mac-loopback: ",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#0#if (!accountsRoute(path)) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 177,
+          "operator": "negation-removal",
+          "before": "\t\tif (!accountsRoute(path)) return null;",
+          "after": "\t\tif (accountsRoute(path)) return null;",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts/status as mac-loopback: ",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#return reply(await run(owner, req.method === \"POST\" ? await readBody(req) : {}));",
+          "file": "src/accounts/api.ts",
+          "line": 195,
+          "operator": "equality-flip",
+          "before": "\t\t\treturn reply(await run(owner, req.method === \"POST\" ? await readBody(req) : {}));",
+          "after": "\t\t\treturn reply(await run(owner, req.method !== \"POST\" ? await readBody(req) : {}));",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm POST /api/accounts/login as mac-loopback: {\"ok\":false,\"error\":\"invalid_request\",\"message\":\"provider\"}",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (path === ACCOUNTS_STATUS_PATH) return req.method === \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "file": "src/accounts/api.ts",
+          "line": 185,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (path === ACCOUNTS_STATUS_PATH) return req.method === \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "after": "\t\t\tif (path !== ACCOUNTS_STATUS_PATH) return req.method === \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts/status as mac-loopback: {\"error\":\"not_found\"}",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (run === undefined) return reply({ error: \"method_not_allowed\" }, 405);",
+          "file": "src/accounts/api.ts",
+          "line": 194,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (run === undefined) return reply({ error: \"method_not_allowed\" }, 405);",
+          "after": "",
+          "killedBy": "routing: paths outside the accounts routes are not handled; unknown accounts paths are 404 and wrong methods 405: run is not a function. (In 'run(owner, req.method === \"POST\" ? await readBody(req) : {})', 'run' is undefined)",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (run === undefined) return reply({ error: \"method_not_allowed\" }, 405);",
+          "file": "src/accounts/api.ts",
+          "line": 194,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (run === undefined) return reply({ error: \"method_not_allowed\" }, 405);",
+          "after": "\t\t\tif (run !== undefined) return reply({ error: \"method_not_allowed\" }, 405);",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts as mac-loopback: {\"error\":\"method_not_allowed\"}",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (path === ACCOUNTS_STATUS_PATH) return req.method === \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "file": "src/accounts/api.ts",
+          "line": 185,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (path === ACCOUNTS_STATUS_PATH) return req.method === \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "after": "\t\t\tif (path === ACCOUNTS_STATUS_PATH) return req.method !== \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts/status as mac-loopback: {\"error\":\"method_not_allowed\"}",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (!accountsRoute(path)) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 177,
+          "operator": "statement-deletion",
+          "before": "\t\tif (!accountsRoute(path)) return null;",
+          "after": "",
+          "killedBy": "routing: paths outside the accounts routes are not handled; unknown accounts paths are 404 and wrong methods 405: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (\"error\" in gate) return reply({ error: gate.error }, gate.status);",
+          "file": "src/accounts/api.ts",
+          "line": 182,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\tif (\"error\" in gate) return reply({ error: gate.error }, gate.status);",
+          "after": "",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: undefined is not an object (evaluating 'this.deps.appGate(req.headers).device.id')",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#const run = req.method === \"GET\" ? route.GET : req.method === \"POST\" ? route.POST : undefined;",
+          "file": "src/accounts/api.ts",
+          "line": 193,
+          "operator": "equality-flip",
+          "before": "\t\t\tconst run = req.method === \"GET\" ? route.GET : req.method === \"POST\" ? route.POST : undefined;",
+          "after": "\t\t\tconst run = req.method === \"GET\" ? route.GET : req.method !== \"POST\" ? route.POST : undefined;",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm POST /api/accounts/login as mac-loopback: {\"error\":\"method_not_allowed\"}",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (error instanceof AccountsError) return failure(error);",
+          "file": "src/accounts/api.ts",
+          "line": 197,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (error instanceof AccountsError) return failure(error);",
+          "after": "",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: key_needs_secure_link",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (path === ACCOUNTS_STATUS_PATH) return req.method === \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "file": "src/accounts/api.ts",
+          "line": 185,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (path === ACCOUNTS_STATUS_PATH) return req.method === \"GET\" ? reply(await this.statusView()) : reply({ error: \"method_not_allowed\" }, 405);",
+          "after": "",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts/status as mac-loopback: {\"error\":\"not_found\"}",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#0#if (!trusted) {",
+          "file": "src/accounts/api.ts",
+          "line": 180,
+          "operator": "negation-removal",
+          "before": "\t\t\tif (!trusted) {",
+          "after": "\t\t\tif (trusted) {",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts/status as mac-loopback: {\"error\":\"device_not_approved\"}",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#return within(path, ACCOUNTS_PATH) || within(path, APP_ACCOUNTS_PATH);",
+          "file": "src/accounts/api.ts",
+          "line": 73,
+          "operator": "logical-flip",
+          "before": "\treturn within(path, ACCOUNTS_PATH) || within(path, APP_ACCOUNTS_PATH);",
+          "after": "\treturn within(path, ACCOUNTS_PATH) && within(path, APP_ACCOUNTS_PATH);",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts/status as mac-loopback: ",
+          "verdict": "killed",
+          "ms": 71
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return within(path, ACCOUNTS_PATH) || within(path, APP_ACCOUNTS_PATH);",
+          "file": "src/accounts/api.ts",
+          "line": 73,
+          "operator": "statement-deletion",
+          "before": "\treturn within(path, ACCOUNTS_PATH) || within(path, APP_ACCOUNTS_PATH);",
+          "after": "",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts/status as mac-loopback: ",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (route === undefined) return reply({ error: \"not_found\" }, 404);",
+          "file": "src/accounts/api.ts",
+          "line": 188,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (route === undefined) return reply({ error: \"not_found\" }, 404);",
+          "after": "\t\t\tif (route !== undefined) return reply({ error: \"not_found\" }, 404);",
+          "killedBy": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret: npm GET /api/accounts as mac-loopback: {\"error\":\"not_found\"}",
+          "verdict": "killed",
+          "ms": 71
+        },
+        {
+          "id": "src/accounts/api.ts#return-change#0#if (!accountsRoute(path)) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 177,
+          "operator": "return-change",
+          "before": "\t\tif (!accountsRoute(path)) return null;",
+          "after": "\t\tif (!accountsRoute(path)) return \"context_changed\";",
+          "killedBy": "routing: paths outside the accounts routes are not handled; unknown accounts paths are 404 and wrong methods 405: res.text is not a function. (In 'res.text()', 'res.text' is undefined)",
+          "verdict": "killed",
+          "ms": 77
+        }
+      ]
+    },
+    "link": {
+      "candidates": 10,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#return access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "file": "src/accounts/api.ts",
+          "line": 79,
+          "operator": "equality-flip",
+          "before": "\treturn access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "after": "\treturn access.choice === \"tailscale\" || (access.choice !== \"domain\" && access.url.startsWith(\"https://\"));",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: {\"choice\":\"domain\",\"url\":\"https://gw.example.net\"}",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#1#return access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "file": "src/accounts/api.ts",
+          "line": 79,
+          "operator": "logical-flip",
+          "before": "\treturn access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "after": "\treturn access.choice === \"tailscale\" || (access.choice === \"domain\" || access.url.startsWith(\"https://\"));",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: {\"choice\":\"domain\",\"url\":\"http://gw.example.net\"}",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (access === null || access === \"invalid\") return false;",
+          "file": "src/accounts/api.ts",
+          "line": 78,
+          "operator": "logical-flip",
+          "before": "\tif (access === null || access === \"invalid\") return false;",
+          "after": "\tif (access === null && access === \"invalid\") return false;",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: null is not an object (evaluating 'access.choice')",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#return access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "file": "src/accounts/api.ts",
+          "line": 79,
+          "operator": "equality-flip",
+          "before": "\treturn access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "after": "\treturn access.choice !== \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: {\"choice\":\"tailscale\",\"url\":\"http://gw-1.example.net:18742\"}",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#if (access === null || access === \"invalid\") return false;",
+          "file": "src/accounts/api.ts",
+          "line": 78,
+          "operator": "boolean-flip",
+          "before": "\tif (access === null || access === \"invalid\") return false;",
+          "after": "\tif (access === null || access === \"invalid\") return true;",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: null",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "file": "src/accounts/api.ts",
+          "line": 79,
+          "operator": "statement-deletion",
+          "before": "\treturn access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "after": "",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: {\"choice\":\"tailscale\",\"url\":\"http://gw-1.example.net:18742\"}",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#return access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "file": "src/accounts/api.ts",
+          "line": 79,
+          "operator": "logical-flip",
+          "before": "\treturn access.choice === \"tailscale\" || (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "after": "\treturn access.choice === \"tailscale\" && (access.choice === \"domain\" && access.url.startsWith(\"https://\"));",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: {\"choice\":\"tailscale\",\"url\":\"http://gw-1.example.net:18742\"}",
+          "verdict": "killed",
+          "ms": 87
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (access === null || access === \"invalid\") return false;",
+          "file": "src/accounts/api.ts",
+          "line": 78,
+          "operator": "equality-flip",
+          "before": "\tif (access === null || access === \"invalid\") return false;",
+          "after": "\tif (access !== null || access === \"invalid\") return false;",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: {\"choice\":\"tailscale\",\"url\":\"http://gw-1.example.net:18742\"}",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (access === null || access === \"invalid\") return false;",
+          "file": "src/accounts/api.ts",
+          "line": 78,
+          "operator": "statement-deletion",
+          "before": "\tif (access === null || access === \"invalid\") return false;",
+          "after": "",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: null is not an object (evaluating 'access.choice')",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (access === null || access === \"invalid\") return false;",
+          "file": "src/accounts/api.ts",
+          "line": 78,
+          "operator": "equality-flip",
+          "before": "\tif (access === null || access === \"invalid\") return false;",
+          "after": "\tif (access === null || access !== \"invalid\") return false;",
+          "killedBy": "link: a phone key needs Tailscale or an https domain; the Mac key route has no link rule; only keyHint comes back: {\"choice\":\"tailscale\",\"url\":\"http://gw-1.example.net:18742\"}",
+          "verdict": "killed",
+          "ms": 75
+        }
+      ]
+    },
+    "login": {
+      "candidates": 12,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "file": "src/accounts/api.ts",
+          "line": 272,
+          "operator": "logical-flip",
+          "before": "\t\tif (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "after": "\t\tif (typeof answer === \"string\" || view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "killedBy": "login: a device-code-only provider is refused on every surface; a device-code method answer from the Mac too: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "file": "src/accounts/api.ts",
+          "line": 272,
+          "operator": "equality-flip",
+          "before": "\t\tif (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "after": "\t\tif (typeof answer !== \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "killedBy": "login: a device-code-only provider is refused on every surface; a device-code method answer from the Mac too: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "file": "src/accounts/api.ts",
+          "line": 272,
+          "operator": "statement-deletion",
+          "before": "\t\tif (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "after": "",
+          "killedBy": "login: a device-code-only provider is refused on every surface; a device-code method answer from the Mac too: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "file": "src/accounts/api.ts",
+          "line": 272,
+          "operator": "equality-flip",
+          "before": "\t\tif (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "after": "\t\tif (typeof answer === \"string\" && view?.prompt?.method !== \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "killedBy": "login: a device-code-only provider is refused on every surface; a device-code method answer from the Mac too: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (phone && this.phoneMethods[provider] === undefined) throw refusal(\"mac_only_method\");",
+          "file": "src/accounts/api.ts",
+          "line": 256,
+          "operator": "statement-deletion",
+          "before": "\t\tif (phone && this.phoneMethods[provider] === undefined) throw refusal(\"mac_only_method\");",
+          "after": "",
+          "killedBy": "login: a phone starts only a provider with a phone-safe method; the Mac starts any provider that is not device-code-only: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return { login: await this.deps.service.answer(owner, dialogId, answer) };",
+          "file": "src/accounts/api.ts",
+          "line": 273,
+          "operator": "statement-deletion",
+          "before": "\t\treturn { login: await this.deps.service.answer(owner, dialogId, answer) };",
+          "after": "",
+          "killedBy": "login: a device-code-only provider is refused on every surface; a device-code method answer from the Mac too: Value is not JSON serializable",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId === undefined ? {} : { slotId }) });",
+          "file": "src/accounts/api.ts",
+          "line": 257,
+          "operator": "equality-flip",
+          "before": "\t\tconst view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId === undefined ? {} : { slotId }) });",
+          "after": "\t\tconst view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId !== undefined ? {} : { slotId }) });",
+          "killedBy": "login: the Mac starts with provider and slotId, answers values or cancels, and cancels its own login: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (phone && this.phoneMethods[provider] === undefined) throw refusal(\"mac_only_method\");",
+          "file": "src/accounts/api.ts",
+          "line": 256,
+          "operator": "logical-flip",
+          "before": "\t\tif (phone && this.phoneMethods[provider] === undefined) throw refusal(\"mac_only_method\");",
+          "after": "\t\tif (phone || this.phoneMethods[provider] === undefined) throw refusal(\"mac_only_method\");",
+          "killedBy": "login: the Mac starts with provider and slotId, answers values or cancels, and cancels its own login: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#1#if (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "file": "src/accounts/api.ts",
+          "line": 272,
+          "operator": "logical-flip",
+          "before": "\t\tif (typeof answer === \"string\" && view?.prompt?.method === \"select\" && terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "after": "\t\tif (typeof answer === \"string\" && view?.prompt?.method === \"select\" || terminalOnly(view.provider, answer)) throw refusal(\"device_code_unsupported\");",
+          "killedBy": "login: a device-code-only provider is refused on every surface; a device-code method answer from the Mac too: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) throw refusal(\"device_code_unsupported\");",
+          "file": "src/accounts/api.ts",
+          "line": 255,
+          "operator": "statement-deletion",
+          "before": "\t\tif (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) throw refusal(\"device_code_unsupported\");",
+          "after": "",
+          "killedBy": "login: a device-code-only provider is refused on every surface; a device-code method answer from the Mac too: github-copilot mac-headerless",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return { login: phone ? await this.phoneView(owner) : view };",
+          "file": "src/accounts/api.ts",
+          "line": 258,
+          "operator": "statement-deletion",
+          "before": "\t\treturn { login: phone ? await this.phoneView(owner) : view };",
+          "after": "",
+          "killedBy": "login: the Mac starts with provider and slotId, answers values or cancels, and cancels its own login: Value is not JSON serializable",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (phone && this.phoneMethods[provider] === undefined) throw refusal(\"mac_only_method\");",
+          "file": "src/accounts/api.ts",
+          "line": 256,
+          "operator": "equality-flip",
+          "before": "\t\tif (phone && this.phoneMethods[provider] === undefined) throw refusal(\"mac_only_method\");",
+          "after": "\t\tif (phone && this.phoneMethods[provider] !== undefined) throw refusal(\"mac_only_method\");",
+          "killedBy": "login: a phone starts only a provider with a phone-safe method; the Mac starts any provider that is not device-code-only: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        }
+      ]
+    },
+    "phone": {
+      "candidates": 17,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "file": "src/accounts/api.ts",
+          "line": 302,
+          "operator": "equality-flip",
+          "before": "\t\tif (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "after": "\t\tif (view === null || prompt?.method === \"select\" || this.deps.busy() !== null) return view;",
+          "killedBy": "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select: undefined is not an object (evaluating 'prompt.options')",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#0#if (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "file": "src/accounts/api.ts",
+          "line": 308,
+          "operator": "negation-removal",
+          "before": "\t\t\tif (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "after": "\t\t\tif ((error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (this.deps.service.view(owner)?.prompt?.method === \"select\") throw refusal(\"mac_only_method\");",
+          "file": "src/accounts/api.ts",
+          "line": 279,
+          "operator": "statement-deletion",
+          "before": "\t\tif (this.deps.service.view(owner)?.prompt?.method === \"select\") throw refusal(\"mac_only_method\");",
+          "after": "",
+          "killedBy": "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "file": "src/accounts/api.ts",
+          "line": 308,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "after": "\t\t\tif (!(error instanceof AccountsError && error.code !== \"prompt_gone\")) throw error;",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return this.deps.service.view(owner);",
+          "file": "src/accounts/api.ts",
+          "line": 310,
+          "operator": "statement-deletion",
+          "before": "\t\treturn this.deps.service.view(owner);",
+          "after": "",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "file": "src/accounts/api.ts",
+          "line": 302,
+          "operator": "logical-flip",
+          "before": "\t\tif (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "after": "\t\tif (view === null && prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "killedBy": "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select: undefined is not an object (evaluating 'prompt.options')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "file": "src/accounts/api.ts",
+          "line": 302,
+          "operator": "statement-deletion",
+          "before": "\t\tif (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "after": "",
+          "killedBy": "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select: undefined is not an object (evaluating 'prompt.options')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "file": "src/accounts/api.ts",
+          "line": 308,
+          "operator": "logical-flip",
+          "before": "\t\t\tif (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "after": "\t\t\tif (!(error instanceof AccountsError || error.code === \"prompt_gone\")) throw error;",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "file": "src/accounts/api.ts",
+          "line": 308,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (!(error instanceof AccountsError && error.code === \"prompt_gone\")) throw error;",
+          "after": "",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === true);",
+          "file": "src/accounts/api.ts",
+          "line": 303,
+          "operator": "equality-flip",
+          "before": "\t\tconst pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === true);",
+          "after": "\t\tconst pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) !== true);",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return { login: await this.phoneView(owner) };",
+          "file": "src/accounts/api.ts",
+          "line": 281,
+          "operator": "statement-deletion",
+          "before": "\t\treturn { login: await this.phoneView(owner) };",
+          "after": "",
+          "killedBy": "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select: Value is not JSON serializable",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === true);",
+          "file": "src/accounts/api.ts",
+          "line": 303,
+          "operator": "boolean-flip",
+          "before": "\t\tconst pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === true);",
+          "after": "\t\tconst pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === false);",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#1#if (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "file": "src/accounts/api.ts",
+          "line": 302,
+          "operator": "logical-flip",
+          "before": "\t\tif (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "after": "\t\tif (view === null || prompt?.method !== \"select\" && this.deps.busy() !== null) return view;",
+          "killedBy": "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select: undefined is not an object (evaluating 'prompt.options')",
+          "verdict": "killed",
+          "ms": 71
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (this.deps.service.view(owner)?.prompt?.method === \"select\") throw refusal(\"mac_only_method\");",
+          "file": "src/accounts/api.ts",
+          "line": 279,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.deps.service.view(owner)?.prompt?.method === \"select\") throw refusal(\"mac_only_method\");",
+          "after": "\t\tif (this.deps.service.view(owner)?.prompt?.method !== \"select\") throw refusal(\"mac_only_method\");",
+          "killedBy": "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "file": "src/accounts/api.ts",
+          "line": 302,
+          "operator": "equality-flip",
+          "before": "\t\tif (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "after": "\t\tif (view !== null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (pick === undefined) await this.deps.service.cancelLogin(owner);",
+          "file": "src/accounts/api.ts",
+          "line": 305,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (pick === undefined) await this.deps.service.cancelLogin(owner);",
+          "after": "\t\t\tif (pick !== undefined) await this.deps.service.cancelLogin(owner);",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#2#if (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "file": "src/accounts/api.ts",
+          "line": 302,
+          "operator": "equality-flip",
+          "before": "\t\tif (view === null || prompt?.method !== \"select\" || this.deps.busy() !== null) return view;",
+          "after": "\t\tif (view === null || prompt?.method !== \"select\" || this.deps.busy() === null) return view;",
+          "killedBy": "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 72
+        }
+      ]
+    },
+    "listing": {
+      "candidates": 17,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (busy !== null) throw new AccountsError(\"accounts_busy\", 409, busy);",
+          "file": "src/accounts/api.ts",
+          "line": 239,
+          "operator": "statement-deletion",
+          "before": "\t\tif (busy !== null) throw new AccountsError(\"accounts_busy\", 409, busy);",
+          "after": "",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (typeof check !== \"object\" || check === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 129,
+          "operator": "equality-flip",
+          "before": "\tif (typeof check !== \"object\" || check === null) return null;",
+          "after": "\tif (typeof check !== \"object\" || check !== null) return null;",
+          "killedBy": "listing: an account test keeps only outcome fields; the engine's diagnostics stay out: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#for (const key of [\"model\", \"outcome\", \"reason\", \"status\", \"at\"]) if (row[key] !== undefined) view[key] = row[key];",
+          "file": "src/accounts/api.ts",
+          "line": 132,
+          "operator": "equality-flip",
+          "before": "\tfor (const key of [\"model\", \"outcome\", \"reason\", \"status\", \"at\"]) if (row[key] !== undefined) view[key] = row[key];",
+          "after": "\tfor (const key of [\"model\", \"outcome\", \"reason\", \"status\", \"at\"]) if (row[key] === undefined) view[key] = row[key];",
+          "killedBy": "listing: an account test keeps only outcome fields; the engine's diagnostics stay out: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return { providers: rows, keyAllowed: secureLink(this.deps.access()), login: await this.phoneView(owner) };",
+          "file": "src/accounts/api.ts",
+          "line": 249,
+          "operator": "statement-deletion",
+          "before": "\t\treturn { providers: rows, keyAllowed: secureLink(this.deps.access()), login: await this.phoneView(owner) };",
+          "after": "",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Value is not JSON serializable",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#return-change#0#if (typeof check !== \"object\" || check === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 129,
+          "operator": "return-change",
+          "before": "\tif (typeof check !== \"object\" || check === null) return null;",
+          "after": "\tif (typeof check !== \"object\" || check === null) return \"context_changed\";",
+          "killedBy": "listing: an account test keeps only outcome fields; the engine's diagnostics stay out: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#const accounts = provider.configured && provider.authType === \"oauth\" ? await this.deps.service.accounts(provider.id) : [];",
+          "file": "src/accounts/api.ts",
+          "line": 242,
+          "operator": "logical-flip",
+          "before": "\t\t\tconst accounts = provider.configured && provider.authType === \"oauth\" ? await this.deps.service.accounts(provider.id) : [];",
+          "after": "\t\t\tconst accounts = provider.configured || provider.authType === \"oauth\" ? await this.deps.service.accounts(provider.id) : [];",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#...(phone ? { phoneSignIn: provider.authType === \"oauth\" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "file": "src/accounts/api.ts",
+          "line": 245,
+          "operator": "equality-flip",
+          "before": "\t\t\t\t...(phone ? { phoneSignIn: provider.authType === \"oauth\" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "after": "\t\t\t\t...(phone ? { phoneSignIn: provider.authType === \"oauth\" && this.phoneMethods[provider.id] === undefined } : {}), accounts,",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (typeof check !== \"object\" || check === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 129,
+          "operator": "equality-flip",
+          "before": "\tif (typeof check !== \"object\" || check === null) return null;",
+          "after": "\tif (typeof check === \"object\" || check === null) return null;",
+          "killedBy": "listing: an account test keeps only outcome fields; the engine's diagnostics stay out: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (typeof check !== \"object\" || check === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 129,
+          "operator": "logical-flip",
+          "before": "\tif (typeof check !== \"object\" || check === null) return null;",
+          "after": "\tif (typeof check !== \"object\" && check === null) return null;",
+          "killedBy": "listing: an account test keeps only outcome fields; the engine's diagnostics stay out: undefined is not an object (evaluating 'row[key]')",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#...(phone ? { phoneSignIn: provider.authType === \"oauth\" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "file": "src/accounts/api.ts",
+          "line": 245,
+          "operator": "logical-flip",
+          "before": "\t\t\t\t...(phone ? { phoneSignIn: provider.authType === \"oauth\" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "after": "\t\t\t\t...(phone ? { phoneSignIn: provider.authType === \"oauth\" || this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return view;",
+          "file": "src/accounts/api.ts",
+          "line": 133,
+          "operator": "statement-deletion",
+          "before": "\treturn view;",
+          "after": "",
+          "killedBy": "listing: an account test keeps only outcome fields; the engine's diagnostics stay out: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#0#if (!phone) return { providers: rows, login: this.deps.service.view(owner) };",
+          "file": "src/accounts/api.ts",
+          "line": 248,
+          "operator": "negation-removal",
+          "before": "\t\tif (!phone) return { providers: rows, login: this.deps.service.view(owner) };",
+          "after": "\t\tif (phone) return { providers: rows, login: this.deps.service.view(owner) };",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#...(phone ? { phoneSignIn: provider.authType === \"oauth\" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "file": "src/accounts/api.ts",
+          "line": 245,
+          "operator": "equality-flip",
+          "before": "\t\t\t\t...(phone ? { phoneSignIn: provider.authType === \"oauth\" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "after": "\t\t\t\t...(phone ? { phoneSignIn: provider.authType !== \"oauth\" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (typeof check !== \"object\" || check === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 129,
+          "operator": "statement-deletion",
+          "before": "\tif (typeof check !== \"object\" || check === null) return null;",
+          "after": "",
+          "killedBy": "listing: an account test keeps only outcome fields; the engine's diagnostics stay out: undefined is not an object (evaluating 'row[key]')",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (busy !== null) throw new AccountsError(\"accounts_busy\", 409, busy);",
+          "file": "src/accounts/api.ts",
+          "line": 239,
+          "operator": "equality-flip",
+          "before": "\t\tif (busy !== null) throw new AccountsError(\"accounts_busy\", 409, busy);",
+          "after": "\t\tif (busy === null) throw new AccountsError(\"accounts_busy\", 409, busy);",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (!phone) return { providers: rows, login: this.deps.service.view(owner) };",
+          "file": "src/accounts/api.ts",
+          "line": 248,
+          "operator": "statement-deletion",
+          "before": "\t\tif (!phone) return { providers: rows, login: this.deps.service.view(owner) };",
+          "after": "",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#const accounts = provider.configured && provider.authType === \"oauth\" ? await this.deps.service.accounts(provider.id) : [];",
+          "file": "src/accounts/api.ts",
+          "line": 242,
+          "operator": "equality-flip",
+          "before": "\t\t\tconst accounts = provider.configured && provider.authType === \"oauth\" ? await this.deps.service.accounts(provider.id) : [];",
+          "after": "\t\t\tconst accounts = provider.configured && provider.authType !== \"oauth\" ? await this.deps.service.accounts(provider.id) : [];",
+          "killedBy": "listing: providers carry device-code and phone flags and account rows for configured OAuth providers only; busy refuses: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 74
+        }
+      ]
+    },
+    "writes": {
+      "candidates": 3,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#\"/test\": { POST: async (owner, body) => ({ ok: true, check: checkView(await this.deps.service.test(owner, text(body, \"provider\"), text(body, \"name\"))) }) },",
+          "file": "src/accounts/api.ts",
+          "line": 157,
+          "operator": "boolean-flip",
+          "before": "\t\t\"/test\": { POST: async (owner, body) => ({ ok: true, check: checkView(await this.deps.service.test(owner, text(body, \"provider\"), text(body, \"name\"))) }) },",
+          "after": "\t\t\"/test\": { POST: async (owner, body) => ({ ok: false, check: checkView(await this.deps.service.test(owner, text(body, \"provider\"), text(body, \"name\"))) }) },",
+          "killedBy": "writes: logout, pin, remove, reset, order and test reach the service with the Mac owner and exact fields: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#\"/login\": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, false) },",
+          "file": "src/accounts/api.ts",
+          "line": 148,
+          "operator": "boolean-flip",
+          "before": "\t\t\"/login\": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, false) },",
+          "after": "\t\t\"/login\": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, true) },",
+          "killedBy": "writes: logout, pin, remove, reset, order and test reach the service with the Mac owner and exact fields: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#\"\": { GET: (owner) => this.listing(owner, false) },",
+          "file": "src/accounts/api.ts",
+          "line": 147,
+          "operator": "boolean-flip",
+          "before": "\t\t\"\": { GET: (owner) => this.listing(owner, false) },",
+          "after": "\t\t\"\": { GET: (owner) => this.listing(owner, true) },",
+          "killedBy": "writes: logout, pin, remove, reset, order and test reach the service with the Mac owner and exact fields: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        }
+      ]
+    },
+    "status": {
+      "candidates": 23,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return this.reading;",
+          "file": "src/accounts/api.ts",
+          "line": 217,
+          "operator": "statement-deletion",
+          "before": "\t\treturn this.reading;",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: undefined is not an object (evaluating 'this.fresh().catch')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/model-accounts.ts#equality-flip#0#return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state === \"needs_attention\") };",
+          "file": "src/model-accounts.ts",
+          "line": 35,
+          "operator": "equality-flip",
+          "before": "\treturn { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state === \"needs_attention\") };",
+          "after": "\treturn { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state !== \"needs_attention\") };",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (this.reading !== null) return this.reading;",
+          "file": "src/accounts/api.ts",
+          "line": 214,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.reading !== null) return this.reading;",
+          "after": "\t\tif (this.reading === null) return this.reading;",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: null is not an object (evaluating 'this.fresh().catch')",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return this.known;",
+          "file": "src/accounts/api.ts",
+          "line": 224,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn this.known;",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: undefined is not an object (evaluating 'status.ready')",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#this.stale = false;",
+          "file": "src/accounts/api.ts",
+          "line": 221,
+          "operator": "boolean-flip",
+          "before": "\t\tthis.stale = false;",
+          "after": "\t\tthis.stale = true;",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (status === null) throw this.deps.busy() !== null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "file": "src/accounts/api.ts",
+          "line": 233,
+          "operator": "statement-deletion",
+          "before": "\t\tif (status === null) throw this.deps.busy() !== null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: null is not an object (evaluating 'status.ready')",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "file": "src/accounts/api.ts",
+          "line": 215,
+          "operator": "logical-flip",
+          "before": "\t\tif (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "after": "\t\tif (!this.stale && this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 80
+        },
+        {
+          "id": "src/model-accounts.ts#statement-deletion#0#return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state === \"needs_attention\") };",
+          "file": "src/model-accounts.ts",
+          "line": 35,
+          "operator": "statement-deletion",
+          "before": "\treturn { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state === \"needs_attention\") };",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/model-accounts.ts#boolean-flip#1#if (status === null) return { ready: false, needsAttention: false };",
+          "file": "src/model-accounts.ts",
+          "line": 34,
+          "operator": "boolean-flip",
+          "before": "\tif (status === null) return { ready: false, needsAttention: false };",
+          "after": "\tif (status === null) return { ready: false, needsAttention: true };",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "file": "src/accounts/api.ts",
+          "line": 215,
+          "operator": "statement-deletion",
+          "before": "\t\tif (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (status === null) throw this.deps.busy() !== null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "file": "src/accounts/api.ts",
+          "line": 233,
+          "operator": "equality-flip",
+          "before": "\t\tif (status === null) throw this.deps.busy() !== null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "after": "\t\tif (status !== null) throw this.deps.busy() !== null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: null is not an object (evaluating 'status.ready')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/model-accounts.ts#boolean-flip#0#if (status === null) return { ready: false, needsAttention: false };",
+          "file": "src/model-accounts.ts",
+          "line": 34,
+          "operator": "boolean-flip",
+          "before": "\tif (status === null) return { ready: false, needsAttention: false };",
+          "after": "\tif (status === null) return { ready: true, needsAttention: false };",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#1#if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "file": "src/accounts/api.ts",
+          "line": 215,
+          "operator": "logical-flip",
+          "before": "\t\tif (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "after": "\t\tif (!this.stale || this.deps.busy() !== null && !this.deps.ready()) return Promise.resolve(this.known);",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#this.stale = true;",
+          "file": "src/accounts/api.ts",
+          "line": 226,
+          "operator": "boolean-flip",
+          "before": "\t\t\tthis.stale = true;",
+          "after": "\t\t\tthis.stale = false;",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "file": "src/accounts/api.ts",
+          "line": 215,
+          "operator": "equality-flip",
+          "before": "\t\tif (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "after": "\t\tif (!this.stale || this.deps.busy() === null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/model-accounts.ts#equality-flip#0#if (status === null) return { ready: false, needsAttention: false };",
+          "file": "src/model-accounts.ts",
+          "line": 34,
+          "operator": "equality-flip",
+          "before": "\tif (status === null) return { ready: false, needsAttention: false };",
+          "after": "\tif (status !== null) return { ready: false, needsAttention: false };",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: null is not an object (evaluating 'status.ready')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return accountsHealth(this.known);",
+          "file": "src/accounts/api.ts",
+          "line": 210,
+          "operator": "statement-deletion",
+          "before": "\t\treturn accountsHealth(this.known);",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#0#if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "file": "src/accounts/api.ts",
+          "line": 215,
+          "operator": "negation-removal",
+          "before": "\t\tif (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "after": "\t\tif (this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (this.reading !== null) return this.reading;",
+          "file": "src/accounts/api.ts",
+          "line": 214,
+          "operator": "statement-deletion",
+          "before": "\t\tif (this.reading !== null) return this.reading;",
+          "after": "",
+          "killedBy": "status: concurrent reads share one engine read: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/model-accounts.ts#statement-deletion#0#if (status === null) return { ready: false, needsAttention: false };",
+          "file": "src/model-accounts.ts",
+          "line": 34,
+          "operator": "statement-deletion",
+          "before": "\tif (status === null) return { ready: false, needsAttention: false };",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: null is not an object (evaluating 'status.ready')",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (status === null) throw this.deps.busy() !== null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "file": "src/accounts/api.ts",
+          "line": 233,
+          "operator": "equality-flip",
+          "before": "\t\tif (status === null) throw this.deps.busy() !== null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "after": "\t\tif (status === null) throw this.deps.busy() === null ? new AccountsError(\"accounts_busy\", 409, this.deps.busy()!) : new AccountsError(\"engine_not_ready\", 503);",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#1#if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "file": "src/accounts/api.ts",
+          "line": 215,
+          "operator": "negation-removal",
+          "before": "\t\tif (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);",
+          "after": "\t\tif (!this.stale || this.deps.busy() !== null || this.deps.ready()) return Promise.resolve(this.known);",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return { ready: status.ready, unsupported: status.unsupported, providers: status.providers.map(({ id, name, state }) => ({ id, name, state })) };",
+          "file": "src/accounts/api.ts",
+          "line": 234,
+          "operator": "statement-deletion",
+          "before": "\t\treturn { ready: status.ready, unsupported: status.unsupported, providers: status.providers.map(({ id, name, state }) => ({ id, name, state })) };",
+          "after": "",
+          "killedBy": "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready: Value is not JSON serializable",
+          "verdict": "killed",
+          "ms": 75
+        }
+      ]
+    },
+    "body": {
+      "candidates": 25,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#return-change#0#if (value === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 122,
+          "operator": "return-change",
+          "before": "\tif (value === null) return null;",
+          "after": "\tif (value === null) return \"context_changed\";",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (value === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 122,
+          "operator": "statement-deletion",
+          "before": "\tif (value === null) return null;",
+          "after": "",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#1#if (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "file": "src/accounts/api.ts",
+          "line": 123,
+          "operator": "logical-flip",
+          "before": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "after": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" || name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: order {\"provider\":\"p\",\"names\":[\"\"]}",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "file": "src/accounts/api.ts",
+          "line": 108,
+          "operator": "statement-deletion",
+          "before": "\tif (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "after": "",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: login {}",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return body[field] === undefined ? undefined : text(body, field);",
+          "file": "src/accounts/api.ts",
+          "line": 113,
+          "operator": "statement-deletion",
+          "before": "\treturn body[field] === undefined ? undefined : text(body, field);",
+          "after": "",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: login {\"provider\":\"p\",\"slotId\":\"\"}",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "file": "src/accounts/api.ts",
+          "line": 123,
+          "operator": "equality-flip",
+          "before": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "after": "\tif (!Array.isArray(value) || !value.every((name) => typeof name !== \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "file": "src/accounts/api.ts",
+          "line": 108,
+          "operator": "logical-flip",
+          "before": "\tif (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "after": "\tif (typeof value !== \"string\" && value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: login {}",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return value as string[];",
+          "file": "src/accounts/api.ts",
+          "line": 124,
+          "operator": "statement-deletion",
+          "before": "\treturn value as string[];",
+          "after": "",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#0#if (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "file": "src/accounts/api.ts",
+          "line": 123,
+          "operator": "negation-removal",
+          "before": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "after": "\tif (Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: undefined is not an object (evaluating 'value.every')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#1#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "file": "src/accounts/api.ts",
+          "line": 102,
+          "operator": "logical-flip",
+          "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "after": "\tif (typeof value !== \"object\" || value === null && Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "file": "src/accounts/api.ts",
+          "line": 102,
+          "operator": "equality-flip",
+          "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "after": "\tif (typeof value !== \"object\" || value !== null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: null is not an object (evaluating 'body[field]')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (value === null) return null;",
+          "file": "src/accounts/api.ts",
+          "line": 122,
+          "operator": "equality-flip",
+          "before": "\tif (value === null) return null;",
+          "after": "\tif (value !== null) return null;",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: order {\"provider\":\"p\"}",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#value = raw === \"\" ? {} : JSON.parse(raw);",
+          "file": "src/accounts/api.ts",
+          "line": 98,
+          "operator": "equality-flip",
+          "before": "\t\tvalue = raw === \"\" ? {} : JSON.parse(raw);",
+          "after": "\t\tvalue = raw !== \"\" ? {} : JSON.parse(raw);",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "file": "src/accounts/api.ts",
+          "line": 108,
+          "operator": "equality-flip",
+          "before": "\tif (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "after": "\tif (typeof value === \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return value;",
+          "file": "src/accounts/api.ts",
+          "line": 109,
+          "operator": "statement-deletion",
+          "before": "\treturn value;",
+          "after": "",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "file": "src/accounts/api.ts",
+          "line": 123,
+          "operator": "equality-flip",
+          "before": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "after": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name === \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: order {\"provider\":\"p\",\"names\":[\"\"]}",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#1#if (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "file": "src/accounts/api.ts",
+          "line": 108,
+          "operator": "equality-flip",
+          "before": "\tif (typeof value !== \"string\" || value === \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "after": "\tif (typeof value !== \"string\" || value !== \"\") throw new AccountsError(\"invalid_request\", 400, field);",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#logical-flip#0#if (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "file": "src/accounts/api.ts",
+          "line": 123,
+          "operator": "logical-flip",
+          "before": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "after": "\tif (!Array.isArray(value) && !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: undefined is not an object (evaluating 'value.every')",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "file": "src/accounts/api.ts",
+          "line": 102,
+          "operator": "statement-deletion",
+          "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "after": "",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#if (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "file": "src/accounts/api.ts",
+          "line": 123,
+          "operator": "statement-deletion",
+          "before": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "after": "",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: order {\"provider\":\"p\"}",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return value as Body;",
+          "file": "src/accounts/api.ts",
+          "line": 103,
+          "operator": "statement-deletion",
+          "before": "\treturn value as Body;",
+          "after": "",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: undefined is not an object (evaluating 'body[field]')",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#negation-removal#1#if (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "file": "src/accounts/api.ts",
+          "line": 123,
+          "operator": "negation-removal",
+          "before": "\tif (!Array.isArray(value) || !value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "after": "\tif (!Array.isArray(value) || value.every((name) => typeof name === \"string\" && name !== \"\")) throw new AccountsError(\"invalid_request\", 400, \"names\");",
+          "killedBy": "body: required, optional and list fields are checked and named in the 400 answer; valid values pass through unchanged: order {\"provider\":\"p\",\"names\":[\"\"]}",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "file": "src/accounts/api.ts",
+          "line": 102,
+          "operator": "equality-flip",
+          "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "after": "\tif (typeof value === \"object\" || value === null || Array.isArray(value)) throw new AccountsError(\"invalid_json\", 400);",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 76
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#return body[field] === undefined ? undefined : text(body, field);",
+          "file": "src/accounts/api.ts",
+          "line": 113,
+          "operator": "equality-flip",
+          "before": "\treturn body[field] === undefined ? undefined : text(body, field);",
+          "after": "\treturn body[field] !== undefined ? undefined : text(body, field);",
+          "killedBy": "body: every POST body is read once; bad JSON and non-object bodies are 400 invalid_json and reach nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 74
+        }
+      ]
+    },
+    "reply": {
+      "candidates": 4,
+      "results": [
+        {
+          "id": "src/accounts/api.ts#boolean-flip#0#return reply({ ok: false, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);",
+          "file": "src/accounts/api.ts",
+          "line": 87,
+          "operator": "boolean-flip",
+          "before": "\treturn reply({ ok: false, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);",
+          "after": "\treturn reply({ ok: true, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);",
+          "killedBy": "reply: errors carry the code, the sanitized detail when there is one, and no-store; other failures are not swallowed: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 74
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return reply({ ok: false, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);",
+          "file": "src/accounts/api.ts",
+          "line": 87,
+          "operator": "statement-deletion",
+          "before": "\treturn reply({ ok: false, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);",
+          "after": "",
+          "killedBy": "reply: errors carry the code, the sanitized detail when there is one, and no-store; other failures are not swallowed: undefined is not an object (evaluating 'res.text')",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/api.ts#equality-flip#0#return reply({ ok: false, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);",
+          "file": "src/accounts/api.ts",
+          "line": 87,
+          "operator": "equality-flip",
+          "before": "\treturn reply({ ok: false, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);",
+          "after": "\treturn reply({ ok: false, error: error.code, ...(error.detail !== undefined ? {} : { message: error.detail }) }, error.status);",
+          "killedBy": "reply: errors carry the code, the sanitized detail when there is one, and no-store; other failures are not swallowed: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "src/accounts/api.ts#statement-deletion#0#return Response.json(body, { status, headers: { \"Cache-Control\": \"no-store\" } });",
+          "file": "src/accounts/api.ts",
+          "line": 83,
+          "operator": "statement-deletion",
+          "before": "\treturn Response.json(body, { status, headers: { \"Cache-Control\": \"no-store\" } });",
+          "after": "",
+          "killedBy": "reply: errors carry the code, the sanitized detail when there is one, and no-store; other failures are not swallowed: undefined is not an object (evaluating 'res.text')",
+          "verdict": "killed",
+          "ms": 75
+        }
+      ]
+    }
+  }
+}
