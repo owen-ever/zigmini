@@ -19,8 +19,8 @@ const OPERATORS: readonly { name: string; pattern: RegExp; replace: (match: stri
 	{ name: "type-change", pattern: /type: boolean/g, replace: () => "type: string" },
 	{ name: "sha-slice", pattern: /0:8/g, replace: () => "0:7" },
 	{ name: "radix-change", pattern: /16#/g, replace: () => "10#" },
-	{ name: "flag-removal", pattern: / --frozen-lockfile/g, replace: () => "" },
-	{ name: "command-change", pattern: /test:mutation$|test\/unit\/package-shape\.test\.ts$/g, replace: (m) => m === "test:mutation" ? "test:all" : "test/unit" },
+	{ name: "flag-removal", pattern: / --frozen-lockfile| --all$/g, replace: () => "" },
+	{ name: "command-change", pattern: /test:mutation --all$|test\/unit\/package-shape\.test\.ts$/g, replace: (m) => m === "test:mutation --all" ? "test:all" : "test/unit" },
 ];
 const DELETABLE = /^(?:- run:|- uses:|- name:|run:|if:|timeout-minutes:|runs-on:|push:|pull_request:|workflow_dispatch:|branches:|inputs:|mutation:|type:|default:|description:)/;
 
