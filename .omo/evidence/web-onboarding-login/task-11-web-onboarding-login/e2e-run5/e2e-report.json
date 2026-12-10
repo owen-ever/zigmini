@@ -1,0 +1,137 @@
+{
+  "task": "web-onboarding-login todo 11 end-to-end web onboarding",
+  "engine": "Aside CLI repl (browser order 1; own tabs closed by each step; no emulation set)",
+  "pass": false,
+  "steps": [
+    {
+      "name": "bootstrap-consent",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the printed URL opens the setup page at the language step; the token is gone from the address",
+          "pass": true,
+          "detail": {
+            "path": "/",
+            "steps": [
+              "Language",
+              "Permission",
+              "License",
+              "Engine",
+              "Start"
+            ]
+          }
+        },
+        {
+          "name": "an npm install shows the steps Language, Permission, License, Engine, Start and the permission notice; Agree is off until the word is typed",
+          "pass": true,
+          "detail": {
+            "steps": [
+              "Language",
+              "Permission",
+              "License",
+              "Engine",
+              "Start"
+            ],
+            "notice": 1089,
+            "agreeOff": true
+          }
+        },
+        {
+          "name": "after the consent the page asks for the engine license",
+          "pass": true
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "01-bootstrap-language.png",
+        "02-bootstrap-consent-typed.png",
+        "03-bootstrap-license.png"
+      ],
+      "error": null,
+      "ms": 1540
+    },
+    {
+      "name": "bootstrap-install",
+      "ok": true,
+      "checks": [
+        {
+          "name": "Install starts the engine install (the button is off while it runs)",
+          "pass": true
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "04-bootstrap-install.png"
+      ],
+      "error": null,
+      "ms": 1489
+    },
+    {
+      "name": "bootstrap-install-wait",
+      "ok": false,
+      "checks": [
+        {
+          "name": "still installing",
+          "pass": false,
+          "detail": "engine_candidate_executable_escape"
+        },
+        {
+          "name": "the setup page answers while the engine installs",
+          "pass": true
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [],
+      "error": null,
+      "ms": 86329
+    }
+  ],
+  "checks": [
+    {
+      "name": "zigmini setup --no-open prints the one-time setup page URL",
+      "pass": true
+    },
+    {
+      "name": "Agree on the page writes the consent record",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "stopUninstall": 0,
+    "cleanup": {
+      "labels": [],
+      "ports": [],
+      "processes": [],
+      "tabsLeft": "0",
+      "rootRemoved": true
+    }
+  },
+  "screenshots": [
+    "01-bootstrap-language.png",
+    "02-bootstrap-consent-typed.png",
+    "03-bootstrap-license.png",
+    "04-bootstrap-install.png"
+  ],
+  "at": "2026-12-10T13:40:17.015Z"
+}

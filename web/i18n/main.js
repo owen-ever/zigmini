@@ -83,7 +83,6 @@ const STRINGS = [
 
 	// Chat header
 	["head.sessionTransition", "Switching session", "세션 교체 중"],
-	["head.loginNotice", "Sign in to your model account", "모델 계정에 로그인하세요"],
 	["head.updateNotice.tip", "Open Update in Settings", "설정의 업데이트 열기"],
 	["head.newSession", "New session", "새 세션"],
 	// Bug 283: while the open agent's definition changed, the same button is the way to apply it and says so.
