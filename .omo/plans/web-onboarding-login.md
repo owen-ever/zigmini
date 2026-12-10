@@ -230,7 +230,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - isolated home, `zigmini setup --no-open`, drive the page by curl (language, `동의`, license, stub install, start) -> `/api/health` omo ready; failure - missing token -> 403, Host `example.com` -> 403, decline -> exit 3 and no home. Evidence `.omo/evidence/web-onboarding-login/task-6-web-onboarding-login.txt`.
   Commit: Y | feat(setup): finish setup in a browser page instead of terminal prompts
 
-- [ ] 7. Build the web onboarding steps and the model accounts screen
+- [x] 7. Build the web onboarding steps and the model accounts screen
   Recommended task executor category: visual-engineering - web UI in the existing settings patterns.
   What to do / Must NOT do:
   - `/setup` route (`src/main.ts`) serves the web app in onboarding mode with steps: "Model accounts" (at least one usable account or an explicit "Skip for now"), "Notion" (optional; Mac-only write-only `PUT /api/settings/notion-token` writing `<home>/secrets/notion-token` 0600 via `src/runtime/paths.ts:126-127`; GET returns only `{set: boolean}`), "Phone and external access" (the existing `#enroll` / `#access-form` section, now able to turn the app port on via todo 12, then the QR), "Done".
@@ -360,6 +360,11 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   - `test/contract/accounts-attention-gateway.contract.test.ts:122` asserts `notices.length <= 1`: assert the exact delivery (one `accounts.attention` event, or the documented snapshot path) so a missing notice fails.
   Acceptance criteria: a guard that fails before and passes after: web access change, then `zigmini start` in an isolated install -> bridge pid unchanged and no bootout of the bridge label; message guard for `~`; tightened contract fails when the notice is missing; mutation sentinel.
   Parallelization: Wave 5 (parallel to todo 7; disjoint files) | Blocked by: 12 | Blocks: 11
+
+- [ ] 18. Follow-up from the todo 7 verifier: remove the unused i18n key `head.loginNotice` from `web/i18n/main.js` (its only user `#login-notice` was removed by todo 7)
+  Recommended task executor category: unspecified-high - done in the todo 11 lane.
+  Acceptance criteria: no reference to the key remains (grep), settings-i18n-web and web i18n tests stay green.
+  Parallelization: Wave 6 (inside todo 11) | Blocked by: 7 | Blocks: -
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
