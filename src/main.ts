@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
-import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -80,6 +80,7 @@ import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "./runtime/paths.ts";
 import { AccountsService } from "./accounts/service.ts";
+import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
@@ -374,6 +375,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	onLifecycle: (record) => console.log(NATIVE_LIFECYCLE_PREFIX + JSON.stringify(record)),
 	onRecoveryReceipt: (record) => console.log(RECOVERY_RECEIPT_PREFIX + JSON.stringify(record)),
 	onEvent: (e) => {
+		if (e.type === "auth_accounts_changed") accountsApi.invalidate();
 		if (accounts.onEvent(e)) return;
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
@@ -381,6 +383,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	},
 	onStatus: (s, d) => {
 		accounts.onStatus(s);
+		accountsApi.invalidate();
 		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
@@ -404,12 +407,14 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 });
 // Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
 let accountsChecker: ReturnType<typeof defaultChecker> | undefined;
+const accountsBusy = () => hub.maintenanceOwner() !== null ? "maintenance" : updateRunning(readState(runtime.home), Date.now()) ? "update"
+	: updateApi.draining?.() === true ? "handoff" : null;
 const accounts = new AccountsService({
 	rpc: omo,
 	dir: join(runtime.run, `accounts${slotSuffix(runtime.slot)}`),
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
-	busy: () => hub.maintenanceOwner() !== null ? "maintenance" : updateRunning(readState(runtime.home), Date.now()) ? "update"
-		: updateApi.draining?.() === true ? "handoff" : null,
+	busy: accountsBusy,
+	onChange: () => accountsApi.invalidate(),
 	log: (line) => console.log(line),
 	sanitize: (text) => sanitizeProviderError(text, accountsChecker ??= defaultChecker()),
 	schedule: (ms, run) => {
@@ -417,6 +422,16 @@ const accounts = new AccountsService({
 		return () => clearTimeout(timer);
 	},
 	savedModel: () => store.getSetting("omo.model"),
+});
+// Web onboarding todo 4: the accounts routes for the Mac web, approved phones and the status everyone may read (src/accounts/api.ts).
+const accountsApi = new AccountsApi({
+	service: accounts,
+	macOnly: (req) => macOnly(req, true, agentToolClients),
+	appGate: (headers) => appPortGate(store, headers),
+	access: () => readAccess(runtimeHome()),
+	busy: accountsBusy,
+	ready: () => omo.currentStatus === "ready",
+	log: (line) => console.log(line),
 });
 // Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
 // a decision still waits on it (its parked question is asked again there). Releases during one recovery run coalesce.
@@ -828,6 +843,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	const url = new URL(req.url);
 	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
 	if (agentsLocked && agentRouteLocked(url.pathname)) return agentsLockedResponse();
+	const accountsResponse = await accountsApi.handle(req, url, trusted);
+	if (accountsResponse !== null) return accountsResponse;
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}
@@ -1100,6 +1117,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			runtime: runtimeView(),
 			voice: voiceSetting.enabled() ? "on" : "off",
 			...healthProviders(installKind(), agentDir()),
+			accounts: accountsApi.health(),
 		});
 	}
 	if (url.pathname === UPDATE_STATUS_PATH && req.method === "GET") return Response.json(updateChecker.status());
