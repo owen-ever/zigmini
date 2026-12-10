@@ -16,9 +16,10 @@ const BROWSER_HEADERS = ["origin", "referer", "sec-fetch-site"];
 const PROXY_HEADERS = new Set(["x-forwarded-for", "x-forwarded-host", "forwarded"]);
 const MESSAGE = { en: "This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)", ko: "이 요청은 맥 자체의 게이트웨이 웹 화면(http://127.0.0.1)에서만 받습니다" };
 
+// One expression (plan follow-up 19): the earlier loop ended in `return false;`, whose deletion no input could observe because
+// the only caller reads the result as a condition (undefined and false refuse nothing alike).
 function proxied(headers: Headers): boolean {
-	for (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith("tailscale-user-")) return true;
-	return false;
+	return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) || name.startsWith("tailscale-user-"));
 }
 
 function refusal(error: string): Response {
