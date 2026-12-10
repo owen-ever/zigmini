@@ -321,7 +321,7 @@ function moduleInfo(path: string): ModuleInfo {
 				continue;
 			}
 			const names: [string, string | null][] = [];
-			for (; j < tokens.length && j < i + 400 && !isPunct(tokens[j], ";"); j++) {
+			for (; j < tokens.length; j++) {
 				const t = tokens[j]!;
 				if (isPunct(t, "{")) {
 					const end = closing(tokens, j);

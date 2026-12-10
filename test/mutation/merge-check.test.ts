@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// The guards build real temporary git repos (about 3 s for all guards), so the per-mutant limit is 60 s: the
-// unmutated control must still finish within a tenth of it.
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/merge-check.guards.ts"), timeoutMs: 60_000 };
+// The guards build real temporary git repos. With the version-value guards of improvement 605 all guards take about
+// 7.5 s in a mutant child (control 7531 ms, seed 1782717756), so the per-mutant limit is 100 s: the unmutated control
+// must still finish within a tenth of it.
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/merge-check.guards.ts"), timeoutMs: 100_000 };
 
 const EQUIVALENT: Readonly<Record<string, string>> = {};
 

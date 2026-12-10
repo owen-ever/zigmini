@@ -45,11 +45,12 @@ const SOURCES: Readonly<Record<string, string>> = {
 	"test/unit/blocked.guards.ts": "import type { MutationRegion } from \"../fixtures/mutation.ts\";\nexport const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: \"src/store.ts\", anchor: \"if (d.kind === \\\"question\\\") return null;\", lines: 1 }];\n",
 	"test/mutation/blocked.test.ts": "import { MUTATION_REGIONS } from \"../unit/blocked.guards.ts\";\nconsole.log(MUTATION_REGIONS);\n",
 	// Inline regions with constants of one declaration.
-	"test/mutation/release.test.ts": "const STORE = \"src/store.ts\", HUB = \"src/hub.ts\";\nconst regions = [{ file: STORE, anchor: \"if (d.blocked) return null;\", lines: 1 }, { file: HUB, anchor: \"const { title } = x;\" }];\nconsole.log(regions);\n",
+	// A later assignment (`else HUB = ...`) is not a declaration: the region keeps the declared file.
+	"test/mutation/release.test.ts": "let STORE = \"src/store.ts\", HUB = \"src/hub.ts\";\nconst regions = [{ file: STORE, anchor: \"if (d.blocked) return null;\", lines: 1 }, { file: HUB, anchor: \"const { title } = x;\" }];\nif (process.argv.length > 9) console.log(regions);\nelse HUB = \"src/other.ts\";\n",
 	// A `.map` over names with a template anchor.
 	"test/mutation/allow.test.ts": "const regions = [\"gate\", \"release\"].map((name) => ({ file: `src/${\"store\"}.ts`, anchor: `export function ${name}(` }));\nconsole.log(regions);\n",
 	// A destructuring pattern `{ file, anchor }` is not a region object.
-	"test/mutation/other.test.ts": "const regions = [{ file: \"src/other.ts\", anchor: \"export const other\" }];\nfor (const { file, anchor } of regions) console.log(file, anchor);\n",
+	"test/mutation/other.test.ts": "const regions = [{ file: \"src/other.ts\", anchor: \"export const other\" }];\nfor (const { file, anchor } of regions) console.log(file, anchor);\nconsole.log({ file: conf.paths.dir, anchor: \"export const other\" });\n",
 	// Regions made by a function, one per call.
 	"test/mutation/maker.test.ts": "type Rule = { file: string; anchor: string; lines: number };\nconst STORE = \"src/store.ts\";\nconst rule = (file: string, anchor: string): Rule => ({ file, anchor, lines: 1 });\nconsole.log([rule(STORE, \"export function release(\"), rule(\"src/hub.ts\", \"const { title } = x;\")]);\n",
 	// A file name with a part only known at run time: a pattern over the existing versions.
@@ -65,7 +66,8 @@ const SOURCES: Readonly<Record<string, string>> = {
 	"test/mutation/unknown.test.ts": "export function regions(file: string) {\n\treturn [{ file, anchor: \"export function\" }];\n}\n",
 	// A file name built from JSON read with readFileSync in an imported module.
 	"test/unit/pin.ts": "import { readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nexport const PIN: { omo: string } = JSON.parse(readFileSync(join(import.meta.dir, \"../../src/compat.json\"), \"utf8\"));\n",
-	"test/mutation/patch.test.ts": "import { PIN } from \"../unit/pin.ts\";\nconst PATCH = `host/patches/omo-${PIN.omo}-x.patch` as const;\nconsole.log([{ file: PATCH, anchor: \"+added\" }]);\n",
+	// A member of a string (`PIN.omo.length`) is no file name.
+	"test/mutation/patch.test.ts": "import { PIN } from \"../unit/pin.ts\";\nconst PATCH = `host/patches/omo-${PIN.omo}-x.patch` as const;\nconsole.log([{ file: PATCH, anchor: \"+added\" }, { file: PIN.omo.length, anchor: \"+added\" }]);\n",
 };
 
 async function git(repo: string, ...args: string[]): Promise<string> {
@@ -141,7 +143,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([paths.source, paths.targets, paths.anchors], ["path", ["test/fixtures/q.ts"], []]);
 			const unknown = of("unknown.test.ts");
 			deepStrictEqual([unknown.source, unknown.unknown], ["unknown", ["test/mutation/unknown.test.ts:2 file"]]);
-			deepStrictEqual(of("patch.test.ts").targets, ["host/patches/omo-9.9.9-x.patch"]);
+			deepStrictEqual([of("patch.test.ts").targets, of("patch.test.ts").unknown], [["host/patches/omo-9.9.9-x.patch"], []]);
 			deepStrictEqual([of("other.test.ts").source, of("other.test.ts").unknown], ["region", []]);
 			const made = of("maker.test.ts");
 			deepStrictEqual([made.source, made.targets], ["region", ["src/hub.ts", "src/store.ts"]]);
@@ -207,6 +209,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await m.select.baseCommit(rig.repo, "HEAD~1"), rig.base);
 			await git(rig.repo, "update-ref", "refs/remotes/origin/dev", rig.base);
 			strictEqual(await m.select.baseCommit(rig.repo, null), rig.base);
+		}),
+	},
+	{
+		name: "plan-keeps-names-and-all-as-before",
+		run: (m) => within(async (rig) => {
+			const lines: string[] = [];
+			const plan = (argv: string[]) => m.select.planRun(argv, { root: rig.repo, dir: rig.dir, evidenceDir: rig.evidence, log: (line) => lines.push(line) });
+			const named = await plan(["other", "unknown"]);
+			deepStrictEqual([named.exit, named.files], [null, ["other.test.ts", "unknown.test.ts"]]);
+			const all = await plan(["--all"]);
+			deepStrictEqual([all.exit, all.files], [null, NAMES]);
+			const none = await plan(["nothing-matches"]);
+			deepStrictEqual([none.exit, none.files], [1, []]);
+			const listed = await plan(["other", "--list"]);
+			deepStrictEqual([listed.exit, listed.files], [0, []]);
+			const bad = await plan(["--base"]);
+			deepStrictEqual([bad.exit, bad.files], [2, []]);
+			deepStrictEqual(lines, [`MUTATION_RUN no test files in ${rig.dir} match nothing-matches`, "MUTATION_SELECTED other.test.ts <- name",
+				`MUTATION_RUN --base needs a commit\n${m.select.RUN_USAGE}`]);
+			strictEqual(existsSync(rig.evidence), false, "names and --all wrote selection evidence");
 		}),
 	},
 	{
