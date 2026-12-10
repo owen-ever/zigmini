@@ -80,7 +80,7 @@ Registered agents (the role conversations you create on the web) are the excepti
    ```sh
    bun add -g zigmini
    ```
-   - Until `zigmini setup` (step 19) has finished, the other commands print `` 아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요. `` (the installation is not finished yet; run `zigmini setup` first) on the error output. `--version`, `--help`, `setup`, `consent`, `migrate` and `migrate-run` do not print it. `zigmini --help` also says to run setup first.
+   - Until `zigmini setup` (step 15) has finished, the other commands print `` 아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요. `` (the installation is not finished yet; run `zigmini setup` first) on the error output. `--version`, `--help`, `setup`, `consent`, `migrate` and `migrate-run` do not print it. `zigmini --help` also says to run setup first.
 9. Check that the shell finds the `zigmini` command.
    ```sh
    zigmini --version
@@ -136,11 +136,18 @@ When the gateway is ready, the browser moves on to the gateway's own setup page,
 
 If setup already has your consent, the license and the pinned engine, it doesn't show the setup page again. It finishes the remaining steps and opens http://127.0.0.1:8700/setup. You can run `zigmini setup` again at any time; it keeps the steps that are already done. Only one `zigmini setup` runs at a time.
 
-Terminal sign-in is still possible as an alternative. `zigmini doctor` shows the command that starts the pinned engine with the right agent folder; type `/login` in it. The default agent folder is `~/.omo/agent`, and other OMO installations that use the same folder share its sign-ins.
+Terminal sign-in is still possible as an alternative, for example for a method marked **Terminal only (planned)**. Start the pinned engine with the agent folder, then type `/login` and pick the method:
+
+```sh
+env OMO_CODING_AGENT_DIR=~/.omo/agent SENPI_CODING_AGENT_DIR=~/.omo/agent bun ~/.zigmini/omo/current/node_modules/.bin/omo
+```
+
+With `--agent-dir`, use that folder in both variables. When no model account is signed in at all, `zigmini doctor` warns about it and prints this command with the exact paths of this Mac. The default agent folder is `~/.omo/agent`, and other OMO installations that use the same folder share its sign-ins.
 
 ### Install without the browser
 
 `--non-interactive` runs everything in the terminal and asks nothing except the permission consent. Type `동의` when it asks. Without a question, the saved language is used, else the system language (`LANG`, `ko…` means Korean), else English. It doesn't sign in to a model account: when none is found, it prints the address of the gateway's `/setup` page and goes on.
+
 To install without questions, use the options. You must still type the permission consent.
 ```sh
 zigmini setup --non-interactive --accept-license --access lan
@@ -340,7 +347,7 @@ Use these workarounds.
   ```sh
   zigmini setup --access lan   # or tailscale, or domain --domain https://<domain>
   ```
-- **After the installation the agent does not answer.** No model account is signed in (for example you pressed **Skip for now**), or an account needs a new sign-in. Press **Sign in to a model account** or **Sign in again** in the chat header, or open "Model accounts" in the web settings, and sign in there. `zigmini doctor` also warns about it and shows the terminal command as an alternative.
+- **After the installation the agent does not answer.** No model account is signed in (for example you pressed **Skip for now**), or an account needs a new sign-in. Press **Sign in to a model account** or **Sign in again** in the chat header, or open "Model accounts" in the web settings, and sign in there. When no account is signed in at all, `zigmini doctor` also warns about it and shows the terminal command as an alternative; an account that only needs a new sign-in shows up in the web and the app, not in `zigmini doctor`.
 - Old DB backups, unused engine versions, files left by updates, merged worktrees and old gateway Docker images appear in "Cleanup" in the web screen settings. Only the items you select are removed, and files go to the macOS Trash. The worktree of a work that merged and finished is removed on its own with `git worktree remove` when it has no changes, no new or evidence files and no process inside; its branch stays. See [Housekeeping](docs/operator.md#housekeeping).
 
 ## Uninstall

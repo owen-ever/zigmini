@@ -165,7 +165,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    ```
    setup prints `Finish setup in the browser page: http://127.0.0.1:<port>/...` and opens that page in the browser. The terminal waits for the page. Don't close it.
    - If no browser opens, open the printed address in a browser on the same MacBook.
-   - If the result is `Another zigmini setup is already running (pid N).`, finish or stop that setup first.
+   - If the result starts with `Another zigmini setup is already running`, finish or stop that setup first.
 9. On the page, choose **English**, so that the labels match the lines below. On **Permission notice**, read the notice, type `동의` in the field and press **Agree**.
    - If the page shows **You did not agree**, the word was different from `동의`, or you pressed **Do not agree**. Nothing was installed. Start again from step 8.
 10. On **Engine license**, press **Accept**. On **Install the engine**, press **Install**. The page shows Download, License, Check and Ready. This can take a few minutes.

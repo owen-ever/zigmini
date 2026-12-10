@@ -48,3 +48,13 @@ android/README.md / .ko.md
 == Security scan
 "$HOME/.bun/bin/zigmini" scan ~/Developer/zgw-wt/web-onboarding-login-8bd0f0d8-t10 -> see SCAN lines below (written before commit).
 SCAN exit 0; SECURITY_SCAN_SUMMARY didScan:true counts.total 0 (baseline revision 6, freshness verified).
+
+== Review fixes (verifier v10-verdict.json, 4 findings)
+1. README.ko.md duplicated "묻지 않고 설치하려면..." line removed; README.md blank line added before "To install without questions".
+2. README.md/.ko.md:83 step 19 -> step 15 (install list now ends at 15).
+3. doctor condition: src/cli/doctor.ts:165-168 adds item accounts (with loginHint) only when /api/doctor counts.providers === 0.
+   README (terminal alternative paragraph + "agent does not answer" row), manual 2.8 terminal-only bullet, operator step 1, EN and KO:
+   now say doctor warns and prints the command only when no account is signed in; a re-login-only account shows in web/app, not doctor.
+   Terminal-only methods: the docs give the command shape loginHint builds (src/cli/setup.ts:165-168, engine env from
+   src/engine/omo-ai.ts:70: OMO_CODING_AGENT_DIR and SENPI_CODING_AGENT_DIR; launcher ~/.zigmini/omo/current/node_modules/.bin/omo), then /login.
+4. docs/second-mac-check.md:168 now "starts with `Another zigmini setup is already running`" (src/cli/messages.ts:56).
