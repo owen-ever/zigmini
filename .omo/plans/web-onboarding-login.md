@@ -180,7 +180,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - curl `POST /api/update/consent` with `Host: 127.0.0.1:<port>` and no browser headers on an isolated gateway is accepted; real browser (Aside -> bsk -> headless Chrome) on `http://127.0.0.1:<port>` submits the update consent card and the access form successfully; on an isolated gateway with a stub update source that needs a schema confirmation, the Mac web schema "Continue" request is not refused by `macOnly` (status is not 403 `mac_only`) and the update proceeds to `started`; failure - same requests with `Host: front.example.net` and `Origin: https://front.example.net` -> 403 `mac_only` (`front.example.net` stands for the Tailscale Serve name). Evidence `.omo/evidence/web-onboarding-login/task-3-web-onboarding-login.txt`.
   Commit: Y | feat(security): add the Mac-only rule for consent and access writes
 
-- [ ] 4. Add accounts routes for the Mac web, approved phones and remote status
+- [x] 4. Add accounts routes for the Mac web, approved phones and remote status
   Recommended task executor category: unspecified-high - route layer over the service with three caller classes.
   What to do / Must NOT do:
   - New `src/accounts/api.ts`, routed from `routeApi` (`src/main.ts:1038`):
@@ -247,7 +247,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - isolated gateway with `fakeAuth`; browser (Aside -> bsk -> headless Chrome) completes fake OAuth (manual code) and fake key from `/setup`, sets a sentinel Notion token (status shows set, value never shown), removes one account through the confirmation that names the shared-folder effect, then a chat turn is answered; before any account the header shows the sign-in button that opens `#accounts`; with a fake provider needing attention the header shows the `accounts.attention` notice and its re-login button opens `#accounts`; failure - page opened with a front Host shows status only and no sign-in buttons; wrong key shows the error and the field is empty. Evidence `.omo/evidence/web-onboarding-login/task-7-web-onboarding-login/` (screenshots without secrets).
   Commit: Y | feat(web): onboarding steps and model accounts settings
 
-- [ ] 8. Turn sign-in problems into one re-login notice
+- [x] 8. Turn sign-in problems into one re-login notice
   Recommended task executor category: unspecified-high - hub error mapping and protocol event.
   What to do / Must NOT do:
   - Adopt improvement 423 candidates 2 and 3 (G22): `src/hub.ts` re-reads `AccountsService.status()` at every engine-ready transition and every account change event, and publishes `accounts.attention {providers:[{id,name,state}]}` (new type in `src/protocol.ts`) once; repeats update the same notice; one push to the app; automatic turns are not held.
@@ -336,13 +336,21 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Acceptance criteria: contract test fails before (first account, next turn refused "No API key found for the selected model.") and passes after for a main and a work session; a session with a model keeps it; maintenance is not blocked after a finished or cancelled login.
   Parallelization: Wave 2 (inside todo 2) | Blocked by: 1 | Blocks: 4, 8
 
-- [ ] 15. Follow-up from the todo 2 verifier (v2c-1): run a deferred model pick when a maintenance hold or an update ends without an engine restart
+- [x] 15. Follow-up from the todo 2 verifier (v2c-1): run a deferred model pick when a maintenance hold or an update ends without an engine restart
   Recommended task executor category: unspecified-high - done in the todo 4 lane (it owns `src/main.ts` in wave 3).
   What to do / Must NOT do:
   - `quiesce()` closes the accounts session without running a deferred pick and relies on engine ready or a later release. The omo-check accept path (`host/omo-check/check.ts:140-145`) and an update that rolls back without restarting (`src/update/helper.ts:47` NOT_RESTARTED) end without an engine ready status, so main and work sessions without a model wait for the next accounts call.
   - Run the deferred pick when the maintenance hold is released and when an update or generation handoff ends without a restart; keep the rule that the accounts session is never reopened during a hold.
   Acceptance criteria: a guard that fails before and passes after: key set during a running login, quiesce for maintenance, hold released without an engine restart -> the main session gets exactly one pick; mutation sentinel; no pick while the hold is active.
   Parallelization: Wave 3 (inside todo 4) | Blocked by: 2 | Blocks: -
+
+- [ ] 16. Follow-up from the todo 8 verifier: wire the attention notice into the running gateway and re-read it after the gateway's own account changes
+  Recommended task executor category: unspecified-high - done in the todo 12 lane (it owns `src/main.ts` in wave 4).
+  What to do / Must NOT do:
+  - Nothing calls `hub.attachAccounts(accounts)` in `src/main.ts` (near the AccountsService construction), so the production gateway never publishes `accounts.attention` (IS-6). Wire it before the engine link starts.
+  - The engine's `auth_accounts_changed` after a gateway key set reached the link about 60 s late (todo 8 evidence `run3-contract.log` ATTN_TRACE; cause not proven). Find the cause from code flow; if the gateway's own account writes do not reach the hub promptly, re-read the attention state from the service's change hook as well, at the cause, without a timer.
+  Acceptance criteria: an integrated contract on the real `src/main.ts` path (isolated gateway with `fakeAuth`) that fails before and passes after: a fake provider needing attention publishes one `accounts.attention` at engine ready, and a key set through `POST /api/accounts/key` updates the notice without waiting for a late engine event; mutation sentinel.
+  Parallelization: Wave 4 (inside todo 12) | Blocked by: 2, 4, 8 | Blocks: 7, 9
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
