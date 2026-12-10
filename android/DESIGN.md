@@ -82,6 +82,29 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   screen; above its 닫기 button a card in the same style shows 앱 버전 as `versionName (versionCode)` and 게이트웨이 버전
   (`current` of `/api/update/status`, or 알 수 없음). The long-press version screen stays. Tags: `gateways-version`,
   `gateways-app-version`, `gateways-gateway-version`.
+- **Accounts notice** (`ui/AccountsSettings.kt`, plan web-onboarding-login todo 9): one row under the header divider, on the
+  chat and on the work status view: `card` background, a 4dp `warn` stripe over the row's full height, 13sp text and an
+  accent PillButton that opens the model accounts screen. An account that must sign in again shows "Sign in again: <names>"
+  (known providers by their model picker label); else a gateway whose status says not ready shows "Sign in to a model
+  account". At most one row; none for an older gateway, an unknown state or an engine without account commands. It never
+  disables the composer. Tags: `accounts-attention`, `accounts-sign-in-banner`, `accounts-notice-text`, `accounts-notice-open`.
+- **Model accounts screen**: the connection screen lists a full-width "Model accounts" PillButton between the manual and the
+  security settings (tag `settings-accounts`; accent with the notice text as its description while a sign-in is needed,
+  neutral otherwise; left out when the gateway has no accounts routes). The button and the header notice open a full screen
+  built like the app version screen: 20sp title, neutral Close pill, 1dp deep divider, then a scrolling column with 12dp
+  padding and 8dp gaps. One `card` per provider the phone can sign in to: short label (15sp SemiBold) over the gateway's
+  name (12sp muted), a status chip (`ok` signed in, `warn` needs sign-in, OutlineTag for not signed in), one row per account
+  with a "Sign in again" pill (accent when needed), and "Sign in" or "Add account". A running sign-in shows inside its card
+  as a `deep` 4dp box: the step list, an accent "Open the sign-in page" pill, the engine's prompt as it is, a paste field,
+  Send and Cancel. "Other providers (N)" (input pill with a ▼/▲ glyph) unfolds API key rows and the other sign-in methods as
+  6dp `card` rows.
+  Every limit is a visible 12sp muted help line: the Mac-only actions under the title, the link rule above the key rows, and
+  the reason on each row without a phone method. A key field is masked; a key and a pasted value use a plain `remember`
+  (never saved state) and leave the field when sent. No dialog, no new color, no animation.
+  Tags: `accounts-screen`, `accounts-close`, `accounts-help-manage`, `account-provider-<id>`, `account-state-<id>`,
+  `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
+  `account-login-field`, `account-login-submit`, `account-login-cancel`, `accounts-other-toggle`, `accounts-help-key-link`,
+  `account-key-<id>`, `account-key-open-<id>`, `account-key-field`, `account-key-save`, `account-help-<id>`.
 - **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
 - **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
 - **BouncingAvatar**: the mascot in its 36dp column, see Motion.

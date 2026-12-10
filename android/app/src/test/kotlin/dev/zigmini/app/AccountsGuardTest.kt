@@ -1,0 +1,432 @@
+package dev.zigmini.app
+
+import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountEntry
+import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountLoginStep
+import dev.zigmini.app.ui.AccountOffer
+import dev.zigmini.app.ui.AccountPrompt
+import dev.zigmini.app.ui.AccountProvider
+import dev.zigmini.app.ui.AccountProviderState
+import dev.zigmini.app.ui.AccountsListing
+import dev.zigmini.app.ui.AccountsNoticeKind
+import dev.zigmini.app.ui.AccountsStatus
+import dev.zigmini.app.ui.accountErrorKey
+import dev.zigmini.app.ui.accountLoginAfter
+import dev.zigmini.app.ui.accountLoginOf
+import dev.zigmini.app.ui.accountLoginRunning
+import dev.zigmini.app.ui.accountLoginStep
+import dev.zigmini.app.ui.accountOffer
+import dev.zigmini.app.ui.accountProviderState
+import dev.zigmini.app.ui.accountsAttentionOf
+import dev.zigmini.app.ui.accountsListingOf
+import dev.zigmini.app.ui.accountsNoticeKind
+import dev.zigmini.app.ui.accountsStatusOf
+import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.AccountsStrings
+import kotlinx.serialization.json.JsonElement
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.lang.reflect.InvocationTargetException
+
+/** The phone accounts rules of `dev.zigmini.app.ui.AccountsSettingsKt` (plan web-onboarding-login todo 9): the shipped functions or one code mutant. */
+internal class AccountRules(
+    val listing: (JsonElement?) -> AccountsListing?,
+    val status: (JsonElement?) -> AccountsStatus?,
+    val attention: (JsonElement?) -> List<AccountAttention>?,
+    val login: (JsonElement?) -> AccountLogin?,
+    val offer: (String, Boolean, Boolean, Boolean) -> AccountOffer,
+    val notice: (Boolean?, Boolean, List<AccountAttention>) -> AccountsNoticeKind?,
+    val running: (AccountLogin?) -> Boolean,
+    val step: (AccountLogin) -> AccountLoginStep,
+    val after: (AccountLogin?, AccountLogin?) -> AccountLogin?,
+    val state: (AccountProvider) -> AccountProviderState,
+    val errorKey: (String?) -> String,
+)
+
+internal val shippedAccounts = AccountRules(
+    ::accountsListingOf, ::accountsStatusOf, ::accountsAttentionOf, ::accountLoginOf, ::accountOffer, ::accountsNoticeKind,
+    ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
+)
+
+private fun json(text: String): JsonElement = GatewayJson.parseToJsonElement(text)
+
+private fun providerRow(row: String, rule: AccountRules): AccountProvider? =
+    rule.listing(json("""{"providers":[$row],"keyAllowed":false,"login":null}"""))?.providers?.singleOrNull()
+
+private val BARE = AccountProvider("p", "p", "oauth", false, null, false, false, emptyList())
+
+internal fun guardAccountRows(rule: AccountRules) {
+    fun accounts(rows: String) = providerRow("""{"id":"p","name":"P","authType":"oauth","configured":true,"accounts":[$rows]}""", rule)?.accounts
+    assertEquals(listOf(AccountEntry("default", false)), accounts("""{"name":"default","pinned":false}"""))
+    val mustSignInAgain = listOf(
+        """{"name":"a","signIn":"needs_sign_in"}""", """{"name":"a","signedOut":true}""",
+        """{"name":"a","blocked":true,"blockedReason":"auth_error"}""", """{"name":"a","blocked":true,"blockedReason":"disabled"}""",
+    )
+    for (row in mustSignInAgain) assertEquals(row, listOf(AccountEntry("a", true)), accounts(row))
+    val fine = listOf(
+        """{"name":"a","signIn":"signed_in"}""", """{"name":"a","signIn":true}""", """{"name":"a","signedOut":false}""",
+        """{"name":"a","signedOut":"true"}""", """{"name":"a","signedOut":1}""", """{"name":"a","signedOut":null}""",
+        """{"name":"a","signedOut":[true]}""", """{"name":"a","blocked":true}""", """{"name":"a","blocked":true,"blockedReason":"rate_limit"}""",
+        """{"name":"a","blocked":true,"blockedReason":7}""", """{"name":"a","blocked":false,"blockedReason":"auth_error"}""",
+        """{"name":"a","blocked":"true","blockedReason":"disabled"}""", """{"name":"a","blockedReason":"disabled"}""",
+    )
+    for (row in fine) assertEquals(row, listOf(AccountEntry("a", false)), accounts(row))
+    assertEquals(
+        "rows without a usable name are dropped", listOf(AccountEntry("b", false)),
+        accounts("""{"pinned":true},{"name":""},{"name":5},{"name":null},"x",[1],null,{"name":"b"}"""),
+    )
+    assertEquals(
+        listOf(AccountEntry("a", true), AccountEntry("b", false), AccountEntry("c", true)),
+        accounts("""{"name":"a","signedOut":true},{"name":"b"},{"name":"c","signIn":"needs_sign_in"}"""),
+    )
+}
+
+internal fun guardProviderRows(rule: AccountRules) {
+    assertEquals(
+        AccountProvider("claude", "Claude", "oauth", true, null, false, true, listOf(AccountEntry("default", false))),
+        providerRow("""{"id":"claude","name":"Claude","authType":"oauth","configured":true,"deviceCodeOnly":false,"phoneSignIn":true,"accounts":[{"name":"default"}]}""", rule),
+    )
+    assertEquals(
+        AccountProvider("key", "Key", "api_key", true, "3a91", true, false, emptyList()),
+        providerRow("""{"id":"key","name":"Key","authType":"api_key","configured":true,"keyHint":"3a91","deviceCodeOnly":true,"phoneSignIn":false,"accounts":[]}""", rule),
+    )
+    assertEquals("a row with only its id and auth type", BARE, providerRow("""{"id":"p","authType":"oauth"}""", rule))
+    for (name in listOf("\"\"", "5", "null", "[\"x\"]")) {
+        assertEquals("name=$name falls back to the id", "p", providerRow("""{"id":"p","name":$name,"authType":"oauth"}""", rule)?.name)
+    }
+    for (flag in listOf("configured", "deviceCodeOnly", "phoneSignIn")) {
+        for (value in listOf("\"true\"", "1", "null", "[true]", "{}", "false")) {
+            assertEquals("$flag=$value", BARE, providerRow("""{"id":"p","authType":"oauth","$flag":$value}""", rule))
+        }
+        val on = providerRow("""{"id":"p","authType":"oauth","$flag":true}""", rule)
+        assertEquals(flag, listOf(flag == "configured", flag == "deviceCodeOnly", flag == "phoneSignIn"), listOf(on?.configured, on?.deviceCodeOnly, on?.phoneSignIn))
+    }
+    for (hint in listOf("7", "true", "null", "[\"x\"]")) assertNull("keyHint=$hint", providerRow("""{"id":"p","authType":"api_key","keyHint":$hint}""", rule)?.keyHint)
+    for (accounts in listOf("null", "{}", "\"x\"", "5")) {
+        assertEquals("accounts=$accounts", BARE, providerRow("""{"id":"p","authType":"oauth","accounts":$accounts}""", rule))
+    }
+    val dropped = listOf(
+        """{"authType":"oauth"}""", """{"id":"","authType":"oauth"}""", """{"id":5,"authType":"oauth"}""", """{"id":"p"}""",
+        """{"id":"p","authType":5}""", "\"p\"", "null", "[]",
+    )
+    for (row in dropped) assertNull(row, providerRow(row, rule))
+}
+
+internal fun guardListing(rule: AccountRules) {
+    val row = """{"id":"p","name":"P","authType":"oauth"}"""
+    val provider = AccountProvider("p", "P", "oauth", false, null, false, false, emptyList())
+    assertEquals(AccountsListing(listOf(provider), true, null), rule.listing(json("""{"providers":[$row],"keyAllowed":true,"login":null}""")))
+    assertEquals(AccountsListing(emptyList(), false, null), rule.listing(json("""{"providers":[]}""")))
+    assertEquals(
+        "malformed rows are dropped and the order stays", listOf("p", "q"),
+        rule.listing(json("""{"providers":[5,$row,null,{"id":"x"},{"id":"q","authType":"api_key"},"s"]}"""))?.providers?.map { it.id },
+    )
+    for (allowed in listOf("\"true\"", "1", "null", "false", "[true]")) {
+        assertEquals("keyAllowed=$allowed", false, rule.listing(json("""{"providers":[],"keyAllowed":$allowed}"""))?.keyAllowed)
+    }
+    assertEquals(
+        AccountLogin("p", "url", "https://example.com/a", null, null, null, null),
+        rule.listing(json("""{"providers":[],"login":{"provider":"p","phase":"url","url":"https://example.com/a"}}"""))?.login,
+    )
+    for (data in listOf("null", "[]", "5", "\"x\"", "{}", """{"providers":{}}""", """{"providers":null}""", """{"keyAllowed":true}""")) {
+        assertNull(data, rule.listing(json(data)))
+    }
+    assertNull(rule.listing(null))
+}
+
+internal fun guardLoginView(rule: AccountRules) {
+    val full = """{"provider":"p","phase":"prompt","url":"https://example.com/sign-in?state=1","progress":"waiting",""" +
+        """"prompt":{"dialogId":"d1","method":"input","title":"Paste the code","message":"m","placeholder":"code","secret":true},"error":"e","message":"why"}"""
+    assertEquals(
+        AccountLogin("p", "prompt", "https://example.com/sign-in?state=1", "waiting", AccountPrompt("d1", "input", "Paste the code", "m", "code"), "e", "why"),
+        rule.login(json(full)),
+    )
+    assertEquals(AccountLogin("p", "starting", null, null, null, null, null), rule.login(json("""{"provider":"p","phase":"starting"}""")))
+    val notHttps = listOf(
+        "\"http://example.com/a\"", "\"intent://example.com\"", "\"file:///a\"", "\"https://\"", "\"https://exa mple.com\"",
+        "\" https://example.com\"", "\"HTTPS://example.com\"", "\"\"", "5", "null",
+    )
+    for (url in notHttps) {
+        val view = rule.login(json("""{"provider":"p","phase":"url","url":$url}"""))
+        assertEquals("url=$url keeps the view", "url", view?.phase)
+        assertNull("url=$url", view?.url)
+    }
+    assertEquals("https://example.com/", rule.login(json("""{"provider":"p","phase":"url","url":"https://example.com/"}"""))?.url)
+    assertEquals(
+        AccountPrompt("d", "select", "", null, null),
+        rule.login(json("""{"provider":"p","phase":"prompt","prompt":{"dialogId":"d","method":"select"}}"""))?.prompt,
+    )
+    val noPrompt = listOf(
+        "null", "5", "[]", "\"d\"", """{"method":"input"}""", """{"dialogId":"d"}""", """{"dialogId":5,"method":"input"}""",
+        """{"dialogId":"d","method":true}""",
+    )
+    for (prompt in noPrompt) {
+        val view = rule.login(json("""{"provider":"p","phase":"prompt","prompt":$prompt}"""))
+        assertEquals("prompt=$prompt keeps the view", "prompt", view?.phase)
+        assertNull("prompt=$prompt", view?.prompt)
+    }
+    for (title in listOf("5", "null", "[]")) {
+        val view = rule.login(json("""{"provider":"p","phase":"prompt","prompt":{"dialogId":"d","method":"input","title":$title}}"""))
+        assertEquals("title=$title", "", view?.prompt?.title)
+    }
+    val noView = listOf(
+        "null", "[]", "\"p\"", "{}", """{"provider":"p"}""", """{"phase":"url"}""", """{"provider":5,"phase":"url"}""",
+        """{"provider":"p","phase":null}""",
+    )
+    for (data in noView) assertNull(data, rule.login(json(data)))
+    assertNull(rule.login(null))
+}
+
+internal fun guardStatus(rule: AccountRules) {
+    assertEquals(AccountsStatus(true, false), rule.status(json("""{"ready":true,"unsupported":false,"providers":[]}""")))
+    assertEquals(AccountsStatus(false, true), rule.status(json("""{"ready":false,"unsupported":true,"providers":[]}""")))
+    assertEquals(AccountsStatus(false, false), rule.status(json("""{"ready":false}""")))
+    assertEquals(AccountsStatus(true, false), rule.status(json("""{"ready":true,"unsupported":"true"}""")))
+    val malformed = listOf(
+        "null", "[]", "true", "{}", """{"ready":"true"}""", """{"ready":1}""", """{"ready":null}""", """{"ready":[true]}""",
+        """{"unsupported":true}""",
+    )
+    for (data in malformed) assertNull(data, rule.status(json(data)))
+    assertNull(rule.status(null))
+}
+
+internal fun guardAttention(rule: AccountRules) {
+    assertEquals(
+        listOf(AccountAttention("claude", "Claude"), AccountAttention("gpt", "gpt")),
+        rule.attention(json("""{"providers":[{"id":"claude","name":"Claude","state":"needs_attention"},{"id":"gpt","state":"needs_attention"}]}""")),
+    )
+    assertEquals("an empty list clears the notice", emptyList<AccountAttention>(), rule.attention(json("""{"providers":[]}""")))
+    val dropped = """5,null,"x",{"name":"N","state":"needs_attention"},{"id":"","state":"needs_attention"},{"id":7,"state":"needs_attention"},""" +
+        """{"id":"ok","name":"Ok","state":"ok"},{"id":"none","state":"none"},{"id":"bare"},{"id":"b","state":true}"""
+    assertEquals(
+        listOf(AccountAttention("keep", "keep")),
+        rule.attention(json("""{"providers":[$dropped,{"id":"keep","name":"","state":"needs_attention"}]}""")),
+    )
+    for (name in listOf("5", "null", "[]")) {
+        assertEquals(
+            "name=$name", listOf(AccountAttention("p", "p")),
+            rule.attention(json("""{"providers":[{"id":"p","name":$name,"state":"needs_attention"}]}""")),
+        )
+    }
+    for (data in listOf("null", "[]", "5", "{}", """{"providers":{}}""", """{"providers":null}""", """{"providers":"x"}""")) {
+        assertNull(data, rule.attention(json(data)))
+    }
+    assertNull(rule.attention(null))
+}
+
+internal fun guardOffer(rule: AccountRules) {
+    for (phone in listOf(true, false)) for (deviceCode in listOf(true, false)) for (secureLink in listOf(true, false)) {
+        val at = "phoneSignIn=$phone deviceCodeOnly=$deviceCode keyAllowed=$secureLink"
+        assertEquals("api_key $at", if (secureLink) AccountOffer.KEY else AccountOffer.KEY_NEEDS_SECURE_LINK, rule.offer("api_key", phone, deviceCode, secureLink))
+        val signIn = when {
+            deviceCode -> AccountOffer.DEVICE_CODE_PLANNED
+            phone -> AccountOffer.SIGN_IN
+            else -> AccountOffer.MAC_ONLY
+        }
+        for (type in listOf("oauth", "", "API_KEY", "api_key ")) assertEquals("$type $at", signIn, rule.offer(type, phone, deviceCode, secureLink))
+    }
+}
+
+internal fun guardNotice(rule: AccountRules) {
+    val mustSignInAgain = listOf(AccountAttention("p", "P"))
+    for (ready in listOf(true, false, null)) for (engineUnsupported in listOf(true, false)) {
+        val at = "ready=$ready engineUnsupported=$engineUnsupported"
+        assertEquals("attention $at", AccountsNoticeKind.ATTENTION, rule.notice(ready, engineUnsupported, mustSignInAgain))
+        val banner = if (ready == false && !engineUnsupported) AccountsNoticeKind.SIGN_IN else null
+        assertEquals(at, banner, rule.notice(ready, engineUnsupported, emptyList()))
+    }
+}
+
+private fun loginAt(provider: String, phase: String, error: String? = null) = AccountLogin(provider, phase, null, null, null, error, null)
+
+internal fun guardLoginRunning(rule: AccountRules) {
+    for (phase in listOf("starting", "url", "prompt")) assertTrue(phase, rule.running(loginAt("p", phase)))
+    for (phase in listOf("done", "failed", "interrupted", "", "URL", "prompt ", "unknown")) assertFalse(phase, rule.running(loginAt("p", phase)))
+    assertFalse(rule.running(null))
+}
+
+internal fun guardLoginStep(rule: AccountRules) {
+    val page = "https://example.com/a"
+    fun at(phase: String, url: String? = null, method: String? = null) =
+        AccountLogin("p", phase, url, null, method?.let { AccountPrompt("d", it, "t", null, null) }, null, null)
+    assertEquals(AccountLoginStep.STARTING, rule.step(at("starting")))
+    assertEquals(AccountLoginStep.STARTING, rule.step(at("url")))
+    assertEquals(AccountLoginStep.OPEN_PAGE, rule.step(at("url", url = page)))
+    assertEquals(AccountLoginStep.OPEN_PAGE, rule.step(at("starting", url = page)))
+    for (method in listOf("input", "editor")) {
+        assertEquals(method, AccountLoginStep.PASTE, rule.step(at("prompt", method = method)))
+        assertEquals("$method with the page address", AccountLoginStep.PASTE, rule.step(at("prompt", url = page, method = method)))
+    }
+    for (method in listOf("select", "confirm", "", "INPUT")) assertEquals(method, AccountLoginStep.MAC_ONLY, rule.step(at("prompt", url = page, method = method)))
+    assertEquals(AccountLoginStep.DONE, rule.step(at("done", url = page, method = "input")))
+    for (phase in listOf("failed", "interrupted", "unknown", "")) {
+        assertEquals(phase, AccountLoginStep.FAILED, rule.step(at(phase, url = page, method = "input")))
+    }
+}
+
+internal fun guardLoginAfter(rule: AccountRules) {
+    val running = loginAt("p", "url")
+    for (phase in listOf("starting", "url", "prompt")) {
+        assertEquals("a running sign-in is always shown ($phase)", loginAt("q", phase), rule.after(null, loginAt("q", phase)))
+        assertEquals(loginAt("q", phase), rule.after(running, loginAt("q", phase)))
+        assertEquals(loginAt("p", phase), rule.after(loginAt("p", "failed", "login_failed"), loginAt("p", phase)))
+    }
+    for (ended in listOf(loginAt("p", "done"), loginAt("p", "failed", "login_failed"), loginAt("p", "interrupted", "engine_disconnected"))) {
+        assertNull("an ended sign-in this app never saw running stays hidden: $ended", rule.after(null, ended))
+        assertEquals("the end of the sign-in this app runs: $ended", ended, rule.after(running, ended))
+        assertEquals("an end already shown stays shown: $ended", ended, rule.after(ended, ended))
+        assertNull("another provider's end is not this app's: $ended", rule.after(loginAt("q", "url"), ended))
+    }
+    assertNull("the phone's own cancel leaves nothing to show", rule.after(running, loginAt("p", "failed", "cancelled")))
+    assertEquals(
+        "only the code cancelled is the phone's own", loginAt("p", "interrupted", "Cancelled"),
+        rule.after(running, loginAt("p", "interrupted", "Cancelled")),
+    )
+    for (phase in listOf("starting", "url", "prompt")) {
+        assertEquals("the gateway forgot a running sign-in ($phase)", loginAt("p", "interrupted", "gateway_restarted"), rule.after(loginAt("p", phase), null))
+    }
+    for (shown in listOf(loginAt("p", "done"), loginAt("p", "failed", "deadline"), loginAt("p", "interrupted", "x"))) {
+        assertNull("$shown", rule.after(shown, null))
+    }
+    assertNull(rule.after(null, null))
+}
+
+internal fun guardProviderState(rule: AccountRules) {
+    fun provider(configured: Boolean, vararg needsSignIn: Boolean) =
+        AccountProvider("p", "P", "oauth", configured, null, false, true, needsSignIn.mapIndexed { index, needs -> AccountEntry("a$index", needs) })
+    assertEquals(AccountProviderState.NONE, rule.state(provider(false)))
+    assertEquals("the gateway counts accounts only for a configured provider", AccountProviderState.NONE, rule.state(provider(false, true)))
+    assertEquals(AccountProviderState.OK, rule.state(provider(true)))
+    assertEquals(AccountProviderState.OK, rule.state(provider(true, false, false)))
+    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, true)))
+    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, false, true)))
+    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, true, false)))
+}
+
+internal val ACCOUNT_ERROR_CODES = listOf(
+    "login_in_progress", "accounts_busy", "device_code_unsupported", "mac_only_method", "key_needs_secure_link", "key_rejected",
+    "prompt_gone", "deadline", "unsafe_url", "login_failed", "engine_error", "engine_disconnected", "gateway_restarted",
+)
+
+internal fun guardErrorKey(rule: AccountRules) {
+    for (code in ACCOUNT_ERROR_CODES) assertEquals(code, "accounts.error.$code", rule.errorKey(code))
+    for (code in listOf("", "invalid_request", "KEY_REJECTED", "key_rejected ", "other.x", "http_500")) {
+        assertEquals(code, "accounts.error.other", rule.errorKey(code))
+    }
+    assertEquals("accounts.error.other", rule.errorKey(null))
+    assertEquals("accounts.error.other", rule.errorKey("other"))
+}
+
+internal fun guardAccounts(rule: AccountRules) {
+    guardAccountRows(rule)
+    guardProviderRows(rule)
+    guardListing(rule)
+    guardLoginView(rule)
+    guardStatus(rule)
+    guardAttention(rule)
+    guardOffer(rule)
+    guardNotice(rule)
+    guardLoginRunning(rule)
+    guardLoginStep(rule)
+    guardLoginAfter(rule)
+    guardProviderState(rule)
+    guardErrorKey(rule)
+}
+
+internal const val ACCOUNTS_TARGET = "dev.zigmini.app.ui.AccountsSettingsKt"
+
+internal val ACCOUNT_METHODS = setOf(
+    "jsonText", "jsonFlag", "displayName", "httpsAddress", "accountEntryOf", "accountNeedsSignIn", "accountProviderOf", "accountPromptOf", "accountLoginOf",
+    "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountLoginRunning",
+    "accountLoginStep", "accountLoginAfter", "accountProviderState", "accountErrorKey",
+)
+
+private fun isAccountMethod(name: String) = name in ACCOUNT_METHODS
+
+/**
+ * Mutants left out of the run, each derived from the compiled class with its reason: a `return null` that already returns
+ * null, a non-zero constant whose only reader tests it against zero, and a boolean argument pushed out of the 0/1 range
+ * (ill-typed bytecode whose outcome depends on where the JVM narrows it). Nothing is excluded by name.
+ */
+internal val ACCOUNTS_EQUIVALENT: Map<Regex, String> by lazy {
+    nullReturns(ACCOUNTS_TARGET, ::isAccountMethod) + zeroTestedSites(ACCOUNTS_TARGET, ::isAccountMethod) +
+        illTypedBooleanArguments(ACCOUNTS_TARGET, ::isAccountMethod)
+}
+
+internal object AccountsMutator : CodeMutator(ACCOUNTS_TARGET, ::isAccountMethod, ACCOUNTS_EQUIVALENT) {
+    @Suppress("UNCHECKED_CAST")
+    fun rules(bytes: ByteArray): AccountRules {
+        val methods = load(bytes).declaredMethods.filter { it.name in ACCOUNT_METHODS }.associateBy { it.name }
+        fun call(name: String, vararg args: Any?): Any? = try {
+            methods.getValue(name).invoke(null, *args)
+        } catch (e: InvocationTargetException) {
+            throw e.targetException
+        }
+        return AccountRules(
+            { data -> call("accountsListingOf", data) as AccountsListing? },
+            { data -> call("accountsStatusOf", data) as AccountsStatus? },
+            { data -> call("accountsAttentionOf", data) as List<AccountAttention>? },
+            { data -> call("accountLoginOf", data) as AccountLogin? },
+            { authType, phoneSignIn, deviceCodeOnly, keyAllowed -> call("accountOffer", authType, phoneSignIn, deviceCodeOnly, keyAllowed) as AccountOffer },
+            { ready, engineUnsupported, attention -> call("accountsNoticeKind", ready, engineUnsupported, attention) as AccountsNoticeKind? },
+            { login -> call("accountLoginRunning", login) as Boolean },
+            { login -> call("accountLoginStep", login) as AccountLoginStep },
+            { current, incoming -> call("accountLoginAfter", current, incoming) as AccountLogin? },
+            { provider -> call("accountProviderState", provider) as AccountProviderState },
+            { code -> call("accountErrorKey", code) as String },
+        )
+    }
+}
+
+class AccountsGuardTest {
+    @Test fun anAccountMustSignInAgainOnlyByTheGatewaysOwnRule() = guardAccountRows(shippedAccounts)
+
+    @Test fun aProviderRowNeedsItsIdAndAuthTypeAndOnlyTrueSetsAFlag() = guardProviderRows(shippedAccounts)
+
+    @Test fun theListingDropsMalformedRowsAndNeedsItsProviderArray() = guardListing(shippedAccounts)
+
+    @Test fun aSignInViewKeepsOnlyAnHttpsPageAndACompletePrompt() = guardLoginView(shippedAccounts)
+
+    @Test fun theStatusNeedsABooleanReady() = guardStatus(shippedAccounts)
+
+    @Test fun theAttentionNoticeListsOnlyProvidersThatNeedAttention() = guardAttention(shippedAccounts)
+
+    @Test fun aProviderOffersOnlyWhatThePhoneCanFinish() = guardOffer(shippedAccounts)
+
+    @Test fun attentionWinsAndTheBannerNeedsAKnownNotReadyOfACapableEngine() = guardNotice(shippedAccounts)
+
+    @Test fun onlyStartingUrlAndPromptAreARunningSignIn() = guardLoginRunning(shippedAccounts)
+
+    @Test fun theSignInPanelShowsTheStepTheViewIsAt() = guardLoginStep(shippedAccounts)
+
+    @Test fun anEndedSignInShowsOnlyWhenThisAppSawItRunning() = guardLoginAfter(shippedAccounts)
+
+    @Test fun aProviderStateFollowsTheGatewaysStatusRule() = guardProviderState(shippedAccounts)
+
+    @Test fun aKnownCodeHasItsOwnLineAndAnythingElseTheGenericOne() = guardErrorKey(shippedAccounts)
+
+    @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = guardAccounts(AccountsMutator.rules(AccountsMutator.original))
+}
+
+class AccountsStringsTest {
+    private val placeholder = Regex("""\{(\w+)\}""")
+
+    @Test fun everyKeyHasEnglishAndKoreanWithTheSamePlaceholders() {
+        assertEquals(emptyList<String>(), I18n.blankKeys(AccountsStrings))
+        for ((key, value) in AccountsStrings) {
+            val english = placeholder.findAll(value.first).map { it.groupValues[1] }.toSet()
+            val korean = placeholder.findAll(value.second).map { it.groupValues[1] }.toSet()
+            assertEquals(key, english, korean)
+        }
+    }
+
+    @Test fun everyGatewayCodeTheAppExplainsHasItsOwnLine() {
+        for (code in ACCOUNT_ERROR_CODES) assertTrue(code, AccountsStrings.containsKey("accounts.error.$code"))
+        assertTrue(AccountsStrings.containsKey("accounts.error.other"))
+    }
+}

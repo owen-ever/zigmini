@@ -1,0 +1,457 @@
+package dev.zigmini.app
+
+import android.app.Application
+import android.content.Intent
+import android.os.Looper
+import androidx.lifecycle.ViewModelStore
+import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountEntry
+import dev.zigmini.app.ui.AccountsNoticeKind
+import dev.zigmini.app.ui.AccountsState
+import dev.zigmini.app.ui.accountErrorText
+import dev.zigmini.app.ui.accountLogin
+import dev.zigmini.app.ui.accountsNoticeKind
+import dev.zigmini.app.ui.answerAccountLogin
+import dev.zigmini.app.ui.startAccountLogin
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.Envelope
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewayList
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.parseEnvelope
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+/**
+ * Plan web-onboarding-login todo 9: the real [AppModel] against [AccountsFakeGateway]. Every accounts call goes through the
+ * app's own HTTP functions; the sign-in is polled on the looper's virtual clock, so no test waits for real time.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AccountsModelTest {
+    private val app: Application = RuntimeEnvironment.getApplication()
+    private val models = ViewModelStore()
+    private val home = GatewayEntry("a".repeat(32), ACCOUNTS_FAKE_BASE, 1)
+    private val office = GatewayEntry("b".repeat(32), "https://office.example.com", 2)
+    private val store = GatewayStore(app, testKey).also { it.save(GatewayList(listOf(home, office), home.gatewayId)) }
+    private val fake = AccountsFakeGateway()
+    private val openedPages = mutableListOf<String>()
+    private val frames = mutableListOf<String>()
+
+    @After
+    fun close() {
+        models.clear()
+        fake.close()
+    }
+
+    private fun drain() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun pollOnce() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+
+    private fun event(type: String, data: String, conv: String = "main"): Envelope =
+        parseEnvelope("""{"type":"$type","conv":"$conv","data":$data}""")!!
+
+    private fun chatState() = UiState(
+        serverUrl = home.baseUrl, activeGateway = home.gatewayId, gateways = listOf(home, office), screen = Screen.Chat,
+        connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"),
+    )
+
+    private fun hooks() = fake.hooks(chatState(), sendFrame = { frames += it; true }, openUrl = { openedPages += it })
+
+    private fun connected(hooks: AppModelTestHooks = hooks(), key: String = "model"): AppModel {
+        val model = AppModel(app, hooks, store, fake.http, Dispatchers.Unconfined).also { models.put(key, it) }
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drain()
+        return model
+    }
+
+    private val AppModel.accounts: AccountsState get() = ui.value.accounts
+
+    private fun notice(model: AppModel): AccountsNoticeKind? =
+        model.accounts.let { accountsNoticeKind(it.ready, it.engineUnsupported, it.attention) }
+
+    private fun accountsOf(model: AppModel, provider: String): List<AccountEntry>? =
+        model.accounts.listing?.providers?.first { it.id == provider }?.accounts
+
+    private fun loginReads() = fake.count("GET /api/app/accounts/login")
+
+    private fun placesHolding(secret: String, model: AppModel): List<String> =
+        placesHoldingSecret(app, secret, model.ui.value) +
+            listOfNotNull("gateway settings".takeIf { secret in store.settings(home.gatewayId).all.toString() })
+
+    private fun signInWithCode(model: AppModel, provider: String, account: String?, code: String) {
+        model.startAccountLogin(provider, account)
+        drain()
+        pollOnce()
+        pollOnce()
+        model.answerAccountLogin(code)
+        drain()
+        pollOnce()
+    }
+
+    @Test
+    fun anOlderGatewayHidesAccountsAndIsNotAskedForItsStatus() {
+        fake.olderGatewayWithoutAccounts = true
+        val model = connected()
+        assertEquals(AccountsState(), model.accounts)
+        assertNull(notice(model))
+        assertEquals(listOf("GET /api/app/accounts"), fake.routes())
+    }
+
+    @Test
+    fun aGatewayWithoutAUsableAccountShowsTheBannerUntilItIsReadyAndSendingStaysOpen() {
+        val model = connected()
+        assertTrue(model.accounts.supported)
+        assertEquals(6, model.accounts.listing?.providers?.size)
+        assertEquals(false, model.accounts.ready)
+        assertEquals(AccountsNoticeKind.SIGN_IN, notice(model))
+        assertTrue("sending is never blocked", model.sendText("hello"))
+        assertEquals(1, frames.size)
+
+        fake.signedIn(CLAUDE_ACCOUNTS)
+        model.handleEnvelope(event("turn.completed", "{}"))
+        drain()
+        assertEquals("a finished turn re-reads a gateway that was not ready", true, model.accounts.ready)
+        assertNull(notice(model))
+        val statusReads = fake.count("GET /api/accounts/status")
+        model.handleEnvelope(event("turn.completed", "{}"))
+        drain()
+        assertEquals("a ready gateway is not asked again after every turn", statusReads, fake.count("GET /api/accounts/status"))
+    }
+
+    @Test
+    fun aClaudeSignInOpensThePageTakesThePastedCodeAndEndsSignedIn() {
+        val model = connected()
+        model.openAccounts()
+        drain()
+        assertTrue(model.accounts.open)
+        model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+        drain()
+        assertEquals("starting", model.accounts.login?.phase)
+        assertFalse(model.accounts.busy)
+        pollOnce()
+        val page = model.accounts.login?.url
+        assertEquals("https://example.com/sign-in/anthropic-subscription?state=1", page)
+        model.openAccountLoginPage()
+        assertEquals(listOf(page), openedPages)
+        pollOnce()
+        assertEquals("input", model.accounts.login?.prompt?.method)
+        model.answerAccountLogin(ACCOUNTS_FAKE_CODE)
+        drain()
+        assertEquals("url", model.accounts.login?.phase)
+        pollOnce()
+
+        assertEquals("done", model.accounts.login?.phase)
+        assertEquals(listOf(AccountEntry("default", false)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(true, model.accounts.ready)
+        assertNull(notice(model))
+        assertEquals("the code went out once, in the answer", listOf("POST /api/app/accounts/login/answer"), fake.seen.filter { ACCOUNTS_FAKE_CODE in it.body }.map { it.route })
+        assertTrue(fake.seen.none { ACCOUNTS_FAKE_CODE in it.url })
+        assertEquals(emptyList<String>(), placesHolding(ACCOUNTS_FAKE_CODE, model))
+        val reads = loginReads()
+        pollOnce()
+        pollOnce()
+        assertEquals("an ended sign-in is not polled", reads, loginReads())
+        model.closeAccounts()
+        assertFalse(model.accounts.open)
+        assertNull("closing the screen drops the ended sign-in", model.accounts.login)
+    }
+
+    @Test
+    fun aWrongCodeEndsTheSignInWithTheGatewaysReasonAndASecondTryWorks() {
+        val model = connected()
+        signInWithCode(model, CHATGPT_ACCOUNTS, null, "not-the-code")
+        val failed = model.accounts.login
+        assertEquals(listOf("failed", "login_failed", "The pasted code was not accepted"), listOf(failed?.phase, failed?.error, failed?.message))
+        assertEquals(emptyList<String>(), placesHolding("not-the-code", model))
+        assertEquals(false, model.accounts.ready)
+
+        signInWithCode(model, CHATGPT_ACCOUNTS, null, ACCOUNTS_FAKE_CODE)
+        assertEquals("done", model.accounts.login?.phase)
+        assertEquals(true, model.accounts.ready)
+    }
+
+    @Test
+    fun theAccountNamePromptOfASecondAccountIsAnsweredLikeTheCode() {
+        fake.signedIn(CLAUDE_ACCOUNTS)
+        fake.asksAccountName = true
+        val model = connected()
+        model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+        drain()
+        pollOnce()
+        pollOnce()
+        val codePrompt = model.accounts.login?.prompt
+        model.answerAccountLogin(ACCOUNTS_FAKE_CODE)
+        drain()
+        pollOnce()
+        val namePrompt = model.accounts.login?.prompt
+        assertEquals("account-2", namePrompt?.placeholder)
+        assertNotEquals(codePrompt?.dialogId, namePrompt?.dialogId)
+        model.answerAccountLogin("work")
+        drain()
+        pollOnce()
+        assertEquals("done", model.accounts.login?.phase)
+        assertEquals(listOf("default", "work"), accountsOf(model, CLAUDE_ACCOUNTS)?.map { it.name })
+    }
+
+    @Test
+    fun signingInAgainNamesTheAccountSoTheGatewayReplacesIt() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work", needsSignIn = true)
+        val model = connected()
+        assertEquals(listOf(AccountEntry("work", true)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(false, model.accounts.ready)
+        signInWithCode(model, CLAUDE_ACCOUNTS, "work", ACCOUNTS_FAKE_CODE)
+        assertTrue(fake.seen.first { it.route == "POST /api/app/accounts/login" }.body.contains("\"slotId\":\"work\""))
+        assertEquals(listOf(AccountEntry("work", false)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(true, model.accounts.ready)
+    }
+
+    @Test
+    fun cancelEndsThePhonesOwnSignInAtOnceAndStopsAskingForIt() {
+        val model = connected()
+        model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+        drain()
+        pollOnce()
+        model.cancelAccountLogin()
+        drain()
+        assertNull(model.accounts.login)
+        assertNull(model.accounts.error)
+        assertEquals(1, fake.count("POST /api/app/accounts/login/cancel"))
+        val reads = loginReads()
+        pollOnce()
+        pollOnce()
+        assertEquals(reads, loginReads())
+        model.loadAccounts()
+        drain()
+        assertNull("the cancelled sign-in the gateway still remembers stays hidden", model.accounts.login)
+    }
+
+    @Test
+    fun aKeyIsSentOnceAndOnlyItsHintIsKept() {
+        val model = connected()
+        model.saveAccountKey("zgw-fake-key", ACCOUNTS_FAKE_KEY)
+        drain()
+        assertEquals("zgw-fake-key", model.accounts.savedKey)
+        val row = model.accounts.listing?.providers?.first { it.id == "zgw-fake-key" }
+        assertEquals(true to "3a91", row?.configured to row?.keyHint)
+        assertEquals(true, model.accounts.ready)
+        assertEquals(listOf("POST /api/app/accounts/key"), fake.seen.filter { ACCOUNTS_FAKE_KEY in it.body }.map { it.route })
+        assertEquals(emptyList<String>(), placesHolding(ACCOUNTS_FAKE_KEY, model))
+    }
+
+    @Test
+    fun aRejectedKeyAndAPlainWifiLinkSayWhyAndKeepNothing() {
+        val model = connected()
+        model.saveAccountKey("zgw-fake-key", "not-the-key")
+        drain()
+        assertEquals(accountErrorText("key_rejected", null, UiLanguage.EN), model.accounts.error)
+        assertNull(model.accounts.savedKey)
+        assertFalse(model.accounts.busy)
+        assertEquals(emptyList<String>(), placesHolding("not-the-key", model))
+
+        fake.secureLink = false
+        model.saveAccountKey("zgw-fake-key", ACCOUNTS_FAKE_KEY)
+        drain()
+        assertEquals(accountErrorText("key_needs_secure_link", null, UiLanguage.EN), model.accounts.error)
+        assertEquals(emptyList<String>(), placesHolding(ACCOUNTS_FAKE_KEY, model))
+        model.loadAccounts()
+        drain()
+        assertEquals(false, model.accounts.listing?.keyAllowed)
+    }
+
+    @Test
+    fun aStartTheGatewayRefusesSaysWhyAndStartsNoSignIn() {
+        val model = connected()
+        for ((provider, code) in listOf("github-copilot" to "device_code_unsupported", "zgw-fake-oauth" to "mac_only_method")) {
+            model.startAccountLogin(provider, null)
+            drain()
+            assertEquals(provider, accountErrorText(code, null, UiLanguage.EN), model.accounts.error)
+            assertNull(provider, model.accounts.login)
+            assertFalse(provider, model.accounts.busy)
+        }
+        fake.loginElsewhere = true
+        model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+        drain()
+        assertEquals(accountErrorText("login_in_progress", null, UiLanguage.EN), model.accounts.error)
+        pollOnce()
+        assertEquals(0, loginReads())
+    }
+
+    @Test
+    fun oneAccountsRequestRunsAtATime() {
+        val gate = CompletableDeferred<Unit>()
+        var starts = 0
+        val real = hooks()
+        val model = connected(real.copy(startAccountLogin = { provider, account ->
+            starts += 1
+            gate.await()
+            real.startAccountLogin(provider, account)
+        }))
+        model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+        drain()
+        assertTrue(model.accounts.busy)
+        model.startAccountLogin(CHATGPT_ACCOUNTS, null)
+        model.saveAccountKey("zgw-fake-key", ACCOUNTS_FAKE_KEY)
+        model.cancelAccountLogin()
+        drain()
+        assertEquals(1, starts)
+        assertEquals(emptyList<String>(), fake.routes().filter { it.startsWith("POST") })
+        gate.complete(Unit)
+        drain()
+        assertFalse(model.accounts.busy)
+        assertEquals(CLAUDE_ACCOUNTS, model.accounts.login?.provider)
+        assertEquals(listOf("POST /api/app/accounts/login"), fake.routes().filter { it.startsWith("POST") })
+    }
+
+    @Test
+    fun theAttentionNoticeFollowsTheEventAndTheSnapshotAndGoesWithTheConnection() {
+        val model = connected()
+        val claude = """{"id":"anthropic-subscription","name":"Anthropic Subscription (Claude Pro/Max)","state":"needs_attention"}"""
+        model.handleEnvelope(event("accounts.attention", """{"providers":[$claude]}""", conv = "*"))
+        drain()
+        assertEquals(listOf(AccountAttention(CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)")), model.accounts.attention)
+        assertEquals(AccountsNoticeKind.ATTENTION, notice(model))
+        model.handleEnvelope(event("accounts.attention", """{"providers":{}}""", conv = "*"))
+        drain()
+        assertEquals("a malformed event changes nothing", 1, model.accounts.attention.size)
+        model.handleEnvelope(event("accounts.attention", """{"providers":[]}""", conv = "*"))
+        drain()
+        assertEquals(emptyList<AccountAttention>(), model.accounts.attention)
+
+        model.receive(event("state.snapshot", """{"accountsAttention":{"providers":[$claude]}}""", conv = "*"))
+        drain()
+        assertEquals(1, model.accounts.attention.size)
+        model.receive(event("state.snapshot", "{}", conv = "*"))
+        drain()
+        assertEquals("a snapshot without the field keeps the notice", 1, model.accounts.attention.size)
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        assertEquals("the notice belongs to the connection that reported it", emptyList<AccountAttention>(), model.accounts.attention)
+    }
+
+    @Test
+    fun aSignInStillRunningOnTheGatewayComesBackAfterAnAppRestartAndAnOldEndDoesNot() {
+        val phone = fake.api()
+        phone.startAccountLogin(CLAUDE_ACCOUNTS, null, fake.auth)
+        val model = connected()
+        assertEquals("the running sign-in of this phone is shown again", "starting", model.accounts.login?.phase)
+        pollOnce()
+        assertEquals("url", model.accounts.login?.phase)
+        models.clear()
+
+        val dialogId = phone.accountLogin(fake.auth)?.prompt?.dialogId.orEmpty()
+        phone.answerAccountLogin(dialogId, ACCOUNTS_FAKE_CODE, fake.auth)
+        assertEquals("done", phone.accountLogin(fake.auth)?.phase)
+        val restarted = connected(key = "restarted")
+        assertNull("an ended sign-in this app never saw running is not shown", restarted.accounts.login)
+        assertEquals(true, restarted.accounts.ready)
+        pollOnce()
+        assertEquals("nothing is polled without a running sign-in", 3, loginReads())
+    }
+
+    @Test
+    fun aGatewaySwitchDropsTheAccountsStateAndItsPolling() {
+        val model = connected()
+        model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+        drain()
+        pollOnce()
+        assertEquals("url", model.accounts.login?.phase)
+        model.selectGateway(office.gatewayId)
+        drain()
+        assertEquals(office.gatewayId, model.ui.value.activeGateway)
+        assertEquals(AccountsState(), model.accounts)
+        val reads = loginReads()
+        pollOnce()
+        pollOnce()
+        assertEquals("the old gateway's sign-in is not polled from the new one", reads, loginReads())
+    }
+
+    @Test
+    fun anEngineWithoutAccountSupportShowsNoBannerAndSaysSo() {
+        fake.engineUnsupported = true
+        val model = connected()
+        assertTrue(model.accounts.supported)
+        assertTrue(model.accounts.engineUnsupported)
+        assertNull(model.accounts.listing)
+        assertNull("the listing error of an engine that cannot list is not shown beside the reason", model.accounts.readError)
+        assertNull(notice(model))
+    }
+
+    @Test
+    fun aBusyGatewayKeepsWhatWasKnownAndSaysTryAgain() {
+        val model = connected()
+        val known = model.accounts.listing
+        fake.busy = true
+        model.loadAccounts()
+        drain()
+        assertEquals(accountErrorText("accounts_busy", null, UiLanguage.EN), model.accounts.readError)
+        assertEquals(known, model.accounts.listing)
+        assertTrue(model.accounts.supported)
+        assertEquals(false, model.accounts.ready)
+        fake.busy = false
+        model.loadAccounts()
+        drain()
+        assertNull(model.accounts.readError)
+    }
+
+    @Test
+    fun theProductionCallsCarryTheDeviceCredentialAndThePageOpensInTheBrowser() {
+        val gateway = AccountsFakeGateway("device.fixture")
+        store.secrets(home.gatewayId).save("device.fixture")
+        val model = AppModel(app, null, store, gateway.http, Dispatchers.Unconfined).also { models.put("production", it) }
+        try {
+            drain()
+            model.onSocketState(GatewaySocket.State.OPEN)
+            drain()
+            assertTrue("the listing was read with the credential", model.accounts.supported)
+            assertEquals(false, model.accounts.ready)
+            model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+            drain()
+            pollOnce()
+            model.openAccountLoginPage()
+            val started = shadowOf(app).nextStartedActivity
+            assertEquals(Intent.ACTION_VIEW to model.accounts.login?.url, started?.action to started?.dataString)
+            pollOnce()
+            model.answerAccountLogin(ACCOUNTS_FAKE_CODE)
+            drain()
+            pollOnce()
+            assertEquals("done", model.accounts.login?.phase)
+            model.saveAccountKey("zgw-fake-key", ACCOUNTS_FAKE_KEY)
+            drain()
+            assertEquals("zgw-fake-key", model.accounts.savedKey)
+            model.startAccountLogin(CHATGPT_ACCOUNTS, null)
+            drain()
+            model.cancelAccountLogin()
+            drain()
+
+            val accountsRequests = gateway.seen.filter { it.path.startsWith("/api/app/accounts") || it.path == "/api/accounts/status" }
+            assertEquals(
+                setOf(
+                    "GET /api/app/accounts", "GET /api/accounts/status", "POST /api/app/accounts/login", "GET /api/app/accounts/login",
+                    "POST /api/app/accounts/login/answer", "POST /api/app/accounts/login/cancel", "POST /api/app/accounts/key",
+                ),
+                accountsRequests.map { it.route }.toSet(),
+            )
+            assertEquals(
+                "every accounts request carries the device credential", emptyList<String>(),
+                accountsRequests.filter { it.auth != "Bearer device.fixture" }.map { it.route },
+            )
+            assertEquals(emptyList<String>(), placesHolding(ACCOUNTS_FAKE_KEY, model) + placesHolding(ACCOUNTS_FAKE_CODE, model))
+        } finally {
+            gateway.close()
+        }
+    }
+}
