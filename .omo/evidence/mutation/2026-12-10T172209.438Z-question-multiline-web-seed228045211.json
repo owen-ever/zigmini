@@ -1,0 +1,277 @@
+{
+  "target": "question card multi-line answers (web/app.js)",
+  "seed": 228045211,
+  "count": 24,
+  "candidates": 36,
+  "excluded": {
+    "web/app.js#flatten-lines#0#if (!Object.keys(answers).length && !comment.value.trim()) return;": "This line only asks whether the note is blank. Turning each whitespace run into one space before trim() gives an empty string exactly when trim() alone does, so no note can change the result."
+  },
+  "ms": 2372,
+  "results": [
+    {
+      "id": "web/app.js#boolean-flip#0#for (const el of card.querySelectorAll(\"button, textarea, input\")) el.disabled = true;",
+      "file": "web/app.js",
+      "line": 1114,
+      "operator": "boolean-flip",
+      "before": "\tfor (const el of card.querySelectorAll(\"button, textarea, input\")) el.disabled = true;",
+      "after": "\tfor (const el of card.querySelectorAll(\"button, textarea, input\")) el.disabled = false;",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#equality-flip#1#else if (a.kind === \"question\" && res.by === \"user\") {",
+      "file": "web/app.js",
+      "line": 1118,
+      "operator": "equality-flip",
+      "before": "\telse if (a.kind === \"question\" && res.by === \"user\") {",
+      "after": "\telse if (a.kind === \"question\" && res.by !== \"user\") {",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#skip-trim#0#const text = texts.get(q.id).value.trim();",
+      "file": "web/app.js",
+      "line": 1085,
+      "operator": "skip-trim",
+      "before": "\t\t\t\t\tconst text = texts.get(q.id).value.trim();",
+      "after": "\t\t\t\t\tconst text = texts.get(q.id).value;",
+      "killedBy": "a chat card sends typed answers and the note with inner line breaks, trimming only the ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return parts.join(\" / \");",
+      "file": "web/app.js",
+      "line": 3914,
+      "operator": "statement-deletion",
+      "before": "\t\treturn parts.join(\" / \");",
+      "after": "",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (!Object.keys(answers).length && !comment.value.trim()) return;",
+      "file": "web/app.js",
+      "line": 1088,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!Object.keys(answers).length && !comment.value.trim()) return;",
+      "after": "\t\t\t\tif (!Object.keys(answers).length || !comment.value.trim()) return;",
+      "killedBy": "a chat card sends nothing for blank fields, and a note alone is sent with its line breaks: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#one-line-field#0#const comment = make(\"textarea\", \"approval-input\");",
+      "file": "web/app.js",
+      "line": 4278,
+      "operator": "one-line-field",
+      "before": "\t\tconst comment = make(\"textarea\", \"approval-input\");",
+      "after": "\t\tconst comment = make(\"input\", \"approval-input\");",
+      "killedBy": "a decision card gives every question and the note a multi-line box whose draft keeps line breaks: One note box per card",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#join-lines#0#const parts = Object.values(a.answers ?? {}).map((x) => [...(x.selected ?? []), x.text].filter(Boolean).join(\", \"));",
+      "file": "web/app.js",
+      "line": 1119,
+      "operator": "join-lines",
+      "before": "\t\tconst parts = Object.values(a.answers ?? {}).map((x) => [...(x.selected ?? []), x.text].filter(Boolean).join(\", \"));",
+      "after": "\t\tconst parts = Object.values(a.answers ?? {}).map((x) => [...(x.selected ?? []), x.text].filter(Boolean).join(\", \").replaceAll(\"\\n\", \" \"));",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#drop-value#0#form.value = box.value;",
+      "file": "web/app.js",
+      "line": 4232,
+      "operator": "drop-value",
+      "before": "\t\t\tform.value = box.value;",
+      "after": "",
+      "killedBy": "a decision card's input and editor answers are multi-line boxes, the editor one taller, and keep line breaks: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#equality-flip#1#} else if (decision.method === \"input\" || decision.method === \"editor\") {",
+      "file": "web/app.js",
+      "line": 4225,
+      "operator": "equality-flip",
+      "before": "\t} else if (decision.method === \"input\" || decision.method === \"editor\") {",
+      "after": "\t} else if (decision.method === \"input\" || decision.method !== \"editor\") {",
+      "killedBy": "a decision card gives every question and the note a multi-line box whose draft keeps line breaks: Missing question blocks",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#logical-flip#0#label = t(\"approval.answered\", { value: parts.join(\" / \") || t(\"common.none\") });",
+      "file": "web/app.js",
+      "line": 1121,
+      "operator": "logical-flip",
+      "before": "\t\tlabel = t(\"approval.answered\", { value: parts.join(\" / \") || t(\"common.none\") });",
+      "after": "\t\tlabel = t(\"approval.answered\", { value: parts.join(\" / \") && t(\"common.none\") });",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#equality-flip#0#} else if (decision.method === \"input\" || decision.method === \"editor\") {",
+      "file": "web/app.js",
+      "line": 4225,
+      "operator": "equality-flip",
+      "before": "\t} else if (decision.method === \"input\" || decision.method === \"editor\") {",
+      "after": "\t} else if (decision.method !== \"input\" || decision.method === \"editor\") {",
+      "killedBy": "a decision card gives every question and the note a multi-line box whose draft keeps line breaks: Missing question blocks",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#skip-trim#0#answer(req, { answers, comment: comment.value.trim() });",
+      "file": "web/app.js",
+      "line": 1089,
+      "operator": "skip-trim",
+      "before": "\t\t\t\tanswer(req, { answers, comment: comment.value.trim() });",
+      "after": "\t\t\t\tanswer(req, { answers, comment: comment.value });",
+      "killedBy": "a chat card sends typed answers and the note with inner line breaks, trimming only the ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (a.answers && typeof a.answers === \"object\") {",
+      "file": "web/app.js",
+      "line": 3911,
+      "operator": "logical-flip",
+      "before": "\tif (a.answers && typeof a.answers === \"object\") {",
+      "after": "\tif (a.answers || typeof a.answers === \"object\") {",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#one-line-field#0#const box = document.createElement(\"textarea\");",
+      "file": "web/app.js",
+      "line": 1101,
+      "operator": "one-line-field",
+      "before": "\t\tconst box = document.createElement(\"textarea\");",
+      "after": "\t\tconst box = document.createElement(\"input\");",
+      "killedBy": "a chat card's input and editor answers are multi-line boxes, the editor one taller, and the value is sent as typed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#equality-flip#0#box.rows = req.method === \"editor\" ? 6 : 2;",
+      "file": "web/app.js",
+      "line": 1103,
+      "operator": "equality-flip",
+      "before": "\t\tbox.rows = req.method === \"editor\" ? 6 : 2;",
+      "after": "\t\tbox.rows = req.method !== \"editor\" ? 6 : 2;",
+      "killedBy": "a chat card's input and editor answers are multi-line boxes, the editor one taller, and the value is sent as typed: editor box must start taller: 6,2",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#literal-swap#0#else if (a.kind === \"question\" && res.by === \"user\") {",
+      "file": "web/app.js",
+      "line": 1118,
+      "operator": "literal-swap",
+      "before": "\telse if (a.kind === \"question\" && res.by === \"user\") {",
+      "after": "\telse if (a.kind === \"select\" && res.by === \"user\") {",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#drop-value#0#form.comment = comment.value;",
+      "file": "web/app.js",
+      "line": 4285,
+      "operator": "drop-value",
+      "before": "\t\t\tform.comment = comment.value;",
+      "after": "",
+      "killedBy": "a decision card gives every question and the note a multi-line box whose draft keeps line breaks: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#flatten-lines#0#answer(req, { answers, comment: comment.value.trim() });",
+      "file": "web/app.js",
+      "line": 1089,
+      "operator": "flatten-lines",
+      "before": "\t\t\t\tanswer(req, { answers, comment: comment.value.trim() });",
+      "after": "\t\t\t\tanswer(req, { answers, comment: comment.value.replace(/\\s+/g, \" \").trim() });",
+      "killedBy": "a chat card sends typed answers and the note with inner line breaks, trimming only the ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#row-shift#0#box.rows = req.method === \"editor\" ? 6 : 2;",
+      "file": "web/app.js",
+      "line": 1103,
+      "operator": "row-shift",
+      "before": "\t\tbox.rows = req.method === \"editor\" ? 6 : 2;",
+      "after": "\t\tbox.rows = req.method === \"editor\" ? 2 : 2;",
+      "killedBy": "a chat card's input and editor answers are multi-line boxes, the editor one taller, and the value is sent as typed: editor box must start taller: 2,2",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#logical-flip#0#else if (a.kind === \"question\" && res.by === \"user\") {",
+      "file": "web/app.js",
+      "line": 1118,
+      "operator": "logical-flip",
+      "before": "\telse if (a.kind === \"question\" && res.by === \"user\") {",
+      "after": "\telse if (a.kind === \"question\" || res.by === \"user\") {",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#row-shift#0#box.rows = decision.method === \"editor\" ? 6 : 2;",
+      "file": "web/app.js",
+      "line": 4227,
+      "operator": "row-shift",
+      "before": "\t\tbox.rows = decision.method === \"editor\" ? 6 : 2;",
+      "after": "\t\tbox.rows = decision.method === \"editor\" ? 2 : 2;",
+      "killedBy": "a decision card's input and editor answers are multi-line boxes, the editor one taller, and keep line breaks: editor box must start taller: 2,2",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!Object.keys(answers).length && !comment.value.trim()) return;",
+      "file": "web/app.js",
+      "line": 1088,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!Object.keys(answers).length && !comment.value.trim()) return;",
+      "after": "\t\t\t\tif (Object.keys(answers).length && !comment.value.trim()) return;",
+      "killedBy": "a chat card sends nothing for blank fields, and a note alone is sent with its line breaks: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (selected.length || text) answers[q.id] = text ? { selected, text } : { selected };",
+      "file": "web/app.js",
+      "line": 1086,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (selected.length || text) answers[q.id] = text ? { selected, text } : { selected };",
+      "after": "\t\t\t\t\tif (selected.length && text) answers[q.id] = text ? { selected, text } : { selected };",
+      "killedBy": "a chat card sends typed answers and the note with inner line breaks, trimming only the ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (a.answers && typeof a.answers === \"object\") {",
+      "file": "web/app.js",
+      "line": 3911,
+      "operator": "equality-flip",
+      "before": "\tif (a.answers && typeof a.answers === \"object\") {",
+      "after": "\tif (a.answers && typeof a.answers !== \"object\") {",
+      "killedBy": "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}

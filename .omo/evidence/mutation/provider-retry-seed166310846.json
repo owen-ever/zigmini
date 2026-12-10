@@ -1,0 +1,282 @@
+{
+  "seed": 166310846,
+  "candidates": 32,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#2#if (typeof live.providerRetry === \"number\" && command.kind !== \"cancel\" && command.delivery === \"accepted\") {",
+      "file": "src/work-watch.ts",
+      "line": 412,
+      "operator": "equality-flip",
+      "before": "\tif (typeof live.providerRetry === \"number\" && command.kind !== \"cancel\" && command.delivery === \"accepted\") {",
+      "after": "\tif (typeof live.providerRetry === \"number\" && command.kind !== \"cancel\" && command.delivery !== \"accepted\") {",
+      "killedBy": "a scheduled retry keeps the work waiting rather than broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 597
+    },
+    {
+      "id": "src/engine/provider-retry.ts#equality-flip#2#if (!record(value) || value.persisted !== true || value.restoring === true || value.runPaused === true ||",
+      "file": "src/engine/provider-retry.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\tif (!record(value) || value.persisted !== true || value.restoring === true || value.runPaused === true ||",
+      "after": "\tif (!record(value) || value.persisted !== true || value.restoring === true || value.runPaused !== true ||",
+      "killedBy": "only a persisted unowned provider failure can be offered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 592
+    },
+    {
+      "id": "src/engine/provider-retry.ts#equality-flip#1#(state.pendingQuestions !== undefined && (!Array.isArray(state.pendingQuestions) || state.pendingQuestions.length !== 0)) ||",
+      "file": "src/engine/provider-retry.ts",
+      "line": 44,
+      "operator": "equality-flip",
+      "before": "\t\t(state.pendingQuestions !== undefined && (!Array.isArray(state.pendingQuestions) || state.pendingQuestions.length !== 0)) ||",
+      "after": "\t\t(state.pendingQuestions !== undefined && (!Array.isArray(state.pendingQuestions) || state.pendingQuestions.length === 0)) ||",
+      "killedBy": "a fresh question, prompt or compaction revokes the offer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 590
+    },
+    {
+      "id": "src/engine/provider-retry.ts#equality-flip#0#if (!record(value) || value.persisted !== true || value.restoring === true || value.runPaused === true ||",
+      "file": "src/engine/provider-retry.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\tif (!record(value) || value.persisted !== true || value.restoring === true || value.runPaused === true ||",
+      "after": "\tif (!record(value) || value.persisted === true || value.restoring === true || value.runPaused === true ||",
+      "killedBy": "only a persisted unowned provider failure can be offered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 593
+    },
+    {
+      "id": "src/engine/provider-retry.ts#equality-flip#1#state.isBashRunning !== false || state.pendingMessageCount !== 0 || state.paused === true ||",
+      "file": "src/engine/provider-retry.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\t\tstate.isBashRunning !== false || state.pendingMessageCount !== 0 || state.paused === true ||",
+      "after": "\t\tstate.isBashRunning !== false || state.pendingMessageCount === 0 || state.paused === true ||",
+      "killedBy": "a fresh question, prompt or compaction revokes the offer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 592
+    },
+    {
+      "id": "src/engine/provider-retry.ts#equality-flip#0#human.some((wait) => !record(wait) || wait.kind !== \"goal_blocked\")) return null;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 33,
+      "operator": "equality-flip",
+      "before": "\t\thuman.some((wait) => !record(wait) || wait.kind !== \"goal_blocked\")) return null;",
+      "after": "\t\thuman.some((wait) => !record(wait) || wait.kind === \"goal_blocked\")) return null;",
+      "killedBy": "only a persisted unowned provider failure can be offered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 592
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#equality-flip#0#if (!gate.can_admit || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\t\tif (!gate.can_admit || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "after": "\t\tif (!gate.can_admit || pi.session.listAdmittedDeliveries().pending.length === 0) return { kind: \"busy\" };",
+      "killedBy": "an old run, input revision, deadline or Stop cannot enter native admission: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 576
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#negation-removal#2#if (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 57,
+      "operator": "negation-removal",
+      "before": "\t\tif (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "after": "\t\tif (!current || !sameProviderRetry(current, requested) || providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "killedBy": "an old run, input revision, deadline or Stop cannot enter native admission: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 598
+    },
+    {
+      "id": "src/engine/provider-retry.ts#equality-flip#1#if (!record(value) || value.persisted !== true || value.restoring === true || value.runPaused === true ||",
+      "file": "src/engine/provider-retry.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\tif (!record(value) || value.persisted !== true || value.restoring === true || value.runPaused === true ||",
+      "after": "\tif (!record(value) || value.persisted !== true || value.restoring !== true || value.runPaused === true ||",
+      "killedBy": "only a persisted unowned provider failure can be offered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 591
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#negation-removal#0#if (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 57,
+      "operator": "negation-removal",
+      "before": "\t\tif (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "after": "\t\tif (current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "killedBy": "an old run, input revision, deadline or Stop cannot enter native admission: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 596
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#relational-flip#0#if (!requested || Date.now() < requested.retryAtMs || !context?.isIdle() || context.hasPendingMessages() ||",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 46,
+      "operator": "relational-flip",
+      "before": "\t\tif (!requested || Date.now() < requested.retryAtMs || !context?.isIdle() || context.hasPendingMessages() ||",
+      "after": "\t\tif (!requested || Date.now() <= requested.retryAtMs || !context?.isIdle() || context.hasPendingMessages() ||",
+      "killedBy": "an old run, input revision, deadline or Stop cannot enter native admission: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 593
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (typeof live.providerRetry === \"number\" && command.kind !== \"cancel\" && command.delivery === \"accepted\") {",
+      "file": "src/work-watch.ts",
+      "line": 412,
+      "operator": "equality-flip",
+      "before": "\tif (typeof live.providerRetry === \"number\" && command.kind !== \"cancel\" && command.delivery === \"accepted\") {",
+      "after": "\tif (typeof live.providerRetry !== \"number\" && command.kind !== \"cancel\" && command.delivery === \"accepted\") {",
+      "killedBy": "a scheduled retry keeps the work waiting rather than broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 598
+    },
+    {
+      "id": "src/engine/provider-retry.ts#stuck-in-flight#0#queued.inFlight = false;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 111,
+      "operator": "stuck-in-flight",
+      "before": "\t\t\t\tqueued.inFlight = false;",
+      "after": "\t\t\t\t",
+      "killedBy": "(bug 555) a due attempt blocked before the native send keeps the run for a fresh observation: retry_queue_guard_deadline",
+      "verdict": "killed",
+      "ms": 2098
+    },
+    {
+      "id": "src/engine/provider-retry.ts#equality-flip#0#if (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\t\tif (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "after": "\t\tif (!this.current(id, retry) || this.attempted.get(id) !== retry.runId) return false;",
+      "killedBy": "(bug 555) a due attempt blocked before the native send keeps the run for a fresh observation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/engine/provider-retry.ts#consume-before-check#0#void deliver(retry).catch((error: unknown) => {",
+      "file": "src/engine/provider-retry.ts",
+      "line": 108,
+      "operator": "consume-before-check",
+      "before": "\t\t\tvoid deliver(retry).catch((error: unknown) => {",
+      "after": "\t\t\tthis.attempted.set(id, retry.runId); void deliver(retry).catch((error: unknown) => {",
+      "killedBy": "(bug 555) a due attempt blocked before the native send keeps the run for a fresh observation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/provider-retry.ts#no-self-retry#0#arm(Math.max(retry.retryAtMs - this.clock(), backoff));",
+      "file": "src/engine/provider-retry.ts",
+      "line": 117,
+      "operator": "no-self-retry",
+      "before": "\t\t\t\tarm(Math.max(retry.retryAtMs - this.clock(), backoff));",
+      "after": "\t\t\t\t",
+      "killedBy": "(bug 555) a due state read that fails keeps the run, and the queue sends it later by itself: retry_queue_guard_deadline",
+      "verdict": "killed",
+      "ms": 2081
+    },
+    {
+      "id": "src/engine/provider-retry.ts#statement-deletion#0#if (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "after": "",
+      "killedBy": "a reconnect may replace a due read but cannot repeat a claimed native dispatch: retry_queue_guard_deadline",
+      "verdict": "killed",
+      "ms": 2578
+    },
+    {
+      "id": "src/engine/provider-retry.ts#keep-old-deliver#0#existing.deliver = deliver;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 83,
+      "operator": "keep-old-deliver",
+      "before": "\t\t\texisting.deliver = deliver;",
+      "after": "\t\t\t",
+      "killedBy": "(bug 555) a due attempt blocked before the native send keeps the run for a fresh observation: retry_queue_guard_deadline",
+      "verdict": "killed",
+      "ms": 2084
+    },
+    {
+      "id": "src/engine/provider-retry.ts#negation-removal#0#if (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "after": "\t\tif (this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "killedBy": "(bug 555) a due attempt blocked before the native send keeps the run for a fresh observation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/engine/provider-retry.ts#logical-flip#0#if (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 74,
+      "operator": "logical-flip",
+      "before": "\t\tif (!this.current(id, retry) || this.attempted.get(id) === retry.runId) return false;",
+      "after": "\t\tif (!this.current(id, retry) && this.attempted.get(id) === retry.runId) return false;",
+      "killedBy": "a reconnect may replace a due read but cannot repeat a claimed native dispatch: retry_queue_guard_deadline",
+      "verdict": "killed",
+      "ms": 2599
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (convId === \"main\") this.mainProviderRetryStopped = true;",
+      "file": "src/hub.ts",
+      "line": 3285,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (convId === \"main\") this.mainProviderRetryStopped = true;",
+      "after": "\t\t\tif (convId !== \"main\") this.mainProviderRetryStopped = true;",
+      "killedBy": "(bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 475
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.providerRetries.cancel(\"main\", retry.runId);",
+      "file": "src/hub.ts",
+      "line": 3792,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.providerRetries.cancel(\"main\", retry.runId);",
+      "after": "",
+      "killedBy": "(bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 484
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (retry && this.mainProviderRetryStopped) {",
+      "file": "src/hub.ts",
+      "line": 3790,
+      "operator": "logical-flip",
+      "before": "\t\tif (retry && this.mainProviderRetryStopped) {",
+      "after": "\t\tif (retry || this.mainProviderRetryStopped) {",
+      "killedBy": "(bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn: hub_retry_guard_deadline",
+      "verdict": "killed",
+      "ms": 2482
+    },
+    {
+      "id": "src/hub.ts#stop-mark-dropped#0#this.mainProviderRetryStopped = false;",
+      "file": "src/hub.ts",
+      "line": 3575,
+      "operator": "stop-mark-dropped",
+      "before": "\t\t\t\t\tthis.mainProviderRetryStopped = false;",
+      "after": "\t\t\t\t\t",
+      "killedBy": "(bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn: hub_retry_guard_deadline",
+      "verdict": "killed",
+      "ms": 2488
+    },
+    {
+      "id": "src/hub.ts#stop-mark-dropped#0#if (convId === \"main\") this.mainProviderRetryStopped = true;",
+      "file": "src/hub.ts",
+      "line": 3285,
+      "operator": "stop-mark-dropped",
+      "before": "\t\t\tif (convId === \"main\") this.mainProviderRetryStopped = true;",
+      "after": "\t\t\tif (convId === \"main\") ",
+      "killedBy": "(bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 482
+    }
+  ],
+  "survivors": []
+}

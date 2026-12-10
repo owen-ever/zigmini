@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 785863805,
+  "slice": null,
+  "count": 20,
+  "candidates": 173,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 13075,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#return-change#0#return null;",
+      "file": "src/cli/setup.ts",
+      "line": 131,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (engineCode !== 0) return engineCode;",
+      "file": "src/cli/setup.ts",
+      "line": 308,
+      "operator": "equality-flip",
+      "before": "\tif (engineCode !== 0) return engineCode;",
+      "after": "\tif (engineCode === 0) return engineCode;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, stat '/tmp/zgw-mutant-run-gdVd1y/zgw-cli-setup-TEPWs3/home/config.env'",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 127,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" || platform.arch === \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" || entry !== null).length;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {\"a\":{\"k\":1},\"b\":{},\"c\":\"x\",\"d\":null}",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "src/cli/setup.ts",
+      "line": 94,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 1; i < argv.length; i++) {",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return options as unknown as SetupOptions;",
+      "file": "src/cli/setup.ts",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\treturn options as unknown as SetupOptions;",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "file": "src/cli/setup.ts",
+      "line": 320,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "after": "\tif (existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, chmod '/tmp/zgw-mutant-run-gdVd1y/zgw-cli-setup-0m5lpM/home/secrets/omo-ws-token'",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (answer === null || answer.trim() === \"\") break;",
+      "file": "src/cli/setup.ts",
+      "line": 280,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (answer === null || answer.trim() === \"\") break;",
+      "after": "\t\t\tif (answer === null || answer.trim() !== \"\") break;",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#const bin = env.ZGW_OMO_BIN || join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "file": "src/cli/setup.ts",
+      "line": 167,
+      "operator": "logical-flip",
+      "before": "\tconst bin = env.ZGW_OMO_BIN || join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "after": "\tconst bin = env.ZGW_OMO_BIN && join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "killedBy": "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment: false == true",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 152,
+      "operator": "negation-removal",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "\t\tif (trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return await finishSetup(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 310,
+      "operator": "statement-deletion",
+      "before": "\treturn await finishSetup(options, deps);",
+      "after": "",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!started) {",
+      "file": "src/cli/setup.ts",
+      "line": 490,
+      "operator": "negation-removal",
+      "before": "\t\tif (!started) {",
+      "after": "\t\tif (started) {",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#if (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "file": "src/cli/setup.ts",
+      "line": 431,
+      "operator": "boolean-flip",
+      "before": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "after": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, true);",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 282,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "after": "\t\t\tif (answer.trim() !== \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (\"error\" in domain) return domain.error;",
+      "file": "src/cli/setup.ts",
+      "line": 113,
+      "operator": "statement-deletion",
+      "before": "\t\tif (\"error\" in domain) return domain.error;",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access domain --domain http://x.example",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#mkdirSync(path, { recursive: true });",
+      "file": "src/cli/setup.ts",
+      "line": 185,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(path, { recursive: true });",
+      "after": "\tmkdirSync(path, { recursive: false });",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, mkdir '/tmp/zgw-mutant-run-gdVd1y/zgw-cli-setup-F3MKvw/home/omo'",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_FAILED = 1;",
+      "file": "src/cli/setup.ts",
+      "line": 36,
+      "operator": "number-shift",
+      "before": "export const EXIT_FAILED = 1;",
+      "after": "export const EXIT_FAILED = 2;",
+      "killedBy": "an access choice that cannot be resolved stops before config.env and the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 138,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "after": "\t\tif (dir === \"\" && dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (folders.includes(dir) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 139,
+      "operator": "negation-removal",
+      "before": "\t\tif (folders.includes(dir) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.includes(dir) || isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (/[\\0\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 103,
+      "operator": "number-shift",
+      "before": "\t\tif (/[\\0\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "after": "\t\tif (/[\\1\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --agent-dir /a\u0000b",
+      "verdict": "killed",
+      "ms": 87
+    }
+  ],
+  "survivors": []
+}

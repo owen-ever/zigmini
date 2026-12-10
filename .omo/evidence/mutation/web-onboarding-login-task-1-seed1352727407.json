@@ -1,0 +1,319 @@
+{
+  "suite": "test/mutation/accounts-rpc.test.ts",
+  "seed": 1352727407,
+  "excluded": {},
+  "survivors": [],
+  "regions": {
+    "methods": {
+      "candidates": 6,
+      "results": [
+        {
+          "id": "src/accounts/engine-methods.ts#equality-flip#1#return provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "file": "src/accounts/engine-methods.ts",
+          "line": 45,
+          "operator": "equality-flip",
+          "before": "\treturn provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "after": "\treturn provider === CHATGPT_PROVIDER && methodLabel !== CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "killedBy": "methods: terminalOnly marks device-code logins and nothing else: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "src/accounts/engine-methods.ts#equality-flip#0#return provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "file": "src/accounts/engine-methods.ts",
+          "line": 45,
+          "operator": "equality-flip",
+          "before": "\treturn provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "after": "\treturn provider !== CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "killedBy": "methods: terminalOnly marks device-code logins and nothing else: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "src/accounts/engine-methods.ts#statement-deletion#0#return provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "file": "src/accounts/engine-methods.ts",
+          "line": 45,
+          "operator": "statement-deletion",
+          "before": "\treturn provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "after": "",
+          "killedBy": "methods: terminalOnly marks device-code logins and nothing else: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 92
+        },
+        {
+          "id": "src/accounts/engine-methods.ts#boolean-flip#0#if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) return true;",
+          "file": "src/accounts/engine-methods.ts",
+          "line": 44,
+          "operator": "boolean-flip",
+          "before": "\tif (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) return true;",
+          "after": "\tif (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) return false;",
+          "killedBy": "methods: terminalOnly marks device-code logins and nothing else: github-copilot",
+          "verdict": "killed",
+          "ms": 83
+        },
+        {
+          "id": "src/accounts/engine-methods.ts#statement-deletion#0#if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) return true;",
+          "file": "src/accounts/engine-methods.ts",
+          "line": 44,
+          "operator": "statement-deletion",
+          "before": "\tif (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) return true;",
+          "after": "",
+          "killedBy": "methods: terminalOnly marks device-code logins and nothing else: github-copilot",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "src/accounts/engine-methods.ts#logical-flip#0#return provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "file": "src/accounts/engine-methods.ts",
+          "line": 45,
+          "operator": "logical-flip",
+          "before": "\treturn provider === CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "after": "\treturn provider === CHATGPT_PROVIDER || methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;",
+          "killedBy": "methods: terminalOnly marks device-code logins and nothing else: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 85
+        }
+      ]
+    },
+    "gate": {
+      "candidates": 5,
+      "results": [
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#if (/^zgw-fake-access-\\d+$/.test(bearer)) return `access-${bearer.slice(FAKE_ACCESS_PREFIX.length)}`;",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 133,
+          "operator": "statement-deletion",
+          "before": "\tif (/^zgw-fake-access-\\d+$/.test(bearer)) return `access-${bearer.slice(FAKE_ACCESS_PREFIX.length)}`;",
+          "after": "",
+          "killedBy": "gate: the fake model gate accepts only the fake key and issued tokens: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#return null;",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 134,
+          "operator": "statement-deletion",
+          "before": "\treturn null;",
+          "after": "",
+          "killedBy": "gate: the fake model gate accepts only the fake key and issued tokens: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 83
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#equality-flip#0#if (bearer === FAKE_KEY) return \"key\";",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 132,
+          "operator": "equality-flip",
+          "before": "\tif (bearer === FAKE_KEY) return \"key\";",
+          "after": "\tif (bearer !== FAKE_KEY) return \"key\";",
+          "killedBy": "gate: the fake model gate accepts only the fake key and issued tokens: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 83
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#if (bearer === FAKE_KEY) return \"key\";",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 132,
+          "operator": "statement-deletion",
+          "before": "\tif (bearer === FAKE_KEY) return \"key\";",
+          "after": "",
+          "killedBy": "gate: the fake model gate accepts only the fake key and issued tokens: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#return-change#0#return null;",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 134,
+          "operator": "return-change",
+          "before": "\treturn null;",
+          "after": "\treturn \"context_changed\";",
+          "killedBy": "gate: the fake model gate accepts only the fake key and issued tokens: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 81
+        }
+      ]
+    },
+    "paste": {
+      "candidates": 5,
+      "results": [
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#equality-flip#0#if (url.searchParams.get(\"state\") !== state) throw new Error(\"State mismatch\");",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 84,
+          "operator": "equality-flip",
+          "before": "\tif (url.searchParams.get(\"state\") !== state) throw new Error(\"State mismatch\");",
+          "after": "\tif (url.searchParams.get(\"state\") === state) throw new Error(\"State mismatch\");",
+          "killedBy": "paste: a pasted code or redirect URL yields the code only for the login's state: State mismatch",
+          "verdict": "killed",
+          "ms": 83
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#return url.searchParams.get(\"code\") ?? \"\";",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 85,
+          "operator": "statement-deletion",
+          "before": "\treturn url.searchParams.get(\"code\") ?? \"\";",
+          "after": "",
+          "killedBy": "paste: a pasted code or redirect URL yields the code only for the login's state: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#negation-removal#0#if (!trimmed.includes(\"://\")) return trimmed;",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 82,
+          "operator": "negation-removal",
+          "before": "\tif (!trimmed.includes(\"://\")) return trimmed;",
+          "after": "\tif (trimmed.includes(\"://\")) return trimmed;",
+          "killedBy": "paste: a pasted code or redirect URL yields the code only for the login's state: Invalid URL",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#if (!trimmed.includes(\"://\")) return trimmed;",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 82,
+          "operator": "statement-deletion",
+          "before": "\tif (!trimmed.includes(\"://\")) return trimmed;",
+          "after": "",
+          "killedBy": "paste: a pasted code or redirect URL yields the code only for the login's state: Invalid URL",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#if (url.searchParams.get(\"state\") !== state) throw new Error(\"State mismatch\");",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 84,
+          "operator": "statement-deletion",
+          "before": "\tif (url.searchParams.get(\"state\") !== state) throw new Error(\"State mismatch\");",
+          "after": "",
+          "killedBy": "paste: a pasted code or redirect URL yields the code only for the login's state: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 82
+        }
+      ]
+    },
+    "login": {
+      "candidates": 8,
+      "results": [
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#equality-flip#0#if (method === undefined) throw new Error(\"Login cancelled\");",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 95,
+          "operator": "equality-flip",
+          "before": "\tif (method === undefined) throw new Error(\"Login cancelled\");",
+          "after": "\tif (method !== undefined) throw new Error(\"Login cancelled\");",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 82
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#if (pastedCode(pasted, loginState) !== FAKE_CODE) throw new Error(\"The pasted code was not accepted\");",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 99,
+          "operator": "statement-deletion",
+          "before": "\tif (pastedCode(pasted, loginState) !== FAKE_CODE) throw new Error(\"The pasted code was not accepted\");",
+          "after": "",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#return { access: `${FAKE_ACCESS_PREFIX}${issued}`, refresh: `zgw-fake-refresh-${issued}`, expires: Date.now() + 365 * 24 * 60 * 60 * 1000 };",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 108,
+          "operator": "statement-deletion",
+          "before": "\treturn { access: `${FAKE_ACCESS_PREFIX}${issued}`, refresh: `zgw-fake-refresh-${issued}`, expires: Date.now() + 365 * 24 * 60 * 60 * 1000 };",
+          "after": "",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: undefined is not an object (evaluating '(await fake.fakeLogin(first.callbacks)).access')",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#equality-flip#0#if (pastedCode(pasted, loginState) !== FAKE_CODE) throw new Error(\"The pasted code was not accepted\");",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 99,
+          "operator": "equality-flip",
+          "before": "\tif (pastedCode(pasted, loginState) !== FAKE_CODE) throw new Error(\"The pasted code was not accepted\");",
+          "after": "\tif (pastedCode(pasted, loginState) === FAKE_CODE) throw new Error(\"The pasted code was not accepted\");",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 83
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#logical-flip#0#name = (await callbacks.onPrompt(prompt)).trim() || (prompt.placeholder as string);",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 103,
+          "operator": "logical-flip",
+          "before": "\t\tname = (await callbacks.onPrompt(prompt)).trim() || (prompt.placeholder as string);",
+          "after": "\t\tname = (await callbacks.onPrompt(prompt)).trim() && (prompt.placeholder as string);",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#statement-deletion#0#if (method === undefined) throw new Error(\"Login cancelled\");",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 95,
+          "operator": "statement-deletion",
+          "before": "\tif (method === undefined) throw new Error(\"Login cancelled\");",
+          "after": "",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#equality-flip#0#const pasted = method === \"manual\"",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 96,
+          "operator": "equality-flip",
+          "before": "\tconst pasted = method === \"manual\"",
+          "after": "\tconst pasted = method !== \"manual\"",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 84
+        },
+        {
+          "id": "test/fixtures/fake-oauth-provider.ts#relational-flip#0#if (state.accounts.length > 0) {",
+          "file": "test/fixtures/fake-oauth-provider.ts",
+          "line": 101,
+          "operator": "relational-flip",
+          "before": "\tif (state.accounts.length > 0) {",
+          "after": "\tif (state.accounts.length >= 0) {",
+          "killedBy": "login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 82
+        }
+      ]
+    },
+    "env": {
+      "candidates": 2,
+      "results": [
+        {
+          "id": "test/contract/harness.ts#logical-flip#0#if (names.has(key) || names.has(key.replace(/_\\d+$/, \"\"))) delete copy[key];",
+          "file": "test/contract/harness.ts",
+          "line": 132,
+          "operator": "logical-flip",
+          "before": "\t\tif (names.has(key) || names.has(key.replace(/_\\d+$/, \"\"))) delete copy[key];",
+          "after": "\t\tif (names.has(key) && names.has(key.replace(/_\\d+$/, \"\"))) delete copy[key];",
+          "killedBy": "env: fakeAuth drops every engine credential variable and its numbered slots, nothing else: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 86
+        },
+        {
+          "id": "test/contract/harness.ts#statement-deletion#0#return copy;",
+          "file": "test/contract/harness.ts",
+          "line": 134,
+          "operator": "statement-deletion",
+          "before": "\treturn copy;",
+          "after": "",
+          "killedBy": "env: fakeAuth drops every engine credential variable and its numbered slots, nothing else: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 88
+        }
+      ]
+    }
+  }
+}

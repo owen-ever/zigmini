@@ -1,0 +1,187 @@
+{
+  "target": "agent isolation todo 3: src/agent/tool-delivery.ts (fail-closed binding, continuation, resume answer), src/agent/tool-permissions.ts (request key, delivery target binding, origin binding, admission record), src/hub.ts (request origin), host/omo-bridge/agent-tool-request.ts (signed native input)",
+  "seed": 1690758848,
+  "candidates": 139,
+  "sample": 16,
+  "excluded": {},
+  "ms": 2992,
+  "results": [
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (held.sessionId !== binding.durableSessionId) return refuse(\"session_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 296,
+      "operator": "statement-deletion",
+      "before": "\tif (held.sessionId !== binding.durableSessionId) return refuse(\"session_mismatch\");",
+      "after": "",
+      "killedBy": "T03 binding: another session, operation, tool call, branch or input is a typed refusal; nothing starts: session_mismatch",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#statement-deletion#0#if (entry.type === \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId === \"string\" ? entry.message.clientInputId : null;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\t\tif (entry.type === \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId === \"string\" ? entry.message.clientInputId : null;",
+      "after": "",
+      "killedBy": "T03 bridge: the signed input is the native input id of the turn that made the call; an unnamed, ambiguous or missing call signs no input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (typeof clientInputId !== \"string\") return refuse(\"origin_unbound\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 304,
+      "operator": "equality-flip",
+      "before": "\tif (typeof clientInputId !== \"string\") return refuse(\"origin_unbound\");",
+      "after": "\tif (typeof clientInputId === \"string\") return refuse(\"origin_unbound\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#return held.toolName === REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 279,
+      "operator": "equality-flip",
+      "before": "\treturn held.toolName === REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "after": "\treturn held.toolName !== REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "killedBy": "T03 binding: a held call matches only its own card input; a zgw_tool_request card matches only its own held status call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#boolean-flip#0#if (!row) return false;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 986,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!row) return false;",
+      "after": "\t\t\tif (!row) return true;",
+      "killedBy": "T03 store: bindOrigin maps the native id to the owner's message or a continuation's origin; an unmapped, missing or other id is refused and nothing changes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#equality-flip#2#if (entry.type === \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId === \"string\" ? entry.message.clientInputId : null;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.type === \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId === \"string\" ? entry.message.clientInputId : null;",
+      "after": "\t\tif (entry.type === \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId !== \"string\" ? entry.message.clientInputId : null;",
+      "killedBy": "T03 bridge: the signed input is the native input id of the turn that made the call; an unnamed, ambiguous or missing call signs no input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (held.origin === null || typeof held.origin !== \"object\") return refuse(\"origin_unknown\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 302,
+      "operator": "equality-flip",
+      "before": "\tif (held.origin === null || typeof held.origin !== \"object\") return refuse(\"origin_unknown\");",
+      "after": "\tif (held.origin === null || typeof held.origin === \"object\") return refuse(\"origin_unknown\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (continuationId !== undefined && named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 381,
+      "operator": "equality-flip",
+      "before": "\tif (continuationId !== undefined && named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "after": "\tif (continuationId === undefined && named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "killedBy": "T03 continuation: only an admission of this exact continuation id counts; another id, no answer or a bare refusal is never an acceptance: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#equality-flip#0#if (entry.type === \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId === \"string\" ? entry.message.clientInputId : null;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.type === \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId === \"string\" ? entry.message.clientInputId : null;",
+      "after": "\t\tif (entry.type !== \"message\" && entry.message?.role === \"user\") return typeof entry.message.clientInputId === \"string\" ? entry.message.clientInputId : null;",
+      "killedBy": "T03 bridge: the signed input is the native input id of the turn that made the call; an unnamed, ambiguous or missing call signs no input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (held.operationId !== input.operationId || held.toolCallId !== binding.toolCallId) return refuse(\"tool_call_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 299,
+      "operator": "statement-deletion",
+      "before": "\tif (held.operationId !== input.operationId || held.toolCallId !== binding.toolCallId) return refuse(\"tool_call_mismatch\");",
+      "after": "",
+      "killedBy": "T03 binding: another session, operation, tool call, branch or input is a typed refusal; nothing starts: tool_call_mismatch",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 382,
+      "operator": "statement-deletion",
+      "before": "\tif (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "after": "",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#logical-flip#1#const makers = entries.filter((entry) => entry.type === \"message\" && entry.message?.role === \"assistant\" && Array.isArray(entry.message.content) &&",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 74,
+      "operator": "logical-flip",
+      "before": "\tconst makers = entries.filter((entry) => entry.type === \"message\" && entry.message?.role === \"assistant\" && Array.isArray(entry.message.content) &&",
+      "after": "\tconst makers = entries.filter((entry) => entry.type === \"message\" && entry.message?.role === \"assistant\" || Array.isArray(entry.message.content) &&",
+      "killedBy": "T03 bridge: the signed input is the native input id of the turn that made the call; an unnamed, ambiguous or missing call signs no input: undefined is not an object (evaluating 'entry.message.content')",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#if (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 587,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "after": "\t\t\tif (outcome.state === \"resumed\" && outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#.run(continuationId).changes === 1;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1013,
+      "operator": "equality-flip",
+      "before": "\t\t\t.run(continuationId).changes === 1;",
+      "after": "\t\t\t.run(continuationId).changes !== 1;",
+      "killedBy": "T03 store: deliveryTarget carries the request's binding; continued records the exact admitted id once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#negation-removal#0#if (!heldInputMatches({ toolName: held.toolName, input: held.input }, binding)) return refuse(\"args_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 301,
+      "operator": "negation-removal",
+      "before": "\tif (!heldInputMatches({ toolName: held.toolName, input: held.input }, binding)) return refuse(\"args_mismatch\");",
+      "after": "\tif (heldInputMatches({ toolName: held.toolName, input: held.input }, binding)) return refuse(\"args_mismatch\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#return-change#0#if (makers.length !== 1) return null;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 76,
+      "operator": "return-change",
+      "before": "\tif (makers.length !== 1) return null;",
+      "after": "\tif (makers.length !== 1) return \"context_changed\";",
+      "killedBy": "T03 bridge: the signed input is the native input id of the turn that made the call; an unnamed, ambiguous or missing call signs no input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 179
+    }
+  ],
+  "survivors": []
+}
