@@ -48,6 +48,15 @@ let gatewayLog = "";
 const frames: string[] = [];
 const notices: string[][] = [];
 let shown: string[] = [];
+/**
+ * Todo 17: every frame that changed the notice this client shows (the hello state.snapshot or an accounts.attention event). The notice
+ * may reach the client either way: an event when it changes after the hello, the snapshot when it changed before.
+ */
+const changes: string[][] = [];
+const show = (next: string[]) => {
+	if (JSON.stringify(next) !== JSON.stringify(shown)) changes.push(next);
+	shown = next;
+};
 const waiters: (() => void)[] = [];
 const wake = () => { for (const waiter of [...waiters]) waiter(); };
 const ids = (data: unknown) => ((data as { providers?: { id: string }[] } | undefined)?.providers ?? []).map((provider) => provider.id);
@@ -96,9 +105,9 @@ beforeAll(async () => {
 		const text = String(message.data);
 		frames.push(text);
 		const event = JSON.parse(text) as { type: string; data?: { omo?: string; status?: string; accountsAttention?: unknown } };
-		if (event.type === "state.snapshot" && event.data?.accountsAttention !== undefined) shown = ids(event.data.accountsAttention);
+		if (event.type === "state.snapshot" && event.data?.accountsAttention !== undefined) show(ids(event.data.accountsAttention));
 		if (event.type === ACCOUNTS_ATTENTION) {
-			shown = ids(event.data);
+			show(ids(event.data));
 			notices.push(shown);
 		}
 		if ((event.type === "state.snapshot" && event.data?.omo === "ready") || (event.type === "omo.status" && event.data?.status === "ready")) ready.resolve();
@@ -119,6 +128,8 @@ afterAll(async () => {
 test("a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready", async () => {
 	await until("the notice", () => shown.includes(CLAUDE), 60_000);
 	expect(shown).toEqual([CLAUDE]);
+	// Delivered exactly once: one change to [CLAUDE] (snapshot or event), and never a second accounts.attention event.
+	expect(changes).toEqual([[CLAUDE]]);
 	expect(notices.length).toBeLessThanOrEqual(1);
 }, 120_000);
 
