@@ -1,0 +1,300 @@
+{
+  "task": "web-onboarding-login todo 11 end-to-end web onboarding",
+  "engine": "Aside CLI repl (browser order 1; own tabs closed by each step; no emulation set)",
+  "pass": true,
+  "steps": [
+    {
+      "name": "bootstrap-consent",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the printed URL opens the setup page at the language step; the token is gone from the address",
+          "pass": true,
+          "detail": {
+            "path": "/",
+            "steps": [
+              "Language",
+              "Permission",
+              "License",
+              "Engine",
+              "Start"
+            ]
+          }
+        },
+        {
+          "name": "an npm install shows the steps Language, Permission, License, Engine, Start and the permission notice; Agree is off until the word is typed",
+          "pass": true,
+          "detail": {
+            "steps": [
+              "Language",
+              "Permission",
+              "License",
+              "Engine",
+              "Start"
+            ],
+            "notice": 1089,
+            "agreeOff": true
+          }
+        },
+        {
+          "name": "after the consent the page asks for the engine license",
+          "pass": true
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "01-bootstrap-language.png",
+        "02-bootstrap-consent-typed.png",
+        "03-bootstrap-license.png"
+      ],
+      "error": null,
+      "ms": 1556
+    },
+    {
+      "name": "bootstrap-install",
+      "ok": true,
+      "checks": [
+        {
+          "name": "Install starts the engine install (the button is off while it runs)",
+          "pass": true
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "04-bootstrap-install.png"
+      ],
+      "error": null,
+      "ms": 1428
+    },
+    {
+      "name": "bootstrap-start",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the engine install ends at Start with every phase done or current",
+          "pass": true,
+          "detail": [
+            "done",
+            "done",
+            "done",
+            "current"
+          ]
+        },
+        {
+          "name": "Start moves the page on to the gateway /setup at step 1 of 4 with Next off until an account is ready",
+          "pass": true,
+          "detail": {
+            "count": "Step 1 of 4",
+            "next": true,
+            "button": "Sign in to a model account"
+          }
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "05-bootstrap-start.png",
+        "06-gateway-setup-step1.png"
+      ],
+      "error": null,
+      "ms": 4388
+    },
+    {
+      "name": "setup-oauth-sign-in",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the fake OAuth sign-in shows its https address and the engine's method question",
+          "pass": true,
+          "detail": {
+            "href": "https://example.com/fake-login?state=1",
+            "title": "Select ZGW fake login method:"
+          }
+        },
+        {
+          "name": "the pasted code goes into a password field",
+          "pass": true
+        },
+        {
+          "name": "after the pasted code the account is listed and the setup may go on",
+          "pass": true,
+          "detail": {
+            "note": "Signed in.",
+            "next": false,
+            "summary": "A model account is ready."
+          }
+        },
+        {
+          "name": "the pasted code is nowhere in the page, a field or browser storage",
+          "pass": true
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "07-setup-oauth-method.png",
+        "08-setup-signed-in.png"
+      ],
+      "error": null,
+      "ms": 5406
+    },
+    {
+      "name": "chat",
+      "ok": true,
+      "checks": [
+        {
+          "name": "a chat turn is answered by the fake model",
+          "pass": true
+        },
+        {
+          "name": "every tab this step opened is closed (by its recorded id)",
+          "pass": true,
+          "detail": {
+            "opened": 1,
+            "left": 0
+          }
+        }
+      ],
+      "shots": [
+        "09-chat-answered.png"
+      ],
+      "error": null,
+      "ms": 2607
+    }
+  ],
+  "checks": [
+    {
+      "name": "zigmini setup --no-open prints the one-time setup page URL",
+      "pass": true
+    },
+    {
+      "name": "Agree on the page writes the consent record",
+      "pass": true
+    },
+    {
+      "name": "zigmini setup exits 0 after Start",
+      "pass": true,
+      "detail": {
+        "code": 0
+      }
+    },
+    {
+      "name": "setup registered the isolated gateway and bridge with launchd",
+      "pass": true,
+      "detail": [
+        "com.zigmini.qa-wol11-50661.bridge",
+        "com.zigmini.qa-wol11-50661.gateway"
+      ]
+    },
+    {
+      "name": "before the sign-in the gateway reports omo ready and accounts.ready false",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "omo": "ready",
+        "security": {
+          "baselineRevision": 0,
+          "baselineId": "e7f744a1-6097-4c8e-b074-50f661fe345d",
+          "exportError": null
+        },
+        "stt": "openai-compatible",
+        "tts": "openai-compatible",
+        "busy": true,
+        "maintenanceHeld": false,
+        "rotation": {},
+        "runtime": {
+          "active": "a",
+          "slots": [
+            {
+              "slot": "a",
+              "active": true,
+              "status": "ready",
+              "seeded": false,
+              "sessions": 1
+            }
+          ]
+        },
+        "voice": "off",
+        "providers": 0,
+        "accounts": {
+          "ready": false,
+          "needsAttention": false
+        }
+      }
+    },
+    {
+      "name": "after the fake OAuth sign-in /api/health accounts.ready is true",
+      "pass": true,
+      "detail": {
+        "ready": true,
+        "needsAttention": false
+      }
+    },
+    {
+      "name": "the chat turn reached the fake model with the token the pasted-code login issued",
+      "pass": true,
+      "detail": [
+        "access-1"
+      ]
+    },
+    {
+      "name": "the pasted code, the fake key and issued tokens are in no log, event, data file, API answer or setup output",
+      "pass": true,
+      "detail": {
+        "sinks": 15,
+        "found": []
+      }
+    }
+  ],
+  "facts": {
+    "installLooks": 1,
+    "events": 18,
+    "gateRequests": 1,
+    "stopUninstall": 0,
+    "cleanup": {
+      "labels": [],
+      "ports": [],
+      "processes": [],
+      "tabsLeft": "0",
+      "rootRemoved": true
+    }
+  },
+  "screenshots": [
+    "01-bootstrap-language.png",
+    "02-bootstrap-consent-typed.png",
+    "03-bootstrap-license.png",
+    "04-bootstrap-install.png",
+    "05-bootstrap-start.png",
+    "06-gateway-setup-step1.png",
+    "07-setup-oauth-method.png",
+    "08-setup-signed-in.png",
+    "09-chat-answered.png"
+  ],
+  "at": "2026-12-10T14:08:52.359Z"
+}

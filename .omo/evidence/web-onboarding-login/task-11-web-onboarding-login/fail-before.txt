@@ -1,0 +1,15 @@
+Fail-before: the new page-path guards against the unchanged script (HEAD aae5e70f, scripts/fresh-install-check.ts had no diff).
+Command: bun run heavy test --clean-env -- bash fail-before.sh <worktree>  (runs: bun test ./test/unit/fresh-install-page.test.ts)
+
+HEAD aae5e70f; script diff lines:        0
+(fail) todo 11 page path guard: page-agent-folder-has-no-key-and-loads-the-fake-providers [0.18ms]
+(fail) todo 11 page path guard: page-config-env-keeps-services-in-the-run-folder-and-names-the-gate [0.07ms]
+(fail) todo 11 page path guard: page-start-url-is-read-from-the-setup-output [0.04ms]
+(fail) todo 11 page path guard: setup-cookie-is-the-zgw_setup-pair-only [0.03ms]
+(fail) todo 11 page path guard: the-page-client-passes-the-real-setup-page-owner-proof-to-the-end [2.11ms]
+(fail) todo 11 page path guard: the-token-exchange-needs-both-the-redirect-and-the-cookie [0.87ms]
+(fail) todo 11 page path guard: release-gate-runs-the-stdin-page-and-update-scenarios [2.50ms]
+ 0 pass
+ 7 fail
+Ran 7 tests across 1 file. [30.00ms]
+FAIL_BEFORE_EXIT 1
