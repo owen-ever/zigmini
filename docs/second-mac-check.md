@@ -163,42 +163,32 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    ```sh
    zigmini setup
    ```
-   setup first asks `Language / 언어 [1] English [2] 한국어:`. Type `2` and press Enter, so that the messages match the Korean lines below.
-9. setup shows the permission notice (the title `zigmini 권한 안내 (안내문 버전 1)` (zigmini permission notice (notice version 1)) and 10 numbered items) and asks `동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다:` (type '동의' to agree; any other input or Enter means no). Read the notice, type `동의` and press Enter.
-   - If the result starts with `권한 동의를 기록했습니다:` (permission consent recorded) and ends with `/.zigmini/consent.json`, go to step 10.
-   - If the result is `동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다.` (nothing was installed because you did not agree; the gateway cannot be used), the input was different from `동의`. Start again from step 8.
-10. setup shows a summary of the engine license and asks `엔진 라이선스에 동의하면 y를 입력하세요:` (type y if you agree to the engine license). Type `y` and press Enter.
-    - setup downloads, patches and test-runs the engine. This can take a few minutes.
-    - If the result starts with `엔진:` (engine) and ends with `설치와 기본 동작 확인을 마쳤습니다.` (installation and basic operation check done), go to step 11.
-    - If the result starts with `엔진 설치 실패:` (engine installation failed), stop the trial. Write the whole line in the comment of section 8.
-11. Check the `에이전트 폴더:` (agent folder) line and the `모델 계정` (model account) line that setup printed.
-    - If the `에이전트 폴더:` line ends with `/.omo/agent (공유)` (shared), it is correct.
-    - If it starts with `모델 계정: 로그인됨(제공자` (model account: logged in (providers), for example `모델 계정: 로그인됨(제공자 1개)`, go to step 12.
-    - If a box between two `====` lines appears with ``모델 계정에 로그인하세요: 터미널에서 `omo`를 실행한 뒤 `/login`을 입력합니다.`` (log in to the model account: run `omo` in a terminal, then type `/login`), setup waits at `로그인한 뒤 Enter로 다시 확인하세요. 건너뛰려면 s를 입력하세요:` (press Enter after the login to check again; type s to skip). Do section 6 steps 2 and 3 in a new terminal window, then press Enter here. When the result is `모델 계정: 로그인됨(제공자 ...)`, go to step 12.
-12. setup asks `Notion 토큰(비우면 일정 기능 꺼짐):` (Notion token; empty turns off the schedule feature). Type nothing and press Enter.
-13. setup asks `외부 접속을 고르세요 [tailscale/lan/domain, 비우면 맥 안에서만]:` (pick external access; empty means inside the Mac only). Type `lan` and press Enter.
-    - If the result starts with `외부 접속: lan http://` and ends with `:8701 (앱 포트 8701, 폰 등록 QR이 이 주소를 씁니다)` (app port 8701; the phone registration QR code uses this address), go to step 14. The address between the two parts is the private home Wi-Fi IP of that MacBook (for example `192.168.0.12`).
-    - If the result is `기본 경로 네트워크의 사설 IP(10.x, 172.16-31.x, 192.168.x)를 찾지 못했습니다. 집 Wi-Fi에 연결한 뒤 다시 실행하세요.` (no private IP found on the default route network; connect to home Wi-Fi and run again), connect the MacBook to the home Wi-Fi and start again from step 8. When it runs again, setup prints `권한 동의: 확인됨(안내문 버전 1, ...)` (permission consent: confirmed) and does not ask for consent again.
-14. setup prints `음성: 꺼짐 (웹·앱 설정에서 바꿉니다)` (voice: off; change it in the web or app settings) and registers the launchd agents. Check that a line that starts with `등록됨: com.zigmini.bridge` (registered) and a line that starts with `등록됨: com.zigmini.gateway` appear. The part in parentheses is the plist file path in `~/Library/LaunchAgents`.
-    - If macOS asks whether to allow incoming network connections for bun, click "허용" (Allow). The phone needs it to connect to the app port 8701.
-    - If the result contains ``이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요`` (this Mac uses the old runtime layout; use `zigmini migrate`), stop the trial. Do not run `zigmini migrate`. Write the whole output in the comment of section 8.
-    - If the result contains `브리지를 시작하지 않았습니다. 게이트웨이 health(http://127.0.0.1:8700/api/health)가 omo=schema_too_new를 보입니다.` (the bridge was not started; the gateway health shows omo=schema_too_new), the OMO of that account uses a newer schema than the engine. Skip section 6 and go to section 7. Write this in the comment of section 8.
-15. Check that setup prints `준비됨: http://127.0.0.1:8700` (ready), `설치를 마쳤습니다.` (installation done) and `웹: http://127.0.0.1:8700` (web). If it is slow to get ready, lines `아직 준비 중 (N초 경과): ...` (still getting ready (N seconds elapsed)) appear every 30 seconds before that. It waits up to 600 seconds.
-    - If all three lines appear, go to step 16.
-    - If the result contains a line that starts with `게이트웨이가 600초 안에 준비되지 않았습니다. 로그:` (the gateway was not ready within 600 seconds; log) and a line that starts with `서비스 시작에 실패했습니다.` (service start failed), setup ends without drawing the QR codes. Run `zigmini status` and note its output. Go to section 7.
-16. At the end setup draws no QR code. It prints a line that tells you to open http://127.0.0.1:8700, open '설정' (Settings) and scan the QR codes in '앱 내려받기' (Download app) and '기기 등록' (Register device). The two QR codes are valid for 10 minutes. The phone registration QR code can be used only once.
+   setup prints `Finish setup in the browser page: http://127.0.0.1:<port>/...` and opens that page in the browser. The terminal waits for the page. Don't close it.
+   - If no browser opens, open the printed address in a browser on the same MacBook.
+   - If the result is `Another zigmini setup is already running (pid N).`, finish or stop that setup first.
+9. On the page, choose **English**, so that the labels match the lines below. On **Permission notice**, read the notice, type `동의` in the field and press **Agree**.
+   - If the page shows **You did not agree**, the word was different from `동의`, or you pressed **Do not agree**. Nothing was installed. Start again from step 8.
+10. On **Engine license**, press **Accept**. On **Install the engine**, press **Install**. The page shows Download, License, Check and Ready. This can take a few minutes.
+    - If all four reach Ready, go to step 11.
+    - If the page shows an error, write the whole error text in the comment of section 8 and stop the trial.
+11. On **Start the gateway**, press **Start**. The page says `Starting. This page moves on when the gateway is ready.` The terminal prints the launchd registration lines; the paths in them are plist files in `~/Library/LaunchAgents`.
+    - If macOS asks whether to allow incoming network connections for bun, click "Allow". The phone needs it to connect to the app port 8701.
+    - If the terminal says that this Mac uses the old runtime layout and names `zigmini migrate`, stop the trial. Don't run `zigmini migrate`. Write the whole output in the comment of section 8.
+    - If the page says ``The gateway did not start. Check the terminal and `zigmini status`.``, run `zigmini status`, note its output and go to section 7.
+12. When the gateway is ready, the browser opens http://127.0.0.1:8700/setup (**Set up zigmini**, step 1 of 4: "Model accounts"). The terminal prints `Setup complete.` and `Web: http://127.0.0.1:8700`.
+13. In "Model accounts", press **Sign in** on Claude or ChatGPT (whichever account you have) and follow the provider's page. When the section asks for a code or an address, paste it and press **Submit**. When it shows **Signed in**, press **Next**.
+    - If you can't sign in now, press **Skip for now** and note it in the comment of section 8.
+14. On the Notion step, leave the field empty and press **Next**.
+15. On the phone step, pick home Wi-Fi in "External access" and save it. If the app port was off, the gateway restarts itself; wait until the QR codes appear. Press **Next**.
+16. On **Done**, press **Start chatting**. The app download and phone registration QR codes stay in "Settings", under "Download the app" and "Device enrollment". They're valid for 10 minutes, and the registration code works only once.
 
 ## 6. Log in and chat once
 
-1. Check the result of section 5 step 11.
-   - If it was `모델 계정: 로그인됨` (model account: logged in), go to step 5.
-   - If you logged in during setup, go to step 5.
-2. Open a new terminal window. Run `omo` in that new window. The engine screen opens.
-3. On the engine screen, type `/login`. Log in to the model account as the screen tells you.
-4. When the login is done, close the new window where the engine opened. In the original terminal window where you ran setup, run this command.
-   ```sh
-   zigmini restart
-   ```
+1. Check the result of section 5 step 13.
+   - If "Model accounts" showed **Signed in**, go to step 5.
+2. Open http://127.0.0.1:8700 on the MacBook. Press **Sign in to a model account** at the top of the chat. "Model accounts" in the settings opens.
+3. Press **Sign in** on your provider and sign in as the page tells you.
+4. When it shows **Signed in**, go to step 5. You don't need to restart anything.
 5. Choose the phone steps.
    - The trial APK is signed with a debug certificate. Its app ID is `dev.zigmini.app`, the same as the production app. So the trial APK does not install on a phone that has the production app. Do not delete the production app.
    - If you have an Android phone or an Android emulator without the zigmini production app, go to step 6.

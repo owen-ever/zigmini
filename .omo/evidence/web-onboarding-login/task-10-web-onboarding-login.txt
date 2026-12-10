@@ -1,0 +1,50 @@
+web-onboarding-login todo 10: user and operator documents in English and Korean (work 8bd0f0d8)
+Lane: feat/web-onboarding-login-8bd0f0d8-t10, base aae5e70f. Docs only. No test run (docs-only rule); no heavy command, no gateway,
+no browser, no Android, no Docker. src/cli/messages.ts:11 (help) no longer names terminal login (todo 6 removed it), so it is unchanged.
+
+== Changed sections and the behavior each was checked against
+README.md / README.ko.md
+- Super quick start request item 4 and the line under it: setup page in the browser. Checked: src/cli/setup.ts:292,338-370 (browserSetup),
+  src/cli/messages.ts:54 pageOpen.
+- Requirements: global omo bullet removed, model account signed in on the gateway page. Checked: task-6 evidence "Removed: ... global omo
+  install and login loop (D4)"; guard "no setup mode installs or reports a global omo (D4)".
+- Permission notice: consent typed on the page, same word 동의; --non-interactive asks in the terminal. Checked: web/onboarding-bootstrap/app.js:10,31;
+  src/cli/setup.ts:295.
+- Install steps 15-19 (bun add -g omo-ai, omo, /login) replaced by step 15 zigmini setup, the page steps (Language, Permission, License,
+  Engine, Start; phases Download/License/Check/Ready), the gateway /setup steps (Model accounts, Notion, phone access, Done; Skip for now,
+  Start chatting), skip-page rule, one setup at a time, terminal login as alternative via zigmini doctor, "Install without the browser".
+  Checked: web/onboarding-bootstrap/app.js:5-47 labels; web/i18n/accounts.js setup.* and accounts.* rows; src/cli/setup.ts:172-182
+  (setupPageUrl, accountStep), 325-330 (pageRemote over SSH or failed open, --no-open), 351-355 (skip page); task-6 evidence (lock, doctor
+  accounts warn with pinned launcher); task-12 evidence (web access turns the app port on with a gateway restart).
+- Options table: --non-interactive meaning, --engine-only asks in the terminal, new --no-open. Checked: src/cli/setup.ts:90,277.
+- Commands table zigmini setup row. Troubleshooting: phone/app port row (web access now works while the port is off, todo 12) and
+  "agent does not answer" row (header buttons, Model accounts, doctor). Checked: web/i18n/accounts.js accounts.head.*; task-12 evidence.
+docs/operator.md / .ko.md
+- One-time preparation step 1: sign in under Model accounts, no global omo, doctor terminal alternative.
+- Security notes: new bullets "Mac-only actions" (macOnly rule; list of Mac-only routes; front host cannot answer update consent; zigmini
+  consent and --non-interactive alternatives), "Model account routes" (/api/accounts, /api/app/accounts with phone limits,
+  GET /api/accounts/status for the front host; device_code_unsupported; 15-minute sign-in; no secrets; accounts.ready), "Re-login notice".
+  Checked: src/main.ts:948,1073,1078-1081 (macOnly on access POST, confirmSchema, update consent), src/main.ts:794-796 (notion token);
+  src/accounts/api.ts:1-40 (routes, PHONE_METHODS, refusal codes); src/update/state.ts:18; src/model-accounts.ts:25-34; plan IS-6, IS-8.
+docs/manual.md / .ko.md
+- 2.8 Settings: new "Model accounts" and "Notion" subsections. Checked: web/i18n/accounts.js (labels en/ko).
+- 2.8 Update table: consent and schema confirmation only on the Mac web. Checked: src/main.ts:1073-1081.
+- New 4.11 Model accounts (app): entry, header row, phone scope and limits. Checked: android/core/.../strings/AccountsStrings.kt:11-110
+  labels; task-9 evidence (calls, 404 -> hidden).
+- 5.4 problem row: header sign-in instead of terminal /login.
+docs/second-mac-check.md / .ko.md
+- Section 5 steps 8-16 rewritten for the setup page and /setup (English doc picks English and uses English labels; Korean doc picks
+  한국어). Section 6 steps 1-4: sign in from the header button instead of omo /login. Checked: same sources as README.
+android/README.md / .ko.md
+- Intro line and registration QR line: access picked during setup or in web settings. New "Model accounts" feature bullet. Checked:
+  AccountsStrings.kt labels; task-9 evidence.
+
+== Read-through checks
+- grep over the 10 files: no "bun add -g omo-ai", no "omo-ai@"; "/login" appears only as the terminal alternative (README:139,
+  operator step 1) or inside unchanged unrelated text. No em/en dash in added lines (count 0).
+- Labels: English docs use English UI labels from web/i18n/accounts.js, web/onboarding-bootstrap/app.js and AccountsStrings.kt;
+  Korean docs use the Korean rows of the same files.
+
+== Security scan
+"$HOME/.bun/bin/zigmini" scan ~/Developer/zgw-wt/web-onboarding-login-8bd0f0d8-t10 -> see SCAN lines below (written before commit).
+SCAN exit 0; SECURITY_SCAN_SUMMARY didScan:true counts.total 0 (baseline revision 6, freshness verified).

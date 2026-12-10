@@ -13,17 +13,16 @@ Install zigmini (the npm package "zigmini", an AI agent gateway) on this Mac.
 1. Check that this is an Apple Silicon Mac: `uname -m` must print arm64.
 2. Check that `bun --version` prints 1.4.0 or later. If Bun is missing, install it with `curl -fsSL https://bun.sh/install | bash`. If it is older, upgrade it (`brew upgrade bun` for Homebrew, else `bun upgrade`). Make sure ~/.zshrc puts Bun on PATH.
 3. Run `bun add -g zigmini`. Then check `zigmini --version`. If the command is not found, add the folder that `bun pm bin -g` prints to PATH in ~/.zshrc.
-4. Do not run `zigmini setup` yourself, because I must type the permission consent. Tell me to run `zigmini setup` in Terminal, and to run `omo` and type `/login` when setup asks me to log in.
+4. Do not run `zigmini setup` yourself, because I must give the permission consent. Tell me to run `zigmini setup` in Terminal. It opens a setup page in the browser, where I agree, install the engine and sign in to a model account.
 ```
 
-`zigmini setup` installs the agent engine, asks for your consent and starts the gateway. Then open http://127.0.0.1:8700 on the Mac. The full steps are in [Install](#install).
+`zigmini setup` opens a setup page in the Mac's browser. You agree to the permission notice and the engine license there, the page installs the engine and starts the gateway, and then the gateway page signs you in to a model account. The full steps are in [Install](#install).
 
 ## Requirements
 
 - A Mac with Apple Silicon (M chip) and macOS. Intel Macs, Linux and Windows are not supported.
 - [Bun](https://bun.sh) 1.4.0 or later. Bun is the only thing the installation needs. Node.js and npm are not necessary.
-- The agent engine command `omo` (package `omo-ai`), installed globally with Bun. It is required: without it you cannot log in to the model account, and the gateway does not work. Install steps 15 to 18 install it.
-- A model account for the agent (for example a Claude or ChatGPT subscription). You log in with `omo` before `zigmini setup`.
+- A model account for the agent (for example a Claude or ChatGPT subscription). You sign in to it on the gateway's web page during setup. You don't need a global `omo` command; `zigmini setup` installs the engine it uses inside `~/.zigmini`.
 - (Optional) An Android phone. The gateway serves the app itself.
 - (Optional) To use the phone away from home: Tailscale, or your own domain with an HTTPS reverse proxy.
 
@@ -31,7 +30,7 @@ Install zigmini (the npm package "zigmini", an AI agent gateway) on this Mac.
 
 The gateway runs the agent with the permission preset `full-access`. The agent does not ask for approval each time it uses a tool. Shell commands run without a sandbox, with the permissions of this macOS user account. Requests that a registered phone app sends also run with the same permissions.
 
-`zigmini setup` shows the full permission notice before the installation. It installs only when you type `동의` ("I agree") exactly. Any other input or Enter means "I do not agree", and then it installs nothing. There is no option to skip the consent. When the notice changes, the gateway does not start until you agree again. Then run `zigmini consent` in a terminal on the Mac.
+`zigmini setup` shows the full permission notice on its setup page before the installation. It installs only when you type `동의` ("I agree") exactly. Anything else, or **Do not agree**, means "I do not agree", and then it installs nothing. With `--non-interactive` the terminal asks for the same word. There is no option to skip the consent. When the notice changes, the gateway does not start until you agree again. Then run `zigmini consent` in a terminal on the Mac.
 
 Registered agents (the role conversations you create on the web) are the exception. They start with no tool access and use a tool only after you allow it in the inbox. A permission lasts until you revoke it in the agent editor's **Tool permissions** section. Posting, sending, buying or deleting asks again for each action. Their code and shell commands run confined, and they read an Aside tab only after you pick it. This needs the engine that the package installs; an engine without this support is refused before activation. See Tool permissions in the [user manual](docs/manual.md#tool-permissions).
 
@@ -111,48 +110,37 @@ Registered agents (the role conversations you create on the web) are the excepti
 14. Run the command of step 9 again.
     - If the result is one version line that starts with a number, go to step 15.
     - If the result is still `zsh: command not found: zigmini`, stop the installation. Run `ls "$(bun pm bin -g)"`. If the result does not contain `zigmini`, look for lines that start with `error:` in the output of `bun add -g zigmini` in step 8.
-15. Install the agent engine `omo-ai` globally. This step is required: without the `omo-ai` installation and the model account login, the gateway does not work. If you skip steps 15 to 18, `zigmini setup` installs the global `omo` itself and stops at the login step, but you must still log in. Do the steps here anyway. Use the stock version that the package pins (`omo` in `src/engine/compat.json`; 5.1.79 at the time of writing).
-    ```sh
-    bun add -g omo-ai@5.1.79
-    ```
-16. Check that the shell finds the `omo` command. The result must be one version line.
-    ```sh
-    omo --version
-    ```
-17. Start `omo`.
-    ```sh
-    omo
-    ```
-18. In `omo`, type `/login` and log in to the model account. Then quit `omo`. The login is stored in the agent folder `~/.omo/agent`, and the gateway uses the same folder.
-19. Finish the installation.
+15. Start the setup.
     ```sh
     zigmini setup
     ```
 
-`zigmini setup` does these steps in this order. You can run it again. It keeps the steps that are already done.
+`zigmini setup` prints the address of a setup page (`Finish setup in the browser page: <address>`) and opens it in the Mac's browser. The page runs only on `127.0.0.1` and only for this run. The terminal waits for the page; Ctrl+C stops setup. Over SSH, or when the browser didn't open, the terminal also shows how to forward the port (`ssh -L`) and how to set up without a browser. `--no-open` prints the address without opening it.
 
-1. It asks for the language: `Language / 언어 [1] English [2] 한국어`. All later messages use this language. The choice is saved in `~/.zigmini/language` and used by `zigmini setup --access`, `zigmini pair` and the ready wait of `zigmini start` and `restart`. `--lang en|ko` picks it without the question. Without a question (`--non-interactive`) the saved language is used, else the system language (`LANG`, `ko…` means Korean), else English.
-2. It shows the permission notice and asks for your consent.
-3. It creates the home folder `~/.zigmini`. If the rules file of this installation (`~/.zigmini/rules.md`) does not exist, it creates an empty one. See "Agent rules" below.
-4. It downloads the pinned version of the agent engine (omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; engine 5.1.79 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
-5. It installs the global `omo` command with `bun add -g omo-ai@<version>`, the same stock version as the pinned engine. If the global `omo` already has this version, it skips the installation. If it has another version, it asks `Replace it with <version>? (y/N)`; without a question it keeps the installed one. If the installation fails, it shows the long command of the pinned engine for the login instead.
-6. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it shows this box and waits:
-   ```text
-   ========================================
-   Run `omo` in a terminal and type `/login`.
-   ========================================
-   After logging in, press Enter to check again; type s to skip:
-   ```
-   Log in in another terminal, then press Enter. It checks again until a model account is found. There is no time limit. If you type `s`, it shows `Warning: Until you log in, the gateway will not answer chats.` and goes on. With `--agent-dir`, the command in the box is `env OMO_CODING_AGENT_DIR=<path> omo`. Without a question it only prints the box and goes on.
-7. It asks for a Notion token (optional). If you leave it empty, the schedule feature is off.
-8. It asks for the external access method. See "External access" below.
-9. It writes the service settings (`~/.zigmini/config.env`, permission preset `full-access`) and leaves voice off.
-10. It registers the gateway and the bridge with launchd and starts them. It waits until the gateway is ready (up to 600 seconds). While it waits without a health response, it shows the launchd state (pid, last exit code) and the last line of the gateway log. If the engine stays disconnected, it shows the last line of the bridge log and the command `zigmini setup --engine-only --accept-license`.
-11. If you picked your own domain, it checks that the domain reaches the app port.
-12. It does not draw QR codes in the terminal, because terminal fonts often break them for the camera. It tells you to open the web screen and scan the QR codes there (see "Phone registration" below). If you picked no external access method, it first tells you to run `zigmini setup --access <tailscale|lan|domain>`.
+The setup page has these steps:
 
-When the installation is done, open http://127.0.0.1:8700 in a browser on the Mac.
+1. **Language**: English or 한국어. All later messages use it. The choice is saved in `~/.zigmini/language` and used by `zigmini setup --access`, `zigmini pair` and the ready wait of `zigmini start` and `restart`. `--lang en|ko` sets the page's first language.
+2. **Permission**: the permission notice. Type `동의` and press **Agree**. **Do not agree** ends setup and installs nothing.
+3. **License**: a summary of the engine license, with **Read the full license**. Press **Accept**.
+4. **Engine**: press **Install**. setup creates the home folder `~/.zigmini` (and an empty `~/.zigmini/rules.md` if it doesn't exist, see "Agent rules"), then downloads the pinned engine (omo-ai), checks its hash, patches it and checks that it runs. The page shows Download, License, Check and Ready. The package decides the version (`src/engine/compat.json`; engine 5.1.79 at the time of writing). If it fails, **Try again**.
+5. **Start**: press **Start**. setup writes the service settings (`~/.zigmini/config.env`, permission preset `full-access`, voice off), registers the gateway and the bridge with launchd and starts them. It waits until the gateway is ready (up to 600 seconds); while it waits, the terminal shows the launchd state and the last log lines.
 
+When the gateway is ready, the browser moves on to the gateway's own setup page, http://127.0.0.1:8700/setup (**Set up zigmini**, four steps):
+
+1. "Model accounts": sign in to Claude or ChatGPT. Every other provider of the engine is under **Other providers**. A sign-in opens the provider's page; paste a code or an address when the page asks for one. API keys are checked before they're saved, and only their last four characters are shown again. A method marked **Terminal only (planned)** shows a device code that the gateway can't show yet.
+2. "Notion" (optional): paste a Notion integration token for calendar reminders, or leave it empty.
+3. Phone (optional): pick how the phone connects in "External access" (see "External access" below), then scan the app download and enrollment QR codes. If the app port was off, the gateway turns it on and restarts itself; this takes a few seconds.
+4. **Done**: **Start chatting** opens the chat.
+
+**Skip for now** skips a step. Everything here can be changed later in "Settings". Until a model account is signed in, the chat header shows a **Sign in to a model account** button.
+
+If setup already has your consent, the license and the pinned engine, it doesn't show the setup page again. It finishes the remaining steps and opens http://127.0.0.1:8700/setup. You can run `zigmini setup` again at any time; it keeps the steps that are already done. Only one `zigmini setup` runs at a time.
+
+Terminal sign-in is still possible as an alternative. `zigmini doctor` shows the command that starts the pinned engine with the right agent folder; type `/login` in it. The default agent folder is `~/.omo/agent`, and other OMO installations that use the same folder share its sign-ins.
+
+### Install without the browser
+
+`--non-interactive` runs everything in the terminal and asks nothing except the permission consent. Type `동의` when it asks. Without a question, the saved language is used, else the system language (`LANG`, `ko…` means Korean), else English. It doesn't sign in to a model account: when none is found, it prints the address of the gateway's `/setup` page and goes on.
 To install without questions, use the options. You must still type the permission consent.
 ```sh
 zigmini setup --non-interactive --accept-license --access lan
@@ -161,12 +149,13 @@ zigmini setup --non-interactive --accept-license --access lan
 | Option | Meaning |
 |---|---|
 | `--lang <en\|ko>` | The language of the wizard and the CLI messages |
-| `--non-interactive` | Asks nothing |
+| `--non-interactive` | Runs in the terminal without the setup page and asks only for the permission consent |
 | `--accept-license` | Agrees to the engine license |
 | `--agent-dir <path>` | A dedicated agent folder to use instead of the shared `~/.omo/agent` |
 | `--notion-token-file <path>` | The Notion token file |
 | `--access <tailscale\|lan\|domain>`, `--domain <https://address>` | The external access method |
-| `--engine-only` | Runs only the engine installation step |
+| `--engine-only` | Runs only the engine installation step (asks in the terminal) |
+| `--no-open` | Prints the setup page address without opening the browser |
 
 ## External access
 
@@ -283,7 +272,7 @@ Publishing a release doesn't change your Mac or phone. The Mac keeps its install
 
 | Command | What it does |
 |---|---|
-| `zigmini setup` | Installs. `--engine-only` installs only the engine, `--access <method>` changes only the external access |
+| `zigmini setup` | Installs through the setup page in the browser. `--non-interactive` installs in the terminal, `--engine-only` installs only the engine, `--access <method>` changes only the external access |
 | `zigmini start` | Registers the gateway and the bridge with launchd and starts them |
 | `zigmini stop` | Stops the gateway and the bridge |
 | `zigmini stop --uninstall` | Stops them and removes all launchd plists of this package |
@@ -347,11 +336,11 @@ Use these workarounds.
 
 - **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or broken, install only the engine again with `zigmini setup --engine-only --accept-license`, then run `zigmini doctor --fix`.
 - **The same update fails again with "The installed version is X (expected Y)".** A failed update of 2.1.0-beta or older put the previous version back in a way that left two lines for `zigmini` in Bun's global install list, so installing the same version again keeps the old one. Run `bun add -g zigmini@<current version>` (the version the web settings show), then update again. From 2.2.0-beta on, the update and `zigmini doctor --fix` repair the list themselves.
-- **The phone cannot connect, or the QR codes are not available.** You did not pick an external access method, so the app port is off. Pick a method, then scan the QR codes in the web screen settings:
+- **The phone cannot connect, or the QR codes are not available.** You did not pick an external access method, so the app port is off. Pick a method in "External access" in the web settings on the Mac (the gateway turns the app port on and restarts itself), or in the terminal, then scan the QR codes in the web screen settings:
   ```sh
   zigmini setup --access lan   # or tailscale, or domain --domain https://<domain>
   ```
-- **After the installation the agent does not answer.** The model account is not logged in (for example you typed `s` at the login step). Do install steps 15 to 18 (install `omo-ai`, run `omo`, type `/login`). Then run `zigmini setup` again. It shows "Model accounts: logged in" and keeps the steps that are already done. If you use `--agent-dir`, start `omo` with `OMO_CODING_AGENT_DIR=<path> omo` so that it logs in to that folder.
+- **After the installation the agent does not answer.** No model account is signed in (for example you pressed **Skip for now**), or an account needs a new sign-in. Press **Sign in to a model account** or **Sign in again** in the chat header, or open "Model accounts" in the web settings, and sign in there. `zigmini doctor` also warns about it and shows the terminal command as an alternative.
 - Old DB backups, unused engine versions, files left by updates, merged worktrees and old gateway Docker images appear in "Cleanup" in the web screen settings. Only the items you select are removed, and files go to the macOS Trash. The worktree of a work that merged and finished is removed on its own with `git worktree remove` when it has no changes, no new or evidence files and no process inside; its branch stays. See [Housekeeping](docs/operator.md#housekeeping).
 
 ## Uninstall

@@ -330,8 +330,8 @@ The update button is held, or asks for more, in these cases.
 | Condition | What you see |
 | --- | --- |
 | Inbox questions are waiting for you | The button is disabled. A line says N questions are waiting, with a 확인함 열기 (open inbox) button. Answer them, then update. |
-| The permission notice changed | The new notice shows. Type the consent word (동의) in the field to go on. |
-| Shared data format change | The changes are shown and you confirm them. |
+| The permission notice changed | The new notice shows. Type the consent word (동의) in the field to go on. This works only in the web page on the Mac itself; a page opened through a remote address can't answer it. |
+| Shared data format change | The changes are shown and you confirm them, in the web page on the Mac itself. |
 | Stored data is newer than the target engine supports | The update stops before installation. The error names the stored and supported formats. Confirmation or forcing the update cannot bypass this refusal. |
 | Work is running | A notice says the gateway is busy. |
 
@@ -342,6 +342,23 @@ stored format number or reset the agent folder. If a new generation refuses to
 start, the update reports that reason and keeps the old running generation when
 it has not been changed. A connected agent alone does not prove that its shared
 thread storage works.
+
+#### Model accounts
+
+zigmini answers with the model accounts you sign in to here. The accounts are stored in the engine's agent folder on this Mac (default `~/.omo/agent`). The same section is the first step of the setup page (http://127.0.0.1:8700/setup).
+
+- Claude and ChatGPT come first. Every other provider the engine knows is under **Other providers**.
+- **Sign in** starts a sign-in. Open the address the section shows and sign in on the provider's page; the section follows along. When it asks for a code or an address, paste it and press **Submit**. **Cancel sign-in** stops it. A sign-in that takes longer than 15 minutes is stopped.
+- API keys: **Enter API key**, then **Verify and save**. A rejected key isn't saved. A saved key shows only its last four characters.
+- Each account has **Sign in again**, **Pin**, **Move up**/**Move down** and **Remove**. Claude accounts also have **Test (uses one short request)**. **Remove** warns that OMO in the terminal that uses the same folder loses the sign-in too.
+- A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it (`zigmini doctor` shows the command).
+- Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
+
+When no account is signed in, the chat header shows **Sign in to a model account**. When an account needs a new sign-in (for example after an engine update), the header shows **Needs a new sign-in: <names>** with **Sign in again**, and the account shows **Needs a new sign-in**. Sending is never refused; a chat error that a new sign-in fixes also shows **Sign in again**.
+
+#### Notion
+
+Paste the token of a Notion integration to get reminders from your Notion calendar. The token is stored on this Mac and isn't shown again; the field only says whether a token is set. It can be set only in the web page on the Mac itself.
 
 #### Device registration (기기 등록)
 
@@ -615,6 +632,18 @@ Type `@` in the input field to open **Files on this gateway Mac**. There's no se
 
 If you revoke a phone's registration on the Mac, that phone immediately loses listing, selecting, status, download and send. Files already sent stay readable by their conversation until they're revoked.
 
+### 4.11 Model accounts
+
+Open "Model accounts" on the connection screen. It shows the same accounts as the web, with **Read again** and **Close**. When no account is signed in, a row under the chat header says **Sign in to a model account**; when one needs a new sign-in it says **Sign in again: <names>**. **Sign in** opens the accounts screen.
+
+On the phone you can view the accounts, sign in, sign in again and cancel your own sign-in. Claude signs in by copy code: open the sign-in page, then paste the code it shows. ChatGPT signs in by pasting the address the browser ends on. The limits are shown as help lines on the screen:
+
+- **Remove, order and pin are on the Mac**.
+- API keys are accepted only when the phone connects through Tailscale or an https address. On a home Wi-Fi link, enter the key on the Mac.
+- Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
+
+A gateway that's older than the app has no accounts screen; the app then hides it.
+
 ## 5. Common
 
 ### 5.1 Giving work to Zig
@@ -641,7 +670,7 @@ The conversation may keep going while a question waits. If you can't tell whethe
 
 | Problem | Fix |
 | --- | --- |
-| The header says "모델 계정에 로그인하세요". | Run the login command from the README's Install section, then type `/login`. |
+| The header says **Sign in to a model account** or **Needs a new sign-in**. | Press the header button and sign in under "Model accounts" in settings (2.8). In the phone app, use "Model accounts" (4.11). |
 | A schema notice shows in the header. | The agent engine uses a newer data format than the gateway. Follow the notice text. |
 | The connection dropped. | On the Mac, check with `zigmini status`. Run `zigmini doctor`, and `zigmini doctor --fix` to restart only what's broken. |
 | The update button is disabled. | Inbox questions are waiting. Click 확인함 열기 and answer them first. |
