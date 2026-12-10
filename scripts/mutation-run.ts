@@ -5,14 +5,18 @@
  * (ZGW_MUTATION_FILE_S, 300 s) inside a whole-run limit (ZGW_MUTATION_TOTAL_S, 3600 s; bug 312). A file over its limit is killed
  * with SIGKILL and reported with its seed; files left when the run limit ends are reported as not run. The lock is
  * released on success, failure, limit and SIGINT/SIGTERM/SIGHUP. A lock held by an ancestor process (a caller that
- * took the lock around this command) is used as is and left to that caller. Arguments filter file names by substring.
+ * took the lock around this command) is used as is and left to that caller.
+ * Work 85c771dd (bug 599): with no argument it runs the files that watch a file changed since the merge base with
+ * origin/dev (`--base <commit>` sets the base), after an anchor check of every file (scripts/mutation-select.ts); `--list`
+ * stops after the selection. `--all` runs every file, as no argument did before. Other arguments filter file names by
+ * substring. ZGW_MUTATION_ROOT sets the repository (default: this checkout).
  * Bug 133: each file runs under the supervisor with TMPDIR (and ZGW_MUTATION_TMP) set to its own temp dir, so a killed
  * run script leaves no file process and every file's temp dirs are removed when the file ends.
  * Bug 228: that temp dir is made under a short base (ZGW_MUTATION_TMP_BASE, default /tmp), not under the long per-user
  * os.tmpdir() (/var/folders/... on macOS), because the contract harness builds the gateway home, and so a Unix socket
  * path (103-byte limit), below it.
  */
-import { chownSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chownSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
 import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
@@ -20,10 +24,12 @@ import { bunPath, reapTree, removeTemp } from "../test/fixtures/mutation-safe.ts
 import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 import { buildContractEngine } from "../test/fixtures/contract-engine.ts";
 import { needsContractEngine } from "./test-split.ts";
+import { type FileOutcome, planRun } from "./mutation-select.ts";
 
-const ROOT = join(import.meta.dir, "..");
+const ROOT = process.env.ZGW_MUTATION_ROOT ?? join(import.meta.dir, "..");
 const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
 const DIR = process.env.ZGW_MUTATION_DIR ?? join(ROOT, "test/mutation");
+const EVIDENCE = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(ROOT, ".omo/evidence/mutation");
 const FILE_S = Number(process.env.ZGW_MUTATION_FILE_S ?? 300);
 const TOTAL_S = Number(process.env.ZGW_MUTATION_TOTAL_S ?? 3600);
 const POLL_MS = Number(process.env.ZGW_HEAVY_LOCK_POLL_MS ?? 15_000);
@@ -140,13 +146,10 @@ async function runFile(file: string, limitS: number): Promise<{ outcome: "passed
 }
 
 async function main(): Promise<number> {
-	const filters = process.argv.slice(2);
-	const files = readdirSync(DIR).filter((name) => name.endsWith(".test.ts"))
-		.filter((name) => filters.length === 0 || filters.some((filter) => name.includes(filter))).sort();
-	if (files.length === 0) {
-		console.log(`MUTATION_RUN no test files in ${DIR} match ${filters.join(" ")}`);
-		return 1;
-	}
+	const plan = await planRun(process.argv.slice(2), { root: ROOT, dir: DIR, evidenceDir: EVIDENCE });
+	if (plan.exit !== null) return plan.exit;
+	const files = plan.files;
+	const outcomes: FileOutcome[] = [];
 	await acquireLock();
 	// Bug 339: pass the built engine, so the files (each with its own TMPDIR) do not look it up themselves.
 	if (needsContractEngine(process.env)) {
@@ -162,10 +165,12 @@ async function main(): Promise<number> {
 			const rest = files.slice(index);
 			counts.notRun = rest.length;
 			console.log(`MUTATION_TOTAL_TIMEOUT limit=${TOTAL_S}s notRun=${rest.join(",")}`);
+			outcomes.push(...rest.map((name) => ({ file: name, outcome: "not_run" as const, seed: "" })));
 			break;
 		}
 		const limitS = Math.min(FILE_S, remainingS);
 		const { outcome, seed } = await runFile(join(DIR, file), limitS);
+		outcomes.push({ file, outcome, seed });
 		if (outcome === "passed") counts.passed++;
 		else if (outcome === "failed") {
 			counts.failed++;
@@ -177,6 +182,7 @@ async function main(): Promise<number> {
 	}
 	const seconds = Math.round((performance.now() - started) / 1000);
 	console.log(`MUTATION_RUN files=${files.length} passed=${counts.passed} failed=${counts.failed} timedOut=${counts.timedOut} notRun=${counts.notRun} seconds=${seconds}`);
+	plan.finish(outcomes);
 	return counts.passed === files.length ? 0 : 1;
 }
 

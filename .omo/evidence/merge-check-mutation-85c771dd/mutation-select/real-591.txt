@@ -1,0 +1,98 @@
+MUTATION_SELECT base=5e52050e3e776db1244f989308de66ccaff32417 changed=18 files=305 selected=88 unknown=0 pathOnly=12
+MUTATION_SELECTED agent-collaboration-admission.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-cancel.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-f3.test.ts <- target src/hub.ts; target src/store.ts; target web/decisions.js
+MUTATION_SELECTED agent-collaboration-f4.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-final-reply.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-counterexample.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-engine.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-http.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-race.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-restart.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-hold-web.test.ts <- target web/decisions.js
+MUTATION_SELECTED agent-collaboration-lineage.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-notice.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-questions.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-read.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-recovery.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-results.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-stop.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-store.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-terminal.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-tool-permission.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-compaction.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-history.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-migration.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-session.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-store-columns.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-tool-continuation-action.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-tool-edit.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-tool-migration.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-tool-permissions-ledger.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-tool-request.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-tool-resume.test.ts <- target src/decisions.ts
+MUTATION_SELECTED agent-tool-web-names.test.ts <- target web/decisions.js
+MUTATION_SELECTED agent-tool-web.test.ts <- target web/decisions.js
+MUTATION_SELECTED agent-web.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-api-b.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-api.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-lifecycle.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-read-ocr.test.ts <- target src/hub.ts
+MUTATION_SELECTED blocked-main-question.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED compaction-deadlock.test.ts <- target src/hub.ts
+MUTATION_SELECTED compaction-failure-log.test.ts <- target src/hub.ts
+MUTATION_SELECTED compaction-notices.test.ts <- target src/hub.ts
+MUTATION_SELECTED compaction-original-input.test.ts <- target src/hub.ts
+MUTATION_SELECTED decision-recheck-answer.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED decision-reconcile.test.ts <- target src/store.ts
+MUTATION_SELECTED device-list-refresh.test.ts <- target src/store.ts
+MUTATION_SELECTED dialog-reopen.test.ts <- target src/hub.ts
+MUTATION_SELECTED empty-main-model.test.ts <- target src/hub.ts
+MUTATION_SELECTED engine-5148-compaction.test.ts <- target src/hub.ts
+MUTATION_SELECTED engine-compaction-preservation.test.ts <- target src/hub.ts
+MUTATION_SELECTED enroll.test.ts <- target src/store.ts
+MUTATION_SELECTED event-type-index.test.ts <- target src/store.ts
+MUTATION_SELECTED forced-rotation.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+MUTATION_SELECTED generation-recovery.test.ts <- target src/hub.ts
+MUTATION_SELECTED git-guard-allow.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED git-guard-recheck.test.ts <- target src/decisions.ts; target src/security/git-guard.ts; target src/store.ts; test code test/mutation/git-guard-recheck.test.ts; test code test/unit/git-guard-recheck.guards.ts
+MUTATION_SELECTED git-guard.test.ts <- target src/security/git-guard.ts; test code test/unit/git-guard.guards.ts
+MUTATION_SELECTED hub-collaboration-closed.test.ts <- target src/hub.ts
+MUTATION_SELECTED hub-text.test.ts <- target src/hub.ts
+MUTATION_SELECTED inbox-chat-question.test.ts <- target src/decisions.ts
+MUTATION_SELECTED main-question-release.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED manual-compact.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED merge-notice-decision.test.ts <- target src/store.ts
+MUTATION_SELECTED misc-text.test.ts <- target src/store.ts
+MUTATION_SELECTED notification-server.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED pending-main-users.test.ts <- target src/store.ts
+MUTATION_SELECTED provider-retry.test.ts <- target src/hub.ts
+MUTATION_SELECTED question-card-markdown-web.test.ts <- target web/decisions.js
+MUTATION_SELECTED question-deadlock.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED question-input-split-web.test.ts <- target web/decisions.js
+MUTATION_SELECTED question-multiline-web.test.ts <- target web/decisions.js
+MUTATION_SELECTED question-rebind.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED reconcile-store.test.ts <- target src/store.ts
+MUTATION_SELECTED replacement-question-ids.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED rotation-hold.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED rotation-ownership.test.ts <- target src/hub.ts
+MUTATION_SELECTED rotation-recovery.test.ts <- target src/hub.ts
+MUTATION_SELECTED rotation-retry.test.ts <- target src/hub.ts
+MUTATION_SELECTED security-baseline.test.ts <- target src/store.ts
+MUTATION_SELECTED security-check.test.ts <- target src/store.ts
+MUTATION_SELECTED security-scan-cli.test.ts <- target src/store.ts
+MUTATION_SELECTED thinking-scope.test.ts <- target src/hub.ts
+MUTATION_SELECTED turn-stats.test.ts <- target src/store.ts
+MUTATION_SELECTED work-model.test.ts <- target src/store.ts
+MUTATION_SELECTED work-question-handoff.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED work-question-release.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED work-retitle.test.ts <- target src/store.ts
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=2354 missing=3 unchecked=41
+MUTATION_ANCHOR_MISSING anchor_missing src/store.ts at=test/unit/blocked-main-question.guards.ts:267 anchor="if (decision.method === \"question\" && !decision.permission) return null;" files=blocked-main-question.test.ts,main-question-release.test.ts,replacement-question-ids.test.ts
+MUTATION_ANCHOR_MISSING anchor_missing src/hub.ts at=test/unit/git-guard-allow.guards.ts:22 anchor="\t\tconst { title: rawTitle, allow } = takeGuardAllow(" files=git-guard-allow.test.ts
+MUTATION_ANCHOR_MISSING anchor_missing src/store.ts at=test/unit/work-question-release.guards.ts:178 anchor="if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;" files=work-question-release.test.ts
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE ~/Documents/zigmini-output/tmp/85c771dd/591-ev/2026-12-10T154655.233Z-mutation-select.json
+EXIT=1

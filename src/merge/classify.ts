@@ -1,7 +1,14 @@
 /**
- * Documentation-only merge check (work 3680071a). When the target branch moves after a work's final test, the work
- * compares the tree it tested with the tree a merge would produce now; when only documentation differs, the full test
- * does not need to run again. The gateway reuses the same classifier for the "docs only" value of merge notices.
+ * Merge check without a new test run (work 3680071a). When the target branch moves after a work's final test, the work
+ * compares the tree it tested with the tree a merge would produce now; when only documentation or version values differ,
+ * the full test does not need to run again. The merge turn uses the same classification (classifyChanges) for the
+ * "docs only" value of its entries and notices.
+ *
+ * Version values (operator decision 2026-12-11): a release commit changes only version values (the top-level "version"
+ * of a package.json, versionCode and versionName of a build.gradle or build.gradle.kts, in any folder) and documentation.
+ * Such a commit changes no code, so it must not make every work test the same code twice. A file counts as version-only
+ * only when every changed line is such a value (and, for package.json, nothing else in the parsed object differs);
+ * anything else, including an added or deleted file, is code.
  */
 
 /** Paths that no runtime code or test reads: top-level *.md, docs/, .omo/, and *.md under android/ or host/. */
@@ -12,19 +19,14 @@ export function isDocPath(path: string): boolean {
 	return path.startsWith("android/") || path.startsWith("host/");
 }
 
-export function splitPaths(paths: readonly string[]): { docs: string[]; code: string[] } {
-	const docs: string[] = [];
-	const code: string[] = [];
-	for (const path of paths) (isDocPath(path) ? docs : code).push(path);
-	return { docs, code };
-}
-
 export type MergeVerdict = "same" | "docs_only" | "code" | "conflict";
 
 export interface MergeCheckResult {
 	verdict: MergeVerdict;
 	files: string[];
 	docs: string[];
+	/** package.json and build.gradle(.kts) files whose changes are only version values. */
+	versions: string[];
 	code: string[];
 	conflicts: string[];
 }
@@ -43,11 +45,11 @@ export function verdictExit(verdict: MergeVerdict): number {
 	}
 }
 
-async function git(repo: string, args: readonly string[], timeout?: number): Promise<{ code: number; lines: string[]; stderr: string }> {
+async function git(repo: string, args: readonly string[], timeout?: number): Promise<{ code: number; text: string; lines: string[]; stderr: string }> {
 	const child = Bun.spawn(["git", "-C", repo, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout,
 		env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
 	const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-	return { code, lines: stdout.split("\n").map((line) => line.trim()).filter((line) => line !== ""), stderr: stderr.trim() };
+	return { code, text: stdout, lines: stdout.split("\n").map((line) => line.trim()).filter((line) => line !== ""), stderr: stderr.trim() };
 }
 
 function gitError(args: readonly string[], code: number, stderr: string): Error {
@@ -82,10 +84,77 @@ export async function resolveTarget(repo: string, target: string, log: MergeLog 
 	return known.code === 0 ? remote : target;
 }
 
-/** Files the branch changes since its merge base with the target (resolved to its remote-tracking ref, bug 402). */
-export async function branchFiles(repo: string, target: string, branch: string, log?: MergeLog): Promise<string[]> {
+export interface ChangeSplit { docs: string[]; versions: string[]; code: string[] }
+
+/** A "version": "<value>" JSON line; whether it was the top-level key is checked on the parsed files. */
+const PACKAGE_VERSION_LINE = /^\s*"version"\s*:\s*"[^"\\]*"\s*,?\s*$/;
+/** A versionCode integer or versionName string assignment, Kotlin (`versionCode = 51`) or Groovy (`versionCode 51`). */
+const GRADLE_VERSION_LINE = /^\s*(?:versionCode(?:\s*=\s*|\s+)\d+|versionName(?:\s*=\s*|\s+)"[^"\\]*")\s*$/;
+
+/** The added and removed lines of `path` between two tree-ishes (hunk bodies only, without +/-), or null when git fails. */
+async function changedLines(repo: string, from: string, to: string, path: string): Promise<string[] | null> {
+	const result = await git(repo, ["diff", "-U0", "--no-color", from, to, "--", path]);
+	if (result.code !== 0) return null;
+	const lines: string[] = [];
+	let hunk = false;
+	for (const line of result.text.split("\n")) {
+		if (line.startsWith("@@")) hunk = true;
+		else if (hunk && (line.startsWith("+") || line.startsWith("-"))) lines.push(line.slice(1));
+	}
+	return lines;
+}
+
+/** The text of `path` in tree-ish `rev`, or null when it does not exist there (added or deleted) or git fails. */
+async function blob(repo: string, rev: string, path: string): Promise<string | null> {
+	const result = await git(repo, ["cat-file", "blob", `${rev}:${path}`]);
+	return result.code === 0 ? result.text : null;
+}
+
+/** The parsed package.json object without its top-level version, or null when the text is not a JSON object (then it is code). */
+function withoutVersion(text: string): Record<string, unknown> | null {
+	let value: unknown;
+	try {
+		value = JSON.parse(text);
+	} catch {
+		return null;
+	}
+	if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+	const { version: _version, ...rest } = value as Record<string, unknown>;
+	return rest;
+}
+
+/** True when `path` is a package.json or build.gradle(.kts) that exists on both sides and changed only in version values. */
+async function versionOnly(repo: string, from: string, to: string, path: string): Promise<boolean> {
+	const name = path.slice(path.lastIndexOf("/") + 1);
+	const pattern = name === "package.json" ? PACKAGE_VERSION_LINE : name === "build.gradle" || name === "build.gradle.kts" ? GRADLE_VERSION_LINE : null;
+	if (pattern === null) return false;
+	const [before, after, lines] = await Promise.all([blob(repo, from, path), blob(repo, to, path), changedLines(repo, from, to, path)]);
+	if (before === null || after === null || lines === null || lines.length === 0) return false;
+	if (!lines.every((line) => pattern.test(line))) return false;
+	if (pattern === GRADLE_VERSION_LINE) return true;
+	const old = withoutVersion(before);
+	const now = withoutVersion(after);
+	return old !== null && now !== null && Bun.deepEquals(old, now);
+}
+
+/** Splits changed `paths` between tree-ishes `from` and `to` into documentation, version-only files and code, in input order. */
+export async function classifyChanges(repo: string, from: string, to: string, paths: readonly string[]): Promise<ChangeSplit> {
+	const kinds = await Promise.all(paths.map(async (path): Promise<keyof ChangeSplit> =>
+		isDocPath(path) ? "docs" : await versionOnly(repo, from, to, path) ? "versions" : "code"));
+	const split: ChangeSplit = { docs: [], versions: [], code: [] };
+	paths.forEach((path, index) => split[kinds[index]!].push(path));
+	return split;
+}
+
+/**
+ * Files the branch changes since its merge base with the target (resolved to its remote-tracking ref, bug 402), and the
+ * ones among them that are code by classifyChanges (the merge turn's "docs only" value).
+ */
+export async function branchChanges(repo: string, target: string, branch: string, log?: MergeLog): Promise<{ files: string[]; code: string[] }> {
 	const base = await resolveTarget(repo, target, log);
-	return await gitLines(repo, ["diff", "--name-only", `${base}...${branch}`]);
+	const [mergeBase] = await gitLines(repo, ["merge-base", base, branch]);
+	const files = await gitLines(repo, ["diff", "--name-only", mergeBase!, branch]);
+	return { files, code: (await classifyChanges(repo, mergeBase!, branch, files)).code };
 }
 
 export async function mergeCheck(options: { repo: string; tested: string; branch?: string; target?: string; log?: MergeLog }): Promise<MergeCheckResult> {
@@ -96,16 +165,17 @@ export async function mergeCheck(options: { repo: string; tested: string; branch
 	// git also exits 1 with no output for an unknown ref; a real conflict always prints the merged tree first.
 	if (merged.code === 1 && merged.lines.length > 0) {
 		const conflicts = [...new Set(merged.lines.slice(1))];
-		return { verdict: "conflict", files: conflicts, docs: [], code: [], conflicts };
+		return { verdict: "conflict", files: conflicts, docs: [], versions: [], code: [], conflicts };
 	}
 	if (merged.code !== 0) throw gitError(args, merged.code, merged.stderr);
 	const tree = merged.lines[0]!;
-	const files = await gitLines(options.repo, ["diff", "--name-only", `${options.tested}^{tree}`, tree]);
-	const { docs, code } = splitPaths(files);
+	const from = `${options.tested}^{tree}`;
+	const files = await gitLines(options.repo, ["diff", "--name-only", from, tree]);
+	const { docs, versions, code } = await classifyChanges(options.repo, from, tree, files);
 	const verdict: MergeVerdict = files.length === 0 ? "same" : code.length === 0 ? "docs_only" : "code";
-	return { verdict, files, docs, code, conflicts: [] };
+	return { verdict, files, docs, versions, code, conflicts: [] };
 }
 
 export function summaryLine(result: MergeCheckResult): string {
-	return `MERGE_CHECK_SUMMARY ${JSON.stringify({ verdict: result.verdict, files: result.files.length, docs: result.docs.length, code: result.code })}`;
+	return `MERGE_CHECK_SUMMARY ${JSON.stringify({ verdict: result.verdict, files: result.files.length, docs: result.docs.length, code: result.code, versions: result.versions })}`;
 }

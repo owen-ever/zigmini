@@ -1,0 +1,3 @@
+# tsc --noEmit on top of 6a154108 (uncommitted)
+$ bun host/heavy-slot.ts run test --clean-env -- ./node_modules/.bin/tsc --noEmit
+EXIT 0

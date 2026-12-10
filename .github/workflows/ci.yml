@@ -92,4 +92,4 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Derive the mutation seed from the commit SHA
         run: echo "ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))" >> "$GITHUB_ENV"
-      - run: bun run test:mutation
+      - run: bun run test:mutation --all

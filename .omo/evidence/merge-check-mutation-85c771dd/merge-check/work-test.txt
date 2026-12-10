@@ -1,0 +1,175 @@
+# work.test.ts (fake branchChanges) on top of 6a154108 (uncommitted)
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/work.test.ts
+슬롯 대기: test (사용 중: 14370)
+슬롯 대기: test (사용 중: 14370)
+슬롯 대기: test (사용 중: 14370)
+bun test v1.4.2 (744846f84)
+
+test/unit/work.test.ts:
+(pass) work native completion collects every message with durable work attribution before turn settlement [55.44ms]
+(pass) work recovery captures enabled downtime text and excludes aborted error and non-assistant entries [17.66ms]
+(pass) enabled startup recovers a final reply appended after a work was recorded complete [18.20ms]
+(pass) work activation seeds historical entries and stale or internal session frames cannot collect [15.40ms]
+(pass) persisted work entry is collected before its native session can park [18.59ms]
+(pass) scheduled admission and native success report use the durable router without an early main wake [18.34ms]
+(pass) scheduled admission and native failure report use the durable router without an early main wake [16.52ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) activity publication follows real WorkRouter status transitions [24.33ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":true,"level":"info"} [19.53ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":true,"level":"error"} [12.84ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"info"} [12.65ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"warning"} [13.22ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"error"} [11.43ms]
+(pass) connection loss before identity validation rejects, while loss after durable acceptance preserves pending [16.94ms]
+(pass) a new ready generation cannot authorize a request using an old identity response [10.90ms]
+(pass) shutdown while identity validation is pending never reads the closed Store [12.34ms]
+(pass) ten durable starts return before any open completes, duplicate source keys do not create more work [13.97ms]
+(pass) same request key with changed content conflicts; source keys must bind the caller's path [15.04ms]
+(pass) bearer, even empty Origin, LAN, wrong role and stale source paths are rejected without writes [10.53ms]
+(pass) typed pre-prompt host_memory_pressure preserves pending and only explicit retry reuses that command [11.45ms]
+(pass) same-work transmission serializes only to ACK and reuses the fixed worker path and model [10.80ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [12.54ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [16.28ms]
+(pass) the watcher's status request is one instruct prompt to the work's own session, never main, and waits for unsettled commands [10.62ms]
+(pass) lost ACK is unknown, blocks later instructions, and late ACK changes only its original command [34.31ms]
+(pass) queue and history are positive evidence; unrelated strings and absence never replay an unknown [11.79ms]
+(pass) a history envelope that OMO extended with an injected block is still receipt evidence [10.96ms]
+(pass) explicit supersede refuses a live queued envelope, then replaces rather than retries unknown [10.11ms]
+(pass) report HTTP binds entry ID, report ID, work owner and exact command seq, then dedupes history recovery [11.80ms]
+(pass) a work session reports while restart recovery is still on an earlier work (bug 5) [15.10ms]
+(pass) a worker replacement report publishes one canonical chat card and replay stays silent [16.01ms]
+(pass) an answered extension dialog card of a work is delivered by the engine's reply to the answer (bug 426) [13.04ms]
+dialog answer init-deep-1: extension_ui_response: unknown_extension_ui_request
+(pass) a refused dialog answer leaves the card unconfirmed; the work's ledger read delivers a lost reply (bug 426) [15.64ms]
+(pass) a work whose session waits for child tasks or background work stays running, not unknown (bug 343) [12.86ms]
+(pass) a native permission event that arrives while the work session opens is replayed to Hub after the open [10.51ms]
+(pass) stale reports and stale runtime events do not complete a newer instruction [10.96ms]
+(pass) a terminal report on an older command_seq says the work was not closed and names the latest seq; the current one closes (bug 75) [11.11ms]
+(pass) the command envelope tells the worker to report with the highest command_seq it received (bug 75) [10.57ms]
+(pass) interrupt ACK and settled do not claim cancellation; only worker cleanup report does [11.07ms]
+(pass) bug 453: each state read of a bound work passes the engine's waiting questions and dialogs, and an interrupt ends its dialogs [11.02ms]
+(pass) bug 453: an engine that does not list dialogs leaves them unknown, not empty [10.92ms]
+(pass) cooperative cancellation is a steer command and publish emits precisely the committed event once [15.39ms]
+(pass) gateway restart reconciles sending to unknown without a prompt; cold reopen is not resumption [12.26ms]
+(pass) late ACK during supersede validation rejects before accepting a replacement command [14.72ms]
+(pass) a current completion receipt does not hide an earlier unknown command [10.58ms]
+(pass) only an acknowledged current open binds authority, before snapshot and buffered UI delivery [9.53ms]
+(pass) disconnect during open prevents stale ACK authority and readiness blocks reconciliation [9.88ms]
+(pass) release callbacks identify the exact invalidated handle and stale closes cannot release its replacement [10.39ms]
+(pass) session_closed during native creation leaves rejected admission unbound and permits an explicit retry [16.39ms]
+(pass) session_parked during native creation leaves rejected admission unbound and permits an explicit retry [10.40ms]
+(pass) a failed native creation default blocks prompting until a successful explicit retry [10.70ms]
+(pass) agent_start and unexpected loss persist observations; live-state recovery does not replay [10.62ms]
+(pass) parking preserves waiting; same-path reopen and stale events neither fail nor resume work [12.93ms]
+(pass) unexpected session closure marks unfinished work unknown but preserves completed results [10.83ms]
+(pass) agent_settled that a closing session publishes does not read the closing session [12.40ms]
+(pass) a queued work ACK uses only an exact owned atomic resume and never resends its prompt [11.57ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) consumed user completion does not wait for an unrelated notification history read [16.24ms]
+(pass) Hub does not wake main for work status observations, which count as delivered [11.02ms]
+(pass) Hub wakes main for a work report, carrying only the report and not earlier observations [11.41ms]
+(pass) Hub coalesces report wakes before agent_start, accepts user steer, and publishes atomically through the router [14.85ms]
+(pass) report-only completion selects the stored publication, not a trailing assistant sentence [12.50ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a report-only publish terminates even when an earlier turn carried an unconsumed user input [13.43ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a publish does not terminate when the carried user input is delivered in the same run [12.83ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) lost injection ACK is reconciled from actual custom history before recovery can send another notification [13.25ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) disconnect before publish commit preserves unreported updates; after commit recovery preserves the report reference [18.82ms]
+(pass) replacement main includes current unfinished work in its first notification and consumes handoff only after receipt [15.85ms]
+(pass) a required inbox question recovers on gateway readiness and answers through the recovered binding [11.88ms]
+(pass) acknowledged worker questions do not hold main rotation and survive stale release [12.33ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the host publish tool propagates the router's report-only termination decision over actual HTTP [16.87ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the main precomment tool records one immediate message per call and returns failures as results [12.08ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the main report tool accepts JSON-string details for a received recheck and still requires that exact command [1.82ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq [1.43ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a live lost custom ACK cannot hold later wakes after settled; receipt is reconciled before another injection [16.27ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (true) [41.10ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (false) [36.10ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) recovery cannot close a user input accepted while the older reporting history is in flight [17.08ms]
+(pass) ready attaches main before a worker with no reports, and worker admission does not block main input [11.35ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) accepted user intent survives notification admission disconnect and is dispatched once [16.17ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a dispatched user with lost ACK is uncertain, not a definitely-unsent admission retry [10.75ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) an acknowledged queued notification survives bootstrap settle until exact consumption [12.93ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) missing ACK and missing history reply have a bounded uncertain outcome without late-generation writes [35.68ms]
+(pass) ready recovery reads one work session at a time [10.98ms]
+(pass) work recovery reads only entries after its applied cursor, which survives a gateway restart [10.61ms]
+(pass) a cursor native no longer has is rebuilt from one whole-session read [10.42ms]
+(pass) a completion deferred by a required decision stays after the cursor and is read again [13.80ms]
+(pass) a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24) [12.91ms]
+(pass) whole-session reads stay one at a time when works reconcile outside ready recovery [10.53ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) bug 127: the worker report tool unwraps JSON-string details to an object; a non-object string stays as sent [3.01ms]
+(pass) bug 127: a recheck question report without object details is refused over HTTP with a detail and skipped by recovery [12.24ms]
+(pass) reconcile (b): restart with an unknown command absent from an idle session asks main once [12.60ms]
+(pass) reconcile (c): restart that delivers a pending command raises no alert [12.17ms]
+(pass) reconcile (d): main's cancel closes an undelivered work even if the session never admits it, and a new instruct reopens it [19.22ms]
+(pass) reconcile (d): a cancel refused by a non-retryable native error closes the same way [10.46ms]
+(pass) reconcile (e): an unexpected session_closed without a report fails the work and a restart sends nothing [9.48ms]
+(pass) reconcile (i): after a session_closed closure a new instruct reopens the session and is not closed again [10.23ms]
+(pass) reconcile (f): a state read before the latest acceptance never counts as idle [10.48ms]
+(pass) reconcile (g): session_closed/handoff_parked on an idle unfinished work raises no alert and closes nothing [10.46ms]
+(pass) reconcile (g): session_parked/handoff_parked on an idle unfinished work raises no alert and closes nothing [10.56ms]
+(pass) reconcile (g): session_closed/generation_ended on an idle unfinished work raises no alert and closes nothing [10.20ms]
+(pass) reconcile (h): an agent_settled read after acceptance with no report asks main exactly once [11.20ms]
+(pass) reconcile: active children keep an idle work and emit nothing [11.11ms]
+(pass) reconcile: without a children source close rows stay unknown and keep [10.38ms]
+(pass) reconcile (T2): a restart whose reconcile is refused still dispatches and asks main about an unreachable session [9.88ms]
+(pass) F-1: after a gateway-only restart an idle work with no sub-tasks learns 0 children at bind, so its session loss closes it [11.18ms]
+(pass) F-1: a running sub-task in OMO's answer keeps the work open after its session loss [10.39ms]
+(pass) F-1: an OMO without omo.task.list (refused) keeps the child count unknown, so the session loss keeps the work [14.43ms]
+(pass) F-1: a parent session OMO does not know keeps the child count unknown, so the session loss keeps the work [10.63ms]
+(pass) F-1: no answer at all keeps the child count unknown, so the session loss keeps the work [10.23ms]
+(pass) bug 335: the 10099181 stalled work closes as reconcile_stalled after a gateway restart, from its session record [11.45ms]
+(pass) bug 335: without a child-task answer the same stalled work is not closed and main is asked once [12.56ms]
+(pass) work 3680071a: entering the final test sends the other work an informational merge notice, and its code merge then waits [12.10ms]
+(pass) work 3680071a: a merge notice neither keeps an earlier completion report from closing the work (bug 75) nor raises the queued-instruction notice (bug 236) [14.53ms]
+(pass) work 3680071a: the watcher waits on the work's own last command, not on a merge notice after it [12.27ms]
+(pass) work 3680071a: only a work session may use the merge turn, and a work that ends leaves it and wakes the waiting work [13.01ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 3680071a: the work session's zgw_merge tool posts the merge operation with its cwd as the default repository [3.26ms]
+(pass) zgw_work_list without a filter lists only unfinished works with short rows (usage leak 2) [11.21ms]
+(pass) zgw_work_list returns open decisions and replacement candidates only, never older history (usage leak 1) [17.98ms]
+(pass) zgw_work_list filter unreported carries no work rows and caps unreported updates (usage leak 6) [11.40ms]
+(pass) zgw_work_list filter all pages newest first with a cursor and no history fields (usage leak 2) [13.64ms]
+(pass) zgw_work_get returns the latest reports without observations and pages older ones (usage leak 4) [13.30ms]
+(pass) a work report response names only that work's actionable decisions (usage leak 5) [10.02ms]
+(pass) work tool responses stay under fixed size bounds with a large history (usage leak 1, 2, 4) [256.59ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a work notification carries at most the oldest 20 unreported updates and the rest wake main again after the turn (usage leak 6) [13.50ms]
+(pass) main still finds the newer delivered permission a replacement report names (usage leak 1, fake-model permission path) [10.39ms]
+(pass) improvement 470: the worktree of a work that merged into origin/dev and finished is removed after its turn ends; the branch stays [925.50ms]
+(pass) improvement 470 (a): a branch not in origin/dev is kept with its reason once, and removed by a later scan after the push [1013.17ms]
+(pass) improvement 470 (b) a tracked change keeps the worktree and its files [695.88ms]
+(pass) improvement 470 (c) a new untracked file keeps the worktree and its files [701.23ms]
+(pass) improvement 470 (c) an ignored capture under .omo/evidence keeps the worktree and its files [753.18ms]
+(pass) improvement 470 (d): a completed work whose turn still runs keeps the worktree until the turn ends [921.90ms]
+(pass) improvement 470 (d): a work that only reported progress keeps the worktree [544.17ms]
+(pass) improvement 470 (d): another unfinished work that announced the same branch keeps the worktree [613.92ms]
+(pass) improvement 470 (e): a process inside the worktree keeps it until the process ends [1020.35ms]
+(pass) improvement 470: the main checkout and a worktree no work announced are never touched [905.43ms]
+
+ 134 pass
+ 0 fail
+ 789 expect() calls
+Ran 134 tests across 1 file. [10.07s]
+EXIT 0

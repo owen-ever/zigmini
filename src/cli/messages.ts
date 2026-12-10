@@ -121,8 +121,8 @@ const BASE_MESSAGES = {
 export const MESSAGES = {
 	...BASE_MESSAGES,
 	help: {
-		en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation since the tested commit\n"),
-		ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서만 바뀌었는지 판정합니다\n"),
+		en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation or version values since the tested commit\n"),
+		ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서나 버전 값만 바뀌었는지 판정합니다\n"),
 	},
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 
