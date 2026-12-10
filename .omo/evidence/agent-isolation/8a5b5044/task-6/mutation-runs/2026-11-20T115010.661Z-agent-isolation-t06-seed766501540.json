@@ -1,0 +1,143 @@
+{
+  "target": "agent isolation todo 6: test/fixtures/agent-tool-engine.ts (buildEngineClone missing-patch and copy refusals, requireEngineCapabilities, guardedFetch, assertReleased)",
+  "seed": 766501540,
+  "candidates": 15,
+  "sample": 12,
+  "excluded": {},
+  "ms": 2936,
+  "results": [
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#negation-removal#0#if (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 171,
+      "operator": "negation-removal",
+      "before": "\t\tif (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "after": "\t\tif (url.hostname !== \"127.0.0.1\" || ports().includes(Number(url.port))) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: fixture_external_network_forbidden",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (!existsSync(path)) throw new Error(`candidate_patch_missing:${patch}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 87,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(path)) throw new Error(`candidate_patch_missing:${patch}`);",
+      "after": "",
+      "killedBy": "t06 clone: a candidate patch missing from the patch folder is refused before any copy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\tif (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "after": "",
+      "killedBy": "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#logical-flip#0#if (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 171,
+      "operator": "logical-flip",
+      "before": "\t\tif (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "after": "\t\tif (url.hostname !== \"127.0.0.1\" && !ports().includes(Number(url.port))) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 190,
+      "operator": "statement-deletion",
+      "before": "\tif (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "after": "",
+      "killedBy": "t06 cleanup: a teardown receipt with any owned resource left fails and names each: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 440
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tif (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "after": "\tif (copy.exitCode === 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "killedBy": "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (!Array.isArray(capabilities)) throw new Error(\"fixture_engine_capabilities_invalid\");",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 156,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(capabilities)) throw new Error(\"fixture_engine_capabilities_invalid\");",
+      "after": "",
+      "killedBy": "t06 capability: an engine without the managed binding capability is refused by name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#negation-removal#0#for (const capability of REQUIRED_ENGINE_CAPABILITIES) if (!capabilities.includes(capability)) throw new Error(`fixture_engine_capability_missing:${capability}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 157,
+      "operator": "negation-removal",
+      "before": "\tfor (const capability of REQUIRED_ENGINE_CAPABILITIES) if (!capabilities.includes(capability)) throw new Error(`fixture_engine_capability_missing:${capability}`);",
+      "after": "\tfor (const capability of REQUIRED_ENGINE_CAPABILITIES) if (capabilities.includes(capability)) throw new Error(`fixture_engine_capability_missing:${capability}`);",
+      "killedBy": "t06 capability: an engine without the managed binding capability is refused by name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#relational-flip#0#if (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 190,
+      "operator": "relational-flip",
+      "before": "\tif (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "after": "\tif (left.length >= 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "killedBy": "t06 start: a start that fails before the engine opens leaves no temp root and restores env, cwd and fetch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 436
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 171,
+      "operator": "equality-flip",
+      "before": "\t\tif (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "after": "\t\tif (url.hostname === \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: fixture_external_network_forbidden",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#return response;",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 182,
+      "operator": "statement-deletion",
+      "before": "\t\treturn response;",
+      "after": "",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: undefined is not an object (evaluating '(await guarded(`${base}/v1/responses`, { method: \"POST\", body: \"{}\" })).text')",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (location !== null) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\t\tif (location !== null) {",
+      "after": "\t\tif (location === null) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: fixture_external_redirect",
+      "verdict": "killed",
+      "ms": 91
+    }
+  ],
+  "survivors": []
+}

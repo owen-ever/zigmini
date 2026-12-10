@@ -1,0 +1,120 @@
+// Scratch fail-first probe for todo 24 (not committed; parked in the task-24 evidence folder as .txt afterwards).
+import { afterAll, test } from "bun:test";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import * as control from "../../host/omo-bridge/agent-control.ts";
+import * as storage from "../../src/store.ts";
+import { AgentContentFiles } from "../../src/agent/file-core.ts";
+import { AgentArtifacts } from "../../src/agent/artifacts.ts";
+import { agentCollaborationCleanup } from "../../src/housekeeping/collectors/agent-collaboration.ts";
+import { withAgent } from "../fixtures/agent-control.ts";
+import { admissionWorld } from "../fixtures/agent-collaboration-admission-world.ts";
+
+const out: Record<string, unknown> = {};
+afterAll(() => console.log(`FAILFIRST ${JSON.stringify(out)}`));
+const knowledgeLocked = (api: { entries: { name: string; data: unknown }[] }) => api.entries.some((entry) => entry.name === "zgw.agent_warning" && (entry.data as { code?: string }).code === "knowledge_locked");
+const deadPid = async () => { const child = Bun.spawn(["/usr/bin/true"]); await child.exited; return child.pid; };
+const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+test("L1 a claim folder left by a crash", () => withAgent(control, async (f) => {
+	await f.api.emit("session_shutdown");
+	mkdirSync(join(f.knowledge, ".lock.claim"));
+	const next = await f.start("session-n");
+	out.L1 = { warned: knowledgeLocked(next), write: await f.call(next, "write", { path: "notes/n.md", content: "N" }) };
+}));
+
+test("L2 a second incarnation of the same session and the first one's end", () => withAgent(control, async (f) => {
+	const second = await f.start("session-a");
+	const secondWrite = await f.call(second, "write", { path: "notes/i2.md", content: "2" });
+	await f.api.emit("session_shutdown");
+	const lockAfterFirstEnd = existsSync(join(f.knowledge, ".lock"));
+	const other = await f.start("session-c");
+	out.L2 = { secondWriteWhileFirstLive: secondWrite ?? "allowed", lockAfterFirstEnd, otherWrite: (await f.call(other, "write", { path: "notes/c.md", content: "C" })) ?? "allowed",
+		secondWriteAfter: (await f.call(second, "write", { path: "notes/i2b.md", content: "2" })) ?? "allowed" };
+}));
+
+test("L3 a crashed owner whose PID now belongs to a live process", () => withAgent(control, async (f) => {
+	await f.api.emit("session_shutdown");
+	const sleeper = Bun.spawn(["/bin/sleep", "30"]);
+	try {
+		// The record claimLock writes (agent-control.ts:609) for a crashed owner; the PID is now the live sleeper.
+		writeFileSync(join(f.knowledge, ".lock"), JSON.stringify({ sessionId: "crashed", pid: sleeper.pid }));
+		const next = await f.start("session-n");
+		out.L3 = { warned: knowledgeLocked(next), write: await f.call(next, "write", { path: "notes/n.md", content: "N" }) };
+	} finally { sleeper.kill(); await sleeper.exited; }
+}));
+
+test("L4 a live owner whose record names a dead PID", () => withAgent(control, async (f) => {
+	writeFileSync(join(f.knowledge, ".lock"), JSON.stringify({ sessionId: "session-a", pid: await deadPid() }));
+	const other = await f.start("session-b");
+	out.L4 = { otherWrite: (await f.call(other, "write", { path: "notes/b.md", content: "B" })) ?? "allowed",
+		ownerWrite: (await f.call(f.api, "write", { path: "notes/a.md", content: "A" })) ?? "allowed" };
+}));
+
+function finished(w: ReturnType<typeof admissionWorld>, key: string) {
+	const item = w.enqueue(key);
+	w.store.consumeMainInput(w.admit(item), w.entry(item.binding));
+	return end(w, item);
+}
+function end(w: ReturnType<typeof admissionWorld>, item: ReturnType<ReturnType<typeof admissionWorld>["enqueue"]>) {
+	const activation = w.store.getAgentActivation(item.activation.id)!;
+	w.store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision, settlementId: item.activation.id, ownedInFlight: 0, reconciled: true }, activation.binding!);
+	w.store.finalizeAgentActivation(item.activation.id, () => w.gate);
+	w.store.appendEvent("target", "turn.completed", {});
+	return item;
+}
+
+test("C1-C5 cleanup classes", async () => {
+	const world = admissionWorld(storage);
+	const w = { ...world, root: realpathSync(world.root), close: () => world.close() };
+	try {
+		using core = new AgentContentFiles(w.root);
+		const artifacts = new AgentArtifacts(core, w.store, w.gate);
+		const listDir = (...parts: string[]) => existsSync(join(w.root, ...parts)) ? readdirSync(join(w.root, ...parts)) : [];
+		// C1: seal, then the DB commit refuses (stale revision).
+		const item = w.enqueue("dbless");
+		w.store.consumeMainInput(w.admit(item), w.entry(item.binding));
+		const request = w.store.getAgentRequest(item.request.id)!;
+		let refused = "";
+		try { artifacts.prepareResult({ requestId: request.id, expectedRevision: request.revision + 7, files: [{ bytes: Buffer.from("orphan"), name: "r.txt", mediaType: "text/plain" }] }, item.binding); }
+		catch (error) { refused = error instanceof Error ? error.message : String(error); }
+		end(w, item);
+		out.C1 = { refused, sealedFiles: listDir(".collaboration", "artifacts").length, rows: w.store.agentArtifactCleanupRows().length };
+		// C2: publish exact on an existing receipt name (every snapshot replay does this).
+		core.publish({ directory: [".collaboration", "snapshots", "k1"], name: "claim.json", bytes: Buffer.from("{}"), immutable: true, exact: true });
+		let second = "";
+		try { core.publish({ directory: [".collaboration", "snapshots", "k1"], name: "claim.json", bytes: Buffer.from("{}"), immutable: true, exact: true }); }
+		catch (error) { second = error instanceof Error ? error.message : String(error); }
+		out.C2 = { second, receiptEntries: listDir(".collaboration", "snapshots", "k1") };
+		// C3: a finished request's private workspace.
+		const done = finished(w, "done");
+		mkdirSync(join(w.root, ".collaboration", "work", "agent", "1", done.request.id, "outputs"), { recursive: true });
+		writeFileSync(join(w.root, ".collaboration", "work", "agent", "1", done.request.id, "outputs", "a.txt"), "A");
+		out.C3 = { requestState: w.store.getAgentRequest(done.request.id)?.state, rows: w.store.agentArtifactCleanupRows().length,
+			found: (await agentCollaborationCleanup.find({ list: () => [], cleanup: async () => undefined })).length };
+		// C4: an unbound staged artifact; trash while its stage is still staged (usable).
+		const bytes = Buffer.from("stage bytes");
+		const pending = w.store.beginAgentStage({ operationKey: "t24-stage", source: { kind: "agent_path", path: "source/input.txt", sha256: sha(bytes) },
+			target: { agentId: "agent", convId: "target", lifecycleEpoch: 1 }, ownerPrincipalRef: "owner", authority: null }, w.main, w.gate);
+		const staged = await artifacts.stage(pending.transferId, async () => ({ bytes, name: "input.txt", mediaType: "text/plain" }));
+		const listed = w.store.agentArtifactCleanupRows().some((row) => row.artifactId === staged.id);
+		let trashWhileStageStaged = "";
+		try { trashWhileStageStaged = w.store.trashAgentArtifact(staged.id).state; } catch (error) { trashWhileStageStaged = error instanceof Error ? error.message : String(error); }
+		out.C4 = { stageState: w.store.agentStage(pending.transferId)?.state, listed, trashWhileStageStaged };
+		// C5: a listed artifact whose sealed file is replaced after the scan.
+		const orphan = w.enqueue("orphan-seal");
+		w.store.consumeMainInput(w.admit(orphan), w.entry(orphan.binding));
+		const current = w.store.getAgentRequest(orphan.request.id)!;
+		const [artifact] = artifacts.prepareResult({ requestId: current.id, expectedRevision: current.revision, files: [{ bytes: Buffer.from("ORIGINAL"), name: "o.txt", mediaType: "text/plain" }] }, orphan.binding);
+		end(w, orphan);
+		const scanned = w.store.agentArtifactCleanupRows().map((row) => row.artifactId);
+		const sealedPath = join(w.root, ".collaboration", "artifacts", artifact!.sealedName);
+		writeFileSync(join(w.root, "replacement"), "REPLACEMENT");
+		renameSync(join(w.root, "replacement"), sealedPath);
+		let moved = "";
+		try { artifacts.trash(artifact!.id); moved = "trashed"; } catch (error) { moved = error instanceof Error ? error.message : String(error); }
+		const trashed = join(w.root, ".collaboration", "trash", artifact!.sealedName);
+		out.C5 = { listedAtScan: scanned.includes(artifact!.id), act: moved, trashBytes: existsSync(trashed) ? readFileSync(trashed, "utf8") : null };
+	} finally { w.close(); }
+});

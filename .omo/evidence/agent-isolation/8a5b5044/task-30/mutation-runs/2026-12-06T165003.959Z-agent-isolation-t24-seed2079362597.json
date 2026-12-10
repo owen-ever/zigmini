@@ -1,0 +1,186 @@
+{
+  "target": "agent isolation todo 24: agent-control.ts KnowledgeLock; file-core.ts kernel lock, publish exact check, identity-checked move; store.ts keep rule; artifacts.ts cleanup classification and move; housekeeping collector",
+  "seed": 2079362597,
+  "candidates": 88,
+  "excluded": {},
+  "ms": 5053,
+  "results": [
+    {
+      "id": "src/agent/artifacts.ts#equality-flip#0#if (item.identity === \"\" || item.identity !== identity) throw new AgentContentError(\"file_changed\", 409);",
+      "file": "src/agent/artifacts.ts",
+      "line": 286,
+      "operator": "equality-flip",
+      "before": "\t\tif (item.identity === \"\" || item.identity !== identity) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "\t\tif (item.identity !== \"\" || item.identity !== identity) throw new AgentContentError(\"file_changed\", 409);",
+      "killedBy": "T24 H: an ended request's workspace, receipt and sealed file are candidates and only the selected one moves to the product trash: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 262
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (stage?.state !== \"invalidated\") return \"stage_open\";",
+      "file": "src/store.ts",
+      "line": 2413,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (stage?.state !== \"invalidated\") return \"stage_open\";",
+      "after": "",
+      "killedBy": "T24 A: an unbound stage seal stays while its stage can be used and is a candidate once the stage is invalidated: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 397
+    },
+    {
+      "id": "src/agent/artifacts.ts#equality-flip#2#if (files === null) snapshotOpen ||= requestId !== undefined && keep !== null;",
+      "file": "src/agent/artifacts.ts",
+      "line": 235,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (files === null) snapshotOpen ||= requestId !== undefined && keep !== null;",
+      "after": "\t\t\tif (files === null) snapshotOpen ||= requestId !== undefined && keep === null;",
+      "killedBy": "T24 F: open requests, live publishes and unknown owners keep their leftovers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/agent/artifacts.ts#literal-swap#0#items.push({ kind: \"pending\", key: parts.join(\"/\"), parts, identity: entry.identity, bytes, keep: this.files.locked(parts) ? \"publish_active\" : null });",
+      "file": "src/agent/artifacts.ts",
+      "line": 257,
+      "operator": "literal-swap",
+      "before": "\t\t\t\titems.push({ kind: \"pending\", key: parts.join(\"/\"), parts, identity: entry.identity, bytes, keep: this.files.locked(parts) ? \"publish_active\" : null });",
+      "after": "\t\t\t\titems.push({ kind: \"needs_review\", key: parts.join(\"/\"), parts, identity: entry.identity, bytes, keep: this.files.locked(parts) ? \"publish_active\" : null });",
+      "killedBy": "T24 H: an ended request's workspace, receipt and sealed file are candidates and only the selected one moves to the product trash: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 254
+    },
+    {
+      "id": "src/agent/file-core.ts#statement-deletion#0#if (input.expected !== undefined && contentIdentity(before) !== input.expected) throw new AgentContentError(\"file_changed\", 409);",
+      "file": "src/agent/file-core.ts",
+      "line": 472,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (input.expected !== undefined && contentIdentity(before) !== input.expected) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "",
+      "killedBy": "T24 A: the move to the product trash refuses an entry that is no longer the scanned one: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (activations.some(a => a.state !== \"queued\" && a.state !== \"rejected\" && !a.quiesced)) return \"activation_running\";",
+      "file": "src/store.ts",
+      "line": 2396,
+      "operator": "statement-deletion",
+      "before": "\t\tif (activations.some(a => a.state !== \"queued\" && a.state !== \"rejected\" && !a.quiesced)) return \"activation_running\";",
+      "after": "",
+      "killedBy": "T24 F: an ended request whose execution is still running or unknown keeps its workspace: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/agent/file-core.ts#statement-deletion#0#if (!lockDescriptor(fd)) throw new AgentContentError(\"publish_failed\", 503);",
+      "file": "src/agent/file-core.ts",
+      "line": 358,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!lockDescriptor(fd)) throw new AgentContentError(\"publish_failed\", 503);",
+      "after": "",
+      "killedBy": "T24 F: a refused DB commit, a tombstone whose move did not happen and a crashed publish leave deletable leftovers; a replayed receipt leaves none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!request) return \"request_unknown\";",
+      "file": "src/store.ts",
+      "line": 2392,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!request) return \"request_unknown\";",
+      "after": "",
+      "killedBy": "T24 F: open requests, live publishes and unknown owners keep their leftovers: null is not an object (evaluating 'request.state')",
+      "verdict": "killed",
+      "ms": 318
+    },
+    {
+      "id": "src/agent/file-core.ts#boolean-flip#0#if (code === os.errno.EWOULDBLOCK) return false;",
+      "file": "src/agent/file-core.ts",
+      "line": 63,
+      "operator": "boolean-flip",
+      "before": "\tif (code === os.errno.EWOULDBLOCK) return false;",
+      "after": "\tif (code === os.errno.EWOULDBLOCK) return true;",
+      "killedBy": "T24 A: a second incarnation of a session waits for the first, whose end never frees the live incarnation's lock: false == true",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (prior && prior.incarnation === undefined && live(prior.pid)) { closeSync(fd); return false; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 631,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (prior && prior.incarnation === undefined && live(prior.pid)) { closeSync(fd); return false; }",
+      "after": "\t\t\tif (prior && prior.incarnation !== undefined && live(prior.pid)) { closeSync(fd); return false; }",
+      "killedBy": "T24 A: a live holder keeps its lock whatever PID or age its record shows, and its crash frees it even when its PID is reused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/agent/artifacts.ts#equality-flip#0#if (keep !== \"request_open\") items.push({ kind: \"receipt\", key: parts.join(\"/\"), parts, identity: entry.identity, bytes: null, keep });",
+      "file": "src/agent/artifacts.ts",
+      "line": 237,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (keep !== \"request_open\") items.push({ kind: \"receipt\", key: parts.join(\"/\"), parts, identity: entry.identity, bytes: null, keep });",
+      "after": "\t\t\tif (keep === \"request_open\") items.push({ kind: \"receipt\", key: parts.join(\"/\"), parts, identity: entry.identity, bytes: null, keep });",
+      "killedBy": "T24 H: an ended request's workspace, receipt and sealed file are candidates and only the selected one moves to the product trash: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 259
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const claimLock = (): boolean => knowledgeLock !== undefined && knowledgeLock.claim();",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 698,
+      "operator": "equality-flip",
+      "before": "\tconst claimLock = (): boolean => knowledgeLock !== undefined && knowledgeLock.claim();",
+      "after": "\tconst claimLock = (): boolean => knowledgeLock === undefined && knowledgeLock.claim();",
+      "killedBy": "T24 H: a claim folder left by a crash is no proof of a live owner and the next session writes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/agent/artifacts.ts#logical-flip#0#if (files === null) snapshotOpen ||= requestId !== undefined && keep !== null;",
+      "file": "src/agent/artifacts.ts",
+      "line": 235,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (files === null) snapshotOpen ||= requestId !== undefined && keep !== null;",
+      "after": "\t\t\tif (files === null) snapshotOpen &&= requestId !== undefined && keep !== null;",
+      "killedBy": "T24 F: open requests, live publishes and unknown owners keep their leftovers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 310
+    },
+    {
+      "id": "src/agent/file-core.ts#negation-removal#0#try { return !lockDescriptor(fd); } finally { closeSync(fd); }",
+      "file": "src/agent/file-core.ts",
+      "line": 444,
+      "operator": "negation-removal",
+      "before": "\t\t\ttry { return !lockDescriptor(fd); } finally { closeSync(fd); }",
+      "after": "\t\t\ttry { return lockDescriptor(fd); } finally { closeSync(fd); }",
+      "killedBy": "T24 H: an ended request's workspace, receipt and sealed file are candidates and only the selected one moves to the product trash: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 261
+    },
+    {
+      "id": "src/agent/artifacts.ts#logical-flip#0#if (item.identity === \"\" || item.identity !== identity) throw new AgentContentError(\"file_changed\", 409);",
+      "file": "src/agent/artifacts.ts",
+      "line": 286,
+      "operator": "logical-flip",
+      "before": "\t\tif (item.identity === \"\" || item.identity !== identity) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "\t\tif (item.identity === \"\" && item.identity !== identity) throw new AgentContentError(\"file_changed\", 409);",
+      "killedBy": "T24 A: an artifact file replaced by an identical copy after the scan keeps its row: Expected \"actual\" to be strictly unequal to:",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "src/agent/file-core.ts#equality-flip#0#if (taken !== -1) { closeSync(taken); throw new AgentContentError(\"file_exists\", 409); }",
+      "file": "src/agent/file-core.ts",
+      "line": 350,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (taken !== -1) { closeSync(taken); throw new AgentContentError(\"file_exists\", 409); }",
+      "after": "\t\t\t\tif (taken === -1) { closeSync(taken); throw new AgentContentError(\"file_exists\", 409); }",
+      "killedBy": "T24 A: the move to the product trash refuses an entry that is no longer the scanned one: The value of \"fd\" is out of range. It must be >= 0 && <= 2147483647. Received -1",
+      "verdict": "killed",
+      "ms": 197
+    }
+  ],
+  "survivors": []
+}

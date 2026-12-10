@@ -1,0 +1,11 @@
+qa-final-run1    pre at=2026-12-05T12:11:14Z free_kib=71173284 fseventsd cpu=0.5 rss_kib=8992 | post at=2026-12-05T12:11:50Z free_kib=71110268 fseventsd cpu=0.3 rss_kib=8528
+qa-final-run2    pre at=2026-12-05T12:13:06Z free_kib=71163692 fseventsd cpu=0.0 rss_kib=8864 | post at=2026-12-05T12:13:32Z free_kib=71084336 fseventsd cpu=0.1 rss_kib=8624
+qa-final-run3    pre at=2026-12-05T12:14:08Z free_kib=71089336 fseventsd cpu=0.0 rss_kib=8800 | post at=2026-12-05T12:14:24Z free_kib=71082240 fseventsd cpu=0.3 rss_kib=7616
+qa-final         pre at=2026-12-05T12:16:58Z free_kib=71081112 fseventsd cpu=0.0 rss_kib=8832 | post at=2026-12-05T12:17:14Z free_kib=71124244 fseventsd cpu=0.0 rss_kib=8704
+qa-a1web         pre at=2026-12-05T12:17:42Z free_kib=71118248 fseventsd cpu=0.0 rss_kib=8880 | post at=2026-12-05T12:17:58Z free_kib=71061020 fseventsd cpu=0.2 rss_kib=8768
+failfirst        pre at=2026-12-05T12:15:55Z free_kib=71076440 fseventsd cpu=0.0 rss_kib=8368 | post at=2026-12-05T12:15:57Z free_kib=71123640 fseventsd cpu=0.6 rss_kib=8368
+m6               pre at=2026-12-05T12:16:31Z free_kib=71081068 fseventsd cpu=0.3 rss_kib=8800 | post at=2026-12-05T12:16:32Z free_kib=71081148 fseventsd cpu=1.1 rss_kib=8800
+m6b              pre at=2026-12-05T12:16:44Z free_kib=71080988 fseventsd cpu=0.2 rss_kib=8800 | post at=2026-12-05T12:16:44Z free_kib=71080924 fseventsd cpu=1.0 rss_kib=8816
+mut-run1-badtmp  pre at=2026-12-05T12:18:23Z free_kib=71116232 fseventsd cpu=0.0 rss_kib=8912 | post at=2026-12-05T12:18:28Z free_kib=71052596 fseventsd cpu=11.4 rss_kib=9600
+mut              pre at=2026-12-05T12:18:43Z free_kib=71049988 fseventsd cpu=0.0 rss_kib=9616 | post at=2026-12-05T12:19:39Z free_kib=71091028 fseventsd cpu=9.0 rss_kib=9712
+gates            pre at=2026-12-05T12:20:40Z free_kib=71042964 fseventsd cpu=0.0 rss_kib=9888 | post at=2026-12-05T12:20:44Z free_kib=71043248 fseventsd cpu=4.6 rss_kib=8528

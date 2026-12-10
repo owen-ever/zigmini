@@ -1,0 +1,25 @@
+import { test } from "bun:test";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant } from "../fixtures/mutation.ts";
+import { ENGINE_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolation-t05.guards.ts";
+
+// Todo-25 verifier attempt 2 probe (scratch). Runs, one by one, every t05-spec mutant on the lines the executor and verifier 1 reported
+// as t05 survivors outside todo-25 regions (agent-control.ts 231, 978, 980, 988; t05 engine patch :156) against this tree's t05 guards.
+// Run on pristine d0103dc2 + the anchor fix (t05p) and on the final tree (qag) to show whether they are pre-existing.
+const T05 = join(import.meta.dir, "../unit/agent-isolation-t05.guards.ts");
+const gateway = { module: T05, copy: ["src", "host/omo-bridge", "assets"], timeoutMs: 60_000 };
+const engine = { module: T05, guards: ["ENGINE_GUARDS"], copy: ["src", "host/omo-bridge", "assets", "host/omo-check/patches",
+	"test/fixtures/agent-isolation-baseline.manifest.json", "test/fixtures/agent-isolation-candidate.manifest.json"], timeoutMs: 150_000 };
+const LINES = ["queue.push({ text: content.toString(\"utf8\"), dir: dirname(canonical), script: true });", "const late = final && !workspaceIssued && [...skillManifest.unbound]",
+	"if (final && !workspaceIssued) issueWorkspace();", "if (final && skills.every((name) => registrations.some((entry) => entry.name === name))) issueWorkspace();"];
+const show = (suite: string, r: { file: string; line: number; operator: string; after: string; killedBy: string | null }) =>
+	console.log(`PRE_RESULT ${JSON.stringify({ suite, file: r.file, line: r.line, operator: r.operator, after: r.after.trim().slice(0, 200), killedBy: r.killedBy === null ? null : r.killedBy.slice(0, 120) })}`);
+test("pre-existing t05 survivors", async () => {
+	const gw = enumerateMutants(MUTATION_REGIONS).filter((m) => m.file === "host/omo-bridge/agent-control.ts" && LINES.some((line) => m.before.includes(line)));
+	console.log(`PRE_GATEWAY count=${gw.length} lines=${[...new Set(gw.map((m) => m.line))].join(",")}`);
+	await runControl(gw[0]!, gateway);
+	for (const m of gw) show("gateway", await runMutant(m, gateway));
+	const eng = enumerateMutants(ENGINE_MUTATION_REGIONS).filter((m) => m.operator === "negation-removal" && m.before.includes("(binding !== undefined && !preview)"));
+	console.log(`PRE_ENGINE count=${eng.length} lines=${eng.map((m) => m.line).join(",")}`);
+	if (eng[0]) { await runControl(eng[0], engine); for (const m of eng) show("engine", await runMutant(m, engine)); }
+}, 1_500_000);

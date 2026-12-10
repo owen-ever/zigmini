@@ -1,0 +1,8 @@
+#!/bin/sh
+# gfix2 verifier 1 scratch: exhaustive t01 mutation (seed 3333, slices 1..10 of the whole shuffle) on <tree>.
+R=$HOME/Developer/zigmini-gateway-wt/gfix2-verify1-root
+t=$1
+for k in 1 2 3 4 5 6 7 8 9 10; do
+  echo "SLICE $k/10 tree=$t"
+  (cd $R/trees/$t && ZGW_MUTATION_EVIDENCE_DIR=$R/mutev/t01-$t ZGW_MUTATION_SEED=3333 ZGW_MUTATION_SLICE=$k/10 bun scripts/mutation-run.ts agent-isolation-t01 2>&1 | grep -E 'MUTATION_SEED|MUTATION_CONTROL|MUTATION_RESULT|MUTATION_RUN files|"killedBy":null|mutation_control')
+done

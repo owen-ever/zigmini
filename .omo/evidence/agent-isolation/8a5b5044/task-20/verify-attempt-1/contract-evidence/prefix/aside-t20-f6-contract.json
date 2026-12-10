@@ -1,0 +1,73 @@
+{
+  "test": "test/contract/agent-tool-aside-hold.contract.test.ts (t20-f6)",
+  "engine": "~/Developer/zigmini-gateway-wt/t20-verify-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "aside": "fake CLI running the adapter's scripts on a simulated browser (no real browser)",
+  "browser": {
+    "dom": [
+      "S6",
+      "S6",
+      "S6"
+    ],
+    "actions": [
+      "S6:0:click"
+    ],
+    "navigations": [],
+    "opened": [],
+    "closed": []
+  },
+  "evidence": {
+    "scripts": [
+      "list_tabs",
+      "read",
+      "act"
+    ],
+    "clickEnd": "{\"type\":\"tool_execution_end\",\"toolCallId\":\"call_f6_2\",\"toolName\":\"zgw_aside\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Tool execution aborted\"}],\"details\":{}},\"isError\":true,\"sessionId\":\"rpc-1\"}",
+    "receipt": {
+      "interrupted": true,
+      "turnId": "1",
+      "background": {
+        "stopped": [],
+        "failed": []
+      },
+      "cancelledInputs": []
+    },
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_a0f3a01e-67e4-48ca-8962-68e1c37c9389",
+            "kind": "borrowed",
+            "title": "f6.example",
+            "url": "https://f6.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_a0f3a01e-67e4-48ca-8962-68e1c37c9389",
+        "url": "https://f6.example/post",
+        "title": "f6.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Like"
+          }
+        ],
+        "snapshotRevision": "71253375cffff2f5"
+      },
+      {}
+    ]
+  }
+}

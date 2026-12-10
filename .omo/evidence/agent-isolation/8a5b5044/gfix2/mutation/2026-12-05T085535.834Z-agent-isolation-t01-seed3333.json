@@ -1,0 +1,187 @@
+{
+  "target": "agent isolation todo 1 (src/agent/tool-catalog.ts registrationOf/mcpOperation/describeTool/authorizeTool/toolStatus/toolContract/heldToolRequest/not-provided rows/adapterReadyOf, host/omo-bridge/agent-tool-adapters.ts browser_target/relocation_target+owned_thread)",
+  "seed": 3333,
+  "count": 20,
+  "candidates": 163,
+  "excluded": {},
+  "ms": 1853,
+  "results": [
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (descriptor.roleOnly !== null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 444,
+      "operator": "statement-deletion",
+      "before": "\tif (descriptor.roleOnly !== null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };",
+      "after": "",
+      "killedBy": "T01 role: the work role runs its own tool without a grant; an agent grant never elevates to it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#return meta(\"builtin\", \"engine\", info.name, stableEntry(path, source.baseDir, source.scope));",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\t\treturn meta(\"builtin\", \"engine\", info.name, stableEntry(path, source.baseDir, source.scope));",
+      "after": "",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (!Array.isArray(parsed) || parsed.length !== 2) return null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 193,
+      "operator": "equality-flip",
+      "before": "\tif (!Array.isArray(parsed) || parsed.length !== 2) return null;",
+      "after": "\tif (!Array.isArray(parsed) || parsed.length === 2) return null;",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#return { decision: \"allow\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 462,
+      "operator": "statement-deletion",
+      "before": "\treturn { decision: \"allow\" };",
+      "after": "",
+      "killedBy": "T01-F: a re-registration under the same display name by another owner or schema runs zero times with the past grant: undefined is not an object (evaluating 'base.decision')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#1#if (path !== null && (source.source === \"builtin\" || source.scope === \"system\")) {",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 225,
+      "operator": "equality-flip",
+      "before": "\tif (path !== null && (source.source === \"builtin\" || source.scope === \"system\")) {",
+      "after": "\tif (path !== null && (source.source !== \"builtin\" || source.scope === \"system\")) {",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#negation-removal#0#if (!descriptor.grantable) return { decision: \"deny\", reason: \"not_grantable\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 442,
+      "operator": "negation-removal",
+      "before": "\tif (!descriptor.grantable) return { decision: \"deny\", reason: \"not_grantable\" };",
+      "after": "\tif (descriptor.grantable) return { decision: \"deny\", reason: \"not_grantable\" };",
+      "killedBy": "T01 reload: the same registration keeps its key across installs; a schema or execution origin change holds as tool_changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#negation-removal#0#if (!isAbsolute(path)) return path;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 203,
+      "operator": "negation-removal",
+      "before": "\tif (!isAbsolute(path)) return path;",
+      "after": "\tif (isAbsolute(path)) return path;",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#const descriptor = describeTool(tool.sourceInfo !== undefined ? registrationOf({ name: tool.name, parameters: tool.parameters, sourceInfo: tool.sourceInfo, identity: tool.identity })",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 423,
+      "operator": "equality-flip",
+      "before": "\tconst descriptor = describeTool(tool.sourceInfo !== undefined ? registrationOf({ name: tool.name, parameters: tool.parameters, sourceInfo: tool.sourceInfo, identity: tool.identity })",
+      "after": "\tconst descriptor = describeTool(tool.sourceInfo === undefined ? registrationOf({ name: tool.name, parameters: tool.parameters, sourceInfo: tool.sourceInfo, identity: tool.identity })",
+      "killedBy": "T01 5.1.79 new: thread_close and thread_archive bind to their real registration, are grantable and run only on a thread the agent owns, never on itself (todo 16): thread_close",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#logical-flip#1#if (inside !== \"\" && !inside.startsWith(\"..\") && !isAbsolute(inside)) return `${basename(root)}/${inside}`;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 207,
+      "operator": "logical-flip",
+      "before": "\t\tif (inside !== \"\" && !inside.startsWith(\"..\") && !isAbsolute(inside)) return `${basename(root)}/${inside}`;",
+      "after": "\t\tif (inside !== \"\" && !inside.startsWith(\"..\") || !isAbsolute(inside)) return `${basename(root)}/${inside}`;",
+      "killedBy": "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { deny: d.adapterReady ? \"adapter_elsewhere\" : \"adapter_not_ready\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 433,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { deny: d.adapterReady ? \"adapter_elsewhere\" : \"adapter_not_ready\" };",
+      "after": "",
+      "killedBy": "T01 routes: every audited tool, the 5.1.79 additions and zgw_merge map to exactly one route; unready classes deny with zero effect: computer",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (grant === null) return { decision: \"deny\", reason: \"no_grant\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 447,
+      "operator": "equality-flip",
+      "before": "\tif (grant === null) return { decision: \"deny\", reason: \"no_grant\" };",
+      "after": "\tif (grant !== null) return { decision: \"deny\", reason: \"no_grant\" };",
+      "killedBy": "T01 reload: the same registration keeps its key across installs; a schema or execution origin change holds as tool_changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (name === \"list_relocation_targets\") return { resources: [] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 440,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (name === \"list_relocation_targets\") return { resources: [] };",
+      "after": "\t\t\t\tif (name !== \"list_relocation_targets\") return { resources: [] };",
+      "killedBy": "T01 relocation: relocate_session moves only to the destination its grant names, a missing or non-text destination is invalid, and listing needs none (todo 16): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#grant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\tgrant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "after": "\tgrant.agentId !== agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "killedBy": "T01 policy gate: grants of tools that must not run never reach the engine policy, the granted operations or a recipient check: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (grant.state !== \"active\") return { decision: \"deny\", reason: \"grant_not_active\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 451,
+      "operator": "statement-deletion",
+      "before": "\tif (grant.state !== \"active\") return { decision: \"deny\", reason: \"grant_not_active\" };",
+      "after": "",
+      "killedBy": "T01 metadata_only: the own registration runs; another key, actor, epoch or blocked access runs nothing: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#...(meta.origin === undefined ? {} : { origin: meta.origin }) }));",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 271,
+      "operator": "equality-flip",
+      "before": "\t\t...(meta.origin === undefined ? {} : { origin: meta.origin }) }));",
+      "after": "\t\t...(meta.origin !== undefined ? {} : { origin: meta.origin }) }));",
+      "killedBy": "T01 reload: the same registration keeps its key across installs; a schema or execution origin change holds as tool_changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#logical-flip#1#const asked = tool.name === \"zgw_aside\" && args !== null && typeof args === \"object\" ? (args as { operation?: unknown }).operation : undefined;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 425,
+      "operator": "logical-flip",
+      "before": "\tconst asked = tool.name === \"zgw_aside\" && args !== null && typeof args === \"object\" ? (args as { operation?: unknown }).operation : undefined;",
+      "after": "\tconst asked = tool.name === \"zgw_aside\" && args !== null || typeof args === \"object\" ? (args as { operation?: unknown }).operation : undefined;",
+      "killedBy": "T01 held call: with the engine's source info the card key is the winning registration, not the catalog row of the name: null is not an object (evaluating 'args.operation')",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": []
+}

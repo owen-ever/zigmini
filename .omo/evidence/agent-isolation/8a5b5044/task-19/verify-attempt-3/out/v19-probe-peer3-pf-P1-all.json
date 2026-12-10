@@ -1,0 +1,27 @@
+{
+ "label": "peer3-pf-P1-all",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19c-cde351/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+ "rows": [
+  {
+   "case": "P1 peer shell",
+   "workspace": {
+    "state": "bound",
+    "runId": "4a4b4cac-61bf-4b26-8bcc-c84df07afbd5",
+    "path": "outputs/.skill-workspaces/4a4b4cac-61bf-4b26-8bcc-c84df07afbd5"
+   },
+   "waited": "completed",
+   "state": "completed",
+   "peer": [
+    "",
+    "{\"text\":\"V19_PEER_SHELL_DONE\\n[agent_exec_outputs] {\\\"published\\\":[\\\"outputs/.skill-workspaces/4a4b4cac-61bf-4b26-8bcc-c84df07afbd5/.omo/plans/peer-bash.md\\\",\\\"outputs/v19-peer-plain.md\\\"],\\\"refused\\\":[]}\",\"details\":{\"status\":\"completed\"},\"images\":[],\"hasError\":false}",
+    "{\"requestId\":\"2fd8c63e-66ce-4a8e-99b7-4a4b36d732f7\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "publicNew": [],
+   "privateNew": [
+    "<agent>/<epoch>/<request>/outputs/.skill-workspaces/4a4b4cac-61bf-4b26-8bcc-c84df07afbd5/.omo/plans/peer-bash.md",
+    "<agent>/<epoch>/<request>/outputs/v19-peer-plain.md"
+   ],
+   "notesNew": []
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+#!/bin/sh
+# t29 verifier attempt 3: hand mutants M-A (7172) and M-B (7235) of web/app.js on the clone, then the unchanged control.
+R=$HOME/Developer/zigmini-gateway-wt/t29-verify3-root; cd $R/repo || exit 5
+ORIG=f5fc22fd194b3ee3635b6bbb38bfac74906eaacb2b6e5de2d14f0e2cb4a768b1
+cp web/app.js $R/tmp/app.js.orig
+run() { # name line
+  perl -e 'my ($n,$f)=@ARGV; open my $h,"<",$f or die; my @l=<$h>; close $h; my $s=$l[$n-1]; $s=~s/if \(page\.policy\?\.accessState !== "blocked"\)/if (true)/ or die "no match"; $l[$n-1]=$s; open $h,">",$f or die; print $h @l; close $h;' "$2" web/app.js || { echo "$1 APPLY FAILED"; return; }
+  echo "=== $1 line $2"; git -C $R/repo diff -U0 -- web/app.js | grep '^[-+][^-+]'
+  bun test ./test/unit/agent-tool-web.test.ts > $R/logs/$1.out 2>&1; echo "$1 exit=$?"
+  grep -E '^\(fail\)|^ [0-9]+ (pass|fail)|^Ran|toBeNull|test\.ts:[0-9]+:[0-9]+' $R/logs/$1.out | sed "s|$HOME|~|g" | sort -u
+  cp $R/tmp/app.js.orig web/app.js; echo "$1 restored $(shasum -a 256 web/app.js | cut -c1-64)"
+}
+cp $R/tmp/app.js.orig web/app.js
+run M-A 7172
+run M-B 7235
+[ "$(shasum -a 256 web/app.js | cut -c1-64)" = "$ORIG" ] || { echo "RESTORE MISMATCH"; exit 9; }
+echo "=== control (unchanged final)"; bun test ./test/unit/agent-tool-web.test.ts > $R/logs/control.out 2>&1; echo "control exit=$?"
+grep -E '^\(fail\)|^ [0-9]+ (pass|fail)|^Ran' $R/logs/control.out
+grep -E '^\(pass\) (T26 H: blocked access|T29 F1)' $R/logs/control.out

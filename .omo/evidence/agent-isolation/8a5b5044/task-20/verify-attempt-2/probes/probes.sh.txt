@@ -1,0 +1,9 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t20-verify2-root; H=$R/scripts/heavy.sh; S=$R/logs/probes-summary.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^Ran |^exit=' $R/logs/$1.log | tail -4 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-120 | tr '\n' ';')" >> $S; }
+ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/probe $H $R/probe test 1200 v2probe-fin bun test $c/v2-aside-proxy.contract.test.ts -t V2PROBE >/dev/null 2>&1; s v2probe-fin
+ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/a1 $H $R/a1 test 1200 v2probe-a1 bun test $c/v2-aside-proxy.contract.test.ts -t V2PROBE >/dev/null 2>&1; s v2probe-a1
+for v in stub none hang-exec hang-wrapper bad-dns; do VP_TS=$v VP_OUT=$R/ev/hp-fin $H $R/probe test 600 hp-fin-$v bun test $c/v2-host-probe.contract.test.ts >/dev/null 2>&1; s hp-fin-$v; done
+VP_TS=stub VP_OUT=$R/ev/hp-pre $H $R/pre-amend test 600 hp-pre-stub bun test $c/v2-host-probe.contract.test.ts >/dev/null 2>&1; s hp-pre-stub
+VP_TS=stub VP_OUT=$R/ev/hp-a1 $H $R/a1 test 600 hp-a1-stub bun test $c/v2-host-probe.contract.test.ts >/dev/null 2>&1; s hp-a1-stub
+echo PROBES-DONE >> $S

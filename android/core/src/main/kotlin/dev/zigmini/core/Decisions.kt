@@ -1,5 +1,6 @@
 package dev.zigmini.core
 
+import dev.zigmini.core.strings.GatewayFailureStrings
 import dev.zigmini.core.strings.ScreensStrings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -39,6 +40,10 @@ data class ToolGrantProposal(
     val proposalDigest: String,
     val originKind: String,
     val originAgentId: String?,
+    /** The proposal's full tool identity (gateway ToolKey); the card's grant has exactly this key. */
+    val toolKey: ToolKeyInfo = ToolKeyInfo(originalName = tool),
+    /** An edit card's grant (payload `edit.grantId`, gateway tool-permissions.ts editGrant); null for a new request. */
+    val editGrantId: String? = null,
 )
 
 /** One tool a migration item covers (gateway definition.ts LegacyScopeGrant); [tool] is the tool key's original name. */
@@ -98,6 +103,9 @@ data class DecisionInfo(
     val security: SecurityHold? = null,
 ) {
     val securityCheck: Boolean get() = (payload as? JsonObject)?.str("kind") == "security-check"
+
+    /** Bug 597: the gateway's own card about a work its watcher judged broken (gateway src/work-broken-card.ts). */
+    val workBroken: Boolean get() = (payload as? JsonObject)?.str("kind") == "work_broken"
 
     /** agent_tool_grant and the other tool purposes; null for every other decision. */
     val toolPurpose: String? get() = (payload as? JsonObject)?.str("purpose")?.takeIf { it in TOOL_PURPOSES }
@@ -175,11 +183,16 @@ fun DecisionInfo.toolGrantProposal(): ToolGrantProposal? {
     if (!PROPOSAL_DIGEST.matches(digest)) return null
     val agentId = p.str("agentId") ?: return null
     if (agentId.isBlank()) return null
-    val tool = (p["toolKey"] as? JsonObject)?.str("originalName") ?: return null
+    val key = p["toolKey"] as? JsonObject ?: return null
+    val tool = key.str("originalName") ?: return null
     if (tool.isBlank()) return null
     val operation = p.str("operation") ?: return null
     if (operation.isBlank()) return null
-    return ToolGrantProposal(purpose, agentId, tool, operation, p["scope"] ?: JsonNull, digest, p.str("originKind") ?: "direct", p.str("originAgentId"))
+    val toolKey = ToolKeyInfo(key.str("sourceKind") ?: "", key.str("ownerId") ?: "", tool, key.str("registrationDigest") ?: "")
+    val editGrantId = (p["edit"] as? JsonObject)?.str("grantId")?.ifBlank { null }
+    return ToolGrantProposal(
+        purpose, agentId, tool, operation, p["scope"] ?: JsonNull, digest, p.str("originKind") ?: "direct", p.str("originAgentId"), toolKey, editGrantId,
+    )
 }
 
 private fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
@@ -241,6 +254,34 @@ fun migrationItemLabel(id: String, lang: UiLanguage): String = dictionaryText("s
 
 /** Where a migration item came from: built in, defaults.md or agent.md; another source shows as it is. */
 fun migrationSourceLabel(source: String, lang: UiLanguage): String = dictionaryText("screens.tool.migration.source.$source", lang) ?: source
+
+/**
+ * Why a closed card ended, in the user's words (`screens.reason.<code>`, e.g. tool_grant_allowed). A code this app has no words for
+ * reads as "The request ended", as the web's decision.closed does; the code itself never reaches the screen.
+ */
+fun closedReasonText(reason: String?, lang: UiLanguage): String =
+    reason?.let { dictionaryText("screens.reason.$it", lang) } ?: I18n.t(ScreensStrings, "screens.card.ended", lang)
+
+/** The gateway refusal codes of the tool access routes and their `screens.tool.error.<key>` words: web/decisions.js TOOL_ERROR_KEYS. */
+private val TOOL_ERROR_KEYS = mapOf(
+    "tool_grant_response_required" to "response", "tool_grant_principal_required" to "principal", "proposal_digest_mismatch" to "digest",
+    "agent_access_blocked" to "blocked", "grant_conflict" to "grant", "grant_not_found" to "gone", "policy_conflict" to "policy",
+    "cursor_stale" to "policy", "cursor_invalid" to "policy", "forbidden" to "forbidden", "forbidden_origin" to "forbidden",
+    "forbidden_host" to "forbidden", "custom_header_required" to "forbidden", "operation_conflict" to "operation",
+    "tool_request_invalid" to "invalid", "lifecycle_epoch_mismatch" to "epoch", "authority_epoch_mismatch" to "epoch",
+    "tool_request_conflict" to "duplicate", "decision_not_found" to "missing", "not_found" to "missing",
+)
+
+/**
+ * A refusal on a tool card or its access sheet in the user's words, as the web's toolErrorText: the code itself never reaches the
+ * screen. [status] null means no reply came at all. This device's own credential refusal (device_not_approved) reads as the
+ * unreachable screen's gateway.failure.Rejected; an unknown code reads as forbidden on 403 and as the generic words otherwise.
+ */
+fun toolErrorText(status: Int?, error: String?, lang: UiLanguage): String = when {
+    status == null -> I18n.t(ScreensStrings, "screens.tool.error.network", lang)
+    error == "device_not_approved" -> I18n.t(GatewayFailureStrings, "gateway.failure.Rejected", lang)
+    else -> I18n.t(ScreensStrings, "screens.tool.error." + (error?.let { TOOL_ERROR_KEYS[it] } ?: if (status == 403) "forbidden" else "generic"), lang)
+}
 
 private val PATH_RESOURCE = Regex("path:(.*)")
 private val KIND_PREFIXED = Regex("[^:]*:(.*)")

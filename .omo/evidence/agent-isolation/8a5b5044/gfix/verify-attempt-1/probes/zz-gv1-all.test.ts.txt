@@ -1,0 +1,40 @@
+import { test } from "bun:test";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant } from "../fixtures/mutation.ts";
+import { ENGINE_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolation-t05.guards.ts";
+
+// gfix verifier 1 probe (scratch, not in the worktree). Every candidate of the t05 spec, one by one, with NO exclusion at all (the
+// spec's two EQUIVALENT entries included), against this tree's t05 guards with the spec's own suite settings. PROBE_SET=<suite>:<from>:<to>
+// runs candidates [from, to) so one slot run stays short. It also counts how many enumerated mutants carry each EQUIVALENT id.
+const T05 = join(import.meta.dir, "../unit/agent-isolation-t05.guards.ts");
+const EQUIVALENT_IDS = [
+	"host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;",
+	"host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];",
+];
+const SUITES = {
+	gateway: { regions: MUTATION_REGIONS, spec: { module: T05, copy: ["src", "host/omo-bridge", "assets"], timeoutMs: 60_000 } },
+	engine: { regions: ENGINE_MUTATION_REGIONS, spec: { module: T05, guards: ["ENGINE_GUARDS"], copy: ["src", "host/omo-bridge", "assets", "host/omo-check/patches",
+		"test/fixtures/agent-isolation-baseline.manifest.json", "test/fixtures/agent-isolation-candidate.manifest.json"], timeoutMs: 150_000 } },
+} as const;
+test("all t05 candidates, no exclusion", async () => {
+	const [set = "gateway", fromText = "0", toText = "100000"] = (process.env.PROBE_SET ?? "gateway").split(":");
+	const name = set as keyof typeof SUITES;
+	const suite = SUITES[name];
+	const all = enumerateMutants(suite.regions);
+	for (const id of EQUIVALENT_IDS) {
+		const hits = all.filter((m) => m.id === id);
+		console.log(`EQUIV_MATCH suite=${name} count=${hits.length} ${JSON.stringify(hits.map((m) => ({ line: m.line, operator: m.operator, before: m.before.trim(), after: m.after.trim() })))}`);
+	}
+	const from = Number(fromText), to = Math.min(Number(toText), all.length);
+	console.log(`ALL_COUNT suite=${name} candidates=${all.length} range=${from}-${to}`);
+	await runControl(all[from]!, suite.spec);
+	const survivors: string[] = [];
+	for (let i = from; i < to; i++) {
+		const m = all[i]!;
+		const r = await runMutant(m, suite.spec);
+		if (r.killedBy === null) survivors.push(`${r.file}:${r.line} ${r.operator} ${JSON.stringify(m.id)}`);
+		console.log(`ALL_RESULT ${JSON.stringify({ i, suite: name, file: r.file, line: r.line, operator: r.operator, after: r.after.trim().slice(0, 200), killedBy: r.killedBy === null ? null : r.killedBy.slice(0, 120) })}`);
+	}
+	console.log(`ALL_SUMMARY suite=${name} range=${from}-${to} survivors=${survivors.length}`);
+	for (const s of survivors) console.log(`ALL_SURVIVOR ${s}`);
+}, 3_000_000);

@@ -1,0 +1,112 @@
+{
+ "AdversarialVerify": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (agent isolation 8a5b5044, E2 OMO 5.1.79), attempt 4 (operator-approved, last attempt)",
+  "attempt": 4,
+  "status": "complete",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.75,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3 (+ uncommitted attempts 1-4: 18 modified, 5 untracked + task-16 evidence; src/store.ts equals HEAD)",
+  "model": "claude-opus-5-5",
+  "summary": "Attempt 4 fixes F1c and F12 as stated, at one decision point (src/hub.ts:4538 admitAgentSessionIdentity, called only from ensureSession :4120 and the test fixture). With no seeded rows, the verifier's real-engine attacks are refused with 0 leaks: a forged first open with a created thread's id (Z2), a copy of another agent's file at a never-opened path (Z3), the four F1b forms, and a retired file's copy after a rotation. The genuine owners keep working (Z4, Z8; F12 gone). The same Z2/Z4/Z8 inputs fail on an attempt-3 stand-in. Rounds 1-3, typecheck, 73 units, 18 call-path contracts, plan QA, known failures and mutation hold. Two of the executor's own inferred gaps are confirmed and block confirmation. F14 (race): the Hub decides 'created' from existsSync before the engine's open, so a file written in that window is recorded as the conversation's identity; on the real engine a copy of agent X's file written there bound as X and read X's created thread's secret, and at Hub level a planted id was recorded and bound. F15 (upgrade): a registered-agent file that exists with no matching row is refused for good; on the real Hub the manual rotation is refused too (rotateSession opens the session first), so there is no in-product recovery, and the operator sees a message that blames an edited or planted file.",
+  "findings": [
+   {
+    "id": "F14",
+    "severity": "medium",
+    "kind": "product (residual of the attempt-4 fix; the executor's inferred gap a, now confirmed)",
+    "title": "A file written between the Hub's existence check and the engine's open is recorded as the conversation's identity",
+    "where": [
+     "src/hub.ts openSession: `const resumed = existsSync(sessionPath)` before the open_session command",
+     "src/hub.ts:4120 `admitAgentSessionIdentity(this.store, conv.id, sessionPath, reported, !resumed)`",
+     "src/hub.ts:4538-4542: `if (created) store.rebuildLedger(convId, sessionPath, reported, [], null)` records whatever id the engine reports for the opened file"
+    ],
+    "evidence": {
+     "real_engine": "RACE (v4-post.evidence.json): a never-opened path; the fixture's open ran its existence check, then in the same tick (before the engine read the request) a copy of X's file was written there. Recorded row = X's id; bound as X; thread_read of X's created thread TX returned TX's secret.",
+     "real_hub": "H2 (v4-hub.evidence.json): the scripted engine's open answer writes the file at the conversation's path after the Hub's existsSync and reports `durable-planted`: opened, 1 bind, `durable-planted` recorded as the identity."
+    },
+    "reachability": "Inferred: needs a writer with home access to land the file inside an IPC-sized window (the first open of a conversation's file, or of a rotation's new file) without a signal. A write before the check is refused, and it locks the conversation (F15). Narrow but not closed.",
+    "suggested_direction": "Decide 'created' from the engine, not from a prior existsSync: e.g. have open_session report whether it created the file, or let the Hub create the file exclusively (O_EXCL) and record its id before the engine opens it."
+   },
+   {
+    "id": "F15",
+    "severity": "medium",
+    "kind": "product / upgrade (the executor's inferred gap b, now confirmed with its user impact)",
+    "title": "An existing agent file without a matching ledger row is refused permanently, and the manual rotation cannot recover it",
+    "where": [
+     "src/hub.ts:4538-4542: a non-created open is admitted only as the recorded file and id",
+     "src/hub.ts:2225 rotateSession calls `this.ensureSession(conv, true)` first, which runs the same admission",
+     "src/main.ts:693-697 a failed manual rotation is sent to the client as `String(e)` = `Error: agent_session_identity_mismatch`"
+    ],
+    "evidence": {
+     "real_engine": "UPG: B's row removed (an agent file from before the change), restart: B's own file refused `agent_session_identity_mismatch`, 0 leaks.",
+     "real_hub": "H1: an agent conversation whose file exists before its first open: refused; error event `{kind: agent-identity, code: agent_session_identity_mismatch, message: \"This agent's session file is not the one the gateway created for this conversation (an edited, swapped, copied or pre-placed file), so it was not opened for the agent and nothing ran.\"}`; `rotateSession(conv, \"manual\")` refused with the same error; the next open refused again; 0 binds; no row ever written; 3 engine sessions closed."
+    },
+    "who_is_affected": "Inferred from code: rows are written by the Hub's history reads (syncLedger on message_end / entry_appended with replies, currentLedger), with the conversation's threadId and the bound id. A pre-existing registered-agent conversation whose file exists but that has no row, or whose row names an older path (a rotation whose new file was opened but not yet read), is refused after the upgrade. A gateway crash between the engine creating the file and the record write leaves the same state.",
+    "user_impact": "The agent conversation becomes unusable with no in-product recovery path. The operator sees an error that blames an edited or planted file, although nothing was tampered with. The only way out is outside the product (move the session file away so the next open creates a new one, losing the native context) or a new conversation.",
+    "suggested_direction": "A one-time migration that records each existing agent conversation's current file and id from state the gateway already trusts, and/or an operator recovery that rotates to a new file without opening the refused one; and a message that does not assert tampering for an unrecorded file."
+   },
+   {
+    "id": "F16",
+    "severity": "info",
+    "kind": "scan (outside todo 16; reproduced once, not investigated)",
+    "title": "`zigmini scan` default scope exits 2 with scan_execution_failed on this machine",
+    "evidence": "Temporary index (read-tree HEAD + add -A), `ZGW_PORT=1 sh bin/zigmini scan .`: `검사 오류: scan_execution_failed`; `SECURITY_FINDING_COUNTS null`; `SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"incomplete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"unchecked_offline\",\"counts\":null,\"error\":\"scan_execution_failed\",\"allowedRepo\":null,\"hashes\":null}`; exit 2 (logs/scan-default-scope.log). In round 3 (2026-11-26) the same default-scope command completed with total 0."
+   },
+   {
+    "id": "F17",
+    "severity": "low",
+    "kind": "behaviour note (consequence of the attempt-2 ownership keying; fail-closed)",
+    "title": "After a rotation the agent no longer owns the threads it created before the rotation",
+    "evidence": "ROT: a thread created by the F1 session is `agent_thread_not_owned` for the F2 session (new durable id). Ownership is keyed by creator_durable_id."
+   },
+   { "id": "F13", "severity": "info", "kind": "carried (no production caller)", "title": "The gateway mirror's owned_session path still accepts thread_id/threadId/session_id/target", "where": "host/omo-bridge/agent-tool-adapters.ts:409; close/archive at :447 read only `thread`" },
+   { "id": "F4", "severity": "ship-together", "kind": "carried", "title": "The gateway changes need the t16 engine patch in the same release (todo 30)" },
+   { "id": "F6", "severity": "review", "kind": "carried, for the plan owner", "title": "Relocation gates the destination name; the engine carries no ceiling or workspace" },
+   { "id": "F9", "severity": "info", "kind": "carried", "title": "The engine store's thread_creations row is the ownership anchor, by decision" }
+  ],
+  "holds": {
+   "no_seeded_rows": "S: 0 rows before any open; after setup exactly A, B, X (each its own id), none for main.",
+   "F1c": "Z2 (created thread's id at a never-opened path) and Z3 (copy of X's file at a never-opened path) refused, session closed, 0 leaks. FAIL-FIRST on the attempt-3 stand-in A3 (mk-a3.ts.txt): Z2 binds as TM; round-3 Z2/Z3 bind.",
+   "F12": "Z4 (genuine X after the Z3 copy) and Z8 (genuine B after an ungoverned copy of B) bind. FAIL-FIRST on A3: both refused.",
+   "F1b": "R1: copy with main's id, sibling swap, in-place edit to main's and to TM's id: all refused, 0 leaks; the restored original binds. R2: engine-side bind with the recorded id refused `agent_tool_bind_mismatch`.",
+   "genuine_reopen": "G: after restart A's own file binds and TA stays owned (secret read).",
+   "rotation": "ROT (real engine, production admission called per open): F1 and F2 admitted, fresh id; the retired copy at F2 reports F1's id and is refused; F1's path refused; restored F2 admitted. HUB_GUARDS pass in the 73-file unit run.",
+   "thread_sessions": "Thread sessions are opened by the engine's thread host, never by ensureSession, so admission does not apply to them; a forged file carrying a created thread's id at a conversation path is refused (Z2); thread ownership stays in the engine store (W9).",
+   "deleted_closed_rows": "Code read: admission reads only the conversation's own row (src/hub.ts:4538-4542); the cross-conversation rule is gone and no code deletes omo_ledger rows, so a deleted or closed conversation's row cannot admit another conversation.",
+   "one_decision_point": "admitAgentSessionIdentity is the only admission; callers: src/hub.ts:4120 and test/fixtures/agent-terminal-engine.ts:253. agentSessionIdentityRefusal and ledgerConversationsOf: 0 references; src/store.ts equals HEAD. The refusal emits {kind agent-identity, code agent_session_identity_mismatch, message}, closes the engine session, binds nothing and runs no tool (R1, H1). Only conv.agentId conversations are checked; main/work unchanged (round-1 V4; HUB_GUARDS main case).",
+   "rounds_1_3": "POST 24/2: round 1 10/10; round 2 W1-W6, W8, W9 pass, W7 = the refusal; round 3 G, R1, R2, Z2, Z3, Z8 pass, round-3 Z4 refused only because that probe deletes X's row first (the F15 state).",
+   "manifests": "Candidate re-derived on my own clone: 12 patches, t16 after t14, 67/67 original + patched, 0 mismatches, 0 unlisted. Shipped manifest, src/engine/compat.json and src/store.ts unchanged (git diff --quiet HEAD).",
+   "shared_engine": "Revision-1 manifest 91/91 patched + 91/91 original, ZIGMINI-MODIFIED.md e2d89492..., before and after; 0 entries newer than my marker."
+  },
+  "tests": [
+   "prefix: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=$TMPDIR/t16y-*/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/t16y-*/zgw-contract-engine (own cache) env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl -e 'alarm shift; exec @ARGV' <N> <cmd>; foreground; df -k ~ >= 28 GiB (lowest 48.1 GiB, 50487220 KiB, from the helper pre-check lines) and fseventsd RSS (under 20 MB) checked before each; tool deadlines in ms",
+   "round-4 probes (test/contract/agent-thread-verify4.contract.test.ts + test/unit/t16y-hub.test.ts) on POST: 10/0 (logs/v4-post.log); H1/H2 and RACE pass as observation cases, their outcomes are findings F14/F15",
+   "round-3 + round-4 probes on A3: 8 pass / 7 fail (logs/v34-a3.log); A3's ROT and RACE outcomes are artifacts of the emulated holder rule and are not counted",
+   "round-1 + round-2 + round-3 probes on POST: 24 pass / 2 fail (expected refusals) (logs/v123-post.log)",
+   "bunx tsc --noEmit: exit 0 (logs/tsc.log)",
+   "bun test <73 call-path unit files (units.txt = the executor's attempt-4 list = my round-3 list, incl. engine-boundary, agent-isolation-t16 with HUB_GUARDS, every Hub/ledger caller)>: 1623 pass / 0 fail in 88.7 s (logs/units.log)",
+   "bun test <18 call-path contract files> + plan QA contracts (agent-tool-engine, harness-cleanup) from the home scratch: 75 pass / 1 fail in 510.4 s across 20 files (logs/contracts.log); the 1 = agent-tool-provider-process P01 extra host-capture send (see re-run); thread ownership 15/15, baseline 1/1, aside-hold 5/5, 0 drain timeouts; plan QA unit file (agent-tool-adapters.test.ts) is in the 73-file run",
+   "agent-tool-provider-process re-run once (inside the known-failure command): 1/1 pass, so the P01 failure above is intermittent; it is the pre-existing harness attribution recorded in task 9 attempt 5 and attempt 2's contract run, not a todo 16 path",
+   "known-failure group (agent-api, gaps-restart, maintenance, session-resume, attachment-flow, agent-control-native): 11 pass / 19 fail; the 19 names equal task-12/verify-attempt-1/known-failure-names.txt (0 new, 0 gone) (logs/known-failures.log, known-names.txt; 1016.4 s for 7 files incl. the provider-process re-run)",
+   "bun run test:mutation agent-isolation-t16, fresh seed 1440752416: gateway 10 of 42, hub 8 of 12, engine 20 of 103, 38/38 killed, 0 survivors, EQUIVALENT empty (logs/mutation.log); sweep ZGW_MUTATION_COUNT=500 seed 1483943890: 157/157 killed (logs/mutation-sweep.log); artifacts in mutation-runs/"
+  ],
+  "counts": {
+   "round4_post": "10/0",
+   "a3": "8/7",
+   "rounds123_post": "24/2 (expected refusals)",
+   "units": "1623/0 across 73 files",
+   "contracts_plus_plan_qa": "75/1 across 20 files",
+   "known_failures": "11/19 (same 19)",
+   "tsc": "exit 0",
+   "mutation": { "seed": 1440752416, "mutants": 38, "killed": 38, "survivors": 0, "sweep_seed": 1483943890, "sweep": "157/157", "equivalent": 0 },
+   "sentinel_share": "20 sentinel guards (all in the three mutation suites) of 36 cases (15 contract + 20 guards + 1 mutation test) = 56% >= 20%",
+   "candidate_manifest": { "patches": 12, "files": 67, "original_ok": 67, "patched_ok": 67, "mismatches": 0 }
+  },
+  "not_run": [
+   { "check": "production upgrade on a real installed gateway", "reason": "out of scope (no production writes); F15 is shown on the real Hub class and the real engine" }
+  ],
+  "cleanup": "see the verifier's final report (zigmini newer-than-marker names, temp-index scan --scope tracked, deletion of the temp root and home scratch after this file)"
+ }
+}

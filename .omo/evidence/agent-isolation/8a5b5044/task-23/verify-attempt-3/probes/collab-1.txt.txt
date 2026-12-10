@@ -1,0 +1,9 @@
+test/contract/agent-collaboration-gaps-restart.contract.test.ts
+test/contract/agent-collaboration-read-engine.contract.test.ts
+test/contract/agent-collaboration-baseline.contract.test.ts
+test/contract/agent-collaboration-tool-permission.contract.test.ts
+test/contract/agent-collaboration-managed-call.test.ts
+test/contract/agent-collaboration-admission.contract.test.ts
+test/contract/agent-collaboration-f3.contract.test.ts
+test/contract/agent-collaboration-chain.contract.test.ts
+test/contract/agent-collaboration-notice.contract.test.ts

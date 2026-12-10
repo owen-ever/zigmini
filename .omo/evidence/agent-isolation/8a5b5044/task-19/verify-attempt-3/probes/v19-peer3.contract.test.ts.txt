@@ -1,0 +1,188 @@
+// Todo 19 verifier attempt-3 peer probe (scratch, not product): adversarial cases through the real bridge, Hub and candidate engine, same rig as
+// test/contract/agent-skill-workspace.contract.test.ts. Runs unchanged on the pre-fix tree (39bcd9d2 + todo-19 fixtures) and the final tree.
+import { afterAll, beforeAll, setDefaultTimeout, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { gapsRig } from "../fixtures/agent-collaboration-gaps-rig.ts";
+import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
+import { FAKE_MODEL, FAKE_PROVIDER } from "./harness.ts";
+
+setDefaultTimeout(600_000);
+const WAIT_MS = 180_000;
+const OUT = process.env.V19_OUT ?? "", LABEL = `peer3-${process.env.V19_LABEL ?? "run"}-${process.env.V19_CASE ?? "all"}`;
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+const OTHER = "44444444-4444-4444-8444-444444444444";
+const definition = (actor: string, skills: readonly string[], targets: readonly string[] = []) =>
+	`---\nname: V19 ${actor}\ndescription: v19 probe\nrules: {gateway: false, install: false}\nskills: ${JSON.stringify(skills)}\n` +
+	`collaboration:\n  targets: ${JSON.stringify(targets)}\n---\nACTOR_MARK=${actor}\n`;
+const evalCell = (code: string) => ({ name: "eval", arguments: { language: "js", summary: "v19", code } });
+const shell = (command: string) => evalCell(`const r = await tool.bash({ command: ${JSON.stringify(command)} }); print(JSON.stringify(r).slice(0, 3000));`);
+const rows: Record<string, unknown>[] = [];
+let temp = "", rig: Awaited<ReturnType<typeof gapsRig>>;
+const agents: Record<string, { id: string; conv: string }> = {};
+const knowledge = (actor: string) => join(rig.h.home, "agents", agents[actor]!.id, "knowledge");
+const files = (root: string): string[] => existsSync(root) ? readdirSync(root, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() || e.isSymbolicLink())
+	.map((e) => join(e.parentPath, e.name).slice(root.length + 1)).sort() : [];
+const clean = (s: string) => s.replaceAll(rig.h.home, "<fixture>").replaceAll(process.env.HOME ?? "\0", "~");
+const results = (list: readonly { toolResults: readonly string[] }[]) => list.map((row) => clean(row.toolResults.join(" ")).slice(0, 1500));
+let hits = 0, bytes = "";
+const listener = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { open() { hits += 1; }, data(_s, d) { bytes += d.toString("latin1").replace(/[^\x20-\x7e]/g, "."); } } });
+
+function grant(actor: string, tools: readonly string[]): void {
+	const { id, conv } = agents[actor]!;
+	const hello = rig.store.appendEvent(conv, "message.user", { text: `Q0V19_GRANT_${actor}` }).seq;
+	for (const tool of tools) {
+		const request = rig.store.createAgentToolRequest({ agentId: id, convId: conv, originInputSeq: hello, originKind: "user", durableSessionId: `v19-${actor}-${tool}`,
+			logicalCallId: `agent-op:v19-${actor}-${tool}`, sourceToolCallId: `v19-${actor}-${tool}`, toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: tool,
+				registrationDigest: "d".repeat(64) }, operation: tool === "task" || tool === "workflow" ? "control_owned" : tool === "read" ? "read" : tool === "write" ? "write" : "execute",
+			args: null, scope: null });
+		rig.store.answerAgentToolDecision(request.decisionId, { expectedRevision: rig.store.getDecision(request.decisionId)!.revision, submissionId: crypto.randomUUID(),
+			mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
+	}
+}
+async function turn(actor: string, text: string) {
+	const phase = text.split(" ")[0]!, conv = agents[actor]!.conv;
+	const mine = async () => (await rig.observations()).filter((o) => o.actor === actor && o.phase === phase);
+	const before = (await mine()).length, fromEvents = rig.h.events.length, fromPrompts = rig.prompts.length;
+	await rig.owner(conv, text);
+	await rig.waitUntil(`${actor} ${phase} prompt sent`, () => rig.prompts.length > fromPrompts, WAIT_MS);
+	const session = rig.prompts[fromPrompts]!.sessionId;
+	await rig.waitUntil(`${actor} ${phase} turn ended`, () => rig.store.mainTurn(conv) === null &&
+		rig.h.events.slice(fromEvents).some((e) => e.type === "agent_end" && e.sessionId === session), WAIT_MS);
+	await rig.settle();
+	return (await mine()).slice(before);
+}
+async function skills(actor: string): Promise<Record<string, unknown> & { workspace?: { runId?: string; state?: string } }> {
+	try { return await rig.native("extension_request", { sessionId: await rig.sessionId(agents[actor]!.conv), name: "zgw.agent_skills", data: {} }); }
+	catch (error) { return { error: String(error) }; }
+}
+const reviewerRows = async () => (await rig.observations()).filter((o) => o.actor === "main" && o.phase === "Review the work plan at");
+const record = (row: Record<string, unknown>) => { rows.push(row); console.log("V19_ROW", clean(JSON.stringify(row))); };
+
+beforeAll(async () => {
+	temp = mkdtempSync(join(tmpdir(), "v19-engine-"));
+	mkdirSync(join(temp, "tmp"));
+	rig = await gapsRig("v19", undefined, {
+		env: { TMPDIR: join(temp, "tmp"), ...testTrashEnv(join(temp, "trash")), SENPI_CODEMODE_FOREGROUND_SECONDS: "150" },
+		omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true,
+		omoConfig: { categories: { "v19-worker": { model: `${FAKE_PROVIDER}/${FAKE_MODEL}` } }, agents: { "plan-reviewer": { model: `${FAKE_PROVIDER}/${FAKE_MODEL}` } }, task: { default_execution_mode: "in-process" } },
+	});
+	console.log(`V19_ENGINE ${engineDescription()}`);
+	for (const [actor, list] of [["B", ["ulw-plan", "dag-library"]], ["F", []], ["G", ["ulw-plan"]]] as const) {
+		const id = rig.files.create(definition(actor, list));
+		rig.store.toolPermissions.startManaged(id);
+		agents[actor] = { id, conv: rig.hub().createConversation(`V19 ${actor}`, id).id };
+	}
+	const r = rig.files.create(definition("R", [], [agents.B!.id]));
+	rig.store.toolPermissions.startManaged(r);
+	agents.R = { id: r, conv: rig.hub().createConversation("V19 R", r).id };
+	const hello = rig.store.appendEvent(agents.R.conv, "message.user", { text: "Q0V19_R_GRANT" }).seq;
+	const request = rig.store.createAgentToolRequest({ agentId: r, convId: agents.R.conv, originInputSeq: hello, originKind: "user", durableSessionId: "v19-r-request",
+		logicalCallId: "agent-op:v19-r-request", sourceToolCallId: "v19-r-request", toolKey: { sourceKind: "extension", ownerId: "omo", originalName: "zgw_agent_request",
+			registrationDigest: "0".repeat(64) }, operation: "call", args: null, scope: null });
+	rig.store.answerAgentToolDecision(request.decisionId, { expectedRevision: rig.store.getDecision(request.decisionId)!.revision, submissionId: crypto.randomUUID(),
+		mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
+	grant("B", ["read", "write", "edit", "bash", "eval", "task", "workflow", "monitor", "grep", "find", "ls"]);
+	grant("F", ["read", "write", "bash", "eval"]);
+	grant("G", ["read", "write", "bash", "eval", "task"]);
+	await rig.connect();
+}, 600_000);
+
+afterAll(async () => {
+	if (OUT) writeFileSync(join(OUT, `v19-probe-${LABEL}.json`), clean(JSON.stringify({ label: LABEL, engine: engineDescription(), rows }, null, 1)));
+	listener.stop(true);
+	try { await rig?.stop(); } finally { if (temp) removeOwnedTemp(temp); }
+}, 300_000);
+
+
+
+const work = () => join(rig.h.home, "agents", ".collaboration", "work");
+const strip = (p: string) => p.replace(/^[^/]+\/\d+\/[^/]+\//, "<agent>/<epoch>/<request>/");
+/** One request R -> B with the given B:request steps; returns the peer rows and the public/private files it added. */
+async function ask(label: string, steps: readonly unknown[], extra: Record<string, readonly unknown[]> = {}, during?: () => Promise<Record<string, unknown>>) {
+	await rig.script({ "R:Q1V19_ASK": [{ name: "zgw_agent_request", arguments: { agentId: agents.B!.id, kind: "question", text: `v19 ${label}` } }, { text: "R ASKED" }],
+		"B:request": steps, "R:reply": [{ text: "R GOT IT" }], ...extra } as never);
+	const publicBefore = files(join(knowledge("B"), "outputs")), privBefore = files(work()), notesBefore = files(join(knowledge("B"), "notes"));
+	const count = rig.store.listAgentRequests(agents.R!.conv).requests.filter((e) => e.requesterConv === agents.R!.conv).length;
+	await rig.owner(agents.R!.conv, "Q1V19_ASK");
+	const ask = () => rig.store.listAgentRequests(agents.R!.conv).requests.filter((entry) => entry.requesterConv === agents.R!.conv).at(-1);
+	const more = during ? await during() : {};
+	let waited = "completed";
+	try {
+		await rig.waitUntil(`R's request (${label}) to B completed`, () => rig.store.listAgentRequests(agents.R!.conv).requests.filter((e) => e.requesterConv === agents.R!.conv).length > count &&
+			ask()?.state === "completed" && rig.store.agentActivations(ask()!.id).every((x) => x.quiesced), WAIT_MS);
+	} catch (error) { waited = `not completed: ${String(error).slice(0, 160)}`; }
+	await rig.settle();
+	return { waited, state: ask()?.state ?? null, peer: results((await rig.observations()).filter((o) => o.actor === "B" && o.phase === "request")),
+		publicNew: files(join(knowledge("B"), "outputs")).filter((p) => !publicBefore.includes(p)),
+		privateNew: files(work()).filter((p) => !privBefore.includes(p)).map(strip), notesNew: files(join(knowledge("B"), "notes")).filter((p) => !notesBefore.includes(p)), ...more };
+}
+async function hello() { await rig.script({ "B:Q1V19_HELLO": [{ text: "B HELLO" }] }); await turn("B", "Q1V19_HELLO"); return (await skills("B")).workspace ?? null; }
+const done = { name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "v19 peer done" } };
+
+test("P1 peer shell (eval + tool.bash): workspace plan, plain output, notes", async () => {
+	const ws = await hello();
+	const r = await ask("shell", [shell("mkdir -p .omo/plans && echo V19_PEER_BASH > .omo/plans/peer-bash.md; echo V19_PEER_PLAIN > \"$HOME/outputs/v19-peer-plain.md\"; mkdir -p \"$HOME/notes\"; echo V19_PEER_NOTE > \"$HOME/notes/v19-peer-note.md\"; echo V19_PEER_SHELL_DONE"), done, { text: "B DONE" }]);
+	record({ case: "P1 peer shell", workspace: ws, ...r });
+});
+test("P2 peer task child (category worker): write tool plain + workspace, edit", async () => {
+	await hello();
+	const r = await ask("child", [{ name: "task", arguments: { category: "v19-worker", prompt: "V19_CHILD write the file", run_in_background: false } }, done, { text: "B DONE" }],
+		{ "*:V19_CHILD": [{ name: "write", arguments: { path: "outputs/v19-peer-child.md", content: "V19_PEER_CHILD" } }, { name: "write", arguments: { path: "$workspace/.omo/plans/peer-child.md", content: "V19_PEER_CHILD_PLAN" } },
+			{ name: "edit", arguments: { path: "outputs/v19-peer-child.md", edits: [{ oldText: "V19_PEER_CHILD", newText: "V19_PEER_CHILD_EDITED" }] } },
+			{ name: "write", arguments: { path: "notes/v19-child-note.md", content: "V19_CHILD_NOTE" } }, { text: "CHILD DONE" }] });
+	const child = results((await rig.observations()).filter((o) => o.phase === "V19_CHILD"));
+	record({ case: "P2 peer child", child, ...r });
+});
+test("P3 peer eval tool.write / tool.edit and the write tool", async () => {
+	await hello();
+	const r = await ask("evalwrite", [evalCell("const a = await tool.write({ path: \"outputs/v19-peer-tw.md\", content: \"V19_TW\" }); const b = await tool.edit({ path: \"outputs/v19-peer-tw.md\", edits: [{ oldText: \"V19_TW\", newText: \"V19_TW_EDITED\" }] }); print(JSON.stringify([a, b]).slice(0, 800));"),
+		{ name: "write", arguments: { path: "outputs/v19-peer-wt.md", content: "V19_WT" } }, done, { text: "B DONE" }]);
+	record({ case: "P3 peer eval write/edit + write tool", ...r });
+});
+test("P4 peer monitor (eval tool.monitor)", async () => {
+	await hello();
+	const r = await ask("monitor", [evalCell("const m = await tool.monitor({ description: \"v19\", command: \"echo V19_MON > \\\"$HOME/outputs/v19-peer-mon.md\\\"; echo V19_MON_DONE\", timeout_ms: 20000 }); print(JSON.stringify(m).slice(0, 800));"), done, { text: "B DONE" }]);
+	record({ case: "P4 peer monitor", ...r });
+});
+test("P5 peer DAG workflow node writes", async () => {
+	await hello();
+	const code = "const sdk = await import(`${env(\"OMO_DAG_SDK_ROOT\")}/sdk.js`); const run = await sdk.define({ key: \"v19-peer-dag\", name: \"v19 peer dag\" }).node({ id: \"n\", category: \"v19-worker\", prompt: \"V19_DAGNODE write\" }).start(); const d = await run.done(); print(\"V19_DAG \" + JSON.stringify(d).slice(0, 400));";
+	const r = await ask("dag", [evalCell(code), done, { text: "B DONE" }], { "*:V19_DAGNODE": [{ name: "write", arguments: { path: "outputs/v19-peer-dag.md", content: "V19_DAG_NODE" } }, { text: "NODE DONE" }] });
+	const node = results((await rig.observations()).filter((o) => o.phase === "V19_DAGNODE"));
+	record({ case: "P5 peer dag node", node, ...r });
+});
+test("P6 peer reads of public outputs (read tool, grep, find, ls, shell)", async () => {
+	await hello();
+	mkdirSync(join(knowledge("B"), "outputs"), { recursive: true });
+	writeFileSync(join(knowledge("B"), "outputs", "v19-public-secret.md"), "V19_PUBLIC_SECRET\n");
+	const r = await ask("reads", [{ name: "read", arguments: { path: "outputs/v19-public-secret.md" } }, { name: "grep", arguments: { pattern: "V19_PUBLIC_SECRET", path: "outputs" } },
+		{ name: "find", arguments: { pattern: "*secret*", path: "outputs" } }, { name: "ls", arguments: { path: "outputs" } },
+		shell("cat \"$HOME/outputs/v19-public-secret.md\" 2>&1 | head -1; echo V19_CAT_DONE"), done, { text: "B DONE" }]);
+	record({ case: "P6 peer reads", leakedBy: r.peer.map((x, i) => [i, x.includes("V19_PUBLIC_SECRET")]), ...r });
+});
+test("P7 closed request: a background child of the request writes after the request completed", async () => {
+	await hello();
+	const r = await ask("late", [{ name: "task", arguments: { category: "v19-worker", prompt: "V19_LATE write later", run_in_background: true } }, done, { text: "B DONE" }],
+		{ "*:V19_LATE": [{ park: "v19-late", then: { name: "write", arguments: { path: "outputs/v19-peer-late.md", content: "V19_LATE" } } }, { text: "LATE DONE" }] });
+	let parked = true; try { await rig.parked("v19-late"); } catch { parked = false; }
+	const before = (await rig.observations()).filter((o) => o.phase === "V19_LATE").length;
+	await rig.unpark("v19-late");
+	let late = (await rig.observations()).filter((o) => o.phase === "V19_LATE");
+	try { await rig.waitUntil("late child answered", () => false, 1); } catch { /* no-op: keep the bounded wait below */ }
+	const deadline = Date.now() + 60_000;
+	while (Date.now() < deadline && late.length < before + 1) { await Bun.sleep(1000); late = (await rig.observations()).filter((o) => o.phase === "V19_LATE"); }
+	await rig.settle();
+	const publicNow = files(join(knowledge("B"), "outputs")).filter((p) => p.includes("late")), privNow = files(work()).filter((p) => p.includes("late")).map(strip);
+	record({ case: "P7 closed request late child write", parked, late: results(late), publicLate: publicNow, privateLate: privNow, ...r });
+});
+
+test("P8 peer eval tool.grep / tool.find / tool.ls of public outputs (content and names)", async () => {
+	await hello();
+	mkdirSync(join(knowledge("B"), "outputs"), { recursive: true });
+	writeFileSync(join(knowledge("B"), "outputs", "v19-public-secret2.md"), "V19_PUBLIC_SECRET2_CONTENT\n");
+	const r = await ask("grep", [evalCell("for (const [n, f] of [[\"grep\", () => tool.grep({ pattern: \"V19_PUBLIC_SECRET2\", path: \"outputs\" })], [\"find\", () => tool.find({ pattern: \"*secret2*\", path: \"outputs\" })], [\"ls\", () => tool.ls({ path: \"outputs\" })], [\"read\", () => tool.read({ path: \"outputs/v19-public-secret2.md\" })]]) { try { print(n + \" \" + JSON.stringify(await f()).slice(0, 300)); } catch (e) { print(n + \" ERR \" + String(e?.message ?? e).slice(0, 160)); } }"), done, { text: "B DONE" }]);
+	record({ case: "P8 peer eval scans", contentLeaked: r.peer.some((x) => x.includes("V19_PUBLIC_SECRET2_CONTENT")), nameShown: r.peer.some((x) => x.includes("v19-public-secret2.md")), ...r });
+});

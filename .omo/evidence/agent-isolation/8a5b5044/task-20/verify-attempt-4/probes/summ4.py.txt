@@ -1,0 +1,19 @@
+# todo-20 verifier attempt 4 scratch: summarize heavy4 logs. usage: summ4.py <R> <label>...  (prints JSON)
+import json, re, sys
+R = sys.argv[1]
+def read(label):
+    t = open(f"{R}/logs/{label}.log", "rb").read().decode("utf-8", "replace")
+    num = lambda k: sum(int(x) for x in re.findall(rf"^ *(\d+) {k}$", t, re.M))
+    fails = sorted(set(re.sub(r" \[[0-9.]+m?s\]$", "", l).strip() for l in t.splitlines() if l.startswith("(fail)")))
+    files, cur, ff = {}, None, {}
+    for l in t.splitlines():
+        m = re.match(r"^(test/\S+\.ts):$", l)
+        if m: cur = m.group(1)
+        elif l.startswith("(fail)") and cur: ff.setdefault(cur, set()).add(re.sub(r" \[[0-9.]+m?s\]$", "", l).strip())
+    d = re.search(r"DENIED_TAILSCALE_EXEC=(\d+) untagged_duplicate_report_lines_in_window=(\d+)", t)
+    ex = re.search(r"^exit=(\d+)", t, re.M)
+    return {"pass": num("pass"), "fail": num("fail"), "errors": num("errors?") if False else len(re.findall(r"^ *\d+ errors?$", t, re.M)) and sum(int(x) for x in re.findall(r"^ *(\d+) errors?$", t, re.M)),
+            "denied": int(d.group(1)) if d else None, "dupLines": int(d.group(2)) if d else None, "exit": int(ex.group(1)) if ex else None,
+            "fails": fails, "failFiles": {k: sorted(v) for k, v in ff.items()}}
+out = {l: read(l) for l in sys.argv[2:]}
+print(json.dumps(out, indent=1, ensure_ascii=False))

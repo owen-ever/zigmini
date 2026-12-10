@@ -1,0 +1,15 @@
+# check-omo on the revision 14 tree (932f6f90 + mutation operator anchor fix), alone in the omo-check slot:
+# bun run heavy omo-check --clean-env -- perl alarm 3000 env ZGW_HOME=<isolated /tmp home> TMPDIR=<staff-group /tmp dir> NPM_CONFIG_USERCONFIG=<empty> ./check-omo.sh 5.1.79
+[2026-12-07 23:31:43] omo 5.1.79 시험 시작 (게이트웨이가 쓰는 omo: 고정 없음, 전역 omo)
+[2026-12-07 23:31:43] omo 5.1.79 설치를 확인합니다
+[2026-12-07 23:31:52] omo 5.1.79 에 게이트웨이 패치를 적용한 /tmp/zgw-oc43e3/home/omo/5.1.79-zgw.14 를 시험합니다
+[2026-12-07 23:31:52] thread gateway 스키마: 저장소 스키마 14 (~/.omo/agent/gateway/gateway.sqlite), 후보 5.1.79-zgw.14 지원 14, 운영 고정 없음
+[2026-12-07 23:42:22]   연동 테스트: 통과 29, 실패 0
+[2026-12-07 23:42:22]   단위 테스트: 통과 5969, 실패 3 — (fail) improvement 470 (d): a completed work whose turn still runs keeps the worktree until the turn ends | (fail) improvement 470 (d): a work that only reported progress keeps the worktree | (fail) improvement 470 (d): another unfinished work that announced the same branch keeps the worktree
+ 5969 pass
+ 3 fail
+ 22 errors
+[2026-12-07 23:42:22] omo 5.1.79-zgw.14 (senpi 2026.11.18-3): 기능 실패, 호스트 저장소 호환 compatible
+EXIT 1
+# Failures: (fail) improvement 470 (d): a completed work whose turn still runs keeps the worktree until the turn ends | (fail) improvement 470 (d): a work that only reported progress keeps the worktree | (fail) improvement 470 (d): another unfinished work that announced the same branch keeps the worktree
+# Compared with b79e7679 (.omo/evidence/bug569-git-master-attribution-b79e7679/omo-check-attempt2-1164914b.txt, revision 13): integration 29/0 both; unit 5969 pass both; the same 3 failures, the known improvement 470 (d) worktree tests; errors 22 here vs 23 there (patched-engine guards that run only on the contract engine, see omo-check-error-sources.txt). No new failure.

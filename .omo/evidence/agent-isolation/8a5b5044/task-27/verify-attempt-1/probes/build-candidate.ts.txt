@@ -1,0 +1,14 @@
+// Verifier scratch (todo 27 attempt 1): the agent-isolation candidate engine of one tree, through that tree's own
+// test/fixtures/agent-tool-engine.ts buildEngineClone (E2 baseline hashes verified on the source, then only the candidate
+// patches applied and verified). Prints the omo executable for ZGW_OMO_BIN.
+import { join } from "node:path";
+import { mkdirSync } from "node:fs";
+const [repo, temp, source] = process.argv.slice(2) as [string, string, string];
+const { buildEngineClone, engineDescription, requireEngineCapabilities } = await import(join(repo, "test/fixtures/agent-tool-engine.ts"));
+mkdirSync(temp, { recursive: true });
+const root = buildEngineClone(temp, source);
+console.log("DESCRIPTION", engineDescription(source).replace(process.env.HOME!, "~"));
+const omo = join(root, "node_modules", ".bin", "omo");
+const version = Bun.spawnSync([omo, "--version"]).stdout.toString().trim();
+console.log("OMO", omo.replace(process.env.HOME!, "~"), version);
+void requireEngineCapabilities;

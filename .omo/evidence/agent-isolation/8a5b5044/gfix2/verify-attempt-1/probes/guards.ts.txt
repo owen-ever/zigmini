@@ -1,0 +1,51 @@
+// gfix2 verifier 1 scratch. usage: bun guards.ts <tree> <mutant index, -1 = unmutated> <guard order: comma list of ENGINE_GUARDS indices | all>
+// Builds a tree copy like runMutant (the engine spec's copy paths plus their import closure; the mutant line applied when index >= 0),
+// loads <tree>'s t11 guards module from the COPY's sibling paths exactly like mutation-child (load(copy/src, copy)), runs the listed
+// guards in the given order in ONE load (one engine, one world), and prints one JSON line per guard plus engine-ready time.
+// Every guard runs even after a failure, with a 120 s bound each.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+const [tree, rawIndex, rawOrder] = process.argv.slice(2) as [string, string, string];
+const index = Number(rawIndex);
+const { enumerateMutants, importClosure } = await import(join(tree, "test/fixtures/mutation.ts"));
+const guards = await import(join(tree, "test/unit/agent-isolation-t11.guards.ts"));
+const all = guards.ENGINE_GUARDS as { name: string; run: (m: unknown) => Promise<void> }[];
+const order = rawOrder === "all" ? all.map((_, i) => i) : rawOrder.split(",").map(Number);
+const mutants = enumerateMutants(guards.ENGINE_MUTATION_REGIONS);
+const copy = ["src", "host/omo-check/patches", "test/fixtures/agent-isolation-baseline.manifest.json", "test/fixtures/agent-isolation-candidate.manifest.json"];
+const dir = mkdtempSync(join(tmpdir(), "zgw-v1guards-"));
+for (const path of [...copy, ...importClosure(tree, copy)]) {
+	mkdirSync(dirname(join(dir, path)), { recursive: true });
+	cpSync(join(tree, path), join(dir, path), { recursive: true });
+}
+const mutant = index >= 0 ? mutants[index] : null;
+if (mutant) {
+	const target = join(dir, mutant.file);
+	const lines = readFileSync(target, "utf8").split("\n");
+	if (lines[mutant.line - 1] !== mutant.before) throw new Error("line_moved");
+	lines[mutant.line - 1] = mutant.after;
+	writeFileSync(target, lines.join("\n"));
+}
+const modules = await guards.load(join(dir, "src"), dir) as { engine(): Promise<unknown>; disposeEngine(): Promise<void> };
+const t0 = performance.now();
+await modules.engine();
+const engineMs = Math.round(performance.now() - t0);
+const results: { i: number; ok: boolean; ms: number; error?: string }[] = [];
+for (const i of order) {
+	const guard = all[i]!;
+	const started = performance.now();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		await Promise.race([guard.run(modules), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("v1_guard_timeout")), 120_000); })]);
+		results.push({ i, ok: true, ms: Math.round(performance.now() - started) });
+	} catch (error) {
+		results.push({ i, ok: false, ms: Math.round(performance.now() - started), error: String(error).split("\n")[0]!.slice(0, 160) });
+	} finally { clearTimeout(timer); }
+}
+await modules.disposeEngine().catch((error: unknown) => console.log(`V1_DISPOSE_ERROR ${String(error).slice(0, 120)}`));
+Bun.spawnSync(["rm", "-rf", dir]);
+const home = process.env.HOME ?? "\u0000";
+console.log(`V1GUARDS ${JSON.stringify({ tree: tree.split("/").pop(), index, line: mutant?.line ?? null, operator: mutant?.operator ?? "control", candidates: mutants.length, order, engineMs,
+	failed: results.filter((r) => !r.ok).map((r) => r.i), results }).replaceAll(home, "~")}`);
+process.exit(0);

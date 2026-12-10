@@ -1,0 +1,124 @@
+{
+  "task": 32,
+  "id": "20261207074604",
+  "mode": "release-gate-update",
+  "startedAt": "2026-12-07T07:46:29.660Z",
+  "finishedAt": "2026-12-07T07:47:08.550Z",
+  "ok": true,
+  "summary": {
+    "ok": true,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "2.3.0-beta",
+    "baseline": "2.2.0-beta"
+  },
+  "baseline": {
+    "version": "2.2.0-beta",
+    "latest": "2.2.0-beta",
+    "skipped": []
+  },
+  "isolation": {
+    "root": "~/.zigmini/qa/zigmini-qa-32-20261207074604",
+    "home": "~/.zigmini/qa/zigmini-qa-32-20261207074604/home",
+    "zigminiHome": "~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.zigmini",
+    "bunInstall": "~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.bun",
+    "serviceBun": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun",
+    "agentDir": "~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261207074604",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "2.3.0-beta",
+      "sha256": "3f9eecc1923a197f9e830b6701c186fc1e89bb6181a26576b51915d3edfcac4d",
+      "size": 17387703
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 234,
+      "detail": "홈 ~/.zigmini/qa/zigmini-qa-32-20261207074604/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261207074604.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 39,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 23182), 에이전트 폴더 ~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 2341,
+      "detail": "Bun을 ~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 13,
+      "detail": "bun 1.4.5 (~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "service-bun",
+      "status": "pass",
+      "ms": 7,
+      "detail": "서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 428,
+      "detail": "zigmini 2.2.0-beta 설치(zigmini@2.2.0-beta)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 17738,
+      "detail": "setup 종료 코드 0, Engine: 5.1.79-zgw.10 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261207074604.gateway, com.zigmini.qa-32.20261207074604.bridge (plist HOME=임시 홈, 프로그램=서비스 Bun)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 62,
+      "detail": "omo=ready, 게이트웨이 2.2.0-beta, zigmini --version 2.2.0-beta"
+    },
+    {
+      "name": "update-to-candidate",
+      "status": "pass",
+      "ms": 16587,
+      "detail": "2.2.0-beta → 2.3.0-beta, 답한 질문 없음, 결과 {\"ok\":true,\"rolledBack\":false,\"omo\":\"ready\",\"message\":\"Updated to 2.3.0-beta\",\"from\":\"2.2.0-beta\",\"to\":\"2.3.0-beta\",\"logPath\":\"~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.zigmini/update/update-umxcyvubu.log\",\"finishedAt\":\"2026-12-07T07:47:06.511Z\"}, omo=ready, 게이트웨이 2.3.0-beta, zigmini --version 2.3.0-beta, ZGW_LAN_PORT 보존"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 1441,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261207074604.gateway -> 0",
+      "bootout com.zigmini.qa-32.20261207074604.updater -> 0",
+      "bootout com.zigmini.qa-32.20261207074604.bridge -> 0",
+      "bootout com.zigmini.qa-32.20261207074604.bridge-b -> 0",
+      "kill -TERM 23737",
+      "kill -TERM 24220",
+      "trash ~/.zigmini/qa/zigmini-qa-32-20261207074604 -> ~/.Trash/zigmini-qa-32-20261207074604-1796629628313"
+    ],
+    "problems": []
+  }
+}

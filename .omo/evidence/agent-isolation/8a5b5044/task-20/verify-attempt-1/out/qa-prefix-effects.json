@@ -1,0 +1,163 @@
+{
+ "f1": {
+  "results": [
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "domOnS1": 2,
+  "loginTextPublished": true
+ },
+ "f2": {
+  "results": [
+   "ok",
+   "ok",
+   "origin_changed"
+  ],
+  "actions": [
+   "S2:0:click"
+  ],
+  "navigations": [
+   "S2:https://elsewhere.example/x"
+  ],
+  "opened": [],
+  "closed": []
+ },
+ "f3": {
+  "results": [
+   "ok",
+   "ok",
+   "origin_changed"
+  ],
+  "actions": [
+   "S3:0:click"
+  ],
+  "navigations": [
+   "S3:https://elsewhere.example/collect"
+  ],
+  "opened": [],
+  "closed": []
+ },
+ "f5": {
+  "results": [
+   "target_identity_unclear"
+  ],
+  "actions": [],
+  "navigations": [],
+  "opened": [
+   "T100"
+  ],
+  "closed": []
+ },
+ "f4": {
+  "results": [
+   "ok",
+   "ok"
+  ],
+  "textPublished": true,
+  "domOnS4": 1
+ },
+ "f6": {
+  "scripts": [
+   "list_tabs",
+   "read",
+   "act"
+  ],
+  "actions": [
+   "S6:0:click"
+  ],
+  "clickEnd": "{\"type\":\"tool_execution_end\",\"toolCallId\":\"call_f6_2\",\"toolName\":\"zgw_aside\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Tool execution aborted\"}],\"details\":{}}"
+ },
+ "a-opens": {
+  "results": [
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "actions": [],
+  "navigations": [],
+  "opened": [
+   "T100",
+   "T101",
+   "T102",
+   "T103",
+   "T104"
+  ],
+  "closed": [
+   "T100",
+   "T101",
+   "T102",
+   "T103",
+   "T104"
+  ]
+ },
+ "a-listed": {
+  "results": [
+   "ok"
+  ],
+  "actions": [],
+  "navigations": [],
+  "opened": [],
+  "closed": [],
+  "urls": [
+   "https://a1.example/post",
+   "http://127.0.0.2/admin",
+   "https://a1.example/%6Cogin"
+  ]
+ },
+ "a-refs": {
+  "results": [
+   "ok",
+   "ok",
+   "excluded_frame",
+   "origin_changed",
+   "target_suspended",
+   "target_suspended",
+   "target_suspended",
+   "unknown_target"
+  ],
+  "actions": [
+   "S1:0:click"
+  ],
+  "navigations": [
+   "S1:http://127.0.0.1:1/settings"
+  ],
+  "opened": [],
+  "closed": []
+ },
+ "a-other": {
+  "results": [
+   "ok",
+   "ok",
+   "ok",
+   "stale_ref"
+  ],
+  "actions": [],
+  "navigations": [],
+  "opened": [],
+  "closed": []
+ },
+ "h": {
+  "results": [
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "actions": [
+   "S1:1:click"
+  ],
+  "opened": [
+   "T100"
+  ],
+  "closed": [
+   "T100"
+  ],
+  "cards": 0,
+  "toolRoutes": [],
+  "engine": "~/Developer/zigmini-gateway-wt/t20-verify-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-a"
+ }
+}

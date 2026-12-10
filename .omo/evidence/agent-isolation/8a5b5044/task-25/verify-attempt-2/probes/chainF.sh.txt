@@ -1,0 +1,8 @@
+#!/bin/sh
+# todo-25 verifier attempt 2: the agent-tool-provider-process failure of g-tool-contracts, re-run 3x on final and 3x on pristine d0103dc2;
+# starts after chain E (no slot held while waiting).
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+until [ -f $R/logs/chainE.done ]; do perl -e 'select(undef,undef,undef,5)'; done
+$H $T/finalg test 1800 g-provider-final-x3 'bun test --rerun-each 3 test/contract/agent-tool-provider-process.contract.test.ts'
+$H $T/headg test 1800 g-provider-pristine-x3 'bun test --rerun-each 3 test/contract/agent-tool-provider-process.contract.test.ts'
+echo CHAIN_F_DONE > $R/logs/chainF.done

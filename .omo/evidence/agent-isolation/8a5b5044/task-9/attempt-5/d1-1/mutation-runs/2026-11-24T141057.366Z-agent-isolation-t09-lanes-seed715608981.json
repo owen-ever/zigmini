@@ -1,0 +1,117 @@
+{
+  "seed": 715608981,
+  "suite": "lanes",
+  "results": [
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#2#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" && api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#0#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "equality-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider !== \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (text !== this.store.getSetting(MODEL_REGISTRY_SETTING)) this.store.setSetting(MODEL_REGISTRY_SETTING, text);",
+      "file": "src/hub.ts",
+      "line": 1471,
+      "operator": "equality-flip",
+      "before": "\t\tif (text !== this.store.getSetting(MODEL_REGISTRY_SETTING)) this.store.setSetting(MODEL_REGISTRY_SETTING, text);",
+      "after": "\t\tif (text === this.store.getSetting(MODEL_REGISTRY_SETTING)) this.store.setSetting(MODEL_REGISTRY_SETTING, text);",
+      "killedBy": "T09 D1-1: with no session open, the registry kept from the last read judges a stored agent by its api before anything opens: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.modelRegistry === undefined) {",
+      "file": "src/hub.ts",
+      "line": 1461,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.modelRegistry === undefined) {",
+      "after": "\t\tif (this.modelRegistry !== undefined) {",
+      "killedBy": "T09 D-1: the Cursor API lane (provider cursor, api cursor-agent) is refused for agent saves, stored agents and the editor; main keeps it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#0#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" && provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (model === null || model === undefined) return null;",
+      "file": "src/hub.ts",
+      "line": 1455,
+      "operator": "equality-flip",
+      "before": "\t\tif (model === null || model === undefined) return null;",
+      "after": "\t\tif (model !== null || model === undefined) return null;",
+      "killedBy": "T09 D-1: the Cursor API lane (provider cursor, api cursor-agent) is refused for agent saves, stored agents and the editor; main keeps it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#3#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "src/agent/model-lanes.ts",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api !== \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (model === null || model === undefined) return null;",
+      "file": "src/hub.ts",
+      "line": 1455,
+      "operator": "equality-flip",
+      "before": "\t\tif (model === null || model === undefined) return null;",
+      "after": "\t\tif (model === null || model !== undefined) return null;",
+      "killedBy": "T09 D-1: the Cursor API lane (provider cursor, api cursor-agent) is refused for agent saves, stored agents and the editor; main keeps it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model === \"object\" || model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Cannot destructure property 'provider' from null or undefined value",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "file": "src/hub.ts",
+      "line": 4051,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "after": "\t\tif (conv.agentId && !this.maintenanceId || !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "killedBy": "T09 D1-1: the registry is read once per agent open, never on later commands of an open agent, for work or main, or for a save without a model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 181
+    }
+  ],
+  "survivors": []
+}

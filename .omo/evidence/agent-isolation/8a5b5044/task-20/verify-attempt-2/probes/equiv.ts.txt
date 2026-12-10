@@ -1,0 +1,16 @@
+const { parseTailscale } = await import(`${process.argv[2]}/src/cli/access.ts`);
+const name = (port: number) => (stdout: string) => { try { const p = parseTailscale(stdout, port, "en"); return "url" in p ? "ok:" + new URL(p.url).hostname : "err:" + p.error; } catch (e) { return "throw:" + (e as Error).message.slice(0, 40); } };
+const dns = [`${["box", "tail0", "ts", "net"].join(".")}.`, ["box", "tail0", "ts", "net"].join("."), "", `${["box", "tail0", "ts", "net"].join(".")}.`.toUpperCase(), "a:9", "a:", "x:6553", "[::1", "[::1]", "[::1]:6553", "u@x", "a:b@x", "x/", "x/a", "x#", "x?q", "x\t", " x", "bad host%zz.", "%zz", "xn--bcher-kva.example", "\u00fc.example", "x..", ".", "..", "x.:", "127.0.0.1", "0x7f.1", "x\\y", "x:65535", "x:0"];
+const ips = [[], ["100.64.0.1"], ["fd7a::1"], [7]];
+let diff = 0, total = 0, throws1 = 0; const rows: string[] = [];
+for (const d of [...dns, 7, null]) for (const ip of ips) {
+	const s = JSON.stringify({ BackendState: "Running", Self: { DNSName: d, TailscaleIPs: ip } });
+	const a = name(1)(s), b = name(2)(s); total++;
+	if (a !== b) { diff++; rows.push(JSON.stringify({ d, ip, a, b })); }
+	if (a.startsWith("throw")) throws1++;
+}
+// the real call site: tailscaleName() does new URL(parsed.url).hostname on the parse result
+console.log(JSON.stringify({ inputs: total, differ: diff, examples: rows.slice(0, 5) }));
+const { tailscaleName } = await import(`${process.argv[2]}/src/gateway-hosts.ts`);
+const bad = ["bad host%zz.", "%zz", "a:9", "[::1"];
+console.log(JSON.stringify(bad.map((d) => { try { return { d, r: tailscaleName({ code: 0, stdout: JSON.stringify({ BackendState: "Running", Self: { DNSName: d, TailscaleIPs: [] } }) }) }; } catch (e) { return { d, throws: (e as Error).message.slice(0, 60) }; } })));

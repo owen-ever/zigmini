@@ -1,0 +1,187 @@
+{
+  "target": "improvement 592 src/agent/lock.ts + Hub refusals + collaboration refusal",
+  "seed": 1646804456,
+  "count": 16,
+  "candidates": 27,
+  "excluded": {},
+  "ms": 4117,
+  "results": [
+    {
+      "id": "src/agent/collaboration.ts#statement-deletion#0#if (this.host.agentsLocked && collaborationLocked(payload.operation)) return agentsLockedResponse();",
+      "file": "src/agent/collaboration.ts",
+      "line": 236,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (this.host.agentsLocked && collaborationLocked(payload.operation)) return agentsLockedResponse();",
+      "after": "",
+      "killedBy": "a-locked-collaboration-refuses-a-new-request-before-authentication-and-keeps-the-rest: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 316
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#this.store.mainTurn(convId) === null && this.store.pendingMainUsers(convId).length === 0;",
+      "file": "src/hub.ts",
+      "line": 4242,
+      "operator": "logical-flip",
+      "before": "\t\t\tthis.store.mainTurn(convId) === null && this.store.pendingMainUsers(convId).length === 0;",
+      "after": "\t\t\tthis.store.mainTurn(convId) === null || this.store.pendingMainUsers(convId).length === 0;",
+      "killedBy": "only-a-locked-agent-turn-with-no-gateway-input-counts-as-the-engines-own-wake: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 256
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#return Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&",
+      "file": "src/hub.ts",
+      "line": 4241,
+      "operator": "logical-flip",
+      "before": "\t\treturn Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&",
+      "after": "\t\treturn Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) || this.rt(convId).promptAdmissions.size === 0 &&",
+      "killedBy": "only-a-locked-agent-turn-with-no-gateway-input-counts-as-the-engines-own-wake: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);",
+      "file": "src/hub.ts",
+      "line": 4233,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);",
+      "after": "",
+      "killedBy": "a-locked-hub-refuses-messages-to-an-agent-conversation-and-stores-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (reason === \"manual\") this.refuseLockedAgent(convId);",
+      "file": "src/hub.ts",
+      "line": 2355,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason === \"manual\") this.refuseLockedAgent(convId);",
+      "after": "\t\tif (reason !== \"manual\") this.refuseLockedAgent(convId);",
+      "killedBy": "a-locked-hub-refuses-only-the-manual-new-session-of-an-agent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/agent/lock.ts#statement-deletion#0#return Response.json({ error: AGENTS_LOCKED }, { status: 423 });",
+      "file": "src/agent/lock.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ error: AGENTS_LOCKED }, { status: 423 });",
+      "after": "",
+      "killedBy": "the-refusal-is-http-423-with-the-agents-locked-code: undefined is not an object (evaluating 'response.status')",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/agent/lock.ts#statement-deletion#0#return pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "file": "src/agent/lock.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "after": "",
+      "killedBy": "the-locked-routes-are-the-agent-api-and-the-main-agent-list-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/agent/lock.ts#statement-deletion#0#return AGENT_FEATURE_LOCKED && !openForTests;",
+      "file": "src/agent/lock.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\treturn AGENT_FEATURE_LOCKED && !openForTests;",
+      "after": "",
+      "killedBy": "the-shipped-lock-is-on-and-no-environment-value-opens-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/agent/lock.ts#logical-flip#0#return operation === \"request\" || operation === \"files.stage\";",
+      "file": "src/agent/lock.ts",
+      "line": 43,
+      "operator": "logical-flip",
+      "before": "\treturn operation === \"request\" || operation === \"files.stage\";",
+      "after": "\treturn operation === \"request\" && operation === \"files.stage\";",
+      "killedBy": "only-a-new-request-and-its-staged-file-are-locked-collaboration-operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#return Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&",
+      "file": "src/hub.ts",
+      "line": 4241,
+      "operator": "logical-flip",
+      "before": "\t\treturn Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&",
+      "after": "\t\treturn Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 ||",
+      "killedBy": "only-a-locked-agent-turn-with-no-gateway-input-counts-as-the-engines-own-wake: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 242
+    },
+    {
+      "id": "src/agent/lock.ts#equality-flip#1#return pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "file": "src/agent/lock.ts",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "after": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname !== \"/internal/agent-list\";",
+      "killedBy": "the-locked-routes-are-the-agent-api-and-the-main-agent-list-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#this.store.mainTurn(convId) === null && this.store.pendingMainUsers(convId).length === 0;",
+      "file": "src/hub.ts",
+      "line": 4242,
+      "operator": "equality-flip",
+      "before": "\t\t\tthis.store.mainTurn(convId) === null && this.store.pendingMainUsers(convId).length === 0;",
+      "after": "\t\t\tthis.store.mainTurn(convId) !== null && this.store.pendingMainUsers(convId).length === 0;",
+      "killedBy": "only-a-locked-agent-turn-with-no-gateway-input-counts-as-the-engines-own-wake: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 241
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&",
+      "file": "src/hub.ts",
+      "line": 4241,
+      "operator": "equality-flip",
+      "before": "\t\treturn Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&",
+      "after": "\t\treturn Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size !== 0 &&",
+      "killedBy": "only-a-locked-agent-turn-with-no-gateway-input-counts-as-the-engines-own-wake: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/agent/lock.ts#negation-removal#0#return AGENT_FEATURE_LOCKED && !openForTests;",
+      "file": "src/agent/lock.ts",
+      "line": 28,
+      "operator": "negation-removal",
+      "before": "\treturn AGENT_FEATURE_LOCKED && !openForTests;",
+      "after": "\treturn AGENT_FEATURE_LOCKED && openForTests;",
+      "killedBy": "the-shipped-lock-is-on-and-no-environment-value-opens-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/agent/lock.ts#boolean-flip#0#openForTests = true;",
+      "file": "src/agent/lock.ts",
+      "line": 23,
+      "operator": "boolean-flip",
+      "before": "\topenForTests = true;",
+      "after": "\topenForTests = false;",
+      "killedBy": "the-test-entry-open-call-opens-the-lock-of-its-own-process: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 295
+    },
+    {
+      "id": "src/agent/lock.ts#logical-flip#0#return AGENT_FEATURE_LOCKED && !openForTests;",
+      "file": "src/agent/lock.ts",
+      "line": 28,
+      "operator": "logical-flip",
+      "before": "\treturn AGENT_FEATURE_LOCKED && !openForTests;",
+      "after": "\treturn AGENT_FEATURE_LOCKED || !openForTests;",
+      "killedBy": "the-test-entry-open-call-opens-the-lock-of-its-own-process: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 303
+    }
+  ],
+  "survivors": []
+}

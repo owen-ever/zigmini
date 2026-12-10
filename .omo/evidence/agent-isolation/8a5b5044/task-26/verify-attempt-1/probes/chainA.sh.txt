@@ -1,0 +1,15 @@
+#!/bin/sh
+# todo-26 verifier attempt 1: sequential gate steps on the final bytes (and pristine where named); each step its own slot (heavy.sh).
+R=$HOME/Developer/zigmini-gateway-wt/t26-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+CE10=$R/engines/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10
+$H $T/finalg test 1800 g3-planqa-t26 'bun test test/unit/agent-tool-web.test.ts test/unit/agent-isolation-t26.test.ts test/contract/agent-thread-owner-grant.contract.test.ts'
+$H $T/handmut test 1800 a-hand-mutants "bun $R/probes/hand-mutants.ts $T/handmut"
+$H $T/finalg test 1800 g4-t25 'bun test test/unit/agent-tool-application.test.ts test/contract/agent-tool-application.contract.test.ts'
+$H $T/finalg test 1800 g5a-t16-unit 'bun test test/unit/agent-isolation-t16.test.ts'
+AGENT_SRC=$CE10 $H $T/finalg test 1800 g5-t16-zgw10 'bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts'
+$H $T/finalg test 2400 g7-ownership-x3 'bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts'
+ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-runs $H $T/finalg mutation 3000 m-t26-final-all-and-request 'ZGW_MUTATION_COUNT=200 bun scripts/mutation-run.ts agent-isolation-t26 agent-tool-request'
+$H $T/finalg test 3600 g2-units 'bun scripts/test-split.ts unit'
+$H $T/finalg test 3000 g8-known-final 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+$H $T/headg test 3000 g8-known-pristine 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+echo CHAIN_A_DONE > $R/logs/chainA.done

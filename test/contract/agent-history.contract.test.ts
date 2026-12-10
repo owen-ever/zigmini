@@ -14,7 +14,7 @@ test("agent history endpoint searches only the asking agent's own conversation",
 	let gateway: GatewayProcess | null = null;
 	let web: SocketClient | null = null;
 	try {
-		gateway = await startQuestionGateway(home, port, appPort, rpc.url);
+		gateway = await startQuestionGateway(home, port, appPort, rpc.url, { agentsOpen: true });
 		web = await connectSocket(`ws://127.0.0.1:${port}/ws`);
 		web.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "test" } }));
 		await web.wait("native ready", event =>

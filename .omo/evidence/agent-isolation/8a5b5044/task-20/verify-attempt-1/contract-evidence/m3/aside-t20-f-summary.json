@@ -1,0 +1,259 @@
+{
+  "f1": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_816771bb-d362-4dd1-b978-1d612bc423b6",
+            "kind": "borrowed",
+            "title": "f1.example",
+            "url": "https://f1.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_816771bb-d362-4dd1-b978-1d612bc423b6",
+        "url": "https://f1.example/post",
+        "title": "f1.example",
+        "text": "page body marker of f1",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 22,
+          "total": 22
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Go"
+          }
+        ],
+        "snapshotRevision": "90186437f8316e61"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target",
+        "targetHandle": "ash_816771bb-d362-4dd1-b978-1d612bc423b6"
+      }
+    ],
+    "domOnS1": 1
+  },
+  "f2": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_f0c75a9f-1556-47a8-b0b1-c11b8917270a",
+            "kind": "borrowed",
+            "title": "f2.example",
+            "url": "https://f2.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_f0c75a9f-1556-47a8-b0b1-c11b8917270a",
+        "url": "https://f2.example/post",
+        "title": "f2.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "a",
+            "role": "",
+            "name": "Next"
+          }
+        ],
+        "snapshotRevision": "df0370f45472a9fe"
+      },
+      {
+        "ok": false,
+        "refused": "stale_ref",
+        "targetHandle": "ash_f0c75a9f-1556-47a8-b0b1-c11b8917270a"
+      }
+    ],
+    "browser": {
+      "dom": [
+        "S2",
+        "S2"
+      ],
+      "actions": [],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    }
+  },
+  "f3": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_32c77c14-e400-4176-b5e9-b0135fc12074",
+            "kind": "borrowed",
+            "title": "f3.example",
+            "url": "https://f3.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_32c77c14-e400-4176-b5e9-b0135fc12074",
+        "url": "https://f3.example/post",
+        "title": "f3.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Send"
+          }
+        ],
+        "snapshotRevision": "c1b7cedef2997ac6"
+      },
+      {
+        "ok": false,
+        "refused": "stale_ref",
+        "targetHandle": "ash_32c77c14-e400-4176-b5e9-b0135fc12074"
+      }
+    ],
+    "browser": {
+      "dom": [
+        "S3",
+        "S3"
+      ],
+      "actions": [],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    }
+  },
+  "f4": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_c37f1e35-5981-434b-8991-522ef80d799b",
+            "kind": "borrowed",
+            "title": "f4.example",
+            "url": "https://f4.example/post"
+          }
+        ]
+      },
+      {
+        "ok": false,
+        "refused": "account_changed",
+        "targetHandle": "ash_c37f1e35-5981-434b-8991-522ef80d799b"
+      }
+    ],
+    "domOnS4": 1
+  },
+  "f5": {
+    "results": [
+      {
+        "ok": false,
+        "refused": "target_identity_unclear"
+      }
+    ],
+    "browser": {
+      "dom": [],
+      "actions": [],
+      "navigations": [],
+      "opened": [
+        "T100"
+      ],
+      "closed": [
+        "T100"
+      ]
+    }
+  },
+  "f6": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_a0fc7d82-600d-454f-9692-a3e838f1ea49",
+            "kind": "borrowed",
+            "title": "f6.example",
+            "url": "https://f6.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_a0fc7d82-600d-454f-9692-a3e838f1ea49",
+        "url": "https://f6.example/post",
+        "title": "f6.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Like"
+          }
+        ],
+        "snapshotRevision": "05868771ebd3c0f7"
+      },
+      {}
+    ],
+    "browser": {
+      "dom": [
+        "S6",
+        "S6",
+        "S6"
+      ],
+      "actions": [
+        "S6:0:click"
+      ],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    },
+    "receipt": {
+      "interrupted": true,
+      "turnId": "1",
+      "background": {
+        "stopped": [],
+        "failed": []
+      },
+      "cancelledInputs": []
+    },
+    "scripts": [
+      "list_tabs",
+      "read",
+      "act"
+    ],
+    "clickEnd": "{\"type\":\"tool_execution_end\",\"toolCallId\":\"call_f6_2\",\"toolName\":\"zgw_aside\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Tool execution aborted\"}],\"details\":{}},\"isError\":true,\"sessionId\":\"rpc-1\"}"
+  }
+}

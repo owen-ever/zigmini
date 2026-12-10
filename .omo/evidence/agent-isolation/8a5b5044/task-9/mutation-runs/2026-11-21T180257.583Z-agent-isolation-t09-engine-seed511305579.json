@@ -1,0 +1,220 @@
+{
+  "target": "agent isolation todo 9: omo-5.1.79-agent-isolation-t09.patch provider request check (dispatch.js), builtin request hooks, image bypass and owner-routed saving",
+  "seed": 511305579,
+  "suite": "engine",
+  "candidates": 73,
+  "excluded": {},
+  "ms": 20240,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#0#+    if (!externalAuthorities.has(session))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 64,
+      "operator": "negation-removal",
+      "before": "+    if (!externalAuthorities.has(session))",
+      "after": "+    if (externalAuthorities.has(session))",
+      "killedBy": "T09 last check: an ungoverned session is unchanged; a governed one sends a variant only under the current grant of its own logical tool: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 975
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#1#+    if (!recordOf(tool) || typeof tool.type !== \"string\" || tool.type === \"function\" || tool.type === \"custom\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "+    if (!recordOf(tool) || typeof tool.type !== \"string\" || tool.type === \"function\" || tool.type === \"custom\")",
+      "after": "+    if (!recordOf(tool) || typeof tool.type !== \"string\" && tool.type === \"function\" || tool.type === \"custom\")",
+      "killedBy": "T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants: undefined is not an object (evaluating 'type.startsWith')",
+      "verdict": "killed",
+      "ms": 952
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#0#+    if (!recordOf(tool) || typeof tool.type !== \"string\" || tool.type === \"function\" || tool.type === \"custom\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 79,
+      "operator": "negation-removal",
+      "before": "+    if (!recordOf(tool) || typeof tool.type !== \"string\" || tool.type === \"function\" || tool.type === \"custom\")",
+      "after": "+    if (recordOf(tool) || typeof tool.type !== \"string\" || tool.type === \"function\" || tool.type === \"custom\")",
+      "killedBy": "T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 949
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+    if (type === \"web_search\" && recordOf(tool.web_search))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 86,
+      "operator": "logical-flip",
+      "before": "+    if (type === \"web_search\" && recordOf(tool.web_search))",
+      "after": "+    if (type === \"web_search\" || recordOf(tool.web_search))",
+      "killedBy": "T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 941
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        if (kind !== \"native\" || agentProviderNativeDenied(ctx.sessionManager, \"generate_image\"))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 168,
+      "operator": "logical-flip",
+      "before": "+        if (kind !== \"native\" || agentProviderNativeDenied(ctx.sessionManager, \"generate_image\"))",
+      "after": "+        if (kind !== \"native\" && agentProviderNativeDenied(ctx.sessionManager, \"generate_image\"))",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 968
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+        if (decision?.action !== \"allow\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 244,
+      "operator": "equality-flip",
+      "before": "+        if (decision?.action !== \"allow\")",
+      "after": "+        if (decision?.action === \"allow\")",
+      "killedBy": "T09 native image saving: a governed session's image goes only through its output owner under the current grant; an ungoverned one keeps its path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 986
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+    if (type === \"web_search\" && recordOf(tool.web_search))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "+    if (type === \"web_search\" && recordOf(tool.web_search))",
+      "after": "+    if (type !== \"web_search\" && recordOf(tool.web_search))",
+      "killedBy": "T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 943
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+        if (output !== undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 220,
+      "operator": "equality-flip",
+      "before": "+        if (output !== undefined)",
+      "after": "+        if (output === undefined)",
+      "killedBy": "T09 native image saving: a governed session's image goes only through its output owner under the current grant; an ungoverned one keeps its path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 967
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+    if (typeof session === \"object\" && session !== null)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 292,
+      "operator": "equality-flip",
+      "before": "+    if (typeof session === \"object\" && session !== null)",
+      "after": "+    if (typeof session !== \"object\" && session !== null)",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 942
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#1#+    return typeof session === \"object\" && session !== null && nativeBypass.get(session) === true;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 300,
+      "operator": "equality-flip",
+      "before": "+    return typeof session === \"object\" && session !== null && nativeBypass.get(session) === true;",
+      "after": "+    return typeof session === \"object\" && session === null && nativeBypass.get(session) === true;",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1008
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#0#+        if (!isAnthropicBashEnabled() || agentProviderNativeDenied(ctx.sessionManager, \"bash\")) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 355,
+      "operator": "negation-removal",
+      "before": "+        if (!isAnthropicBashEnabled() || agentProviderNativeDenied(ctx.sessionManager, \"bash\")) {",
+      "after": "+        if (isAnthropicBashEnabled() || agentProviderNativeDenied(ctx.sessionManager, \"bash\")) {",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 960
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+    if (type === \"image_generation\" || type.startsWith(\"image_generation_\"))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "+    if (type === \"image_generation\" || type.startsWith(\"image_generation_\"))",
+      "after": "+    if (type !== \"image_generation\" || type.startsWith(\"image_generation_\"))",
+      "killedBy": "T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 971
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+        if (published.length !== 1 || typeof published[0] !== \"string\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 255,
+      "operator": "equality-flip",
+      "before": "+        if (published.length !== 1 || typeof published[0] !== \"string\")",
+      "after": "+        if (published.length === 1 || typeof published[0] !== \"string\")",
+      "killedBy": "T09 native image saving: a governed session's image goes only through its output owner under the current grant; an ungoverned one keeps its path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 956
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        const kind = state.kind === \"native\" && agentProviderNativeDenied(ctx.sessionManager, \"generate_image\") ? \"client\" : state.kind;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 162,
+      "operator": "logical-flip",
+      "before": "+        const kind = state.kind === \"native\" && agentProviderNativeDenied(ctx.sessionManager, \"generate_image\") ? \"client\" : state.kind;",
+      "after": "+        const kind = state.kind === \"native\" || agentProviderNativeDenied(ctx.sessionManager, \"generate_image\") ? \"client\" : state.kind;",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 974
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        if (!isAnthropicWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, \"web_search\")) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 434,
+      "operator": "logical-flip",
+      "before": "+        if (!isAnthropicWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, \"web_search\")) {",
+      "after": "+        if (!isAnthropicWebSearchEnabled() && agentProviderNativeDenied(ctx.sessionManager, \"web_search\")) {",
+      "killedBy": "T09 server search hooks: OpenAI, Anthropic, OpenRouter and Moonshot variants follow their own logical tool's grant, and the sections follow it too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 963
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+const serverSearchTool = (model) => (additionalServerSearch(model) === \"moonshot\" ? \"$web_search\" : \"web_search\");",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 455,
+      "operator": "equality-flip",
+      "before": "+const serverSearchTool = (model) => (additionalServerSearch(model) === \"moonshot\" ? \"$web_search\" : \"web_search\");",
+      "after": "+const serverSearchTool = (model) => (additionalServerSearch(model) !== \"moonshot\" ? \"$web_search\" : \"web_search\");",
+      "killedBy": "T09 server search hooks: OpenAI, Anthropic, OpenRouter and Moonshot variants follow their own logical tool's grant, and the sections follow it too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 952
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+const serverSearchAllowed = (model, ctx) => hasServerSearch(model) && !agentProviderNativeDenied(ctx.sessionManager, serverSearchTool(model));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 457,
+      "operator": "logical-flip",
+      "before": "+const serverSearchAllowed = (model, ctx) => hasServerSearch(model) && !agentProviderNativeDenied(ctx.sessionManager, serverSearchTool(model));",
+      "after": "+const serverSearchAllowed = (model, ctx) => hasServerSearch(model) || !agentProviderNativeDenied(ctx.sessionManager, serverSearchTool(model));",
+      "killedBy": "T09 server search hooks: OpenAI, Anthropic, OpenRouter and Moonshot variants follow their own logical tool's grant, and the sections follow it too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 960
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#boolean-flip#0#+        setNativeBypass(contextSession(ctx), false);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 186,
+      "operator": "boolean-flip",
+      "before": "+        setNativeBypass(contextSession(ctx), false);",
+      "after": "+        setNativeBypass(contextSession(ctx), true);",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 953
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#1#+    if (!recordOf(tool) || typeof tool.type !== \"string\" || tool.type === \"function\" || tool.type === \"custom\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "+    if (!recordOf(tool) || typeof tool.type !== \"string\" || tool.type === \"function\" || tool.type === \"custom\")",
+      "after": "+    if (!recordOf(tool) || typeof tool.type !== \"string\" || tool.type !== \"function\" || tool.type === \"custom\")",
+      "killedBy": "T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 955
+    }
+  ],
+  "survivors": []
+}

@@ -838,6 +838,8 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .pe-actions .text-btn.primary { background: var(--accent); color: #fff; }
 .pe-actions .text-btn.primary:disabled, .pe-actions .text-btn.danger:disabled, .pe-actions .text-btn:disabled, .pe-list-actions .text-btn:disabled { opacity: 0.5; cursor: default; }
 .text-btn.danger { background: var(--danger); color: #fff; }
+/* Agent isolation todo 26: a disabled 전체 회수 (blocked, loading or busy) drops the danger fill so it reads as unavailable. */
+.pe-tool-all .text-btn.danger:disabled { background: var(--bg-input); color: var(--muted); opacity: 0.5; cursor: default; }
 .pe-delete { display: flex; flex-direction: column; gap: 8px; }
 .pe-delete[hidden] { display: none; }
 .pe-delete .pe-input { flex: none; width: 100%; max-width: 320px; }
@@ -1083,6 +1085,8 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 .chip-applying { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
 .chip-revoked, .chip-blocked { background: var(--bg-input); color: var(--muted); }
 .chip-suspended { background: var(--warn-soft); color: var(--warn); }
+.chip-saved { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
+.chip-unknown { background: var(--warn-soft); color: var(--warn); }
 .pe-tool-edit { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid #4e5058; border-radius: 4px; }
 .pe-tool-edit-label { font-size: 12px; font-weight: 600; color: var(--muted); }
 .pe-tool-ops { display: flex; flex-direction: column; gap: 2px; }

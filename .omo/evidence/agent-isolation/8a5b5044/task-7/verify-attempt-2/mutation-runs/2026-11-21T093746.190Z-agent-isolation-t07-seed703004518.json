@@ -1,0 +1,309 @@
+{
+  "target": "agent isolation todo 7: host/omo-bridge/agent-execution.ts restricted executor (GUARDS); omo-5.1.51-agent-isolation-t07.patch dispatch.js executor lookup, launch check and prepared launch (ENGINE_GUARDS)",
+  "seed": 703004518,
+  "counts": {
+    "gateway": {
+      "candidates": 68,
+      "sample": 14
+    },
+    "engine": {
+      "candidates": 19,
+      "sample": 10
+    }
+  },
+  "excluded": {},
+  "ms": 73490,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-execution.ts#relational-flip#0#for (let round = 0; round < STOP_ROUNDS; round++) {",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 409,
+      "operator": "relational-flip",
+      "before": "\tfor (let round = 0; round < STOP_ROUNDS; round++) {",
+      "after": "\tfor (let round = 0; round <= STOP_ROUNDS; round++) {",
+      "killedBy": "T07 stop: a root whose processes keep reappearing is scanned exactly STOP_ROUNDS times and reported, never left silently: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#0#if (arrived <= 0) return pending;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 391,
+      "operator": "number-shift",
+      "before": "\t\t\tif (arrived <= 0) return pending;",
+      "after": "\t\t\tif (arrived <= 1) return pending;",
+      "killedBy": "T07 stop: awaitExits counts the processes that did not exit within the wait; an exited or unknown process is not waited for: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 244,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#0#const note = published.length + refused.length > 0 ? `${NOTE}${JSON.stringify({ published, refused })}` : \"\";",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 308,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tconst note = published.length + refused.length > 0 ? `${NOTE}${JSON.stringify({ published, refused })}` : \"\";",
+      "after": "\t\t\t\t\tconst note = published.length + refused.length > 1 ? `${NOTE}${JSON.stringify({ published, refused })}` : \"\";",
+      "killedBy": "T07 release: a refused publication is reported with its reason, the rest is still published and the root still trashed; nothing to publish leaves no note: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return { note, stopped, published, refused };",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 309,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\treturn { note, stopped, published, refused };",
+      "after": "",
+      "killedBy": "T07 release: processes stop first, then only new or changed regular outputs are published; links, hardlinks, notes and unchanged copies are not; the root is trashed once: undefined is not an object (evaluating 'released.published')",
+      "verdict": "killed",
+      "ms": 50,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return { published, refused };",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 274,
+      "operator": "statement-deletion",
+      "before": "\treturn { published, refused };",
+      "after": "",
+      "killedBy": "T07 prepare: an aborted request makes no root and copies nothing: Cannot destructure property 'published' from null or undefined value",
+      "verdict": "killed",
+      "ms": 43,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#logical-flip#0#if (error instanceof AgentContentError && error.errno === 2 && parts.length === 1) return;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 241,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (error instanceof AgentContentError && error.errno === 2 && parts.length === 1) return;",
+      "after": "\t\t\tif (error instanceof AgentContentError || error.errno === 2 && parts.length === 1) return;",
+      "killedBy": "T07 release: a refused publication is reported with its reason, the rest is still published and the root still trashed; nothing to publish leaves no note: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (owned.size === 0) return stopped.size;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 411,
+      "operator": "statement-deletion",
+      "before": "\t\tif (owned.size === 0) return stopped.size;",
+      "after": "",
+      "killedBy": "T07 stop: a root whose processes keep reappearing is scanned exactly STOP_ROUNDS times and reported, never left silently: agent_exec_processes_left:/private/tmp/zgw-agent-exec-empty",
+      "verdict": "killed",
+      "ms": 112,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#0#change.setUint32(12, NOTE_EXIT, true);",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 384,
+      "operator": "number-shift",
+      "before": "\t\t\tchange.setUint32(12, NOTE_EXIT, true);",
+      "after": "\t\t\tchange.setUint32(13, NOTE_EXIT, true);",
+      "killedBy": "T07 stop: awaitExits counts the processes that did not exit within the wait; an exited or unknown process is not waited for: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 10242,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#if (error instanceof AgentContentError && error.errno === 2 && parts.length === 1) return;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 241,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (error instanceof AgentContentError && error.errno === 2 && parts.length === 1) return;",
+      "after": "\t\t\tif (error instanceof AgentContentError && error.errno !== 2 && parts.length === 1) return;",
+      "killedBy": "T07 release: a refused publication is reported with its reason, the rest is still published and the root still trashed; nothing to publish leaves no note: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return hostStore()[EXECUTION_HOST] ?? { sandboxExec: SANDBOX_EXEC, trash: moveToTrash };",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 219,
+      "operator": "statement-deletion",
+      "before": "\treturn hostStore()[EXECUTION_HOST] ?? { sandboxExec: SANDBOX_EXEC, trash: moveToTrash };",
+      "after": "",
+      "killedBy": "T07 prepare: an aborted request makes no root and copies nothing: undefined is not an object (evaluating 'host.sandboxExec')",
+      "verdict": "killed",
+      "ms": 46,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (queue < 0) throw new Error(\"agent_exec_kqueue\");",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 376,
+      "operator": "statement-deletion",
+      "before": "\tif (queue < 0) throw new Error(\"agent_exec_kqueue\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 262,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (arrived <= 0) return pending;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 391,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (arrived <= 0) return pending;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30038,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#1#if (lib.kevent(queue, ptr(change.buffer), 1, null, 0, null) === 0) pending++;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 385,
+      "operator": "number-shift",
+      "before": "\t\t\tif (lib.kevent(queue, ptr(change.buffer), 1, null, 0, null) === 0) pending++;",
+      "after": "\t\t\tif (lib.kevent(queue, ptr(change.buffer), 1, null, 1, null) === 0) pending++;",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30039,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#logical-flip#0#else if (entry.kind !== \"file\" || entry.nlink !== 1n) refused.push({ name: next.join(\"/\"), reason: entry.kind === \"file\" ? \"not_single_regular_file\" : `not_regular_file:${entry.kind}` });",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 248,
+      "operator": "logical-flip",
+      "before": "\t\t\telse if (entry.kind !== \"file\" || entry.nlink !== 1n) refused.push({ name: next.join(\"/\"), reason: entry.kind === \"file\" ? \"not_single_regular_file\" : `not_regular_file:${entry.kind}` });",
+      "after": "\t\t\telse if (entry.kind !== \"file\" && entry.nlink !== 1n) refused.push({ name: next.join(\"/\"), reason: entry.kind === \"file\" ? \"not_single_regular_file\" : `not_regular_file:${entry.kind}` });",
+      "killedBy": "T07 release: processes stop first, then only new or changed regular outputs are published; links, hardlinks, notes and unchanged copies are not; the root is trashed once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#2#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "after": "+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) || launch.shell.startsWith(\"/\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 55,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#0#+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "after": "+        Array.isArray(launch.args) || launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 54,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#1#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "after": "+    return (typeof launch === \"object\" && launch !== null || launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 56,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#equality-flip#0#+        typeof launch.release === \"function\");",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "+        typeof launch.release === \"function\");",
+      "after": "+        typeof launch.release !== \"function\");",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): agent_exec_launch_invalid",
+      "verdict": "killed",
+      "ms": 50,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#1#+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "after": "+        Array.isArray(launch.args) && launch.args.every(launchText) || launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 55,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#3#+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+      "after": "+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") ||",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 61,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#equality-flip#0#+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "after": "+        typeof launch.env !== \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): agent_exec_launch_invalid",
+      "verdict": "killed",
+      "ms": 51,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#0#+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "after": "+        typeof launch.env === \"object\" || launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 57,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#0#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "after": "+    return (typeof launch === \"object\" || launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 59,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch#logical-flip#1#+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "after": "+        typeof launch.env === \"object\" && launch.env !== null || Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+      "killedBy": "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 53,
+      "suite": "engine"
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (queue < 0) throw new Error(\"agent_exec_kqueue\");"
+  ]
+}

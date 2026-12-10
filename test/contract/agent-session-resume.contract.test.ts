@@ -11,7 +11,7 @@ type Controls = { model: { provider: string; id: string }; thinkingLevel: string
 
 test("stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults", async () => {
 	// The shared harness uses an isolated HOME and two HTTP fake models, never subscription credentials.
-	const server = await startInboxServer();
+	const server = await startInboxServer({ agentsOpen: true });
 	const h = server.harness;
 	const web = await connectInboxSocket(server.webUrl.replace("http:", "ws:") + "/ws");
 	const request = (path: string, method = "GET", body?: unknown) => fetch(`${server.webUrl}${path}`, {

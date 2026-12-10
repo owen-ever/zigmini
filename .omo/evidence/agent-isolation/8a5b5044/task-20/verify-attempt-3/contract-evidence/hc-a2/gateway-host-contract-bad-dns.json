@@ -1,0 +1,4 @@
+{
+  "test": "test/contract/gateway-host.contract.test.ts",
+  "evidence": {}
+}

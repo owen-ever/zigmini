@@ -1,0 +1,68 @@
+{
+ "audit": "F1 plan compliance audit, round 3 (recheck of R2-B1, R2-B2, R2-N1/N2, F4-B3 skill rows, qa-index, crosswalk, revision-16 manifest), work 8a5b5044",
+ "verdict": "pass",
+ "verdictNote": "No blocking F1 finding remains. Full test:all/test:mutation on the final tree: pending final gate (orchestrator). Open operator decisions G19, P09, X01 are listed, not judged as defects.",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int",
+  "branch": "feat/agent-isolation-8a5b5044",
+  "head": "f63282ff",
+  "treeClean": true,
+  "reusedRunTree": {"head": "be468f84", "tree": "b341f1a3a9119ffe9816ecad104dd5b7917a5a03", "uncommitted": [], "check": "git rev-parse be468f84^{tree} = b341f1a3; be468f84..f63282ff changes only final-fix/merge2 records and mutation files, so rule (B) reuse holds"},
+  "engine": "deploy manifest revision 16, 5.1.79-zgw.16, manifest sha256 fb16ea40801f06a2574adb581076eb66a395358e9f3043e18fb9dd4b35577155"
+ },
+ "mergeRunRecords": {
+  "file": "final-fix/merge2/records.jsonl",
+  "runs": {"build-engine-rev16": "exit 0, revision=16", "installer-smoke-rev16": "SMOKE_OK zgw.16; zgw.14 base refused engine_capability_missing:agent_tool_authority_binding", "tsc": "exit 0", "unit": "484 pass, 0 fail, 20 files", "contracts": "119 pass, 0 fail, 9 files", "mutation": "MUTATION_RUN files=6 passed=6, 0 survivors", "android-test": "BUILD SUCCESSFUL"},
+  "logsChecked": "all 7 logs exist in final-fix/merge2/logs (git-ignored, INT only); counts equal the records; 0 '(fail)' lines in unit and contracts"
+ },
+ "roundTwoFindings": [
+  {"id": "R2-B1", "status": "resolved", "detail": "7 T066 contract cases pass on the final bytes by name (merge2 contracts.log): H (owner /loop, granted call, one wake, /loop stop), A outside a loop, F after Stop, H/A restart waits for bind, owner fixed /loop waits for bind, main session stock, A revoked. The loop-wake admission defect (bug 575) was reproduced fail-before on revision 15 (F1-r4 run fail-before-t066-head: 4 pass, 3 fail: restart and fixed-loop 2 ticks before bind, revoked wake ran) and passes after on revision 16 (targeted-rev16-c, and again in merge2). Ungoverned sessions unchanged (main-session case). Mutation: t17 35/35 killed (F1-r4 seed 726242076; merge2 seed 1072216750). qa-index entry T066/17 status pass.", "evidence": ["final-fix/F1-r4/README.md", "final-fix/F1-r4/records.jsonl", "final-fix/F1-r2/README.md (R2-B1)", "final-fix/merge2/logs/contracts.log"]},
+  {"id": "R2-B2", "status": "resolved", "detail": "Each browser-needing skill's H flow (S01, S03, S11, S14, S15, S25, S30) holds a whole-tool zgw_aside grant and runs its need through agent-control's registered tool, the production Aside adapter and the fake official CLI. The case asserts exactly one owned tab, closed by the agent, every DOM read, action and navigation in that tab, and the user's tab refused (borrowed_target). All 7 flows (S14 new) pass by name on the final bytes. qa-index todo-20 entries: S01, S03, S11, S14, S15, S25 pass; S30 not covered: computer is never grantable (bug 549, NO_ADAPTER_TOOLS), so it is an accepted limit and not a defect.", "evidence": ["final-fix/F1-r2/README.md#r2-b2-browser-need-per-skill", "final-fix/F1-r2/skill-flow-rows.json", "test/contract/agent-skill-registry.contract.test.ts:585-597"]},
+  {"id": "R2-N1", "status": "resolved", "detail": "10 skill links now read 'no derived need' (S03/T4, S04/T17, S07/T11, S07/T16, S09/T13, S13/T7, S16/T4, S16/T7, S17/T10, S29/T12). Statuses of type 'pass' name the tools that ran. The crosswalk counts them separately (skills linksNoNeed 10)."},
+  {"id": "R2-N2", "status": "resolved", "detail": "168 superseded entries (165 by F2-B1, 3 by F4-B3), each with supersedingEvidence. The crosswalk shows the superseding record and counts links via superseding (audit 30, tools 61)."},
+  {"id": "F1-B6", "status": "pending_final_gate"}
+ ],
+ "f4b3Rows": {
+  "status": "verified",
+  "detail": "S01 ulw-research and S09 ulw-loop report missing_sdk (they need OMO_AGENT_TOOLKIT_SDK_ROOT, which agents never get). Their earlier 'ready' todo-19 entries are superseded by the F4-B3 record. S05 init-deep's requirement names the DAG SDK (found as a code span) and workflow, superseding its old entry. IS-3/F4-B3 entry pass. On the final bytes: QA-S-ulw-research-H/F/A, QA-S-ulw-loop-H/F/A, QA-S-init-deep-H/F/A, the three H flows, T19 registry and T19-H ulw-research (F4-B3) pass. S01's H flow still runs its granted tools and zgw_aside while the skill itself reads missing_sdk; the flow asserts tools, not skill state (merge2 README), with no assertion removed.",
+  "evidence": ["final-fix/F4-B3/README.md", "final-fix/F4-B3/runs.jsonl", "final-fix/merge2/logs/contracts.log"]
+ },
+ "qaIndex": {
+  "entries": 718, "todos": 30,
+  "integrity": {"hashFieldsMissing": 0, "evidenceHashesOk": 905, "mismatch": 0, "missing": 0, "inputHashMismatch": 0, "sourceShaDistinct": 32, "sourceShaNotAncestor": 0, "contradictoryPairs": 0, "duplicates": 0},
+  "rebuild": "final-fix/F1-links/build_qa_index.py rerun in a scratch copy (paths pointed at INT, output at the scratch copy) with the recorded arguments 72c4414e..., 795241a5...: kept 536, links 88, rows 38, skills 52, readiness 4, superseded 165 + 3, 718 entries, every todo 1-30; output byte-identical to the committed qa-index.json"
+ },
+ "crosswalk": {
+  "rerun": "final-fix/F1-links/crosswalk_gen.py into a scratch folder: crosswalk.json and crosswalk.md byte-identical",
+  "counts": {"audit": {"covered": 135, "partial": 0, "notCovered": 1}, "added": {"covered": 10, "partial": 2, "notCovered": 0}, "tools": {"covered": 87, "partial": 9, "notCovered": 0}, "skills": {"covered": 20, "partial": 11, "notCovered": 0}},
+  "totals": {"auditPlusAdded": 148, "toolRows": 96, "declared93": 93, "original83": 83, "notIn5179": ["T054", "T055", "T056", "T057"], "new5179": ["T094", "T095", "T096"], "skills": 31},
+  "remainingGapsAdjudicated": [
+   {"rows": "G19 (22, 23, 29), P09 (7), X01 (8)", "class": "pending_operator_decision"},
+   {"rows": "T024-T029, T084-T086 (4)", "class": "handed_off_to_todo_10", "why": "todo 4's own entries leave them to todo 10, which has indexed records (unchanged since round 1)"},
+   {"rows": "S02/T10, S05/T14", "class": "joined_by_f1", "why": "their H flows run todo 10's ast-grep tools and todo 14's children on the final bytes"},
+   {"rows": "S24/T11, S29/T19", "class": "record", "why": "task-11/H.md:21; task-19/attempt-2/F2.md row S29 (bun) and QA-S-bun-H flow"},
+   {"rows": "S27 (1, 8), S31 (11)", "class": "decision_limited", "why": "ledger command_seq 318: F/A only under todo 19; S27/T8 also waits on X01"},
+   {"rows": "S01/T8, S03/T12, S28/T12, S11/T8, S30/T20", "class": "accepted_limit", "why": "real network origin, image provider credential, web_search_exa and computer not grantable; recorded with reason and owner; tool rows covered"}
+  ]
+ },
+ "revision16Manifest": {
+  "status": "re-derived",
+  "method": "Scratch bun script importing INT src/engine/apply-patch.ts. It applies the manifest's 39 patches in order, in memory, on the stock omo-ai 5.1.79 tree of the contract-engine cache 5.1.79-e4dc7aef8e73e767 (read only; outside ~/.zigmini).",
+  "result": {"revision": 16, "patches": 39, "files": 172, "originalSha256Match": "172/172", "patchedSha256Match": "172/172", "touchedNotListed": 0, "listedNotTouched": 0},
+  "stockCrossChecks": ["7 omo-ai files equal Bun's package cache omo-ai@5.1.79 bytes (the cached senpi builds are a different build id and were not used)", "originalSha256 of the 170 files shared with revision 15 (466b9881) are unchanged; revision 16 adds loop/index.js and loop/scheduler.js and changes only the patched hash of permission-system/dispatch.js; patch list identical in order"],
+  "compat": "src/engine/compat.json unchanged (pins omo 5.1.79, senpi 2026.11.18-3, the two capabilities; no revision pin)",
+  "origin": "origin/dev has no revision-16 manifest (git grep after fetch)"
+ },
+ "mutationDesignation": {"F1-r2": "1 of 5 new cases watched (20%), seed 407994699, 20/20 killed", "F1-r4": "2 of 6 (33%), t17 seed 726242076 35/35; 20 specs 0 survivors", "F4-B3": "6 of 8 (75%), seeds 311074185 45/45, 647438176 40/40"},
+ "scope": {"diff": "466b9881..f63282ff outside .omo", "added": 6, "modified": 38, "deleted": 0, "sensitivePaths": 0, "engineChange": "t08 (comments) and t17 patches, deploy manifest revision 16, patches README", "production": {"health": "GET /api/health 200", "engineLink": "5.1.79-zgw.12 (unchanged)", "remoteContainsHead": false}},
+ "blockingFindings": [],
+ "nonBlocking": [
+  {"id": "R3-N1", "severity": "low", "owner": "ffix-links", "text": "The crosswalk still shows S02/T10, S05/T14, S24/T11 (none) and S29/T19 (mention) as partial because no qa-index entry names them. F1 joined them (H-flow runs and records above). Adding four entries would make the crosswalk read covered."},
+  {"id": "R3-N2", "severity": "low", "owner": "ffix-skills / ffix-r2", "text": "The lane text calls the computer limit 'operator decision D'. Ledger line 974 records D as a todo-30 check item; the basis is bug 549 and NO_ADAPTER_TOOLS (computer never grantable). Wording only."},
+  {"id": "R3-N3", "severity": "info", "owner": "operator", "text": "S01 ulw-research and S09 ulw-loop cannot run as skills for agents while the agent-toolkit SDK stays unapproved. They are reported missing_sdk, not hidden. Approving that SDK would be an operator decision that has not been requested."},
+  {"id": "R3-N4", "severity": "info", "owner": "-", "text": "F1-r3 ran 'git fetch -q origin' in INT (remote-tracking refs only) to check that revision 16 is unused on origin/dev."}
+ ],
+ "pendingOperatorDecisions": ["G19 source_copy entry (importSource has no production caller; docs describe the copy)", "P09 native bash in codemode sessions", "X01 x_search send fence without an omo-ai plugin fixture"],
+ "pendingFinalGate": ["full test:all on the final tree", "full test:mutation on the final tree"],
+ "method": "Verify only. No product, test or doc edits, no commits, no gate reruns (rule B). Generator reruns and manifest re-derivation in scratch ~/Developer/zigmini-gateway-wt/f1r3-root, removed at the end. Under ~/.zigmini: one readlink of omo/current only."
+}

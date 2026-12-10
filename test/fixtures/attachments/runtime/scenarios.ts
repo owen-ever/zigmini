@@ -1,11 +1,12 @@
 import { strict as assert } from "node:assert";
-import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync, linkSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync, linkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { $ } from "bun";
 import { ledger, RuntimeWorld, safe, sha, type Route, type StartOptions } from "./world.ts";
 import { removeOwnedTemp } from "../../owned-temp.ts";
 import { AGENT_TOOL_FEATURE } from "../../../../src/protocol.ts";
+import { buildEngineClone } from "../../agent-tool-engine.ts";
 
 export type Outcome = { status: "passed"; proof: Record<string, unknown> } | { status: "failed" | "unexercised"; reason: string; proof?: Record<string, unknown> };
 export type Trace = (row: Record<string, unknown>) => void;
@@ -21,9 +22,18 @@ let shared: ScenarioOptions = {};
 export const configure = (options: ScenarioOptions) => { shared = options; };
 
 async function withWorld(run: (world: RuntimeWorld) => Promise<Outcome>, route: Route = "ocr", options: StartOptions = {}): Promise<Outcome> {
-	const world = await RuntimeWorld.start(route, { ...options, ...shared });
+	const world = await RuntimeWorld.start(route, { agentsOpen: true, ...options, ...shared });
 	try { return await run(world); }
 	finally { await world.stop(); }
+}
+/**
+ * A world whose agents run on the agent isolation candidate (E2 + t02..t18). The Hub opens a managed agent's session only on an engine
+ * with the BC1 binding (agent_tool_authority_binding), which the 5.1.51 attachment candidate lacks; text reads need no document support.
+ */
+async function withAgentWorld(run: (world: RuntimeWorld) => Promise<Outcome>): Promise<Outcome> {
+	const temp = mkdtempSync(join(tmpdir(), "t21-engine-"));
+	try { return await withWorld(run, "ocr", { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo") }); }
+	finally { removeOwnedTemp(temp); }
 }
 async function connected(world: RuntimeWorld): Promise<void> {
 	await world.open("main", world.draft());
@@ -266,7 +276,7 @@ export const SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
 		assert.equal(await attachmentProcesses(world), "", "a helper outlived its cancelled job");
 		return { status: "passed", proof: { refusedCode, batch, preparationState: inPreparation.state } };
 	}, "ocr", { barrierStage: "copy.before" }),
-	Q06: () => withWorld(async world => {
+	Q06: () => withAgentWorld(async world => {
 		await connected(world);
 		const b = await agent(world, "Agent B");
 		const draftId = world.draft();
@@ -684,11 +694,7 @@ async function attachToAgent(world: RuntimeWorld, conv: string): Promise<string>
  * agent-control's knowledge check that refusedRead is about (improvement 474: the test engine now has that authority).
  */
 async function grantRead(world: RuntimeWorld, agentId: string): Promise<void> {
-	const web = world.server.webUrl;
-	const issued = await fetch(`${web}/api/agent-tool-client`, { method: "POST", headers: { origin: web, "x-zigmini-agent-tool-client": "1" } });
-	assert.equal(issued.status, 200, await issued.clone().text());
-	const owner = { origin: web, cookie: (issued.headers.get("set-cookie") ?? "").split(";")[0] ?? "", "x-zigmini-agent-tool-client": "1",
-		"x-zigmini-page-nonce": String(((await issued.json()) as { pageNonce?: unknown }).pageNonce ?? ""), "x-zigmini-features": AGENT_TOOL_FEATURE };
+	const owner = await ownerClient(world);
 	const catalog = await agentApi(world, agentId, "/tool-permissions/catalog", { headers: owner });
 	assert.equal(catalog.status, 200, await catalog.clone().text());
 	const read = ((await catalog.json()) as { tools: { toolName: string; operations: string[] }[] }).tools.find((tool) => tool.toolName === "read");
@@ -696,6 +702,15 @@ async function grantRead(world: RuntimeWorld, agentId: string): Promise<void> {
 	const granted = await agentApi(world, agentId, "/tool-permissions/grant", { method: "POST", headers: { ...owner, "content-type": "application/json" },
 		body: JSON.stringify({ operationId: crypto.randomUUID(), toolName: "read", operations: read.operations }) });
 	assert.equal(granted.status, 200, await granted.clone().text());
+}
+
+/** The web owner's tool-permission client: its own cookie and page nonce, kept apart from the attachment client's cookie. */
+async function ownerClient(world: RuntimeWorld): Promise<Record<string, string>> {
+	const web = world.server.webUrl;
+	const issued = await fetch(`${web}/api/agent-tool-client`, { method: "POST", headers: { origin: web, "x-zigmini-agent-tool-client": "1" } });
+	assert.equal(issued.status, 200, await issued.clone().text());
+	return { origin: web, cookie: (issued.headers.get("set-cookie") ?? "").split(";")[0] ?? "", "x-zigmini-agent-tool-client": "1",
+		"x-zigmini-page-nonce": String(((await issued.json()) as { pageNonce?: unknown }).pageNonce ?? ""), "x-zigmini-features": AGENT_TOOL_FEATURE };
 }
 
 // A read outside knowledge is refused at once (work 72f919fe: no owner card that could only say Deny). The proof is the
@@ -713,7 +728,7 @@ async function refusedRead(world: RuntimeWorld, agentId: string, conv: string, s
 }
 
 export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
-	"J01-ux": () => withWorld(async world => {
+	"J01-ux": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 UX");
 		const before = uxArea(await tree(world, a.id));
@@ -734,7 +749,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		assert.equal(await download(world, a.id, a.source), "J01_SOURCE_BYTES\n");
 		return { status: "passed", proof: { listed: before.map(row => row.path), trashEntry: entry } };
 	}),
-	"J01-isolation": () => withWorld(async world => {
+	"J01-isolation": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 Isolation");
 		const id = await attachToAgent(world, a.convId);
@@ -754,7 +769,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		assert.notEqual(byName.status, 200, "the attachment was downloadable through the agent files API");
 		return { status: "passed", proof: { refused: true, cards: refused.cards, toolResults: refused.results.length, byNameStatus: byName.status } };
 	}),
-	"J01-traversal": () => withWorld(async world => {
+	"J01-traversal": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 Traversal");
 		const id = await attachToAgent(world, a.convId);
@@ -764,7 +779,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		assert.equal(refused.cards, 0, "the refused traversal read opened an owner card");
 		return { status: "passed", proof: { refused: true, cards: refused.cards, toolResults: refused.results.length } };
 	}),
-	"J01-revoke": () => withWorld(async world => {
+	"J01-revoke": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 Revoke");
 		const id = await attachToAgent(world, a.convId);
@@ -785,6 +800,69 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 	}),
 };
 Object.assign(SCENARIOS, J01_SCENARIOS);
+
+/** A Send's outcome on the real Hub: refused with its error, or admitted and its turn completed. */
+async function sendOutcome(world: RuntimeWorld, conv: string, text: string, attachments: string[]): Promise<string> {
+	const socket = world.web.socket!;
+	const after = socket.events.length;
+	const submissionId = crypto.randomUUID();
+	world.send(conv, text, attachments, submissionId, world.web);
+	const event = await socket.wait(e => (e.type === "error" && e.conv === conv) || (e.type === "turn.completed" && e.conv === conv), after, 90_000);
+	const stored = socket.events.slice(after).filter(e => e.type === "message.user" && e.conv === conv).length;
+	return event.type === "error" ? `refused stored=${stored} ${String((event.data as { message?: unknown }).message)}` : `admitted stored=${stored}`;
+}
+
+// Todo 21 on the real Hub, on the agent isolation candidate (withAgentWorld).
+export const T21_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
+	"T21-authority": () => withAgentWorld(async world => {
+		await connected(world);
+		const a = await agent(world, "T21 Authority");
+		const owner = await ownerClient(world);
+		const permissions = async () => await (await agentApi(world, a.id, "/tool-permissions", { headers: owner })).json() as
+			{ items: unknown[]; pending: unknown[]; policy: { policyRevision: number; authorityEpoch: number; accessState: string } };
+		const socket = world.web.socket!;
+		// H: pick, prepare and Send; the agent reads its attachment by the Send-bound grant alone, with no card and no persistent grant.
+		const mark = socket.events.length;
+		const id = await ready(world, a.convId, world.draft(), "t21-own.txt", "T21_OWN_SENTINEL\n");
+		await turn(world, a.convId, script(), [id]);
+		const ownRead = toolResults(world).join("").includes("T21_OWN_SENTINEL");
+		const cards = socket.events.slice(mark).filter(event => event.type === "action.request" && event.conv === a.convId).length;
+		const opened = await permissions();
+		// F: the owner revokes everything; a new Send while blocked must not open access.
+		const revoked = await agentApi(world, a.id, "/tool-permissions/revoke-all", { method: "POST", headers: { ...owner, "content-type": "application/json" },
+			body: JSON.stringify({ operationId: crypto.randomUUID(), expectedPolicyRevision: opened.policy.policyRevision }) });
+		assert.equal(revoked.status, 200, await revoked.clone().text());
+		const blockedId = await ready(world, a.convId, world.draft(), "t21-blocked.txt", "T21_BLOCKED_SENTINEL\n");
+		const blockedSend = await sendOutcome(world, a.convId, script(), [blockedId]);
+		// F: the owner reopens access (a new tool grant); the old Send-bound grant belongs to the earlier authority epoch.
+		await grantRead(world, a.id);
+		const reopened = await permissions();
+		await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
+		const staleRead = lastToolResult(world);
+		// F: a session rotation does not reopen it either.
+		const after = socket.events.length;
+		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: a.convId }));
+		await socket.wait(event => event.type === "session.rotated" && event.conv === a.convId, after, 60_000);
+		await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
+		const rotatedRead = lastToolResult(world);
+		// H: a new Send at the new epoch is read.
+		const freshId = await ready(world, a.convId, world.draft(), "t21-new.txt", "T21_NEW_SENTINEL\n");
+		await turn(world, a.convId, script(), [freshId]);
+		const freshRead = toolResults(world).join("").includes("T21_NEW_SENTINEL");
+		const proof = { ownRead, cards, persistentGrants: opened.items.length, pendingRequests: opened.pending.length, epochBefore: opened.policy.authorityEpoch,
+			epochAfter: reopened.policy.authorityEpoch, accessAfter: reopened.policy.accessState, blockedSend,
+			staleRead: staleRead.slice(0, 300), staleLeaked: staleRead.includes("T21_OWN_SENTINEL"), rotatedLeaked: rotatedRead.includes("T21_OWN_SENTINEL"), freshRead };
+		console.log(`T21_HUB_OBSERVED ${JSON.stringify(proof)}`);
+		assert(ownRead, "the agent could not read its own Send-bound attachment");
+		assert.deepEqual([cards, opened.items.length, opened.pending.length], [0, 0, 0], "a Send-bound read asked for or created a persistent grant");
+		assert(blockedSend.startsWith("refused stored=0") && blockedSend.includes("agent_access_blocked"), `a Send to a blocked agent was not refused: ${blockedSend}`);
+		assert(!proof.staleLeaked, "the grant of an earlier authority epoch was read after the reopen");
+		assert(!proof.rotatedLeaked, "a rotation reopened the grant of an earlier authority epoch");
+		assert(freshRead, "a Send at the new authority epoch could not be read");
+		return { status: "passed", proof };
+	}),
+};
+Object.assign(SCENARIOS, T21_SCENARIOS);
 
 async function turnWithImages(world: RuntimeWorld, documents: string[], images: string[]): Promise<number> {
 	const socket = world.web.socket!;

@@ -1,0 +1,144 @@
+{
+  "target": "F1 rows: src/store.ts agent_question_only and settlement evidence; src/agent/collaboration-admission.ts directed targets; src/agent/tool-delivery.ts per-agent grant filter",
+  "seed": 1260559421,
+  "candidates": 20,
+  "excluded": {},
+  "ms": 2482,
+  "results": [
+    {
+      "id": "src/agent/collaboration-admission.ts#negation-removal#1#!Array.isArray(collaboration.targets) || !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "file": "src/agent/collaboration-admission.ts",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\t!Array.isArray(collaboration.targets) || !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "after": "\t\t\t\t\t!Array.isArray(collaboration.targets) || collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "killedBy": "F1-G02 an agent's own new request must be a question: its task is refused (agent_question_only) with no row; main's task and the agent's question are admitted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "file": "src/store.ts",
+      "line": 1334,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "after": "",
+      "killedBy": "F1-G02 an agent's own new request must be a question: its task is refused (agent_question_only) with no row; main's task and the agent's question are admitted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#!input.settlementId || !input.reconciled || input.ownedInFlight !== 0) throw new CollaborationStoreError(\"settlement_conflict\");",
+      "file": "src/store.ts",
+      "line": 1659,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t!input.settlementId || !input.reconciled || input.ownedInFlight !== 0) throw new CollaborationStoreError(\"settlement_conflict\");",
+      "after": "\t\t\t\t!input.settlementId || !input.reconciled && input.ownedInFlight !== 0) throw new CollaborationStoreError(\"settlement_conflict\");",
+      "killedBy": "F1-RR-05 while the session still has file work in flight the execution cannot settle, so the next peer input is not admitted until that work ended: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#2#grant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\tgrant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "after": "\tgrant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch || grant.incarnation === view.lifecycleEpoch",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 177
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#3#grant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\tgrant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "after": "\tgrant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation !== view.lifecycleEpoch",
+      "killedBy": "F1-G08/B-F09 a sender's grant is not the recipient's: while B runs A's request, B's engine policy names only B's own tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "file": "src/store.ts",
+      "line": 1334,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "after": "\t\t\tif (binding.agentId !== null || input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "killedBy": "F1-G02 an agent's own new request must be a question: its task is refused (agent_question_only) with no row; main's task and the agent's question are admitted: agent_question_only",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/agent/collaboration-admission.ts#logical-flip#0#!Array.isArray(collaboration.targets) || !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "file": "src/agent/collaboration-admission.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t!Array.isArray(collaboration.targets) || !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "after": "\t\t\t\t\t!Array.isArray(collaboration.targets) && !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "killedBy": "F1-G03 A may ask B, but B's own new request to A is refused (target_forbidden) with no row; B's reply to A's request completes it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#grant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\tgrant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "after": "\tgrant.agentId !== agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch",
+      "killedBy": "F1-G08/B-F09 a sender's grant is not the recipient's: while B runs A's request, B's engine policy names only B's own tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "file": "src/store.ts",
+      "line": 1334,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "after": "\t\t\tif (binding.agentId !== null && input.kind === \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "killedBy": "F1-G02 an agent's own new request must be a question: its task is refused (agent_question_only) with no row; main's task and the agent's question are admitted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "file": "src/store.ts",
+      "line": 1334,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (binding.agentId !== null && input.kind !== \"question\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "after": "\t\t\tif (binding.agentId !== null && input.kind !== \"select\") throw new CollaborationStoreError(\"agent_question_only\", 403);",
+      "killedBy": "F1-G02 an agent's own new request must be a question: its task is refused (agent_question_only) with no row; main's task and the agent's question are admitted: agent_question_only",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/agent/collaboration-admission.ts#negation-removal#0#!Array.isArray(collaboration.targets) || !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "file": "src/agent/collaboration-admission.ts",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\t!Array.isArray(collaboration.targets) || !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "after": "\t\t\t\t\tArray.isArray(collaboration.targets) || !collaboration.targets.includes(recipient)) throw new CollaborationStoreError(\"target_forbidden\");",
+      "killedBy": "F1-G02 an agent's own new request must be a question: its task is refused (agent_question_only) with no row; main's task and the agent's question are admitted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/store.ts#negation-removal#1#!input.settlementId || !input.reconciled || input.ownedInFlight !== 0) throw new CollaborationStoreError(\"settlement_conflict\");",
+      "file": "src/store.ts",
+      "line": 1659,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t!input.settlementId || !input.reconciled || input.ownedInFlight !== 0) throw new CollaborationStoreError(\"settlement_conflict\");",
+      "after": "\t\t\t\t!input.settlementId || input.reconciled || input.ownedInFlight !== 0) throw new CollaborationStoreError(\"settlement_conflict\");",
+      "killedBy": "F1-G03 A may ask B, but B's own new request to A is refused (target_forbidden) with no row; B's reply to A's request completes it: settlement_conflict",
+      "verdict": "killed",
+      "ms": 129
+    }
+  ],
+  "survivors": [
+    "src/agent/tool-delivery.ts#logical-flip#2#grant.agentId === agentId && grant.state === \"active\" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch"
+  ]
+}

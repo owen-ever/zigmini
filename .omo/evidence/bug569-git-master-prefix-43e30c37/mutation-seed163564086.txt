@@ -1,0 +1,10 @@
+# Mutation attempt 2 (fresh random seed), test/mutation/engine-5179-git-master-original.test.ts, ZGW_MUTATION_EVIDENCE_DIR=this folder
+# Command: bun run heavy mutation --clean-env -- env ZGW_MUTATION_EVIDENCE_DIR=<this folder> bun test test/mutation/engine-5179-git-master-original.test.ts
+# Replay: ZGW_MUTATION_SEED=163564086. Named operators 12 (6 per patch line: footer-kept, trailer-kept, prefix-kept, prefix-default, settings-win, stock-restored) + 4 seeded generic (negation-removal). Survivors: none. Equivalent (removed, reason in README revision 14): settings-dropped.
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/fix-git-master-prefix-43e30c37/.omo/evidence/bug569-git-master-prefix-43e30c37" bun test "test/mutation/engine-5179-git-master-original.test.ts"
+MUTATION_CONTROL ms=154 limit=30000
+MUTATION_SEED seed=163564086 sample=16 candidates=16
+MUTATION_RESULT seed=163564086 killed=16/16
+ 16 pass
+ 0 fail
+EXIT 0

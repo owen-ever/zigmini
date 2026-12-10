@@ -1,0 +1,7 @@
+{
+  "test/unit/agent-tool-web.test.ts": "aabc2885736b913a1770604bbb4c5f6ce2f13fbd9dceb13d9939061ffbb17173",
+  "web/app.js": "02f4bda07680cead91e229964761b0fbf61ec70de05484bd9a9f495963d7c98e",
+  "src/agent/tool-permissions.ts": "38ceebffb49e28a258b50adbb00f15b540eca0664c99baf8888edd7dfc00d4d6",
+  "docs/patch-notes-next.md": "5d3dafb300d7c1e249098c858662486773589d4363f688c7965ca8d1f7a9434b",
+  "CHANGELOG.md": "4c27749e96a0a32b64a1e4860b6b7bbf742872a23789cd1484f83f760dbf1670"
+}

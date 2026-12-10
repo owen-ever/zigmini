@@ -1,0 +1,121 @@
+{
+  "target": "work 5e22b96e git security card allow (src/hub.ts allow line and answer, src/store.ts addSecurityRepoValues)",
+  "seed": 978281423,
+  "count": 10,
+  "candidates": 14,
+  "excluded": {},
+  "ms": 2672,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#0#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3844,
+      "operator": "logical-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null || resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3844,
+      "operator": "equality-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow === null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3844,
+      "operator": "logical-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" || resolution.answer.value === allow.option) {",
+      "killedBy": "other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3844,
+      "operator": "equality-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null && resolution.by !== \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.db.query(\"INSERT INTO security_allowed_values VALUES (?, ?, ?)\").run(entry.id, value, JSON.stringify(entry));",
+      "file": "src/store.ts",
+      "line": 2937,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tthis.db.query(\"INSERT INTO security_allowed_values VALUES (?, ?, ?)\").run(entry.id, value, JSON.stringify(entry));",
+      "after": "",
+      "killedBy": "the store keeps allowed values for messages and the repository, once each, in one revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/hub.ts#equality-flip#3#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3844,
+      "operator": "equality-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value !== allow.option) {",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return { revision: current.revision + (changed > 0 ? 1 : 0), changed };",
+      "file": "src/store.ts",
+      "line": 2942,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { revision: current.revision + (changed > 0 ? 1 : 0), changed };",
+      "after": "",
+      "killedBy": "the store keeps allowed values for messages and the repository, once each, in one revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3844,
+      "operator": "equality-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind !== \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "file": "src/hub.ts",
+      "line": 3844,
+      "operator": "logical-flip",
+      "before": "\t\tif (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "after": "\t\tif (allow !== null && resolution.by === \"user\" || resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {",
+      "killedBy": "other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (seen.has(value) || existing?.scopes?.includes(\"repo\")) continue;",
+      "file": "src/store.ts",
+      "line": 2930,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (seen.has(value) || existing?.scopes?.includes(\"repo\")) continue;",
+      "after": "\t\t\t\tif (seen.has(value) && existing?.scopes?.includes(\"repo\")) continue;",
+      "killedBy": "the store keeps allowed values for messages and the repository, once each, in one revision: UNIQUE constraint failed: security_allowed_values.value",
+      "verdict": "killed",
+      "ms": 220
+    }
+  ],
+  "survivors": []
+}

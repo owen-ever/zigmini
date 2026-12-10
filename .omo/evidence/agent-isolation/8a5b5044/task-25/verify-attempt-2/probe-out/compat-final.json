@@ -1,0 +1,167 @@
+{
+ "list": {
+  "application": {
+   "appliedRevision": "number",
+   "policyRevision": "number",
+   "sessions": [
+    {
+     "convId": "string",
+     "revision": "number",
+     "state": "string"
+    }
+   ],
+   "state": "string"
+  },
+  "baseline": [],
+  "items": [],
+  "mode": "string",
+  "nextCursor": "null",
+  "pending": [],
+  "policy": {
+   "accessState": "string",
+   "agentId": "string",
+   "appliedRevision": "number",
+   "authorityEpoch": "number",
+   "lifecycleEpoch": "number",
+   "policyRevision": "number"
+  }
+ },
+ "catalog": {
+  "agentId": "string",
+  "all": "undefined",
+  "mode": "string",
+  "tools": [
+   {
+    "granted": [],
+    "operations": [
+     "string"
+    ],
+    "toolKey": {
+     "originalName": "string",
+     "ownerId": "string",
+     "registrationDigest": "string",
+     "sourceKind": "string"
+    },
+    "toolName": "string"
+   }
+  ]
+ },
+ "catalogToolNames": [
+  "zgw_aside",
+  "web_search",
+  "webfetch",
+  "read",
+  "write",
+  "edit",
+  "zgw_agent_history_search"
+ ],
+ "catalogTools": [
+  {
+   "toolName": "zgw_aside",
+   "toolKey": {
+    "sourceKind": "gateway",
+    "ownerId": "gateway",
+    "originalName": "zgw_aside",
+    "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a"
+   },
+   "operations": [
+    "read",
+    "view",
+    "list",
+    "open_owned",
+    "navigate",
+    "click",
+    "fill",
+    "close"
+   ],
+   "granted": []
+  },
+  {
+   "toolName": "web_search",
+   "toolKey": {
+    "sourceKind": "builtin",
+    "ownerId": "engine",
+    "originalName": "web_search",
+    "registrationDigest": "legacy:unbound"
+   },
+   "operations": [
+    "search"
+   ],
+   "granted": []
+  },
+  {
+   "toolName": "webfetch",
+   "toolKey": {
+    "sourceKind": "builtin",
+    "ownerId": "engine",
+    "originalName": "webfetch",
+    "registrationDigest": "legacy:unbound"
+   },
+   "operations": [
+    "fetch"
+   ],
+   "granted": []
+  },
+  {
+   "toolName": "read",
+   "toolKey": {
+    "sourceKind": "builtin",
+    "ownerId": "engine",
+    "originalName": "read",
+    "registrationDigest": "legacy:unbound"
+   },
+   "operations": [
+    "read",
+    "list"
+   ],
+   "granted": []
+  },
+  {
+   "toolName": "write",
+   "toolKey": {
+    "sourceKind": "builtin",
+    "ownerId": "engine",
+    "originalName": "write",
+    "registrationDigest": "legacy:unbound"
+   },
+   "operations": [
+    "write"
+   ],
+   "granted": []
+  },
+  {
+   "toolName": "edit",
+   "toolKey": {
+    "sourceKind": "builtin",
+    "ownerId": "engine",
+    "originalName": "edit",
+    "registrationDigest": "legacy:unbound"
+   },
+   "operations": [
+    "write"
+   ],
+   "granted": []
+  },
+  {
+   "toolName": "zgw_agent_history_search",
+   "toolKey": {
+    "sourceKind": "gateway",
+    "ownerId": "gateway",
+    "originalName": "zgw_agent_history_search",
+    "registrationDigest": "legacy:unbound"
+   },
+   "operations": [
+    "search"
+   ],
+   "granted": []
+  }
+ ],
+ "policy": {
+  "agentId": "0e9b7b5f",
+  "lifecycleEpoch": 1,
+  "accessState": "open",
+  "authorityEpoch": 1,
+  "policyRevision": 0,
+  "appliedRevision": 0
+ }
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root; F=$R/final2; H=$R/probes/heavy.sh; export LOGDIR=logs2
+ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22/.omo/evidence/agent-isolation/8a5b5044/task-22/verify-attempt-2/mutation-runs $H $F mutation 7200 g-mutation-1 "bun test test/mutation/agent-isolation-t22.test.ts"; echo "mutation-1 $?"
+ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22/.omo/evidence/agent-isolation/8a5b5044/task-22/verify-attempt-2/mutation-runs $H $F mutation 7200 g-mutation-2 "bun test test/mutation/agent-isolation-t22.test.ts"; echo "mutation-2 $?"
+$H $R/post2 test 6600 g-rederive "bun scratch/rederive.ts $R/rederive2"; echo "rederive $?"

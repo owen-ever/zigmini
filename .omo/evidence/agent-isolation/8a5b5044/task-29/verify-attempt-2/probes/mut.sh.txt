@@ -1,0 +1,11 @@
+#!/bin/sh
+# t29 verifier attempt 2: web mutation specs that mutate or copy web/app.js or web/i18n/agents.js, fresh random seeds, one bun test per spec.
+R=$HOME/Developer/zigmini-gateway-wt/t29-verify2-root; cd $R/repo || exit 5
+export ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-evidence
+for s in question-card-markdown-web settings-i18n-web slash-ime agent-draft-reopen agent-collaboration-notice agent-collaboration-f3 question-multiline-web chat-labels-web question-input-split-web agent-model-web agent-tool-web agent-tool-web-names agent-isolation-t26; do
+  echo "=== SPEC $s"
+  perl -e 'alarm shift; exec @ARGV' 320 bun test ./test/mutation/$s.test.ts > $R/logs/mut-$s.out 2>&1; code=$?
+  grep -E "MUTATION_SEED|MUTATION_RESULT|^\(fail\)|^ [0-9]+ (pass|fail)|error:" $R/logs/mut-$s.out | head -8
+  echo "exit=$code"
+done
+shasum -a 256 web/app.js web/i18n/agents.js

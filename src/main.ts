@@ -1,4 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
+import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -45,7 +48,6 @@ import {
 	RateLimiter,
 	SYSTEM_NETWORK,
 } from "./enroll.ts";
-import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale } from "./cli/access.ts";
 import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
 import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
 import { loadConfig } from "./config.ts";
@@ -140,7 +142,7 @@ const housekeepingCollectors = housekeepingRegistry({
 	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
 	reconcile: { items: () => work.reconcileItems() },
 	attachments: { list: () => attachmentService.housekeeping.list(), cleanup: id => attachmentService.housekeeping.cleanup(id) },
-	collaboration: { list: () => agentCollaboration.cleanupRows(), cleanup: async id => agentCollaboration.trashArtifact(id) },
+	collaboration: { list: () => agentCollaboration.cleanupRows(), cleanup: async (key, identity) => agentCollaboration.trashCleanup(key, identity) },
 });
 const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
 const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
@@ -263,6 +265,8 @@ const attachmentService = new AttachmentService({
 attachmentService.recover();
 // 294: agent session secrets for /internal/agent-tools/*; the Hub rotates them on every agent session open.
 const agentToolBindings = new AgentToolBindings();
+// Improvement 592: the registered-agent lock of this process (src/agent/lock.ts says how to reopen).
+const agentsLocked = agentFeatureLocked();
 const hub = new Hub(
 	store,
 	dialogs,
@@ -286,6 +290,7 @@ const hub = new Hub(
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
+		agentsLocked,
 		// A git security card's "allow and proceed": the card never offers it for a home path or an account name; checked again here.
 		gitGuardAllow: (values, actionId) => {
 			const kept = values.filter(({ value }) => !securityBaseline.isAutomaticValue(value)).map(({ value, rule }) => ({ value, ...ruleKind(rule) }));
@@ -307,6 +312,7 @@ const watcher = new WorkWatcher(store, {
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(alerted.ownerConv);
 	},
+	cardsChanged: () => decisions.refresh(),
 	changed: () => workStatus.schedule(),
 	// Bug 383: work compactions log like main's. The hub's listed-model set is read through its private field: no accessor yet.
 	compactionLog: (line, fields) => console.error(line, JSON.stringify(fields)),
@@ -327,7 +333,7 @@ const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
 // Owner cancel/download use the 294 caller helper (web cookie + page nonce, or an approved device). Called per request,
 // after agentToolClients below is initialised.
 const agentCollaboration = new AgentCollaboration({
-	hub, store, files: agentFiles, documentReader: documentHelperBuild,
+	hub, store, files: agentFiles, documentReader: documentHelperBuild, agentsLocked,
 	// 294 is the authority provider (plan N1/N6): access views and permission outcomes are read inside 292's Store transaction.
 	authority: { mode: "authority", provider: {
 		mode: "authority", access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
@@ -339,6 +345,8 @@ const agentCollaboration = new AgentCollaboration({
 		},
 	} },
 	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+	// Todo 22: the 293 exporter behind the attachment stage; the owner's transfer answer is the authority before any bytes leave it.
+	attachments: attachmentService,
 }, omoToken);
 const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
 // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
@@ -506,7 +514,8 @@ async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Respo
 	}
 	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh(),
 		migration: (agentId) => hub.ensureToolMigration(agentId),
-		editGrant: (agentId, grantId, input, principal) => store.editAgentToolGrant(agentId, grantId, input, principal), policyChanged: publishToolPolicy });
+		editGrant: (agentId, grantId, input, principal) => store.editAgentToolGrant(agentId, grantId, input, principal), policyChanged: publishToolPolicy,
+		application: (agentId) => hub.agentToolApplication(agentId) });
 }
 // C10 agent.tool_permissions.updated: after a 200 grant edit, revoke or revoke-all, and after the inbox card of a widening edit is answered.
 // The agent's live sessions apply the new policy at once (an added tool runs, a revoked one is held again).
@@ -715,7 +724,8 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				return;
 			}
 			const rotated = await hub.rotateSession(msg.conv, "manual").then(() => true, (e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE) : String(e);
+				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE)
+					: e instanceof Error && e.message === AGENTS_LOCKED ? AGENTS_LOCKED : String(e);
 				// A held rotation also carries the stable code the web's "지금 적용" reads, whatever the language (agent-ux todo 21).
 				const held = e instanceof Error && e.message === "turn_running";
 				ws.send(envelope("error", held ? { message, code: "turn_running" } : { message }, msg.conv));
@@ -794,6 +804,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
 	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
+	if (agentsLocked && agentRouteLocked(url.pathname)) return agentsLockedResponse();
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}
@@ -1113,7 +1124,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
-				: message.startsWith("unknown_model") || message === "model_change_scope_unsupported" ? 400 : 503;
+				: message.startsWith("unknown_model") || message === "model_change_scope_unsupported" || message === "agent_model_lane_unsupported" ? 400 : 503;
 			return Response.json({ error: message }, { status });
 		}
 	}
@@ -1127,7 +1138,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
-				: message === "model_change_scope_unsupported" ? 400 : 503;
+				: message === "model_change_scope_unsupported" || message === "agent_model_lane_unsupported" ? 400 : 503;
 			return Response.json({ error: message }, { status });
 		}
 	}
@@ -1221,9 +1232,17 @@ const websocket: WebSocketHandler<Conn> = {
 	},
 };
 
-const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, fetch: (req, srv) => handle(req, srv, true), websocket });
+// Agent isolation todo 20 (V20-1): both listeners and their web sockets answer only under a name this Mac already answers to
+// (src/gateway-hosts.ts); a name that merely resolves here (DNS rebinding, a loopback alias) gets forbidden_host.
+const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lanHost], home: runtime.home });
+// The Tailscale name (Tailscale Serve in front of the web port, docs/operator.md) is read before listening and every minute after.
+await hostGuard.refreshTailscale(systemTailscaleAsync);
+setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
+const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
+	fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost(), websocket });
 const lanServer = config.lanPort
-	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost, fetch: (req, srv) => handle(req, srv, false), websocket })
+	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
+		fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost(), websocket })
 	: null;
 
 publish = (e) => {

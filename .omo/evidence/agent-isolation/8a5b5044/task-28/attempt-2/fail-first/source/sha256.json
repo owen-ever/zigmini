@@ -1,0 +1,16 @@
+{
+  "note": "fail-first source of attempt 2: product files at the attempt-1 bytes (verified equal to gates/final-bytes.json), tests and fixture as run. Saved with a .txt suffix so they are not compiled.",
+  "files": {
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "684c27d98c6f3aaed5394c8f7ca02f104d28adb2eb51ebde2d779c11f387e268",
+    "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt": "ca5f8ad4ea00943e7fc8f1c7d9bd3d9cdcd40df29a3de010e4109e97de7852ba",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "e9e1d0fa93c1264bebe00ac07f79031b40271cf12da391bc645a616dfe498c01",
+    "android/app/src/test/kotlin/dev/zigmini/app/AgentToolMigrationScreenTest.kt": "0c7b4408f3e9790c32d6252584cd5b82c56e505edf8cf80af5f7f42010fcacf4",
+    "android/app/src/test/kotlin/dev/zigmini/app/AgentToolPermissionMutationTest.kt": "e0395075594722c6025a0b46f8f3f380f5270125365f5160810f4f99049283a3",
+    "android/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt": "23f652fe516f590a6a5522286e96f890d2afe37e5649526a42ed6d8a33e339c3",
+    "android/core/src/main/kotlin/dev/zigmini/core/Decisions.kt": "b66717af8cbf1cf1cfecdf118e74f33097d82faa7a74f8d9a09a19881c45d140",
+    "android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt": "5a5b9b1fa3fb15e2238a987530f4e9c3d6229fa9eb23fd1f8bbe08f6c3d87a15",
+    "android/core/src/test/kotlin/dev/zigmini/core/AgentToolPermissionTest.kt": "d09ab6a1b6b6f3ebb9f8beb26daab934a24d348a9c84d1dea5c2c9a5276242a4",
+    "android/app/src/test/kotlin/dev/zigmini/app/ToolGrantPagesLiveTest.kt": "67c224b324bdabbd9b78d3392c956597793515369ef53b787342911c14f9f30d",
+    "test/fixtures/agent-tool-grant-pages-live.ts": "b21466d6a7415a2f8a3c46c91f1a448201937a6d81c8c0824152fabd51a330e2"
+  }
+}

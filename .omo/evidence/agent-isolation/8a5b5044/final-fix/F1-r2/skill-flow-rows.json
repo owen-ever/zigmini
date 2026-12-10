@@ -1,0 +1,2803 @@
+{
+ "source": "T19_QA_S_ROWS of the registry contract run skill-registry (records.jsonl)",
+ "flows": [
+  {
+   "id": "S01",
+   "skill": "ulw-research",
+   "requirement": {
+    "tools": [
+     "ask_user_question",
+     "create_goal",
+     "read",
+     "show_html_page",
+     "task",
+     "task_cancel",
+     "task_create",
+     "task_get",
+     "task_list",
+     "task_output",
+     "task_send",
+     "task_update",
+     "team_create",
+     "team_delete",
+     "tool_search",
+     "webfetch"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "ask_user_question",
+    "bash",
+    "create_goal",
+    "eval",
+    "read",
+    "show_html_page",
+    "task",
+    "task_cancel",
+    "task_create",
+    "task_get",
+    "task_list",
+    "task_output",
+    "task_send",
+    "task_update",
+    "team_create",
+    "team_delete",
+    "tool_search",
+    "update_goal",
+    "write",
+    "zgw_aside"
+   ],
+   "unmet": [
+    {
+     "need": "webfetch",
+     "reason": "needs a real network origin (no real networking in tests); a loopback origin is a protected target (agent_network_protected_target)",
+     "owner": "todo 8"
+    },
+    {
+     "need": "OMO_AGENT_TOOLKIT_SDK_ROOT",
+     "reason": "QuickJS SDK root not approved for governed cells (APPROVED_SDK_ROOTS): env() gives no root for it",
+     "owner": "todo 19"
+    }
+   ],
+   "browser": {
+    "dom": [
+     "T100"
+    ],
+    "actions": [],
+    "navigations": [],
+    "opened": [
+     "T100"
+    ],
+    "closed": [
+     "T100"
+    ]
+   },
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "create_goal",
+     "call": "create_goal",
+     "error": false
+    },
+    {
+     "tool": "update_goal",
+     "call": "update_goal",
+     "error": false
+    },
+    {
+     "tool": "tool_search",
+     "call": "tool_search",
+     "error": false
+    },
+    {
+     "tool": "show_html_page",
+     "call": "show_html_page",
+     "error": false
+    },
+    {
+     "tool": "ask_user_question",
+     "call": "ask_user_question",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "task_cancel",
+     "call": "task_cancel",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "task_list",
+     "call": "task_list",
+     "error": false
+    },
+    {
+     "tool": "task_get",
+     "call": "task_get",
+     "error": false
+    },
+    {
+     "tool": "task_update",
+     "call": "task_update",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S02",
+   "skill": "ast-grep",
+   "requirement": {
+    "tools": [
+     "eval",
+     "grep",
+     "mcp__ast_grep_rewrite",
+     "mcp__ast_grep_scan",
+     "mcp__ast_grep_search",
+     "tool_search"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "grep",
+    "mcp__ast_grep_rewrite",
+    "mcp__ast_grep_scan",
+    "mcp__ast_grep_search",
+    "read",
+    "tool_search",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "tool_search",
+     "call": "tool_search",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "mcp__ast_grep_search",
+     "call": "mcp__ast_grep_search",
+     "error": false
+    },
+    {
+     "tool": "mcp__ast_grep_scan",
+     "call": "mcp__ast_grep_scan",
+     "error": false
+    },
+    {
+     "tool": "mcp__ast_grep_rewrite",
+     "call": "mcp__ast_grep_rewrite",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S03",
+   "skill": "frontend",
+   "requirement": {
+    "tools": [
+     "generate_image",
+     "show_html_page"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "show_html_page",
+    "write",
+    "zgw_aside"
+   ],
+   "unmet": [
+    {
+     "need": "generate_image",
+     "reason": "needs an image provider credential and its network service; the fixture engine registers no image provider, so the tool is not offered",
+     "owner": "todos 9 and 12 (P08)"
+    }
+   ],
+   "browser": {
+    "dom": [
+     "T100",
+     "T100"
+    ],
+    "actions": [],
+    "navigations": [],
+    "opened": [
+     "T100"
+    ],
+    "closed": [
+     "T100"
+    ]
+   },
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "show_html_page",
+     "call": "show_html_page",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S04",
+   "skill": "dag-library",
+   "requirement": {
+    "tools": [
+     "read",
+     "workflow"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "workflow",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S05",
+   "skill": "init-deep",
+   "requirement": {
+    "tools": [
+     "lsp_find_references",
+     "lsp_symbols",
+     "task",
+     "todo"
+    ],
+    "children": [
+     "category",
+     "explore"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "lsp_find_references",
+    "lsp_symbols",
+    "read",
+    "task",
+    "todo",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "todo",
+     "call": "todo",
+     "error": false
+    },
+    {
+     "tool": "todo",
+     "call": "todo",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "lsp_symbols",
+     "call": "lsp_symbols",
+     "error": false
+    },
+    {
+     "tool": "lsp_find_references",
+     "call": "lsp_find_references",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1
+   }
+  },
+  {
+   "id": "S06",
+   "skill": "mass-ulw",
+   "requirement": {
+    "tools": [
+     "create_goal",
+     "monitor",
+     "task",
+     "team_create",
+     "workflow"
+    ],
+    "children": [
+     "category",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "create_goal",
+    "eval",
+    "monitor",
+    "read",
+    "task",
+    "team_create",
+    "update_goal",
+    "workflow",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "create_goal",
+     "call": "create_goal",
+     "error": false
+    },
+    {
+     "tool": "update_goal",
+     "call": "update_goal",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "team": 1
+   }
+  },
+  {
+   "id": "S07",
+   "skill": "coding-agent-sessions",
+   "requirement": {
+    "tools": [
+     "find",
+     "read"
+    ],
+    "children": [
+     "explore",
+     "librarian"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "find",
+    "read",
+    "task",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "find",
+     "call": "find",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "explore": 1,
+    "librarian": 1
+   }
+  },
+  {
+   "id": "S08",
+   "skill": "ultrawork",
+   "requirement": {
+    "tools": [
+     "bash",
+     "bash_output",
+     "create_goal",
+     "eval",
+     "monitor",
+     "request_user_input",
+     "task",
+     "task_cancel",
+     "task_create",
+     "task_get",
+     "task_list",
+     "task_output",
+     "task_send",
+     "task_update",
+     "team_create",
+     "team_delete",
+     "todo",
+     "update_goal"
+    ],
+    "children": [
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "bash_output",
+    "create_goal",
+    "eval",
+    "monitor",
+    "read",
+    "request_user_input",
+    "task",
+    "task_cancel",
+    "task_create",
+    "task_get",
+    "task_list",
+    "task_output",
+    "task_send",
+    "task_update",
+    "team_create",
+    "team_delete",
+    "todo",
+    "update_goal",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "todo",
+     "call": "todo",
+     "error": false
+    },
+    {
+     "tool": "todo",
+     "call": "todo",
+     "error": false
+    },
+    {
+     "tool": "create_goal",
+     "call": "create_goal",
+     "error": false
+    },
+    {
+     "tool": "update_goal",
+     "call": "update_goal",
+     "error": false
+    },
+    {
+     "tool": "request_user_input",
+     "call": "request_user_input",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "task_cancel",
+     "call": "task_cancel",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "task_list",
+     "call": "task_list",
+     "error": false
+    },
+    {
+     "tool": "task_get",
+     "call": "task_get",
+     "error": false
+    },
+    {
+     "tool": "task_update",
+     "call": "task_update",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S09",
+   "skill": "ulw-loop",
+   "requirement": {
+    "tools": [
+     "create_goal",
+     "get_goal",
+     "task",
+     "task_cancel",
+     "task_create",
+     "task_get",
+     "task_list",
+     "task_output",
+     "task_send",
+     "task_update",
+     "team_create",
+     "todo",
+     "update_goal",
+     "workflow"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "create_goal",
+    "eval",
+    "get_goal",
+    "read",
+    "task",
+    "task_cancel",
+    "task_create",
+    "task_get",
+    "task_list",
+    "task_output",
+    "task_send",
+    "task_update",
+    "team_create",
+    "todo",
+    "update_goal",
+    "workflow",
+    "write"
+   ],
+   "unmet": [
+    {
+     "need": "OMO_AGENT_TOOLKIT_SDK_ROOT",
+     "reason": "QuickJS SDK root not approved for governed cells (APPROVED_SDK_ROOTS): env() gives no root for it",
+     "owner": "todo 19"
+    }
+   ],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "todo",
+     "call": "todo",
+     "error": false
+    },
+    {
+     "tool": "todo",
+     "call": "todo",
+     "error": false
+    },
+    {
+     "tool": "create_goal",
+     "call": "create_goal",
+     "error": false
+    },
+    {
+     "tool": "get_goal",
+     "call": "get_goal",
+     "error": false
+    },
+    {
+     "tool": "update_goal",
+     "call": "update_goal",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "task_cancel",
+     "call": "task_cancel",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "task_list",
+     "call": "task_list",
+     "error": false
+    },
+    {
+     "tool": "task_get",
+     "call": "task_get",
+     "error": false
+    },
+    {
+     "tool": "task_update",
+     "call": "task_update",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "team": 1
+   }
+  },
+  {
+   "id": "S10",
+   "skill": "debugging",
+   "requirement": {
+    "tools": [
+     "kill_bash",
+     "monitor",
+     "read",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create",
+     "team_delete",
+     "write"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "kill_bash",
+    "monitor",
+    "read",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S11",
+   "skill": "ultimate-browsing",
+   "requirement": {
+    "tools": [
+     "web_search_exa"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "write",
+    "zgw_aside"
+   ],
+   "unmet": [
+    {
+     "need": "web_search_exa",
+     "reason": "catalog: not grantable (availability internal_provider, adapter not_grantable)",
+     "owner": "todo 8"
+    }
+   ],
+   "browser": {
+    "dom": [
+     "T100",
+     "T100"
+    ],
+    "actions": [],
+    "navigations": [
+     "T100:https://qa-s-s11.example/page/next"
+    ],
+    "opened": [
+     "T100"
+    ],
+    "closed": [
+     "T100"
+    ]
+   },
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S12",
+   "skill": "visualize",
+   "requirement": {
+    "tools": [
+     "show_html_page"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "show_html_page",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "show_html_page",
+     "call": "show_html_page",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S13",
+   "skill": "data-scientist",
+   "requirement": {
+    "tools": [
+     "show_html_page"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "show_html_page",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "show_html_page",
+     "call": "show_html_page",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S14",
+   "skill": "browser",
+   "requirement": {
+    "tools": [],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "write",
+    "zgw_aside"
+   ],
+   "unmet": [],
+   "browser": {
+    "dom": [
+     "T100",
+     "T100",
+     "T100",
+     "T100",
+     "T100",
+     "T100",
+     "T100"
+    ],
+    "actions": [
+     "T100:0:click",
+     "T100:1:fill=qa-s S14"
+    ],
+    "navigations": [],
+    "opened": [
+     "T100"
+    ],
+    "closed": [
+     "T100"
+    ]
+   },
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S15",
+   "skill": "visual-qa",
+   "requirement": {
+    "tools": [
+     "kill_bash",
+     "look_at",
+     "monitor",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create",
+     "team_delete"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "kill_bash",
+    "look_at",
+    "monitor",
+    "read",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "write",
+    "zgw_aside"
+   ],
+   "unmet": [
+    {
+     "need": "viewport sizes",
+     "reason": "zgw_aside has no viewport operation (closed input union, ASIDE_PARAMETERS); captures use the tab's own size",
+     "owner": "todo 20"
+    }
+   ],
+   "browser": {
+    "dom": [
+     "T100",
+     "T100"
+    ],
+    "actions": [],
+    "navigations": [],
+    "opened": [
+     "T100"
+    ],
+    "closed": [
+     "T100"
+    ]
+   },
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "look_at",
+     "call": "look_at",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S16",
+   "skill": "git-master",
+   "requirement": {
+    "tools": [],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S17",
+   "skill": "lsp-setup",
+   "requirement": {
+    "tools": [
+     "bash"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S18",
+   "skill": "programming",
+   "requirement": {
+    "tools": [
+     "find",
+     "kill_bash",
+     "monitor",
+     "read",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create",
+     "team_delete",
+     "write"
+    ],
+    "children": [
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "find",
+    "kill_bash",
+    "monitor",
+    "read",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "find",
+     "call": "find",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S19",
+   "skill": "remove-ai-slops",
+   "requirement": {
+    "tools": [
+     "edit",
+     "kill_bash",
+     "lsp_diagnostics",
+     "monitor",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create",
+     "team_delete"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "edit",
+    "eval",
+    "kill_bash",
+    "lsp_diagnostics",
+    "monitor",
+    "read",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "edit",
+     "call": "edit",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "lsp_diagnostics",
+     "call": "lsp_diagnostics",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S20",
+   "skill": "ulw-execute",
+   "requirement": {
+    "tools": [
+     "create_goal",
+     "kill_bash",
+     "monitor",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create",
+     "team_delete",
+     "workflow"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "create_goal",
+    "eval",
+    "kill_bash",
+    "monitor",
+    "read",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "update_goal",
+    "workflow",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "create_goal",
+     "call": "create_goal",
+     "error": false
+    },
+    {
+     "tool": "update_goal",
+     "call": "update_goal",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S21",
+   "skill": "hyperplan",
+   "requirement": {
+    "tools": [
+     "task",
+     "task_send",
+     "team_create",
+     "team_delete"
+    ],
+    "children": [
+     "category",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "task",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "team": 1
+   }
+  },
+  {
+   "id": "S23",
+   "skill": "ulw-plan",
+   "requirement": {
+    "tools": [
+     "ask_user_question",
+     "request_user_input",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "ask_user_question",
+    "bash",
+    "eval",
+    "read",
+    "request_user_input",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "ask_user_question",
+     "call": "ask_user_question",
+     "error": false
+    },
+    {
+     "tool": "request_user_input",
+     "call": "request_user_input",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S25",
+   "skill": "review-work",
+   "requirement": {
+    "tools": [
+     "kill_bash",
+     "monitor",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create",
+     "team_delete"
+    ],
+    "children": [
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "oracle",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "kill_bash",
+    "monitor",
+    "read",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "write",
+    "zgw_aside"
+   ],
+   "unmet": [],
+   "browser": {
+    "dom": [
+     "T100",
+     "T100",
+     "T100"
+    ],
+    "actions": [
+     "T100:0:click"
+    ],
+    "navigations": [],
+    "opened": [
+     "T100"
+    ],
+    "closed": [
+     "T100"
+    ]
+   },
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:oracle",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "oracle": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S26",
+   "skill": "refactor",
+   "requirement": {
+    "tools": [
+     "grep",
+     "kill_bash",
+     "monitor",
+     "task",
+     "task_create",
+     "task_output",
+     "task_send",
+     "team_create",
+     "team_delete"
+    ],
+    "children": [
+     "category",
+     "explore",
+     "librarian",
+     "omo-native-gate-reviewer",
+     "plan-consultant",
+     "plan-reviewer",
+     "team"
+    ]
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "grep",
+    "kill_bash",
+    "monitor",
+    "read",
+    "task",
+    "task_create",
+    "task_output",
+    "task_send",
+    "team_create",
+    "team_delete",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "child:category",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:explore",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:librarian",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:omo-native-gate-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-consultant",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "child:plan-reviewer",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task",
+     "call": "task",
+     "error": false
+    },
+    {
+     "tool": "task_output",
+     "call": "task_output",
+     "error": false
+    },
+    {
+     "tool": "task_send",
+     "call": "task_send",
+     "error": false
+    },
+    {
+     "tool": "team_create",
+     "call": "team_create",
+     "error": false
+    },
+    {
+     "tool": "task_create",
+     "call": "task_create",
+     "error": false
+    },
+    {
+     "tool": "team_delete",
+     "call": "team_delete",
+     "error": false
+    }
+   ],
+   "childRuns": {
+    "category": 1,
+    "explore": 1,
+    "librarian": 1,
+    "omo-native-gate-reviewer": 1,
+    "plan-consultant": 1,
+    "plan-reviewer": 2,
+    "team": 1
+   }
+  },
+  {
+   "id": "S28",
+   "skill": "gpt-image-gen",
+   "requirement": {
+    "tools": [
+     "bash",
+     "eval",
+     "generate_image"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "read",
+    "write"
+   ],
+   "unmet": [
+    {
+     "need": "generate_image",
+     "reason": "needs an image provider credential and its network service; the fixture engine registers no image provider, so the tool is not offered",
+     "owner": "todos 9 and 12 (P08)"
+    }
+   ],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S29",
+   "skill": "bun",
+   "requirement": {
+    "tools": [
+     "bash",
+     "eval",
+     "ls",
+     "monitor"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "ls",
+    "monitor",
+    "read",
+    "write"
+   ],
+   "unmet": [],
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "ls",
+     "call": "ls",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  },
+  {
+   "id": "S30",
+   "skill": "computer-use",
+   "requirement": {
+    "tools": [
+     "computer",
+     "find",
+     "tool_search"
+    ],
+    "children": []
+   },
+   "granted": [
+    "bash",
+    "eval",
+    "find",
+    "read",
+    "tool_search",
+    "write",
+    "zgw_aside"
+   ],
+   "unmet": [
+    {
+     "need": "computer",
+     "reason": "catalog: not grantable (availability registered, adapter browser_target)",
+     "owner": "todo 26 (bug 549, NO_ADAPTER_TOOLS)"
+    },
+    {
+     "need": "desktop input, accessibility tree and processes",
+     "reason": "zgw_aside acts on browser tabs only; the desktop tool computer is not grantable",
+     "owner": "todo 26 (bug 549, NO_ADAPTER_TOOLS)"
+    }
+   ],
+   "browser": {
+    "dom": [
+     "T100"
+    ],
+    "actions": [],
+    "navigations": [],
+    "opened": [
+     "T100"
+    ],
+    "closed": [
+     "T100"
+    ]
+   },
+   "steps": [
+    {
+     "tool": "write",
+     "call": "write",
+     "error": false
+    },
+    {
+     "tool": "read",
+     "call": "read",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "zgw_aside",
+     "call": "zgw_aside",
+     "error": false
+    },
+    {
+     "tool": "find",
+     "call": "find",
+     "error": false
+    },
+    {
+     "tool": "eval",
+     "call": "eval",
+     "error": false
+    },
+    {
+     "tool": "tool_search",
+     "call": "tool_search",
+     "error": false
+    }
+   ],
+   "childRuns": {}
+  }
+ ]
+}

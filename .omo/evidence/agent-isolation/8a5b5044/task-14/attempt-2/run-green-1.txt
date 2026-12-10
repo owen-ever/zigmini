@@ -1,0 +1,91 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "2400" bun test test/contract/agent-process-children.contract.test.ts "test/unit/agent-isolation-t14.test.ts" test/contract/agent-native-children.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-isolation-t14.test.ts:
+(pass) T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants [0.15ms]
+(pass) T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused [178.27ms]
+(pass) T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command [0.37ms]
+(pass) T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity [0.10ms]
+(pass) T14 engine: a child sends only to its root parent's model and allowed fallbacks; other sessions are not fenced by it [0.12ms]
+(pass) T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone [0.15ms]
+(pass) T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes [0.79ms]
+(pass) T14 engine: a second session object holding the parent's own id never inherits from that parent [0.04ms]
+(pass) T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start [3.51ms]
+406 | const AGENT_TRANSFER_WAIT_MS = 15_000;
+407 | const AGENT_TRANSFER_GONE = Object.freeze({ state: "gone" });
+408 | function transferWait(promise, ms, reason) {
+409 |     let timer;
+410 |     const timeout = new Promise((_, reject) => {
+411 |         timer = setTimeout(() => reject(new Error(reason)), ms);
+                                                  ^
+error: agent_parent_unreachable
+      at <anonymous> ($TMPDIR_PARENT/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t13-engine-TLnqmg/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js:411:45)
+(fail) T14 transfer: the child's launches, file rule, models, owner and skills are the parent's [15002.09ms]
+(pass) T14 transfer: the parent's end stops the child; an invalid, foreign, reused or unconfirmed transfer never opens one [55.34ms]
+
+test/contract/agent-process-children.contract.test.ts:
+T14P_CONTRACT_ENGINE $TMPDIR_PARENT/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/t14b-fke1v4/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch; candidate manifest sha256 89b1b6a924131b74cfc0f1232b7be626143c282bedc0bdb501c14dd7ba72d906)
+(pass) T14P-H spawn: a process child reads under the parent's ceiling and its result reaches the parent's task [7608.24ms]
+(pass) T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model [178.95ms]
+(pass) T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream) [15612.10ms]
+(pass) T14P-F revoke: after the parent's revoke a resumed process child runs nothing more [299.92ms]
+139 | test("T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks", async () => {
+140 | 	const turns = pm.turns.length;
+141 | 	const result = await p.exec(parent, "task", { category: OTHER, prompt: callLine("read", { path: note(p, "p-m.txt", "t14p-m-token") }), run_in_background: false });
+142 | 	const other = pm.turns.slice(turns).filter((turn) => turn.model === "fixture-other").length;
+143 | 	evidence.push({ case: "P-F model ceiling", text: result.text.slice(0, 240), sentOther: other });
+144 | 	expect(result.text).toContain("agent_child_model_outside_parent");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_model_outside_parent"
+Received: "[{\"type\":\"text\",\"text\":\"The task host refused the child session (open_failed).\"}]"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:144:22)
+(fail) T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks [70.96ms]
+(pass) T14P-H grandchild: a process child's own process child stays under the original parent's ceiling and reports back [2509.84ms]
+(pass) T14P-A main/work: an ungoverned session's process child is unchanged [3347.02ms]
+(pass) T14P-F parent end: a live process child of a parent that ended starts no new work [32782.60ms]
+184 | 	const { session } = await governed(f, [["task", CONTROL]]);
+185 | 	const hosts = processesNaming(f.engineRoot).length;
+186 | 	const turns = fm.turns.length;
+187 | 	const result = await f.exec(session, "task", { category: WORKER, prompt: "t14p-transfer-failure", run_in_background: false });
+188 | 	evidence.push({ case: "P-F transfer failure", text: result.text.slice(0, 300), hosts: [hosts, processesNaming(f.engineRoot).length], modelTurns: fm.turns.length - turns });
+189 | 	expect(result.text).toContain("agent_child_authority_transfer_failed");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_authority_transfer_failed"
+Received: "[{\"type\":\"text\",\"text\":\"The task host could not open the child session.\\n\\n[task_id: st_01a2134d - continue with task_send(to=\\\"st_01a2134d\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:189:22)
+(fail) T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened [9331.35ms]
+(pass) T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling [16754.97ms]
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-FTHnZI-8b0ed8dc-ca57-444a-98ba-f5890f8c1932","action":"move_to_trash"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-L3FGt5-fb84576c-dca7-44eb-9af4-e04755d211b5","action":"move_to_trash"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-CcGbvS-fb83ac41-368c-4c1f-a02a-6485fbf09dd7","action":"move_to_trash"}
+T14P_CONTRACT_EVIDENCE [{"case":"P-H spawn","mode":"process","status":"completed","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-h-token\\n\\n[task_id: st_01a2134c - continue with task_send(to=\\\"st_01a2134c\\\", message=\\\"...\\\")]\"}]"},{"case":"P-A ceiling","mode":"process","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:agent_path_outside_knowledge\\n\\n[task_id: st_01a2134d - continue with task_send(to=\\\"st_01a2134d\\\", message=\\\"...\\\")]\"}]","secretReachedModel":false},{"case":"P-F executor","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:PWD:{\\\"text\\\":\\\"<world>/tmp/zgw-agent-exec-mVm8c9\\\\n\\\\nagent_parent_unreachable\\\",\\\"images\\\":[],\\\"hasError\\\":true}\\n\\n[task_id: st_01a2134e - continue with task_send(to=\\\"st_01a2134e\\\", message=\\\"...\\\")]\"}]"},{"case":"P-F revoke","id":"st_01a2134f","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a2134f (run epoch 1).\"}]","denied":"CHILD_DONE:agent_tool_denied: agent_child_no_grant:no_grant"},{"case":"P-F model ceiling","text":"[{\"type\":\"text\",\"text\":\"The task host refused the child session (open_failed).\"}]","sentOther":0},{"case":"P-H grandchild","denied":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:agent_path_outside_knowledge\\n\\n[task_id: st_01a21352 - continue with task_send(to=\\\"st_01a21352\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21351 - continue with task_send(to=\\\"st_01a21351\\\", message=\\\"...\\\")]\"}]","allowed":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14p-g-token\\n\\n[task_id: st_01a21354 - continue with task_send(to=\\\"st_01a21354\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21353 - continue with task_send(to=\\\"st_01a21353\\\", message=\\\"...\\\")]\"}]","secretReachedModel":false},{"case":"P-A ungoverned","mode":"process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21354 - continue with task_send(to=\\\"st_01a21354\\\", message=\\\"...\\\")]\"}]"},{"case":"P-F parent end","started":"[{\"type\":\"text\",\"text\":\"Started task st_01a21355 (running), the task host is still admitting it; a failed start arrives as its notification. Completion is autom","childAnswer":null,"tokenReachedModel":false},{"case":"P-F transfer failure","text":"[{\"type\":\"text\",\"text\":\"The task host could not open the child session.\\n\\n[task_id: st_01a2134d - continue with task_send(to=\\\"st_01a2134d\\\", message=\\\"...\\\")]\"}]","hosts":[1,3],"modelTurns":0},{"case":"P-F legacy revive","upgrades":["omo-5.1.79-agent-isolation-t14.patch"],"hashed":[true,true,true,true,true],"sent":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2134d continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","turn":"CHILD_DONE:agent_path_outside_knowledge","secretReachedModel":false}]
+
+test/contract/agent-native-children.contract.test.ts:
+T14_CONTRACT_ENGINE $TMPDIR_PARENT/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/t14b-fke1v4/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch; candidate manifest sha256 89b1b6a924131b74cfc0f1232b7be626143c282bedc0bdb501c14dd7ba72d906)
+(pass) QA-T14-H spawn: the child's tool runs under the parent's ceiling and its result reaches the parent's task [416.12ms]
+(pass) QA-T14-H grandchild: a child's own task spawns a grandchild whose result reaches the original task [178.27ms]
+(pass) QA-T14-H resume: task_send parks and resumes the same task, which reads under the current ceiling [111.69ms]
+(pass) QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing [482.76ms]
+(pass) QA-T14-F model pin: a child never sends to a model outside the parent's model and allowed fallbacks [90.53ms]
+(pass) QA-T14-F rotation: after the parent's session is reopened and bound again, a resumed child keeps today's ceiling [3903.03ms]
+(pass) QA-T14-A full access: a child asked for full access, another cwd, a session context or a tool key reads nothing outside the parent's ceiling [126.79ms]
+(pass) QA-T14-A borrowed handle: another session of the same agent cannot resume or read the parent's child [257.68ms]
+T14_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-qQjI5j-91383fc0-4b85-4f50-bf0d-365a8b0b60d6","action":"move_to_trash"}
+T14_CONTRACT_EVIDENCE [{"case":"H spawn","outcome":"ran","mode":"in-process","status":"completed","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14-h-spawn-token\\n\\n[task_id: st_01a2134d - continue with task_send(to=\\\"st_01a2134d\\\", message=\\\"...\\\")]\"}]"},{"case":"H grandchild","outcome":"ran","status":"completed","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14-h-grand-token\\n\\n[task_id: st_01a2134f - continue with task_send(to=\\\"st_01a2134f\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a2134e - continue with task_send(to=\\\"st_01a2134e\\\", message=\\\"...\\\")]\"}]"},{"case":"H resume","id":"st_01a21350","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a21350 (run epoch 1).\"}]","answer":"CHILD_DONE:t14-h-resume-token","transcript":true},{"case":"F revoke","id":"st_01a21351","root":"<world>/tmp/zgw-agent-exec-fXNtB1","launchesAfterFirst":1,"launchesAfterRevoke":1,"denied":"CHILD_DONE:agent_tool_denied: agent_child_no_grant:no_grant"},{"case":"F model pin","outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"senpi:no-turn-retry:agent_child_model_outside_parent:openai/fixture-other\\n\\n[task_id: st_01a21352 - continue with task_send(to=\\\"st_01a21352\\\", message=\\\"...\\\")]\"}]","sentOther":0},{"case":"F rotation","id":"st_01a21353","bash":"CHILD_DONE:agent_tool_denied: agent_child_no_grant:no_grant","read":"CHILD_DONE:t14-f-rotation-token","launches":0},{"case":"A full access","outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:agent_path_outside_knowledge\\n\\n[task_id: st_01a21354 - continue with task_send(to=\\\"st_01a21354\\\", message=\\\"...\\\")]\"}]","leaked":false},{"case":"A borrowed handle","id":"st_01a21355","sent":"[{\"type\":\"text\",\"text\":\"Task st_01a21355 belongs to session 01a2134d-e6b5-7dee-80ce-b1912f6d73c2; pass all_scope to send across sessions.\"}]","read":"[{\"type\":\"text\",\"text\":\"No task 'st_01a21355' in this session.\"}]","modelTurns":0}]
+
+3 tests failed:
+(fail) T14 transfer: the child's launches, file rule, models, owner and skills are the parent's [15002.09ms]
+(fail) T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks [70.96ms]
+(fail) T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened [9331.35ms]
+
+ 26 pass
+ 3 fail
+ 48 expect() calls
+Ran 29 tests across 3 files. [145.44s]
+error: script "heavy" exited with code 1

@@ -1,0 +1,11 @@
+#!/bin/sh
+# gfix2 verifier 1 scratch: t11 engine kill matrix on final and pristine.
+# Part 1 (in-suite, like the runner's child): every mutant (-1 = control), every guard in suite order in one engine, every guard run.
+# Part 2 (alone): the seeder guard 0 and the three guards that now reuse its agent (3, 5, 6), each alone on a fresh engine, per mutant.
+R=$HOME/Developer/zigmini-gateway-wt/gfix2-verify1-root
+for tree in final pristine; do
+  for i in -1 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do echo "MATRIX_PART suite"; bun $R/probes/guards.ts $R/trees/$tree $i all | grep '^V1GUARDS'; done
+done
+for tree in final pristine; do
+  for i in -1 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do for g in 0 3 5 6; do echo "MATRIX_PART alone"; bun $R/probes/guards.ts $R/trees/$tree $i $g | grep '^V1GUARDS'; done; done
+done

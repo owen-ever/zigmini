@@ -1,0 +1,143 @@
+{
+  "target": "improvement 348 web/agents.js model row: FIELD_PRESENTATION, editorRows, modelOptionKey, modelSelection, modelSelectValue, validateEditor",
+  "seed": 1038692665,
+  "count": 12,
+  "candidates": 118,
+  "excluded": {},
+  "ms": 1136,
+  "results": [
+    {
+      "id": "web/agents.js#equality-flip#0#const own = ownValue !== undefined;",
+      "file": "web/agents.js",
+      "line": 583,
+      "operator": "equality-flip",
+      "before": "\t\tconst own = ownValue !== undefined;",
+      "after": "\t\tconst own = ownValue === undefined;",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#unparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "file": "web/agents.js",
+      "line": 600,
+      "operator": "logical-flip",
+      "before": "\t\t\tunparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "after": "\t\t\tunparsed: state.unparsed.has(top) || !state.touched.has(top),",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#logical-flip#2#const unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);",
+      "file": "web/agents.js",
+      "line": 781,
+      "operator": "logical-flip",
+      "before": "\t\tconst unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);",
+      "after": "\t\tconst unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId || option.agentUnavailable);",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#return rows;",
+      "file": "web/agents.js",
+      "line": 604,
+      "operator": "statement-deletion",
+      "before": "\treturn rows;",
+      "after": "",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: undefined is not an object (evaluating 'rows.find')",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "file": "web/agents.js",
+      "line": 880,
+      "operator": "logical-flip",
+      "before": "\tif (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "after": "\tif (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) && maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#const listed = list.find((option) => option.provider === provider && option.id === modelId);",
+      "file": "web/agents.js",
+      "line": 782,
+      "operator": "equality-flip",
+      "before": "\t\tconst listed = list.find((option) => option.provider === provider && option.id === modelId);",
+      "after": "\t\tconst listed = list.find((option) => option.provider !== provider && option.id === modelId);",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/agents.js#equality-flip#1#else if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" && listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "file": "web/agents.js",
+      "line": 784,
+      "operator": "equality-flip",
+      "before": "\t\telse if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" && listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "after": "\t\telse if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" && listed.name === \"\" ? listed.name : listed.id, provider, modelId };",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#schema: { label: \"agents.field.schema.label\", help: \"agents.field.schema.help\", hidden: true },",
+      "file": "web/agents.js",
+      "line": 64,
+      "operator": "boolean-flip",
+      "before": "\tschema: { label: \"agents.field.schema.label\", help: \"agents.field.schema.help\", hidden: true },",
+      "after": "\tschema: { label: \"agents.field.schema.label\", help: \"agents.field.schema.help\", hidden: false },",
+      "killedBy": "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#const state = status === \"ready\" ? (list.length === 0 ? \"empty\" : \"ready\") : status === \"failed\" ? \"failed\" : \"loading\";",
+      "file": "web/agents.js",
+      "line": 766,
+      "operator": "equality-flip",
+      "before": "\tconst state = status === \"ready\" ? (list.length === 0 ? \"empty\" : \"ready\") : status === \"failed\" ? \"failed\" : \"loading\";",
+      "after": "\tconst state = status !== \"ready\" ? (list.length === 0 ? \"empty\" : \"ready\") : status === \"failed\" ? \"failed\" : \"loading\";",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!group) {",
+      "file": "web/agents.js",
+      "line": 770,
+      "operator": "negation-removal",
+      "before": "\t\tif (!group) {",
+      "after": "\t\tif (group) {",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: undefined is not an object (evaluating 'group.options')",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "file": "web/agents.js",
+      "line": 880,
+      "operator": "equality-flip",
+      "before": "\tif (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "after": "\tif (maxBytes === undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "killedBy": "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#\"model.provider\": { label: \"agents.field.model.provider.label\", hidden: true }, \"model.modelId\": { label: \"agents.field.model.modelId.label\", hidden: true },",
+      "file": "web/agents.js",
+      "line": 72,
+      "operator": "boolean-flip",
+      "before": "\t\"model.provider\": { label: \"agents.field.model.provider.label\", hidden: true }, \"model.modelId\": { label: \"agents.field.model.modelId.label\", hidden: true },",
+      "after": "\t\"model.provider\": { label: \"agents.field.model.provider.label\", hidden: false }, \"model.modelId\": { label: \"agents.field.model.modelId.label\", hidden: true },",
+      "killedBy": "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    }
+  ],
+  "survivors": []
+}

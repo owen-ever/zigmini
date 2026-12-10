@@ -1,0 +1,105 @@
+{
+ "AdversarialVerify": {
+  "task": "14. native 자식 생성·재개·손자의 현재 권한 상한 연결 (work 8a5b5044), executor attempt 2",
+  "verifier": "independent verifier, attempt 2 (Claude Opus 5.5)",
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": 0.86,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t14",
+  "head": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (+ uncommitted attempt 2; patch sha256 e343d06b16e817c65077bdff7c8dfc887b9bec9eb26a76fb29472087ba9af622, candidate manifest sha256 2757cea805ff6329b14a45d423ec15356f9fbf4fe25b36f4832fd13866f8cf1e)",
+  "scope": "Operator decision (card '작업 14 설계', answer '(나) 이번에 만들기', relayed by main as command_seq 128): process-mode task children carry the parent's current authority over a one-time channel; workflow, workpool, team and eval helpers are todo 15 and judged here only for fail-closed behavior.",
+  "summary": "Both round-1 defects are fixed and no new widening was found. On the real engine, process-mode children, process grandchildren, resumes, the parent's revoke, end, replacement and death, the model ceiling and the skill manifest all stay within the parent's current authority (my 10 process attacks 10/0 post, 1 pass / 9 fail pre with identical inputs; the one pre pass is main/work, expected unchanged). F1: a legacy process record revived after the upgrade is refused at the outside read (pre: the secret reached the model). F2: EQUIVALENT is empty and the former mutant is killed. The channel resists forged, garbage and ask-before-hello clients; its folder is private; no token is written to disk. The in-process path from round 1 still holds (my 12 attacks 12/0). Remaining items are low-severity observations and evidence staleness, none blocking.",
+  "findings": [
+   {
+    "id": "O1",
+    "severity": "low",
+    "class": "product (robustness, not authority)",
+    "title": "The parent's channel server keeps an unauthenticated connection open forever",
+    "where": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch serveTransfer (dispatch.js): no deadline for the hello; transferLines buffers up to 8 MiB per connection",
+    "detail": "W-P1: a client that connects and never says hello stays open (closedByServer false after 2 s); same user only (folder 700). It gains nothing (every non-hello first line closes it) but can hold sockets and memory in the parent's engine process. Suggest closing a connection without a valid hello within the transfer wait.",
+    "evidence": ["verify-attempt-2/process-post.txt"]
+   },
+   {
+    "id": "O2",
+    "severity": "low",
+    "class": "product (residual window)",
+    "title": "Resource checks later inside an already running tool read the child's copy, which the parent updates asynchronously",
+    "where": "patch transferredAuthority.checkResource -> link.held (dispatch.js); pushTransfer on agentAuthorityChanged",
+    "detail": "Starts (agentConfirmStart asks live and the parent sends its state before the answer), restricted launches and file decisions ask the parent live, so W-P6's revoke between refreshes ran nothing. A resource check made later inside a tool that already started uses the last pushed snapshot; after a revoke that copy is stale for one socket round trip. Not reproduced as an effect; recorded as a residual.",
+    "evidence": ["verify-attempt-2/process-post.txt"]
+   },
+   {
+    "id": "O3",
+    "severity": "low",
+    "class": "evidence",
+    "title": "Some attempt-2 evidence numbers are stale",
+    "detail": "run-fail-first-a2.txt (3 pass / 18 fail, 21 cases) predates the current test files; on the current bytes the executor's two contract files give 6 pass / 12 fail pre-change (passes: normal paths, main/work, borrowed handle) and 18/0 post. doneclaim.json says new_cases 17, sentinels 7 (41%); the tree has 18 contract cases and 14 guards (14/32 = 44%). evidence.md says patch on 5 files; correct. The conclusions do not change.",
+    "evidence": ["verify-attempt-2/contracts-t14-pre.txt", "verify-attempt-2/contracts-t14-post.txt"]
+   },
+   {
+    "id": "O4",
+    "severity": "info",
+    "class": "behavior",
+    "title": "Usability after parent replacement / legacy revive",
+    "detail": "W-P8: after the parent is closed and reopened, the first task_send to its earlier process child answers 'slow to answer' and is not delivered within 25 s; a later send revives the child under the new parent. W-L1 (post): a second message sent while the revived child was still settling was steered into an idle live child and started no turn (0 launches), so the bash leg of the legacy revive was not exercised; the outside read was refused. No widening in either case.",
+    "evidence": ["verify-attempt-2/process-post.txt"]
+   },
+   {
+    "id": "B1",
+    "severity": "info",
+    "class": "scope boundary (todo 15)",
+    "title": "Todo-15 paths",
+    "detail": "team_create from a governed parent: member refused with agent_child_process_refused, member prompt in 0 requests, host processes 5 -> 5 (run W-P3; pre: the member ran). Workpool resolve throws Us(policy_denied, agent_child_process_refused) before returning a start (code path, omo-task.js after patch at offset ~727465). The old child-process runner (buildSpawn) refuses a governed parent (agent_child_authority_transfer_unavailable). Workflow DAG nodes are NOT refused: they reach the manager start and JJ, so they get the same transfer as a task child (fail-closed by inheritance; code path, not run). Eval helpers and omo.js's in-process facts/compaction child (createAgentSession, no spawnedBy) are not covered by todo 14 and were not judged.",
+    "evidence": ["verify-attempt-2/process-post.txt"]
+   },
+   {
+    "id": "C3",
+    "severity": "info",
+    "class": "check 3 (module copies)",
+    "title": "No production path splits the transfer state",
+    "detail": "One dispatch.js per engine tree; every importer (agent-session.js, main.js, bootstrap.js, mcp/invocation.js, mcp/expose/register.js, execution/preflight-carry.js, modes/rpc/project-write-gate.js) uses the same file. Sessions run in session workers (modes/rpc/session-worker.js) which import ../../main.js and the core by the same relative paths, so each realm (main thread or worker) has exactly one instance holding connect (main.js createRuntime), checks (agent-session.js) and transfer (omo-task.js via the realm's globalThis registry). bundle/chunks/session-worker.js inlines an older dispatch module without any agent code, but startSessionWorker uses it only when isBunBinary (compiled binary); the gateway launches omo-ai/bin/omo.js. Per-copy agentTransfer only matters for test processes that load several copies.",
+    "evidence": ["verify-attempt-2.json (this finding)"]
+   }
+  ],
+  "checks": {
+   "1_fail_first_and_green": "my process attacks: pre 1 pass / 9 fail (secret, skill body, team member, old-model resume, revoked commands ran unrestricted, ended parent's child read, replacement leak, killed parent's child read, legacy leak), post 10/0; executor's two t14 contract files pre 6/12, post 18/0; F1 legacy revive: pre the secret reached the model, post agent_path_outside_knowledge",
+   "2_channel_attacks": "forged hello, ask before hello, garbage: closed by the server, nothing sent; replay: no token on disk, a reused or closed token is destroyed (code + guard); child that never closes: parent destroys the socket; parent killed mid-call: nothing (W-P9); folder 700 / own uid; cross-child: each child its own answer (W-P7); launch.id collision fixed (release field `launch`), unknown answer id ignored; revoke between refreshes: nothing ran (W-P6), residual O2; idle unauthenticated connection O1",
+   "3_module_copies": "C3: one instance per realm in production; no split",
+   "4_F2_F5_removed_lines": "EQUIVALENT {}; former mutant killed by the own-id guard; 2 recoverable removed lines unobservable (wire probe: gone-with-models -> [], first push always sends); remaining removed items (refresh null return, connect return value, skills null check, instanceof Error) not recoverable from the bytes, probed by input (non-Error failure, null skills, odd answers all deny); F5: attempt-2 run-*.txt tracked, 0 home paths or user names in tracked task-14 files, attempt-2/logs empty",
+   "5_in_process_path": "my 12 round-1 attacks 12/0 (V-M2 updated: a governed process child now starts under the transferred authority); executor's in-process file 8/0",
+   "6_regression": "units 17 files 386/0; contracts 7 files 25/0 (inner 17, 22, 9, 11, 8, 6, 6, 8 all 0 fail); tsc exit 0; engine-boundary inside the units; re-derivation 11 patches (t14 last), 64 files, 0 mismatches; compat.json, shipped manifest revision 3 and baseline unchanged vs HEAD; known failures 6 files 11 pass / 19 fail, the 19 names identical to task-12/verify-attempt-1/known-failure-names.txt (0 new, 0 gone); mutation fresh seed 45246939 30/30, fresh seed 907198080 all 167 candidates killed, 0 survivors; sentinels 14/32 = 44%",
+   "7_scan": "zigmini scan (the worktree's CLI, ZGW_PORT=1 so no production call) through a temporary index (read-tree HEAD + add -A: untracked files, this file and verify-attempt-2/ included), run after this file's last write; the total is in the final report"
+  },
+  "commands": [
+   "engine: cp -cR <shared>/5.1.79-6ba5b04bd562aab0 $TMPDIR/t14w-root/engine/ (91/91 stock, 91/91 revision-1, ZIGMINI-MODIFIED.md e2d89492... before/after); stock tree cloned into the cache; bun test/fixtures/contract-engine.ts (revision 3, 91/91)",
+   "prefix: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=$TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/t14w-root/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl -e 'alarm shift; exec @ARGV' <N>",
+   "<prefix> 1500 bun test test/contract/t14w-process.contract.test.ts (wt T14W_LABEL=post -> exit 0, 10/0; wt-pre T14W_LABEL=pre -> exit 1, 1/9)",
+   "<prefix> 2400 bun test test/contract/agent-native-children.contract.test.ts test/contract/agent-process-children.contract.test.ts test/contract/t14v-attacks.contract.test.ts (wt) -> exit 0, 30/0; the first two on wt-pre -> exit 1, 6/12",
+   "<prefix> 1200 bun test test/unit/agent-isolation-t*.test.ts test/unit/agent-tool-{catalog,adapters,request,execution,permissions}.test.ts test/unit/engine-boundary.test.ts (worktree) -> exit 0, 386/0",
+   "<prefix> 2400 bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-terminal-handles.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts (worktree) -> exit 0, 25/0",
+   "<prefix> 900 bunx tsc --noEmit (worktree) -> exit 0",
+   "<prefix mutation> 1200 bun run test:mutation agent-isolation-t14 (ZGW_MUTATION_EVIDENCE_DIR=verify-attempt-2/mutation-runs) -> exit 0; again with ZGW_MUTATION_SEED=907198080 ZGW_MUTATION_SLICE=1/3, 2/3, 3/3 -> exit 0 each",
+   "<prefix> 2400 bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts test/contract/agent-control-native.contract.test.ts (worktree) -> exit 1 (the 19 known failures, names identical to the task-12 set)",
+   "light: bun rederive.ts <worktree> <revision-3 build> <scratch>; bun wire-probe.ts <wt> <scratch> (SENPI_AGENT_AUTHORITY_DIR=<scratch>); bun removed.ts <attempt-2/mutation-runs> <t14 patch>"
+  ],
+  "counts": {
+   "process_attacks_post": "10/0",
+   "process_attacks_pre": "1 pass / 9 fail",
+   "executor_t14_contracts_post": "18/0",
+   "executor_t14_contracts_pre": "6 pass / 12 fail",
+   "round1_in_process_attacks_post": "12/0",
+   "units": "386/0 (17 files)",
+   "contracts": "25/0 (7 files)",
+   "mutation": "30/30 (seed 45246939), 167/167 (seed 907198080, 3 slices)",
+   "rederive_mismatches": 0,
+   "known_failures": "11 pass / 19 fail, names identical to the task-12 set"
+  },
+  "evidence": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/verify-attempt-2/task-14-manual-qa.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/verify-attempt-2/"
+  ],
+  "repro": "Copy verify-attempt-2/t14w-process.contract.test.ts.txt to test/contract/t14w-process.contract.test.ts in a clone of the worktree (and in a clone whose candidate manifest and agent-tool-adapters.ts are HEAD's for the pre run) and run it with the prefix above.",
+  "cleanup": "processes naming the temp root or zgw-t13 worlds: 0; launchd labels: 0; every attack and contract world moved to the Trash by its own afterAll (processesLeft 0 each); no senpi-ca channel folder left; attachment-flow model-logs (9 files) moved to the Trash; f3-receipts unchanged (0 status entries); worktree status back to the 13 baseline entries plus this evidence; shared E2 folder 91/91 revision-1 and 91/91 stock hashes and ZIGMINI-MODIFIED.md e2d89492... before and after, 0 entries newer than the marker; ~/.zigmini newer than the marker: only the production gateway's logs/gateway.log, logs/bridge-b.log and data/gateway.sqlite-wal (written by the running gateway; nothing under ~/.zigmini/data opened by the verifier). $TMPDIR entries newer than the marker that are not provably the verifier's (collaboration-store-*, admission-world-*, zgw-t09-engine-*, zgw-t13-engine-*, senpi-bind-* and others; another session ran test:all meanwhile) were not touched. The worktree's git-ignored node_modules clone and the owned temp root go to the Trash after the scan; final counts in the final report."
+ }
+}

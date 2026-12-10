@@ -1,0 +1,70 @@
+{
+  "DoneClaim": {
+    "task": "2. 관리 세션의 최초 거부와 정책 수신 경계 연결 (attempt 2)",
+    "changed_files": [
+      "src/hub.ts",
+      "src/agent/tool-delivery.ts",
+      "src/agent/tool-permissions.ts",
+      "host/omo-bridge/agent-control.ts",
+      "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+      "test/fixtures/agent-isolation-baseline.manifest.json",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      "test/fixtures/agent-tool-engine.ts",
+      "test/fixtures/agent-session.ts",
+      "test/contract/agent-tool-engine.contract.test.ts",
+      "test/contract/agent-tool-authority-boundary.contract.inproc.ts",
+      "test/contract/agent-tool-aside-hold.contract.test.ts",
+      "test/contract/agent-tool-isolation.contract.test.ts",
+      "test/contract/agent-tool-migration.contract.inproc.ts",
+      "test/contract/agent-tool-resume.contract.inproc.ts",
+      "test/unit/agent-tool-request.test.ts",
+      "test/unit/agent-isolation-t02.guards.ts",
+      "test/unit/agent-tool-resume.guards.ts",
+      "test/mutation/agent-isolation-t02.test.ts",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/doneclaim.json"
+    ],
+    "tests": [
+      "QA: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts -> exit 0, 40 pass / 0 fail (engine contract 5/0, authority boundary 9/0) [.omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/logs/qa-final.log]",
+      "Verifier probe (a) = the QA command above -> exit 0. Probes (b) ACK lost (same-call and other-path writes after the crash) and (c) older-open rebind are now assertions in agent-tool-authority-boundary.contract.inproc.ts -> pass (I/O 0, binding_stale).",
+      "Failing-first, scratch clone with attempt-1 production code and the final tests: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts -> exit 1, authority boundary 1 pass / 8 fail [.omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/logs/failfirst-contract-final.log]; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy test -- bun test test/unit/agent-tool-request.test.ts test/unit/agent-tool-resume.test.ts -> exit 1, 54 pass / 17 fail [.omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/logs/failfirst-unit-final.log]",
+      "Typecheck: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy test -- bunx tsc --noEmit -> exit 0 [.omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/logs/tsc-final.log]",
+      "Contract regression: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-registry.contract.test.ts -> exit 0, 17 pass / 0 fail across 8 files [.omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/logs/contract-regression.log]",
+      "Unit regression: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy test -- bun test <122 files in .omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/unit-regression-files.json> -> exit 0, 2399 pass / 0 fail; timing-sensitive alone: test/unit/decision-reconcile.test.ts 9/0, test/unit/private-strings.test.ts 28/0 [.omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/logs/unit-regression.log, unit-timing-*.log]",
+      "Mutation: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy mutation -- bun run test:mutation agent-isolation-t02 -> exit 0, seed 1960696975, 32/32 killed, survivors 0; exhaustive ZGW_MUTATION_COUNT=1000 seed 1439411872 -> 239/239 [.omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/logs/mutation-official.log, mutation-full-candidates-2.log]"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/mutation.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/cleanup.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/failfirst-tree.json",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (18 attempt-2 rows)"
+    ],
+    "mutation": {
+      "new_cases": 33,
+      "sentinels": 25,
+      "seed": 1960696975,
+      "mutants": 32,
+      "survivors": 0
+    },
+    "cleanup": [
+      "processes left 0; launchd test labels left 0 (only com.zigmini.bridge, com.zigmini.gateway, com.zigmini.updater)",
+      "temp folders left 0: 306 pre-existing harness leak folders from my unit regression (api-world, retired-zgw-agent-session, read-guard, collaboration-store, admission-world, artifact-*) moved to ~/.Trash, attributed by birth time inside that run's window; my scratch root (failing-first clone, engine file copies, marker) moved to ~/.Trash; the engine fixture moved its own temp roots",
+      "find ~/.zigmini -newer <marker> -not -path '*/heavy-slots/*' -> 20 paths, 0 from test homes (git-guard state, production gateway/bridge logs and data)"
+    ],
+    "risks": [
+      "Decision settled: BC2 install/activate as two engine commands (zgw.agent_tool_policy installs and drops a managed session to pending-deny; zgw.agent_tool_activate applies only the exact stored install). Rejected: keeping the previous policy active until activate, because a lost activate would leave a revoked grant usable.",
+      "A managed session refuses tool starts (agent_authority_pending) in the short window between a new revision's install and its activate; this is fail-closed by design.",
+      "Stale-open ordering: the engine orders a binding change by the Hub's per-gateway bind sequence (AgentToolBindings.bind, sent as bindSequence on the rebind) and retires replaced bindings and generations; another gateway generation is not compared by number. The fence lives in engine memory; an engine restart clears it, which is safe because an older gateway process's socket dies with it.",
+      "Revision root fix: the engine accepts revision 0 and every side uses the store revision (no Math.max). test/unit/agent-tool-resume.guards.ts:146-147 pinned the collapse; changed to 0 with the reason in F.md. applyMigrationAtIdle now bumps the policy revision because the engine policy changes there (one revision, one content).",
+      "Mocks touched by the protocol change: test/fixtures/agent-tool-engine.ts (activate barrier before_activate outside BARRIER_POINTS, ledger installPolicy/activatePolicy), test/fixtures/agent-session.ts (the wire-level engine double now advertises agent_tool_authority_binding, required by the fail-closed Hub gate for test/unit/agent-tool-production.test.ts). Other zgw.agent_tool_policy mocks (agent-tool-resume.guards, agent-tool-delivery-recovery.guards, agent-tool-production.test, agent-tool-continuation-action.guards, agent-collaboration-baseline.guards, agent-tool-packaging.guards, races/resume/migration contracts) needed no change: an unmanaged engine still answers one step, and DeliveryLedger installPolicy/activatePolicy are optional.",
+      "Out of scope, not changed: hub.ts /internal/agent-tools/policy-ack still records a one-step revision ACK from a signed agent-session call (no production caller found); todo 25 should decide its place in the two-step ledger. API/UI must show applied only when sessionPolicyAck.state is applied; rows an earlier gateway wrote are unknown (todo 25/26). test/contract/agent-tool-resume.contract.inproc.ts:211 and agent-tool-races.contract.inproc.ts:45 still compute Math.max(rev, 1) for raw pushes to unmanaged sessions (harmless). src/engine/install.ts probe (todo 30) still sends revision 1 to an unmanaged session (still valid).",
+      "Mutation does not mutate the agent-session.js wrapper, the connection-handler commands or the main.js hook (they need a full engine clone per mutant); the engine contract covers them. dispatch.js decisions are mutated through the patch.",
+      "TMPDIR is shared with other tasks, so leak attribution is by birth-time window (evidence in cleanup.md); 423 newer folders of other tasks were left in place.",
+      "CHANGELOG.md and docs/patch-notes-next.md not touched (orchestrator). Nothing committed."
+    ]
+  }
+}

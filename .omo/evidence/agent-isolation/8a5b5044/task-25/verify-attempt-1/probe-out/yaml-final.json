@@ -1,0 +1,75 @@
+{
+ "createdWithModel": 201,
+ "createdBody": "ok",
+ "listed": {
+  "mode": "managed",
+  "baseline": [],
+  "items": []
+ },
+ "granted": [],
+ "toolsGranted": [],
+ "afterOpen": {
+  "application": {
+   "policyRevision": 0,
+   "state": "pending",
+   "appliedRevision": null,
+   "sessions": [
+    {
+     "convId": "cmx8f6x824",
+     "state": "pending",
+     "revision": null
+    }
+   ]
+  },
+  "policyAppliedRevision": "absent"
+ },
+ "runtime": {
+  "convId": "cmx8f6x824",
+  "definitionSha": "3244cf465a799d274f00a1e9aedd5c5ccb6c22685101372565dda1fce17a8848",
+  "recordedSha": "3244cf465a799d274f00a1e9aedd5c5ccb6c22685101372565dda1fce17a8848",
+  "session": "open",
+  "skills": {
+   "state": "applied",
+   "appliedSha": null,
+   "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+   "items": [
+    {
+     "name": "read",
+     "state": "ready"
+    },
+    {
+     "name": "webfetch",
+     "state": "ready"
+    }
+   ]
+  }
+ },
+ "detailFields": {
+  "schema": 1,
+  "skills": [
+   "read",
+   "webfetch"
+  ],
+  "collaboration": {
+   "targets": []
+  },
+  "tools": {
+   "web": true
+  },
+  "notify": false,
+  "rules": {
+   "gateway": true,
+   "install": true
+  },
+  "memory": {
+   "maxBytes": 8192
+  },
+  "name": "Interviewer",
+  "description": "Practice",
+  "model": {
+   "provider": "read",
+   "modelId": "webfetch"
+  }
+ },
+ "stale": false
+}

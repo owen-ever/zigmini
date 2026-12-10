@@ -1,0 +1,414 @@
+// Verifier scratch (todo 27, verify attempt 1). Real-surface QA of the request revision fence on the final bytes, reaching a real
+// `completed` through a registered agent: the real gateway process (test/fixtures/inbox-server.ts), the real bridge, the
+// agent-isolation candidate engine (E2 revision 3 + the candidate patches, built by the tree's own buildEngineClone; passed as
+// ZGW_OMO_BIN), the repo's scripted fake model (test/fixtures/agent-collaboration-gaps-model.ts), and the Aside browser through one
+// persistent `aside repl` on one tab this run opens and closes.
+//   bun t27-qa.ts <tree> <out>
+// Page instrumentation (labelled in every check): hold a real listing / cancel answer, rewrite a real listing row, answer a cancel
+// itself, buffer the live WebSocket frames of the page's own socket and inject a frame cloned from a captured real one.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [TREE, OUT] = process.argv.slice(2) as [string, string];
+const H = process.env.HOME!;
+const tilde = (text: string) => text.replaceAll(H, "~");
+for (const key of ["ZGW_RUNTIME_SLOT", "ZGW_RUNTIME_ENGINE"]) delete process.env[key];
+const { omoUnderTest } = await import(join(TREE, "test/contract/harness.ts"));
+const { startInboxServer } = await import(join(TREE, "test/fixtures/inbox-server.ts"));
+mkdirSync(OUT, { recursive: true });
+const log: Record<string, unknown>[] = [];
+const checks: { name: string; pass: boolean; detail: unknown }[] = [];
+const note = (step: string, data: Record<string, unknown> = {}) => { log.push({ step, ...data }); console.log(`QA ${step} ${tilde(JSON.stringify(data)).slice(0, 900)}`); };
+const check = (name: string, pass: boolean, detail: unknown) => { checks.push({ name, pass, detail }); console.log(`QA_CHECK ${pass ? "PASS" : "FAIL"} ${name} ${tilde(JSON.stringify(detail)).slice(0, 900)}`); };
+
+const repl = Bun.spawn(["aside", "repl"], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+const replReader = (repl.stdout as ReadableStream<Uint8Array>).getReader();
+const replDecoder = new TextDecoder();
+let replBuffer = "";
+let replSeq = 0;
+async function aside(body: string): Promise<string> {
+	const seq = ++replSeq;
+	const code = `try {\n${body}\n} catch (error) { console.log("QA_ERROR " + String(error?.message ?? error).slice(0, 500)); } finally { console.log("QA_END " + ${seq}); }`;
+	repl.stdin.write(`await (new (async function(){}.constructor)(Buffer.from(${JSON.stringify(Buffer.from(code, "utf8").toString("base64"))}, "base64").toString("utf8")))()\n`);
+	void repl.stdin.flush();
+	const out: string[] = [];
+	const deadline = Date.now() + 115_000;
+	for (;;) {
+		const newline = replBuffer.indexOf("\n");
+		if (newline >= 0) {
+			const line = replBuffer.slice(0, newline).replace(/\u001b\[[0-9;]*m/g, "");
+			replBuffer = replBuffer.slice(newline + 1);
+			if (line.endsWith(`QA_END ${seq}`)) break;
+			if (!/^(account|sessionDir):|^type 'help'/.test(line)) out.push(line);
+			continue;
+		}
+		if (Date.now() > deadline) throw new Error(`aside timeout ${seq}`);
+		const { done, value } = await replReader.read();
+		if (done) throw new Error(`aside repl ended: ${out.join("\n").slice(-1500)}`);
+		replBuffer += replDecoder.decode(value);
+	}
+	const error = out.find((line) => line.includes("QA_ERROR "));
+	if (error) throw new Error(`aside: ${error}`);
+	return out.join("\n");
+}
+const value = (out: string, tag: string) => {
+	const line = out.split("\n").map((entry) => entry.slice(Math.max(0, entry.indexOf(`${tag} `)))).find((entry) => entry.startsWith(`${tag} `));
+	if (!line) throw new Error(`aside output has no ${tag}: ${out.slice(-2000)}`);
+	return JSON.parse(line.slice(tag.length + 1));
+};
+const evaluate = async (expression: string) => value(await aside(`console.log("VAL " + JSON.stringify(await page.evaluate(${JSON.stringify(expression)})));`), "VAL");
+const waitFor = async (label: string, expression: string, timeout = 60_000) => {
+	await aside(`await page.waitForFunction(${JSON.stringify(expression)}, null, { timeout: ${timeout} });`).catch((error: Error) => { throw new Error(`${label}: ${error.message}`); });
+};
+async function shot(name: string): Promise<void> {
+	const out = await aside(`const b${replSeq} = await page.screenshot();
+console.log("SHOT " + JSON.stringify(Buffer.from(b${replSeq}).toString("base64")));`);
+	writeFileSync(join(OUT, `${name}.png`), Buffer.from(value(out, "SHOT") as string, "base64"));
+	note("screenshot", { name: `${name}.png` });
+}
+async function setView(w: number, h: number, scheme: "light" | "dark"): Promise<void> {
+	await aside(`await page.setViewportSize({ width: ${w}, height: ${h} });
+await page.emulateMedia({ colorScheme: ${JSON.stringify(scheme)} });`);
+}
+
+const INSTRUMENT = `(() => {
+	if (window.__v27) return "already";
+	const qa = window.__v27 = { states: {}, holdListing: false, held: [], listingCalls: 0, holdCancel: false, heldCancel: [], fakeCancel: null, rewrite: null, delivered: 0, log: [],
+		frames: [], bufferLive: false, buffered: [], ws: null, orig: null, sockets: 0 };
+	const wrap = (text, status) => {
+		const response = new Response(text, { status, headers: { "content-type": "application/json" } });
+		const clone = response.clone.bind(response);
+		response.clone = () => { const copy = clone(); const json = copy.json.bind(copy); copy.json = async () => { const parsed = await json(); qa.delivered += 1; return parsed; }; return copy; };
+		return response;
+	};
+	const realFetch = window.fetch.bind(window);
+	window.fetch = async (input, init) => {
+		const url = typeof input === "string" ? input : (input?.url ?? String(input));
+		const method = (init?.method ?? "GET").toUpperCase();
+		if (method === "GET" && url.startsWith("/api/agent-collaboration/requests")) {
+			qa.listingCalls += 1;
+			if (qa.rewrite) {
+				const rewrite = qa.rewrite; qa.rewrite = null;
+				const res = await realFetch(input, init);
+				const body = await res.json();
+				for (const row of body.requests ?? []) if (row.requestId === rewrite.requestId) Object.assign(row, rewrite.patch(row));
+				qa.log.push({ kind: "listing-rewritten", rows: (body.requests ?? []).filter((row) => row.requestId === rewrite.requestId) });
+				return wrap(JSON.stringify(body), res.status);
+			}
+			if (qa.holdListing) {
+				qa.holdListing = false;
+				const res = await realFetch(input, init);
+				const text = await res.text();
+				const gate = Promise.withResolvers();
+				qa.held.push({ text, status: res.status, release: gate.resolve });
+				await gate.promise;
+				return wrap(text, res.status);
+			}
+		}
+		if (method === "POST" && /\\/api\\/agent-collaboration\\/requests\\/[^/]+\\/cancel$/.test(url)) {
+			if (qa.fakeCancel) { const body = qa.fakeCancel; qa.fakeCancel = null; qa.log.push({ kind: "cancel-answered-by-qa", body }); return wrap(JSON.stringify(body), 200); }
+			if (qa.holdCancel) {
+				qa.holdCancel = false;
+				const res = await realFetch(input, init);
+				const text = await res.text();
+				const gate = Promise.withResolvers();
+				qa.heldCancel.push({ text, status: res.status, release: gate.resolve });
+				await gate.promise;
+				return wrap(text, res.status);
+			}
+		}
+		return realFetch(input, init);
+	};
+	// The page's own socket: taken at its next send (presence, hello after a reconnect); its handler is wrapped so live frames
+	// can be recorded, buffered and flushed in order, and a frame cloned from a captured real one can be handed to the app.
+	const realSend = WebSocket.prototype.send;
+	WebSocket.prototype.send = function (data) {
+		if (qa.ws !== this) {
+			const socket = this, orig = socket.onmessage;
+			qa.ws = socket; qa.orig = orig; qa.sockets += 1;
+			socket.onmessage = (m) => {
+				let f = null;
+				try { f = JSON.parse(m.data); if (typeof f?.type === "string" && /collaboration/.test(f.type)) qa.frames.push(f); } catch {}
+				// Only a request's state and result frames are held back; the request message still draws its card.
+				const held = f && (f.type === "agent.collaboration.status" || (f.type === "message.collaboration" && f.data?.direction === "reply"));
+				if (qa.bufferLive && qa.ws === socket && held) { qa.buffered.push(m); return; }
+				return orig.call(socket, m);
+			};
+		}
+		return realSend.call(this, data);
+	};
+	qa.flush = () => { qa.bufferLive = false; const list = qa.buffered.splice(0); for (const m of list) qa.orig.call(qa.ws, m); return list.length; };
+	qa.inject = (frame) => { qa.orig.call(qa.ws, { data: JSON.stringify(frame) }); return "injected"; };
+	const record = () => { for (const el of document.querySelectorAll(".collaboration-card")) { const list = qa.states[el.dataset.requestId] ??= []; if (list.at(-1) !== el.dataset.state) list.push(el.dataset.state); } };
+	new MutationObserver(record).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-state"] });
+	record();
+	return "installed";
+})()`;
+const card = (id: string) => `.collaboration-card[data-request-id=${JSON.stringify(id)}]`;
+const facts = (id: string) => evaluate(`(() => { const all = document.querySelectorAll(${JSON.stringify(card(id))}); const el = all[0]; if (!el) return null;
+	const cancel = el.querySelector("[data-action=collaboration-cancel]"); const line = el.querySelector(".collab-line");
+	return { state: el.dataset.state, stateText: el.querySelector(".collab-state")?.textContent ?? "", kind: el.querySelector(".collab-kind")?.textContent ?? null, cancel: cancel ? (cancel.disabled ? "disabled" : "enabled") : "none",
+		line: line?.textContent ?? "", lineError: line?.classList.contains("error") ?? false, result: el.querySelector(".collab-result .collab-text")?.textContent ?? null,
+		parties: el.querySelector(".collab-parties")?.textContent ?? "", copies: all.length, history: window.__v27?.states[${JSON.stringify(id)}] ?? null }; })()`);
+const click = (id: string, action: string) => aside(`await page.locator(${JSON.stringify(`${card(id)} [data-action=${action}]`)}).click();`);
+const noRegression = (history: unknown, terminal: string) => Array.isArray(history) && history.at(-1) === terminal && history.indexOf(terminal) === history.length - 1;
+
+const RESULT_TEXT = "요약: 세 문장 요약을 마쳤습니다.";
+const RECHECKED = "상태를 다시 읽었습니다.";
+let server: Awaited<ReturnType<typeof startInboxServer>> | null = null;
+let tabOpen = false;
+let original: { w: number; h: number } | null = null;
+let failure: unknown = null;
+const engineBin = omoUnderTest();
+try {
+	server = await startInboxServer({ modelFixture: join(TREE, "test/fixtures/agent-collaboration-gaps-model.ts"), omoBin: engineBin, env: { ZGW_OMO_PERMISSION_PRESET: "full-access" } });
+	const webUrl = server.webUrl;
+	const browserUrl = webUrl.replace("127.0.0.1", "localhost");
+	const fake = server.harness.fakeModelUrl as string;
+	const api = async (path: string, method = "GET", body?: unknown) => fetch(`${webUrl}${path}`, { method, signal: AbortSignal.timeout(15_000),
+		...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
+	const script = async (steps: Record<string, unknown>) => { const res = await fetch(`${fake}/__script`, { method: "POST", body: JSON.stringify(steps), signal: AbortSignal.timeout(10_000) }); if (!res.ok) throw new Error(`script ${res.status}`); };
+	type Row = { requestId: string; state: string; revision: number; resultId?: string | null };
+	const serverRow = async (id: string) => ((await (await api("/api/agent-collaboration/requests?conv=main")).json()) as { requests: Row[] }).requests.find((row) => row.requestId === id) ?? null;
+	const untilServer = async (id: string, states: string[], ms = 90_000) => {
+		const deadline = Date.now() + ms;
+		for (;;) { const row = await serverRow(id); if (row && states.includes(row.state)) return row; if (Date.now() > deadline) throw new Error(`server row ${id.slice(0, 8)} not in ${states.join("|")}: ${JSON.stringify(row)}`); await Bun.sleep(250); }
+	};
+	await api("/api/settings/language", "PUT", { language: "ko" });
+	const agents: Record<string, string> = {};
+	for (const [mark, name] of [["D", "요약가"], ["E", "검토가"]] as const) {
+		const created = await api("/api/agents", "POST", { source: `---\nname: ${name}\ndescription: todo 27 QA ${mark}\nrules: {gateway: false, install: false}\n---\nACTOR_MARK=${mark}\nTodo 27 verifier QA agent.\n` });
+		const agent = await created.json() as { id?: string };
+		if (created.status !== 201 || typeof agent.id !== "string") throw new Error(`agent_create_${mark}_${created.status}`);
+		agents[mark] = agent.id;
+	}
+	await script({
+		"main:Q1T27V": [{ name: "zgw_agent_request", arguments: { agentId: agents.D, kind: "task", text: "올린 브리핑을 세 문장으로 요약해 주세요." } }],
+		"main:Q3T27V": [{ name: "zgw_agent_request", arguments: { agentId: agents.D, kind: "question", text: "결론을 한 줄로 알려 주세요." } }],
+		"main:Q2T27V": [{ name: "zgw_agent_request", arguments: { agentId: agents.E, kind: "task", text: "긴 검토를 시작해 주세요." } }],
+		"main:Q5T27V": [{ name: "zgw_agent_request", arguments: { agentId: agents.E, kind: "question", text: "다시 검토해 주세요." } }],
+		"main:reply": [{ text: "회신을 확인했습니다." }],
+		"D:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: RESULT_TEXT } }],
+		"E:request": [{ park: "E1" }],
+	});
+	note("gateway", { gatewayPid: server.gatewayPid, engine: tilde(engineBin), engineVersion: Bun.spawnSync([engineBin, "--version"]).stdout.toString().trim(), agents });
+
+	const opened = await aside(`await openTab(${JSON.stringify(browserUrl + "/api/health")});
+console.log("SIZE " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))));
+await page.evaluate(() => localStorage.setItem("zgw.tour.done", "1"));`);
+	tabOpen = true;
+	original = value(opened, "SIZE");
+	note("browser", { engine: "Aside CLI (aside repl, persistent stdin session)", tab: "own, opened by this run", originalViewport: original, host: "localhost:<isolated port>" });
+	await setView(1440, 900, "dark");
+	await aside(`await page.goto(${JSON.stringify(browserUrl)});
+await page.waitForSelector("#composer", { timeout: 30000 });`);
+	const instrument = async (label: string) => {
+		check(`instrumentation installed (${label})`, await evaluate(INSTRUMENT) === "installed", null);
+		await evaluate(`(document.dispatchEvent(new Event("visibilitychange")), "presence")`);
+		await waitFor("socket taken", "window.__v27.ws !== null", 15_000);
+	};
+	const send = (token: string) => aside(`await page.locator("#input").fill(${JSON.stringify(token)});
+await page.locator("#send").first().click();`);
+	const newCard = async (known: string[]) => {
+		await waitFor("a new card", `document.querySelectorAll('.collaboration-card').length === ${known.length + 1}`, 100_000);
+		return await evaluate(`[...document.querySelectorAll('.collaboration-card')].map((el) => el.dataset.requestId).find((id) => !${JSON.stringify(known)}.includes(id))`) as string;
+	};
+	const stateIs = (id: string, state: string) => `document.querySelector(${JSON.stringify(card(id))})?.dataset.state === ${JSON.stringify(state)}`;
+	const lineOf = (id: string) => `document.querySelector(${JSON.stringify(card(id) + " .collab-line")})?.textContent`;
+	await instrument("first load");
+
+	// ---- V-H + V-F1: listing -> live progress -> completed (a real agent result) -> recheck; the page's first listing held across it ----
+	await evaluate("(window.__v27.holdListing = true, 'armed')");
+	await send("Q1T27V");
+	const id1 = await newCard([]);
+	await waitFor("first listing held", "window.__v27.held.length === 1");
+	const heldRow = await evaluate(`(JSON.parse(window.__v27.held[0].text).requests ?? []).find((row) => row.requestId === ${JSON.stringify(id1)}) ?? null`) as Row | null;
+	await waitFor("live completed with the result", `${stateIs(id1, "completed")} && document.querySelector(${JSON.stringify(card(id1) + " .collab-result .collab-text")})?.textContent === ${JSON.stringify(RESULT_TEXT)}`, 90_000);
+	const done1 = await serverRow(id1);
+	const beforeRelease = await facts(id1);
+	const listingCallsHeld = await evaluate("window.__v27.listingCalls") as number;
+	await evaluate("(window.__v27.held[0].release(), 'released')");
+	await waitFor("held listing delivered", "window.__v27.delivered >= 1");
+	await waitFor("kind from the held listing", `document.querySelector(${JSON.stringify(card(id1) + " .collab-kind")}) !== null`, 10_000).catch(() => {});
+	const afterRelease = await facts(id1);
+	check("V-H live: a real agent completed the request; the card went to completed with the result text through live frames while the first listing was held", beforeRelease?.state === "completed" && beforeRelease.result === RESULT_TEXT && beforeRelease.cancel === "none" && done1?.state === "completed", { beforeRelease, server: done1 });
+	check("V-F1 setup: the held listing is a real gateway answer older than the live completed revision, and it was the only listing started (so the network stamp cannot be what drops it)", heldRow !== null && done1 !== null && heldRow.revision < done1.revision && heldRow.state !== "completed" && listingCallsHeld === 1, { heldRow, completed: done1, listingCallsHeld });
+	check("V-F1: after the older listing lands the card stays completed, keeps its result, has no cancel, and its state history never goes back", afterRelease?.state === "completed" && afterRelease.result === RESULT_TEXT && afterRelease.cancel === "none" && noRegression(afterRelease.history, "completed") && afterRelease.copies === 1, { afterRelease });
+	await shot("vh-completed-desktop-dark");
+	await setView(1440, 900, "light");
+	await shot("vh-completed-desktop-light");
+	await setView(390, 844, "dark");
+	await shot("vh-completed-mobile-dark");
+	await setView(390, 844, "light");
+	await shot("vh-completed-mobile-light");
+	await setView(1440, 900, "dark");
+	await click(id1, "collaboration-recheck");
+	await waitFor("recheck line", `${lineOf(id1)} === ${JSON.stringify(RECHECKED)}`);
+	const rechecked1 = await facts(id1);
+	check("V-H recheck: a fresh real listing keeps the completed card with its result", rechecked1?.state === "completed" && rechecked1.result === RESULT_TEXT && rechecked1.cancel === "none", rechecked1);
+
+	// ---- V-A newer: a genuinely newer revision arrives by the listing while the live frames are stale (buffered), then the stale live frames land ----
+	await evaluate("(window.__v27.bufferLive = true, 'buffering')");
+	await send("Q3T27V");
+	const id3 = await newCard([id1]);
+	const atBuffer = await facts(id3);
+	const done3 = await untilServer(id3, ["completed"]);
+	await waitFor("the completed status frame is held back", `window.__v27.buffered.some((m) => { const f = JSON.parse(m.data); return f.type === "agent.collaboration.status" && f.data?.requestId === ${JSON.stringify(id3)} && f.data?.state === "completed"; })`, 30_000);
+	const stale3 = await facts(id3);
+	const bufferedCount = await evaluate("window.__v27.buffered.length") as number;
+	await click(id3, "collaboration-recheck");
+	await waitFor("recheck line (newer listing)", `${lineOf(id3)} === ${JSON.stringify(RECHECKED)}`);
+	const listed3 = await facts(id3);
+	const flushed = await evaluate("window.__v27.flush()") as number;
+	await waitFor("result after the flush", `document.querySelector(${JSON.stringify(card(id3) + " .collab-result .collab-text")})?.textContent === ${JSON.stringify(RESULT_TEXT)}`, 15_000).catch(() => {});
+	const after3 = await facts(id3);
+	check("V-A newer setup: every state and result frame of the request was held back (live stale) while the gateway already had completed", done3.state === "completed" && bufferedCount > 0, { atBuffer, stale3, server: done3, bufferedCount });
+	check("V-A newer: only the listing can have moved the card: it is completed with no cancel and still without the result (which only a live reply frame carries)", listed3?.state === "completed" && listed3.cancel === "none" && listed3.result === null, listed3);
+	check("V-A newer: the stale live frames landing afterwards never take the card back; the result arrives; history ends at completed", after3?.state === "completed" && after3.cancel === "none" && after3.result === RESULT_TEXT && noRegression(after3.history, "completed") && flushed === bufferedCount, { after3, flushed });
+
+	// ---- V-A replay: a real reconnect of the page's own socket (the app's own reconnect and history replay) ----
+	const socketsBefore = await evaluate("window.__v27.sockets") as number;
+	await evaluate("(window.__v27.ws.close(), 'closed')");
+	await waitFor("the app reconnected", `window.__v27.sockets > ${socketsBefore}`, 30_000);
+	await waitFor("connected again", "window.__v27.ws.readyState === 1", 15_000);
+	const r1 = await facts(id1), r3 = await facts(id3);
+	check("V-A reconnect replay: after the app's own reconnect both completed cards stay completed with their result, one card each, no cancel", r1?.state === "completed" && r3?.state === "completed" && r1.copies === 1 && r3.copies === 1 && r1.result === RESULT_TEXT && r3.result === RESULT_TEXT && r1.cancel === "none" && noRegression(r1.history, "completed") && noRegression(r3.history, "completed"), { r1, r3 });
+
+	// ---- V-A injected live frames against the terminal card (clones of a captured real status frame) ----
+	const realStatus = await evaluate(`window.__v27.frames.filter((f) => f.type === "agent.collaboration.status" && typeof f.seq === "number" && f.data?.requestId === ${JSON.stringify(id1)}).at(-1) ?? null`) as { data: { revision?: number; state?: string } } | null;
+	note("captured real status frame (the stored one of the open conversation; the agent conversation's unstored copy is not drawn here)", { frame: realStatus });
+	const rev1 = typeof realStatus?.data?.revision === "number" ? realStatus.data.revision : (done1?.revision ?? 0);
+	for (const [label, data] of [
+		["revision-less running", { state: "running", revision: undefined }],
+		["same revision failed", { state: "failed", revision: rev1 }],
+		["newer revision running", { state: "running", revision: rev1 + 1 }],
+		["older revision queued", { state: "queued", revision: rev1 - 1 }],
+	] as const) {
+		const frame = { ...realStatus, seq: undefined, data: { ...realStatus?.data, ...data } };
+		await evaluate(`window.__v27.inject(${JSON.stringify(frame)})`);
+		const after = await facts(id1);
+		check(`V-A injected live frame (${label}) does not move the completed card`, realStatus !== null && after?.state === "completed" && after.result === RESULT_TEXT && after.cancel === "none" && noRegression(after.history, "completed"), { injected: frame.data, after });
+	}
+
+	// ---- V-A listing rows rewritten against the terminal card ----
+	for (const [label, patch] of [
+		["same revision, running", `() => ({ state: "running" })`],
+		["same revision, completed with another result", `() => ({ resultId: "qa-other-result" })`],
+		["older revision, queued", `(row) => ({ state: "queued", revision: row.revision - 1 })`],
+		["newer revision, failed", `(row) => ({ state: "failed", revision: row.revision + 1 })`],
+	] as const) {
+		await evaluate(`(window.__v27.rewrite = { requestId: ${JSON.stringify(id1)}, patch: ${patch} }, "armed")`);
+		await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(card(id1) + " .collab-line")}); if (el) el.textContent = ""; return "cleared"; })()`);
+		await click(id1, "collaboration-recheck");
+		await waitFor(`recheck line (${label})`, `${lineOf(id1)} === ${JSON.stringify(RECHECKED)}`);
+		const after = await facts(id1);
+		check(`V-A listing row (${label}) does not move the completed card`, after?.state === "completed" && after.result === RESULT_TEXT && after.cancel === "none" && noRegression(after.history, "completed"), { after, rows: await evaluate("window.__v27.log.at(-1)") });
+	}
+
+	// ---- V-F2c: a cancel sent before the completion and answered after it (completed card; the click is replayed on an injected button, the receipt is answered by the page) ----
+	await evaluate(`(() => { const host = document.querySelector(${JSON.stringify(card(id1) + " .collab-actions")}); const b = document.createElement("button"); b.dataset.action = "collaboration-cancel"; b.id = "qa-late-cancel"; b.textContent = "late cancel"; host.append(b); return "button"; })()`);
+	const staleOnCompleted = { requestId: id1, state: "cancel_requested", revision: rev1 - 1, children: [] };
+	await evaluate(`(window.__v27.fakeCancel = ${JSON.stringify(staleOnCompleted)}, "armed")`);
+	await aside(`await page.locator("#qa-late-cancel").click();`);
+	await waitFor("late receipt line", `${lineOf(id1)} !== ${JSON.stringify(RECHECKED)}`, 15_000);
+	const lateCompleted = await facts(id1);
+	check("V-F2c: a cancel receipt older than the completed revision leaves the card completed with its result and no cancel", lateCompleted?.state === "completed" && lateCompleted.result === RESULT_TEXT && lateCompleted.cancel === "none" && noRegression(lateCompleted.history, "completed"), { staleOnCompleted, lateCompleted });
+	note("observation: the line under the completed card after the stale receipt", { line: lateCompleted?.line, lineError: lateCompleted?.lineError });
+
+	// ---- V-A other request + per-request lines, then V-F2: a real cancel whose real receipt is held until the real live terminal state (agent E parked at its model) ----
+	await send("Q2T27V");
+	const id2 = await newCard([id1, id3]);
+	await waitFor("E running with cancel", `(() => { const el = document.querySelector(${JSON.stringify(card(id2))}); const c = el?.querySelector("[data-action=collaboration-cancel]"); return el?.dataset.state === "running" && c && !c.disabled; })()`, 90_000);
+	await fetch(`${fake}/__parked/E1`, { signal: AbortSignal.timeout(30_000) });
+	const running2 = await serverRow(id2);
+	// One aside call at a time: the persistent REPL answers in order on one stdout.
+	const lines = async () => { const out: Record<string, Record<string, unknown> | null> = {}; for (const id of [id1, id3]) out[id.slice(0, 8)] = await facts(id); return out; };
+	const othersBefore = await lines();
+	await evaluate(`(window.__v27.fakeCancel = ${JSON.stringify({ requestId: id1, state: "cancelled", revision: 99, children: [] })}, "armed")`);
+	await click(id2, "collaboration-cancel");
+	await waitFor("refusal line", `${lineOf(id2)} !== ""`);
+	const other2 = await facts(id2);
+	const othersAfter = await lines();
+	const same = (a: Record<string, unknown> | null, b: Record<string, unknown> | null) => JSON.stringify({ ...a, history: null }) === JSON.stringify({ ...b, history: null });
+	check("V-A another request: a receipt naming another request (the completed Q1) is a refusal on this card; it stays running with its cancel", other2?.state === "running" && other2.cancel === "enabled" && other2.line === "취소하지 못했습니다: request_mismatch" && other2.lineError === true, other2);
+	check("V-A per request: no other card's state, line or error changed (the named completed request keeps its own state and line)", Object.keys(othersBefore).every((key) => same(othersBefore[key], othersAfter[key])), { othersBefore, othersAfter });
+	check("V-A per request: the server never moved E on the refused answer", (await serverRow(id2))?.state === "running", await serverRow(id2));
+	await evaluate("(window.__v27.holdCancel = true, 'armed')");
+	await click(id2, "collaboration-cancel");
+	await waitFor("real cancel receipt held", "window.__v27.heldCancel.length === 1");
+	const receipt2 = JSON.parse(await evaluate("window.__v27.heldCancel[0].text") as string) as Row;
+	const terminal2 = await untilServer(id2, ["cancelled", "failed", "interrupted"], 60_000);
+	await waitFor("live terminal on the card", stateIs(id2, terminal2.state), 30_000);
+	const beforeReceipt = await facts(id2);
+	const deliveredBefore = await evaluate("window.__v27.delivered") as number;
+	await evaluate("(window.__v27.heldCancel[0].release(), 'released')");
+	await waitFor("held receipt delivered", `window.__v27.delivered > ${deliveredBefore}`);
+	await waitFor("receipt line", `${lineOf(id2)} !== "취소하지 못했습니다: request_mismatch"`, 10_000);
+	const afterReceipt = await facts(id2);
+	check("V-F2 setup: both answers are real gateway answers; the held receipt's revision is older than the live terminal revision", receipt2.requestId === id2 && typeof receipt2.revision === "number" && receipt2.revision < terminal2.revision && running2?.state === "running", { running: running2, receipt: receipt2, terminal: terminal2 });
+	check("V-F2: after the older real receipt lands the card keeps the live terminal state, no cancel, history ends at it", afterReceipt?.state === terminal2.state && afterReceipt.cancel === "none" && noRegression(afterReceipt.history, terminal2.state), { beforeReceipt, afterReceipt });
+	await shot("vf2-terminal-desktop-dark");
+
+	// ---- Injection control: the same injected frame shape does move a card that is not terminal (agent E parked again) ----
+	await send("Q5T27V");
+	const id5 = await newCard([id1, id3, id2]);
+	await waitFor("E running again", stateIs(id5, "running"), 90_000);
+	const row5 = await serverRow(id5);
+	const control = { ...realStatus, seq: undefined, data: { ...realStatus?.data, requestId: id5, state: "waiting_owner", revision: (row5?.revision ?? 0) + 1 } };
+	await evaluate(`window.__v27.inject(${JSON.stringify(control)})`);
+	const moved5 = await facts(id5);
+	check("V-A injection control: a newer injected frame for a running card does move it (so the injected frames above reached the fence)", moved5?.state === "waiting_owner", { injected: control.data, moved5, server: row5 });
+
+	// ---- V-H reload: history replay + listing on a fresh page ----
+	await aside(`await page.reload();
+await page.waitForSelector(${JSON.stringify(card(id5))}, { timeout: 30000 });`);
+	await instrument("after reload");
+	const rows = Object.fromEntries(await Promise.all([id1, id3, id2, id5].map(async (id) => [id, await serverRow(id)] as const)));
+	await waitFor("replayed states", [id1, id3, id2, id5].map((id) => stateIs(id, rows[id]!.state)).join(" && "), 30_000);
+	const final: Record<string, Record<string, unknown> | null> = {};
+	for (const id of [id1, id3, id2, id5]) final[id.slice(0, 8)] = await facts(id);
+	const terminal = ["completed", "failed", "interrupted", "cancelled", "version_conflict"];
+	check("V-H reload: every card shows the server's state; completed cards keep the result; terminal cards have no cancel; one card each",
+		[id1, id3, id2, id5].every((id) => { const f = final[id.slice(0, 8)], row = rows[id]!; return f?.state === row.state && f.copies === 1 && (terminal.includes(row.state) ? f.cancel === "none" : f.cancel !== "none") && (row.state !== "completed" || f.result === RESULT_TEXT); }) &&
+		final[id1.slice(0, 8)]?.state === "completed" && final[id3.slice(0, 8)]?.state === "completed" && await evaluate("document.querySelectorAll('.collaboration-card').length") === 4, { final, rows });
+	await shot("vh-reloaded-desktop-dark");
+	await setView(390, 844, "dark");
+	await shot("vh-reloaded-mobile-dark");
+	await setView(1440, 900, "dark");
+	const observations = await (await fetch(`${fake}/__observations`, { signal: AbortSignal.timeout(10_000) })).json() as { observations: { actor: string; phase: string }[] };
+	note("model observations", { actors: observations.observations.map((o) => `${o.actor}:${o.phase}`) });
+} catch (error) {
+	failure = error;
+	note("FAILED", { error: tilde(String((error as Error).stack ?? error)).slice(0, 3000) });
+	if (server) {
+		const diag: Record<string, unknown> = {};
+		const safely = async (key: string, read: () => Promise<unknown>) => { try { diag[key] = await read(); } catch (cause) { diag[key] = `unavailable: ${String(cause)}`; } };
+		await safely("cards", () => evaluate("[...document.querySelectorAll('.collaboration-card')].map((el) => ({ id: el.dataset.requestId, state: el.dataset.state, line: el.querySelector('.collab-line')?.textContent ?? '', history: window.__v27?.states[el.dataset.requestId] ?? null }))"));
+		await safely("listing", async () => (await fetch(`${server!.webUrl}/api/agent-collaboration/requests?conv=main`, { signal: AbortSignal.timeout(10_000) })).json());
+		await safely("observations", async () => (await fetch(`${server!.harness.fakeModelUrl}/__observations`, { signal: AbortSignal.timeout(10_000) })).json());
+		note("DIAG", diag);
+	}
+} finally {
+	if (server) await fetch(`${server.harness.fakeModelUrl}/__release-all`, { signal: AbortSignal.timeout(10_000) }).catch(() => {});
+	if (tabOpen) {
+		const restored = await aside(`await page.emulateMedia({ colorScheme: null });
+${original ? `await page.setViewportSize({ width: ${original.w}, height: ${original.h} });` : ""}
+console.log("RESTORED " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))));
+const hostQ = new URL(page.url()).host;
+await closeTab(page);
+console.log("OPEN " + JSON.stringify((await listBrowserTabs()).filter((tab) => { try { return new URL(tab.url).host === hostQ; } catch { return false; } }).length));`).catch((error: Error) => `ERR ${error.message}`);
+		note("browser cleanup", { restored: restored.split("\n").filter((line) => /(RESTORED|OPEN|ERR) /.test(line)) });
+	}
+	repl.stdin.end();
+	await Promise.race([repl.exited, Bun.sleep(15_000)]);
+	if (repl.exitCode === null) repl.kill();
+	note("aside repl", { exited: repl.exitCode });
+	const pid = server?.gatewayPid ?? null;
+	let stopError: string | null = null;
+	try { await server?.stop(); } catch (error) { stopError = tilde(String(error)); }
+	note("cleanup", { gatewayPid: pid, gatewayStopped: stopError === null, stopError });
+	const pass = failure === null && checks.length > 0 && checks.every((entry) => entry.pass);
+	writeFileSync(join(OUT, "qa.json"), `${tilde(JSON.stringify({ pass, checks, log }, null, 2))}\n`);
+	console.log(`QA_RESULT pass=${pass} checks=${checks.length} failed=${checks.filter((entry) => !entry.pass).length}`);
+	process.exit(pass ? 0 : 1);
+}

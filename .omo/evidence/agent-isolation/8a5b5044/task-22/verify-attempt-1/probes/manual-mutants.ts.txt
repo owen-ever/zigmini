@@ -1,0 +1,24 @@
+// Todo-22 verifier: manual mutants on lines outside the executor's mutation regions; each is applied alone and the t22 unit guards run.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const root = process.argv[2]!;
+const mutants: { id: string; file: string; from: string; to: string }[] = [
+	{ id: "M1 delete call.assertCurrent() in stageScoped", file: "src/agent/collaboration.ts", from: "\t\tcall.assertCurrent();\n\t\tconst stage = store.beginAgentStage({ operationKey: call.operationKey, source,\n\t\t\ttarget: { agentId, convId: target.id", to: "\t\tconst stage = store.beginAgentStage({ operationKey: call.operationKey, source,\n\t\t\ttarget: { agentId, convId: target.id" },
+	{ id: "M2 startScan ignores peer (always scanCopy)", file: "host/omo-bridge/agent-control.ts", from: "const { skipped } = peer ? peerScanCopy(", to: "const { skipped } = false ? peerScanCopy(" },
+	{ id: "M3 ingress catch drops AttachmentStoreError mapping", file: "src/agent/collaboration.ts", from: "if (error instanceof CollaborationStoreError || error instanceof AgentContentError || error instanceof AttachmentStoreError) return Response.json({ error: error.code }, { status: error.status });\n\t\t\tif (error instanceof SyntaxError || error instanceof TypeError)", to: "if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });\n\t\t\tif (error instanceof SyntaxError || error instanceof TypeError)" },
+	{ id: "M4 owner route catch drops AttachmentStoreError mapping", file: "src/agent/collaboration.ts", from: "if (error instanceof CollaborationStoreError || error instanceof AgentContentError || error instanceof AttachmentStoreError) return Response.json({ error: error.code }, { status: error.status });\n\t\t\tif (error instanceof SyntaxError) return invalid();", to: "if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });\n\t\t\tif (error instanceof SyntaxError) return invalid();" },
+	{ id: "M5 scoped artifact source drops grantRevision (uses 1)", file: "src/agent/collaboration.ts", from: "grantRevision: grant.revision, sha256: artifact.sha256 };", to: "grantRevision: 1, sha256: artifact.sha256 };" },
+	{ id: "M6 exportBytes skips beforeRelease", file: "src/attachments/service.ts", from: "\t\tawait this.o.beforeRelease?.();\n\t\tconst current = this.o.store.attachments.grantReceipt(", to: "\t\tconst current = this.o.store.attachments.grantReceipt(" },
+];
+const results: unknown[] = [];
+for (const m of mutants) {
+	const path = join(root, m.file), original = readFileSync(path, "utf8");
+	if (original.split(m.from).length !== 2) { results.push({ id: m.id, applied: false }); continue; }
+	writeFileSync(path, original.replace(m.from, m.to));
+	try {
+		const run = Bun.spawnSync(["bun", "test", "test/unit/agent-isolation-t22.test.ts"], { cwd: root, stdout: "pipe", stderr: "pipe" });
+		const out = run.stdout.toString() + run.stderr.toString();
+		results.push({ id: m.id, applied: true, exit: run.exitCode, killed: run.exitCode !== 0, fails: (out.match(/^\(fail\).*$/gm) ?? []).map((l) => l.slice(0, 120)) });
+	} finally { writeFileSync(path, original); }
+}
+console.log("V22_MANUAL_MUTANTS " + JSON.stringify(results, null, 1));

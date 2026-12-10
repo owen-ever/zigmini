@@ -28,19 +28,25 @@ import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition 
 import { legacyToolScopes } from "./agent/definition.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
+import { AGENTS_LOCKED } from "./agent/lock.ts";
+import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, agentModelLaneMessage, type RegisteredModel } from "./agent/model-lanes.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
-import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
+import { COLLABORATION_DEFINITE_REFUSALS, CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
 import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput, type AgentToolRequestRecord } from "./agent/tool-permissions.ts";
-import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
+import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding, engineCommands, grantedOperations, policyApplication, pushSessionPolicy, type EngineBinding } from "./agent/tool-delivery.ts";
+import type { PolicyApplication } from "./agent/tool-permission-types.ts";
+import { policyExclusion } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry } from "./engine/provider-retry.ts";
 import { testCrashPoint } from "./test-crash.ts";
+import { ownedStopReceipt } from "./work-watch.ts";
+import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
 import { takeGuardAllow, type GuardAllow } from "./security/git-guard.ts";
 
 class AgentSessionError extends Error {
@@ -107,6 +113,8 @@ export interface HubOptions {
 	 * Runs before the answer goes to the engine, so the retried git already reads them.
 	 */
 	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
+	/** Improvement 592 (src/agent/lock.ts): refuse new messages to agent conversations and their manual new session. */
+	agentsLocked?: boolean;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -269,7 +277,13 @@ function describeBlockers(blockers: readonly RotationBlocker[]): string {
 const HANDOFF_MAX_CHARS = 8000;
 const HANDOFF_LINE_CHARS = 600;
 const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
+/** The engine capability of the managed session boundary: creation-time pending-deny, binding-fenced install and activate (agent isolation todo 2). */
+const AGENT_AUTHORITY_CAPABILITY = "agent_tool_authority_binding";
 /** ensureSession/prompt refusals that mean "the session is not ready now", not a dispatch failure. */
+/** Operator decision q1 (todo 18): an agent's owner Stop marker, its lift, and the reason a waiting requester is told. */
+const OWNER_STOP = "agent.owner_stop";
+const OWNER_STOP_LIFTED = "agent.owner_stop.lifted";
+const OWNER_STOPPED_REASON = "target_owner_stopped";
 const DISPATCH_NOT_READY = new Set(["omo_not_ready", "stale_open_session", "session_rotating", "omo_owner_not_ready", "agent_busy"]);
 const COMPACTION_REQUIRED_MESSAGE: Text = {
 	en: "The engine did not receive this message because the conversation summary did not finish. The message stays in the history and will not be sent again automatically. Fix the cause of the summary failure or press 'New session'.",
@@ -390,6 +404,36 @@ export interface SlashCommand {
 	source: string;
 }
 
+/** An agent session's skill report (zgw.agent_skills): the definition SHA and manifest digest it bound and each skill's state. */
+export interface AgentSkillsReport {
+	readonly state: "applied" | "not_ready" | "unknown";
+	readonly appliedSha: string | null;
+	readonly manifest: string | null;
+	readonly items: readonly { readonly name: string; readonly state: string }[];
+}
+
+/**
+ * T05/H-G02: the skills of a session's report that the agent's / menu lists and the session can run: states ready and missing_resource
+ * of an applied report (missing_resource names declared files the skill runs without). The menu (allowedAgentCommands) and the runtime
+ * answer (GET /api/agents/:id/runtime `skills.menu`, which the web editor shows) both use this one rule.
+ */
+export function menuSkillNames(report: AgentSkillsReport): string[] {
+	return report.state === "applied" ? report.items.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name) : [];
+}
+
+/** The agent extension's warning event (host/omo-bridge/agent-control.ts warn): `{ agentId, code, message, startup }`. */
+export const AGENT_WARNING_EVENT = "zgw.agent_warning";
+/**
+ * F4-B3: the notice of a running agent session's warning, the same coded shape as the startup warnings the Hub emits at open, so the web
+ * and the app can say a code (skill_missing_sdk:<name>) in plain words. A startup warning (that list) or a malformed event gives none.
+ */
+export function agentWarningNotice(data: unknown): { kind: "agent-warning"; level: "warning"; code: string; message: string } | null {
+	if (typeof data !== "object" || data === null) return null;
+	const { code, message, startup } = data as Record<string, unknown>;
+	if (startup !== false || typeof code !== "string" || typeof message !== "string") return null;
+	return { kind: "agent-warning", level: "warning", code, message };
+}
+
 /** An agent session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
 export function allowedAgentCommands<T extends { readonly name: string; readonly source: string }>(commands: readonly T[], skills: ReadonlySet<string>): T[] {
 	return commands.filter((command) => command.source !== "skill" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, "")));
@@ -403,6 +447,8 @@ interface WorkWake {
 
 interface ConvRuntime {
 	sessionId: string | null;
+	/** Todo 16 (F15): the file whose open this gateway refused for its identity; a rotation retires it without opening it again. */
+	identityRefused?: string;
 	/** Creation controls for this native session, never inferred from a later definition or model equality. */
 	modelOrigin: ModelOrigin;
 	opening: Promise<OpenResult> | null;
@@ -411,12 +457,16 @@ interface ConvRuntime {
 	rotating: boolean;
 	admitting: number;
 	promptAdmissions: Set<() => void>;
+	/** Agent isolation todo 18 (verifier F2): prompt admissions an owner Stop arrived during; each is stopped once its prompt was accepted. */
+	stopAdmissions: Set<() => void>;
 	clientInputIdentity: boolean;
 	/** Bug 357: the session's state reported originalInputProtectionVersion 1, so prompts may carry `originalInput`. */
 	originalInputProtection: boolean;
 	atomicQueuedResume: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
 	durableId: string | null;
+	/** BC1/BC2: the Hub's binding of this agent session's current open; its engine policy commands carry it (null until bound). */
+	toolBinding?: EngineBinding | null;
 	/** Current attachment-read binding of this native session. */
 	documentIncarnation?: string;
 	/** The host advertises document input and this session's gateway extension registered the resolver. */
@@ -524,12 +574,14 @@ interface OmoModel {
 	provider: string;
 	id: string;
 	name?: string;
+	api?: string;
 }
 
 export interface ModelChoice {
 	provider: string;
 	id: string;
 	name: string;
+	readonly agentUnavailable?: "agent_model_lane_unsupported";
 }
 
 export interface ModelInfo {
@@ -585,10 +637,29 @@ const MODEL_SETTING = "omo.model";
 const CONVERSATION_MODEL_SETTING = "omo.model.conversation:";
 /** F1: "follow global" picked while the session was closed; the next open applies the global model once, then drops it. */
 const FOLLOW_GLOBAL_SETTING = "omo.model.followGlobal:";
+/** D1-1: the engine's model registry (provider, id, api) as last read, kept so a gateway restart with no open session still judges by api. */
+const MODEL_REGISTRY_SETTING = "omo.modelRegistry";
+
+/**
+ * D1-1: the kept registry as stored. An unreadable or wrongly shaped value counts as none kept, so ids decide as on a fresh install (the
+ * engine still refuses the lane at its send) until the next live read rewrites it.
+ */
+function keptModelRegistry(text: string | null): readonly RegisteredModel[] {
+	let value: unknown;
+	try { value = JSON.parse(text ?? "[]"); } catch { return []; }
+	return Array.isArray(value) && value.every(isRegisteredModel) ? value : [];
+}
+
+function isRegisteredModel(entry: unknown): entry is RegisteredModel {
+	if (typeof entry !== "object" || entry === null) return false;
+	const { provider, id, api } = entry as Record<string, unknown>;
+	return typeof provider === "string" && typeof id === "string" && (api === undefined || typeof api === "string");
+}
 const DATED_MODEL_ID = /-\d{8}$/;
 
 function modelChoice(m: OmoModel): ModelChoice {
-	return { provider: m.provider, id: m.id, name: m.name || m.id };
+	const unavailable = agentModelLaneIn(m, []);
+	return { provider: m.provider, id: m.id, name: m.name || m.id, ...(unavailable ? { agentUnavailable: unavailable } : {}) };
 }
 
 /** omo's list without dated snapshots (claude-haiku-4-5-20251001) whose undated alias is also offered. */
@@ -656,7 +727,25 @@ export class Hub {
 	) {
 		if (!store.getConversation("main")) store.createConversation("main", "main");
 		this.maintenanceId = store.getSetting("maintenance.owner") || null;
-		store.onCollaborationEvents = () => this.publishCollaborationEvents();
+		// Todo 23 (F11): a transaction that queued a result-less final reply (revoke-all, Stop, a refusal) wakes its requester here, whichever
+		// route or service made it final.
+		store.onCollaborationEvents = () => store.finalRepliesQueued() ? this.wakeCollaborationReplies() : this.publishCollaborationEvents();
+	}
+
+	/**
+	 * G19: a reply whose consumption the Store just proved (consumeMainInput) puts its result files in the receiving agent's knowledge as
+	 * Collaboration copies, once, under that reply's own grant. Runs first in publishCollaborationEvents, which the Store's post-transaction
+	 * flush reaches on both of its branches. A refused file is recorded by the artifact service; any other error is logged here, since this
+	 * runs after the consuming transaction and must not stop the other collaboration events.
+	 */
+	private materializeCollaborationCopies(): void {
+		const activations = this.store.takeAgentMaterializations();
+		const lifecycle = this.collaboration;
+		if (!lifecycle) return;
+		for (const activationId of activations) {
+			try { lifecycle.materialize(activationId); }
+			catch (error) { console.error(`collaboration copy (${activationId}) failed: ${errorMessage(error)}`); }
+		}
 	}
 
 	attachOmo(omo: OmoRpc): void {
@@ -699,6 +788,11 @@ export class Hub {
 	acceptCollaborationPermission(outcome: import("./agent/collaboration-types.ts").CollaborationPermissionOutcome) {
 		if (!this.collaboration) throw new CollaborationStoreError("authority_adapter_required", 503);
 		const activation = this.collaboration.permission(outcome);
+		if (!activation) {
+			// Q1: a deny or cancel of a parked request ended that request; its requester is told, and nothing resumes.
+			this.wakeCollaborationReplies();
+			return null;
+		}
 		void this.dispatchCollaboration(activation.targetConv);
 		return { activationId: activation.id, inputId: activation.inputId, state: activation.state };
 	}
@@ -733,7 +827,8 @@ export class Hub {
 		const input = this.store.mainTurn(convId)?.inputs.find(row => (row.data as MainInput).input_id === inputId);
 		if (!sessionId || !input || this.store.mainInputConsumed(input)) return;
 		const data: MainInput = JSON.parse(JSON.stringify(input.data));
-		if (data.origin !== "agent_collaboration" && data.origin !== "agent_tool_permission") return;
+		if (data.origin !== "agent_collaboration" && data.origin !== "agent_tool_permission" &&
+			(data.origin !== "collaboration_stage" || data.input_ref.activation_id === null)) return;
 		const ledger = await this.currentLedger(convId, sessionId, generation);
 		const entry = ledger && this.ledgerInputEntry(ledger, data);
 		if (!ledger || !entry || generation !== this.generation) return;
@@ -766,6 +861,7 @@ export class Hub {
 	 * Called at the Hub's own points and by the Store one microtask after any other transaction that queued events.
 	 */
 	publishCollaborationEvents(): void {
+		this.materializeCollaborationCopies();
 		for (const event of this.store.takeCollaborationEvents()) {
 			this.publishStored(event);
 			if (event.type !== "agent.collaboration.status") continue;
@@ -787,13 +883,15 @@ export class Hub {
 
 	/**
 	 * Cooperative interrupt for executions whose request is cancel_requested, sent only while that exact activation is still
-	 * the conversation's current binding and run. An owner turn or a later activation is never aborted.
+	 * the conversation's current binding and run. An owner turn or a later activation is never aborted. `stoppedConv` is a conversation
+	 * whose whole session the caller stops itself (an owner's Stop of an agent), so its run gets no second stop.
 	 */
-	async interruptCancelledCollaboration(): Promise<void> {
+	async interruptCancelledCollaboration(stoppedConv?: string): Promise<void> {
 		for (const { conv, activationId } of this.store.cancelRequestedExecutions()) {
+			if (conv === stoppedConv) continue;
 			const rt = this.rt(conv), sessionId = rt.sessionId;
-			if (!sessionId || !rt.running || this.omoStatus !== "ready" || this.store.agentBinding(conv)?.activationId !== activationId) continue;
-			await this.requireOmo().command("abort", { sessionId });
+			if (!sessionId || (!rt.running && this.store.mainTurn(conv) === null) || this.omoStatus !== "ready" || this.store.agentBinding(conv)?.activationId !== activationId) continue;
+			await this.stopSession(conv, sessionId, "run");
 		}
 	}
 
@@ -815,6 +913,7 @@ export class Hub {
 			}
 		}
 		for (const decisionId of this.store.collaborationPermissionDecisions(activationId)) this.continueCollaborationPermission(decisionId);
+		for (const transferId of this.store.collaborationStageTransfers(activationId)) this.continueCollaborationStage(transferId);
 		this.wakeCollaborationReplies();
 	}
 
@@ -828,6 +927,8 @@ export class Hub {
 	wakeCollaborationReplies(): void {
 		// The pages get a cancel or a result-less end at once, whatever the engine's state (a closed Store queues nothing).
 		this.publishCollaborationEvents();
+		// Todo 23 (F10): a request that became final closed its 294 cards; the inbox pages see them closed.
+		this.decisions?.refresh();
 		// A disconnected Hub dispatches nothing; its Store may already be closed under a late continuation.
 		if (this.omoStatus !== "ready") return;
 		for (const reply of this.store.takeFinalReplies()) this.noticeCollaboration(reply);
@@ -846,7 +947,13 @@ export class Hub {
 		if (!lifecycle || !available()) return Promise.resolve();
 		const first = this.store.nextAgentInput(convId);
 		const firstRead = this.store.nextArtifactReadInput(convId);
-		if (!first && !firstRead) return Promise.resolve();
+		const firstStage = this.store.nextStageInput(convId);
+		if (!first && !firstRead && !firstStage) return Promise.resolve();
+		// Operator decision q1: while the owner's Stop stands every peer and artifact-read input stays queued; the owner's next message lifts it.
+		if (this.ownerStopStands(convId)) {
+			this.noticeOwnerStopped(convId);
+			return Promise.resolve();
+		}
 		const generation = this.generation, run = rt.run;
 		const flight = (async () => {
 			const conv = this.store.getConversation(convId);
@@ -860,7 +967,7 @@ export class Hub {
 					readable = null;
 				}
 			}
-			if (!first && !readable) return;
+			if (!first && !readable && !firstStage) return;
 			const { sessionId } = await this.ensureSession(conv);
 			const state = await this.requireOmo().command<{ isStreaming?: boolean; pendingMessageCount?: number; isCompacting?: boolean;
 				isBashRunning?: boolean }>("get_state", { sessionId });
@@ -871,6 +978,14 @@ export class Hub {
 				runtime.ownedInFlight !== 0) return;
 			const next = this.store.nextAgentInput(convId);
 			const read = readable && this.store.nextArtifactReadInput(convId);
+			const staged = this.store.nextStageInput(convId);
+			// Todo 23 (Q2): an owner turn's stage continuation keeps its FIFO place among the conversation's authored inputs.
+			if (staged && (!next || staged.seq < next.activation.inputSeq) && (!read || staged.seq < read.seq)) {
+				const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: "collaboration_stage", transferId: staged.stage.transferId,
+					trust: "delegated", payload: this.store.collaborationStagePayload(staged.stage.transferId) })}`;
+				await this.prompt(convId, body, { stage: staged.stage });
+				return;
+			}
 			if (read && (!next || read.seq < next.activation.inputSeq)) {
 				const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: "collaboration_artifact_read",
 					holdId: read.hold.id, readOperationId: read.hold.readOperationId, continuationId: read.hold.continuation.id,
@@ -881,17 +996,18 @@ export class Hub {
 			if (!next) return;
 			const event = this.store.getEvent(next.activation.inputSeq);
 			const intent: import("./agent/collaboration-types.ts").CollaborationIntent = JSON.parse(JSON.stringify(event?.data));
-			let payload: unknown;
+			let payload: unknown, stageContinuationId: string | undefined;
 			switch (intent.origin) {
 				case "agent_collaboration": payload = this.store.getEvent(intent.messageSeq)?.data; break;
 				case "agent_tool_permission": payload = intent.outcome; break;
-				case "collaboration_artifact_read": case "collaboration_stage": throw new CollaborationStoreError("input_source_mismatch");
+				case "collaboration_stage": payload = this.store.collaborationStagePayload(intent.transferId); stageContinuationId = intent.continuationId; break;
+				case "collaboration_artifact_read": throw new CollaborationStoreError("input_source_mismatch");
 				default: return collaborationNever(intent);
 			}
 			// A single JSON value keeps slash/control/envelope-looking peer bytes literal.
 			const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: intent.origin, requestId: next.request.id,
 				rootId: next.request.rootId, activationId: next.activation.id, trust: "delegated", payload })}`;
-			await this.prompt(convId, body, { collaboration: next });
+			await this.prompt(convId, body, { collaboration: next, ...(stageContinuationId ? { stageContinuationId } : {}) });
 		})().catch(error => {
 			// Every caller drops this promise (`void`), so nothing may escape it. A flight whose engine generation ended, or
 			// whose session was not ready, is stale rather than failed: its input was never claimed and stays queued for the
@@ -910,7 +1026,8 @@ export class Hub {
 			this.collaborationFlights.delete(convId);
 			// A settle before the prompt ACK must not lose the wake for the next FIFO item.
 			if (available() && (this.store.nextAgentInput(convId)?.activation.id !== first?.activation.id ||
-				this.store.nextArtifactReadInput(convId)?.hold.id !== firstRead?.hold.id)) void this.dispatchCollaboration(convId);
+				this.store.nextArtifactReadInput(convId)?.hold.id !== firstRead?.hold.id ||
+				this.store.nextStageInput(convId)?.stage.transferId !== firstStage?.stage.transferId)) void this.dispatchCollaboration(convId);
 		}).catch(error => console.error(`collaboration dispatch wake failed (${convId}): ${errorMessage(error)}`));
 		this.collaborationFlights.set(convId, flight);
 		return flight;
@@ -955,6 +1072,34 @@ export class Hub {
 		} catch (error) {
 			if (!(error instanceof CollaborationStoreError)) throw error;
 			this.emit(blocked.targetConv, "agent.collaboration.blocked", { code: error.code, decisionId });
+			// Q1: a definite refusal (revoke, rotation, epoch or outcome change) ends that request only; the requester is told once.
+			if (COLLABORATION_DEFINITE_REFUSALS.has(error.code)) {
+				this.store.refuseHeldAgentRequest(outcome.collaborationRequestId, error.code);
+				this.wakeCollaborationReplies();
+			}
+		}
+	}
+
+	/**
+	 * Todo 23 (Q2): the owner's answer to a stage (and the settle of the turn that asked) continue its source exactly once through the
+	 * 292 dispatcher; the Store allocates the continuation by CAS when the outcome is final. A refusal is reported on the source.
+	 */
+	continueCollaborationStage(transferId: string): void {
+		const lifecycle = this.collaboration;
+		if (!lifecycle) return;
+		try {
+			const continued = lifecycle.stage(transferId);
+			if (!continued) return;
+			void this.dispatchCollaboration(continued.conv);
+		} catch (error) {
+			if (!(error instanceof CollaborationStoreError)) throw error;
+			const stage = this.store.agentStage(transferId);
+			if (!stage) return;
+			this.emit(stage.sourceBinding.convId, "agent.collaboration.blocked", { code: error.code, transferId });
+			if (stage.originRequestId && COLLABORATION_DEFINITE_REFUSALS.has(error.code)) {
+				this.store.refuseHeldAgentRequest(stage.originRequestId, error.code);
+				this.wakeCollaborationReplies();
+			}
 		}
 	}
 
@@ -1309,6 +1454,7 @@ export class Hub {
 			omo.command<{ models?: OmoModel[] }>("get_available_models", { sessionId }),
 			omo.command<{ model?: OmoModel | null; thinkingLevel?: string; pendingModelSwitch?: { provider: string; id: string } | null }>("get_state", { sessionId }),
 		]);
+		this.recordModelRegistry(available.models ?? []);
 		const options = modelOptions(available.models ?? []);
 		for (const option of options) this.knownModels.add(`${option.provider}/${option.id}`);
 		const held = state.pendingModelSwitch;
@@ -1332,11 +1478,14 @@ export class Hub {
 		try {
 			const offered = await this.models("main");
 			if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
+			// A global model may remain usable for main/work while it is refused for registered agents (their sessions keep their model).
+			const refusedForAgents = await this.agentModelLane({ provider, modelId }) !== null;
 			this.store.setSetting(MODEL_SETTING, JSON.stringify({ provider, modelId }));
 			this.modelRevision += 1;
 			const omo = this.requireOmo();
 			for (const [conv, rt] of this.runtime) {
 				if (conv !== "main" && rt.modelOrigin.source !== "global") continue;
+				if (conv !== "main" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;
 				// N4: a designation added while the session is open takes it out of global changes from now on.
 				const designated = conv === "main" ? null : this.currentDesignation(conv);
 				if (designated?.source === "dedicated") {
@@ -1356,6 +1505,7 @@ export class Hub {
 	/** Command21 q1/q2: an undesignated agent conversation's header change reaches only that conversation's session. */
 	async setConversationModel(convId: string, provider: string, modelId: string): Promise<ModelInfo> {
 		this.requireUndesignatedAgent(convId);
+		if (await this.agentModelLane({ provider, modelId }) !== null) throw new AgentModelLaneError();
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
 		try {
@@ -1380,12 +1530,13 @@ export class Hub {
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
 		try {
+			const global = await this.globalModel();
+			if (await this.agentModelLane(global) !== null) throw new AgentModelLaneError();
 			this.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);
 			this.modelRevision += 1;
 			const rt = this.rt(convId);
 			if (rt.sessionId) {
 				rt.modelOrigin = { source: "global", dedicated: null };
-				const global = await this.globalModel();
 				if (global) await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: global });
 			} else {
 				// F1: a closed session's file keeps its old model, so the next open applies global once (survives a restart).
@@ -1451,6 +1602,45 @@ export class Hub {
 			this.emit("*", "model.changed", await this.models("main"), false);
 		} catch (error) {
 			console.error("pending model refresh:", error);
+		}
+	}
+
+	/** The engine's model registry as last read: each model's provider, id and api (its connection kind). */
+	private modelRegistry: readonly RegisteredModel[] | undefined;
+
+	/**
+	 * D1-1: the lane decision (agentModelLaneIn) for a registered agent's model, against the engine's registry, so a user provider on a
+	 * refused connection kind is judged by its api, not only its id. No model, nothing to read.
+	 */
+	async agentModelLane(model: unknown): Promise<typeof AGENT_MODEL_LANE_UNSUPPORTED | null> {
+		if (model === null || model === undefined) return null;
+		await this.readModelRegistry();
+		return agentModelLaneIn(model, this.registry());
+	}
+
+	private registry(): readonly RegisteredModel[] {
+		if (this.modelRegistry === undefined) this.modelRegistry = keptModelRegistry(this.store.getSetting(MODEL_REGISTRY_SETTING));
+		return this.modelRegistry;
+	}
+
+	private recordModelRegistry(models: readonly OmoModel[]): void {
+		const registry = models.map(({ provider, id, api }) => ({ provider, id, ...(api === undefined ? {} : { api }) }));
+		const text = JSON.stringify(registry);
+		if (text !== this.store.getSetting(MODEL_REGISTRY_SETTING)) this.store.setSetting(MODEL_REGISTRY_SETTING, text);
+		this.modelRegistry = registry;
+	}
+
+	/**
+	 * Reads the registry again through a session that is already open (main first): the engine answers it per session, and an agent's open
+	 * never opens main. With none open, or a failed read, the last read stays in use; the engine still refuses the lane at its switch and send.
+	 */
+	private async readModelRegistry(): Promise<void> {
+		const sessionId = this.runtime.get("main")?.sessionId ?? [...this.runtime.values()].find((rt) => rt.sessionId)?.sessionId;
+		if (!sessionId || this.omoStatus !== "ready") return;
+		try {
+			this.recordModelRegistry((await this.requireOmo().command<{ models?: OmoModel[] }>("get_available_models", { sessionId })).models ?? []);
+		} catch (error) {
+			console.error(`model registry read failed, using the last read: ${errorMessage(error)}`);
 		}
 	}
 
@@ -1630,6 +1820,7 @@ export class Hub {
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
 	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
 		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
@@ -1704,6 +1895,7 @@ export class Hub {
 	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void }): Promise<void> {
 		const { convId, text, src, trust, images, referenceIds, attachments, submissionId, principal } = input;
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		const documents = this.options.documents;
 		if (!documents) throw new AttachmentStoreError("attachment_provider_invalid", 503);
@@ -1965,15 +2157,16 @@ export class Hub {
 				const after = entry && this.ledgerAfter(ledger, entry);
 				// The cooperative cancel interrupt ends its run with an aborted final message; that run is over, so it settles too.
 				// A stopped reply to a root requester executes no request, so nothing else could ever settle it.
-				const cancelInterrupted = !!after && turnAborted(after) && (data.origin === "agent_collaboration" || data.origin === "agent_tool_permission") &&
-					(this.store.cancelRequestedExecutions().some(execution => execution.activationId === data.input_ref.activation_id) ||
-						this.store.agentReplyWithoutExecution(data.input_ref.activation_id));
+				const execution = data.origin === "agent_collaboration" || data.origin === "agent_tool_permission" || data.origin === "collaboration_stage" ? data.input_ref.activation_id : null;
+				const cancelInterrupted = !!after && turnAborted(after) && execution !== null &&
+					(this.store.cancelRequestedExecutions().some(row => row.activationId === execution) || this.store.agentReplyWithoutExecution(execution));
 				if (!entry || !after || !(turnFinished(after) || cancelInterrupted)) return;
 				const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
 				if (consumed) this.publishStored(consumed);
 				switch (data.origin) {
-					case "agent_collaboration": case "agent_tool_permission": {
-						const activation = this.store.getAgentActivation(data.input_ref.activation_id);
+					case "agent_collaboration": case "agent_tool_permission": case "collaboration_stage": {
+						// An owner turn's stage continuation has no execution of its own to settle.
+						const activation = data.input_ref.activation_id === null ? null : this.store.getAgentActivation(data.input_ref.activation_id);
 						if (activation?.binding && activation.state === "consumed" && !activation.quiesced) {
 							const evidence = { settlementId: `${ledger.durableId}:${ledger.leafId}`, ownedInFlight: runtime.ownedInFlight ?? -1, reconciled: true };
 							this.store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision, ...evidence }, activation.binding);
@@ -2158,6 +2351,8 @@ export class Hub {
 	 */
 	async rotateSession(convId: string, reason: RotationReason): Promise<ConversationInfo> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		// The size, age and compaction rotations of an agent session that is still finishing its work stay as they were.
+		if (reason === "manual") this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
@@ -2176,7 +2371,20 @@ export class Hub {
 		rt.finishRotation = latch.resolve;
 		this.emit(convId, "session.transition", { active: true, label: say(HUB_TEXT.sessionTransition) }, false);
 		try {
-			const { sessionId } = await this.ensureSession(conv, true);
+			// Todo 16 (F15): a managed agent's file the gateway has no identity record for (a file from before the check) is never opened;
+			// the rotation starts a new file for the conversation instead, which gets its own identity at its first open.
+			if (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused === from)) return this.retireRefusedAgentFile(convId, reason, from);
+			let opened: OpenResult;
+			try {
+				opened = await this.ensureSession(conv, true);
+			} catch (error) {
+				// A refused file was closed again by its open and is not opened twice: start the new file the same way.
+				if (error instanceof Error && (error.message === AGENT_SESSION_IDENTITY_MISMATCH || error.message === AGENT_SESSION_IDENTITY_UNRECORDED)) {
+					return this.retireRefusedAgentFile(convId, reason, from);
+				}
+				throw error;
+			}
+			const { sessionId } = opened;
 			const readiness = await this.requireOmo().command<{
 				version?: number;
 				status?: string;
@@ -2322,6 +2530,33 @@ export class Hub {
 		if (sessionId) void this.stopAbandonedSession(sessionId);
 		if (this.store.pendingMainUsers(convId).length > 0) void this.recover();
 		void this.notifyWorkUpdates(convId);
+	}
+
+	/** BC1: whether the Hub governs this conversation's session with policies (a registered agent's, with agent tools on). */
+	private managedAgent(conv: ConversationInfo): boolean {
+		return conv.agentId !== null && conv.agentId !== undefined && this.options.agentTools !== undefined;
+	}
+
+	/** Todo 16 (F15): whether the conversation is a managed agent's whose current file exists but has no identity record of the gateway. */
+	private unrecordedAgentFile(conv: ConversationInfo): boolean {
+		if (!this.managedAgent(conv) || !conv.threadId?.startsWith("/") || !existsSync(conv.threadId)) return false;
+		return this.store.getLedger(conv.id)?.sessionPath !== conv.threadId;
+	}
+
+	/**
+	 * Todo 16 (F15): retires a managed agent's refused file without opening it (as openFreshSession retires a session without asking
+	 * it): the conversation moves to a new file, which gets the identity the gateway chooses at its first open. The refused file stays
+	 * on disk and gains no identity; the handoff carries the recent exchange from the gateway's own events.
+	 */
+	private retireRefusedAgentFile(convId: string, reason: RotationReason, from: string | null): ConversationInfo {
+		const rt = this.rt(convId);
+		rt.durableId = null;
+		delete rt.identityRefused;
+		const level = this.store.getSessionMeta(convId).thinkingLevel;
+		this.finishRetirement(convId, { sessionId: "", sessionPath: from ?? "", from, reason, handoff: this.buildHandoff(convId, reason, from ?? ""),
+			...(level ? { thinkingLevel: level } : {}) });
+		this.publishActivity(convId);
+		return this.store.getConversation(convId)!;
 	}
 
 	/** A detached session gets one abort and one close; it no longer routes to any conversation, so failures only log. */
@@ -2756,10 +2991,12 @@ export class Hub {
 		readonly documents?: readonly AttachmentMetadata[];
 		/** Bug 357: the accepted body of the stored user message `messageSeq`, before references, documents or handoff. */
 		readonly originalText?: string;
-	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly artifactRead?: never } |
-		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never }) = {}): Promise<void> {
-		const { images = [], messageSeq, admitted = false, attachmentSnapshot, protectedPayload = false, documents = [], collaboration, artifactRead, originalText } = options;
-		const authored = collaboration !== undefined || artifactRead !== undefined;
+	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly stageContinuationId?: string; readonly artifactRead?: never; readonly stage?: never } |
+		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never; readonly stage?: never } |
+		{ readonly stage: import("./agent/collaboration-types.ts").AgentArtifactStage; readonly collaboration?: never; readonly artifactRead?: never }) = {}): Promise<void> {
+		const { images = [], messageSeq, admitted = false, attachmentSnapshot, protectedPayload = false, documents = [], collaboration, artifactRead, stage, originalText } = options;
+		const stageContinuationId = stage?.continuationId ?? ("stageContinuationId" in options ? options.stageContinuationId : undefined);
+		const authored = collaboration !== undefined || artifactRead !== undefined || stage !== undefined;
 		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
@@ -2771,6 +3008,7 @@ export class Hub {
 		let nativeCommand = false;
 		let sessionId: string | null = null;
 		const releaseAdmission = () => {
+			rt.stopAdmissions.delete(releaseAdmission);
 			if (rt.promptAdmissions.delete(releaseAdmission)) rt.admitting -= 1;
 		};
 		rt.promptAdmissions.add(releaseAdmission);
@@ -2828,6 +3066,7 @@ export class Hub {
 					rootId: collaboration.request.rootId } : { activationId: null, requestId: null, rootId: null };
 				await lifecycle.bind(convId, inputId, { ...context,
 					...(artifactRead ? { read: { continuationId: artifactRead.continuation.id, arguments: artifactRead.readArguments } } : {}),
+					...(stageContinuationId ? { stage: { continuationId: stageContinuationId } } : {}),
 					claim: binding => {
 						if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId ||
 							rt.running || rt.run !== run || rt.admitting !== 1 || rt.rotating || this.maintenanceId) {
@@ -2841,6 +3080,8 @@ export class Hub {
 						} else if (artifactRead && previousBinding) {
 							input = this.store.admitArtifactRead({ holdId: artifactRead.id, expectedRevision: artifactRead.revision,
 								previousBinding, wireMessage: wire }, binding, lifecycle.artifactRead(artifactRead));
+						} else if (stage && previousBinding) {
+							input = this.store.admitStageInput({ transferId: stage.transferId, previousBinding, wireMessage: wire }, binding, lifecycle.gate());
 						} else throw new CollaborationStoreError("artifact_resume_conflict");
 						this.publishStored(input);
 					} });
@@ -2864,9 +3105,16 @@ export class Hub {
 					}
 				} else this.collaboration?.retire(convId);
 			}
+			// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
+			// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
+			if (!authored && originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
 			const sent = this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (collaboration) testCrashPoint("collaboration.input.rpc-written");
 			const receipt = await sent;
+			// Verifier F2: the owner pressed Stop while this prompt was on its way; the turn it started is stopped now that it exists.
+			if (rt.stopAdmissions.delete(releaseAdmission) && sessionId !== null && rt.sessionId === sessionId && receipt?.disposition !== "handled") {
+				await this.stopSession(convId, sessionId, "owner");
+			}
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 				this.store.ackMainInput(input);
 				if (collaboration) {
@@ -2891,8 +3139,7 @@ export class Hub {
 			if (retired) return;
 			if (collaboration) {
 				const activation = this.store.getAgentActivation(collaboration.activation.id);
-				if (error instanceof CollaborationStoreError && ["target_forbidden", "lifecycle_conflict", "agent_access_blocked",
-					"authority_epoch_mismatch", "collaboration_security_review_required", "version_conflict"].includes(error.code)) {
+				if (error instanceof CollaborationStoreError && COLLABORATION_DEFINITE_REFUSALS.has(error.code)) {
 					this.store.rejectQueuedAgentInput(collaboration.activation.id, error.code);
 					this.wakeCollaborationReplies();
 				}
@@ -2900,6 +3147,13 @@ export class Hub {
 					activationId: activation.id, expectedRevision: activation.revision, state: "unknown" }, activation.binding);
 				if (error instanceof CollaborationStoreError) this.emit(convId, "agent.collaboration.blocked", { code: error.code });
 				else this.emit(convId, "agent.collaboration.blocked", { code: "dispatch_unknown" });
+				return;
+			}
+			if (stage) {
+				// A stage continuation that crossed admission is never sent again (its binding replaced the staging one); a definite refusal
+				// before that ends it (F2), and any other failure leaves it queued for the next dispatch.
+				if (error instanceof CollaborationStoreError && COLLABORATION_DEFINITE_REFUSALS.has(error.code)) this.store.rejectStageInput(stage.transferId, error.code);
+				this.emit(convId, "agent.collaboration.blocked", { code: error instanceof CollaborationStoreError ? error.code : "dispatch_unknown", transferId: stage.transferId });
 				return;
 			}
 			if (artifactRead) {
@@ -2950,11 +3204,29 @@ export class Hub {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
 		if (convId === "main") this.providerRetries.cancel(convId);
-		if (!rt.sessionId || !rt.running) {
-			// No abort reached the engine; consume the next observed main provider retry until a new turn starts.
-			if (convId === "main") this.mainProviderRetryStopped = true;
-			return;
+		// Verifier F2: a turn whose input is durable but whose agent_start the Hub has not handled yet is running in the engine, and a
+		// prompt still on its way starts one; both are stopped, never skipped as idle.
+		const inFlight = [...rt.promptAdmissions];
+		// Operator decision q1 (one Stop state): an agent's Stop stands until the owner's next message. The durable marker names the
+		// owner's last message, so the next one lifts it; peer and artifact-read inputs for the agent wait (queued) while it stands.
+		const agent = Boolean(this.store.getConversation(convId)?.agentId);
+		if (agent) this.store.appendEvent(convId, OWNER_STOP, { owner_input_revision: this.store.lastSeq(convId, "message.user") });
+		// F4 (operator Q1 decision): Stop ends the agent's requests parked or waiting on their own 294 card; their requesters are told once.
+		if (agent) {
+			this.store.endHeldOnOwnerStop(convId);
+			this.wakeCollaborationReplies();
 		}
+		if (!rt.sessionId || !rt.running) {
+			// Bug 556: no abort reaches the engine's turn; consume the next observed main provider retry until a new turn starts (also
+			// when a durable main turn or an admission in flight is stopped below).
+			if (convId === "main") this.mainProviderRetryStopped = true;
+			if (!rt.sessionId || (this.store.mainTurn(convId) === null && inFlight.length === 0)) {
+				// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
+				if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
+				return;
+			}
+		}
+		for (const admission of inFlight) rt.stopAdmissions.add(admission);
 		// Stopping a run that executes a peer request is the owner cancelling that request: it is recorded before the abort,
 		// so the aborted run settles once on the cancel path and the requester gets one result-less final reply.
 		const activationId = this.store.agentBinding(convId)?.activationId ?? null;
@@ -2965,10 +3237,88 @@ export class Hub {
 		const cancelled = executing ? this.store.cancelStoppedAgentExecution(convId, activationId, "owner_stopped") : null;
 		if (cancelled) {
 			this.wakeCollaborationReplies();
-			// Aborts this run and any running execution of a child cancelled with it.
-			await this.interruptCancelledCollaboration();
-		} else await this.requireOmo().command("abort", { sessionId: rt.sessionId });
+			// An agent's session Stop ends this run first and then everything the session owns, in one command; every other running
+			// execution of a child cancelled with it is stopped on its own session. Main's run is aborted on the cancel path.
+			await this.interruptCancelledCollaboration(agent ? convId : undefined);
+			if (agent) await this.stopSession(convId, rt.sessionId, "owner");
+		} else await this.stopSession(convId, rt.sessionId, "owner");
 		this.dialogs.cancelScope(this.conversationScope(convId), say(HUB_TEXT.userStopped));
+	}
+
+	/**
+	 * Agent isolation todo 18 (verifier F-STRAND): the engine's session Stop cancels every input queued before it and names their client
+	 * ids (`cancelledInputs`). Exactly those main inputs are settled as handled (cancelled as unstarted effects), so the turn that carried
+	 * them closes instead of waiting on an input that will never run; the conversation's queue is then dispatched once, so the Stop
+	 * marker's notice and the owner-first order apply as for any other Stop.
+	 */
+	private settleCancelledInputs(convId: string, answer: unknown): void {
+		const ids = typeof answer === "object" && answer !== null && "cancelledInputs" in answer && Array.isArray(answer.cancelledInputs)
+			? new Set(answer.cancelledInputs.filter((id): id is string => typeof id === "string")) : new Set<string>();
+		if (ids.size === 0) return;
+		for (const input of this.store.mainTurn(convId)?.inputs ?? []) {
+			const inputId = (input.data as MainInput).input_id;
+			if (typeof inputId === "string" && ids.has(inputId) && !this.store.mainInputConsumed(input)) {
+				this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "cancelled_by_stop" });
+			}
+		}
+		void this.dispatchCollaboration(convId);
+	}
+
+	/** Operator decision q1: the latest owner Stop of an agent conversation, the owner message it names, and whether it was lifted. */
+	private ownerStop(convId: string): { readonly seq: number; readonly revision: number; readonly lifted: boolean } | null {
+		const seq = this.store.lastSeq(convId, OWNER_STOP);
+		if (seq === 0) return null;
+		const data: unknown = this.store.getEvent(seq)?.data;
+		const revision = typeof data === "object" && data !== null && "owner_input_revision" in data && typeof data.owner_input_revision === "number"
+			? data.owner_input_revision : 0;
+		return { seq, revision, lifted: this.store.lastSeq(convId, OWNER_STOP_LIFTED) > seq };
+	}
+
+	/** The owner's Stop stands while the owner has written nothing since it. */
+	ownerStopStands(convId: string): boolean {
+		const stop = this.ownerStop(convId);
+		return stop !== null && stop.revision === this.store.lastSeq(convId, "message.user");
+	}
+
+	/**
+	 * The owner's own next input (`reference`, written after the Stop) lifts the Stop: the engine's hold is released right before that
+	 * input is sent, once. Peer requests, artifact reads and recovery prompts (no human receipt) never come here.
+	 */
+	private async liftOwnerStop(convId: string, sessionId: string, reference: number): Promise<void> {
+		const stop = this.ownerStop(convId);
+		if (stop === null || stop.lifted || reference <= stop.revision) return;
+		await this.requireOmo().command("resume_session", { sessionId, mode: "release" });
+		this.store.appendEvent(convId, OWNER_STOP_LIFTED, { stop_seq: stop.seq, message_seq: reference });
+	}
+
+	/** Tells each requester whose queued request waits on this agent's owner Stop why, once per Stop. */
+	private noticeOwnerStopped(convId: string): void {
+		const stop = this.ownerStop(convId);
+		if (stop === null) return;
+		for (const request of this.store.listAgentRequests(convId).requests) {
+			if (request.targetConv !== convId || request.state !== "queued") continue;
+			const told = this.store.eventsAfter(request.requesterConv, stop.seq).some((e) => e.type === "agent.collaboration.status" && typeof e.data === "object" &&
+				e.data !== null && "requestId" in e.data && e.data.requestId === request.id && "reason" in e.data && e.data.reason === OWNER_STOPPED_REASON);
+			if (!told) this.emit(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision,
+				reason: OWNER_STOPPED_REASON });
+		}
+	}
+
+	/**
+	 * Agent isolation todo 18. Main keeps its turn abort. An agent session gets the engine's Stop with receipts: the owner's Stop ends
+	 * everything the session owns (`background: "session"`); a cancelled peer request ends only the run that executes it and the
+	 * background work that run started (`background: "stop"`), never another activation's. A receipt that names an execution the
+	 * engine could not stop is logged with the conversation; nothing treats the Stop as complete from the answer alone.
+	 */
+	private async stopSession(convId: string, sessionId: string, scope: "owner" | "run"): Promise<void> {
+		if (!this.store.getConversation(convId)?.agentId) {
+			await this.requireOmo().command("abort", { sessionId });
+			return;
+		}
+		const answer = await stopEngineSession(this.requireOmo(), sessionId, scope === "owner" ? "session" : "stop");
+		this.settleCancelledInputs(convId, answer);
+		const receipt = ownedStopReceipt(answer);
+		if (receipt.failed.length > 0) console.error("agent_stop_incomplete", JSON.stringify({ conv: convId, scope, failed: receipt.failed.slice(0, 8) }));
 	}
 
 	/**
@@ -3040,17 +3390,49 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
-		const visible = conv.agentId ? allowedAgentCommands(commands, this.agentSkills(conv.agentId)) : commands;
+		const visible = conv.agentId ? allowedAgentCommands(commands, await this.appliedSkills(conv.id, sessionId)) : commands;
 		const listed = visible.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
 		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : []), COMPACT_COMMAND];
 		return [...listed.filter((c) => !own.some((command) => command.name === c.name)), ...own];
 	}
 
-	/** The agent's skills allowlist (D4.2, merged definition `skills`); the extension limits the session to the same set. */
-	private agentSkills(agentId: string): ReadonlySet<string> {
-		const files = this.options.agents ?? new AgentFileStore();
-		const skills = mergeAgentDefinition(files.read(agentId), files.readDefaults()).fields.skills;
-		return new Set(Array.isArray(skills) ? skills.filter((skill): skill is string => typeof skill === "string") : []);
+	/**
+	 * T05/H-G02: the skills the agent session applied and can run now (zgw.agent_skills, states ready and missing_resource). A saved
+	 * definition never changes an open session's skills, so the menu follows the session's manifest; a failed or malformed report
+	 * (a missing list or entry throws here) lists none.
+	 */
+	private async appliedSkills(convId: string, sessionId: string): Promise<ReadonlySet<string>> {
+		const report = await this.agentSkillsReport(convId, sessionId);
+		return new Set(menuSkillNames(report));
+	}
+
+	/** The session's zgw.agent_skills report: applied (its bound manifest), not_ready (no manifest bound yet) or unknown (a failed or malformed report). */
+	private async agentSkillsReport(convId: string, sessionId: string): Promise<AgentSkillsReport> {
+		try {
+			const report = await this.requireOmo().command<{ ready?: unknown; appliedSha?: unknown; manifest?: unknown; skills?: unknown }>("extension_request",
+				{ sessionId, name: "zgw.agent_skills" });
+			if (report.ready !== true) return { state: "not_ready", appliedSha: null, manifest: null, items: [] };
+			if (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === "string" && typeof entry?.state === "string")) {
+				throw new Error("malformed_skills_report");
+			}
+			return { state: "applied", appliedSha: typeof report.appliedSha === "string" ? report.appliedSha : null, manifest: typeof report.manifest === "string" ? report.manifest : null,
+				items: (report.skills as { name: string; state: string }[]).map(({ name, state }) => ({ name, state })) };
+		} catch (error) {
+			console.error(`agent skills report failed (${convId}): ${errorMessage(error)}`);
+			return { state: "unknown", appliedSha: null, manifest: null, items: [] };
+		}
+	}
+
+	/**
+	 * Todo 25: what an agent conversation's open session applied, read without opening one (GET /api/agents/:id/runtime). No open session
+	 * (or a rotation in progress) is `none` with no skills; the saved definition is the agent detail's own value.
+	 */
+	async agentRuntime(convId: string): Promise<{ session: "open" | "none"; skills: (AgentSkillsReport & { readonly menu: readonly string[] }) | null }> {
+		const rt = this.runtime.get(convId);
+		const sessionId = rt?.sessionId;
+		if (!sessionId || rt.rotating || this.omoStatus !== "ready") return { session: "none", skills: null };
+		const skills = await this.agentSkillsReport(convId, sessionId);
+		return { session: "open", skills: { ...skills, menu: menuSkillNames(skills) } };
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {
@@ -3108,6 +3490,9 @@ export class Hub {
 					if (!measured) return;
 					const stored = this.store.appendTurnStats(conv, rt.durableId, measured);
 					if (stored) this.publishStored(stored);
+				} else if (event.name === AGENT_WARNING_EVENT) {
+					const notice = agentWarningNotice(event.data);
+					if (notice) this.emit(conv, "notice", notice);
 				}
 				return;
 			}
@@ -3130,6 +3515,7 @@ export class Hub {
 				rt.running = true;
 				this.publishActivity(conv);
 				this.startMainTurn(conv);
+				if (this.engineStartedLockedAgentTurn(conv)) void this.stopLockedAgentTurn(conv, sessionId);
 				return;
 			case "message_start": {
 				const message = event.message as { role?: string } | undefined;
@@ -3162,7 +3548,7 @@ export class Hub {
 						let native: { entry: LedgerEntry; durableId: string } | undefined;
 						switch (data.origin) {
 							case "user": case "work_update": break;
-							case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": {
+							case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": case "collaboration_stage": {
 								const ledger = await this.currentLedger(conv, sessionId, this.generation);
 								const entry = ledger && this.ledgerInputEntry(ledger, data);
 								if (!ledger || !entry) return;
@@ -3271,14 +3657,19 @@ export class Hub {
 				return;
 			}
 			case "agent_settled": {
-				const source = this.store.mainTurn(conv)?.source;
+				const settledTurn = this.store.mainTurn(conv);
+				const source = settledTurn?.source;
+				// Todo 23 F9: this settle ends only the sessions of inputs it consumed; an input bound meanwhile (its prompt queued behind this run,
+				// even when it joined this turn) is not consumed yet and keeps its session for its own run.
+				const consumedInputs = () => new Set((this.store.mainTurn(conv)?.inputs ?? []).filter(input => this.store.mainInputConsumed(input))
+					.map(input => (input.data as MainInput).input_id).filter((id): id is string => typeof id === "string"));
 				if (source && source.origin !== "user" && source.origin !== "work_update") {
 					const generation = this.generation, run = rt.run;
 					const state = await this.requireOmo().command<{ isStreaming?: boolean; pendingMessageCount?: number }>("get_state", { sessionId });
 					if (generation !== this.generation || rt.run !== run || rt.sessionId !== sessionId ||
 						state.isStreaming !== false || state.pendingMessageCount !== 0) return;
 				}
-				this.collaboration?.retire(conv);
+				this.collaboration?.retire(conv, consumedInputs());
 				rt.running = false;
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
@@ -3405,7 +3796,7 @@ export class Hub {
 		}
 		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
 		if (owner.scope === this.conversationScope(owner.conv)) this.unwatchConversation(owner.conv);
-		const { title: rawTitle, allow } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
+		const { title: rawTitle, allow, guard } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
 		const permission = method === "select" && (event.nativePermission === undefined
 			? rawTitle.startsWith(PERMISSION_PREFIX) : event.nativePermission !== null);
 		const [firstLine, ...rest] = rawTitle.split("\n");
@@ -3435,7 +3826,8 @@ export class Hub {
 			...(typeof event.required === "boolean" ? { required: event.required } : {}),
 			payload: { title: request.title, detail: request.detail, options: request.options,
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
-				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}) },
+				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}),
+				...(method === "select" && guard && !permission ? { gitGuard: true } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
@@ -3720,7 +4112,7 @@ export class Hub {
 		const currentTurn = this.store.mainTurn(conv.id);
 		if (!currentTurn || currentTurn.seq !== turn.seq) return;
 		switch (turn.source.origin) {
-			case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read":
+			case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": case "collaboration_stage":
 				// Reconcile exact evidence only. Recovery never creates a replacement peer input.
 				for (const input of turn.inputs) {
 					const data: MainInput = JSON.parse(JSON.stringify(input.data));
@@ -3835,6 +4227,32 @@ export class Hub {
 
 	private hasUnfinishedTurn(conv: string): boolean {
 		return this.store.mainTurn(conv) !== null || this.store.pendingMainUsers(conv).length > 0;
+	}
+
+	private refuseLockedAgent(convId: string): void {
+		if (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);
+	}
+
+	/**
+	 * Improvement 592: a locked agent turn the gateway did not start is the engine's own wake (goal continuation, scheduled prompt,
+	 * /loop). Every turn the gateway starts holds a prompt admission until the engine settles it or leaves a dispatched input.
+	 */
+	private engineStartedLockedAgentTurn(convId: string): boolean {
+		return Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&
+			this.store.mainTurn(convId) === null && this.store.pendingMainUsers(convId).length === 0;
+	}
+
+	/**
+	 * Stops that run only (`background: "stop"`): turns and background work of requests accepted before the lock keep running. The
+	 * engine records the user abort as the agent's wake stop, so its later wakes are refused until the owner's own next message.
+	 */
+	private async stopLockedAgentTurn(convId: string, sessionId: string): Promise<void> {
+		try {
+			await this.stopSession(convId, sessionId, "run");
+			console.error("agent_locked_wake_stopped", JSON.stringify({ conv: convId }));
+		} catch (error) {
+			console.error("agent_locked_wake_stop_failed", JSON.stringify({ conv: convId, error: errorMessage(error) }));
+		}
 	}
 
 	private requireVisibleAgent(convId: string): void {
@@ -3956,7 +4374,7 @@ export class Hub {
 	private ledgerInputEntry(ledger: LedgerState, data: MainInput): LedgerEntry | null {
 		switch (data.origin) {
 			case "work_update": return null;
-			case "user": case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": break;
+			case "user": case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": case "collaboration_stage": break;
 			default: return collaborationNever(data);
 		}
 		if (typeof data.input_id !== "string" || data.session_path !== ledger.sessionPath) return null;
@@ -4019,12 +4437,16 @@ export class Hub {
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
 		let agent: MergedAgentDefinition | undefined;
 		let cwd = this.options.cwd;
+		// Agent isolation todo 11: the engine's memory store of a registered agent is its own folder beside its knowledge, never the
+		// operator's personal store; the engine binds the agent's memory tools and background work to it and refuses memory without it.
+		let memoryRoot: string | null = null;
 		let model = this.conversationModel(conv.id) ?? this.savedModel();
 		if (conv.agentId) {
 			try {
 				const files = this.options.agents ?? new AgentFileStore();
 				agent = mergeAgentDefinition(files.read(conv.agentId), files.readDefaults());
 				cwd = join(files.root, conv.agentId, "knowledge");
+				memoryRoot = join(files.root, conv.agentId, "memory");
 				const selected = agent.fields.model;
 				if (selected !== undefined) {
 					if (typeof selected !== "object" || selected === null ||
@@ -4040,10 +4462,30 @@ export class Hub {
 				throw new AgentSessionError();
 			}
 		}
+		// ensureSession read the registry just before this open.
+		if (conv.agentId && agentModelLaneIn(model, this.registry()) !== null) {
+			this.emit(conv.id, "error", { kind: "agent-model", code: "agent_model_lane_unsupported",
+				message: `${model?.provider}/${model?.modelId}: ${agentModelLaneMessage()}` });
+			throw new AgentModelLaneError();
+		}
 		const resumed = existsSync(sessionPath);
 		// Bug 369: a new session file starts at the conversation's carried level (the level of the session it replaced).
 		const carried = !resumed && typeof agent?.fields.thinking !== "string" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;
 		const agentMode = conv.agentId ? this.store.toolPermissions.mode(conv.agentId) : null;
+		// BC1: a session the Hub governs with policies is created managed: the engine installs a pending-deny authority from
+		// context.zgw_tool_binding before the session exists, so nothing runs until a policy of this agent's binding is applied.
+		const managed = this.managedAgent(conv);
+		if (managed) {
+			const protocol = this.requireOmo().protocolInfo as { capabilities?: unknown } | null;
+			// Only an engine that reports the boundary can hold a managed session closed; missing or malformed capabilities are not it.
+			if (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {
+				this.emit(conv.id, "error", { kind: "agent-authority", message: "agent_authority_unsupported" });
+				throw new Error("agent_authority_unsupported");
+			}
+		}
+		// Todo 16 (F14): a managed agent's new file gets the identity the gateway chose and recorded before the open; the engine applies
+		// it only when this open creates the file, so a file that appeared at the path in the meantime keeps its own id and is refused.
+		const identity = managed && !resumed ? claimAgentSessionIdentity(this.store, conv.id, sessionPath) : undefined;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -4058,14 +4500,17 @@ export class Hub {
 			cwd,
 			permissionPreset: agentSessionPreset(this.options.permissionPreset, agentMode),
 			retain_on_disconnect: true,
+			...(identity === undefined ? {} : { durableSessionId: identity }),
 			kind: "interactive",
 			promptSurface: "app",
 			context: conv.agentId
 				// C6: the session's adapter learns that the agent authority (not a native preset) governs it.
-				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}) }
+				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(memoryRoot === null ? {} : { zgw_memory_root: memoryRoot }),
+					...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}),
+					...(managed ? { zgw_tool_binding: bindingContext({ role: "agent", agentId: conv.agentId, convId: conv.id }) } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
-		return { sessionPath, opened, agent, resumed };
+		return { sessionPath, opened, agent, resumed, managed };
 	}
 
 	private watchAsk(conv: string, toolCallId: string, args: unknown): void {
@@ -4109,6 +4554,8 @@ export class Hub {
 	}
 
 	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
+		// D1-1: an agent's open decides its model lane against the engine registry, so read that first; the checks below then run after the read.
+		if (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		if (!duringRotation) this.requireVisibleAgent(conv.id);
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
@@ -4119,10 +4566,23 @@ export class Hub {
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
 		let revision = this.modelRevision;
-		const { sessionPath, opened, agent, resumed } = this.openSession(conv);
+		const { sessionPath, opened, agent, resumed, managed } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+				const reported = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
+				// Todo 16 (F1b/F1c/F14): a managed agent's session is bound only with the identity the gateway recorded for the
+				// conversation's file; any other file is closed again, bound to nothing and runs nothing.
+				const refusal = managed && reported !== null ? admitAgentSessionIdentity(this.store, conv.id, sessionPath, reported) : null;
+				if (refusal !== null) {
+					rt.identityRefused = sessionPath;
+					this.emit(conv.id, "error", { kind: "agent-identity", code: refusal, message: AGENT_SESSION_IDENTITY_MESSAGES[refusal] });
+					await this.requireOmo().command("close_session", { sessionId: data.sessionId })
+						.catch((error: unknown) => console.error(`agent session identity refusal: close failed (${conv.id}): ${errorMessage(error)}`));
+					throw new Error(refusal);
+				}
+				// An admitted open clears an earlier refusal of this conversation's file (it was restored).
+				delete rt.identityRefused;
 				// Bug 412: a cold empty main has no message history from which native can restore a model.
 				// Restore the saved global choice before publishing the handle or accepting a prompt.
 				const state = data.state;
@@ -4146,7 +4606,7 @@ export class Hub {
 				}
 				rt.sessionId = data.sessionId;
 				rt.modelOrigin = { source: "unknown", dedicated: null };
-				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
+				rt.durableId = reported;
 				this.collaborationIncarnations.set(conv.id, crypto.randomUUID());
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.originalInputProtection = originalInputProtected(data.state);
@@ -4269,7 +4729,7 @@ export class Hub {
 			rt = {
 				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
-				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(),
+				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
 				rotationDone: null, finishRotation: null,
 			};
@@ -4280,9 +4740,12 @@ export class Hub {
 
 	/** 294: host-only engine commands for the conversation's current session; null while it has none. */
 	agentToolEngine(convId: string): ((type: string, params: Record<string, unknown>) => Promise<unknown>) | null {
-		const sessionId = this.runtime.get(convId)?.sessionId;
+		const rt = this.runtime.get(convId);
+		const sessionId = rt?.sessionId;
 		if (!sessionId || this.omoStatus !== "ready") return null;
-		return (type, params) => this.requireOmo().command(type, { ...params, sessionId });
+		const command = (type: string, params: Record<string, unknown>) => this.requireOmo().command(type, { ...params, sessionId });
+		// A bound agent session's policy commands carry this open's binding, and only an ACK of that binding counts (BC2).
+		return rt.toolBinding ? boundEngineCommand(command, rt.toolBinding) : command;
 	}
 
 	/**
@@ -4328,20 +4791,38 @@ export class Hub {
 	 */
 	async refreshAgentToolPolicy(agentId: string): Promise<void> {
 		if (this.omoStatus !== "ready") return;
-		const omo = this.requireOmo();
 		for (const conv of this.store.listConversations(true)) {
 			if (conv.agentId !== agentId) continue;
 			const rt = this.runtime.get(conv.id);
-			const sessionId = rt?.sessionId;
-			if (!sessionId || !rt.durableId) continue;
+			const command = this.agentToolEngine(conv.id);
+			if (!command || !rt?.durableId) continue;
 			try {
-				const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands((type, params) => omo.command(type, { ...params, sessionId })) },
+				const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands(command) },
 					{ agentId, durableSessionId: rt.durableId });
 				if (pushed.state === "policy_unacknowledged") console.error(`agent tool policy not acknowledged (${conv.id}): revision ${pushed.revision}`);
 			} catch (error) {
 				console.error(`agent tool policy refresh failed (${conv.id}): ${errorMessage(error)}`);
 			}
 		}
+	}
+
+	/**
+	 * BC2/BC12 (todo 25): the policy ACK of every open session of the agent. A session's binding counts only while it is this open's live bind
+	 * of its durable session (AgentToolBindings.isLive); the ledger row of that durable session is compared with it (policyApplication).
+	 */
+	agentToolApplication(agentId: string): PolicyApplication {
+		const ledger = this.store.toolPermissions;
+		const bindings = this.options.agentTools?.bindings;
+		const { view, grants, mode } = ledger.policyGrants(agentId);
+		const sessions = this.store.listConversations(true).filter((conv) => conv.agentId === agentId).flatMap((conv) => {
+			const rt = this.runtime.get(conv.id);
+			if (!rt || (!rt.sessionId && !rt.rotating)) return [];
+			const bound = rt.toolBinding ?? null;
+			const live = bound !== null && rt.sessionId !== null && this.omoStatus === "ready" && rt.durableId === bound.durableSessionId &&
+				bindings?.isLive(conv.id, bound.sessionIncarnation) === true;
+			return [{ convId: conv.id, binding: live ? bound : null, ack: rt.durableId ? ledger.sessionPolicyAck(rt.durableId, agentId) : null, rotating: rt.rotating }];
+		});
+		return policyApplication({ view, grants, mode, sessions });
 	}
 
 	/** 294: rotates the agent session's internal-route secret on every native open; a failed bind leaves only refused calls. */
@@ -4354,6 +4835,7 @@ export class Hub {
 			}
 		}
 		const agentTools = this.options.agentTools;
+		rt.toolBinding = null;
 		if (!agentTools || !conv.agentId || !rt.durableId) return;
 		const issued = agentTools.bindings.bind({
 			role: "agent", agentId: conv.agentId, convId: conv.id, convEpoch: 1, lifecycleEpoch: this.store.toolPermissions.policyGrants(conv.agentId).view.lifecycleEpoch,
@@ -4362,14 +4844,22 @@ export class Hub {
 		try {
 			await this.requireOmo().command("extension_request", { sessionId, name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
 		} catch (error) {
-			agentTools.bindings.retire(conv.id);
+			if (agentTools.bindings.isCurrent(conv.id, issued.identity.sessionIncarnation)) agentTools.bindings.retire(conv.id);
 			console.error(`agent tool bind failed (${conv.id}): ${errorMessage(error)}`);
 			return;
 		}
-		// D2: the authority is in place before the first turn, so an ungranted call is held for consent, not refused.
+		// BC1/BC2: a newer open (another bind, connection generation or session handle) superseded this one while its bind was in
+		// flight: it pushes nothing and leaves the newer open's binding in place.
+		if (!agentTools.bindings.isLive(conv.id, issued.identity.sessionIncarnation)) return;
+		// D2: the authority is in place before the first turn, so an ungranted call is held for consent, not refused. BC2: this open's
+		// binding replaces the previous open's (a rebind ordered by this gateway's bind sequence); later pushes of this open carry the
+		// same binding and never rebind.
+		const binding = engineBinding(issued.identity);
+		rt.toolBinding = binding;
 		try {
 			const omo = this.requireOmo();
-			const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands((type, params) => omo.command(type, { ...params, sessionId })) },
+			const bound = boundEngineCommand((type, params) => omo.command(type, { ...params, sessionId }), binding, { rebind: true, sequence: issued.sequence });
+			const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands(bound) },
 				{ agentId: conv.agentId, durableSessionId: rt.durableId });
 			if (pushed.state === "policy_unacknowledged") console.error(`agent tool policy not acknowledged (${conv.id}): revision ${pushed.revision}`);
 		} catch (error) {
@@ -4531,8 +5021,42 @@ export const AGENT_TOOL_INTERNAL_ROUTES: Readonly<Record<string, { method: "GET"
 	"/internal/agent-tools/start": { method: "POST", operation: "agent_tool.start" },
 	"/internal/agent-tools/result": { method: "POST", operation: "agent_tool.result" },
 	"/internal/agent-tools/policy": { method: "GET", operation: "agent_tool.policy" },
-	"/internal/agent-tools/policy-ack": { method: "POST", operation: "agent_tool.policyAck" },
 };
+
+export const AGENT_SESSION_IDENTITY_MISMATCH = "agent_session_identity_mismatch";
+export const AGENT_SESSION_IDENTITY_UNRECORDED = "agent_session_identity_unrecorded";
+type AgentSessionIdentityRefusal = typeof AGENT_SESSION_IDENTITY_MISMATCH | typeof AGENT_SESSION_IDENTITY_UNRECORDED;
+const AGENT_SESSION_IDENTITY_MESSAGES: Record<AgentSessionIdentityRefusal, string> = {
+	[AGENT_SESSION_IDENTITY_MISMATCH]: "This agent's session file names another identity than the one the gateway gave it (an edited, swapped or copied file), so it was not opened for the agent and nothing ran. Start a new session file for this conversation (rotate); the old file is kept.",
+	[AGENT_SESSION_IDENTITY_UNRECORDED]: "The gateway has no identity record for this agent's session file (for example a file from before this check), so it was not opened for the agent and nothing ran. Start a new session file for this conversation (rotate); the old file is kept.",
+};
+
+/**
+ * Todo 16 (F14): the identity of a managed agent's new session file, chosen and recorded by the gateway before the engine opens it, in the
+ * conversation's history-ledger row (the existing record: its file and that file's durable id). The open asks the engine to create the
+ * session with it (`durableSessionId`, applied only when that open creates the file), so the engine never decides the identity from a
+ * file it finds there. A file the gateway already chose an identity for keeps it (a reopen before the engine wrote the file, or an
+ * attach to its live session); a rotation's new file gets its own.
+ */
+export function claimAgentSessionIdentity(store: Pick<Store, "getLedger" | "rebuildLedger">, convId: string, sessionPath: string): string {
+	const recorded = store.getLedger(convId);
+	if (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;
+	const id = randomUUID();
+	store.rebuildLedger(convId, sessionPath, id, [], null);
+	return id;
+}
+
+/**
+ * Todo 16 (F1b/F1c/F14): admits a managed agent's opened session under the durable id the engine reports, or says why not: the
+ * conversation's record must name exactly this file and id. No record for this file (a file from before the check, a pre-placed file,
+ * a retired file after a rotation) is `unrecorded`; a recorded file reporting another id (edited, swapped, copied, or planted while the
+ * gateway created it) is `mismatch`. Later history reads keep the same row (same file, same id).
+ */
+export function admitAgentSessionIdentity(store: Pick<Store, "getLedger">, convId: string, sessionPath: string, reported: string): AgentSessionIdentityRefusal | null {
+	const recorded = store.getLedger(convId);
+	if (recorded === null || recorded.sessionPath !== sessionPath) return AGENT_SESSION_IDENTITY_UNRECORDED;
+	return recorded.durableId === reported ? null : AGENT_SESSION_IDENTITY_MISMATCH;
+}
 
 interface AgentToolLive { readonly session: ManagedSession; readonly incarnation: string; readonly secret: KeyObject; readonly live: () => boolean; readonly nonces: Set<string> }
 
@@ -4543,11 +5067,20 @@ interface AgentToolLive { readonly session: ManagedSession; readonly incarnation
 export class AgentToolBindings {
 	readonly generation = randomUUID();
 	private readonly byConv = new Map<string, AgentToolLive>();
-	bind(session: ManagedSession, live: () => boolean): { secret: string; identity: Omit<ManagedCallIdentity, "inputId" | "toolCallId" | "logicalCallId" | "activationId"> } {
+	private sequence = 0;
+	/**
+	 * `sequence` rises with every bind of this gateway generation: the engine accepts another open's binding of a session only from a
+	 * larger sequence of the same generation (BC2), so an older open's late push can never replace a newer one.
+	 */
+	bind(session: ManagedSession, live: () => boolean): { secret: string; sequence: number; identity: Omit<ManagedCallIdentity, "inputId" | "toolCallId" | "logicalCallId" | "activationId"> } {
 		const raw = randomBytes(32), incarnation = randomUUID();
 		this.byConv.set(session.convId, { session, incarnation, secret: createSecretKey(raw), live, nonces: new Set() });
-		return { secret: raw.toString("hex"), identity: { ...session, sessionIncarnation: incarnation, gatewayGeneration: this.generation } };
+		return { secret: raw.toString("hex"), sequence: ++this.sequence, identity: { ...session, sessionIncarnation: incarnation, gatewayGeneration: this.generation } };
 	}
+	/** True while `incarnation` is the conversation's latest bind. */
+	isCurrent(convId: string, incarnation: string): boolean { return this.byConv.get(convId)?.incarnation === incarnation; }
+	/** True while `incarnation` is the latest bind and its open is still live (the same connection generation and session handle). */
+	isLive(convId: string, incarnation: string): boolean { return this.isCurrent(convId, incarnation) && this.byConv.get(convId)!.live(); }
 	retire(convId: string): void { this.byConv.delete(convId); }
 	readonly resolver: ManagedCallBindingResolver = (identity): ManagedCallBinding | null => {
 		const record = this.byConv.get(identity.convId);
@@ -4630,8 +5163,8 @@ export class AgentToolInternalApi {
 
 	private policyOf(agentId: string): { revision: number; policy: unknown } {
 		const { view, grants, mode } = this.d.store.toolPermissions.policyGrants(agentId);
-		// The engine requires revision >= 1, so an agent with no permission change yet is revision 1 on both sides.
-		return { revision: Math.max(view.policyRevision, 1), policy: this.d.policy(view, grants, mode) };
+		// The store's revision is the engine's revision, from 0 (no change yet), on both sides.
+		return { revision: view.policyRevision, policy: this.d.policy(view, grants, mode) };
 	}
 
 	private run(route: string, call: VerifiedManagedCall, agentId: string, input: Record<string, unknown>): unknown {
@@ -4644,6 +5177,9 @@ export class AgentToolInternalApi {
 				// Q-07: a call signed with a collaboration activation must name its request (and only such a call may).
 				const activationId = call.activationId, collaborationRequestId = input.collaborationRequestId;
 				if ((activationId !== null) !== agentToolText(collaborationRequestId)) throw new AgentToolPermissionError("tool_request_invalid");
+				// A tool an agent may never hold (not provided by the engine, never grantable, a role tool) makes no card.
+				const excluded = policyExclusion(input.toolKey as AgentToolRequestInput["toolKey"]);
+				if (excluded !== null) throw new AgentToolPermissionError("tool_not_grantable");
 				const card = {
 					agentId, convId: call.convId,
 					// The engine held this call under agent-op:<toolCallId>; delivery executes exactly that operation.
@@ -4655,10 +5191,13 @@ export class AgentToolInternalApi {
 				// card is linked to that request in the same transaction (the request then waits for the owner).
 				if (activationId !== null && agentToolText(collaborationRequestId)) request = this.d.store.createCollaborationToolRequest({ ...card, originKind: "agent_collaboration", collaborationRequestId, activationId });
 				else {
-					// C3: an owner card's original input comes from the trusted conversation, never from the body: its latest accepted user message.
-					const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
-					if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
-					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originKind: "user", collaborationRequestId: null, activationId: null });
+					// C3/BC10: an owner card's original input is the signed native input of the call's turn (the bridge signs it from the
+					// session tree), never the body or the latest owner message. It must be this conversation's owner input (Hub.prompt sent
+					// it with that id) or one of its continuations; any other input (a peer execution's, a cancelled activation's, none) makes
+					// no card. Delivery checks the same input against the engine's own record before anything starts.
+					const originInputSeq = ledger.inputSeqOf(call.convId, call.inputId);
+					if (originInputSeq === null) throw new AgentToolPermissionError("tool_request_origin_unknown");
+					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originClientInputId: call.inputId, originKind: "user", collaborationRequestId: null, activationId: null });
 				}
 				this.d.changed();
 				return { state: "permission_pending", requestId: request.id, decisionId: request.decisionId };
@@ -4681,10 +5220,6 @@ export class AgentToolInternalApi {
 				// The engine matches by name; `operations` lets an adapter (zgw_aside) refuse an operation the grant does not name.
 				const { view, grants } = ledger.policyGrants(agentId);
 				return { ...(this.policyOf(agentId).policy as object), operations: grantedOperations(view, grants) };
-			}
-			case "/internal/agent-tools/policy-ack": {
-				if (!agentToolInt(input.revision)) throw new AgentToolPermissionError("tool_request_invalid");
-				return ledger.ackPolicy(call.durableSessionId, agentId, input.revision);
 			}
 		}
 		throw new AgentToolPermissionError("tool_request_invalid");

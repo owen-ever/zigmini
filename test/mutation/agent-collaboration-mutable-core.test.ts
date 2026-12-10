@@ -10,7 +10,7 @@ test("mutable guards kill fresh seeded real-source changes", async () => {
 	const file = "src/agent/file-core.ts";
 	const cases = [
 		{ id: "root-close-ownership", anchor: "catch (error) { closeSync(this.fd); throw error; }", before: "closeSync(this.fd);", after: "void 0;", guard: "mutable B1 closes acquired descriptors after root fstat failure" },
-		{ id: "ancestor-close-ownership", anchor: "catch (error) { closeSync(fd); throw error; }", occurrence: 1, before: "closeSync(fd);", after: "void 0;", guard: "mutable B1 closes acquired descriptors after first ancestor fstat failure" },
+		{ id: "ancestor-close-ownership", anchor: "catch (error) { closeSync(fd); throw error; }", occurrence: 2, before: "closeSync(fd);", after: "void 0;", guard: "mutable B1 closes acquired descriptors after first ancestor fstat failure" },
 		{ id: "truncate", anchor: "if (!created) ftruncateSync", before: "ftruncateSync(fd, 0)", after: "void 0", guard: "mutable overwrite" },
 		{ id: "expected-version", anchor: "if (expected && (expected.ancestry", before: "expected &&", after: "false &&", guard: "mutable stale size" },
 		{ id: "ancestor-version", anchor: "if (expected && (expected.ancestry", before: "expected.ancestry !== ancestry", after: "false", guard: "mutable stale ancestor" },

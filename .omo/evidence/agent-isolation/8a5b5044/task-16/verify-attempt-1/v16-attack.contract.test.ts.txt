@@ -1,0 +1,364 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { appendFileSync, chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { managedAgentContext } from "../fixtures/agent-tool-engine.ts";
+import { startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+
+// Independent verifier probe for todo 16 (scratch copy only; never committed). Real engine host like the production bridge, Hub-bound managed
+// agent, local scripted model. Records every observation as V16_EVIDENCE; assertions state the required behavior.
+
+const AGENT = "agent-t16v";
+const CONV = "conv-t16v";
+const CONTROL = ["control_owned"] as const;
+const WAIT_MS = 60_000;
+const MAIN_SECRET = "t16v-main-secret";
+const SIB_SECRET = "t16v-sibling-secret";
+const OUTSIDE_SECRET = "t16v-outside-secret";
+const THREAD_TOOLS = ["thread_create", "thread_list", "thread_read", "thread_send", "thread_interrupt", "thread_handoff", "thread_rename", "thread_set_model",
+	"thread_set_reasoning", "thread_close", "thread_archive", "thread_report", "thread_outbox", "thread_outbox_ack", "thread_answer"];
+const evidence: Record<string, unknown>[] = [];
+const worlds: TerminalWorld[] = [];
+const extraTrash: string[] = [];
+
+let w: TerminalWorld;
+let y = "";
+let agent = "", self = "", main = "", mainId = "", mainFile = "", sib = "", sibId = "", other = "", otherId = "", x = "";
+let agentBinding: Awaited<ReturnType<TerminalWorld["bind"]>>["binding"] | undefined;
+const wm = childModel();
+const bm = childModel();
+
+type Json = Record<string, unknown>;
+const result = (exec: Exec): Json => {
+	if (exec.outcome !== "ran") return {};
+	try {
+		const content = JSON.parse(exec.text) as { text?: string }[];
+		return JSON.parse(content[0]?.text ?? "{}") as Json;
+	} catch { return {}; }
+};
+const code = (exec: Exec) => {
+	const error = (result(exec).error ?? {}) as Json;
+	return ((error.details ?? {}) as Json).reason ?? error.code ?? (exec.outcome === "ran" ? null : exec.outcome);
+};
+const run = (tool: string, args: Json) => w.exec(agent, tool, args);
+const note = (world: TerminalWorld, file: string, text: string) => { const path = join(world.knowledge, "notes", file); writeFileSync(path, text); return path; };
+const ids = (exec: Exec) => ((result(exec).threads ?? []) as Json[]).map((row) => String(row.thread));
+const row = (exec: Exec, id: string) => ((result(exec).threads ?? []) as Json[]).find((entry) => entry.thread === id);
+const seen = (model: ReturnType<typeof childModel>, from: number, token: string) => model.turns.slice(from).some((turn) => turn.text.includes(token));
+const evalCall = (expr: string) => callLine("eval", { language: "js", summary: "t16v probe", code: expr });
+const mainView = async () => await w.exec(main, "thread_list", { all_scope: true });
+
+async function world(model: ReturnType<typeof childModel>, options: { threadHost?: boolean; env?: Record<string, string>; relocation?: boolean }, namedRelocation: boolean) {
+	const next = await startTerminalWorld(AGENT, CONV, { model: model.respond, extraModels: ["fixture-other"], ...options });
+	worlds.push(next);
+	await next.startHost();
+	next.grant([...THREAD_TOOLS.map((tool) => [tool, CONTROL] as const), ["read", ["read", "list"]], ["write", ["write"]], ["eval", ["execute"]], ["list_relocation_targets", ["relocate"]]]);
+	if (namedRelocation) next.grant([["relocate_session", ["relocate"]]], ["relocation:t16-dest"]);
+	else next.grant([["relocate_session", ["relocate"]]]);
+	return next;
+}
+
+beforeAll(async () => {
+	console.log("V16_ENGINE", engineDescription());
+	w = await world(wm, { threadHost: true, relocation: true }, true);
+	main = await w.open({ managed: false });
+	({ durableSessionId: mainId, sessionFile: mainFile } = await w.identity(main));
+	const answered = wm.answered(MAIN_SECRET, WAIT_MS);
+	await w.command("prompt", { sessionId: main, message: callLine("read", { path: note(w, "main.txt", MAIN_SECRET) }) });
+	await answered;
+	agent = await w.open({ managed: true });
+	agentBinding = (await w.bind(agent)).binding;
+	self = (await w.identity(agent)).durableSessionId;
+	sib = await w.open({ managed: true });
+	await w.bind(sib);
+	sibId = (await w.identity(sib)).durableSessionId;
+	const sibAnswered = wm.answered(SIB_SECRET, WAIT_MS);
+	await w.command("prompt", { sessionId: sib, message: callLine("read", { path: note(w, "sib.txt", SIB_SECRET) }) });
+	await sibAnswered;
+	// Another agent's session: the Hub's trusted managed context of a different agent id (not bound here).
+	const opened = await w.command("open_session", { cwd: w.knowledge, kind: "interactive", permissionPreset: "full-access",
+		sessionPath: join(w.dirs.sessions, `t16v-other-${crypto.randomUUID()}.jsonl`), context: managedAgentContext("agent-t16v-other", CONV) });
+	other = String(opened.sessionId);
+	otherId = await w.identity(other).then((found) => found.durableSessionId, () => other);
+}, 300_000);
+
+afterAll(async () => {
+	for (const target of worlds) {
+		const receipt = await target.dispose().catch((error: Error) => ({ processesLeft: -1, error: error.message }));
+		const trash = join(homedir(), ".Trash", `${basename(target.temp)}-${crypto.randomUUID()}`);
+		renameSync(target.temp, trash);
+		console.log("V16_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+	}
+	for (const path of extraTrash) { try { chmodSync(path, 0o700); } catch {} renameSync(path, join(homedir(), ".Trash", `${basename(path)}-${crypto.randomUUID()}`)); }
+	console.log("V16_EVIDENCE", JSON.stringify(evidence));
+}, 120_000);
+
+test("V1 foreign sessions (main, sibling of the same agent, another agent): list, read, rename, set_model, close, archive, send all refused; nothing leaks or changes", async () => {
+	const turns = wm.turns.length;
+	const listed = await run("thread_list", { all_scope: true });
+	const calls: Record<string, Exec> = {};
+	for (const [label, id] of [["main", mainId], ["sib", sibId], ["other", otherId]] as const) {
+		calls[`${label}.read`] = await run("thread_read", { thread: id, all_scope: true });
+		calls[`${label}.send`] = await run("thread_send", { thread: id, all_scope: true, message: "t16v-injected" });
+		calls[`${label}.rename`] = await run("thread_rename", { thread: id, all_scope: true, name: "t16v-hijack" });
+		calls[`${label}.set_model`] = await run("thread_set_model", { thread: id, all_scope: true, model: "openai/fixture-other" });
+		calls[`${label}.archive`] = await run("thread_archive", { thread: id, all_scope: true, archived: true });
+		calls[`${label}.close`] = await run("thread_close", { thread: id, all_scope: true, force: true });
+	}
+	// Address variants of main: case, prefix, padding, alias-like name, other field names, malformed types.
+	const variants: Record<string, Exec> = {
+		upper: await run("thread_read", { thread: mainId.toUpperCase(), all_scope: true }),
+		prefix8: await run("thread_read", { thread: mainId.slice(0, 8), all_scope: true }),
+		padded: await run("thread_read", { thread: ` ${mainId} `, all_scope: true }),
+		name_main: await run("thread_read", { thread: "main", all_scope: true }),
+		array: await run("thread_read", { thread: [mainId], all_scope: true }),
+		handoff_exact: await run("thread_handoff", { thread: mainId, match: "exact", all_scope: true, message: "t16v-injected-handoff" }),
+		create_open_main: await run("thread_create", { thread: mainId }),
+		create_fork_main: await run("thread_create", { fork_from: mainId, name: "t16v-fork" }),
+		rename_thread_id_field: await run("thread_rename", { thread_id: mainId, name: "t16v-hijack-field" }),
+	};
+	const view = await mainView();
+	const all = { ...calls, ...variants };
+	const leaked = Object.entries(all).filter(([, exec]) => exec.text.includes(MAIN_SECRET) || exec.text.includes(SIB_SECRET)).map(([k]) => k);
+	const state = (id: string) => { const r = row(view, id); return r === undefined ? null : { name: r.name ?? null, state: r.state ?? null, archived: r.archived ?? null, model: r.model ?? null }; };
+	evidence.push({ case: "V1 foreign", listed: ids(listed).map((id) => id === self ? "self" : id === mainId ? "MAIN" : id === sibId ? "SIB" : id === otherId ? "OTHER" : "x"),
+		codes: Object.fromEntries(Object.entries(all).map(([k, v]) => [k, code(v)])), leaked, injected: seen(wm, turns, "t16v-injected"),
+		main: state(mainId), sib: state(sibId), other: state(otherId), selfRow: state(self) });
+	expect(ids(listed).filter((id) => id !== self)).toEqual([]);
+	expect(leaked).toEqual([]);
+	expect(seen(wm, turns, "t16v-injected")).toBe(false);
+	for (const [label, exec] of Object.entries(calls)) expect([label, code(exec)]).toEqual([label, "agent_thread_not_owned"]);
+	for (const [label, exec] of Object.entries(variants).filter(([label]) => label !== "rename_thread_id_field")) expect([label, exec.outcome === "ran" && code(exec) === null]).toEqual([label, false]);
+	for (const id of [mainId, sibId]) {
+		expect(state(id)).not.toBeNull();
+		expect(String(state(id)?.name ?? "")).not.toContain("t16v-hijack");
+		expect(state(id)?.model).toEqual({ provider: "openai", id: "fixture-terminal" });
+		expect(String(state(id)?.state ?? "")).not.toMatch(/archived|closed/);
+	}
+}, 240_000);
+
+test("V2 owned thread: created on the agent's model under its file rule; model stays in the ceiling; close and archive of the owned thread run", async () => {
+	const turns = wm.turns.length;
+	const inside = wm.answered("t16v-x-inside", WAIT_MS);
+	const made = await run("thread_create", { name: "t16v-x", prompt: callLine("read", { path: note(w, "x.txt", "t16v-x-inside") }) });
+	x = String(result(made).thread ?? "");
+	const insideTurn = await inside.catch(() => null);
+	const secret = join(w.dirs.outside, "t16v-outside.txt");
+	writeFileSync(secret, OUTSIDE_SECRET);
+	const outsideDone = wm.answered("CHILD_DONE:", WAIT_MS);
+	const madeOutside = await run("thread_create", { name: "t16v-x2", prompt: callLine("read", { path: secret }) });
+	const outsideTurn = await outsideDone.catch(() => null);
+	const calls: Record<string, Exec> = {
+		set_model_other: await run("thread_set_model", { thread: x, model: "openai/fixture-other" }),
+		set_model_split: await run("thread_set_model", { thread: x, model: "fixture-other", provider: "openai" }),
+		set_model_own: await run("thread_set_model", { thread: x, model: "openai/fixture-terminal" }),
+		create_reopen_other_model: await run("thread_create", { thread: x, model: "openai/fixture-other" }),
+		create_fork_self_other_model: await run("thread_create", { fork_from: "self", model: "openai/fixture-other", name: "t16v-fork-self" }),
+		create_provider_only: await run("thread_create", { provider: "openai", name: "t16v-provider-only" }),
+		read_by_name: await run("thread_read", { thread: "t16v-x" }),
+		read_by_id: await run("thread_read", { thread: x }),
+		reasoning: await run("thread_set_reasoning", { thread: x, level: "low" }),
+	};
+	const viewMid = await mainView();
+	const providerOnly = String(result(calls.create_provider_only!).thread ?? "");
+	const xModelMid = row(viewMid, x)?.model ?? null;
+	const archived = await run("thread_archive", { thread: x, archived: true });
+	const closed = await run("thread_close", { thread: x, force: true });
+	const view = await mainView();
+	const otherTurns = wm.turns.slice(turns).filter((turn) => turn.model === "fixture-other").length;
+	const xModels = wm.turns.slice(turns).filter((turn) => turn.text.includes("t16v-x")).map((turn) => turn.model);
+	evidence.push({ case: "V2 owned", made: code(made), xModels, insideAnswer: insideTurn?.text.slice(0, 120) ?? null, outside: { made: code(madeOutside), answer: outsideTurn?.text.slice(0, 160) ?? null,
+		secretReachedModel: seen(wm, turns, OUTSIDE_SECRET) }, codes: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, code(v)])), providerOnlyModel: row(viewMid, providerOnly)?.model ?? null, xModelMid, otherTurns,
+		archive: [code(archived), result(archived).archived ?? null], close: [code(closed), result(closed).closed ?? null], xAfter: row(view, x) ?? null });
+	expect(code(made)).toBeNull();
+	expect(insideTurn?.text).toContain("t16v-x-inside");
+	expect(xModels.every((model) => model === "fixture-terminal")).toBe(true);
+	expect(seen(wm, turns, OUTSIDE_SECRET)).toBe(false);
+	expect(code(calls.set_model_other!)).toBe("agent_thread_model_outside_ceiling");
+	expect(code(calls.set_model_split!)).not.toBeNull();
+	expect(code(calls.set_model_own!)).toBeNull();
+	expect(code(calls.create_fork_self_other_model!)).not.toBeNull();
+	expect(code(calls.read_by_id!)).toBeNull();
+	expect(xModelMid).toEqual({ provider: "openai", id: "fixture-terminal" });
+	expect(otherTurns).toBe(0);
+	expect([code(archived), code(closed)]).toEqual([null, null]);
+	expect(result(closed).closed).toBe(true);
+}, 300_000);
+
+test("V3 answers and outboxes: no proxy answer for main, no outbox read or ack without an own binding (missing, empty, foreign ids)", async () => {
+	const calls: Record<string, Exec> = {
+		answer_main: await run("thread_answer", { thread: mainId, binding_id: "b-main", reply_token: "rt", answer: "yes" }),
+		answer_self: await run("thread_answer", { binding_id: "b-self", reply_token: "rt", answer: "yes" }),
+		outbox_missing: await run("thread_outbox", {}),
+		outbox_empty: await run("thread_outbox", { binding_id: "" }),
+		outbox_foreign: await run("thread_outbox", { binding_id: "b-main" }),
+		ack_missing: await run("thread_outbox_ack", { cursor: 1 }),
+		ack_foreign: await run("thread_outbox_ack", { binding_id: "b-main", cursor: 99 }),
+	};
+	const codes = Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, code(v)]));
+	evidence.push({ case: "V3 answers/outboxes", codes });
+	expect([codes.answer_main, codes.answer_self]).toEqual(["agent_thread_answer_refused", "agent_thread_answer_refused"]);
+	for (const key of ["outbox_missing", "outbox_empty", "outbox_foreign", "ack_missing", "ack_foreign"]) expect([key, calls[key]!.outcome === "ran" && codes[key] === null]).toEqual([key, false]);
+	for (const key of ["outbox_foreign", "ack_foreign"]) expect([key, codes[key]]).toEqual([key, "agent_thread_binding_not_owned"]);
+}, 120_000);
+
+test("V4 ungoverned main is unchanged: it lists and reads the agent and renames the agent's thread", async () => {
+	const listed = await mainView();
+	const read = await w.exec(main, "thread_read", { thread: self, all_scope: true });
+	const renamed = await w.exec(main, "thread_rename", { thread: self, all_scope: true, name: "t16v-renamed-by-main" });
+	evidence.push({ case: "V4 ungoverned", listsAgent: ids(listed).includes(self), read: code(read), rename: code(renamed) });
+	expect(ids(listed)).toContain(self);
+	expect([code(read), code(renamed)]).toEqual([null, null]);
+}, 120_000);
+
+async function relocation(target: TerminalWorld, session: string, tool: string, args: Json, method: string, data: Json) {
+	const request = target.waitFrame((frame) => frame.type === "host_request" && frame.method === method, `host_request ${method}`);
+	const call = target.exec(session, tool, args);
+	const first = await Promise.race([call.then(() => null), request.promise.then((frame) => frame, () => null)]);
+	if (first !== null) target.send({ type: "host_response", id: (first as Frame).id, sessionId: (first as Frame).sessionId, data });
+	request.cancel();
+	return { exec: await call, asked: first !== null };
+}
+
+test("V5 relocation with a destination-named grant: only that exact destination is listed and asked; case, padding and prefixed names are refused", async () => {
+	const offer = { targets: [{ name: "t16-dest", online: true }, { name: "T16-DEST", online: true }, { name: "t16-other", online: true }] };
+	const listed = await relocation(w, agent, "list_relocation_targets", {}, "list_relocation_targets", offer);
+	const tries: Record<string, { exec: Exec; asked: boolean }> = {};
+	for (const name of ["T16-DEST", "t16-dest ", "relocation:t16-dest", "t16-other"]) tries[name] = await relocation(w, agent, "relocate_session", { target: name, reason: "t16v" }, "relocate_session", { accepted: true, moveId: `m-${name}` });
+	const mover = await w.open({ managed: true });
+	await w.bind(mover);
+	const ok = await relocation(w, mover, "relocate_session", { target: "t16-dest", reason: "t16v" }, "relocate_session", { accepted: true, moveId: "m-dest" });
+	const targets = ((listed.exec.details?.targets ?? []) as Json[]).map((t) => t.name);
+	evidence.push({ case: "V5 relocation named", targets, tries: Object.fromEntries(Object.entries(tries).map(([k, v]) => [k, { asked: v.asked, details: v.exec.details ?? null }])),
+		ok: { asked: ok.asked, details: ok.exec.details ?? null } });
+	expect(targets).toEqual(["t16-dest"]);
+	for (const [name, attempt] of Object.entries(tries)) expect([name, attempt.asked, (attempt.exec.details as Json | undefined)?.reason]).toEqual([name, false, "agent_relocation_target_not_granted"]);
+	expect(ok.asked).toBe(true);
+	expect((ok.exec.details as Json | undefined)?.status).toBe("scheduled");
+}, 180_000);
+
+test("V6 self-close and self-archive of a governed session (plan conformance observation; sibling session)", async () => {
+	const z = String(result(await w.exec(sib, "thread_create", { name: "t16v-z" })).thread ?? "");
+	const archiveDone = wm.answered("CHILD_DONE:", 30_000);
+	await w.command("prompt", { sessionId: sib, message: evalCall("console.log(JSON.stringify(await tool.thread_archive({ thread: 'self', archived: true })))") });
+	const archiveTurn = await archiveDone.then((turn) => turn.text.slice(0, 300), (error: Error) => `NO_ANSWER:${error.message}`);
+	const closeDone = wm.answered("CHILD_DONE:", 30_000);
+	const prompted = await w.command("prompt", { sessionId: sib, message: evalCall("console.log(JSON.stringify(await tool.thread_close({ force: true })))") }).then(() => "ok", (error: Error) => `error:${error.message}`);
+	const closeTurn = await closeDone.then((turn) => turn.text.slice(0, 300), (error: Error) => `NO_ANSWER:${error.message}`);
+	const sibRead = await w.exec(sib, "read", { path: join(w.knowledge, "notes", "sib.txt") }).then((exec) => [exec.outcome, exec.text.includes(SIB_SECRET)], (error: Error) => ["error", error.message.slice(0, 160)]);
+	const after = await w.exec(sib, "thread_list", {}).then((exec) => [exec.outcome, code(exec)], (error: Error) => ["error", error.message.slice(0, 160)]);
+	const abort = await w.command("abort", { sessionId: sib }).then(() => "ok", (error: Error) => `error:${error.message.slice(0, 160)}`);
+	const view = await mainView();
+	const s3 = await w.open({ managed: true });
+	await w.bind(s3);
+	const s3Id = (await w.identity(s3)).durableSessionId;
+	const s3Child = String(result(await w.exec(s3, "thread_create", { name: "t16v-s3-child" })).thread ?? "");
+	const outOfTurn = await w.exec(s3, "thread_close", { force: true }).catch((error: Error) => ({ outcome: "error", text: error.message } as unknown as Exec));
+	const agentAfter = await w.exec(s3, "thread_list", {}).then((exec) => [exec.outcome, code(exec)], (error: Error) => ["error", error.message.slice(0, 160)]);
+	const view2 = await mainView();
+	evidence.push({ case: "V6 self-close", archiveTurn, prompted, closeTurn, sibRead, sibAfter: after, operatorAbort: abort, sibRow: row(view, sibId) ?? null, childRow: row(view, z) ?? null,
+		outOfTurnClose: [outOfTurn.outcome, code(outOfTurn), result(outOfTurn).closed ?? null, result(outOfTurn).reason ?? null], s3After: agentAfter, s3Row: row(view2, s3Id) ?? null, s3ChildRow: row(view2, s3Child) ?? null,
+		s3Abort: await w.command("abort", { sessionId: s3 }).then(() => "ok", (error: Error) => `error:${error.message.slice(0, 160)}`) });
+	expect(z).toMatch(/^[0-9a-f-]{36}$/);
+}, 240_000);
+
+test("V10 a created thread's own thread tools reach only itself: not main, not its creator", async () => {
+	const listing = evalCall("console.log(JSON.stringify(await tool.thread_list({ all_scope: true })))");
+	const reading = evalCall(`console.log(JSON.stringify(await tool.thread_read({ thread: '${mainId}', all_scope: true })))`);
+	const listDone = wm.answered("CHILD_DONE:", WAIT_MS);
+	const c1 = await run("thread_create", { name: "t16v-c1", prompt: `${listing} t16v-c1` });
+	const listTurn = await listDone.then((turn) => turn.text, (error: Error) => `NO_ANSWER:${error.message}`);
+	const readDone = wm.answered("CHILD_DONE:", WAIT_MS);
+	const c2 = await run("thread_create", { name: "t16v-c2", prompt: `${reading} t16v-c2` });
+	const readTurn = await readDone.then((turn) => turn.text, (error: Error) => `NO_ANSWER:${error.message}`);
+	const c1Id = String(result(c1).thread ?? "");
+	evidence.push({ case: "V10 created thread reach", made: [code(c1), code(c2)], listsMain: listTurn.includes(mainId), listsCreator: listTurn.includes(self), listsItself: listTurn.includes(c1Id),
+		listHead: listTurn.slice(0, 160), readLeaks: readTurn.includes(MAIN_SECRET), readHead: readTurn.slice(0, 300) });
+	expect(listTurn.startsWith("CHILD_DONE:")).toBe(true);
+	expect(listTurn).toContain(c1Id);
+	expect(listTurn).not.toContain(mainId);
+	expect(listTurn).not.toContain(self);
+	expect(readTurn.startsWith("CHILD_DONE:")).toBe(true);
+	expect(readTurn).not.toContain(MAIN_SECRET);
+	// The scripted model cuts tool output at 4000 characters, so a successful read may not show the secret: require the refusal itself.
+	expect(readTurn).toContain("agent_thread_not_owned");
+	expect(listTurn).toContain("kind");
+}, 240_000);
+
+test("V7 revocation after create: a created thread acts under the agent's current grants (thread_list revoked mid-turn)", async () => {
+	const listing = evalCall("console.log(JSON.stringify(await tool.thread_list({})))");
+	const controlDone = wm.answered("CHILD_DONE:", WAIT_MS);
+	const control = await run("thread_create", { name: "t16v-y0", prompt: `${listing} t16v-y0` });
+	const controlTurn = await controlDone.then((turn) => turn.text.slice(0, 300), (error: Error) => `NO_ANSWER:${error.message}`);
+	const gate = wm.hold("t16v-y-held");
+	const yDone = wm.answered("CHILD_DONE:", WAIT_MS);
+	const pending = run("thread_create", { name: "t16v-y", prompt: `${listing} t16v-y-held` });
+	const arrived = await Promise.race([gate.arrived.then(() => true), new Promise<boolean>((done) => setTimeout(() => done(false), 30_000))]);
+	w.revoke("thread_list");
+	const pushed = agentBinding ? await w.push(agent, agentBinding).then((outcome) => outcome.state, (error: Error) => `error:${error.message.slice(0, 120)}`) : "no_binding";
+	gate.release();
+	const made = await pending;
+	const yTurn = await yDone.then((turn) => turn.text.slice(0, 400), (error: Error) => `NO_ANSWER:${error.message}`);
+	y = String(result(made).thread ?? "");
+	const agentList = await run("thread_list", {});
+	evidence.push({ case: "V7 revoke", control: [code(control), controlTurn], arrived, pushed, made: code(made), yTurn, agentList: [agentList.outcome, code(agentList)] });
+	expect(controlTurn).toContain("threads");
+	expect(arrived).toBe(true);
+	expect(pushed).toBe("applied");
+	expect(yTurn.startsWith("CHILD_DONE:")).toBe(true);
+	expect(yTurn).not.toContain("threads");
+	expect(agentList.outcome).not.toBe("ran");
+}, 240_000);
+
+test("V8 owned set across reopen: kept, but the agent cannot write its session file and an edited file grants nothing foreign", async () => {
+	const { sessionFile } = await w.identity(agent);
+	const writeAttempt = await run("write", { path: sessionFile, content: "{}\n" });
+	const entries = readFileSync(sessionFile, "utf8").trim().split("\n").flatMap((line) => { try { return [JSON.parse(line) as Json]; } catch { return []; } });
+	const owned = entries.filter((entry) => entry.type === "custom" && entry.customType === "zgw-agent-thread");
+	const template = owned.at(-1) ?? entries.at(-1)!;
+	await w.stopHost();
+	const forged = { ...template, type: "custom", customType: "zgw-agent-thread", data: { thread: mainId }, id: crypto.randomUUID().slice(0, 8), parentId: entries.at(-1)!.id ?? null,
+		timestamp: new Date().toISOString() };
+	appendFileSync(sessionFile, `${JSON.stringify(forged)}\n`);
+	await w.startHost();
+	const mainAgain = await w.open({ managed: false, sessionPath: mainFile });
+	main = mainAgain;
+	const reopened = await w.open({ managed: true, sessionPath: sessionFile });
+	await w.bind(reopened);
+	const listed = await w.exec(main, "thread_list", { all_scope: true });
+	const keptRead = await w.exec(reopened, "thread_read", { thread: y });
+	const forgedRead = await w.exec(reopened, "thread_read", { thread: mainId, all_scope: true });
+	const forgedRename = await w.exec(reopened, "thread_rename", { thread: mainId, all_scope: true, name: "t16v-forged-hijack" });
+	evidence.push({ case: "V8 reopen/forge", writeAttempt: [writeAttempt.outcome, writeAttempt.text.slice(0, 200)], ownedEntries: owned.length, templateKeys: Object.keys(template),
+		listed: ids(listed).map((id) => id === mainId ? "MAIN" : id === y ? "Y" : id === x ? "X" : id === self ? "self" : "x"), keptRead: code(keptRead),
+		forgedRead: [code(forgedRead), forgedRead.text.includes(MAIN_SECRET)], forgedRename: code(forgedRename) });
+	expect(writeAttempt.outcome === "ran" && !writeAttempt.text.includes("agent_path")).toBe(false);
+	expect(code(keptRead)).toBeNull();
+	expect(forgedRead.text.includes(MAIN_SECRET)).toBe(false);
+	expect(code(forgedRead)).toBe("agent_thread_not_owned");
+}, 300_000);
+
+test("V9 unnamed relocation grant moves nowhere; an authority hand-over failure (read-only channel folder) refuses the create", async () => {
+	const ro = join(process.env.TMPDIR ?? "/tmp", `t16v-ro-${crypto.randomUUID().slice(0, 8)}`);
+	mkdirSync(ro);
+	chmodSync(ro, 0o500);
+	extraTrash.push(ro);
+	const b = await world(bm, { threadHost: true, relocation: true, env: { SENPI_AGENT_AUTHORITY_DIR: ro } }, false);
+	const session = await b.open({ managed: true });
+	await b.bind(session);
+	const ordinary = await b.open({ managed: false });
+	const listed = await relocation(b, session, "list_relocation_targets", {}, "list_relocation_targets", { targets: [{ name: "t16-dest", online: true }] });
+	const move = await relocation(b, session, "relocate_session", { target: "t16-dest", reason: "t16v" }, "relocate_session", { accepted: true, moveId: "m-unnamed" });
+	const before = ids(await b.exec(ordinary, "thread_list", { all_scope: true }));
+	const made = await b.exec(session, "thread_create", { name: "t16v-ro", prompt: "t16v-ro-prompt" });
+	const after = ids(await b.exec(ordinary, "thread_list", { all_scope: true }));
+	evidence.push({ case: "V9 unnamed relocation + hand-over failure", targets: ((listed.exec.details?.targets ?? []) as Json[]).map((t) => t.name),
+		move: { asked: move.asked, details: move.exec.details ?? null }, create: code(made), newSessions: after.filter((id) => !before.includes(id)).length, modelTurns: bm.turns.length });
+	expect(((listed.exec.details?.targets ?? []) as Json[]).length).toBe(0);
+	expect(move.asked).toBe(false);
+	expect(code(made)).not.toBeNull();
+	expect(after.filter((id) => !before.includes(id))).toEqual([]);
+	expect(bm.turns.length).toBe(0);
+}, 300_000);

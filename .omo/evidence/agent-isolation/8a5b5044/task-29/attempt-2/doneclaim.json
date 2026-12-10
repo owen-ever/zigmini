@@ -1,0 +1,47 @@
+{
+  "task": 29,
+  "attempt": 2,
+  "work": "8a5b5044",
+  "status": "done (docs uncommitted)",
+  "executor": "senpi-task, Claude Opus 5.5",
+  "input": "verify-attempt-1.json (needs-fix 0.88)",
+  "head": "1d5eadac5e4219efa7739ae13aae96c6ac948f4f",
+  "fixed": {
+    "F1": "blocked recovery = search add only: web/i18n agents.tool.blocked.help + agents.tool.all.confirm (EN/KO), web/app.js reallow line hidden while blocked, manual EN/KO, operator EN/KO",
+    "F2": "bug 546 removed (number left unused), seeds + evidence added to bug 266, cause stays estimated",
+    "F3": "operator.ko typos",
+    "F4": "background memory off for every registered agent, with or without policy",
+    "F6": "CHANGELOG states bug 434 fixed again"
+  },
+  "skipped": {
+    "F7": "no existing Android test pattern pins the thread tool names"
+  },
+  "tests": {
+    "failFirst": [
+      "61/2 with old dictionary (pins)",
+      "62/1 before the app.js change (revoked row under blocked)"
+    ],
+    "newCases": 0
+  },
+  "gates": {
+    "tsc": 0,
+    "units": "285 pass / 0 fail, 11 files",
+    "android": "not run (no Android bytes changed; ScreensStrings.kt hash equals attempt 1)",
+    "numbers": "522-553 unused on 921 refs (origin/dev 693ebcbe) and every other worktree",
+    "scan": "see scan-final.txt"
+  },
+  "sourceSha256": {
+    "CHANGELOG.md": "4c27749e96a0a32b64a1e4860b6b7bbf742872a23789cd1484f83f760dbf1670",
+    "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt": "473e38c564732c87ceb52d0f52b1352c2fa5b782a15850f71c4bec88ff272f22",
+    "docs/agent-sessions-design.md": "5d62d8c29f24154e807c8b66994a7e87a5727187ad14eb01b9e78332d1afd5d6",
+    "docs/manual.md": "b43bb0f61d55c34b59ee1974b6174227c25941b8f4948852b463cb960ffc762c",
+    "docs/manual.ko.md": "1479a30720c8c79c070a8fff478515f60ae33887fc35f961a13c37847b2f1b36",
+    "docs/open-issues.md": "9b12c7363e615bfaf1709bb330693218144b08549339e3542fb9158e4163af6d",
+    "docs/operator.md": "a832dc40a521c252e4abc2bf08ee8c8476b6a2882a0652a6d1e59fa0eae270f5",
+    "docs/operator.ko.md": "42bcdd3a8a1bd6d92fab4a0c32c0427a04cce0dbdce5215a13f23d6c7a66fe47",
+    "docs/patch-notes-next.md": "5d3dafb300d7c1e249098c858662486773589d4363f688c7965ca8d1f7a9434b",
+    "web/i18n/agents.js": "7409ef1df3d936ad67b40b1869c1e707734c981543b643377504e78964b84c43",
+    "web/app.js": "02f4bda07680cead91e229964761b0fbf61ec70de05484bd9a9f495963d7c98e",
+    "test/unit/agent-tool-web.test.ts": "aabc2885736b913a1770604bbb4c5f6ce2f13fbd9dceb13d9939061ffbb17173"
+  }
+}

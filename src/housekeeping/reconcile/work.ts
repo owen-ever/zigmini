@@ -11,8 +11,11 @@ export type ReconcileReason = "reconcile_cancel_unreachable" | "reconcile_sessio
 export type ReconcileConfirmReason = "reconcile_confirm_undelivered" | "reconcile_confirm_no_report" | "reconcile_confirm_unreachable" | "reconcile_confirm_stalled";
 
 export type ReconcileSession =
-	/** waiting: the engine lifecycle waits for child tasks or background work (bug 343); the run goes on. */
-	| { readonly kind: "readable"; readonly isStreaming: boolean; readonly waiting: boolean; readonly stateReadAt: string }
+	/**
+	 * waiting: the engine lifecycle waits for child tasks or background work (bug 343); the run goes on. quiet: the watcher's evidence
+	 * that every owned execution ended (src/work-watch.ts ownedQuiet; agent isolation todo 18), null when the read had no lifecycle.
+	 */
+	| { readonly kind: "readable"; readonly isStreaming: boolean; readonly waiting: boolean; readonly quiet: boolean | null; readonly stateReadAt: string }
 	| { readonly kind: "refused"; readonly retryable: boolean; readonly error: string }
 	| { readonly kind: "unread" };
 
@@ -73,6 +76,9 @@ export function classify(e: ReconcileEvidence): ReconcileVerdict {
 	if (SETTLED.has(e.status)) return keep("status_settled");
 	if (e.session.kind === "refused" && e.session.retryable) return keep("retryable_refusal");
 	if (latest === null) return keep("no_command");
+	// Agent isolation todo 18: a session Stop leaves the lifecycle `paused`, which ranks above background waits, so an execution that
+	// survived a cancel still runs there. Such a cancel is neither stopped nor undelivered; the watcher's Stop evidence owns it.
+	if (latest.kind === "cancel" && state?.quiet === false) return keep("owned_running");
 
 	const row = pick(e, latest, closedAt, state);
 	if (row === null) return keep("no_row");
@@ -105,7 +111,8 @@ function pick(e: ReconcileEvidence, latest: ReconcileCommand, closedAt: number |
 	const readAfterCreated = state !== null && at(state.stateReadAt) >= at(latest.createdAt);
 	const absent = (inSession: boolean | null) => inSession === false && readAfterCreated;
 
-	if (latest.kind === "cancel" && latest.delivery !== "accepted" && (idle || refusedHard || closed))
+	// An idle read closes a cancel only when it also shows every owned execution ended; a closed or unreachable session runs nothing.
+	if (latest.kind === "cancel" && latest.delivery !== "accepted" && ((idle && state.quiet === true) || refusedHard || closed))
 		return { name: "D1", verdict: "close", status: "cancelled", reason: "reconcile_cancel_unreachable" };
 	if (closed && !latest.reported)
 		return latest.kind === "cancel"

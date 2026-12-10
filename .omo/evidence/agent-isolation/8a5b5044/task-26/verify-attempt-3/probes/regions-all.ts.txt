@@ -1,0 +1,16 @@
+// For every MUTATION_REGIONS entry of the given guard modules: the mutant count and the lines it covers (tree = argv[2]).
+import { join } from "node:path";
+const [tree, ...mods] = process.argv.slice(2) as string[];
+const m = await import(join(tree, "test/fixtures/mutation.ts"));
+const extra = [m.RELATIONAL_FLIP];
+for (const mod of mods) {
+	const { MUTATION_REGIONS } = await import(join(tree, mod));
+	for (const region of MUTATION_REGIONS) {
+		let out: unknown;
+		try {
+			const mutants = m.enumerateMutants([region], extra);
+			out = { mutants: mutants.length, lines: [...new Set(mutants.map((x: { line: number }) => x.line))] };
+		} catch (error) { out = { error: String(error) }; }
+		console.log(JSON.stringify({ mod, file: region.file, anchor: region.anchor.trim().slice(0, 80), span: region.lines ?? "braces", ...out as object }));
+	}
+}

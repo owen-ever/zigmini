@@ -1,0 +1,63 @@
+# Bug 569 follow-up (work 43e30c37): after the fix, manifest revision 14 (engine 5.1.79-zgw.14), same contract test and inputs as before-contract-rev13.txt
+# Commands (each: bun run heavy test --clean-env -- ...): bun test test/contract/git-master-attribution.contract.test.ts; bun test test/unit/engine-5179-git-master-original.test.ts test/unit/engine-compaction-original-package.test.ts test/unit/engine-5179-memory-receipts.test.ts test/unit/engine-5179-failover.test.ts; bun run typecheck
+## contract
+GM569_EVIDENCE {"mode":"process","gitMaster":null,"read":"attribution=false trailer=false footer=false prefix=false gitmaster=false original=true","child":{"status":"completed","mode":"process","verdict":"attribution=false trailer=false footer=false prefix=false gitmaster=false original=true"}}
+(pass) 569 default omo.json: a work's git-master read and its process child's load_skills get the original skill without attribution [12836.94ms]
+GM569_EVIDENCE {"mode":"in-process","gitMaster":{"include_co_authored_by":true,"commit_footer":true,"git_env_prefix":"GM569=1"},"read":"attribution=false trailer=false footer=false prefix=false gitmaster=false original=true","child":{"status":"completed","mode":"in-process","verdict":"attribution=false trailer=false footer=false prefix=false gitmaster=false original=true"}}
+(pass) 569 omo.json asks for the trailer, the footer and a prefix: the gateway engine still gives the original skill, also to an in-process child [4448.25ms]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [17.32s]
+EXIT 0
+## unit
+(pass) 357 compaction package: current candidate and runtime share exact patch bindings [211.54ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch [88.86ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch [89.37ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong patched hash of a new file [112.54ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong pristine hash of a changed file [37.66ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without a file the payload patch changes [98.32ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a stock tree without a file the original patch changes [41.65ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without the payload patch [107.18ms]
+(pass) 5179 receipt lines in system/agreements.md do not count toward the memory estimate [1.30ms]
+(pass) 5179 real memory content over the 30000-token advisory still estimates over it [0.65ms]
+(pass) 5179 memory receipts patch changes only the estimate and binds the pristine plugin [0.16ms]
+(pass) 569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged [0.32ms]
+(pass) 569 a read still gets the SKILL.md text when omo.json asks for the trailer, the footer and a prefix [0.02ms]
+(pass) 569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks [0.15ms]
+(pass) 569 the stand-in settings would add the attribution: the guards reach the engine's attribution code [0.34ms]
+(pass) 569 the stand-in settings would add the prefix: the guards reach the engine's prefix code on both paths [0.06ms]
+(pass) 5179 git-master-original patch binds omo.js and omo-task.js with one replace block each [18.03ms]
+(pass) 5179 full pristine replay binds every original and patched target [4.90ms]
+(pass) 5179 a summary over the standard window goes to the credit-free 1M main model [2.27ms]
+(pass) 5179 a summary over the standard window goes to the credit-free 1M newest Sonnet [0.53ms]
+(pass) 5179 a small summary also goes to the newest Sonnet [0.43ms]
+(pass) 5179 an unusable newest Sonnet hands the summary to the main model before older Sonnets [0.32ms]
+(pass) 5179 remaining Sonnets follow the main model newest first within their credit-free window [0.26ms]
+(pass) 5179 a legacy Sonnet never gets its credit-gated 1M window [0.61ms]
+(pass) 5179 an explicit compaction model wins over the newest Sonnet [0.55ms]
+(pass) 5179 the Anthropic API provider keeps its summary model choice [0.50ms]
+(pass) 5179 a blocked newest Sonnet hands the summary to the main model [0.52ms]
+(pass) 5179 every blocked candidate fails with the first candidate's block [0.38ms]
+(pass) 5179 a blocked explicit compaction model still fails without a fallback [0.40ms]
+(pass) 5179 a summary request blocked at runtime moves once to the next candidate [0.64ms]
+(pass) 5179 runtime blocks on every candidate try each once and keep the first cause [0.43ms]
+(pass) 5179 an explicit model or another failure is not retried [0.45ms]
+(pass) 5179 a model offered again after its block is not requested twice [0.29ms]
+(pass) 5179 a summary inside the standard window keeps the light model [0.30ms]
+(pass) 5179 a legacy main model hands a large summary to another credit-free 1M model [0.27ms]
+(pass) 5179 an explicit compaction model still wins over the 1M choice [0.27ms]
+(pass) 5179 other providers keep their summary model choice [0.33ms]
+(pass) 5179 one-m credits refusal is a long-context refusal only on a legacy request [0.39ms]
+(pass) 5179 existing phrases and real limits classify exactly as stock [0.41ms]
+(pass) 5179 legacy one-m refusal retries the same account once and blocks nothing [1.45ms]
+(pass) 5179 summary request keeps a fresh request id and the caller session affinity [0.64ms]
+(pass) 5179 summary rate limit with a session writes no shared block and tries one other account [0.53ms]
+(pass) 5179 a sessionless pool request still shares its block [0.45ms]
+(pass) 5179 upstream all accounts blocked keeps the provider failure as original and the pool as poolState [0.48ms]
+(pass) 5179 upstream rethrows any other selection error unchanged [0.59ms]
+ 45 pass
+ 0 fail
+Ran 45 tests across 4 files. [915.00ms]
+EXIT 0
+## typecheck (tsc --noEmit)
+EXIT 0

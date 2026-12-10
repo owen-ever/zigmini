@@ -103,10 +103,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const read = { requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "copy1" };
 		const first = w.artifacts.importSource(read, target);
 		const second = w.artifacts.importSource({ ...read, readOperationId: "copy2" }, target);
-		// Then actual stored names, origin, digest and sealed bytes agree.
+		// Then actual stored names, origin, digest and sealed bytes agree, and the repeat (G19) returns the first copy without a second file.
 		ok(first); ok(second);
 		strictEqual(first.name, `${accepted.requestId.slice(0, 8)}--보고서.txt`);
-		strictEqual(second.name, `${accepted.requestId.slice(0, 8)}--보고서 (2).txt`);
+		deepStrictEqual(second, first);
+		deepStrictEqual(fs.readdirSync(join(w.root, "A/knowledge/source")), [first.name]);
 		strictEqual(first.origin, "collaboration-copy");
 		strictEqual(readFileSync(join(w.root, "A/knowledge", first.path), "utf8"), "INPUT_292");
 		writeFileSync(join(w.root, "A/knowledge", first.path), "changed source copy");

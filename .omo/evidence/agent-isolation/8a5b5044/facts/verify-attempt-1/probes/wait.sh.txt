@@ -1,0 +1,5 @@
+#!/bin/sh
+# usage: wait.sh <log name> <seconds<=50> - bounded wait for HEAVY_DONE in logs/<name>.log, then a short summary
+R=$HOME/Developer/zigmini-gateway-wt/facts-verify1-root; L=$R/logs/$1.log
+perl -e 'for(1..$ARGV[1]){ exit 0 if `grep -c HEAVY_DONE $ARGV[0] 2>/dev/null` > 0; select(undef,undef,undef,1) }' $L $2
+grep -E "HEAVY_DONE|^ *[0-9]+ (pass|fail)$|tsc_exit|FV1_P5|MUTATION|survivors|killed" $L | cut -c1-300 | tail -12; echo "tail: $(tail -1 $L | cut -c1-90)"

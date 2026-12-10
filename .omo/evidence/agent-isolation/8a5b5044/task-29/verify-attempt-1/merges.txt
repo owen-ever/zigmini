@@ -1,0 +1,22 @@
+merge 9674a549 parents 4b0d0c0e d2daa32a base 474dcca5d783db2f0fbe8f811c125d863d4eff07
+  auto-merge tree 7c15a153c928844603b50e0fd91641ecc1fcf2ed
+  commit tree     7c15a153c928844603b50e0fd91641ecc1fcf2ed
+  IDENTICAL: merge equals git's clean automatic merge
+  files changed base..P2 (side branch): 263
+  files where M differs from P2 among those: 0
+  files changed base..P1: 326; overlapping files: 
+merge 1d5eadac parents 9674a549 7e677267 base 474dcca5d783db2f0fbe8f811c125d863d4eff07
+  auto-merge tree 659f3aeac827ba0a789377ac45ec34a71c42ef6c
+  commit tree     659f3aeac827ba0a789377ac45ec34a71c42ef6c
+  IDENTICAL: merge equals git's clean automatic merge
+  files changed base..P2 (side branch): 142
+  files where M differs from P2 among those: 1
+  files changed base..P1: 589; overlapping files: test/unit/agent-isolation-t05.guards.ts 
+== gfix side (base..7e677267) changed lines:
+      86
+== merge minus t29-lane parent (9674a549..1d5eadac):
+      86
+== identical change sets?
+yes: the merge adds exactly the gfix hunks to the lane version
+== lane side (base..9674a549) vs merge minus gfix (7e677267..1d5eadac):
+yes: the merge keeps exactly the lane hunks

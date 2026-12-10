@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "2.3.0-beta",
+  "version": "2.4.0-beta",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -68,10 +68,12 @@
     "formal:check": "bun scripts/formal-check.ts"
   },
   "devDependencies": {
+    "@ast-grep/cli": "0.45.0",
     "@types/bun": "^1.4.2",
     "fast-check": "^4.10.2",
     "jsqr": "1.4.0",
     "typescript": "^7.0.2",
-    "typescript-language-server": "^6.0.1"
+    "typescript-language-server": "^6.0.1",
+    "typescript-tsserver": "npm:typescript@6.0.3"
   }
 }

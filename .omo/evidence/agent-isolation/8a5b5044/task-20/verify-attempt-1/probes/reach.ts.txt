@@ -1,0 +1,10 @@
+const s4 = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("v4-only") });
+const s6 = Bun.serve({ hostname: "::1", port: 0, fetch: () => new Response("v6-only") });
+const cands = ["127.0.0.1", "[::ffff:7f00:1]", "[::7f00:1]", "[::ffff:0:7f00:1]", "[64:ff9b::7f00:1]", "0.0.0.0", "[::]", "[::1]", "0.0.0.1"];
+for (const [name, srv] of [["v4", s4], ["v6", s6]] as const) {
+  for (const h of cands) {
+    const p = Bun.spawnSync(["curl", "-s", "-m", "2", "-o", "-", "-w", " %{http_code}", `http://${h}:${srv.port}/`]);
+    console.log(name, h, JSON.stringify(p.stdout.toString()), p.exitCode);
+  }
+}
+s4.stop(true); s6.stop(true);

@@ -1,0 +1,175 @@
+{
+  "target": "scripts/package-shape.ts",
+  "seed": 199183224,
+  "count": 15,
+  "candidates": 78,
+  "excluded": {},
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#relational-flip#1#if (size > maxBytes) return { problems: [`too_large: ${size} > ${maxBytes}`], report: null, size };",
+      "file": "scripts/package-shape.ts",
+      "line": 228,
+      "operator": "relational-flip",
+      "before": "\tif (size > maxBytes) return { problems: [`too_large: ${size} > ${maxBytes}`], report: null, size };",
+      "after": "\tif (size > maxBytes) return { problems: [`too_large: ${size} >= ${maxBytes}`], report: null, size };",
+      "killedBy": "an oversized tarball fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2291
+    },
+    {
+      "id": "scripts/package-shape.ts#number-shift#0#if (problems.length > 0) return { problems, report: null };",
+      "file": "scripts/package-shape.ts",
+      "line": 209,
+      "operator": "number-shift",
+      "before": "\tif (problems.length > 0) return { problems, report: null };",
+      "after": "\tif (problems.length > 1) return { problems, report: null };",
+      "killedBy": "a single file problem stops before any launch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1994
+    },
+    {
+      "id": "scripts/package-shape.ts#negation-removal#0#if (!lstatSync(path).isFile()) {",
+      "file": "scripts/package-shape.ts",
+      "line": 146,
+      "operator": "negation-removal",
+      "before": "\t\tif (!lstatSync(path).isFile()) {",
+      "after": "\t\tif (lstatSync(path).isFile()) {",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (manifest.target !== DOCUMENT_TARGET) problems.push(\"target_mismatch\");",
+      "file": "scripts/package-shape.ts",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\tif (manifest.target !== DOCUMENT_TARGET) problems.push(\"target_mismatch\");",
+      "after": "\tif (manifest.target === DOCUMENT_TARGET) problems.push(\"target_mismatch\");",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#1#if (readerRefusal.status === 0 || readerRefusal.status === null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "file": "scripts/package-shape.ts",
+      "line": 192,
+      "operator": "logical-flip",
+      "before": "\tif (readerRefusal.status === 0 || readerRefusal.status === null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "after": "\tif (readerRefusal.status === 0 || readerRefusal.status === null && readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "killedBy": "a reader killed by a signal fails: expected reader_accepted_selector_operation, got []",
+      "verdict": "killed",
+      "ms": 1411
+    },
+    {
+      "id": "scripts/package-shape.ts#number-shift#0#const selectorRequest = JSON.stringify({ version: 1, requestId, operation: \"selector.list\", root: \"home\", segments: [], query: \"\", showHidden: false });",
+      "file": "scripts/package-shape.ts",
+      "line": 190,
+      "operator": "number-shift",
+      "before": "\tconst selectorRequest = JSON.stringify({ version: 1, requestId, operation: \"selector.list\", root: \"home\", segments: [], query: \"\", showHidden: false });",
+      "after": "\tconst selectorRequest = JSON.stringify({ version: 2, requestId, operation: \"selector.list\", root: \"home\", segments: [], query: \"\", showHidden: false });",
+      "killedBy": "a reader that accepts a selector request fails: expected reader_accepted_selector_operation, got []",
+      "verdict": "killed",
+      "ms": 1008
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (size > maxBytes) return { problems: [`too_large: ${size} > ${maxBytes}`], report: null, size };",
+      "file": "scripts/package-shape.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\tif (size > maxBytes) return { problems: [`too_large: ${size} > ${maxBytes}`], report: null, size };",
+      "after": "",
+      "killedBy": "an oversized tarball fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2365
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#0#if (readerRefusal.status === 0 || readerRefusal.status === null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "file": "scripts/package-shape.ts",
+      "line": 192,
+      "operator": "logical-flip",
+      "before": "\tif (readerRefusal.status === 0 || readerRefusal.status === null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "after": "\tif (readerRefusal.status === 0 && readerRefusal.status === null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "killedBy": "a reader that accepts a selector request fails: expected reader_accepted_selector_operation, got []",
+      "verdict": "killed",
+      "ms": 953
+    },
+    {
+      "id": "scripts/package-shape.ts#negation-removal#0#return DOCUMENT_REQUIRED_FILES.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 109,
+      "operator": "negation-removal",
+      "before": "\treturn DOCUMENT_REQUIRED_FILES.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "after": "\treturn DOCUMENT_REQUIRED_FILES.filter((file) => info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "killedBy": "each required helper file is checked in the pack list: expected missing: assets/document-reader/document-reader, got [\"missing: assets/document-reader/host-selector\",\"missing: assets/document-reader/manifest.json\"]",
+      "verdict": "killed",
+      "ms": 2341
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#1#if (report === null || report.type !== \"self-test\" || typeof report.ocr !== \"object\" || report.ocr === null) return [...problems, \"self_test_output\"];",
+      "file": "scripts/package-shape.ts",
+      "line": 166,
+      "operator": "logical-flip",
+      "before": "\tif (report === null || report.type !== \"self-test\" || typeof report.ocr !== \"object\" || report.ocr === null) return [...problems, \"self_test_output\"];",
+      "after": "\tif (report === null || report.type !== \"self-test\" && typeof report.ocr !== \"object\" || report.ocr === null) return [...problems, \"self_test_output\"];",
+      "killedBy": "a self-test report of another type fails: expected self_test_output, got []",
+      "verdict": "killed",
+      "ms": 442
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if ((statSync(path).mode & 0o111) !== 0o111) problems.push(`not_executable:${name}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 150,
+      "operator": "equality-flip",
+      "before": "\t\tif ((statSync(path).mode & 0o111) !== 0o111) problems.push(`not_executable:${name}`);",
+      "after": "\t\tif ((statSync(path).mode & 0o111) === 0o111) problems.push(`not_executable:${name}`);",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "scripts/package-shape.ts#negation-removal#0#if (!existsSync(file)) return [\"manifest_missing\"];",
+      "file": "scripts/package-shape.ts",
+      "line": 131,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(file)) return [\"manifest_missing\"];",
+      "after": "\tif (existsSync(file)) return [\"manifest_missing\"];",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (status === null) return [\"self_test_timeout\"];",
+      "file": "scripts/package-shape.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\tif (status === null) return [\"self_test_timeout\"];",
+      "after": "",
+      "killedBy": "a timed-out self-test fails: expected self_test_timeout, got [\"self_test_exit:null\",\"self_test_output\"]",
+      "verdict": "killed",
+      "ms": 627
+    },
+    {
+      "id": "scripts/package-shape.ts#relational-flip#0#if (problems.length > 0) return { problems, report: null };",
+      "file": "scripts/package-shape.ts",
+      "line": 209,
+      "operator": "relational-flip",
+      "before": "\tif (problems.length > 0) return { problems, report: null };",
+      "after": "\tif (problems.length >= 0) return { problems, report: null };",
+      "killedBy": "the probe reports the OCR languages and both hashes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "scripts/package-shape.ts#number-shift#0#const documentRequest = JSON.stringify({ version: 1, requestId, operation: \"document.inspect\", originalBase64: \"JVBERi0=\", options: { format: \"pdf\" } });",
+      "file": "scripts/package-shape.ts",
+      "line": 187,
+      "operator": "number-shift",
+      "before": "\tconst documentRequest = JSON.stringify({ version: 1, requestId, operation: \"document.inspect\", originalBase64: \"JVBERi0=\", options: { format: \"pdf\" } });",
+      "after": "\tconst documentRequest = JSON.stringify({ version: 2, requestId, operation: \"document.inspect\", originalBase64: \"JVBERi0=\", options: { format: \"pdf\" } });",
+      "killedBy": "a selector that accepts a document request fails: expected selector_accepted_document_operation, got []",
+      "verdict": "killed",
+      "ms": 769
+    }
+  ],
+  "survivors": []
+}

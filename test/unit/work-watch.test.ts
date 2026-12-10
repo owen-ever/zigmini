@@ -141,7 +141,10 @@ test("the broken alert summary is made in the Korean UI language and the machine
 	advance(DEFAULT_WATCH.reportResponseMs + 1000);
 	t.watcher.evaluate();
 	const [alert] = t.alerts(id);
-	expect(alert?.summary).toBe("작업 감시자 판정: 고장 (상태 보고 요청에 응답이 없습니다). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.");
+	const card = (alert?.details as { decision_id?: unknown } | undefined)?.decision_id;
+	expect(typeof card).toBe("string");
+	expect(alert?.summary).toBe("작업 감시자 판정: 고장 (상태 보고 요청에 응답이 없습니다). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. " +
+		`게이트웨이가 운영자 확인함에 조치 카드(결정 ${String(card)})를 열었습니다. 운영자에게 따로 묻지 말고, 답이 ZGW_DECISION_COMMAND로 오면 그 답대로 처리하세요.`);
 	expect(alert?.details).toMatchObject({ verdict: "broken", reason: "status_request_unanswered" });
 });
 
@@ -163,7 +166,10 @@ test("an unanswered status request is broken, alerts main once without changing 
 	const [alert] = t.alerts(id);
 	if (!alert) throw new Error("alert missing");
 	expect(t.alerts(id)).toHaveLength(1);
-	expect(alert.summary).toBe("Work watcher verdict: failed (The status report request got no response). The stored work status was not changed, and no automatic restart or cancel was done.");
+	const card = (alert.details as { decision_id?: unknown }).decision_id;
+	expect(typeof card).toBe("string");
+	expect(alert.summary).toBe("Work watcher verdict: failed (The status report request got no response). The stored work status was not changed, and no automatic restart or cancel was done. " +
+		`The gateway opened an action card in the operator's inbox (decision ${String(card)}). Do not ask the operator yourself; when the answer arrives as a ZGW_DECISION_COMMAND, act on it.`);
 	expect(alert).toMatchObject({ kind: "failed", commandSeq: 2, sourceKey: `watch:broken:${id}:2`, details: { source: "watcher", verdict: "broken", reason: "status_request_unanswered" } });
 	expect(t.store.unreportedWorkUpdates("main").map((update) => update.id)).toContain(alert.id);
 	expect(t.store.getWork(id)?.status).not.toBe("failed");
@@ -388,8 +394,12 @@ test("after a cancel the stopped runtime is stored as cancelled (bug 72), never 
 	// Usage leak 14: only a known child count of zero lets a cancel close the work.
 	t.event(id, "extension_event", { name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_0", status: "completed" }] } });
 	t.event(id, "agent_settled");
-	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "cancel_settling" });
-	advance(DEFAULT_WATCH.settleMs + 1000);
+	// Agent isolation todo 18: a stop alone, however long ago, is not evidence; a quiet lifecycle read after it is.
+	advance(6 * 60 * MIN);
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "cancel_unconfirmed" });
+	t.event(id, "session_lifecycle", { lifecycle: { state: "waiting_background", waitingOn: { children: 0, background: [{ source: "terminal-sessions", activeCount: 1 }] } } });
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "cancel_owned_running" });
+	t.event(id, "session_lifecycle", { lifecycle: { state: "done", waitingOn: { children: 0, background: [], human: [] } } });
 	expect(t.verdict(id)).toMatchObject({ state: "cancelled", reason: "cancel_stopped" });
 	advance(DEFAULT_WATCH.reportRequestMs + DEFAULT_WATCH.reportResponseMs);
 	t.watcher.evaluate();
@@ -406,7 +416,7 @@ test("a cancel never closes the work while its child-task count is unknown (usag
 	t.store.setWorkCommandDelivery(cancel.id, "accepted");
 	t.event(id, "agent_start");
 	t.event(id, "agent_settled");
-	advance(DEFAULT_WATCH.settleMs + 1000);
+	advance(6 * 60 * MIN);
 	t.watcher.evaluate();
 	expect(t.watcher.children(id)).toBeNull();
 	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "children_unknown" });
@@ -414,7 +424,7 @@ test("a cancel never closes the work while its child-task count is unknown (usag
 	t.event(id, "extension_event", { name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_0", status: "running" }] } });
 	expect(t.verdict(id)).toMatchObject({ state: "waiting", waitingFor: "children" });
 	t.event(id, "extension_event", { name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_0", status: "cancelled" }] } });
-	advance(DEFAULT_WATCH.settleMs + 1000);
+	t.event(id, "session_lifecycle", { lifecycle: { state: "done", waitingOn: { children: 0, background: [], human: [] } } });
 	t.watcher.evaluate();
 	expect(t.store.getWork(id)).toMatchObject({ status: "cancelled", statusReason: "cancel_stopped" });
 });
@@ -467,9 +477,9 @@ test("after a reconnect every clock restarts from the moment observation resumed
 
 test("the thresholds come from ZGW_WATCH_* with the documented defaults", () => {
 	expect(watchConfigFromEnv({})).toEqual(DEFAULT_WATCH);
-	expect(watchConfigFromEnv({ ZGW_WATCH_UNRESPONSIVE_MS: "1000", ZGW_WATCH_REPORT_REQUEST_MS: "bad", ZGW_WATCH_SETTLE_MS: "-5" }))
+	expect(watchConfigFromEnv({ ZGW_WATCH_UNRESPONSIVE_MS: "1000", ZGW_WATCH_REPORT_REQUEST_MS: "bad", ZGW_WATCH_REPORT_RESPONSE_MS: "-5" }))
 		.toEqual({ ...DEFAULT_WATCH, unresponsiveMs: 1000 });
-	expect(DEFAULT_WATCH).toMatchObject({ unresponsiveMs: 10 * MIN, toolQuietMs: 60 * MIN, brokenAfterMs: 20 * MIN, reportRequestMs: 10 * MIN, reportResponseMs: 10 * MIN, settleMs: MIN });
+	expect(DEFAULT_WATCH).toMatchObject({ unresponsiveMs: 10 * MIN, toolQuietMs: 60 * MIN, brokenAfterMs: 20 * MIN, reportRequestMs: 10 * MIN, reportResponseMs: 10 * MIN });
 });
 
 test("signals collected while works are reconciled survive into judging; an unobserved run gets the tool allowance and an unknown runtime is never acted on", () => {

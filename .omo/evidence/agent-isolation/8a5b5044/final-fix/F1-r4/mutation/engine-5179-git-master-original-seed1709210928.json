@@ -1,0 +1,168 @@
+{
+  "seed": 1709210928,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-footer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-trailer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-prefix-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-prefix-default#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-settings-win#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-stock-restored#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-footer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-trailer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-prefix-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-prefix-default#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-settings-win#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-stock-restored#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-footer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-footer-kept",
+      "killedBy": "569 a read still gets the SKILL.md text when omo.json asks for the trailer, the footer and a prefix: read asks",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-trailer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-trailer-kept",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged: read default",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-prefix-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-prefix-kept",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged: read default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-prefix-default#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-prefix-default",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged: read default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-settings-win#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-settings-win",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged: read default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-stock-restored#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-stock-restored",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged: read default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-footer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-footer-kept",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load asks",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-trailer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-trailer-kept",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load default",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-prefix-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-prefix-kept",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-prefix-default#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-prefix-default",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-settings-win#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-settings-win",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-stock-restored#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-stock-restored",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load default: GIT_MASTER",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "negation-removal",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load default",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "negation-removal",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged: read default",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "negation-removal",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged: read default",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:\"\"}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "negation-removal",
+      "killedBy": "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks: load default",
+      "verdict": "killed",
+      "ms": 70
+    }
+  ],
+  "survivors": []
+}

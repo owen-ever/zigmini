@@ -1,0 +1,14 @@
+{
+  "seed": 1663589474,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#entry-dropped#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#entry-commented-out#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#end-anchor-dropped#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#start-anchor-dropped#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#case-folded#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#name-changed#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#prefix-widened#0#+    /^NODE_COMPILE_CACHE$/u,"
+  ],
+  "results": [],
+  "survivors": []
+}

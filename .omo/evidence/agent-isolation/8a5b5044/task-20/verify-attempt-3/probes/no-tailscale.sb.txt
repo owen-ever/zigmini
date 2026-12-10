@@ -1,0 +1,6 @@
+(version 1)
+(allow default)
+(deny process-exec (subpath "/opt/homebrew/Cellar/tailscale"))
+(deny process-exec (literal "/opt/homebrew/bin/tailscale"))
+(deny process-exec (literal "/usr/local/bin/tailscale"))
+(deny process-exec (subpath "/Applications/Tailscale.app"))

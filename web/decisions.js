@@ -601,7 +601,7 @@ const REASON_LABELS = {
 	timeout: "decisions.reason.timeout", report_only: "decisions.reason.report_only", main_released: "decisions.reason.main_released",
 	instructions_changed: "decisions.reason.instructions_changed", context_changed: "decisions.reason.context_changed",
 	recheck_requested: "decisions.reason.recheck_requested", request_permission_requested: "decisions.reason.request_permission_requested",
-	owner_unavailable: "decisions.reason.owner_unavailable",
+	owner_unavailable: "decisions.reason.owner_unavailable", replacement_rejected: "decisions.reason.replacement_rejected",
 };
 
 /** Why the item still waits, in the user's words; unmapped server codes are shown as-is. */
@@ -628,7 +628,8 @@ export function waitReason(decision) {
 			? t("decisions.wait.permission_expired")
 			: t("decisions.wait.expired"));
 	} else if (decision.bindingState === "closed" && decision.reason === "report_only") {
-		parts.push(t("decisions.wait.report_only"));
+		// Bug 597: the gateway itself asks about a broken work; no owner asked again.
+		parts.push(t(decision.payload?.kind === "work_broken" ? "decisions.wait.work_broken" : "decisions.wait.report_only"));
 	} else if (decision.bindingState === "closed" && decision.reason === "main_released") {
 		parts.push(t("decisions.wait.main_released"));
 	} else {

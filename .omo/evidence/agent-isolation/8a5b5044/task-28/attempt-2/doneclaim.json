@@ -1,0 +1,90 @@
+{
+  "todo": 28,
+  "attempt": 2,
+  "work": "8a5b5044",
+  "base": "474dcca5d783db2f0fbe8f811c125d863d4eff07",
+  "branch": "feat/agent-isolation-8a5b5044-w5-t28",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "fixes": [
+    "V-t28-1"
+  ],
+  "changedFiles": [
+    {
+      "path": "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt",
+      "sourceSha256": "684c27d98c6f3aaed5394c8f7ca02f104d28adb2eb51ebde2d779c11f387e268"
+    },
+    {
+      "path": "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt",
+      "sourceSha256": "ca5f8ad4ea00943e7fc8f1c7d9bd3d9cdcd40df29a3de010e4109e97de7852ba"
+    },
+    {
+      "path": "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt",
+      "sourceSha256": "e9e1d0fa93c1264bebe00ac07f79031b40271cf12da391bc645a616dfe498c01"
+    },
+    {
+      "path": "android/app/src/test/kotlin/dev/zigmini/app/AgentToolMigrationScreenTest.kt",
+      "sourceSha256": "0c7b4408f3e9790c32d6252584cd5b82c56e505edf8cf80af5f7f42010fcacf4"
+    },
+    {
+      "path": "android/app/src/test/kotlin/dev/zigmini/app/AgentToolPermissionMutationTest.kt",
+      "sourceSha256": "e0395075594722c6025a0b46f8f3f380f5270125365f5160810f4f99049283a3"
+    },
+    {
+      "path": "android/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt",
+      "sourceSha256": "23f652fe516f590a6a5522286e96f890d2afe37e5649526a42ed6d8a33e339c3"
+    },
+    {
+      "path": "android/core/src/main/kotlin/dev/zigmini/core/Decisions.kt",
+      "sourceSha256": "b66717af8cbf1cf1cfecdf118e74f33097d82faa7a74f8d9a09a19881c45d140"
+    },
+    {
+      "path": "android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt",
+      "sourceSha256": "b64a07de8d6be742192f13a7963ce56852096f6bef9a52b0e7407bf9bd50a842"
+    },
+    {
+      "path": "android/core/src/test/kotlin/dev/zigmini/core/AgentToolPermissionTest.kt",
+      "sourceSha256": "d09ab6a1b6b6f3ebb9f8beb26daab934a24d348a9c84d1dea5c2c9a5276242a4"
+    },
+    {
+      "path": "android/app/src/test/kotlin/dev/zigmini/app/ToolGrantPagesLiveTest.kt",
+      "sourceSha256": "67c224b324bdabbd9b78d3392c956597793515369ef53b787342911c14f9f30d"
+    },
+    {
+      "path": "test/fixtures/agent-tool-grant-pages-live.ts",
+      "sourceSha256": "b21466d6a7415a2f8a3c46c91f1a448201937a6d81c8c0824152fabd51a330e2"
+    }
+  ],
+  "failFirst": {
+    "bytes": "product files at the attempt-1 bytes (equal to gates/final-bytes.json of attempt 1); source kept in attempt-2/fail-first/source/",
+    "core": "theReusedGrantIsOnlyOneOfTheCurrentIncarnationAndAuthorityEpoch FAIL (the only core failure)",
+    "app": "afterARestoreTheCardTakesOnlyTheGrantOfTheCurrentIncarnation FAIL (revoke POST to the older-incarnation grant); theReusedGrantIsOnlyOfTheCurrentIncarnationAndEpoch FAIL; aReusedGrantOfTheSameIncarnationIsTheCardsGrant PASS; every other app test PASS"
+  },
+  "gates": {
+    "android test + live fixture": "exit 0; app 644 + core 203 (1 existing skip), 0 failures; ToolGrantPagesLiveTest 10/10 run, 0 skipped (gates/g1-android-test.log, gates/junit/)",
+    "android mutation, fresh seeds": "todo-28 regions 0 survivors (seed 1912874432824811, 54 killed); exit 1 only from ManualMutationTest seed 1912883953386024 manualResultOf$default@IFEQ#0:negate = B-t28-3, replayed deterministically, files unchanged vs base",
+    "dev mutation, all mutants": "seed 1912590771809057, 0 survivors; both new comparisons (IF_ICMPNE #0/#1) killed",
+    "tsc": "exit 0 (gates/g3-tsc.log)",
+    "scan": "temp GIT_INDEX_FILE with the 11 files and all task-28 evidence (215 paths): exit 0, didScan true, total 0 (gates/scan.log)"
+  },
+  "tests": {
+    "newInAttempt2": 4,
+    "sentinelsInAttempt2": 1,
+    "totalNew": 32,
+    "totalSentinels": 7,
+    "ratio": 0.219
+  },
+  "notChanged": [
+    "B-t28-1",
+    "B-t28-2",
+    "B-t28-3",
+    "gateway list shows older-incarnation grants as active"
+  ],
+  "qa": {
+    "H": "H.md",
+    "F": "F.md",
+    "A": "A.md",
+    "mutation": "mutation.md",
+    "cleanup": "cleanup.md"
+  }
+}

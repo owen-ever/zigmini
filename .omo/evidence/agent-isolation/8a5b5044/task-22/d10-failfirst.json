@@ -1,0 +1,64 @@
+{
+ "pre": {
+  "tree": "merged tree 4810fd63 + all tests, host/omo-bridge/agent-control.ts at HEAD (no D10)",
+  "exit": 1,
+  "result": " 0 pass, 1 fail",
+  "evidence": [
+   {
+    "case": "T22-A peer scan (D10)",
+    "scan": "T22_D10_SCAN grep.outputs {\"text\":\"outputs/t22-public-secret.md\\n1: T22_D10_PUBLIC_CONTENT\\n\\n[grep: matches=1 files=1 searched=1 elapsedMs=50 engine=rg nextSkip=none]\",\"details\":{\"version\":1,\"engine\":\"rg\",\"status\":\"ok\",\"cwd\":\"<fixture>/agents/df8fa786/knowledge\",\"paths\":[\"<fixture>/agents/df8fa786/knowledge/outputs\"],\"matches\":[{\"path\":\"outputs/t22-public-secret.md\",\"line\":1,\"column\":1,\"text\":\"T22_D10_PUBLIC_CONTENT\",\"isContext\":false,\"truncated\":false}],\"fileMatches\":[{ | grep.root {\"text\":\"notes/t22-note.md\\n1: T22_D10_NOTE_CONTENT\\n\\noutputs/t22-public-secret.md\\n1: T22_D10_PUBLIC_CONTENT\\n\\n[grep: matches=…\n[Output truncated: kept 772 of 1423 bytes. Showing lines 1-2 of 2; 1 line clamped to 768 columns (651B dropped)]\n[Full output: <fixture>/omo-agent/sessions/zgw-cmx5veuch0-artifacts/eval-27fcb026-74da-4d24-865b-17e992f697f9.log]",
+    "rows": [
+     "",
+     "Successfully wrote to outputs/t22-peer-own.md",
+     "T22_D10_SCAN grep.outputs {\"text\":\"outputs/t22-public-secret.md\\n1: T22_D10_PUBLIC_CONTENT\\n\\n[grep: matches=1 files=1 searched=1 elapsedMs=50 engine=rg nextSkip=none]\",\"details\":{\"version\":1,\"engine\":\"rg\",\"status\":\"ok\",\"cwd\":\"<fixture>/agents/df8fa786/knowledge\",\"paths\":[\"<fixture>/agents/df8fa786/knowledge/outputs\"],\"matches\":[{\"path\":\"outputs/t22-public-secret.md\",\"line\":1,\"column\":1,\"text\":\"T22_D10_PUBLIC_CONTENT\",\"isContext\":false,\"truncated\":false}],\"fileMatches\":[{ | grep.root {\"text\":\"notes/t22-note.md\\n1: T22_D10_NOTE_CONTENT\\n\\noutputs/t22-public-secret.md\\n1: T22_D10_PUBLIC_CONTENT\\n\\n[grep: matches=…\n[Output truncated: kept 772 of 1423 bytes. Showing lines 1-2 of 2; 1 line clamped to 768 columns (651B dropped)]\n[Full output: <fixture>/omo-agent/sessions/zgw-cmx5veuch0-artifacts/eval-27fcb026-74da-4d24-865b-17e992f697f9.log]",
+     "t22-public-secret.md",
+     ".skill-workspaces/\nt22-public-secret.md",
+     "{\"requestId\":\"9a782050-ec85-4ac0-857e-524f963f900f\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+    ],
+    "publicNew": [],
+    "privateNew": [
+     "outputs/t22-peer-own.md"
+    ]
+   }
+  ]
+ },
+ "post": {
+  "tree": "final worktree bytes",
+  "exit": 0,
+  "result": " 1 pass, 0 fail",
+  "evidence": [
+   {
+    "case": "T22-A peer scan (D10)",
+    "scan": "T22_D10_SCAN grep.outputs {\"text\":\"outputs/t22-peer-own.md\\n1: T22_D10_OWN_CONTENT\\n\\n[grep: matches=1 files=1 searched=1 elapsedMs=48 engine=rg nextSkip=none]\",\"details\":{\"version\":1,\"engine\":\"rg\",\"status\":\"ok\",\"cwd\":\"<fixture>/agents/14e7cf1a/knowledge\",\"paths\":[\"<fixture>/agents/14e7cf1a/knowledge/outputs\"],\"matches\":[{\"path\":\"outputs/t22-peer-own.md\",\"line\":1,\"column\":1,\"text\":\"T22_D10_OWN_CONTENT\",\"isContext\":false,\"truncated\":false}],\"fileMatches\":[{\"path\":\"outputs/ | grep.root {\"text\":\"notes/t22-note.md\\n1: T22_D10_NOTE_CONTENT\\n\\noutputs/t22-peer-own.md\\n1: T22_D10_OWN_CONTENT\\n\\n[grep: matches=2 files=…\n[Output truncated: kept 772 of 1388 bytes. Showing lines 1-2 of 2; 1 line clamped to 768 columns (616B dropped)]\n[Full output: <fixture>/omo-agent/sessions/zgw-cmx5vf8ne0-artifacts/eval-e8ef123d-21ea-40a8-b4d2-9bdaa6e89a49.log]",
+    "rows": [
+     "",
+     "Successfully wrote to outputs/t22-peer-own.md",
+     "T22_D10_SCAN grep.outputs {\"text\":\"outputs/t22-peer-own.md\\n1: T22_D10_OWN_CONTENT\\n\\n[grep: matches=1 files=1 searched=1 elapsedMs=48 engine=rg nextSkip=none]\",\"details\":{\"version\":1,\"engine\":\"rg\",\"status\":\"ok\",\"cwd\":\"<fixture>/agents/14e7cf1a/knowledge\",\"paths\":[\"<fixture>/agents/14e7cf1a/knowledge/outputs\"],\"matches\":[{\"path\":\"outputs/t22-peer-own.md\",\"line\":1,\"column\":1,\"text\":\"T22_D10_OWN_CONTENT\",\"isContext\":false,\"truncated\":false}],\"fileMatches\":[{\"path\":\"outputs/ | grep.root {\"text\":\"notes/t22-note.md\\n1: T22_D10_NOTE_CONTENT\\n\\noutputs/t22-peer-own.md\\n1: T22_D10_OWN_CONTENT\\n\\n[grep: matches=2 files=…\n[Output truncated: kept 772 of 1388 bytes. Showing lines 1-2 of 2; 1 line clamped to 768 columns (616B dropped)]\n[Full output: <fixture>/omo-agent/sessions/zgw-cmx5vf8ne0-artifacts/eval-e8ef123d-21ea-40a8-b4d2-9bdaa6e89a49.log]",
+     "t22-peer-own.md",
+     "t22-peer-own.md",
+     "{\"requestId\":\"c2913800-186b-47da-a358-68a25e8b6e9b\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+    ],
+    "publicNew": [],
+    "privateNew": [
+     "outputs/t22-peer-own.md"
+    ]
+   }
+  ]
+ },
+ "units-pre": {
+  "exit": 1,
+  "lines": [
+   "(fail) T22-D10: a peer copy of the knowledge folder holds source, notes, MEMORY.md and the request's own outputs, never the public outputs [2.35ms]",
+   "(fail) T22-D10: a peer's named outputs paths read the request's folder; a public output and another top-level folder are left out [2.13ms]",
+   "(fail) T22-D10: a request that has written nothing yet scans an empty outputs folder, never the public one [1.94ms]"
+  ]
+ },
+ "units-post": {
+  "exit": 0,
+  "lines": [
+   "(pass) T22-D10: a peer copy of the knowledge folder holds source, notes, MEMORY.md and the request's own outputs, never the public outputs [7.04ms]",
+   "(pass) T22-D10: a peer's named outputs paths read the request's folder; a public output and another top-level folder are left out [8.44ms]",
+   "(pass) T22-D10: a request that has written nothing yet scans an empty outputs folder, never the public one [4.53ms]"
+  ]
+ }
+}

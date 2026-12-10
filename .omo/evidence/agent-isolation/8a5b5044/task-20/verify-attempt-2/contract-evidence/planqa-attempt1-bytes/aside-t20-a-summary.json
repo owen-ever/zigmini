@@ -1,0 +1,271 @@
+{
+  "opens": {
+    "results": [
+      {
+        "ok": false,
+        "refused": "protected_target"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target"
+      }
+    ],
+    "browser": {
+      "dom": [],
+      "actions": [],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    },
+    "extra": {}
+  },
+  "listed": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_da8a3669-f049-4fef-95c7-368237afe318",
+            "kind": "borrowed",
+            "title": "a1.example",
+            "url": "https://a1.example/post"
+          }
+        ]
+      }
+    ],
+    "browser": {
+      "dom": [],
+      "actions": [],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    },
+    "extra": {}
+  },
+  "refs": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_2f151c65-3c96-4326-a72c-1c73f86ddaac",
+            "kind": "borrowed",
+            "title": "a1.example",
+            "url": "https://a1.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_2f151c65-3c96-4326-a72c-1c73f86ddaac",
+        "url": "https://a1.example/post",
+        "title": "a1.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "a",
+            "role": "",
+            "name": "Settings"
+          },
+          {
+            "ref": "e1",
+            "tag": "a",
+            "role": "",
+            "name": "Panel"
+          },
+          {
+            "ref": "e2",
+            "tag": "a",
+            "role": "",
+            "name": "Next"
+          }
+        ],
+        "snapshotRevision": "a09a499416764963"
+      },
+      {
+        "ok": false,
+        "refused": "excluded_frame",
+        "targetHandle": "ash_2f151c65-3c96-4326-a72c-1c73f86ddaac"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target",
+        "targetHandle": "ash_2f151c65-3c96-4326-a72c-1c73f86ddaac"
+      },
+      {
+        "ok": false,
+        "refused": "target_identity_unclear",
+        "targetHandle": "ash_2f151c65-3c96-4326-a72c-1c73f86ddaac"
+      },
+      {
+        "ok": false,
+        "refused": "borrowed_target",
+        "targetHandle": "ash_2f151c65-3c96-4326-a72c-1c73f86ddaac"
+      },
+      {
+        "ok": false,
+        "refused": "borrowed_target",
+        "targetHandle": "ash_2f151c65-3c96-4326-a72c-1c73f86ddaac"
+      },
+      {
+        "ok": false,
+        "refused": "unknown_target",
+        "targetHandle": "ash_00000000-0000-4000-8000-000000000000"
+      }
+    ],
+    "browser": {
+      "dom": [
+        "S1"
+      ],
+      "actions": [],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    },
+    "extra": {}
+  },
+  "other": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_038c478a-a643-4f23-9ed9-7c7885151c28",
+            "kind": "borrowed",
+            "title": "a1.example",
+            "url": "https://a1.example/post"
+          },
+          {
+            "targetHandle": "ash_7e17d9ea-0fac-4a93-aa9a-f72015a67d5f",
+            "kind": "borrowed",
+            "title": "a2.example",
+            "url": "https://a2.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_038c478a-a643-4f23-9ed9-7c7885151c28",
+        "url": "https://a1.example/post",
+        "title": "a1.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "a",
+            "role": "",
+            "name": "Settings"
+          },
+          {
+            "ref": "e1",
+            "tag": "a",
+            "role": "",
+            "name": "Panel"
+          },
+          {
+            "ref": "e2",
+            "tag": "a",
+            "role": "",
+            "name": "Next"
+          }
+        ],
+        "snapshotRevision": "a09a499416764963"
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_7e17d9ea-0fac-4a93-aa9a-f72015a67d5f",
+        "url": "https://a2.example/post",
+        "title": "a2.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Other"
+          }
+        ],
+        "snapshotRevision": "bb77f26993b2f93e"
+      },
+      {
+        "ok": false,
+        "refused": "stale_ref",
+        "targetHandle": "ash_038c478a-a643-4f23-9ed9-7c7885151c28"
+      }
+    ],
+    "browser": {
+      "dom": [
+        "S1",
+        "S2"
+      ],
+      "actions": [],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    },
+    "extra": {}
+  },
+  "dev": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": []
+      },
+      {
+        "ok": false,
+        "refused": "unknown_target",
+        "targetHandle": "missing"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target"
+      },
+      {
+        "ok": false,
+        "refused": "protected_target"
+      }
+    ],
+    "browser": {
+      "dom": [],
+      "actions": [],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    },
+    "extra": {}
+  }
+}

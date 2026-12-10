@@ -1,7 +1,8 @@
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
-import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
+import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 import { isMergeNotice } from "./merge/notice.ts";
+import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 /**
@@ -22,8 +23,6 @@ export interface WatchConfig {
 	readonly reportRequestMs: number;
 	/** Stopped with the status request (or an unconfirmed command) unanswered for this long is broken. */
 	readonly reportResponseMs: number;
-	/** A stop this long after an accepted cancel shows the work cancelled. */
-	readonly settleMs: number;
 	/** A run this short inside a sub-task wait still shows as the wait. */
 	readonly childHoldMs: number;
 }
@@ -34,7 +33,6 @@ export const DEFAULT_WATCH: WatchConfig = {
 	brokenAfterMs: 20 * 60_000,
 	reportRequestMs: 10 * 60_000,
 	reportResponseMs: 10 * 60_000,
-	settleMs: 60_000,
 	childHoldMs: 30_000,
 };
 
@@ -49,7 +47,6 @@ export function watchConfigFromEnv(env: Record<string, string | undefined> = pro
 		brokenAfterMs: read("ZGW_WATCH_BROKEN_AFTER_MS", DEFAULT_WATCH.brokenAfterMs),
 		reportRequestMs: read("ZGW_WATCH_REPORT_REQUEST_MS", DEFAULT_WATCH.reportRequestMs),
 		reportResponseMs: read("ZGW_WATCH_REPORT_RESPONSE_MS", DEFAULT_WATCH.reportResponseMs),
-		settleMs: read("ZGW_WATCH_SETTLE_MS", DEFAULT_WATCH.settleMs),
 		childHoldMs: read("ZGW_WATCH_CHILD_HOLD_MS", DEFAULT_WATCH.childHoldMs),
 	};
 }
@@ -104,6 +101,11 @@ export interface Live {
 	 * bridge sends a dialog it learned from that read right after it), so one read alone is no evidence.
 	 */
 	uncardedHuman: { readonly ids: readonly string[]; readonly since: number } | null;
+	/**
+	 * Agent isolation todo 18: the engine's latest session lifecycle (a `session_lifecycle` event or a state read) as `quiet` (nothing of
+	 * the session runs and it owns no live child task or background source) and when this connection observed it; null while unread.
+	 */
+	lifecycle: { readonly quiet: boolean; readonly at: number } | null;
 }
 
 /** One model the engine applied to running sub-tasks of a work, with how many of them run on it. */
@@ -132,7 +134,61 @@ export function runningChildModels(tasks: readonly unknown[]): ChildModel[] {
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null };
+	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null };
+}
+
+const OWNED_RUNNING = new Set(["running", "waiting_children", "waiting_background"]);
+/**
+ * Agent isolation todo 18: whether an engine lifecycle snapshot shows the session quiet: no run, no live child task and no live
+ * background source (terminal sessions and watches, eval cells, timers). null when the snapshot is missing or unreadable.
+ */
+export function ownedQuiet(lifecycle: unknown): boolean | null {
+	if (!record(lifecycle) || typeof lifecycle.state !== "string" || !record(lifecycle.waitingOn)) return null;
+	const { children, background } = lifecycle.waitingOn;
+	if (typeof children !== "number" || !Array.isArray(background)) return null;
+	return !OWNED_RUNNING.has(lifecycle.state) && children === 0 &&
+		background.every((source) => record(source) && source.activeCount === 0);
+}
+
+/** One owned execution in an engine Stop receipt: what it was and, for a failed stop, why. */
+export interface OwnedStopItem {
+	readonly kind: string;
+	readonly id: string;
+	readonly reason?: string;
+}
+/** Agent isolation todo 18: the engine's receipt of a session Stop, as the work router stores it (`owned-stop:<command id>`). */
+export interface OwnedStopReceipt {
+	readonly stopped: readonly OwnedStopItem[];
+	readonly failed: readonly OwnedStopItem[];
+}
+export const OWNED_STOP_KEY = "owned-stop:";
+
+function stopItems(value: unknown): OwnedStopItem[] | null {
+	if (!Array.isArray(value)) return null;
+	const items: OwnedStopItem[] = [];
+	for (const item of value) {
+		if (!record(item) || typeof item.kind !== "string" || typeof item.id !== "string") return null;
+		items.push({ kind: item.kind, id: item.id, ...(typeof item.reason === "string" ? { reason: item.reason } : {}) });
+	}
+	return items;
+}
+/**
+ * The receipt of an engine `interrupt { background: "session" }` answer. An answer without a readable receipt is one failed item:
+ * nothing it did not name can count as stopped.
+ */
+export function ownedStopReceipt(answer: unknown): OwnedStopReceipt {
+	const background = record(answer) ? answer.background : undefined;
+	const stopped = record(background) ? stopItems(background.stopped) : null;
+	const failed = record(background) ? stopItems(background.failed) : null;
+	if (stopped === null || failed === null) return { stopped: [], failed: [{ kind: "engine", id: "receipt", reason: "stop_receipt_unreadable" }] };
+	return { stopped, failed };
+}
+
+/** The stored Stop receipt of one cancel command and when it was stored; null before it arrived. */
+function storedStopReceipt(updates: readonly WorkUpdate[], commandId: string): (OwnedStopReceipt & { readonly at: number }) | null {
+	const update = updates.find((candidate) => candidate.kind === "observation" && candidate.sourceKey === `${OWNED_STOP_KEY}${commandId}`);
+	if (!update) return null;
+	return { ...ownedStopReceipt({ background: update.details }), at: Date.parse(update.receivedAt) };
 }
 
 export interface JudgeInput {
@@ -171,6 +227,7 @@ const NOTE_CHILDREN: Text = { en: "Running child tasks: {count}", ko: "하위 �
 const NOTE_QUIET: Text = { en: "No activity for over {duration}", ko: "{duration} 넘게 활동이 없습니다" };
 const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a tool ({tool}) was running", ko: "도구 실행({tool}) 중 {duration} 넘게 활동이 없습니다" };
 const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" };
+const NOTE_CANCEL_STOP_FAILED: Text = { en: "The cancel could not stop {count} execution(s) of the work", ko: "취소가 작업의 실행 {count}개를 멈추지 못했습니다" };
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
 const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
 const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session", ko: "명령을 작업 세션에 전달하지 못했습니다" };
@@ -211,8 +268,11 @@ const NOTE_UNCARDED: Text = { en: "The work waits for an answer, but no card is 
 const SECONDS: Text = { en: "{count} sec", ko: "{count}초" };
 const MINUTES: Text = { en: "{count} min", ko: "{count}분" };
 const ALERT_SUMMARY: Text = {
-	en: "Work watcher verdict: failed ({note}). The stored work status was not changed, and no automatic restart or cancel was done.",
-	ko: "작업 감시자 판정: 고장 ({note}). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.",
+	en: "Work watcher verdict: failed ({note}). The stored work status was not changed, and no automatic restart or cancel was done. " +
+		"The gateway opened an action card in the operator's inbox (decision {decision}). Do not ask the operator yourself; when the answer " +
+		"arrives as a ZGW_DECISION_COMMAND, act on it.",
+	ko: "작업 감시자 판정: 고장 ({note}). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. " +
+		"게이트웨이가 운영자 확인함에 조치 카드(결정 {decision})를 열었습니다. 운영자에게 따로 묻지 말고, 답이 ZGW_DECISION_COMMAND로 오면 그 답대로 처리하세요.",
 };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -225,6 +285,11 @@ export function isStatusRequest(command: WorkCommand | undefined): boolean {
 
 export function isWatchAlert(update: WorkUpdate): boolean {
 	return record(update.details) && update.details.source === "watcher";
+}
+
+/** A merge notice (work 3680071a) asks for no report, so the latest command a work answers is the one before it. */
+function judgedCommand(commands: readonly WorkCommand[]): WorkCommand | undefined {
+	return commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
 }
 
 /** The work's own reports: status observations and the watcher's alerts are not. */
@@ -277,8 +342,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "broken", reason: "human_request_without_card", note: say(NOTE_UNCARDED), since: uncarded.since, next: Infinity,
 			evidence: { signal: "human_request_without_card", request_ids: [...uncarded.ids], since: iso(uncarded.since) } };
 	}
-	// A merge notice (work 3680071a) asks for no report, so the latest command the work answers is the one before it.
-	const command = commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
+	const command = judgedCommand(commands);
 	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
 	const commandAt = Date.parse(command.createdAt);
 	const reports = workReports(updates);
@@ -326,10 +390,23 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	if (children > 0) return childWait(Infinity);
 	if (command.kind === "cancel" && command.delivery === "accepted") {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
-		// Usage leak 14: an unknown child count is not zero. Closing then could leave child tasks running unseen.
-		if (live.children === null) return { state: "unknown", reason: "children_unknown", since: at, next: Infinity };
-		if (now >= at + config.settleMs) return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: at, next: Infinity };
-		return { state: "unknown", reason: "cancel_settling", since: at, next: at + config.settleMs };
+		// Usage leak 14: an unknown child count is not zero. Closing then could leave child tasks running unseen. The engine's lifecycle
+		// counts the session's child tasks itself, so a lifecycle read is a known count too.
+		if (live.children === null && live.lifecycle === null) return { state: "unknown", reason: "children_unknown", since: at, next: Infinity };
+		// Agent isolation todo 18: a cancel closes the work only on evidence that everything the session owns stopped, never on elapsed
+		// time. An interrupt needs the engine's Stop receipt, with no execution it failed to stop; then (both modes) a lifecycle read
+		// after the cancel's acceptance, the run's stop and that receipt must show nothing running or owned live.
+		const interrupt = record(command.payload) && command.payload.mode === "interrupt";
+		const receipt = interrupt ? storedStopReceipt(updates, command.id) : null;
+		if (interrupt && receipt === null) return { state: "unknown", reason: "cancel_receipt_pending", since: at, next: Infinity };
+		if (receipt && receipt.failed.length > 0) {
+			return { state: "broken", reason: "cancel_stop_failed", note: say(NOTE_CANCEL_STOP_FAILED, { count: receipt.failed.length }), since: receipt.at, next: Infinity,
+				evidence: { signal: "cancel_stop_failed", command_seq: command.seq, failed: receipt.failed.slice(0, 8) } };
+		}
+		const after = Math.max(at, receipt?.at ?? 0);
+		if (live.lifecycle === null || live.lifecycle.at < after) return { state: "unknown", reason: "cancel_unconfirmed", since: at, next: Infinity };
+		if (!live.lifecycle.quiet) return { state: "unknown", reason: "cancel_owned_running", since: at, next: Infinity };
+		return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: after, next: Infinity };
 	}
 	const error = live.lastError;
 	if (typeof live.providerRetry === "number" && command.kind !== "cancel" && command.delivery === "accepted") {
@@ -405,6 +482,8 @@ export interface WorkWatcherHooks {
 	requestStatus(workId: string, requestKey: string, instructions: string): void;
 	/** A broken alert was recorded: wake main and refresh the board. */
 	alerted(work: WorkItem): void;
+	/** Bug 597: the watcher opened or closed a broken-work card, or a work ended: refresh and publish the decisions. */
+	cardsChanged?(): void;
 	/** A verdict changed: refresh the board. */
 	changed(): void;
 	/** Bug 383: one gateway log line per failed blocking compaction and per deterministic fallback, like main's. */
@@ -597,6 +676,8 @@ export class WorkWatcher {
 				if (event.success !== false || event.finalError === "Retry cancelled") return false;
 				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : say(ERROR_LABELS.retry_exhausted), at: now };
 				return true;
+			case "session_lifecycle":
+				return this.setLifecycle(live, event.lifecycle, now);
 			case "extension_event":
 				if (event.name !== "omo.task.updated" || !record(event.data) || !Array.isArray(event.data.tasks)) return false;
 				return this.setChildren(live, event.data.tasks, now);
@@ -612,6 +693,19 @@ export class WorkWatcher {
 		const before = live.children;
 		live.children = { active, models, at: now };
 		return before?.active !== active || JSON.stringify(before.models) !== JSON.stringify(models);
+	}
+
+	/** Agent isolation todo 18: keeps a readable lifecycle snapshot as the latest; true when it is quiet, the only evidence that can close a cancel. */
+	private setLifecycle(live: Live, lifecycle: unknown, now: number): boolean {
+		const quiet = ownedQuiet(lifecycle);
+		if (quiet !== null) live.lifecycle = { quiet, at: now };
+		return quiet === true;
+	}
+
+	/** Agent isolation todo 18: the lifecycle a state read returned (the work router reads one after each Stop receipt and at reconcile). */
+	lifecycle(workId: string, lifecycle: unknown): void {
+		if (!this.observing) return;
+		if (this.setLifecycle(this.live(workId), lifecycle, this.clock())) this.schedule();
 	}
 
 	/** OMO's child-task list answered at a bind (bug 282, F3 F-1): sets the count like `omo.task.updated`, not activity. */
@@ -703,11 +797,13 @@ export class WorkWatcher {
 		const now = this.clock();
 		let next = Infinity;
 		let changed = false;
+		let cards = false;
 		const seen = new Set<string>();
 		for (const conv of this.store.listConversations()) {
 			for (const work of this.store.listWorks(conv.id)) {
 				if (TERMINAL.has(work.status)) {
-					if (this.lastKeys.delete(work.id)) changed = true;
+					// A work that just ended closes its open broken-work card through the decision service (its context ends).
+					if (this.lastKeys.delete(work.id)) changed = cards = true;
 					this.lives.delete(work.id);
 					continue;
 				}
@@ -717,14 +813,19 @@ export class WorkWatcher {
 				if (verdict.reason === "cancel_stopped" && this.store.closeStoppedCancel(work.id, work.latestCommandSeq)) {
 					this.lastKeys.delete(work.id);
 					this.lives.delete(work.id);
-					changed = true;
+					changed = cards = true;
 					continue;
 				}
 				if (verdict.action === "request_status") {
 					this.requestStatus(work);
 					verdict = this.verdict(this.store.getWork(work.id) ?? work, now);
 				}
-				if (verdict.state === "broken") this.alert(work, verdict);
+				if (verdict.state === "broken") {
+					if (this.brokenCard(work, verdict)) cards = true;
+					this.alert(work, verdict);
+				} else if (this.ready && verdict.reason !== "runtime_unknown" && this.recovered(work)) {
+					cards = true;
+				}
 				next = Math.min(next, verdict.next);
 				// The card shows the running sub-tasks' models too, so a change of them alone refreshes the board.
 				const key = `${verdict.state}|${verdict.waitingFor ?? ""}|${verdict.reason}|${verdict.note ?? ""}|${JSON.stringify(this.childModels(work.id))}`;
@@ -736,6 +837,7 @@ export class WorkWatcher {
 		}
 		for (const id of [...this.lastKeys.keys()]) if (!seen.has(id)) this.lastKeys.delete(id);
 		if (changed) this.hooks.changed();
+		if (cards) this.hooks.cardsChanged?.();
 		if (this.ready && Number.isFinite(next)) {
 			this.timer = setTimeout(() => this.schedule(), Math.max(0, next - now) + 25);
 			this.timer.unref?.();
@@ -751,13 +853,66 @@ export class WorkWatcher {
 	private alert(work: WorkItem, verdict: Verdict): void {
 		const command = this.store.listWorkCommands(work.id).at(-1);
 		if (!command) return;
+		const card = this.store.workBrokenCards(work.ownerConv, work.id).at(-1)?.id ?? null;
 		const recorded = this.store.recordWatchAlert(work.id, {
 			sourceKey: `watch:broken:${work.id}:${command.seq}`,
 			commandSeq: command.seq,
-			summary: say(ALERT_SUMMARY, { note: verdict.note ?? verdict.reason }),
-			details: { source: "watcher", verdict: "broken", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },
+			summary: say(ALERT_SUMMARY, { note: verdict.note ?? verdict.reason, decision: card ?? "-" }),
+			details: { source: "watcher", verdict: "broken", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null, decision_id: card },
 		});
 		if (recorded) this.hooks.alerted(work);
+	}
+
+	/**
+	 * Bug 597: one gateway card per breakage of a work's judged command (src/work-broken-card.ts). An unanswered card covers
+	 * the breakage; an answered or deleted one covers it until the work shows life again, so "keep waiting" is not asked
+	 * again, while a new breakage after the work moved is. Open cards of an older command close. True when a card changed.
+	 */
+	private brokenCard(work: WorkItem, verdict: Verdict): boolean {
+		// Every work has its start command (Store.createWork), so a judged command always exists.
+		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
+		const cards = this.store.workBrokenCards(work.ownerConv, work.id);
+		const changed = this.closeCards(cards.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
+		const latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === command.seq).at(-1);
+		if (latest && (unansweredCard(latest) ||
+			(latest.reason !== WORK_BROKEN_RECOVERED && !this.alive(work, Date.parse(latest.updatedAt))))) return changed;
+		this.store.createWorkBrokenCard(work, command.seq, brokenCardPayload(work, command.seq, verdict));
+		return true;
+	}
+
+	/**
+	 * Bug 597: a work that is not broken now closes its unanswered cards once it showed life after a card opened or got a
+	 * newer command. A verdict alone is no life: right after a restart the watcher starts its windows again. True when a card closed.
+	 */
+	private recovered(work: WorkItem): boolean {
+		const open = this.store.workBrokenCards(work.ownerConv, work.id).filter(unansweredCard);
+		if (open.length === 0) return false;
+		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
+		const replaced = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
+		const revived = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq >= command.seq &&
+			this.alive(work, Date.parse(card.createdAt))), WORK_BROKEN_RECOVERED);
+		return replaced || revived;
+	}
+
+	/**
+	 * Bug 597: the work showed life after [since]: an engine event this connection observed after it, or a report of its own.
+	 * Stored times have millisecond resolution, so a report in the same millisecond counts: whichever came first, the work
+	 * reported. An engine event must be strictly later, so the event that broke the work is not its recovery.
+	 */
+	private alive(work: WorkItem, since: number): boolean {
+		const live = this.lives.get(work.id);
+		if (live && live.lastActivityAt > live.observedSince && live.lastActivityAt > since) return true;
+		return workReports(this.store.listWorkUpdates(work.id)).some((update) => Date.parse(update.receivedAt) >= since);
+	}
+
+	private closeCards(cards: readonly Decision[], reason: string): boolean {
+		let closed = false;
+		for (const card of cards) {
+			if (!unansweredCard(card)) continue;
+			this.store.transitionDecision(card.id, card.revision, { status: "closed", reason });
+			closed = true;
+		}
+		return closed;
 	}
 
 	stop(): void {

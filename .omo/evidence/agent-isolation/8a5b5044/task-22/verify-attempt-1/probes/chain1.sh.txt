@@ -1,0 +1,4 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root
+for t in post pred10; do $R/probes/heavy.sh $R/$t test 1800 d10-probe-$t "bun test test/unit/v22-d10-copy.probe.test.ts; bun test test/contract/v22-skill-workspace.probe.test.ts -t 'V22|T22-A peer scan'"; echo "$t d10 code=$?"; done
+for t in post pre; do T10_TYPESCRIPT_PACKAGE=$R/$t/node_modules/typescript $R/probes/heavy.sh $R/$t test 1200 code-probe-$t "bun test test/contract/v22-code.probe.test.ts -t 'V22'"; echo "$t code code=$?"; done

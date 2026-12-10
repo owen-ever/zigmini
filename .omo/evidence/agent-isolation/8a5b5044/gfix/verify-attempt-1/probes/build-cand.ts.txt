@@ -1,0 +1,5 @@
+// gfix verifier 1 scratch: one candidate engine clone (E2r3 + this tree's agent-isolation candidate patches) to read the code a managed agent runs.
+import { join } from "node:path";
+const [repo, temp] = process.argv.slice(2) as [string, string];
+const { buildEngineClone } = await import(join(repo, "test/fixtures/agent-tool-engine.ts"));
+console.log("CLONE", String(buildEngineClone(temp)).replace(process.env.HOME!, "~"));

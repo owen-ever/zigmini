@@ -1,0 +1,38 @@
+# verifier scratch: rebuild the attempt-3 bytes of the 5 files attempt 4 changed (not in git objects) by reversing the executor's
+# exact rep(path, [(old, new)]) pairs from its session log, newest first; the 3 other changed files are 3d7344f8 bytes (not in the a3 claim).
+import ast, json, sys, hashlib, subprocess, os
+jsonl, wt, out = sys.argv[1:4]
+L = [json.loads(l) for l in open(jsonl)]
+def code(i): return next(b['arguments']['code'] for b in L[i]['message']['content'] if isinstance(b, dict) and b.get('type') == 'toolCall')
+def reps(i, ns):
+    t = ast.parse(code(i)); res = []
+    for node in ast.walk(t):
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'anchor':
+            ns['anchor'] = eval(compile(ast.Expression(node.value), 'x', 'eval'), ns)
+    for node in ast.walk(t):
+        if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'rep':
+            target = ast.unparse(node.args[0])
+            res.append((node.lineno, target, eval(compile(ast.Expression(node.args[1]), 'x', 'eval'), ns)))
+    return sorted(res)
+ns = {'W': 'W', 'H': 'H'}
+a3 = json.load(open(f'{wt}/.omo/evidence/agent-isolation/8a5b5044/task-20/attempt-3/doneclaim.json'))['sourceSha256']
+cur = {f: open(f'{wt}/{f}').read() for f in ['src/cli/access.ts', 'test/unit/gateway-hosts.guards.ts', 'test/contract/gateway-host.contract.test.ts', 'docs/operator.md', 'docs/operator.ko.md']}
+def undo(f, pairs):
+    for o, n in reversed(pairs):
+        assert cur[f].count(n) == 1, (f, n[:80], cur[f].count(n)); cur[f] = cur[f].replace(n, o)
+# 1751 + 1748 (gateway-hosts.guards.ts): the lookup guard row and its helper were added whole; remove them
+g = cur['test/unit/gateway-hosts.guards.ts']
+a = g.index('/** A root with stand-ins in it'); b = g.index('export const GUARDS: readonly Guard<Modules>[] = [\n'); assert b > a; g = g[:a] + g[b:]
+a = g.index('\t{ name: "V3-1 with a root the lookup finds only'); b = g.index('\t{ name: "V2-3/V2-4 the CLI is found'); assert b > a; g = g[:a] + g[b:]
+cur['test/unit/gateway-hosts.guards.ts'] = g
+for i in (1748, 1626, 1620, 1617, 1614):
+    for _, target, pairs in reversed(reps(i, ns)):
+        f = {'AC': 'src/cli/access.ts', 'HGP': 'test/unit/gateway-hosts.guards.ts', 'HC': 'test/contract/gateway-host.contract.test.ts',
+             "f'{W}/docs/operator.md'": 'docs/operator.md', "f'{W}/docs/operator.ko.md'": 'docs/operator.ko.md'}.get(target)
+        if f is None: continue
+        if i == 1748 and f != 'src/cli/access.ts': continue
+        undo(f, pairs)
+os.makedirs(out, exist_ok=True)
+for f, s in cur.items():
+    p = f'{out}/{f}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(s)
+    print(f, hashlib.sha256(s.encode()).hexdigest() == a3[f])

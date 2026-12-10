@@ -1,0 +1,3 @@
+web/app.js:7172
+- if (page.policy?.accessState !== "blocked") section.append(make("p", "pe-empty", t("agents.tool.empty")));
++ if (true) section.append(make("p", "pe-empty", t("agents.tool.empty")));

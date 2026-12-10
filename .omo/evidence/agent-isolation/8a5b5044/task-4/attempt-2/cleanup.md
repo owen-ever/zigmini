@@ -1,0 +1,9 @@
+# Task 4 attempt 2 - cleanup receipt
+
+- Worktree HEAD cf3f5deda30ac8087d808d38b8e93baca61b6599; nothing committed, staged or stashed.
+- Marker: a file created in my temp root ($TMPDIR/t04-a2-<random>) before the first test run.
+- `find ~/.zigmini -newer <marker> -not -path '*/heavy-slots/*'` -> 8 entries, attributable to this task 0: ~/.zigmini/heavy-slots (the slot root of the shared heavy runner), ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge.log, ~/.zigmini/data/gateway.sqlite, ~/.zigmini/data/gateway.sqlite-wal, ~/.zigmini/data/transcripts/main/<date>.jsonl (the running production gateway/bridge; not opened by me), ~/.zigmini/git-guard/state/denials and one denial record (a commit scan of another session's notes repository, mode "commit", files notes/facts/...; not this worktree). Every test used isolated temp homes.
+- Temp folders I created: my temp root (probe files, the HEAD scratch clone of the worktree, the mutant enumeration script) -> moved to the macOS Trash (absolute path checked under $TMPDIR, no ".."); own temp folders left: 0 (t04-a2-*: 0, zgw-agent-scan-*: 0). Test fixture folders (zgw-agent-control-*, zgw-t04-files-*, zgw-agent-api-*, mutation children) are removed by their fixtures; none of mine remain. Two folders $TMPDIR/zgw-contract-t06-* newer than the marker belong to the todo 6 lane (the string does not occur in this worktree) and were left alone.
+- Processes left: 0 (no process with this worktree, the scratch or my temp root in its command line). Test launchd labels left: 0. No PTY, browser tab or gateway fixture was started by me outside the test fixtures.
+- Disk: `df -g "$HOME"` was checked before every heavy command; Available stayed between 68 and 110 GiB (>= 15), so no pause was needed.
+- Out-of-scope file rewritten by an existing test (not reverted, not part of todo 4): .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl.

@@ -340,7 +340,7 @@ internal data class AppModelTestHooks(
     val removeSecurityBaselineTerm: suspend (String, Int) -> Unit = { _, _ -> error("baseline unavailable") },
     val dismissDecision: suspend (String, Int) -> DecisionAnswerResult? = { _, _ -> error("dismissDecision is not configured") },
     /** 294: `GET /api/agents/:id/tool-permissions` and the single grant revoke, as [GatewayApi] answers them. */
-    val toolPermissions: suspend (String) -> dev.zigmini.core.AgentToolPermissions = { error("toolPermissions is not configured") },
+    val toolPermissions: (String, String?) -> dev.zigmini.core.AgentToolPermissions = { _, _ -> error("toolPermissions is not configured") },
     val revokeToolGrant: suspend (String, String, String, Int) -> dev.zigmini.core.ToolGrantRevokeResult = { _, _, _, _ -> error("revokeToolGrant is not configured") },
     val speak: (String) -> Unit = {},
     val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
@@ -1302,9 +1302,13 @@ class AppModel internal constructor(
         }
     }
 
-    /** 294 Manage access on a tool card: the agent's grants from the current session's gateway. A refusal throws. */
-    suspend fun toolPermissions(agentId: String): dev.zigmini.core.AgentToolPermissions =
-        if (testHooks != null) testHooks.toolPermissions(agentId) else remote { toolPermissions(agentId) }
+    /**
+     * 294 Manage access on a tool card: the card's grant from every page of the agent's grant list, all read from the
+     * gateway of the current session (a gateway switch cannot mix lists). A refusal or transport failure throws.
+     */
+    suspend fun toolGrant(decisionId: String, proposal: dev.zigmini.core.ToolGrantProposal): dev.zigmini.core.ToolGrantLookup =
+        if (testHooks != null) withContext(ioDispatcher) { dev.zigmini.core.findToolGrant(decisionId, proposal) { testHooks.toolPermissions(proposal.agentId, it) } }
+        else remote { dev.zigmini.core.findToolGrant(decisionId, proposal) { toolPermissions(proposal.agentId, it) } }
 
     /** 294 Revoke access at the revision on screen; gateway refusals come back as results, a transport failure throws. */
     suspend fun revokeToolGrant(agentId: String, grantId: String, operationId: String, expectedRevision: Int): dev.zigmini.core.ToolGrantRevokeResult =
@@ -2569,7 +2573,8 @@ class AppModel internal constructor(
 
     fun dismissWorkSlot(id: String) {
         val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
-        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled, dev.zigmini.core.WorkItemState.Broken)) return
+        // Bug 597: the gateway refuses to clear a broken card (409 broken), so the app never asks.
+        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled)) return
         if (!dismissingWork.add(id)) return
         scope.launch {
             try {

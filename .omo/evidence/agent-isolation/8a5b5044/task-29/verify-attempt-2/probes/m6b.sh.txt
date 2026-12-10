@@ -1,0 +1,12 @@
+#!/bin/sh
+# t29 verifier attempt 2: M6 control and detail on the HEAD (attempt-1) agent-tool-web test bytes.
+export GIT_MASTER=1; R=$HOME/Developer/zigmini-gateway-wt/t29-verify2-root; cd $R/repo || exit 5
+cp web/app.js $R/final-app.js; cp test/unit/agent-tool-web.test.ts $R/final-test.ts
+git show HEAD:test/unit/agent-tool-web.test.ts > test/unit/agent-tool-web.test.ts
+echo "=== control: final app.js + HEAD test, only T26 H"; bun test test/unit/agent-tool-web.test.ts -t "T26 H: blocked access" 2>&1 | grep -E "^\(fail\)|^\(pass\)|^ [0-9]+ (pass|fail)|error:|toBeNull|pe-empty"
+perl -pi -e 's/^\t\tif \(page\.policy\?\.accessState !== "blocked"\) section\.append\(make\("p", "pe-empty"/\t\tif (true) section.append(make("p", "pe-empty"/' web/app.js
+echo "=== M6 + HEAD test, only T26 H"; bun test test/unit/agent-tool-web.test.ts -t "T26 H: blocked access" 2>&1 | grep -E "^\(fail\)|^\(pass\)|^ [0-9]+ (pass|fail)|error:|^ *[0-9]+ \| .*pe-empty"
+cp $R/final-test.ts test/unit/agent-tool-web.test.ts
+echo "=== M6 + FINAL test, only T26 H"; bun test test/unit/agent-tool-web.test.ts -t "T26 H: blocked access" 2>&1 | grep -E "^\(fail\)|^\(pass\)|^ [0-9]+ (pass|fail)"
+cp $R/final-app.js web/app.js
+shasum -a 256 web/app.js test/unit/agent-tool-web.test.ts

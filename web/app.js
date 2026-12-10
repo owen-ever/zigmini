@@ -57,12 +57,13 @@ import {
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, modelSelection, modelSelectValue, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows, turnStartedLine,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
-	accessSummary, applyRevoke, classifyEdit, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllRequest, revokeLine, revokeRequest,
-	scopeDraft, toolCatalogRequest, toolGrantRequest, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
+	accessSummary, agentWarningText, applicationLine, applyRevoke, classifyEdit, collectToolPage, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllAvailable,
+	revokeAllRequest, revokeLine, revokeRequest, scopeDraft, skillsRuntime, newAgentToolAccess, toolAccess, toolGrantMark, grantStateLabel, toolCatalogRequest, toolGrantRequest, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
 } from "./agents.js";
-import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
+import { applyCollaborationEvent, applyRequestReceipt, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
+import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
@@ -153,7 +154,8 @@ const state = {
 };
 // The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
 // `writes` stamps every write to the list (writeAgents); a list answer lands only at the stamp it was sent at (T21W-B2).
-const agentState = { list: [], loaded: false, writes: 0 };
+// `locked` is the gateway's agent lock as the last list request answered it (improvement 592, setAgentsLocked).
+const agentState = { list: [], loaded: false, writes: 0, locked: false };
 // Listeners of "지금 적용" requests that wait for their rotation and the new session's agent.applied (agent-ux todo 21).
 const applyWaits = new Set();
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
@@ -924,6 +926,7 @@ function cardStatus(decision, p, busy, review) {
 		if (decision.status === "delivered") return t("decision.delivered");
 		if (decision.reason === "user_cancelled") return t("decision.userCancelled");
 		if (decision.reason === "user_dismissed") return t("decision.userDismissed");
+		if (decision.reason === "git_guard_expired") return t("decision.gitGuardExpired");
 		return t(decision.supersededBy ? "decision.superseded" : "decision.closed");
 	}
 	if (!inbox.online) return t("decision.offline.answer");
@@ -1116,7 +1119,9 @@ function markResolved(card, res) {
 
 // ---- 에이전트 협업 카드 (agent-collaboration-292 task 11, C-10). web/collaboration.js decides; this block draws one card per request
 // in the open conversation's transcript (at the event that first named it), keeps it current from later events and the
-// owner listing, and sends the owner actions (cancel, recheck, download) whose refusals are shown as they are.
+// owner listing, and sends the owner actions (cancel, recheck, download) whose refusals are shown as they are. A card's state
+// moves only through the request revision fence of web/collaboration.js (live events, listing rows, cancel receipts alike);
+// `listing` is the network order of listing loads (raised per load and per reset), not a request revision.
 const collab = { conv: null, cards: emptyCards(), lines: new Map(), listing: 0 };
 
 function resetCollaboration(conv) {
@@ -1131,8 +1136,9 @@ function collaborationCardEl(requestId) {
 	return sink?.querySelector(selector) ?? els.messages.querySelector(selector);
 }
 
+// While agents are locked the page has no agent list (improvement 592): a card names an agent it cannot find by the neutral name, not as a deleted agent.
 function collaborationContext() {
-	return { agents: agentState.list, agentId: currentConversation()?.agentId ?? null, mainName: agentName };
+	return { agents: agentState.list, agentId: currentConversation()?.agentId ?? null, mainName: agentName, unnamedAgent: agentState.locked ? t("agents.locked.name") : null };
 }
 
 function renderCollaborationEvent(e, fromHistory) {
@@ -1304,9 +1310,8 @@ async function cancelCollaboration(requestId, button) {
 	const conv = collab.conv;
 	const { status, body } = await collaborationFetch(request);
 	if (collab.conv !== conv) return;
-	const outcome = cancelOutcome(status, body);
-	const prior = collab.cards.get(requestId);
-	if (outcome.ok && outcome.state && prior) collab.cards = new Map(collab.cards).set(requestId, { ...prior, state: outcome.state, revision: outcome.revision ?? prior.revision });
+	const outcome = cancelOutcome(status, body, requestId);
+	if (outcome.ok) collab.cards = applyRequestReceipt(collab.cards, requestId, body).cards;
 	setCollaborationLine(requestId, outcome.line, !outcome.ok);
 }
 
@@ -1469,12 +1474,12 @@ function renderEvent(e, fromHistory = false) {
 			renderCollaborationEvent(e, fromHistory);
 			break;
 		case "error":
-			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : t("chat.error", { message: e.data.message }), true);
+			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : lockedErrorLine(e.data, t) ?? t("chat.error", { message: e.data.message }), true);
 			break;
 		case "notice":
 			// The C-4 collaboration fallback repeats a message this page already draws as its card.
 			if (isCollaborationFallback(e)) break;
-			systemLine(t("chat.notice", { message: e.data.message }), e.data.level === "error");
+			systemLine(t("chat.notice", { message: agentWarningText(e.data) ?? e.data.message }), e.data.level === "error");
 			break;
 	}
 	renderSeq = null;
@@ -1562,6 +1567,7 @@ function clearMessages(conv) {
 
 /** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
 function selectConversation(requested, resume = false) {
+	if (agentState.locked && !selectableWhileLocked(state.conversations.find((c) => c.id === requested))) return selectConversation("main", resume);
 	// Improvement 262: a hidden conversation (old "+" conversation, a decision or link that names one) opens main.
 	const id = shownConversation(state.conversations, requested);
 	const changing = id !== state.current;
@@ -4369,8 +4375,9 @@ function renderSourceContext(payload) {
 	return box;
 }
 
+/** An agent's name on an inbox card. One the list does not carry reads as its id, or as the neutral name while agents are locked and the page has no list (improvement 592). */
 function agentDisplayName(id) {
-	return agentState.list.find((agent) => agent.id === id)?.name ?? id;
+	return agentState.list.find((agent) => agent.id === id)?.name ?? (agentState.locked ? t("agents.locked.name") : id);
 }
 
 /**
@@ -5620,7 +5627,7 @@ const agentEls = {
 // While the editor's own save is on the wire, its agent.updated is that save, not a change made elsewhere. `models` is the list the
 // model row chooses from (improvement 348): GET /api/model `options`, asked once per editor load (`load` names the load that asked).
 let editorSaving = false;
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, models: { status: "idle", options: null, load: -1 }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
+const agentView = { open: false, runtime: { agentId: null, status: "idle", body: null, seq: 0 }, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, models: { status: "idle", options: null, load: -1 }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
 // The create screen's autosave (todo 11, 18): durable per draft id - one PUT per quiet period with the latest state of each draft, one
 // request per draft on the wire, and a state that became due is never dropped by closing or by another screen.
 const draftAutosave = createDraftSaver(saveDraft);
@@ -5666,7 +5673,7 @@ function renderCapabilities() {
 		box.append(line);
 		return box;
 	}
-	const result = capabilities(preview.fields);
+	const result = capabilities(preview.fields, editorToolAccess(), editorSkillRuntime());
 	for (const [kind, items] of [["can", result.can], ["cannot", result.cannot]]) {
 		const column = document.createElement("section");
 		column.className = `pe-cap ${kind}`;
@@ -5692,6 +5699,43 @@ function renderCapabilities() {
 
 function refreshCapabilities() {
 	document.getElementById("pe-capabilities")?.replaceWith(renderCapabilities());
+}
+
+/**
+ * The tool lines' input of the can/cannot box (agent isolation todo 26): the open agent's loaded tool permission list. A new agent starts
+ * managed with no grant (src/agent/api.ts), so its box lists no tool; anything else not loaded yet leaves the tool lines out.
+ */
+function editorToolAccess() {
+	const editor = agentView.editor;
+	if (editor?.kind === "new") return newAgentToolAccess();
+	return editor?.kind === "agent" && agentToolView.agentId === editor.id && agentToolView.status === "ready" ? toolAccess(agentToolView.page) : null;
+}
+
+/**
+ * H-G02 (agent isolation todo 26 attempt 2): what the open agent's session applied, GET /api/agents/:id/runtime, for the box's skill line.
+ * Only the newest read applies; a read that failed is shown as unconfirmed (skillsRuntime of nothing), never as applied.
+ */
+async function loadAgentRuntime(agentId) {
+	const seq = agentView.runtime.seq + 1;
+	agentView.runtime = { agentId, status: "loading", body: null, seq };
+	let body = null;
+	try {
+		body = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(agentId)}/runtime` });
+	} catch (error) {
+		devLog("in", { type: "agent.runtime.failed", data: { agentId, error: error?.message ?? String(error) } });
+		body = null;
+	}
+	if (agentView.runtime.seq !== seq) return;
+	agentView.runtime = { agentId, status: body === null ? "failed" : "ready", body, seq };
+	refreshCapabilities();
+}
+
+/** The box's skill input for the open editor: undefined for a new agent or while the read is on the wire, else the read's state. */
+function editorSkillRuntime() {
+	const editor = agentView.editor;
+	const runtime = agentView.runtime;
+	if (editor?.kind !== "agent" || runtime.agentId !== editor.id || runtime.status === "loading" || runtime.status === "idle") return undefined;
+	return skillsRuntime(runtime.status === "ready" ? runtime.body : null);
 }
 
 /**
@@ -5835,11 +5879,13 @@ function writeAgents(list) {
 /**
  * Reads the gateway's agent list. The answer lands only when nothing was written to the list after the request went
  * out (freshListAnswer); an overtaken answer is dropped and asked once more, and that answer follows the same rule.
+ * The same request is how the page learns the agent lock (improvement 592): HTTP 423 agents_locked locks, a list unlocks.
  */
 async function loadAgents(again = true) {
 	const sent = agentState.writes;
 	try {
 		const list = await agentApi({ method: "GET", path: AGENTS_PATH });
+		if (agentState.locked) setAgentsLocked(false);
 		if (!Array.isArray(list)) return;
 		if (!freshListAnswer(sent, agentState.writes)) {
 			if (again) await loadAgents(false);
@@ -5856,8 +5902,35 @@ async function loadAgents(again = true) {
 		if (agentView.open && agentView.view === "list") renderAgentList();
 		refreshTargetRows();
 	} catch (error) {
-		console.warn("agents load:", error);
+		if (lockedFailure(error)) setAgentsLocked(true);
+		else console.warn("agents load:", error);
 	}
+}
+
+/**
+ * Improvement 592: the gateway's agent lock as the agent list request answered it (web/agent-lock.js). While locked the
+ * sidebar group is one line, only main opens, and the agents dialog stays on its locked panel without the view buttons.
+ * The two buttons that open the dialog stay: their titles and the tour's Agents step (web/tour.js TOUR_TEXT_ATTR) say the
+ * short locked line instead of what the dialog offers on a gateway that is not locked.
+ */
+function setAgentsLocked(locked) {
+	if (agentState.locked === locked) return;
+	agentState.locked = locked;
+	agentView.view = locked ? "locked" : "list";
+	for (const button of Object.values(agentEls.nav)) button.hidden = locked;
+	for (const [button, tip] of [[agentEls.manage, "side.agentManage.tip"], [agentEls.toggle, "head.agents.tip"]]) {
+		const key = locked ? "agents.locked.side" : tip;
+		button.dataset.i18nAttr = `title:${key}`;
+		button.title = t(key);
+	}
+	if (locked) agentEls.toggle.dataset.tourText = "agents.locked.side";
+	else delete agentEls.toggle.dataset.tourText;
+	// Leaving an agent's conversation redraws the sidebar group with the rest of the page; otherwise it is drawn here.
+	if (locked && !selectableWhileLocked(currentConversation())) selectConversation("main");
+	else renderAgentGroup();
+	if (!agentView.open) return;
+	showAgentStatus("");
+	void showAgentView("list");
 }
 
 function agentSidebarView() {
@@ -5903,6 +5976,10 @@ function peSection(title, note) {
 }
 
 function renderAgentGroup() {
+	if (agentState.locked) {
+		agentEls.list.replaceChildren(lockedRow(document, t));
+		return;
+	}
 	const items = sidebarItems(state.conversations, agentState.list, agentSidebarView());
 	agentEls.list.replaceChildren();
 	if (items.length === 0) {
@@ -6012,7 +6089,7 @@ function showAgentStatus(text, kind = "", apply = null) {
 }
 
 function renderApplyNow() {
-	agentEls.applyNow.hidden = !applyNowShown(agentView.applyNow, agentState.list);
+	agentEls.applyNow.hidden = agentState.locked || !applyNowShown(agentView.applyNow, agentState.list);
 }
 
 /**
@@ -6084,6 +6161,13 @@ function closeAgents() {
 async function showAgentView(view, target = null, draft = null) {
 	draftAutosave.flush();
 	capabilityPreview.discard();
+	// Improvement 592: setAgentsLocked holds the dialog on this view, so every way in (list, editor, defaults, archive) shows the locked panel.
+	if (agentView.view === "locked") {
+		agentView.load += 1;
+		agentView.editor = null;
+		agentEls.body.replaceChildren(lockedPanel(document, t));
+		return;
+	}
 	agentView.view = view;
 	for (const [name, button] of Object.entries(agentEls.nav)) button.setAttribute("aria-current", String(name === view));
 	const load = ++agentView.load;
@@ -6131,6 +6215,7 @@ async function showAgentView(view, target = null, draft = null) {
 			agentView.fileTrash = fileTrashRows(trash);
 			agentView.fileConfirm = null;
 			resetPreview(detail.fields);
+			void loadAgentRuntime(target);
 		}
 	} catch (error) {
 		if (load === agentView.load) showAgentStatus(error.message, "error");
@@ -6330,13 +6415,13 @@ function renderEditorRow(row) {
 			apply(chosen.error ? input.value : chosen.value ?? "");
 		});
 		line.append(input);
-		if (view.state !== "ready") {
+		if (view.state !== "ready" || view.current?.kind === "unavailable") {
 			const status = document.createElement("p");
 			status.className = "pe-skills-status";
 			status.id = `${id}-status`;
 			status.setAttribute("role", "status");
-			status.append(peSpan("", t(`agents.model.${view.state}`)));
-			if (view.state !== "loading") status.append(peButton(t("agents.model.retry"), () => { loadModelOptions(); refreshModelRows(); }, `${id}-retry`), peSpan("", t("agents.model.keep")));
+			status.append(peSpan("", t(view.current?.kind === "unavailable" ? "agents.model.unavailableHelp" : `agents.model.${view.state}`)));
+			if (view.state !== "loading" && view.current?.kind !== "unavailable") status.append(peButton(t("agents.model.retry"), () => { loadModelOptions(); refreshModelRows(); }, `${id}-retry`), peSpan("", t("agents.model.keep")));
 			input.setAttribute("aria-describedby", status.id);
 			line.append(status);
 		}
@@ -7114,6 +7199,13 @@ function renderToolPermissions(agentId) {
 	const page = view.page;
 	if (!page) return section;
 	section.append(make("p", "pe-note pe-tool-summary", accessSummary(page.policy)));
+	section.append(make("p", "pe-note pe-tool-applied", applicationLine(page)));
+	if (page.policy?.accessState === "blocked") {
+		// After revoke-all: the gateway refuses every agent request (agent_access_blocked), so the way back is the owner's own add below; nothing is sent by itself.
+		const help = make("p", "pe-note pe-tool-pending pe-tool-blocked", t("agents.tool.blocked.help"));
+		help.append(peButton(t("agents.tool.blocked.search"), () => focusToolSearch(), null, "link-btn"));
+		section.append(help);
+	}
 	const pending = Array.isArray(page.pending) ? page.pending.length : 0;
 	if (pending > 0) {
 		const line = make("p", "pe-note pe-tool-pending", t("agents.tool.pending", { count: pending }));
@@ -7121,7 +7213,10 @@ function renderToolPermissions(agentId) {
 		section.append(line);
 	}
 	const rows = toolGrantRows(page, { toolName, operationLabel, scopeText });
-	if (rows.length === 0) section.append(make("p", "pe-empty", t("agents.tool.empty")));
+	// While access is blocked the recovery line above says how tools come back; the agent cannot ask, so the empty-list hint is left out.
+	if (rows.length === 0) {
+		if (page.policy?.accessState !== "blocked") section.append(make("p", "pe-empty", t("agents.tool.empty")));
+	}
 	else {
 		const list = make("ul", "pe-list pe-tool-list");
 		for (const row of rows) list.append(renderToolGrantRow(agentId, row, page));
@@ -7134,7 +7229,8 @@ function renderToolPermissions(agentId) {
 		refreshToolPermissions();
 		document.getElementById("pe-tools")?.querySelector(".pe-tool-all-confirm .text-btn")?.focus();
 	}, "pe-tool-revoke-all", "text-btn danger");
-	revokeAll.disabled = page.policy?.accessState === "blocked" || view.busy.has("all") || rows.every((row) => row.state === "revoked");
+	// Revoke-all needs open access only: an agent with no grant, or with pending requests only, can be blocked too.
+	revokeAll.disabled = view.status !== "ready" || !revokeAllAvailable(page) || view.busy.has("all");
 	all.append(revokeAll);
 	if (view.confirmAll && !revokeAll.disabled) {
 		const confirm = make("div", "inbox-dismiss mode-cancel pe-tool-all-confirm");
@@ -7180,11 +7276,14 @@ function renderToolGrantRow(agentId, row, page) {
 	holder.append(toggle, make("span", null, t(off ? "common.offShort" : "common.onShort")));
 	li.append(holder);
 	if (off) {
-		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8).
-		const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
-		why.id = `pe-tool-reallow-${row.id}`;
-		toggle.setAttribute("aria-describedby", why.id);
-		li.append(why);
+		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8). While all access is blocked the agent
+		// cannot ask, so the blocked help above the list is the only recovery line (todo 29 F1).
+		if (page.policy?.accessState !== "blocked") {
+			const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
+			why.id = `pe-tool-reallow-${row.id}`;
+			toggle.setAttribute("aria-describedby", why.id);
+			li.append(why);
+		}
 		return li;
 	}
 	toggle.onclick = () => void revokeGrant(agentId, grant);
@@ -7321,7 +7420,9 @@ function renderToolSearchRow(agentId, row) {
 	main.append(name, make("div", "pe-list-sub pe-tool-sub", row.about));
 	li.append(main);
 	if (row.granted) {
-		li.append(make("span", "inbox-chip chip-allowed", t("agents.tool.search.allowed")));
+		// The mark is the grant row's own state (allowed only after the sessions' ACK); a grant the loaded list does not hold is unconfirmed.
+		const mark = toolGrantMark(agentToolView.page, row.toolName) ?? { state: "unknown", label: grantStateLabel("unknown") };
+		li.append(make("span", `inbox-chip chip-${mark.state}`, mark.label));
 		return li;
 	}
 	const add = peButton(t("agents.tool.search.add"), () => void addToolGrant(agentId, row), null, "text-btn primary pe-tool-add");
@@ -7334,6 +7435,11 @@ function renderToolSearchRow(agentId, row) {
 function refreshToolSearchResults(agentId) {
 	const results = document.getElementById("pe-tool-search-results");
 	if (results && agentToolView.agentId === agentId) renderToolSearchResults(agentId, results);
+}
+
+/** The blocked-access recovery: the permission search takes the focus, and the owner picks the tool to add there. */
+function focusToolSearch() {
+	document.getElementById("pe-tool-search")?.focus();
 }
 
 /** The catalog of the open agent; `force` (typing, retry) drops an earlier note, a reload after an add keeps its explanation. */
@@ -7398,6 +7504,11 @@ async function addToolGrant(agentId, row) {
 	} else refreshToolSearchResults(agentId);
 }
 
+/**
+ * Every page of the open agent's grants (GET .../tool-permissions, then each nextCursor) at one policy revision. A stale cursor or a page
+ * of another revision starts over from the first page, at most twice; any failure drops the loaded list, so no older grant
+ * or switch stays on screen. Only reads repeat; a POST never does.
+ */
 async function loadToolPermissions(agentId, { force = false } = {}) {
 	const view = agentToolView;
 	if (view.agentId !== agentId) return;
@@ -7405,28 +7516,53 @@ async function loadToolPermissions(agentId, { force = false } = {}) {
 	view.status = "loading";
 	if (force) view.note = null;
 	refreshToolPermissions();
-	const request = toolPermissionsRequest(agentId);
-	let answer = await agentToolFetch(request.path, { method: "GET" });
-	// A read may take the renewed session once; a POST never repeats by itself.
-	if (answer.client && answer.status === 403 && clientExpired(answer.body?.error)) answer = await agentToolFetch(request.path, { method: "GET" });
-	if (view.agentId !== agentId || seq !== view.seq) return;
-	if (!answer.client) {
-		view.status = "failed";
-		view.note = { text: t(agentToolClientRefused ? "agents.tool.error.forbidden" : "agents.tool.error.network"), error: true };
-	} else {
-		const result = interpretPermissionResponse(answer.status, answer.body);
-		if (result.kind === "ok") {
-			view.status = "ready";
-			view.page = answer.body;
-		} else if (result.kind === "unsupported") {
-			view.status = "unsupported";
-			view.page = null;
-		} else {
-			view.status = "failed";
-			view.note = { text: toolPermissionErrorLine(result.error ?? null, answer.status), error: true };
+	let collected = null;
+	let cursor = null;
+	const STALE_RESTARTS = 2;
+	let restarts = 0;
+	let failure = null;
+	for (;;) {
+		const request = toolPermissionsRequest(agentId, cursor);
+		let answer = await agentToolFetch(request.path, { method: "GET" });
+		// A read may take the renewed session once; a POST never repeats by itself.
+		if (answer.client && answer.status === 403 && clientExpired(answer.body?.error)) answer = await agentToolFetch(request.path, { method: "GET" });
+		if (view.agentId !== agentId || seq !== view.seq) return;
+		if (!answer.client) {
+			failure = { kind: "network" };
+			break;
 		}
+		const result = interpretPermissionResponse(answer.status, answer.body);
+		const step = result.kind === "ok" ? collectToolPage(collected, answer.body, agentId) : null;
+		if (step?.kind === "more") {
+			collected = step.page;
+			cursor = step.cursor;
+			continue;
+		}
+		if (step?.kind === "done") {
+			collected = step.page;
+			break;
+		}
+		const stale = result.kind === "stale" || step?.kind === "stale";
+		if (stale && restarts < STALE_RESTARTS) {
+			restarts += 1;
+			collected = null;
+			cursor = null;
+			continue;
+		}
+		failure = step ? (stale ? { kind: "stale", error: "cursor_stale", status: 409 } : { kind: "invalid", error: null, status: 500 }) : { ...result, status: answer.status };
+		break;
+	}
+	if (failure === null) {
+		view.status = "ready";
+		view.page = collected;
+	} else {
+		view.page = null;
+		view.status = failure.kind === "unsupported" ? "unsupported" : "failed";
+		if (failure.kind === "network") view.note = { text: t(agentToolClientRefused ? "agents.tool.error.forbidden" : "agents.tool.error.network"), error: true };
+		else if (failure.kind !== "unsupported") view.note = { text: toolPermissionErrorLine(failure.error ?? null, failure.status), error: true };
 	}
 	refreshToolPermissions();
+	refreshCapabilities();
 }
 
 function toolPermissionFailure(answer) {
@@ -7461,10 +7597,10 @@ async function revokeGrant(agentId, grant) {
 	else refreshToolPermissions();
 }
 
-/** C10 revoke-all after the inline confirmation: every grant revoked, new requests blocked until the inbox allows one. */
+/** C10 revoke-all after the inline confirmation: every grant revoked and pending cards closed; agent requests stay refused until the owner adds a tool from the search. */
 async function revokeAllGrants(agentId) {
 	const view = agentToolView;
-	if (view.agentId !== agentId || !view.page || view.busy.has("all")) return;
+	if (view.agentId !== agentId || !revokeAllAvailable(view.page) || view.busy.has("all")) return;
 	view.busy.add("all");
 	view.confirmAll = false;
 	view.note = null;

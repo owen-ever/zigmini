@@ -173,9 +173,8 @@ import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionDraft
 import dev.zigmini.core.DecisionFailure
 import dev.zigmini.core.DecisionInfo
-import dev.zigmini.core.AgentToolGrant
 import dev.zigmini.core.DecisionKind
-import dev.zigmini.core.AgentToolPermissions
+import dev.zigmini.core.ToolGrantLookup
 import dev.zigmini.core.ToolGrantProposal
 import dev.zigmini.core.ToolGrantRevokeResult
 import dev.zigmini.core.ToolMigrationItem
@@ -185,6 +184,8 @@ import dev.zigmini.core.toolMigrationProposal
 import dev.zigmini.core.toolDisplayName
 import dev.zigmini.core.migrationItemLabel
 import dev.zigmini.core.migrationSourceLabel
+import dev.zigmini.core.closedReasonText
+import dev.zigmini.core.toolErrorText
 import dev.zigmini.core.displayLines
 import dev.zigmini.core.cardCopy
 import dev.zigmini.core.ContextMessage
@@ -290,8 +291,8 @@ class AppActions(
     /** Bug 259: one formal tool's Install button. */
     val installFormal: (String) -> Unit = {},
     val reloadSecuritySettings: () -> Unit = {},
-    /** 294: the agent's tool grants (`GET /api/agents/:id/tool-permissions`); null hides access management. Called off the main thread. */
-    val toolPermissions: (suspend (String) -> AgentToolPermissions)? = null,
+    /** 294: a tool card's grant from every page of its agent's grant list (decision id, proposal); null hides access management. */
+    val toolGrant: (suspend (String, ToolGrantProposal) -> ToolGrantLookup)? = null,
     /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */
     val revokeToolGrant: (suspend (String, String, String, Int) -> ToolGrantRevokeResult)? = null,
 )
@@ -1408,7 +1409,7 @@ private fun cardState(decision: DecisionInfo, inbox: InboxState, lang: UiLanguag
     decision.unresolved -> waitReason(decision, lang)
     decision.status == "delivered" -> sl(lang, "screens.card.delivered")
     decision.supersededBy != null -> sl(lang, "screens.card.superseded")
-    else -> sl(lang, "screens.card.closed", "reason" to (decision.reason?.let { codeLabel("reason", it, lang) ?: it } ?: sl(lang, "screens.card.ended")))
+    else -> sl(lang, "screens.card.closed", "reason" to closedReasonText(decision.reason, lang))
 }
 
 /**
@@ -1844,6 +1845,7 @@ private fun waitReason(d: DecisionInfo, lang: UiLanguage): String {
         d.bindingState == "live" -> sl(lang, "screens.wait.live")
         d.bindingState == "expired" && d.permission -> sl(lang, "screens.wait.permissionExpired")
         d.bindingState == "expired" -> sl(lang, "screens.wait.expired")
+        d.bindingState == "closed" && d.reason == "report_only" && d.workBroken -> sl(lang, "screens.wait.workBroken")
         d.bindingState == "closed" && d.reason == "report_only" -> sl(lang, "screens.wait.reportOnly")
         d.bindingState == "closed" && d.reason == "main_released" -> sl(lang, "screens.wait.mainReleased")
         else -> sl(lang, "screens.wait.checkCurrent", "reason" to reason("screens.wait.unknownFallback"))
@@ -2013,13 +2015,15 @@ private fun QuestionPrompt(q: Question) {
     if (hints.isNotEmpty()) Text(hints, color = Zig.muted, fontSize = 13.sp, style = DecisionParagraphStyle)
 }
 
+/** A tool card's refusal is said in plain words (core toolErrorText), as the web says it; other cards keep their answer wording. */
 @Composable
-private fun FailureLine(failure: DecisionFailure) {
+private fun FailureLine(failure: DecisionFailure, tool: Boolean = false) {
+    val lang = LocalUiLanguage.current
     val text = when (failure) {
         DecisionFailure.NoReply -> sx("screens.failure.noReply")
-        is DecisionFailure.Unavailable ->
+        is DecisionFailure.Unavailable -> if (tool) toolErrorText(failure.status, failure.error, lang) else
             sx("screens.failure.unavailable", "status" to failure.status.toString(), "error" to (failure.error?.let { " $it" } ?: ""))
-        is DecisionFailure.Rejected -> sx("screens.failure.rejected", "error" to (failure.error ?: "invalid"))
+        is DecisionFailure.Rejected -> if (tool) toolErrorText(400, failure.error, lang) else sx("screens.failure.rejected", "error" to (failure.error ?: "invalid"))
     }
     Text(
         text,
@@ -2186,7 +2190,7 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
     val recorded = responseOf(a.decision.answer) as? DecisionResponse.ToolGrant
     recorded?.let { Text(describe(it, lang), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
-    a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
+    a.inbox.failures[a.decision.id]?.let { FailureLine(it, tool = true) }
     if (a.uncertain != null && a.reference == null) {
         PillButton(sx("screens.reconfirm"), Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
     }
@@ -2238,7 +2242,7 @@ private fun ToolMigrationBody(a: Answering, actions: AppActions, inChat: Boolean
     }
     recorded?.let { Text(describe(it, lang), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
-    a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
+    a.inbox.failures[a.decision.id]?.let { FailureLine(it, tool = true) }
     if (a.uncertain != null && a.reference == null) {
         PillButton(sx("screens.reconfirm"), Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
     }
@@ -2286,18 +2290,21 @@ private fun MigrationItemCard(item: ToolMigrationItem, choice: Boolean?, enabled
 }
 
 /**
- * The grant this decision created, opened from its card (no agent editing screen): its state and Revoke access at the
- * revision shown. A 409 means another screen changed it; the current state is loaded again and nothing is resent.
+ * This card's grant, opened from its card (no agent editing screen) and found on any page of the agent's grant list: its
+ * state and Revoke access at the revision shown. A 409 means another screen changed it; the current state is loaded again
+ * and nothing is resent. A failed read shows the failure, never "no access" and never the grant read before.
  */
 @Composable
 private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, online: Boolean, actions: AppActions) {
-    val load = actions.toolPermissions ?: return
+    val load = actions.toolGrant ?: return
     val revoke = actions.revokeToolGrant ?: return
     var open by remember(decisionId) { mutableStateOf(false) }
-    var grant by remember(decisionId) { mutableStateOf<AgentToolGrant?>(null) }
+    // null while loading and after a failed read: a grant the app could not read again is never shown as active, nor as absent.
+    var lookup by remember(decisionId) { mutableStateOf<ToolGrantLookup?>(null) }
     var loaded by remember(decisionId) { mutableStateOf(false) }
     var busy by remember(decisionId) { mutableStateOf(false) }
     var message by remember(decisionId) { mutableStateOf<String?>(null) }
+    var failure by remember(decisionId) { mutableStateOf<String?>(null) }
     var reload by remember(decisionId) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val lang = LocalUiLanguage.current
@@ -2309,9 +2316,11 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
     }
     LaunchedEffect(decisionId, reload) {
         loaded = false
-        val result = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load(proposal.agentId) } }
-        result.onSuccess { grant = it.grantFor(decisionId, proposal) }
-            .onFailure { message = sl(lang, "screens.tool.loadFailed", "error" to ((it as? dev.zigmini.core.GatewayException)?.error ?: "network")) }
+        lookup = null
+        failure = null
+        runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load(decisionId, proposal) } }
+            .onSuccess { lookup = it }
+            .onFailure { failure = sl(lang, "screens.tool.loadFailed", "error" to (it as? dev.zigmini.core.GatewayException).let { e -> toolErrorText(e?.status, e?.error, lang) }) }
         loaded = true
     }
     Column(
@@ -2319,27 +2328,31 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         message?.let { Text(it, color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tool-message")) }
-        val current = grant
-        when {
-            !loaded -> Text(sx("screens.loadingList"), color = Zig.muted, fontSize = 13.sp)
-            current == null -> Text(sx("screens.tool.noGrant"), color = Zig.muted, fontSize = 13.sp)
-            else -> {
-                ToolRow(sx("screens.tool.tool"), toolDisplayName(current.toolKey.originalName, lang))
-                ToolRow(sx("screens.tool.target"), scopeText(current.scope))
+        failure?.let { Text(it, color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tool-load-failed")) }
+        when (val current = lookup) {
+            null -> if (!loaded) Text(sx("screens.loadingList"), color = Zig.muted, fontSize = 13.sp)
+            is ToolGrantLookup.NoGrant -> Text(sx("screens.tool.noGrant"), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-no-grant"))
+            is ToolGrantLookup.Found -> {
+                val grant = current.grant
+                ToolRow(sx("screens.tool.tool"), toolDisplayName(grant.toolKey.originalName, lang))
+                ToolRow(sx("screens.tool.target"), scopeText(grant.scope))
                 PillButton(if (busy) sx("screens.tool.revoking") else sx("screens.tool.revoke"), Zig.danger, enabled = online && !busy,
                     modifier = Modifier.testTag("tool-revoke")) {
+                    // A tap delivered before the button recomposes still reaches here: only the grant shown now, once.
+                    if (busy || lookup !== current) return@PillButton
                     busy = true
                     val operationId = UUID.randomUUID().toString()
                     scope.launch {
                         val result = runCatching {
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { revoke(proposal.agentId, current.id, operationId, current.revision) }
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { revoke(proposal.agentId, grant.id, operationId, grant.revision) }
                         }.getOrNull()
                         message = when (result) {
                             is ToolGrantRevokeResult.Revoked -> sl(lang, if (result.running.isEmpty()) "screens.tool.revoked" else "screens.tool.revokedRunning")
                             is ToolGrantRevokeResult.Conflict, is ToolGrantRevokeResult.Gone -> sl(lang, "screens.tool.conflict")
-                            is ToolGrantRevokeResult.Refused -> sl(lang, "screens.tool.loadFailed", "error" to (result.error ?: result.status.toString()))
+                            is ToolGrantRevokeResult.Refused -> toolErrorText(result.status, result.error, lang)
                             null -> sl(lang, "screens.failure.noReply")
                         }
+                        lookup = null
                         busy = false
                         reload++
                     }

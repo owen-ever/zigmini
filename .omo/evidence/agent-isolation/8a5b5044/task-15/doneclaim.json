@@ -1,0 +1,55 @@
+{
+ "DoneClaim": {
+  "task": "15. workflow·workpool·team과 eval 보조 호출의 상속 연결 (work 8a5b5044)",
+  "status": "done; uncommitted",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t15",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t15",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "committed": false,
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t15.patch (new; omo-ai/plugin/extensions/omo-task.js only, three replace hunks on the t14 result; sha256 33486bf77b2bf92df622dad3bfba744954abdf68aa2583aa4b83fc48a3a42b16)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (t15 appended after t14; omo-task.js patchedSha256 bba58db6 -> 0915aea2, recomputed with src/engine/apply-patch.ts on a fresh clone, 64/64 hashes; sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0)",
+   "test/fixtures/agent-child-engine.ts (scripted model: several CALL lines in order, $RUN, YIELD for workpool batches, XML-escaped peer messages, CHILD_DONE joins outputs; single-CALL behavior unchanged)",
+   "test/contract/agent-subtask-inheritance.contract.test.ts (new, 16 cases)",
+   "test/unit/agent-isolation-t15.guards.ts (new, 6 engine guards)",
+   "test/unit/agent-isolation-t15.test.ts (new)",
+   "test/mutation/agent-isolation-t15.test.ts (new)",
+   "test/unit/agent-isolation-t13.guards.ts (fileSection exported)",
+   "test/unit/agent-isolation-t12.guards.ts (buildEngine applies non-senpi sections in order)",
+   "test/contract/agent-process-children.contract.test.ts (legacy revive hashes after the last upgrade)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (task-15 rows)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/"
+  ],
+  "tests": [
+   "contract agent-subtask-inheritance: post 16/0 (logs/green-final-contract.log); pre on identical bytes 11/5 (logs/fail-first-final-contract.log)",
+   "unit agent-isolation-t15: post 6/0, pre 2/4 (logs/green-1-guards.log, logs/fail-first-guards.log)",
+   "todo 13/14 + call path: 35 todo-14 files + t15 unit 712/8 (logs/units-and-t14-contracts.log); the 8 were exposed test-loader defects (7 T12 guards, T14P legacy revive), fixed; rerun 18/0 (logs/t12-t14p-rerun.log)",
+   "bunx tsc --noEmit exit 0 after the last code edit (logs/tsc-final.log)",
+   "plan QA A: 65/0 (logs/plan-qa-A.log)",
+   "contracts B (17 files): 53/0 (logs/contracts-B.log)",
+   "known failures D: 11/19, the 19 names identical to todo 14's set (logs/known-failures-D.log)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+  ],
+  "mutation": {
+   "new_cases": 22,
+   "sentinels": 6,
+   "ratio": "27%",
+   "seed": 411417630,
+   "mutants": 8,
+   "survivors": 0,
+   "equivalent": 0
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/cleanup.md"
+  ],
+  "risks": [
+   "Upstream defect (new, report candidate): process-mode workpool workers on the host runner get no yield tool (governed or not); items end item_missing_yield. Root cause inferred from code path (iJ passes only team member env); symptom confirmed by run.",
+   "Plan wording 'eval agent helper -> task, completion -> tool-less managed one-shot child, install -> restricted exec + allowed network proxy': on E2 a governed cell runs only in QuickJS (todo 7) where none of these helpers exists, so nothing is mapped; building helper globals in the isolate would be a new feature. Plan-owner decision if mapping is still wanted.",
+   "Workflow nodes, workpool workers and team members have no task tools (engine design); grandchild ceiling is proven through a task child's eval tool.workflow."
+  ]
+ }
+}

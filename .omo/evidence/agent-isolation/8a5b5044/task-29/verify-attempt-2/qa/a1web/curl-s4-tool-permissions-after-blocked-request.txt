@@ -1,0 +1,8 @@
+$ curl -i <owner client headers> <base>/api/agents/6b2f3d0d/tool-permissions
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: application/json;charset=utf-8
+Date: Sat, 05 Dec 2026 12:17:50 GMT
+Content-Length: 303
+
+{"items":[],"pending":[],"policy":{"agentId":"6b2f3d0d","lifecycleEpoch":1,"accessState":"blocked","authorityEpoch":2,"policyRevision":4,"appliedRevision":null},"nextCursor":null,"mode":"managed","baseline":[],"application":{"policyRevision":4,"state":"no_session","appliedRevision":null,"sessions":[]}}

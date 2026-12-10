@@ -4,8 +4,8 @@ import type { ReconcileEvidence, ReconcileVerdict } from "./work.ts";
 /**
  * Bug 335: a long-stalled unfinished work that no row of the evidence table (./work.ts) decides, e.g. a work whose last
  * command was received and answered with a progress report, after which the engine connection was cut. Once nothing real
- * happened in the work for the stall time (operator decision 2026-11-14: 24 hours), the WorkRouter reads the whole work
- * session and this check decides from that record. The stall time only opens the session read; a closure always needs the
+ * happened in the work for the stall time (operator decision 2026-11-14: 24 hours), the WorkRouter reads the work session
+ * from its newest entry back (bug 573) and this check decides from that record. The stall time only opens the session read; a closure always needs the
  * session evidence below, so time alone never closes a work (the 2026-11-04 rule in ./work.ts). Goal achievement is judged
  * by rules from the record (operator decision 2026-11-14), never by a model. Pure: the evaluation time comes in as `now`.
  */
@@ -55,23 +55,41 @@ export function stallDueAt(storeActivityAt: string, stallMs: number = STALL_MS):
 }
 
 export function sessionRecord(entries: readonly SessionEntry[], workId: string): SessionRecord {
+	const reader = sessionRecordReader(workId);
+	reader.page(entries);
+	return reader.record();
+}
+
+/**
+ * Bug 573: builds a SessionRecord from pages read from the newest entry back (each page in append order, newest page first).
+ * Every value is the newest one, so `page` returns true once all four are known and the rest of the history cannot change
+ * them; engine entry times only grow in append order, so the newest activity entry is also the latest by time. Fed one whole
+ * history, it gives what a forward read gives: a later time wins, and of equal times the earlier entry.
+ */
+export function sessionRecordReader(workId: string): { page(entries: readonly SessionEntry[]): boolean; record(): SessionRecord } {
 	let lastActivityAt: string | null = null;
 	let lifecycle: string | null = null;
 	let todo: SessionRecord["todo"] = null;
 	let lastReport: SessionRecord["lastReport"] = null;
-	for (const entry of entries) {
-		const time = typeof entry.timestamp === "string" && Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;
-		const data = object(entry.data) ? entry.data : null;
-		const report = entry.type === "custom" && entry.customType === "zgw.work_report";
-		if ((entry.type === "message" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;
-		if (entry.type !== "custom" || data === null) continue;
-		if (entry.customType === LIFECYCLE_ENTRY && typeof data.state === "string") lifecycle = data.state;
-		if (entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);
-		if (report && data.work_id === workId && typeof data.kind === "string" && Number.isSafeInteger(data.command_seq)) {
-			lastReport = { kind: data.kind, commandSeq: data.command_seq as number, at: time };
-		}
-	}
-	return { lastActivityAt, lifecycle, todo, lastReport };
+	return {
+		page(entries) {
+			for (let i = entries.length - 1; i >= 0; i--) {
+				const entry = entries[i]!;
+				const time = typeof entry.timestamp === "string" && Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;
+				const data = object(entry.data) ? entry.data : null;
+				const report = entry.type === "custom" && entry.customType === "zgw.work_report";
+				if ((entry.type === "message" || report) && time !== null && (lastActivityAt === null || at(time) >= at(lastActivityAt))) lastActivityAt = time;
+				if (entry.type !== "custom" || data === null) continue;
+				if (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === "string") lifecycle = data.state;
+				if (todo === null && entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);
+				if (lastReport === null && report && data.work_id === workId && typeof data.kind === "string" && Number.isSafeInteger(data.command_seq)) {
+					lastReport = { kind: data.kind, commandSeq: data.command_seq as number, at: time };
+				}
+			}
+			return lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;
+		},
+		record: () => ({ lastActivityAt, lifecycle, todo, lastReport }),
+	};
 }
 
 function countTodo(phases: readonly unknown[]): { open: number; done: number } {
@@ -88,7 +106,7 @@ function countTodo(phases: readonly unknown[]): { open: number; done: number } {
 }
 
 /**
- * Decides a stall candidate from its whole-session record (null: the session could not be read). Rows:
+ * Decides a stall candidate from its session record (null: the session could not be read, or not far enough back). Rows:
  * - S1 close (failed, reconcile_stalled): no activity for the stall time, nothing runs (lifecycle ended), no child task,
  *   and the goal is not done (the todo list has open tasks, or there is no list).
  * - S2 confirm (reconcile_confirm_stalled): stalled, but the child count or the lifecycle is unknown, or every todo task is

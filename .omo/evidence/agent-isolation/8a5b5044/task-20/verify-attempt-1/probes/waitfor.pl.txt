@@ -1,0 +1,4 @@
+# usage: perl waitfor.pl <max-seconds> <file> <regex>  -> waits until file contains regex (bounded)
+my ($max, $file, $re) = @ARGV; my $t0 = time;
+while (time - $t0 < $max) { if (open(my $fh, '<', $file)) { local $/; my $c = <$fh>; close $fh; if ($c =~ /$re/m) { print "matched\n"; exit 0 } } select(undef, undef, undef, 3); }
+print "timeout\n"; exit 1;

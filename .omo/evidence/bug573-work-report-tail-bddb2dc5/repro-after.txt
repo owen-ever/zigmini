@@ -1,0 +1,19 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/work-report-large-session.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-report-large-session.contract.test.ts:
+READ {"scenario":"no-cursor","mib":80,"cursorAtReport":null,"status":200,"error":null,"calls":1,"bytes":11550,"params":[{"tail":9007199254740991,"maxBytes":262144}]}
+(pass) a report is accepted on a history over 48 MiB when the work has no cursor yet (about 80 MiB, as work 8a5b5044) [734.49ms]
+READ {"scenario":"old-cursor","mib":52,"cursorAtReport":"history-0","status":200,"error":null,"calls":2,"bytes":3157763,"params":[{"since":"history-0","maxBytes":4194304},{"tail":9007199254740991,"maxBytes":262144}]}
+(pass) a report is accepted when the entries after the cursor are larger than one answer [455.81ms]
+READ {"scenario":"lost-cursor","mib":52,"cursorAtReport":"zgw-missing-entry","status":200,"error":null,"calls":1,"bytes":11554,"params":[{"tail":9007199254740991,"maxBytes":262144}]}
+(pass) a report is accepted when the engine no longer knows the cursor [494.13ms]
+READ {"scenario":"report-before-cursor","mib":52,"cursorAtReport":"1e74fde3","status":200,"error":null,"calls":3,"bytes":23170,"params":[{"maxBytes":4194304,"since":"history-51"},{"since":"1e74fde3","maxBytes":4194304},{"tail":9007199254740991,"maxBytes":262144}]}
+(pass) a report is accepted when evidence recovery already read past it [1719.01ms]
+(pass) evidence recovery reads a history over 48 MiB without a refusal [0.04ms]
+
+ 5 pass
+ 0 fail
+ 21 expect() calls
+Ran 5 tests across 1 file. [16.09s]
+EXIT 0

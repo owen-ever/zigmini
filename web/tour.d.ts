@@ -48,6 +48,7 @@ export function stepLabel(at: number, count?: number): string;
 export function advanceMode(step: Pick<TourStep, "advance">, hasHit: boolean): TourAdvance;
 export function nextShown(mode: TourAdvance, step: Pick<TourStep, "next">): boolean;
 export const TOUR_STEP_ATTR: string;
+export const TOUR_TEXT_ATTR: string;
 export function hintKey(mode: TourAdvance, next?: boolean): string;
 export type TourKeyPlace = "shielded" | "input" | "row" | "other";
 export type TourKeyAction = "skip" | "tab" | "block" | "activate";

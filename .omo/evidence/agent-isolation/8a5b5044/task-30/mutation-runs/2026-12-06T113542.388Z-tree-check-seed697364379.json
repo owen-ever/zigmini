@@ -1,0 +1,187 @@
+{
+  "target": "bug 405 scripts/tree-check.ts",
+  "seed": 697364379,
+  "count": 16,
+  "candidates": 38,
+  "excluded": {},
+  "ms": 1235,
+  "results": [
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#if (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "after": "\tif (code === 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "killedBy": "a snapshot lists changed tracked and new untracked files one by one, not ignored ones, and needs a repository: tree_check_git_failed:0:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#return new Map(rows.map((row) => [row.path, `${row.code} ${digest(row.path)}`]));",
+      "file": "scripts/tree-check.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\treturn new Map(rows.map((row) => [row.path, `${row.code} ${digest(row.path)}`]));",
+      "after": "",
+      "killedBy": "a run that adds, removes, restages or rewrites a listed file is a change, an unchanged checkout is not: undefined is not an object (evaluating 'before.keys')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#0#const state = (shot: Snapshot, path: string) => shot.get(path)?.slice(0, 2).replaceAll(\" \", \".\") ?? \"clean\";",
+      "file": "scripts/tree-check.ts",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\tconst state = (shot: Snapshot, path: string) => shot.get(path)?.slice(0, 2).replaceAll(\" \", \".\") ?? \"clean\";",
+      "after": "\tconst state = (shot: Snapshot, path: string) => shot.get(path)?.slice(1, 2).replaceAll(\" \", \".\") ?? \"clean\";",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#1#const state = (shot: Snapshot, path: string) => shot.get(path)?.slice(0, 2).replaceAll(\" \", \".\") ?? \"clean\";",
+      "file": "scripts/tree-check.ts",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\tconst state = (shot: Snapshot, path: string) => shot.get(path)?.slice(0, 2).replaceAll(\" \", \".\") ?? \"clean\";",
+      "after": "\tconst state = (shot: Snapshot, path: string) => shot.get(path)?.slice(0, 3).replaceAll(\" \", \".\") ?? \"clean\";",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#if (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "after": "\t\tif (entry.length < 4 || entry[2] === \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: tree_check_status_invalid: M a.ts",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/tree-check.ts#relational-flip#0#if (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 23,
+      "operator": "relational-flip",
+      "before": "\t\tif (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "after": "\t\tif (entry.length <= 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: tree_check_status_invalid:?? b",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#2#return changed.length === 0 ? 0 : 1;",
+      "file": "scripts/tree-check.ts",
+      "line": 49,
+      "operator": "number-shift",
+      "before": "\treturn changed.length === 0 ? 0 : 1;",
+      "after": "\treturn changed.length === 0 ? 0 : 2;",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#if (command !== 0) return command;",
+      "file": "scripts/tree-check.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (command !== 0) return command;",
+      "after": "\tif (command === 0) return command;",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#return changed.length === 0 ? 0 : 1;",
+      "file": "scripts/tree-check.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\treturn changed.length === 0 ? 0 : 1;",
+      "after": "\treturn changed.length !== 0 ? 0 : 1;",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#return createHash(\"sha256\").update(readFileSync(join(root, path))).digest(\"hex\");",
+      "file": "scripts/tree-check.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\t\treturn createHash(\"sha256\").update(readFileSync(join(root, path))).digest(\"hex\");",
+      "after": "",
+      "killedBy": "a file's digest is its sha256, a missing path or a directory has a marker, and another read error fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/tree-check.ts#logical-flip#0#if (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "\t\tif (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "after": "\t\tif (entry.length < 4 && entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#1#if (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\t\tif (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "after": "\t\tif (entry.length < 4 || entry[3] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: tree_check_status_invalid: M a.ts",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#0#if (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 66,
+      "operator": "number-shift",
+      "before": "\tif (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "after": "\tif (code !== 1) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "killedBy": "a snapshot lists changed tracked and new untracked files one by one, not ignored ones, and needs a repository: tree_check_git_failed:0:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#0#if (command !== 0) return command;",
+      "file": "scripts/tree-check.ts",
+      "line": 48,
+      "operator": "number-shift",
+      "before": "\tif (command !== 0) return command;",
+      "after": "\tif (command !== 1) return command;",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#return lines;",
+      "file": "scripts/tree-check.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\treturn lines;",
+      "after": "",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#lines.push(changed.length === 0 ? \"TREE_CHECK result clean\" : `TREE_CHECK result changed=${changed.length}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tlines.push(changed.length === 0 ? \"TREE_CHECK result clean\" : `TREE_CHECK result changed=${changed.length}`);",
+      "after": "\tlines.push(changed.length !== 0 ? \"TREE_CHECK result clean\" : `TREE_CHECK result changed=${changed.length}`);",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

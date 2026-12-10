@@ -98,7 +98,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(grants.map((g) => [g.toolKey.originalName, g.resources]).sort(), [["read", [`path:${ROOT}`]], ["web_search", ["provider:engine/web_search"]]]);
 		strictEqual(mode(t), "legacy");
 		strictEqual(t.store.toolPermissions.currentMigration("agent-a")!.state, "confirmed");
+		// Todo 30: the switch drops the legacy tools from the engine policy, so it is exactly one new policy revision (BC2).
+		const before = t.store.toolPermissions.policyGrants("agent-a").view.policyRevision;
 		strictEqual(t.store.toolPermissions.applyMigrationAtIdle("agent-a"), true);
+		strictEqual(t.store.toolPermissions.policyGrants("agent-a").view.policyRevision, before + 1);
 		deepStrictEqual([mode(t), t.store.toolPermissions.currentMigration("agent-a")!.state], ["managed", "applied"]);
 		strictEqual(t.store.toolPermissions.applyMigrationAtIdle("agent-a"), false);
 		strictEqual(t.store.createAgentToolMigration("agent-a", "agent-conv", scopes(m)), null);

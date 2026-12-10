@@ -169,7 +169,10 @@ const mainConversation = (webUrl: string, seed: Seed, width: number, height: num
 	check("one card per seeded request, none duplicated or blank", facts.length === 5 && uniqueCards(facts) && facts.every((f) => f.textLength > 40) && [R.completed, R.failed, R.running, R.unresolved, R.live].every((id) => byId[id]), facts.map((f) => [f.id, f.textLength]));
 	check("state words: completed, failed, running, delivery unconfirmed, live " + liveState + "; nothing uncertain reads as done", byId[R.completed]?.state === "완료" && byId[R.failed]?.state === "실패" && byId[R.running]?.state === "진행 중" && byId[R.unresolved]?.state === "전달 미확인" && byId[R.live]?.state === liveState && facts.filter((f) => f.state === "완료").length === 1, facts.map((f) => [f.id, f.state, f.stateKey]));
 	check("kind tags from the listing: task, task, task, question, task", byId[R.completed]?.kind === "작업" && byId[R.failed]?.kind === "작업" && byId[R.running]?.kind === "작업" && byId[R.unresolved]?.kind === "질문" && byId[R.live]?.kind === "작업", facts.map((f) => f.kind));
-	check("main's cards are sent requests naming the sender and the other side", facts.every((f) => f.title === "보낸 협업 요청" && f.parties.includes("보낸 쪽") && f.parties.includes("받는 쪽") && f.parties.includes("다른 에이전트")), facts.map((f) => f.parties));
+	// The owner listing names each request's targetAgent, so a sent card names its recipient (web/collaboration.js cardView); the
+	// generic 다른 에이전트 is only for a row without one and 삭제된 에이전트 for a target that is gone. Each seeded request has a live recipient.
+	const recipients = { [R.completed]: "요약가", [R.failed]: "요약가", [R.unresolved]: "요약가", [R.running]: "검토자", [R.live]: "기록자" };
+	check("main's cards are sent requests naming the sender and their own recipient", facts.length === 5 && facts.every((f) => f.title === "보낸 협업 요청" && f.parties.includes("보낸 쪽 ") && f.parties.endsWith("받는 쪽 " + recipients[f.id]) && !f.parties.includes("다른 에이전트") && !f.parties.includes("삭제된 에이전트")), facts.map((f) => [f.id, f.parties]));
 	check("cancel only on the requests that can still move; recheck on every card", byId[R.running]?.cancel === 1 && byId[R.unresolved]?.cancel === 1 && byId[R.live]?.cancel === ${phase === "before" ? 1 : 0} && byId[R.completed]?.cancel === 0 && byId[R.failed]?.cancel === 0 && facts.every((f) => f.recheck === 1), facts.map((f) => [f.id, f.cancel, f.recheck]));
 	check("the completed card carries the result text and its file (manifest digest) with a download action", byId[R.completed]?.result.includes("요약:") && byId[R.completed]?.files.length === 1 && byId[R.completed]?.files[0] === ${JSON.stringify(seed.artifact.id)} && byId[R.completed]?.fileDigests[0]?.sha256 === ${JSON.stringify(seed.artifact.sha256)} && byId[R.completed]?.fileDigests[0]?.name === ${JSON.stringify(seed.artifact.name)} && byId[R.completed]?.downloads === 1, byId[R.completed]);
 	check("the failed card carries the failure text", byId[R.failed]?.result.includes("요약하지 못했습니다"), byId[R.failed]?.result);
@@ -506,7 +509,7 @@ async function collectBrowserSavedFiles(since: number, seeded: Seed): Promise<{ 
 const startedAt = Date.now();
 const environment = { scrubbed: scrubbedEnv, engine: engineUnderTest() };
 const seedBox: { value: Seed | null } = { value: null };
-const server = await startInboxServer({ prepare: (harness, dataDir) => { seedBox.value = seed(harness.home, dataDir, join(harness.sessionDir, "zgw-main.jsonl"), harness.sessionDir); } });
+const server = await startInboxServer({ agentsOpen: true, prepare: (harness, dataDir) => { seedBox.value = seed(harness.home, dataDir, join(harness.sessionDir, "zgw-main.jsonl"), harness.sessionDir); } });
 if (!seedBox.value) throw new Error("seed_missing");
 const seeded: Seed = seedBox.value;
 // The browser opens the page on localhost: the agent-tool client cookie is host-scoped (not port-scoped), and the operator's

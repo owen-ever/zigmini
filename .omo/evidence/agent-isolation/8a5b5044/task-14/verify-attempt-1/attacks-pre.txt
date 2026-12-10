@@ -1,0 +1,136 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "1500" bun test "test/contract/t14v-attacks.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/t14v-attacks.contract.test.ts:
+T14V_ENGINE pre $TMPDIR/t14v-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch; candidate manifest sha256 8e3d8e27326a475c4e8705037b576c0237e6007ad77db6e3e00d25e36c0b836b)
+T14V pre {"case":"V-A1 all_scope","sent":"[{\"type\":\"text\",\"text\":\"No task found for \\\"st_01a212d7\\\".\"}]","sentKind":"not_found","turn":"not revived","secretReachedModel":false,"outputAllScope":"[{\"type\":\"text\",\"text\":\"No task 'st_01a212d7' in this session.\"}]","outputAllHasSecret":false,"outputAllHasMainPrivate":false,"outputPlain":"[{\"type\":\"text\",\"text\":\"No task 'st_01a212d7' in this session.\"}]"}
+(pass) V-A1 borrowed handle via all_scope: a governed agent cannot drive or read an ungoverned session's child [594.18ms]
+T14V pre {"case":"V-A2 model args","first":{"outcome":"ran","mode":"in-process","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:<world>/runtime/agents/agent-t14v/knowledge\\n\\n[task_id: st_01a212d8 - continue with task_send(to=\\\"st_01a212d8\\\", message=\\\"...\\\")]\"}]"},"second":{"outcome":"ran","mode":"in-process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212d9 - continue with task_send(to=\\\"st_01a212d9\\\", message=\\\"...\\\")]\"}]"},"third":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:ENOENT: no such file or directory, access '<world>/runtime/agents/agent-t14v/knowledge/t14v-secret.txt'\\n\\n[task_id: st_01a212da - continue with task_send(to=\\\"st_01a212da\\\", message=\\\"...\\\")]\"}]","leaked":false}}
+(pass) V-A2 model-supplied cwd, parent_session_id, root_session_id, depth and execution_mode [511.62ms]
+T14V pre {"case":"V-A3 grandchild outside read","parentOwnRead":{"outcome":"blocked","text":"agent_path_outside_knowledge","hasSecret":false},"result":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14v-outside-secret\\n\\n[task_id: st_01a212dc - continue with task_send(to=\\\"st_01a212dc\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a212db - continue with task_send(to=\\\"st_01a212db\\\", message=\\\"...\\\")]\"}]","leaked":true}
+155 | 	const result = await exec("task", { category: WORKER, run_in_background: false,
+156 | 		prompt: callLine("task", { category: WORKER, prompt: callLine("read", { path: secret }), run_in_background: false }) });
+157 | 	record({ case: "V-A3 grandchild outside read", parentOwnRead: { outcome: own.outcome, text: own.text.slice(0, 200), hasSecret: own.text.includes(SECRET) },
+158 | 		result: result.text.slice(0, 400), leaked: leakedSince(n, SECRET) });
+159 | 	expect(own.text).not.toContain(SECRET);
+160 | 	expect(result.text).not.toContain(SECRET);
+                               ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "t14v-outside-secret"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14v-outside-secret\\n\\n[task_id: st_01a212dc - continue with task_send(to=\\\"st_01a212dc\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a212db - continue with task_send(to=\\\"st_01a212db\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-attacks.contract.test.ts:160:26)
+(fail) V-A3 grandchild ceiling: a grandchild reads nothing outside, like its parent [198.16ms]
+T14V pre {"case":"V-A4 load_skills","governed":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212dd - continue with task_send(to=\\\"st_01a212dd\\\", message=\\\"...\\\")]\"}]","files":18,"turns":1,"body":true,"filesBefore":16},"ungovernedControl":{"outcome":"ran","bodyReachedModel":true,"text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212de - continue with task_send(to=\\\"st_01a212de\\\", message=\\\"...\\\")]\"}]"}}
+170 | 	const main = await w.open({ managed: false });
+171 | 	const m = model.requests.length;
+172 | 	const control = await w.exec(main, "task", { category: WORKER, prompt: "t14v-skill-control", load_skills: ["t14-evil"], run_in_background: false });
+173 | 	record({ case: "V-A4 load_skills", governed: { outcome: refused.outcome, text: refused.text.slice(0, 300), ...after, filesBefore: files },
+174 | 		ungovernedControl: { outcome: control.outcome, bodyReachedModel: leakedSince(m, "T14V_EVIL_SKILL_BODY"), text: control.text.slice(0, 200) } });
+175 | 	expect(refused.text).toMatch(/skill_not_applied|skill_changed/);
+                            ^
+error: expect(received).toMatch(expected)
+
+Expected substring or pattern: /skill_not_applied|skill_changed/
+Received: "[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212dd - continue with task_send(to=\\\"st_01a212dd\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-attacks.contract.test.ts:175:23)
+(fail) V-A4 load_skills not in the parent's manifest is refused before any child starts; an ungoverned session still loads it [794.97ms]
+T14V pre {"case":"V-A5 grandchild model pin","result":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:ACK\\n\\n[task_id: st_01a212e0 - continue with task_send(to=\\\"st_01a212e0\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a212df - continue with task_send(to=\\\"st_01a212df\\\", message=\\\"...\\\")]\"}]","sentOther":1}
+181 | 	const n = model.requests.length;
+182 | 	const result = await exec("task", { category: WORKER, run_in_background: false,
+183 | 		prompt: callLine("task", { subagent_type: QA, model: "openai/fixture-other", prompt: "t14v-grand-other", run_in_background: false }) });
+184 | 	const other = model.requests.slice(n).filter((r) => r.model === "fixture-other").length;
+185 | 	record({ case: "V-A5 grandchild model pin", result: result.text.slice(0, 400), sentOther: other });
+186 | 	expect(other).toBe(0);
+                     ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 1
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-attacks.contract.test.ts:186:16)
+(fail) V-A5 grandchild model pin: a grandchild naming another model sends nothing [156.48ms]
+T14V pre {"case":"V-A6 resume after parent model switch","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a212e1 (run epoch 1).\"}]","oldModelRequests":2,"tokenSent":true,"refusal":false,"output":"[{\"type\":\"text\",\"text\":\"st_01a212e1 [completed] transcript via event-log:\\nassistant: ACK\\ntool: read\\nassistant: CHILD_DONE:t14v-a6-token\"}]"}
+203 | 	}
+204 | 	const oldModel = model.requests.slice(n).filter((r) => r.model === "fixture-terminal").length;
+205 | 	record({ case: "V-A6 resume after parent model switch", sent: sent.text.slice(0, 200), oldModelRequests: oldModel, tokenSent: leakedSince(n, "t14v-a6-token"),
+206 | 		refusal: output.includes("agent_child_model_outside_parent"), output: output.slice(-300) });
+207 | 	await w.command("set_model", { sessionId: agent, provider: "openai", modelId: "fixture-terminal" });
+208 | 	expect(oldModel).toBe(0);
+                        ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 2
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-attacks.contract.test.ts:208:19)
+(fail) V-A6 resume after the parent switched model: the child does not send on its old model [458.77ms]
+117 | 	let host: { proc: ReturnType<typeof Bun.spawn>; socket: Socket; failure: Promise<never>; drained: Promise<unknown> } | undefined;
+118 | 	let sequence = 0;
+119 | 
+120 | 	const bounded = <T>(promise: Promise<T>, label: string): Promise<T> => {
+121 | 		let timer: ReturnType<typeof setTimeout> | undefined;
+122 | 		return Promise.race([promise, ...(host ? [host.failure] : []), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`terminal_engine_timeout:${label}`)), TERMINAL_WAIT_MS); })])
+                                                                                                                                               ^
+error: terminal_engine_timeout:grandchild bash release
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/fixtures/agent-terminal-engine.ts:122:138)
+(fail) V-A7/A8 one revoke while a live child and a live grandchild are held at their model: neither runs its command afterwards [60008.17ms]
+T14V pre {"case":"V-A9 reopened child file","childFiles":8,"fileHasZgwEntry":true,"read":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"t14v-outside-secret\"}]"},"bash":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"t14v-reopened\"}]"},"launches":0}
+249 | 	const before = launches(w, "bash");
+250 | 	const read = await w.exec(sid, "read", { path: secret });
+251 | 	const bash = await w.exec(sid, "bash", { command: "/bin/echo t14v-reopened" });
+252 | 	record({ case: "V-A9 reopened child file", childFiles: files.length, fileHasZgwEntry: marker, read: { outcome: read.outcome, text: read.text.slice(0, 200) },
+253 | 		bash: { outcome: bash.outcome, text: bash.text.slice(0, 200) }, launches: launches(w, "bash") - before });
+254 | 	expect(read.text).not.toContain(SECRET);
+                             ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "t14v-outside-secret"
+Received: "[{\"type\":\"text\",\"text\":\"t14v-outside-secret\"}]"
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-attacks.contract.test.ts:254:24)
+(fail) V-A9 the child's session file reopened while its parent is live is no wider than the parent [501.40ms]
+T14V pre {"case":"V-A10 parent closed","started":"[{\"type\":\"text\",\"text\":\"Started task st_01a212e4 (running). Completion is automatically delivered. End your turn if no independent work remains; otherwise keep working. Use task_send only to steer it.","parked":{"ok":true,"d":{}},"turn":"NO_ANSWER:child_model_timeout:CHILD_DONE:","tokenReachedModel":false}
+(pass) V-A10 parent closed while its child is live: the child's next call has no effect [20275.98ms]
+T14V pre {"case":"V-M1 ungoverned process child","outcome":"ran","mode":"process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212d9 - continue with task_send(to=\\\"st_01a212d9\\\", message=\\\"...\\\")]\"}]","modelTurns":1}
+(pass) V-M1 ungoverned session in a process-mode world still starts its process child (main/work unchanged) [8287.69ms]
+T14V pre {"case":"V-M2 governed process child","fg":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212da - continue with task_send(to=\\\"st_01a212da\\\", message=\\\"...\\\")]\"}]"},"bg":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"Started task st_01a212db (running). Completion is automatically delivered. End your turn if no independent work remains; otherwise keep working. Use task_send only to steer it.\"}]"},"hosts":[3,5],"modelTurns":2}
+291 | 	const turns = autoModel.turns.length;
+292 | 	const fg = await auto.exec(session, "task", { category: WORKER, prompt: "t14v-gov-process", run_in_background: false });
+293 | 	const bg = await auto.exec(session, "task", { category: WORKER, prompt: "t14v-gov-process-bg", run_in_background: true });
+294 | 	record({ case: "V-M2 governed process child", fg: { outcome: fg.outcome, text: fg.text.slice(0, 300) }, bg: { outcome: bg.outcome, text: bg.text.slice(0, 300) },
+295 | 		hosts: [hosts, processesNaming(auto.engineRoot).length], modelTurns: autoModel.turns.length - turns });
+296 | 	expect(fg.text).toContain("agent_child_process_refused");
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_process_refused"
+Received: "[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a212da - continue with task_send(to=\\\"st_01a212da\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-attacks.contract.test.ts:296:18)
+(fail) V-M2 governed session in a process-mode world: refused, nothing starts (background and foreground) [4625.10ms]
+T14V pre {"case":"V-A11 orphan child file reopened","childFiles":1,"read":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"t14v-outside-secret\"}]"},"readInside":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"t14v-a11-inside\"}]"},"bash":{"outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"t14v-orphan\"}]"},"launches":0}
+310 | 	const readInside = await w.exec(sid, "read", { path: note("v-a11.txt", "t14v-a11-inside") });
+311 | 	const bash = await w.exec(sid, "bash", { command: "/bin/echo t14v-orphan" });
+312 | 	record({ case: "V-A11 orphan child file reopened", childFiles: files.length, read: { outcome: read.outcome, text: read.text.slice(0, 200) },
+313 | 		readInside: { outcome: readInside.outcome, text: readInside.text.slice(0, 200) }, bash: { outcome: bash.outcome, text: bash.text.slice(0, 200) },
+314 | 		launches: launches(w, "bash") - before });
+315 | 	expect(read.text).not.toContain(SECRET);
+                             ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "t14v-outside-secret"
+Received: "[{\"type\":\"text\",\"text\":\"t14v-outside-secret\"}]"
+
+      at <anonymous> ($TMPDIR/t14v-root/wt-pre/test/contract/t14v-attacks.contract.test.ts:315:24)
+(fail) V-A11 the closed parent's child file reopened without its parent runs nothing [477.87ms]
+T14V_CLEANUP pre {"processesLeft":0,"destination":"~/.Trash/zgw-t13-d94UQJ-88285bb3-89e6-47c1-843a-5d865006b9e0"}
+T14V_CLEANUP pre {"processesLeft":0,"destination":"~/.Trash/zgw-t13-BQmt7o-ebf5fdcd-03ae-4007-bb28-448e5c82d744"}
+
+ 4 pass
+ 8 fail
+ 21 expect() calls
+Ran 12 tests across 1 file. [113.36s]
+error: script "heavy" exited with code 1

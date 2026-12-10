@@ -1,0 +1,158 @@
+// Todo-21 verifier probes (scratch only, never committed). Real Store + AttachmentService + attachment HTTP routes in process.
+// Each probe prints one V21_OBS line with what it observed, then asserts the behavior todo 21 requires.
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import { load, world } from "../fixtures/attachments/api/world.ts";
+
+const src = join(import.meta.dir, "../../src");
+const m = await load(src);
+const { resolveMessageReferences } = await import(join(src, "message-references.ts"));
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+type W = ReturnType<typeof world>;
+const D = (n: number) => `21f21f21-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const obs = (name: string, value: unknown) => console.log(`V21_OBS ${name} ${JSON.stringify(value, (k, v) => k === "body" ? undefined : v)}`);
+
+async function withW(run: (w: W) => Promise<void>) { const w = world(m); try { await run(w); } finally { w.close(); } }
+async function sent(w: W, agentId: string, name: string, text: string, draft: string) {
+	if (!w.store.getConversation(`conv-${agentId}`)) w.store.createConversation(`conv-${agentId}`, "agent", agentId);
+	const selected = await w.select(name, text, draft, `conv-${agentId}`);
+	const accepted = await w.send({ convId: `conv-${agentId}`, attachments: [selected.attachmentId] });
+	return { id: selected.attachmentId as string, grantId: accepted.attachments[0].grantId as string, seq: accepted.messageSeq as number };
+}
+async function readText(w: W, b: ReturnType<W["bind"]>, id: string) {
+	const { response } = await w.read(b, { attachmentId: id, view: "text" });
+	const body = await response.text(); return { status: response.status, body, head: body.slice(0, 120) };
+}
+const revokeAll = (w: W, agentId: string) => w.store.toolPermissions.revokeAll(agentId,
+	{ operationId: crypto.randomUUID(), expectedPolicyRevision: w.store.toolPermissions.policyGrants(agentId).view.policyRevision }, OWNER);
+function reopen(w: W, agentId: string) {
+	const read = w.store.toolPermissions.catalog(agentId).tools.find((tool: { toolName: string }) => tool.toolName === "read");
+	w.store.toolPermissions.ownerGrant(agentId, { operationId: crypto.randomUUID(), toolName: "read", operations: read.operations }, OWNER);
+}
+const code = async (p: Promise<unknown>) => { try { await p; return "admitted"; } catch (error) { return String((error as { code?: string }).code ?? error); } };
+const storedEpoch = (w: W, grantId: string) => { const row = (w.store as any).db.query("SELECT recipient_authority_epoch e FROM attachment_grants WHERE id=?").get(grantId); return row ? row.e : "missing"; };
+
+test("V21-U1 stored authority epoch: agent grant carries the 294 epoch, main grant carries null", () => withW(async w => {
+	const a = await sent(w, "u1", "u1.txt", "V21_U1", D(1));
+	const main = await w.select("u1m.txt", "V21_U1M", D(2));
+	const accepted = await w.send({ attachments: [main.attachmentId] });
+	const value = { agent: storedEpoch(w, a.grantId), main: storedEpoch(w, accepted.attachments[0].grantId) };
+	obs("U1", value);
+	expect(value).toEqual({ agent: 1, main: null });
+}));
+
+test("V21-U2 legacy grant with a null epoch (stored before todo 21): read refused 409, 0 bytes; owner revoke and download still work; a new Send recovers", () => withW(async w => {
+	const a = await sent(w, "u2", "u2.txt", "V21_U2_LEGACY", D(3));
+	(w.store as any).db.query("UPDATE attachment_grants SET recipient_authority_epoch=NULL WHERE id=?").run(a.grantId);
+	const b = w.bind("agent", "conv-u2", "u2");
+	const legacy = await readText(w, b, a.id);
+	const reselect = await code(w.send({ convId: "conv-u2", attachments: [a.id] }));
+	const download = await w.web(`/api/attachments/${a.id}/download`, { method: "GET" });
+	const fresh = await sent(w, "u2", "u2-new.txt", "V21_U2_FRESH", D(4));
+	const freshRead = await readText(w, b, fresh.id);
+	const revoke = await w.web(`/api/attachments/${a.id}/revoke`, { body: { grantId: a.grantId, expectedRevision: 1 } });
+	const value = { legacy, legacyLeaked: legacy.body.includes("V21_U2_LEGACY"), reselect, downloadStatus: download.status,
+		freshStatus: freshRead.status, freshRead: freshRead.body.includes("V21_U2_FRESH"), revokeStatus: revoke.status, revokeBody: (await revoke.text()).slice(0, 160) };
+	obs("U2", value);
+	expect(value.legacyLeaked).toBe(false);
+	expect(legacy.status).toBe(409);
+	expect(legacy.body).toContain("authority_epoch_mismatch");
+	expect(value.freshRead).toBe(true);
+	expect(value.revokeStatus).toBe(200);
+}));
+
+test("V21-U3 after revoke-all and reopen: re-reference and direct re-selection of the old attachment open no access", () => withW(async w => {
+	const a = await sent(w, "u3", "u3.txt", "V21_U3_OLD", D(5));
+	revokeAll(w, "u3");
+	reopen(w, "u3");
+	const references = resolveMessageReferences(w.store, "conv-u3", [a.seq]);
+	const viaReference = await code(w.send({ convId: "conv-u3", references, attachments: [] }));
+	const viaReselect = await code(w.send({ convId: "conv-u3", attachments: [a.id] }));
+	const b = w.bind("agent", "conv-u3", "u3");
+	const read = await readText(w, b, a.id);
+	const value = { viaReference, viaReselect, read, leaked: read.body.includes("V21_U3_OLD"),
+		grants: (w.store as any).db.query("SELECT count(*) n FROM attachment_grants WHERE attachment_id=?").get(a.id).n };
+	obs("U3", value);
+	expect(value.leaked).toBe(false);
+	expect(viaReference).not.toBe("admitted");
+	expect(viaReselect).not.toBe("admitted");
+	expect(value.grants).toBe(1);
+}));
+
+test("V21-U4 while blocked: re-reference, retry of an earlier submission and Send open no access and mint no grant", () => withW(async w => {
+	const a = await sent(w, "u4", "u4.txt", "V21_U4", D(6));
+	const submissionId = crypto.randomUUID();
+	const second = await w.select("u4b.txt", "V21_U4B", D(7), "conv-u4");
+	const first = await w.send({ convId: "conv-u4", attachments: [second.attachmentId], submissionId });
+	revokeAll(w, "u4");
+	const before = (w.store as any).db.query("SELECT count(*) n FROM attachment_grants").get().n;
+	const retry = await w.send({ convId: "conv-u4", attachments: [second.attachmentId], submissionId }).then((r: any) => ({ fresh: r.fresh, sameSeq: r.messageSeq === first.messageSeq }), (e: any) => e.code);
+	const viaReference = await code(w.send({ convId: "conv-u4", references: resolveMessageReferences(w.store, "conv-u4", [a.seq]), attachments: [] }));
+	const after = (w.store as any).db.query("SELECT count(*) n FROM attachment_grants").get().n;
+	const b = w.bind("agent", "conv-u4", "u4");
+	const reads = [await readText(w, b, a.id), await readText(w, b, second.attachmentId)];
+	const value = { retry, viaReference, grantsBefore: before, grantsAfter: after, reads, leaked: reads.some(r => /V21_U4/.test(r.body)) };
+	obs("U4", value);
+	expect(value.leaked).toBe(false);
+	expect(viaReference).not.toBe("admitted");
+	expect(after).toBe(before);
+	expect(reads.map(r => r.status)).toEqual([403, 403]);
+}));
+
+test("V21-U5 owner surfaces stay usable for a blocked agent: status, download and revoke", () => withW(async w => {
+	const a = await sent(w, "u5", "u5.txt", "V21_U5", D(8));
+	revokeAll(w, "u5");
+	const status = await w.web(`/api/attachments/${a.id}`, { method: "GET" });
+	const download = await w.web(`/api/attachments/${a.id}/download`, { method: "GET" });
+	const bytes = await download.text();
+	const revoke = await w.web(`/api/attachments/${a.id}/revoke`, { body: { grantId: a.grantId, expectedRevision: 1 } });
+	const value = { status: status.status, download: download.status, ownerBytes: bytes.includes("V21_U5"), revoke: revoke.status };
+	obs("U5", value);
+	expect(value).toEqual({ status: 200, download: 200, ownerBytes: true, revoke: 200 });
+}));
+
+test("V21-U6 main is unchanged: an agent's revoke-all does not touch main reads; main has no 294 view", () => withW(async w => {
+	await sent(w, "u6", "u6.txt", "V21_U6A", D(9));
+	revokeAll(w, "u6");
+	const main = await w.select("u6m.txt", "V21_U6M", D(10));
+	await w.send({ attachments: [main.attachmentId] });
+	const read = await readText(w, w.bind(), main.attachmentId);
+	const gate = w.service.gate.current((w.store as any).db, w.store.attachments.ownedScope(main.attachmentId, w.principal()));
+	const value = { status: read.status, read: read.body.includes("V21_U6M"), mainAuthority: gate.authority ?? null };
+	obs("U6", value);
+	expect(value).toEqual({ status: 200, read: true, mainAuthority: null });
+}));
+
+test("V21-U7 an ordinary 294 change while open (owner grant) does not invalidate a Send-bound grant", () => withW(async w => {
+	const a = await sent(w, "u7", "u7.txt", "V21_U7", D(11));
+	reopen(w, "u7");
+	const read = await readText(w, w.bind("agent", "conv-u7", "u7"), a.id);
+	const value = { status: read.status, read: read.body.includes("V21_U7"), epoch: w.store.toolPermissions.policyGrants("u7").view.authorityEpoch };
+	obs("U7", value);
+	expect(value.status).toBe(200);
+	expect(value.read).toBe(true);
+}));
+
+test("V21-U8 Hub dispatch of native documents (dispatchDocuments) after revoke-all and after reopen gives no bytes", () => withW(async w => {
+	const a = await sent(w, "u8", "u8.txt", "V21_U8", D(12));
+	const metadata = [{ id: a.id, grantId: a.grantId, name: "u8.txt" }] as any;
+	const open = (() => { try { return Buffer.from(w.service.dispatchDocuments("conv-u8", metadata).documents[0].data, "base64").toString(); } catch (e) { return String((e as any).code); } })();
+	revokeAll(w, "u8");
+	const blocked = (() => { try { return Buffer.from(w.service.dispatchDocuments("conv-u8", metadata).documents[0].data, "base64").toString(); } catch (e) { return String((e as any).code); } })();
+	reopen(w, "u8");
+	const reopened = (() => { try { return Buffer.from(w.service.dispatchDocuments("conv-u8", metadata).documents[0].data, "base64").toString(); } catch (e) { return String((e as any).code); } })();
+	const value = { open, blocked, reopened };
+	obs("U8", value);
+	expect(open).toBe("V21_U8");
+	expect(blocked).toBe("agent_access_blocked");
+	expect(reopened).toBe("authority_epoch_mismatch");
+}));
+
+test("V21-U9 selected-attachment export (292 provider) after reopen with the old grant gives no bytes", () => withW(async w => {
+	const a = await sent(w, "u9", "u9.txt", "V21_U9", D(13));
+	revokeAll(w, "u9");
+	reopen(w, "u9");
+	const exported = await code(w.service.exportSelectedAttachment({ source: { convId: "conv-u9", recipient: { kind: "agent", id: "u9" } }, attachmentId: a.id, targetAgentId: "u9t", operationKey: crypto.randomUUID() }));
+	obs("U9", { exported });
+	expect(exported).toBe("authority_epoch_mismatch");
+}));

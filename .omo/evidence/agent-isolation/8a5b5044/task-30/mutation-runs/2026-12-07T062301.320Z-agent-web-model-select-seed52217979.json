@@ -1,0 +1,143 @@
+{
+  "target": "improvement 348 web/agents.js model row: FIELD_PRESENTATION, editorRows, modelOptionKey, modelSelection, modelSelectValue, validateEditor",
+  "seed": 52217979,
+  "count": 12,
+  "candidates": 118,
+  "excluded": {},
+  "ms": 992,
+  "results": [
+    {
+      "id": "web/agents.js#equality-flip#0#const value = own ? (field.merge === \"keys\" && isObject(ownValue) && isObject(inheritedValue) ? { ...inheritedValue, ...ownValue } : ownValue) : inheritedValue;",
+      "file": "web/agents.js",
+      "line": 590,
+      "operator": "equality-flip",
+      "before": "\t\tconst value = own ? (field.merge === \"keys\" && isObject(ownValue) && isObject(inheritedValue) ? { ...inheritedValue, ...ownValue } : ownValue) : inheritedValue;",
+      "after": "\t\tconst value = own ? (field.merge !== \"keys\" && isObject(ownValue) && isObject(inheritedValue) ? { ...inheritedValue, ...ownValue } : ownValue) : inheritedValue;",
+      "killedBy": "model-row-is-one-select-over-the-hidden-pair-and-shows-the-pair-the-gateway-merges: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (own.schema !== undefined && own.schema !== 1) errors.push({ name: \"schema\", message: t(\"agents.validation.schema\") });",
+      "file": "web/agents.js",
+      "line": 881,
+      "operator": "equality-flip",
+      "before": "\tif (own.schema !== undefined && own.schema !== 1) errors.push({ name: \"schema\", message: t(\"agents.validation.schema\") });",
+      "after": "\tif (own.schema === undefined && own.schema !== 1) errors.push({ name: \"schema\", message: t(\"agents.validation.schema\") });",
+      "killedBy": "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/agents.js#logical-flip#2#if (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "file": "web/agents.js",
+      "line": 888,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "after": "\t\tif (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" && !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: undefined is not an object (evaluating 'modelId.trim')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#clearable: own && !field.required,",
+      "file": "web/agents.js",
+      "line": 599,
+      "operator": "logical-flip",
+      "before": "\t\t\tclearable: own && !field.required,",
+      "after": "\t\t\tclearable: own || !field.required,",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#if (field.hidden === true) continue;",
+      "file": "web/agents.js",
+      "line": 571,
+      "operator": "boolean-flip",
+      "before": "\t\tif (field.hidden === true) continue;",
+      "after": "\t\tif (field.hidden === false) continue;",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#group.options.push({ key: modelOptionKey(option), provider: option.provider, id: option.id, name: typeof option.name === \"string\" && option.name !== \"\" ? option.name : option.id });",
+      "file": "web/agents.js",
+      "line": 774,
+      "operator": "equality-flip",
+      "before": "\t\tgroup.options.push({ key: modelOptionKey(option), provider: option.provider, id: option.id, name: typeof option.name === \"string\" && option.name !== \"\" ? option.name : option.id });",
+      "after": "\t\tgroup.options.push({ key: modelOptionKey(option), provider: option.provider, id: option.id, name: typeof option.name !== \"string\" && option.name !== \"\" ? option.name : option.id });",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (hits.length !== 1) return { error: t(\"agents.error.model.option\") };",
+      "file": "web/agents.js",
+      "line": 800,
+      "operator": "equality-flip",
+      "before": "\tif (hits.length !== 1) return { error: t(\"agents.error.model.option\") };",
+      "after": "\tif (hits.length === 1) return { error: t(\"agents.error.model.option\") };",
+      "killedBy": "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/agents.js#negation-removal#1#if (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "file": "web/agents.js",
+      "line": 888,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "after": "\t\tif (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#else if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" && listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "file": "web/agents.js",
+      "line": 784,
+      "operator": "logical-flip",
+      "before": "\t\telse if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" && listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "after": "\t\telse if (listed) current = { kind: \"listed\", key: modelOptionKey(listed), label: typeof listed.name === \"string\" || listed.name !== \"\" ? listed.name : listed.id, provider, modelId };",
+      "killedBy": "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing: a selected model without a usable name displays its ID",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (field.widget === \"group\" || field.widget === \"model\") {",
+      "file": "web/agents.js",
+      "line": 578,
+      "operator": "equality-flip",
+      "before": "\t\tif (field.widget === \"group\" || field.widget === \"model\") {",
+      "after": "\t\tif (field.widget !== \"group\" || field.widget === \"model\") {",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: row name missing",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/agents.js#equality-flip#1#const unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);",
+      "file": "web/agents.js",
+      "line": 781,
+      "operator": "equality-flip",
+      "before": "\t\tconst unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);",
+      "after": "\t\tconst unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id !== modelId && option.agentUnavailable);",
+      "killedBy": "model-selection-offers-no-agent-unavailable-or-unsupported-lane-option-and-marks-only-the-exact-saved-pair-unavailable: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#const fromServer = state.kind === \"agent\" && !own && !state.touched.has(top);",
+      "file": "web/agents.js",
+      "line": 587,
+      "operator": "logical-flip",
+      "before": "\t\tconst fromServer = state.kind === \"agent\" && !own && !state.touched.has(top);",
+      "after": "\t\tconst fromServer = state.kind === \"agent\" && !own || !state.touched.has(top);",
+      "killedBy": "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}

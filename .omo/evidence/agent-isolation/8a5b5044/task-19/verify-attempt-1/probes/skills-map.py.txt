@@ -1,0 +1,21 @@
+import os,re,sys,json
+N=sys.argv[1]
+roots=[N+"/omo-ai/plugin/skills",N+"/omo-ai/plugin/skills-conditional",N+"/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/skill",N+"/@code-yeongyu/senpi-codemode/src/skill"]
+found={}
+for r in roots:
+    if not os.path.isdir(r): print("missing root",r); continue
+    if os.path.exists(r+"/SKILL.md"):
+        found["gpt-image-gen"]=r; continue
+    for d in sorted(os.listdir(r)):
+        if os.path.exists(f"{r}/{d}/SKILL.md"): found[d]=f"{r}/{d}"
+out={}
+for name,p in sorted(found.items()):
+    body=open(p+"/SKILL.md").read()
+    files=[os.path.relpath(os.path.join(a,f),p) for a,_,fs in os.walk(p) for f in fs]
+    envs=sorted(set(re.findall(r'env\("([A-Z_]+)"\)',body)))
+    tools=sorted(set(t for t in re.findall(r'\b(task|team_create|workflow|workpool|webfetch|web_search|show_html_page|zgw_aside|create_goal|todo|generate_image|x_search|computer|memory|lsp_[a-z_]+|ast_grep_[a-z]+|eval|bash|write|edit)\b',body)))
+    kids=sorted(set(re.findall(r'(plan-consultant|plan-reviewer|omo-native-[a-z-]+|explore|librarian|oracle)',body)))
+    scripts=[f for f in files if re.search(r'\.(mjs|js|ts|py|sh|ps1)$',f)]
+    out[name]={"files":len(files),"scripts":len(scripts),"envSdk":envs,"tools":tools,"children":kids}
+print(json.dumps(out,indent=0))
+print("count",len(out))

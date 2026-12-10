@@ -1,0 +1,10 @@
+# Bug 569: where check-omo's unit errors come from (its own log keeps only the last 64 KB)
+# 1) test/unit/engine-*.test.ts with ZGW_OMO_BIN = the check-omo candidate 5.1.79-zgw.13:
+#    this branch (1164914b): 694 pass, 0 fail, 10 errors = 9 engine_5179_guard_needs_contract_engine + 1 thinking_scope_guard_needs_contract_engine
+#    origin/dev (66dcf0fa):  8 + 1 of the same errors (plus 19 compaction_original_lab_candidate_not_pinned_build, its pin is revision 12)
+#    The one more is test/unit/engine-5179-git-master-original.test.ts: like every patched-engine guard it runs only on the contract engine.
+# 2) test/unit with the same candidate and full output (TMPDIR staff group): unhandled errors by file:
+#    engine-5179-* and engine-5151-thinking-scope guard files 1 each (the errors above), work.test.ts 3 (improvement 470 worktree tests), engine-turn-stats 1.
+#    Failures there: improvement 470 (d) x3 as in check-omo, plus git-remote/merge-check tests that passed in check-omo and in test:all (environment of this ad-hoc run).
+# 3) Scope: this branch changes no file under src/ (git diff --stat origin/dev...1164914b -- src is empty), so tests that do not load the patched engine cannot change.
+# test:all on 1164914b (contract engine 5.1.79-zgw.13): unit shared=371 alone=5 failed=none, contract shared=115 alone=3 failed=none, tree clean.

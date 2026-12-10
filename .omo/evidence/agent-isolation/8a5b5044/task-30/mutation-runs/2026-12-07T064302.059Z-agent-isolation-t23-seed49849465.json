@@ -1,0 +1,186 @@
+{
+  "target": "agent isolation todo 23: src/store.ts 294 outcome re-read, final publish authority, Q1 park/resume, Q2 stage continuation; collaboration-admission.ts; hub.ts definite refusals",
+  "seed": 49849465,
+  "candidates": 232,
+  "excluded": {},
+  "ms": 15580,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#0#if (data.inputEvidence === \"client_entry\" && continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 181,
+      "operator": "logical-flip",
+      "before": "\t\tif (data.inputEvidence === \"client_entry\" && continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "after": "\t\tif (data.inputEvidence === \"client_entry\" || continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: reservation_required",
+      "verdict": "killed",
+      "ms": 761
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!decision || decision.revision !== stage.decisionRevision || decision.submissionId === null || ![\"delivered\", \"closed\"].includes(decision.status)) {",
+      "file": "src/store.ts",
+      "line": 2609,
+      "operator": "equality-flip",
+      "before": "\t\tif (!decision || decision.revision !== stage.decisionRevision || decision.submissionId === null || ![\"delivered\", \"closed\"].includes(decision.status)) {",
+      "after": "\t\tif (!decision || decision.revision === stage.decisionRevision || decision.submissionId === null || ![\"delivered\", \"closed\"].includes(decision.status)) {",
+      "killedBy": "T23-A2 F2 a definite refusal ends an owner turn's stage continuation so it never holds the queue; an execution's stage is not affected: transfer_scope_changed",
+      "verdict": "killed",
+      "ms": 905
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#0#...(typeof b.stageContinuationId === \"string\" ? { stageContinuationId: b.stageContinuationId } : {}) });",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\t\t\t...(typeof b.stageContinuationId === \"string\" ? { stageContinuationId: b.stageContinuationId } : {}) });",
+      "after": "\t\t\t...(typeof b.stageContinuationId !== \"string\" ? { stageContinuationId: b.stageContinuationId } : {}) });",
+      "killedBy": "T23-Q2 the bridge binds a stage continuation only as a reserved peer input, keeps it writable, and refuses it beside a read continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1235
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "file": "src/store.ts",
+      "line": 1039,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "after": "\t\t\t\t\tif (request && !agentRequestTerminal(request.state) && request.state === \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "killedBy": "T23-Q1 an owner input while the request is not held on a 294 card still ends it with owner_input (the existing rule): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 518
+    },
+    {
+      "id": "src/agent/collaboration-admission.ts#equality-flip#0#if (outcome.outcome !== \"allowed\" && this.store.agentInputOvertaken(binding)) {",
+      "file": "src/agent/collaboration-admission.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\t\tif (outcome.outcome !== \"allowed\" && this.store.agentInputOvertaken(binding)) {",
+      "after": "\t\tif (outcome.outcome === \"allowed\" && this.store.agentInputOvertaken(binding)) {",
+      "killedBy": "T23-Q1 the owner's allow after that input resumes the parked request once, after the owner's turn, under the new owner revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 387
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (!next || next.stage.transferId !== input.transferId || !isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding) ||",
+      "file": "src/store.ts",
+      "line": 2670,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!next || next.stage.transferId !== input.transferId || !isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding) ||",
+      "after": "\t\t\tif (!next || next.stage.transferId !== input.transferId && !isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding) ||",
+      "killedBy": "T23-Q2 the owner-turn continuation's admission refuses every binding that is not its own fresh input, and waits while the owner's turn is open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1033
+    },
+    {
+      "id": "src/store.ts#logical-flip#3#if (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "file": "src/store.ts",
+      "line": 3215,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "after": "\t\t\t\t\t\tif (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId &&",
+      "killedBy": "T23-Q2 the owner-turn continuation is consumed only with matching native evidence: session, durable session, role and its own input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1106
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "file": "src/store.ts",
+      "line": 2626,
+      "operator": "logical-flip",
+      "before": "\t\tif (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "after": "\t\tif (!request && agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "killedBy": "T23-Q2 an execution's stage of a request that has ended has no continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1021
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!stage || stage.originRequestId !== null) return;",
+      "file": "src/store.ts",
+      "line": 2661,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!stage || stage.originRequestId !== null) return;",
+      "after": "\t\t\tif (!stage || stage.originRequestId === null) return;",
+      "killedBy": "T23-A2 F2 a definite refusal ends an owner turn's stage continuation so it never holds the queue; an execution's stage is not affected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 771
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#if (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "file": "src/store.ts",
+      "line": 3215,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "after": "\t\t\t\t\t\tif (!native || !binding || native.durableId !== binding.durableSessionId && ledger?.durableId !== native.durableId ||",
+      "killedBy": "T23-Q2 the owner-turn continuation is consumed only with matching native evidence: session, durable session, role and its own input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1099
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#0#if (data.inputEvidence === \"client_entry\" && continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 181,
+      "operator": "equality-flip",
+      "before": "\t\tif (data.inputEvidence === \"client_entry\" && continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "after": "\t\tif (data.inputEvidence !== \"client_entry\" && continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: reservation_required",
+      "verdict": "killed",
+      "ms": 606
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#2#const continuation = identity.activationId !== null || b.readContinuationId !== undefined || b.stageContinuationId !== undefined;",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\t\tconst continuation = identity.activationId !== null || b.readContinuationId !== undefined || b.stageContinuationId !== undefined;",
+      "after": "\t\tconst continuation = identity.activationId !== null || b.readContinuationId !== undefined || b.stageContinuationId === undefined;",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: reservation_required",
+      "verdict": "killed",
+      "ms": 628
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#fresh.inputId === input.previousBinding.inputId || fresh.sessionPath !== input.previousBinding.sessionPath ||",
+      "file": "src/store.ts",
+      "line": 2672,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tfresh.inputId === input.previousBinding.inputId || fresh.sessionPath !== input.previousBinding.sessionPath ||",
+      "after": "\t\t\t\tfresh.inputId === input.previousBinding.inputId || fresh.sessionPath !== input.previousBinding.sessionPath &&",
+      "killedBy": "T23-Q2 the owner-turn continuation's admission refuses every binding that is not its own fresh input, and waits while the owner's turn is open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1147
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (this.lastSeq(fresh.convId, \"message.user\") !== fresh.ownerInputRevision || fresh.ownerInputRevision !== next.stage.sourceBinding.ownerInputRevision ||",
+      "file": "src/store.ts",
+      "line": 2674,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (this.lastSeq(fresh.convId, \"message.user\") !== fresh.ownerInputRevision || fresh.ownerInputRevision !== next.stage.sourceBinding.ownerInputRevision ||",
+      "after": "\t\t\tif (this.lastSeq(fresh.convId, \"message.user\") !== fresh.ownerInputRevision || fresh.ownerInputRevision !== next.stage.sourceBinding.ownerInputRevision &&",
+      "killedBy": "T23-Q2 admission refuses a binding that does not name the stage and an owner input that arrived since: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 893
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (gate.mode === \"authority\" && binding.agentId !== null &&",
+      "file": "src/store.ts",
+      "line": 1809,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (gate.mode === \"authority\" && binding.agentId !== null &&",
+      "after": "\t\t\tif (gate.mode === \"authority\" && binding.agentId !== null ||",
+      "killedBy": "T23-D3 with the executing agent's authority unchanged, the settled result is published once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 284
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!stage || decisionRevision === null) throw new CollaborationStoreError(\"stage_not_found\", 404);",
+      "file": "src/store.ts",
+      "line": 2589,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!stage || decisionRevision === null) throw new CollaborationStoreError(\"stage_not_found\", 404);",
+      "after": "",
+      "killedBy": "T23-Q2 a stage without an owner decision has no continuation, and an unknown transfer has no outcome: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 990
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ToolGrantPagesLiveTest" tests="10" skipped="0" failures="1" errors="0" timestamp="2026-12-04T10:02:59.745Z" hostname="085eb69251cd" time="15.68">
+  <properties/>
+  <testcase name="aStaleCursorDropsTheMixedPagesAndReadsTheNewState" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="9.829"/>
+  <testcase name="anAlreadyRevokedGrantShowsNoActiveAccess" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.938"/>
+  <testcase name="probeReuseSameIncarnation" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.99"/>
+  <testcase name="aCursorOfAnotherAgentIsRefused" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.309"/>
+  <testcase name="probeReuseAfterAgentRestore" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.668">
+    <failure message="java.lang.AssertionError: reuse-restore: the revoke goes to the grant the gateway reused for this card expected:&lt;[/api/agents/agent-a/tool-permissions/3ebc33bd-603b-4c6e-8bbc-e585bda24827/revoke]&gt; but was:&lt;[/api/agents/agent-a/tool-permissions/08badd18-21e7-4f6d-8011-f7d2990a792c/revoke]&gt;" type="java.lang.AssertionError">java.lang.AssertionError: reuse-restore: the revoke goes to the grant the gateway reused for this card expected:&lt;[/api/agents/agent-a/tool-permissions/3ebc33bd-603b-4c6e-8bbc-e585bda24827/revoke]&gt; but was:&lt;[/api/agents/agent-a/tool-permissions/08badd18-21e7-4f6d-8011-f7d2990a792c/revoke]&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.zigmini.app.ToolGrantPagesLiveTest.probeReuse(ToolGrantPagesLiveTest.kt:287)
+	at dev.zigmini.app.ToolGrantPagesLiveTest.probeReuseAfterAgentRestore(ToolGrantPagesLiveTest.kt:295)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$testWithDisposal$1.evaluate(AndroidComposeTestRule.android.kt:322)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invokeSuspend(AndroidComposeTestRule.android.kt:334)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invokeSuspend(ComposeUiTest.android.kt:605)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy$suspendImpl(IdlingStrategy.android.kt:55)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy(IdlingStrategy.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invokeSuspend(ComposeUiTest.android.kt:602)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$1.invokeSuspend(TestBuilders.kt:318)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.test.TestDispatcher.processEvent$kotlinx_coroutines_test(TestDispatcher.kt:24)
+	at kotlinx.coroutines.test.TestCoroutineScheduler.tryRunNextTaskUnless$kotlinx_coroutines_test(TestCoroutineScheduler.kt:99)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$workRunner$1.invokeSuspend(TestBuilders.kt:327)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:95)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:69)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:47)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersJvmKt.createTestResult(TestBuildersJvm.kt:10)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:310)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:168)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:585)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:334)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+</failure>
+  </testcase>
+  <testcase name="aDoubleTapSendsOneRevoke" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.52"/>
+  <testcase name="theFiftyFirstGrantIsShownAndRevokedOnce" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.795"/>
+  <testcase name="theLookupFollowsOnlyTheCursorOfItsOwnPreviousPage" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.443"/>
+  <testcase name="aNetworkFailureShowsTheFailureAndNoActiveGrant" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.641"/>
+  <testcase name="anEndedDevicePermissionIsAFailureNotNoAccess" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.546"/>
+  <system-out><![CDATA[PROBE_FIXTURE reuse-same {"first":{"decisionId":"66ac36d2-0eb7-4fa2-884c-faf7c2a860b0","grantId":"37f38188-9853-4115-8bbd-361426cd8a7d"},"second":null,"epoch":null,"card":{"decisionId":"3386e761-1e47-4de1-b47c-929bb357b0c4","gatewayGrantId":"37f38188-9853-4115-8bbd-361426cd8a7d"},"listed":[{"id":"37f38188-9853-4115-8bbd-361426cd8a7d","agentId":"agent-a","incarnation":1,"authorityEpoch":1,"toolKey":{"originalName":"read","ownerId":"omo","registrationDigest":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","sourceKind":"builtin"},"operations":["read"],"scope":{"paths":["reuse-same/"]},"originDecisionId":"66ac36d2-0eb7-4fa2-884c-faf7c2a860b0","state":"active","revision":1,"resources":null}]}
+PROBE_LOOKUP reuse-same Found(grant=AgentToolGrant(id=37f38188-9853-4115-8bbd-361426cd8a7d, agentId=agent-a, incarnation=1, authorityEpoch=1, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":["reuse-same/"]}, originDecisionId=66ac36d2-0eb7-4fa2-884c-faf7c2a860b0, state=active, revision=1), policyRevision=53)
+PROBE_REVOKES reuse-same [/api/agents/agent-a/tool-permissions/37f38188-9853-4115-8bbd-361426cd8a7d/revoke]
+PROBE_AFTER reuse-same reused=37f38188-9853-4115-8bbd-361426cd8a7d state=null
+PROBE_LOOKUP reuse-same NoGrant(policyRevision=54)
+PROBE_FIXTURE reuse-restore {"first":{"decisionId":"f450576c-5a5a-43b7-b286-59ae728d6c0f","grantId":"08badd18-21e7-4f6d-8011-f7d2990a792c"},"second":{"decisionId":"37cdb01c-a820-46a8-b245-b6a023a41810","grantId":"3ebc33bd-603b-4c6e-8bbc-e585bda24827"},"epoch":2,"card":{"decisionId":"21af167d-6aca-4d5a-89b8-bb8f6fe8b7f5","gatewayGrantId":"3ebc33bd-603b-4c6e-8bbc-e585bda24827"},"listed":[{"id":"08badd18-21e7-4f6d-8011-f7d2990a792c","agentId":"agent-a","incarnation":1,"authorityEpoch":1,"toolKey":{"originalName":"read","ownerId":"omo","registrationDigest":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","sourceKind":"builtin"},"operations":["read"],"scope":{"paths":["reuse-restore/"]},"originDecisionId":"f450576c-5a5a-43b7-b286-59ae728d6c0f","state":"active","revision":1,"resources":null},{"id":"3ebc33bd-603b-4c6e-8bbc-e585bda24827","agentId":"agent-a","incarnation":2,"authorityEpoch":1,"toolKey":{"originalName":"read","ownerId":"omo","registrationDigest":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","sourceKind":"builtin"},"operations":["read"],"scope":{"paths":["reuse-restore/"]},"originDecisionId":"37cdb01c-a820-46a8-b245-b6a023a41810","state":"active","revision":1,"resources":null}]}
+PROBE_LOOKUP reuse-restore Found(grant=AgentToolGrant(id=08badd18-21e7-4f6d-8011-f7d2990a792c, agentId=agent-a, incarnation=1, authorityEpoch=1, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":["reuse-restore/"]}, originDecisionId=f450576c-5a5a-43b7-b286-59ae728d6c0f, state=active, revision=1), policyRevision=54)
+PROBE_REVOKES reuse-restore [/api/agents/agent-a/tool-permissions/08badd18-21e7-4f6d-8011-f7d2990a792c/revoke]
+PROBE_LOOKUP reuse-restore Found(grant=AgentToolGrant(id=3ebc33bd-603b-4c6e-8bbc-e585bda24827, agentId=agent-a, incarnation=2, authorityEpoch=1, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":["reuse-restore/"]}, originDecisionId=37cdb01c-a820-46a8-b245-b6a023a41810, state=active, revision=1), policyRevision=55)
+PROBE_AFTER reuse-restore reused=3ebc33bd-603b-4c6e-8bbc-e585bda24827 state="active"
+]]></system-out>
+  <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
+]]></system-err>
+</testsuite>

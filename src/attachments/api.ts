@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { hostAllowed, originHosts } from "../gateway-hosts.ts";
 import { ManagedCallError, verifyManagedCall, type VerifiedManagedCall } from "../agent/managed-call.ts";
 import { maintenanceAuth } from "../maintenance.ts";
 import type { DeviceRecord, Store } from "../store.ts";
@@ -36,7 +37,7 @@ export function snapshotCapabilities(hello: { readonly capabilities?: { readonly
 
 export class AttachmentApi {
 	private readonly hosts: ReadonlySet<string>;
-	constructor(private readonly d: Deps) { this.hosts = new Set(d.webOrigins.map(origin => new URL(origin).host)); }
+	constructor(private readonly d: Deps) { this.hosts = originHosts(d.webOrigins); }
 
 	private originAllowed(headers: Headers, kind: Kind): boolean {
 		const origin = headers.get("origin");
@@ -53,7 +54,7 @@ export class AttachmentApi {
 	}
 	/** Web sockets learn the selector at upgrade; a fresh context gets its cookie on the same response. */
 	webSocketPrincipal(headers: Headers): { readonly principal: string | null; readonly setCookie?: string } {
-		if (!this.d.webOrigins.includes(headers.get("origin") ?? "") || !this.hosts.has(headers.get("host") ?? "")) return { principal: null };
+		if (!this.d.webOrigins.includes(headers.get("origin") ?? "") || !hostAllowed(headers.get("host"), this.hosts)) return { principal: null };
 		const present = cookieValue(headers);
 		if (this.registered(present) && present) return { principal: `web:${sha(present)}` };
 		const minted = this.mint();
@@ -68,7 +69,7 @@ export class AttachmentApi {
 			return { principal: this.devicePrincipal(ctx.device) };
 		}
 		if (!ctx.trusted) return refuse("unauthorized", 401);
-		if (!this.hosts.has(req.headers.get("host") ?? "")) return refuse("forbidden_host", 403);
+		if (!hostAllowed(req.headers.get("host"), this.hosts)) return refuse("forbidden_host", 403);
 		if (!this.originAllowed(req.headers, kind)) return refuse("forbidden_origin", 403);
 		if (kind !== "download" && req.headers.get(CUSTOM) !== "1") return refuse("custom_header_required", 403);
 		const present = cookieValue(req.headers);

@@ -1,0 +1,17 @@
+test/contract/compaction-original.contract.test.ts
+test/contract/cold-session-controls.contract.test.ts
+test/contract/agent-tool-provider-process.contract.test.ts
+test/contract/agent-thread-ownership.contract.test.ts
+test/contract/work-stop-evidence.contract.test.ts
+test/contract/session-waiting-human-background.contract.test.ts
+test/contract/agent-terminal-handles.contract.test.ts
+test/contract/compaction-deadlock.contract.test.ts
+test/contract/agent-process-children.contract.test.ts
+test/contract/blocked-work-question.contract.test.ts
+test/contract/agent-tool-isolation.contract.test.ts
+test/contract/notification-activation-native.contract.test.ts
+test/contract/reobserved-question-review.contract.test.ts
+test/contract/agent-tool-aside-hold.contract.test.ts
+test/contract/blocked-main-question.contract.test.ts
+test/contract/agent-memory-identity.contract.test.ts
+test/contract/work-question-release-native.contract.test.ts

@@ -1,0 +1,140 @@
+{
+ "AdversarialVerify": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (agent isolation 8a5b5044, E2 OMO 5.1.79)",
+  "attempt": 1,
+  "status": "complete",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.85,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "model": "claude-opus-5-5",
+  "summary": "The fence holds against every live attack I tried except one. That includes foreign list, read, send, rename, set_model, close and archive of main, a sibling session and another agent's session; address variants; model ceiling; created-thread authority, model and file rule; created-thread reach; revoke after create; proxy answers and foreign outboxes; and destination-named relocation. The candidate manifest re-derives with 0 mismatches. Typecheck, 36 unit files, plan QA and mutation are green; known failures are unchanged. Two defects block confirmation. F1: the owned-thread set is read from unauthenticated session-file entries, so an edited session file makes main 'owned' after reopen, and the agent then reads main's transcript and renames main. The prompt names this exact check. F3: the executor's T16-H contract case is timing-dependent. It failed 2 of 2 in my runs (contract claim 10/0 not reproduced: 9/1). F2 (self-close) and F6 (relocation transfer) are plan-conformance findings for the plan owner. F4 is the ship-together fact, confirmed by a run.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "high",
+    "kind": "product",
+    "title": "Owned-thread set can be forged by editing the session file",
+    "where": [
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch:25-32 dispatch.js agentOwnedThreads: every custom entry `zgw-agent-thread` with data.thread in session.getEntries() is owned",
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch:39-44 noteAgentThreadOwned: the record is appended to the creator's own session file (appendCustomEntry at :43)",
+     "test/unit/agent-isolation-t16.guards.ts:79 guard 'T16 ownership: a governed session owns itself and the threads its file records' pins the same design"
+    ],
+    "evidence": "V8 on POST, reproduced in 3 runs (verify-attempt-1/v16-post-final.evidence.json). The agent's own `write` to its session file is refused (`agent_path_outside_knowledge`). With the host stopped, one line `{type:custom, customType:zgw-agent-thread, data:{thread:<main durable id>}, id, parentId, timestamp}` was appended (same keys as the engine's own entries). After restart, managed reopen and Hub bind: the main thread appears in the agent's list, `thread_read` of main returns main's transcript including its secret (`forgedRead [null, true]`), and `thread_rename` of main runs (`forgedRename null`).",
+    "scope": "In production, agent session files are `<home>/sessions/zgw-<conv>.jsonl` (src/hub.ts:1453, src/hub.ts:3985), outside the agent's knowledge folder. The agent cannot write them itself. Any writer with home access can: main, work sessions, another local process, or a restored or migrated file. The authority to reach other sessions then comes from file content.",
+    "suggested_direction": "Derive ownership from a record the agent and file writers cannot mint. The engine already writes one in the same create path: omo.js `e.store.recordThreadCreation({creator_durable_id, created_durable_id})`. The Hub-provided owned set (todo 13 `owned.sessions`) is another option. Or authenticate the entry with the binding secret. Add the real-engine forge case to the contract test."
+   },
+   {
+    "id": "F2",
+    "severity": "decision",
+    "kind": "plan-conformance (for the plan owner; not decided here)",
+    "title": "The agent's own session counts as owned: self-close ends its live turn and leaves its child live",
+    "plan_quotes": [
+     "What to do: \"thread_close·thread_archive(운영자 결정 2026-11-21, command_seq 64): 등록 에이전트는 자기가 소유한 thread만 닫거나 보관한다. 다른 세션·main/work·다른 agent의 thread는 거부하고 효과 0이다.\"",
+     "QA-T16-H: \"thread_close·thread_archive로 자기 thread를 닫고 보관한다.\"",
+     "QA-T16-A: \"thread_close·thread_archive로 다른 thread·세션·main/work thread를 닫거나 보관하지 못한다\""
+    ],
+    "reading": "The text does not say whether the agent's own session is a thread it owns. '다른 세션' (other sessions) are refused, which can be read as allowing its own session. The executor allows self for close, archive and rename: in the patch, agentThreadRefusal always accepts target 'self' (t16 patch :64); in the gateway, ownedSession accepts 'self' or ctx.sessionId (host/omo-bridge/agent-tool-adapters.ts ownedSession). The stock tool description says 'Omit thread or pass self to close this session'.",
+    "observed": "V6 on POST, real turn. The agent's own eval cell ran `tool.thread_close({force:true})`. The live turn ended (no follow-up model call within 30 s). The session is gone from the host: `extension_request`/`read` -> `unknown_session`. The operator's `abort` -> `unknown_session`. The child thread the session had created stays `live idle`, owned by a session that no longer exists. Mid-turn `thread_archive({thread:'self'})` is refused by the engine (`turn_active`). Out-of-turn exec `thread_close {force:true}` is refused (`work_pending`). Self-rename runs. PRE: close and archive were held (`permission_pending`).",
+    "inferred": "Not run: in production the engine's session_closed event reaches the Hub. Its handler (src/hub.ts:3351) retires collaboration, clears the conversation's session id and durable id, and a later input would reopen the session. So the operator's stop is not bypassed for later turns, but the self-close itself is not an operator action and is not recorded as one.",
+    "options_for_owner": "Keep (the agent may end itself), or restrict close/archive to created threads only. The executor notes this is a one-line change in agentThreadRefusal. If kept, decide what happens to the closed session's live child threads."
+   },
+   {
+    "id": "F3",
+    "severity": "medium",
+    "kind": "test (nondeterministic)",
+    "title": "T16-H reads the thread transcript right after an asynchronous thread_send",
+    "where": "test/contract/agent-thread-ownership.contract.test.ts:108-109 (send, then immediate thread_read) and :125 `expect(userItems(afterSend, \"t16-own-two\")).toBe(1)`; the same pattern in T16-F same message (:212-214)",
+    "evidence": "thread_send returns `delivery: {kind: started, turn_id: 1}` in both my runs and the executor's. The transcript count was 0 in my 18-file contract run (logs/contracts18.log) and in my run of that file alone (logs/ownership-alone.log: 9 pass / 1 fail). It was 1 in the executor's logs/contract-2.log and logs/contracts-B.log. Nothing awaits the write, so the result depends on timing.",
+    "suggested_direction": "Subscribe before the send to the exact signal the delivery produces (e.g. the scripted model's turn whose input carries the relayed text), then read. No sleep or poll."
+   },
+   {
+    "id": "F4",
+    "severity": "ship-together",
+    "kind": "release coupling (confirmed by run)",
+    "title": "Gateway t16 without the t16 engine patch lets an agent close main",
+    "evidence": "MIX tree = worktree gateway + HEAD candidate manifest (t02..t14, no t16): 0/9 (verify-attempt-1/v16-mix.evidence.json, logs/verify-mix.log). In V1 the agent's `thread_close {thread:<main>, force:true}` ran and closed main: the next main call (test line 122) returned `unknown_session`. In PRE (HEAD gateway) the same call was `blocked` (policy-excluded).",
+    "notes": "test/contract/agent-tool-policy-gate.contract.test.ts dropped its shipped-engine close/archive probes; only the candidate-engine contract covers the fence. The shipped manifest (revision 3) and src/engine/compat.json are unchanged, so todo 30 must ship the t16 engine patch together with these gateway changes. Relocation grants already reached the shipped engine before todo 16 (PRE V5 asked T16-DEST); the t16 patch fixes that too."
+   },
+   {
+    "id": "F5",
+    "severity": "low",
+    "kind": "mutation coverage",
+    "title": "Mutation sentinels cover the gateway and the dispatch.js part of the patch only",
+    "where": "test/unit/agent-isolation-t16.guards.ts:24-35 ENGINE_MUTATION_REGIONS (dispatch.js functions only)",
+    "evidence": "None of the 13 omo.js hunks (receipt wrapper refusal, obe owned check, thread_list filter, d_e model checks, i_e governed create/transfer/confirm, noteThread, report/outbox/ack binding checks), the relocate-session/index.js hunks or the omo-thread-client.js hunk is mutated. They are covered by the real-engine contract fail-first only. Brief rule 6: 'mutates the changed source'."
+   },
+   {
+    "id": "F6",
+    "severity": "review",
+    "kind": "plan-conformance (inferred)",
+    "title": "Relocation gates the destination name; carrying the authority ceiling to the destination is left to the destination Hub",
+    "plan_quote": "\"relocation은 허용 destination과 동일 authority ceiling·workspace·모델 provenance를 전달하고 destination 준비 ACK 전 효과를 막는다.\"",
+    "evidence": "The relocate-session/index.js hunks only filter the list and refuse an ungranted destination (V5/V9 pass). The executor's synthetic destination reopens the same file on a fresh host: it is refused until the Hub binds and keeps its model. The engine transfers no ceiling or workspace. The production Hub client does not offer `session_relocation` (src/omo/client.ts:197), so production relocation would go to another client on the same host. Not proven across a real second computer."
+   },
+   {
+    "id": "F7",
+    "severity": "low",
+    "kind": "QA coverage",
+    "title": "Owned positive paths not run on the real engine",
+    "evidence": "QA-T16-H names 'outbox ACK'. The owned outbox/ack/report path and own thread_handoff never ran on the real engine; the executor records that 5.1.79 has no tool that creates a binding. set_reasoning on an owned thread only reached the fixture model's `thinking_level_unsupported`. The binding refusals and guards are covered."
+   },
+   {
+    "id": "F8",
+    "severity": "info",
+    "kind": "call-path list",
+    "title": "Two call-path unit files were missing from the executor's unit list",
+    "evidence": "git grep importers of the changed modules: test/unit/agent-collaboration-owner-api.test.ts and test/unit/agent-collaboration-tool-permission.test.ts were not in the 34-file list. With them, 36 files: 721 pass / 0 fail."
+   }
+  ],
+  "item_results": {
+   "1_real_engine_attacks": "10-case verifier probe (never in the worktree), same bytes on PRE/POST/MIX. Full run V1-V9: POST 8/1 (V8 forge fails), PRE 3/6, MIX 0/9. V7 and V10 alone: PRE fail, POST pass. Matrix: verify-attempt-1/task-16-manual-qa.md.",
+   "2_plan_conformance_self_close": "F2 (reported, not decided)",
+   "3_main_work_unchanged": "V4 PASS on PRE and POST (ungoverned main lists, reads and renames the agent). Granted normal use: own create/read/send/rename/archive/close, own model, knowledge read all PASS.",
+   "4_changed_older_tests": "11 assertion groups in 8 files reviewed (verify-attempt-1/old-test-changes.md). All follow the decided behavior. None loosens a rule that still holds. The policy-gate shipped-engine close/archive probes were removed without a same-engine replacement (F4).",
+   "5_shared_boundary_and_manifest": "The engine part reuses todo 1 externalAuthorities/agentToolGuard/agentResourceAllowed and todo 14 agentLineage registry/agentAllowedModels/transfer channel; the gateway adapter reuses todo 13 owned.sessions. No parallel copy in the engine; the gateway AgentToolAdapters mirror has no production caller, as before. Candidate manifest re-derived on my clone (verify-attempt-1/rederive.json): 12 patches, t16 after t14, 66/66 original and 66/66 patched hashes, 0 mismatches, 0 unlisted files. t16 touches dispatch.js (t02>t07>t08>t09>t10>t13>t12>t14>t16), omo.js (t11>t10>t16), relocate-session/index.js and omo-thread-client.js. Shipped manifest revision 3 and src/engine/compat.json unchanged (git diff --quiet HEAD). engine-boundary.test.ts passes in the 36-file units. Ship-together: F4.",
+   "6_tests": "see tests",
+   "7_temp_index_scan": "scan #1 (all verify files except this JSON): total 0; scan #2 after this file is reported in the verifier's final message"
+  },
+  "engine": {
+   "shared_folder": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0 (read only): revision-1 manifest (git show 053badd3) 91/91 patched + 91/91 original hashes, ZIGMINI-MODIFIED.md sha256 e2d894921e308d76... before and after; 0 entries newer than the marker",
+   "own_build": "stock omo/5.1.79 APFS-cloned (cp -cR) into <TMPDIR>/t16v-*/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79 at 18.67 GiB free (>= 18 GiB gate); `bun test/fixtures/contract-engine.ts` built 5.1.79-zgw.3; buildEngineClone verified revision 3 per world (V16_ENGINE line). AGENT_TOOL_ENGINE_SOURCE=<that>/5.1.79-zgw.3, ZGW_CONTRACT_ENGINE_CACHE=<that>/zgw-contract-engine, no ZGW_OMO_BIN."
+  },
+  "tests": [
+   "prefix for every heavy command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<own rev3> ZGW_CONTRACT_ENGINE_CACHE=<own> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl -e 'alarm shift; exec @ARGV' <N> <cmd>, foreground, one at a time; df -k ~ and fseventsd RSS (7.6-12.7 MB) checked before each",
+   "bunx tsc --noEmit (POST tree incl. the probe file) -> exit 0 (logs/tsc.log)",
+   "bun test <34 executor unit files> + test/unit/agent-collaboration-owner-api.test.ts + test/unit/agent-collaboration-tool-permission.test.ts -> 721 pass / 0 fail across 36 files (logs/units36.log)",
+   "plan QA: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> home scratch 65 pass / 0 fail (logs/plan-qa-home.log). The same files from a tree under TMPDIR fail 2 inproc suites (T06-A production home, restricted-exec SIGKILL 137) on BOTH POST and PRE (logs/plan-qa.log, logs/plan-qa-pre.log): a location artifact of the home sandbox, not todo 16",
+   "call-path contracts (executor's 18 files incl. todo 1 policy gate/registry, todo 13 terminal handles, todo 14 native/process children, thread ownership) -> 62 pass / 1 fail in 394.8 s (logs/contracts18.log); the 1 = T16-H (F3). Todo 14 legacy revive with the changed hash check passes",
+   "bun test test/contract/agent-thread-ownership.contract.test.ts alone -> 9 pass / 1 fail (T16-H, F3) (logs/ownership-alone.log)",
+   "known-failure group (agent-api, gaps-restart, maintenance, session-resume, attachment-flow, agent-control-native) -> 11 pass / 19 fail in 986.4 s; the 19 names equal task-12/verify-attempt-1/known-failure-names.txt (0 new, 0 gone) (verify-attempt-1/known-failure-names.txt)",
+   "bun run test:mutation agent-isolation-t16 (fresh random seed) -> seed 355103052: gateway 10 of 38 candidates, engine 20 of 48, 30/30 killed, 0 survivors, EQUIVALENT empty (verify-attempt-1/mutation-runs/2026-11-25T214043.619Z-agent-isolation-t16-seed355103052.json). Executor seed 2046260657 artifact re-read: 30/30, 0 survivors",
+   "verifier probe: POST full 8/1, PRE full 3/6, MIX full 0/9; V7 alone PRE fail / POST pass; V10 alone PRE fail / POST pass (logs/verify-*.log)"
+  ],
+  "counts": {
+   "probe_cases": 10,
+   "post_full": "8 pass / 1 fail",
+   "pre_full": "3 pass / 6 fail",
+   "mix_full": "0 pass / 9 fail",
+   "units": "721/0 across 36 files",
+   "plan_qa": "65/0",
+   "contracts": "62/1 across 18 files",
+   "ownership_alone": "9/1",
+   "known_failures": "11/19 (same 19)",
+   "mutation": { "seed": 355103052, "mutants": 30, "killed": 30, "survivors": 0, "equivalent": 0 },
+   "sentinel_share": "10 sentinel guards of 21 new cases (10 contract + 10 guards + 1 mutation test) = 48% >= 20%; EQUIVALENT empty, so no reason to check",
+   "candidate_manifest": { "patches": 12, "files": 66, "original_ok": 66, "patched_ok": 66, "mismatches": 0 }
+  },
+  "cleanup": {
+   "processes_left": 0,
+   "launchd_test_labels": 0,
+   "temp_folders_left": 0,
+   "moved_to_trash": ["<TMPDIR>/t16v-Mq5WXz (own engine build, PRE/POST/MIX trees, logs)", "~/Developer/zigmini-gateway-wt/.t16v-scratch-* (home scratch for the suites that need a tree under home)", "every test world root (V16_CLEANUP / T16_CONTRACT_CLEANUP processesLeft 0)"],
+   "zigmini_newer_than_marker": "5 names, all written by the running production gateway itself (logs/gateway.log, logs/bridge-b.log, data/gateway.sqlite, data/gateway.sqlite-wal, data/transcripts/main/2026-11-26.jsonl); listed by name only, nothing under ~/.zigmini/data opened; no test used ~/.zigmini",
+   "worktree": "git status identical to the start (15 modified, 6 untracked entries); the only new files are task-16/verify-attempt-1.json and task-16/verify-attempt-1/; .omo/evidence/agent-collaboration-292 status 0 entries; no product or test file touched (POST copy hash-equal to the worktree, 13607/13607)",
+   "production_api": "none called (scan with ZGW_PORT=1)"
+  }
+ }
+}

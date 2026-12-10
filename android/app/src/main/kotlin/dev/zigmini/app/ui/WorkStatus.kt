@@ -134,7 +134,8 @@ private fun stateColor(state: WorkItemState): Color = when (state) {
     else -> Zig.neutral
 }
 
-private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Failed || state == WorkItemState.Broken
+/** Only finished cards fade and clear on tap. A broken card stays (bug 597): the gateway asks the operator through its inbox card. */
+private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Failed
 
 private fun stateLabel(item: WorkStatusItem, lang: UiLanguage) = I18n.t(
     WorkStatusUiStrings,

@@ -9,17 +9,16 @@ import { freePort } from "./harness.ts";
 
 // Bug 419 end to end, in the order production met it: an isolated gateway, the real bridge (git guard extension and
 // session hooks) and the native engine with a scripted model. A work's commit of a baseline value is refused and its card
-// waits on the work's tool call. Nobody answers; the card's deadline passes and the tool call gets "not approved". The
-// work fixes the file and commits again, and the guard passes. That card asked about a commit the work has since fixed and
-// committed, so it closes (git_guard_cleared) without anyone deleting it, before the work reports, and the work completes.
-// Before the fix the card stayed pending/expired with no way to close it until the work's completion closed it.
+// waits on the work's tool call. Nobody answers; the card's deadline passes and the tool call gets "not approved". Bug 591:
+// the card has nothing left to answer, so it closes as expired (git_guard_expired) at once, without anyone deleting it.
+// The work fixes the file and commits again, the guard passes, the card stays closed, and the work completes.
+// Before bug 419 the card stayed pending/expired with no way to close it until the work's completion closed it; before bug
+// 591 it stayed open until the pass (git_guard_cleared), and a main instruction in between left it recheck-only.
 
 const ROOT = join(import.meta.dir, "..", "..");
 const TERM = "zz-guard-e2e-recommit-419";
 /** The deadline of every dialog in this gateway: the guard card must pass it unanswered; permission prompts are answered at once. */
 const DEADLINE_MS = 15_000;
-/** How long the card may take to close after the second commit's tool call ended (the guard's signal arrives before that end). */
-const CLOSE_WAIT_MS = 30_000;
 
 function decisionOf(event: Envelope): DecisionInfo | undefined {
 	return event.type === "decision.updated" ? (event.data as DecisionUpdatedData).decision : undefined;
@@ -98,23 +97,22 @@ test("real gateway: a work's expired guard card closes when the work fixes the f
 		expect(lastSubject()).toBe("init");
 		evidence.refused = { scope: card.scope, required: card.required, committed: false };
 
-		// 2. Nobody answers. The deadline passes: the work's tool call gets "not approved" and the card is expired, still open.
+		// 2. Nobody answers. The deadline passes: the work's tool call gets "not approved" and the card closes as expired.
 		const expired = await socket.wait((e) => {
 			const d = decisionOf(e);
-			return d?.id === card.id && d.bindingState === "expired";
+			return d?.id === card.id && d.status === "closed";
 		}, socket.events.length, 120_000).then((e) => decisionOf(e)!);
-		expect(expired.status).toBe("pending");
+		expect({ status: expired.status, bindingState: expired.bindingState, reason: expired.reason }).toEqual({ status: "closed", bindingState: "expired", reason: "git_guard_expired" });
+		expect(expired.allowedActions).toEqual([]);
 		evidence.expired = { status: expired.status, bindingState: expired.bindingState, reason: expired.reason };
 
-		// 3. The work fixes the file and commits again; the guard passes and the card closes before the work reports.
-		const closing = socket.wait((e) => decisionOf(e)?.id === card.id && decisionOf(e)!.status !== "pending", socket.events.length, 180_000)
-			.then((e) => decisionOf(e)!, () => null);
+		// 3. The work fixes the file and commits again; the guard passes and the closed card stays closed as expired.
 		await server.waitRpc("second commit ended", (e) => e.type === "tool_execution_end" && String(e.toolCallId ?? "").startsWith("gc2_"),
 			server.rpcEvents.length, 180_000);
 		expect(lastSubject()).toBe("e2e-fixed");
-		const settled = await Promise.race([closing, new Promise<null>((done) => setTimeout(() => done(null), CLOSE_WAIT_MS))]) ?? await detail(card.id);
+		const settled = await detail(card.id);
 		evidence.afterFix = { status: settled.status, reason: settled.reason, reported: false };
-		expect({ status: settled.status, reason: settled.reason }).toEqual({ status: "closed", reason: "git_guard_cleared" });
+		expect({ status: settled.status, reason: settled.reason }).toEqual({ status: "closed", reason: "git_guard_expired" });
 		writeFileSync(reportGo, "go\n");
 		const workSaid = await workDone;
 		expect(workSaid).toContain("ZGW_GIT_GUARD_RECOMMIT_DONE committed accepted");

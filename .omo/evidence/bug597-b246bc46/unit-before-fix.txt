@@ -1,0 +1,219 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/work-status.test.ts:
+(pass) sessions and works map to display states, running first and finished last, with no private fields [26.67ms]
+(pass) finished works keep only the most recent ones while unfinished works are never dropped [17.99ms]
+(pass) the feed publishes one frame per actual change with an increasing revision and coalesces triggers [11.52ms]
+(pass) empty heavy source does not change the serialized board [10.02ms]
+(pass) heavy use reaches both work projections and the main card but not unowned commands [11.20ms]
+(pass) bug 558: a sub-task's heavy use shows on the card of the work or main session at the root of its session [12.16ms]
+(pass) started works fill six slots in start order, the rest wait as a count, and finished works keep their slots [14.22ms]
+(pass) clearing a finished work empties its slot for the next started work; unfinished works cannot be cleared [13.59ms]
+(pass) a full board places queued works in start order as slots are cleared, and the slots survive a gateway restart [13.90ms]
+(pass) a work's reported rises when main publishes its report to the user, never for received or observation updates [13.19ms]
+377 | 
+378 | 	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.brokenAfterMs));
+379 | 	expect(slot(feed.refresh())).toMatchObject({ state: "broken", note: "No activity for over 30 min" });
+380 | 	expect(feed.refresh().items.find((item) => item.id === id)?.state).toBe("broken");
+381 | 	// Bug 597: a broken card stays until the work moves on; the operator answers the gateway's card instead.
+382 | 	expect(() => feed.dismiss(id)).toThrow(new WorkSlotError("broken"));
+                                      ^
+error: expect(received).toThrow(expected)
+
+Expected message: "broken"
+
+Received function did not throw
+Received value: {
+  rev: 4,
+  items: [
+    {
+      kind: "work",
+      id: "5481e77e-6f44-4cd5-bfe8-cc5973cd7d7d",
+      conv: "main",
+      title: "stuck",
+      reported: 0,
+      state: "broken",
+      updatedAt: "2026-10-03T00:01:21.000Z",
+      note: "No activity for over 30 min",
+    }, {
+      kind: "session",
+      id: "main",
+      conv: "main",
+      title: "main",
+      state: "idle",
+      updatedAt: "2026-12-09T14:45:44.308Z",
+    }
+  ],
+  slots: [ null, null, null, null, null, null ],
+  queued: 0,
+}
+
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-status.test.ts:382:33)
+(fail) the board shows the watcher's verdicts: unresponsive and broken carry their reason, neither can be cleared, and a run brings it back [11.97ms]
+(pass) a work waiting on running sub-tasks is one quiet 하위 작업 대기 on the board, short wakes included [10.75ms]
+(pass) a real Hub reports its main session as unknown until activity recovery completes, then idle [11.58ms]
+
+test/unit/work-broken-card.test.ts:
+89 | 			const slotOf = (id: string) => feed.refresh().slots.findIndex((item) => item?.id === id);
+90 | 			t.event("agent_start");
+91 | 			ok(slotOf(t.work.id) >= 0, "the running work has a slot");
+92 | 			t.advance(BREAK_MS);
+93 | 			strictEqual(t.state(), "broken");
+94 | 			throws(() => feed.dismiss(t.work.id), (error: unknown) => error instanceof m.WorkSlotError && error.code === "broken");
+        ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:94:4)
+      at withSetup (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:80:8)
+(fail) broken work card guard: the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one [15.65ms]
+20 |       actual: value,
+21 |       expected: !0,
+22 |       message,
+23 |       operator: "==",
+24 |       stackStartFn: fn
+25 |     throw err.generatedMessage = generatedMessage, err;
+                                                           ^
+AssertionError: undefined == true
+      at innerOk (internal:assert/utils:25:55)
+      at ok2 (node:assert:96:10)
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:111:4)
+      at withSetup (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:80:8)
+(fail) broken work card guard: a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume [12.17ms]
+128 | 	{
+129 | 		name: "the operator's answer goes to main as a ZGW_DECISION_COMMAND with the broken-work instructions, and a recheck is refused",
+130 | 		run: (m) => withSetup(m, (t) => {
+131 | 			t.breakWork();
+132 | 			const card = t.cards()[0]!;
+133 | 			throws(() => t.service.answer(card.id, { expectedRevision: card.revision, submissionId: crypto.randomUUID(), mode: "recheck" }),
+         ^
+AssertionError: The validation function is expected to return "true". Received false
+
+Caught error:
+
+TypeError: undefined is not an object (evaluating 'card.id')
+      at expectedException (node:assert:334:55)
+      at expectsError (node:assert:395:20)
+      at throws (node:assert:430:15)
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:133:4)
+      at withSetup (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:80:8)
+(fail) broken work card guard: the operator's answer goes to main as a ZGW_DECISION_COMMAND with the broken-work instructions, and a recheck is refused [11.79ms]
+148 | 	{
+149 | 		name: "keep waiting: the same breakage is not asked again, also after a restart; life after the answer and a new breakage ask again",
+150 | 		run: (m) => withSetup(m, (t) => {
+151 | 			t.breakWork();
+152 | 			const first = t.cards()[0]!;
+153 | 			t.answer(first.id, "wait");
+                  ^
+TypeError: undefined is not an object (evaluating 'first.id')
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:153:13)
+      at withSetup (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:80:8)
+(fail) broken work card guard: keep waiting: the same breakage is not asked again, also after a restart; life after the answer and a new breakage ask again [12.51ms]
+172 | 		name: "a work that shows life again closes its open card, and breaking again on the same command opens a new one",
+173 | 		run: (m) => withSetup(m, (t) => {
+174 | 			t.breakWork();
+175 | 			const first = t.cards()[0]!;
+176 | 			t.revive();
+177 | 			deepStrictEqual([t.store.getDecision(first.id)!.status, t.store.getDecision(first.id)!.reason], ["closed", "work_broken_recovered"]);
+                                              ^
+TypeError: undefined is not an object (evaluating 'first.id')
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:177:41)
+      at withSetup (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:80:8)
+(fail) broken work card guard: a work that shows life again closes its open card, and breaking again on the same command opens a new one [11.19ms]
+190 | 			t.watcher.resume();
+191 | 			t.watcher.evaluate();
+192 | 			t.watcher.runtime(t.work.id, true);
+193 | 			t.watcher.evaluate();
+194 | 			strictEqual(t.state(), "running");
+195 | 			deepStrictEqual([t.cards().length, t.store.getDecision(card.id)!.status], [1, "pending"], "a fresh window after a restart is not recovery");
+                                                                ^
+TypeError: undefined is not an object (evaluating 'card.id')
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:195:59)
+      at withSetup (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:80:8)
+(fail) broken work card guard: a restart while broken keeps the one open card until the work shows life, and a report is life [9.97ms]
+204 | 			t.breakWork();
+205 | 			const first = t.cards()[0]!;
+206 | 			const next = t.store.addWorkCommand(t.work.id, { kind: "instruct", requestKey: JSON.stringify([MAIN_PATH, crypto.randomUUID()]), sourceSessionPath: MAIN_PATH, payload: { instructions: "try again" } });
+207 | 			t.store.setWorkCommandDelivery(next.id, "accepted");
+208 | 			t.watcher.evaluate();
+209 | 			strictEqual(t.store.getDecision(first.id)!.status, "closed");
+                                         ^
+TypeError: undefined is not an object (evaluating 'first.id')
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:209:36)
+      at withSetup (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-broken-card.guards.ts:80:8)
+(fail) broken work card guard: a newer command closes the open card of the older one, and a work that ends closes its open card [10.41ms]
+
+test/unit/work-status-web.test.ts:
+(pass) the region's hide/show choice survives a reload in the browser's storage and shows by default [0.04ms]
+(pass) the snapshot is the baseline and only a strictly newer frame of the same connection replaces it [0.49ms]
+(pass) an older gateway without workStatus stays unavailable and malformed entries are dropped at the boundary [0.09ms]
+(pass) main stays the publisher, the six slots keep their gateway positions, and waiting works show as a count [0.15ms]
+(pass) every slot has a fixed place inside the drawing, larger than before, and no two cards overlap [0.54ms]
+(pass) the hub shoots only at running cards, each shot ends on its card's edge, and several cards take turns [0.13ms]
+(pass) a report Zig passes on comes from its work's card, or from below for a waiting work, and never on a first render [0.26ms]
+(pass) a work waiting on its sub-tasks reads as one 하위 작업 대기 card, and the hint is kept only on a waiting work [0.10ms]
+(pass) card titles wrap to two lines and shorten only beyond that [0.04ms]
+(pass) labels cover every state and times read as relative Korean text [0.04ms]
+234 | 	const plain = { ...workItem(3, "running"), note: 7 } as unknown as WorkStatusItem;
+235 | 	expect(applyWorkStatusSnapshot(status, generation, { workStatus: data(1, [session("idle"), unresponsive, broken, plain], [unresponsive, broken, plain]) })).toBe(true);
+236 | 
+237 | 	const view = workStatusView(status, titles, NOW);
+238 | 	expect(view.slots[0]).toMatchObject({ state: "unresponsive", stateLabel: "응답 없음", note: "10분 넘게 활동이 없습니다", finished: false });
+239 | 	expect(view.slots[1]).toMatchObject({ state: "broken", stateLabel: "고장", finished: false });
+                             ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "finished": false,
++   "finished": true,
++   "heavy": null,
++   "heavyLines": [],
++   "id": "w2",
++   "key": "work:w2",
++   "kind": "work",
++   "kindLabel": "작업",
++   "model": null,
++   "modelExtra": null,
++   "modelText": "기록 없음",
++   "note": "상태 보고 요청에 응답이 없습니다!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
++   "owner": "두 번째 대화",
++   "reported": 0,
+    "state": "broken",
+    "stateLabel": "고장",
++   "title": "work 2",
++   "updatedAt": "2026-10-03T11:58:00.000Z",
++   "when": "2분 전",
+  }
+
+- Expected  - 1
++ Received  + 16
+
+      at <anonymous> (~/Developer/zgw-wt/broken-card-keep-b246bc46/test/unit/work-status-web.test.ts:239:24)
+(fail) the watcher's unresponsive and broken states parse with their reason line; neither card can be cleared [0.24ms]
+(pass) a heavy slot mark comes and goes with the gateway's frames and moves nothing on its card [0.24ms]
+(pass) each language words a held slot and a wait apart and keeps the detail of the use [0.12ms]
+(pass) guard (unmutated) heavy slot mark: valid-heavy-uses-parse-and-malformed-ones-drop [0.20ms]
+(pass) guard (unmutated) heavy slot mark: a-row-carries-its-uses-and-one-detail-line-for-each [0.10ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-names-the-first-held-kind-and-counts-the-other-uses [0.65ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-is-as-wide-as-its-label-and-a-long-kind-is-cut-to-the-room [0.98ms]
+(pass) guard (unmutated) heavy slot mark: a-held-slot-is-a-filled-tag-a-wait-a-dashed-one-and-no-use-draws-nothing-new [1.89ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-stays-inside-its-card-clear-of-the-title-and-the-state-line [1.13ms]
+(pass) guard (unmutated) heavy slot mark: the-card-detail-lists-each-use-and-the-spoken-label-ends-with-them [0.31ms]
+(pass) guard (unmutated) heavy slot mark: the-main-session-mark-hangs-under-the-hub-with-its-detail [0.71ms]
+
+9 tests failed:
+(fail) the board shows the watcher's verdicts: unresponsive and broken carry their reason, neither can be cleared, and a run brings it back [11.97ms]
+(fail) broken work card guard: the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one [15.65ms]
+(fail) broken work card guard: a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume [12.17ms]
+(fail) broken work card guard: the operator's answer goes to main as a ZGW_DECISION_COMMAND with the broken-work instructions, and a recheck is refused [11.79ms]
+(fail) broken work card guard: keep waiting: the same breakage is not asked again, also after a restart; life after the answer and a new breakage ask again [12.51ms]
+(fail) broken work card guard: a work that shows life again closes its open card, and breaking again on the same command opens a new one [11.19ms]
+(fail) broken work card guard: a restart while broken keeps the one open card until the work shows life, and a report is life [9.97ms]
+(fail) broken work card guard: a newer command closes the open card of the older one, and a work that ends closes its open card [10.41ms]
+(fail) the watcher's unresponsive and broken states parse with their reason line; neither card can be cleared [0.24ms]
+
+ 32 pass
+ 9 fail
+ 505 expect() calls
+Ran 41 tests across 3 files. [303.00ms]

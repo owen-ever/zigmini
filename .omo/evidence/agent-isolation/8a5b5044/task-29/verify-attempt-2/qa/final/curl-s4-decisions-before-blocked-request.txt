@@ -1,0 +1,7 @@
+$ curl -i <base>/api/decisions
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Sat, 05 Dec 2026 12:17:06 GMT
+Content-Length: 117
+
+{"decisions":[],"counters":{"pending":0,"submitted":0,"needsReview":0,"unresolved":0,"required":0},"nextCursor":null}

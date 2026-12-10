@@ -1,0 +1,25 @@
+# Task 5, attempt 2 - cleanup receipt
+
+- Processes left from this task: 0. The orphaned mutation-slot waiter (pid 45204, never started) was stopped; `ps` shows no process with this task's worktree or temp root.
+- Launchd test labels left: 0. Only the production com.zigmini.gateway, com.zigmini.bridge-b and com.zigmini.updater are listed.
+- Temp folders left: 0.
+  - This task's temp root $TMPDIR/zgw-t05a2-* (probe engine clones, the attempt-1 and HEAD scratch copies, the patch work copies, raw logs, markers) and the 24 empty $TMPDIR/zgw-agent-skills-* folders were moved to ~/.Trash/zgw-t05a2-temp-20261121-022938. The snapshot folders were leaked by engine sessions torn down without session_shutdown before the teardown fix; all were empty, and their birth times match this task's runs.
+  - Remaining $TMPDIR entries with the prefixes zgw-t05a2-, zgw-agent-skills-, zgw-t05-engine-, zgw-t05-clone-, zgw-t05-hub-, zgw-agent-control-: 0.
+- Real-home writes by this task's earlier engine-guard runs, found and cleaned (see A.md):
+  - ~/.senpi/agent/extensions/ (new), ~/.senpi/agent/logs/mcp/ (new) and 1701 files in ~/.senpi/agent/cache/extension-modules/, all born after the task marker and before the isolation fix.
+  - Moved to ~/.Trash/zgw-t05a2-senpi-20261121-014329 (1702 files); 567 older cache files kept.
+  - After the fix: 0 new ~/.senpi entries from this task.
+  - ~/.senpi/agent/logs/config-reload.log was modified at 02:18 KST, when no run of this task was active (another task's full test:mutation was running); not attributable to this task.
+- ~/.zigmini entries newer than the task marker (excluding heavy-slots): 10, listed by name only and none opened:
+  - ~/.zigmini/git-guard/state/pass
+  - ~/.zigmini/git-guard/state/pass/09e606decd901b879c6186ecca37612c02e06f5ec342220b344ed72d5abe18b0
+  - ~/.zigmini/git-guard/state/pass/1f7ec94d5ad7c798d61c9eefbf148029afbac1e66047e10f718c01c1bcd6dc21
+  - ~/.zigmini/git-guard/state/pass/1567c26eabec32457823ad744d915431b5074148e206e04dcd9c6c21482d4959
+  - ~/.zigmini/logs/gateway.log
+  - ~/.zigmini/logs/bridge-b.log
+  - ~/.zigmini/heavy-slots
+  - ~/.zigmini/data/gateway.sqlite
+  - ~/.zigmini/data/transcripts/main/2026-11-21.jsonl
+  - ~/.zigmini/data/gateway.sqlite-wal
+  - logs/* and data/* are written by the live production gateway and bridge; every test used an isolated home. git-guard/state/pass/* records come from guarded git operations; this task ran only read-only git commands (inferred, not attributable). heavy-slots is the shared slot directory. Count attributable to this task: 0.
+- Production gateway: no API call; ~/.zigmini/data was not opened.

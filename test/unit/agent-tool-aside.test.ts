@@ -31,7 +31,7 @@ test("an injected one-shot runner gets the script as the last argv item and a fa
 	if ("refused" in target) throw new Error(target.refused);
 	expect(await adapter.invoke({ agentId: "a1", incarnation: 1 }, { operation: "read", targetHandle: target.handle })).toEqual({ ok: false, refused: "aside_failed", targetHandle: target.handle });
 	expect(seen.map((argv) => argv.slice(0, 3))).toEqual([["repl", "--account", "acct-1"]]);
-	expect(seen[0]?.[3]).toBe(aside.asideScript("read", { targetId: "T1", limit: 20_000 }));
+	expect(seen[0]?.[3]).toBe(aside.asideScript("read", { targetId: "T1", origin: "https://a.example", limit: 20_000 }));
 });
 
 test("a long page is returned as an explicit partial range", async () => {

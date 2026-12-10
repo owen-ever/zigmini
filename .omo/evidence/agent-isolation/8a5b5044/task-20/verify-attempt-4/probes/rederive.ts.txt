@@ -1,0 +1,11 @@
+import { mkdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+const [repo, source, temp] = process.argv.slice(2) as [string, string, string];
+const { buildEngineClone, CANDIDATE_MANIFEST } = await import(join(repo, "test/fixtures/agent-tool-engine.ts"));
+mkdirSync(temp, { recursive: true });
+const root = buildEngineClone(temp, source);
+const m = JSON.parse(readFileSync(CANDIDATE_MANIFEST, "utf8")) as { patches: string[]; files: { path: string; patchedSha256: string }[] };
+let match = 0;
+for (const f of m.files) if (createHash("sha256").update(readFileSync(join(root, f.path))).digest("hex") === f.patchedSha256) match++;
+console.log(JSON.stringify({ patches: m.patches.length, files: m.files.length, patchedMatch: match, manifestSha256: createHash("sha256").update(readFileSync(CANDIDATE_MANIFEST)).digest("hex") }));

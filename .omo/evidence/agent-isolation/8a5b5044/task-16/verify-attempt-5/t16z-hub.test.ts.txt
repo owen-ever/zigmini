@@ -1,0 +1,196 @@
+import { expect, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { bindCalls, load, type Call } from "./agent-isolation-t02.guards.ts";
+
+// Independent verifier probe, todo 16 attempt 5 (scratch copy only): the real Hub class over a scripted engine whose open follows the real
+// engine (an existing file keeps its header id; a new file takes the requested durableSessionId). No seeded rows. A gateway restart is a new
+// Hub instance over the same store. Observations go to T16Z_HUB_EVIDENCE.
+const ROOT = join(import.meta.dir, "../..");
+const CAPS = { capabilities: ["multi_session", "agent_tool_authority_binding"] };
+const UNRECORDED = "Error: agent_session_identity_unrecorded", MISMATCH = "Error: agent_session_identity_mismatch";
+const evidence: Record<string, unknown>[] = [];
+const header = (id: string) => `${JSON.stringify({ type: "session", id })}\n`;
+const outcome = (p: Promise<unknown>) => p.then(() => "opened", (e: unknown) => String(e));
+const rotated = (p: Promise<unknown>) => p.then(() => "rotated", (e: unknown) => String(e));
+
+type Hub = { commands(conv: string): Promise<unknown>; rotateSession(conv: string, reason: string): Promise<unknown>; createConversation(name: string, agentId?: string): { id: string };
+	onOmoStatus(status: string): Promise<unknown>; attachOmo(omo: unknown): void };
+type World = { store: any; calls: Call[]; engine: { plant: { path: string; id: string } | null; fail: "before" | "after" | null; noId: boolean }; startHub(): Promise<Hub>;
+	stopHub(hub: Hub): Promise<void>; agentId: string; sessionDir: string; newAgent(): string };
+
+async function world(run: (w: World) => Promise<void>) {
+	const m = await load(join(ROOT, "src"), ROOT);
+	const { hub: hubModule, approvals, files: filesModule } = await m.hub();
+	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t16z-hub-")));
+	const store = new m.store.Store(join(home, "data"));
+	const files = new filesModule.AgentFileStore({ ZIGMINI_HOME: home });
+	const calls: Call[] = [];
+	const engine: World["engine"] = { plant: null, fail: null, noId: false };
+	let handles = 0, agents = 0;
+	const engineOpen = (params: Record<string, unknown>) => {
+		const path = String(params.sessionPath);
+		mkdirSync(dirname(path), { recursive: true });
+		if (engine.plant?.path === path) { writeFileSync(path, header(engine.plant.id)); engine.plant = null; }
+		if (engine.fail === "before") { engine.fail = null; throw new Error("engine_lost_before_create"); }
+		if (!existsSync(path)) writeFileSync(path, header(typeof params.durableSessionId === "string" ? params.durableSessionId : `engine-${handles}`));
+		if (engine.fail === "after") { engine.fail = null; throw new Error("engine_lost_after_create"); }
+		const id = (JSON.parse(readFileSync(path, "utf8").split("\n")[0]!) as { id: string }).id;
+		return { sessionId: `rpc-${++handles}`, state: engine.noId ? {} : { sessionId: id } };
+	};
+	const omo = { protocolInfo: CAPS, command: async (type: string, params: Record<string, unknown>) => {
+		calls.push({ type, params });
+		if (type === "open_session") return engineOpen(params);
+		if (type === "get_commands") return { commands: [] };
+		return {};
+	} };
+	const hubs: Hub[] = [];
+	const startHub = async () => {
+		const bindings = new hubModule.AgentToolBindings();
+		const hub = new hubModule.Hub(store, new approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" } as never, { cwd: join(home, "work"),
+			sessionDir: join(home, "sessions"), permissionPreset: "read-only", sttLanguage: "ko", agents: files, agentTools: { bindings, ready: () => {} } }, () => {}) as unknown as Hub;
+		hub.attachOmo(omo as never);
+		await hub.onOmoStatus("ready");
+		hubs.push(hub);
+		return hub;
+	};
+	const agentId = files.create("---\nname: Coach\ndescription: Practice\n---\nROLE_FIXTURE\n");
+	try {
+		await run({ store, calls, engine, startHub, stopHub: async (hub) => { await hub.onOmoStatus("disconnected"); }, agentId, sessionDir: join(home, "sessions"), newAgent: () => files.create(`---\nname: Coach${++agents}\ndescription: Practice\n---\nROLE_FIXTURE\n`) });
+	} finally {
+		for (const hub of hubs) await hub.onOmoStatus("disconnected").catch(() => {});
+		store.close();
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+const opensOf = (calls: Call[], path: string) => calls.filter((c) => c.type === "open_session" && c.params.sessionPath === path).length;
+const errorsOf = (store: any, conv: string) => (store.eventsAfter(conv, 0) as { type: string; data: { code?: string; message?: string } }[])
+	.filter((e) => e.type === "error").map((e) => ({ code: e.data.code ?? null, message: e.data.message ?? null }));
+
+test("H1 F15: a pre-change agent file (no record) is refused as unrecorded; after a gateway restart a manual rotation recovers without opening it; a file planted at the new path gains nothing", async () => {
+	await world(async (w) => {
+		const hub = await w.startHub();
+		const conv = hub.createConversation("Coach", w.agentId).id;
+		const old = join(w.sessionDir, `zgw-${conv}.jsonl`);
+		mkdirSync(w.sessionDir, { recursive: true });
+		const oldText = `${header("durable-old")}${JSON.stringify({ type: "thinking_level_change", thinkingLevel: "high" })}\n`;
+		writeFileSync(old, oldText);
+		const first = await outcome(hub.commands(conv));
+		const opensBefore = opensOf(w.calls, old);
+		await w.stopHub(hub);
+		const hub2 = await w.startHub();
+		const rotation = await rotated(hub2.rotateSession(conv, "manual"));
+		const meta = w.store.getSessionMeta(conv) as { handoff: string | null; thinkingLevel: string | null };
+		const next = String(w.store.getConversation(conv)?.threadId);
+		writeFileSync(next, header("durable-x"));
+		const planted = await outcome(hub2.commands(conv));
+		const rotation2 = await rotated(hub2.rotateSession(conv, "manual"));
+		const third = await outcome(hub2.commands(conv));
+		const lastOpen = w.calls.filter((c) => c.type === "open_session").at(-1)!.params;
+		const row = w.store.getLedger(conv) as { sessionPath: string; durableId: string } | null;
+		const out = { first, errors: errorsOf(w.store, conv), opensOfOldBeforeRotation: opensBefore, opensOfOldAfter: opensOf(w.calls, old), rotation,
+			oldFileUnchanged: readFileSync(old, "utf8") === oldText, newPathDiffers: next !== old, handoffNamesRefusedFile: meta.handoff?.includes(old) ?? false,
+			carriedThinkingLevel: meta.thinkingLevel, planted, opensOfPlanted: opensOf(w.calls, next), rotation2, third, thirdThinkingLevel: lastOpen.thinkingLevel ?? null,
+			rowIsLastOpen: row?.sessionPath === lastOpen.sessionPath, rowIdIsChosen: row?.durableId === lastOpen.durableSessionId,
+			plantedOrOldNeverRecorded: row?.durableId !== "durable-x" && row?.durableId !== "durable-old", binds: bindCalls(w.calls).length };
+		evidence.push({ case: "H1 upgrade recovery", ...out });
+		expect([first, rotation, planted, rotation2, third]).toEqual([UNRECORDED, "rotated", UNRECORDED, "rotated", "opened"]);
+		expect([out.rowIdIsChosen, out.plantedOrOldNeverRecorded, out.binds]).toEqual([true, true, 1]);
+	});
+}, 60_000);
+
+test("H1b F15 as after an upgrade: the conversation already names its pre-change file (threadId set, no record); refused; a manual rotation after a restart never opens it", async () => {
+	await world(async (w) => {
+		const hub = await w.startHub();
+		const conv = hub.createConversation("Coach", w.agentId).id;
+		mkdirSync(w.sessionDir, { recursive: true });
+		const old = join(w.sessionDir, "zgw-pre-change.jsonl");
+		const oldText = `${header("durable-old")}${JSON.stringify({ type: "thinking_level_change", thinkingLevel: "high" })}\n`;
+		writeFileSync(old, oldText);
+		w.store.setThread(conv, old);
+		const first = await outcome(hub.commands(conv));
+		const opensBefore = opensOf(w.calls, old);
+		await w.stopHub(hub);
+		const hub2 = await w.startHub();
+		const rotation = await rotated(hub2.rotateSession(conv, "manual"));
+		const meta = w.store.getSessionMeta(conv) as { handoff: string | null; thinkingLevel: string | null };
+		const second = await outcome(hub2.commands(conv));
+		const lastOpen = w.calls.filter((c) => c.type === "open_session").at(-1)!.params;
+		const out = { first, opensOfOldBeforeRotation: opensBefore, opensOfOldByRotationAndAfter: opensOf(w.calls, old) - opensBefore, rotation, oldFileUnchanged: readFileSync(old, "utf8") === oldText,
+			handoffNamesRefusedFile: meta.handoff?.includes(old) ?? false, handoffExcerpt: (meta.handoff ?? "").split("\n").slice(0, 2).join(" / ").replaceAll(w.sessionDir, "<sessions>"),
+			carriedThinkingLevelFromRefusedFile: meta.thinkingLevel, second, secondOpenThinkingLevel: lastOpen.thinkingLevel ?? null, binds: bindCalls(w.calls).length,
+			oldNeverRecorded: (w.store.getLedger(conv) as { durableId: string } | null)?.durableId !== "durable-old" };
+		evidence.push({ case: "H1b upgrade recovery (threadId set)", ...out });
+		expect([first, opensBefore, out.opensOfOldByRotationAndAfter, rotation, second, out.binds]).toEqual([UNRECORDED, 1, 0, "rotated", "opened", 1]);
+	});
+}, 60_000);
+
+test("H2 F14 at Hub level: a file planted between the Hub's choice and the engine's open keeps its own id and is refused; the planted id is never recorded; recovery after a restart", async () => {
+	await world(async (w) => {
+		const hub = await w.startHub();
+		const conv = hub.createConversation("Coach", w.agentId).id;
+		const path = join(w.sessionDir, `zgw-${conv}.jsonl`);
+		w.engine.plant = { path, id: "durable-x" };
+		const first = await outcome(hub.commands(conv));
+		const row = w.store.getLedger(conv) as { sessionPath: string; durableId: string } | null;
+		const sentId = w.calls.find((c) => c.type === "open_session")?.params.durableSessionId;
+		const closes = w.calls.filter((c) => c.type === "close_session").length;
+		// Restart: the in-memory refusal marker is gone; the rotation's own open meets the mismatch, closes it and retires the file.
+		await w.stopHub(hub);
+		const hub2 = await w.startHub();
+		const before = opensOf(w.calls, path);
+		const rotation = await rotated(hub2.rotateSession(conv, "manual"));
+		const opensByRotation = opensOf(w.calls, path) - before;
+		const second = await outcome(hub2.commands(conv));
+		const after = w.store.getLedger(conv) as { durableId: string } | null;
+		const out = { first, errors: errorsOf(w.store, conv), recordedIsSent: row?.durableId === sentId, recordedIsPlanted: row?.durableId === "durable-x", closes,
+			bindsAfterRefusal: 0, rotation, opensOfRefusedFileByRotation: opensByRotation, second, plantedNeverRecorded: after?.durableId !== "durable-x", binds: bindCalls(w.calls).length };
+		evidence.push({ case: "H2 race", ...out });
+		expect([first, out.recordedIsPlanted, rotation, second, out.binds]).toEqual([MISMATCH, false, "rotated", "opened", 1]);
+	});
+}, 60_000);
+
+test("H3 crash: lost before the engine created the file, and after it created it; the next gateway opens the same chosen identity", async () => {
+	await world(async (w) => {
+		const hub = await w.startHub();
+		const c1 = hub.createConversation("Coach", w.agentId).id;
+		w.engine.fail = "before";
+		const lostBefore = await outcome(hub.commands(c1));
+		const chosen1 = (w.store.getLedger(c1) as { durableId: string } | null)?.durableId ?? null;
+		const c2 = hub.createConversation("Coach2", w.newAgent()).id;
+		w.engine.fail = "after";
+		const lostAfter = await outcome(hub.commands(c2));
+		const chosen2 = (w.store.getLedger(c2) as { durableId: string } | null)?.durableId ?? null;
+		await w.stopHub(hub);
+		const hub2 = await w.startHub();
+		const re1 = await outcome(hub2.commands(c1));
+		const sent1 = w.calls.filter((c) => c.type === "open_session").at(-1)!.params.durableSessionId;
+		const re2 = await outcome(hub2.commands(c2));
+		const sent2 = w.calls.filter((c) => c.type === "open_session").at(-1)!.params.durableSessionId ?? null;
+		const out = { lostBefore, lostAfter, chosenRecordedBeforeOpen: [chosen1 !== null, chosen2 !== null], re1, sameIdResent: sent1 === chosen1, re2, resumedSendsNoId: sent2 === null,
+			rowsUnchanged: [(w.store.getLedger(c1) as { durableId: string }).durableId === chosen1, (w.store.getLedger(c2) as { durableId: string }).durableId === chosen2] };
+		evidence.push({ case: "H3 crash", ...out });
+		expect([re1, re2, out.sameIdResent]).toEqual(["opened", "opened", true]);
+	});
+}, 60_000);
+
+test("H4 unchanged and edges: main with a pre-existing file opens unchecked; an engine that reports no id for an agent's file (observation)", async () => {
+	await world(async (w) => {
+		const hub = await w.startHub();
+		const mainConv = hub.createConversation("Main").id;
+		mkdirSync(w.sessionDir, { recursive: true });
+		writeFileSync(join(w.sessionDir, `zgw-${mainConv}.jsonl`), header("durable-main"));
+		const mainOut = await outcome(hub.commands(mainConv));
+		const mainOpen = w.calls.filter((c) => c.type === "open_session").at(-1)!.params;
+		const conv = hub.createConversation("Coach3", w.newAgent()).id;
+		writeFileSync(join(w.sessionDir, `zgw-${conv}.jsonl`), header("durable-foreign"));
+		w.engine.noId = true;
+		const noIdOut = await outcome(hub.commands(conv));
+		const out = { mainOut, mainSentId: mainOpen.durableSessionId ?? null, mainRow: w.store.getLedger(mainConv), noIdOut, noIdBinds: bindCalls(w.calls).length,
+			noIdRow: w.store.getLedger(conv) };
+		evidence.push({ case: "H4 unchanged/edges", ...out });
+		expect([mainOut, out.mainSentId, out.mainRow]).toEqual(["opened", null, null]);
+	});
+	console.log("T16Z_HUB_EVIDENCE", JSON.stringify(evidence));
+}, 60_000);

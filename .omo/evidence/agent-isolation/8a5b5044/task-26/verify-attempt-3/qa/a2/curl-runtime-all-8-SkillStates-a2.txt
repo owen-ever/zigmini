@@ -1,0 +1,7 @@
+$ curl -i -sS -H 'origin: <base>' '<base>/api/agents/8159eb90/runtime'
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Sat, 05 Dec 2026 04:28:46 GMT
+Content-Length: 741
+
+{"convId":"cmx9wwnlc2","definitionSha":"23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd","recordedSha":"23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd","session":"open","skills":{"state":"applied","appliedSha":"23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd","manifest":"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm","items":[{"name":"s-ready","state":"ready"},{"name":"s-missing_resource","state":"missing_resource"},{"name":"s-changed","state":"changed"},{"name":"s-rebound","state":"rebound"},{"name":"s-unavailable","state":"unavailable"},{"name":"s-untrusted","state":"untrusted"},{"name":"s-over_cap","state":"over_cap"},{"name":"s-pending","state":"pending"}]}}

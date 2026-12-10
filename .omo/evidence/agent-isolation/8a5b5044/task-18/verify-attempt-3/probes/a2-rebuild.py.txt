@@ -1,0 +1,76 @@
+# verifier scratch: the attempt-2 t18 patch from the attempt-3 one, by removing the attempt-3 engine edits (holdForUserStop, paused children)
+import hashlib, sys
+src, out = sys.argv[1], sys.argv[2]
+p = open(src).read()
+def cut(s, a, b):
+    i = s.index(a); j = s.index(b, i); return s[:i], s[j:]
+A2_SESSION = '''@@ -4154,6 +4154,32 @@
+     /** Stop the background jobs `turnId` started (`interrupt { background: "stop" }`). */
+     stopRunBackgroundJobs(turnId) {
+         return this._runBackgroundJobs.stop(turnId);
++    }
++    /**
++     * zigmini agent isolation todo 18: a user Stop of the whole session (`interrupt { background: "session" }`). Automatic turns of a session
++     * that is not a registered agent hold as after stop(); an idle session also gets the session_abort a Stop of a running turn emits; then every background job of
++     * every turn and every execution an owned-execution source names is stopped, one receipt each. A session_abort that cannot be
++     * delivered is a failed receipt, never a silent success.
++     */
++    async stopOwnedExecution(idle) {
++        const failed = [];
++        // A user Stop holds automatic turns of every session, a registered agent's included (operator decision q1: one Stop state), as
++        // stop() does: the exit notices of the executions stopped below stay held notices, never a wake of their own. The gateway lifts
++        // the hold (resume_session) only right before the session owner's own next input; a registered agent's todo-17 stop marker
++        // still refuses its goal and scheduled wakes until that input.
++        this._runHolds.stamp();
++        this.refreshLifecycle();
++        if (idle) {
++            try {
++                await this._emitSessionAbort();
++            }
++            catch (error) {
++                failed.push({ kind: "session", id: "session_abort", reason: error instanceof Error ? error.message : String(error) });
++            }
++        }
++        const jobs = await this._runBackgroundJobs.stopAll();
++        const owned = await ownedExecution.stop(this.sessionManager.getSessionId());
++        return { stopped: [...jobs.stopped, ...owned.stopped], failed: [...failed, ...jobs.failed, ...owned.failed] };
+     }
+     /** True while a provider retry is in flight; the deadline lease treats it as turn progress. */
+     get isRetryInFlight() {
+'''
+A2_CONTROL = '''@@ -38,16 +38,21 @@
+  * "stop"` the background jobs that turn started are stopped after it, and the answer names them.
+  */
+ export async function interruptRunningTurn(session, requestedTurnId, stop, background) {
+-    const stopsBackground = background === "stop";
++    // zigmini agent isolation todo 18: `background: "session"` is a user Stop of the whole session: after the running turn (if any)
++    // every owned execution of the session stops, also when no turn runs, and the answer names each with its receipt.
++    const wholeSession = background === "session";
++    const stopsBackground = background === "stop" || wholeSession;
+     const nothing = stopsBackground ? { background: NOTHING_STOPPED } : {};
+     if (!session.isStreaming && session.retryAttempt === 0)
+-        return { interrupted: false, ...nothing };
++        return wholeSession && requestedTurnId === undefined
++            ? { interrupted: false, background: await session.stopOwnedExecution(true) }
++            : { interrupted: false, ...nothing };
+     const turnId = String(session.externalAdmission.turnEpoch);
+     if (typeof requestedTurnId === "string" && requestedTurnId !== turnId)
+         return { interrupted: false, turnId, ...nothing };
+     await stop();
+     if (!stopsBackground)
+         return { interrupted: true, turnId };
+-    return { interrupted: true, turnId, background: await session.stopRunBackgroundJobs(turnId) };
++    return { interrupted: true, turnId, background: wholeSession ? await session.stopOwnedExecution(false) : await session.stopRunBackgroundJobs(turnId) };
+ }
+ //# sourceMappingURL=session-control-actions-data.js.map
+\\ No newline at end of file
+'''
+head, tail = cut(p, "@@ -4154,6 +4154,34 @@", "--- a/@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js")
+p = head + A2_SESSION + tail
+head, tail = cut(p, "@@ -38,16 +38,25 @@", "--- a/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js")
+p = head + A2_CONTROL + tail
+for a, b in [("cancels every pending, running or paused (held by its parent's Stop) child task", "cancels every pending or running child task"),
+             ('&&"pending"!==i.status&&"paused"!==i.status)', '&&"pending"!==i.status)')]:
+    assert p.count(a) == 1, a; p = p.replace(a, b)
+open(out, "w").write(p)
+print("sha256", hashlib.sha256(p.encode()).hexdigest())

@@ -1,0 +1,137 @@
+{
+ "todo": 23,
+ "attempt": 2,
+ "work": "8a5b5044",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t23",
+ "head": "39973947f385863fd8a14071fa8eebcb396e0b1f",
+ "committed": false,
+ "model": "claude-opus-5-5",
+ "sourceSha256": {
+  "host/omo-bridge/agent-collaboration.ts": "74f1e4ac8268fb2d612d8c2316f4283ddc0f2d36532dd47d8fe8392a8399a869",
+  "src/agent/collaboration-admission.ts": "40c3c6f52badc156216ddfcaaec23ebe90735eb308ed90d47ea63267c832ec30",
+  "src/agent/collaboration-session.ts": "d7af10eacb61752579fb59e3663adb5ccce0e5e44283cac337f32a8449133ba7",
+  "src/agent/collaboration-types.ts": "e9f3fb0836106b05392736ef5d63f1d9d4d367789f189358a3a089eaf0a3a0d5",
+  "src/agent/collaboration.ts": "8a4508617086475e8fa07b5f6618df108f50415f24518589121463f8aca22828",
+  "src/agent/tool-permissions.ts": "4fa0ba4049b229747e033a6a7f32ab8f235748241582e31d6070fbb91e85dc87",
+  "src/hub.ts": "68e8eec9c2c8ae58765bd62cb3cd924c3e9f566af8690f41ee3b81da8d3b5159",
+  "src/main.ts": "9fb6403342e51995f9fe98abd086e8d421086d783c3857b1ab8f70bc16979a25",
+  "src/store.ts": "fd30ca497c7fd00a9a6984c66bf597d23ed250184c6b3cea99284959d1549a66",
+  "test/contract/agent-collaboration-read-engine.contract.test.ts": "566a070052f58e543e5febb724b9f3c6c9d58c0478499a62d5d81bc512375bad",
+  "test/contract/agent-collaboration-tool-permission.contract.test.ts": "1e47192ed665386b10b041a6ce04395b5cac6fa3314a7bad9ccb012eebbe86cf",
+  "test/fixtures/agent-collaboration-gaps-model.ts": "1fbe884c9c13fca38a71546621f7cec1167e3ce337b24357b711b5881759c970",
+  "test/unit/agent-collaboration-tool-permission.guards.ts": "37d6bcf68897384be774420cb1d354be240247b62aa527b19a81d5150eac7040",
+  "test/unit/security-check.test.ts": "fa9b203998e8cb211fe7bf4b8878e682d29ec0749546a21109e52ad2b37ea93c",
+  "test/mutation/agent-isolation-t23.test.ts": "c424c165d40c1ae7b9b7ab4825876b851201749352df83a5f89bb723a6bc3dcf",
+  "test/unit/agent-isolation-t23.guards.ts": "a800d0bdf93adc9cb55a006ff3141cd98c682c699684e4ce683045e96640860e",
+  "test/unit/agent-isolation-t23.test.ts": "63f21f55d17e2ed03de9b4a52cf32c8ee5cf15a2bb4b11be5d8a4f963aa96407"
+ },
+ "environment": "tsc and tests ran with node_modules = an APFS clone of agent-isolation-8a5b5044-int/node_modules (same bun.lock and package.json) linked into the worktree and copies, removed after the gates; own rev-3 E2 source and rev-7 contract engine built from the shared stock (read-only)",
+ "failFirst": "F.md (verifier inputs on attempt-1 bytes: T22-A 2/2 fail, probes U1/U4b/U4c/U6, engine probes E3/E5)",
+ "gates": [
+  {
+   "name": "tsc",
+   "result": "exit 0, 0 lines",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-tsc-final.log"
+  },
+  {
+   "name": "whole unit suite",
+   "command": "bun scripts/test-split.ts unit",
+   "result": "6214 pass / 1 fail (T12 generate_image, pre-existing order-dependent: fails in the full run on pristine HEAD 39973947, attempt-1 g-head-units, same HEAD)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-units-final.log"
+  },
+  {
+   "name": "t23 unit guards",
+   "result": "51/0"
+  },
+  {
+   "name": "collaboration batch 1",
+   "result": "17/4, the 4 known Q-10 restart cases",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-collab-1.log"
+  },
+  {
+   "name": "collaboration batch 2",
+   "result": "20/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-collab-2.log"
+  },
+  {
+   "name": "todo 17-19 and 22 contracts",
+   "result": "76/0 (T22-A passes)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-t17-19-22.log"
+  },
+  {
+   "name": "attachment-api",
+   "result": "35/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-att-api.log"
+  },
+  {
+   "name": "attachment-engine",
+   "result": "27/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-att-engine.log"
+  },
+  {
+   "name": "rev-7 policy-gate + registry",
+   "result": "2/0 (own rev-7 5.1.79-zgw.7)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-rev7-b.log"
+  },
+  {
+   "name": "ownership x3",
+   "result": "48/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-ownership-x3.log"
+  },
+  {
+   "name": "known-failure group",
+   "result": "9/19, exactly the 19 known names",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-known-19.log"
+  },
+  {
+   "name": "affected contracts",
+   "result": "agent-tool-engine 9 failures, the identical 9 names fail on the pristine HEAD tree (pre-existing in this environment); all other files pass",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-affected.log",
+   "head": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-head-tool-engine.log"
+  },
+  {
+   "name": "plan QA todo 23 (fresh copy)",
+   "result": "10/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-planqa-23.log"
+  },
+  {
+   "name": "todo-16 probes (fresh copy)",
+   "result": "16/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-t16.log"
+  },
+  {
+   "name": "manifest re-derive",
+   "result": "16 patches, 83 files verified, 0 unlisted, manifest 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a2-g-rederive.log"
+  },
+  {
+   "name": "mutation",
+   "result": "MUTATION_RESULT seed=1393002476 killed=226/226 ms=147525; MUTATION_RESULT seed=897204807 killed=226/226 ms=145759; 0 survivors, 0 equivalent",
+   "log": "mutation.md"
+  }
+ ],
+ "newTests": {
+  "unitGuards": 51,
+  "contractCases": 3,
+  "mutationSentinels": 51,
+  "ratio": "94%"
+ },
+ "changedExistingTests": [
+  {
+   "file": "test/unit/agent-isolation-t23.guards.ts",
+   "change": "Stop-while-parked guard now expects R to end",
+   "why": "operator Q1 decision text (F4)"
+  }
+ ],
+ "scan": {
+  "tool": "~/.bun/bin/zigmini scan <worktree> --scope tracked with a temporary GIT_INDEX_FILE holding the 17 changed files and task-23 evidence",
+  "scan1": "exit 0, didScan true, total 0, real index unchanged",
+  "scan2": "rerun after this file's final write; result in the final report (no file written after it)"
+ },
+ "notDone": [
+  "Nothing committed.",
+  "F8 not fixed by decision (code-flow note in progress.md).",
+  "Hub stage refusal catch and settle filter are covered by real-engine contracts, not unit mutation."
+ ]
+}

@@ -1,0 +1,4 @@
+# usage: perl waitlog.pl <log> <max-seconds>: returns when the log has an exit= line
+my ($log, $max) = @ARGV; my $t = 0;
+while ($t < $max) { if (open my $f, '<', $log) { while (<$f>) { if (/^exit=/) { print "DONE $_"; exit 0 } } close $f } select(undef, undef, undef, 5); $t += 5 }
+print "WAITING\n"; exit 1;

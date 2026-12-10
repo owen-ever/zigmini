@@ -1,0 +1,6 @@
+{"root":"wt","inherited":false,"start":null}
+{"root":"wt-mut","inherited":true,"start":{"action":"allow"}}
+113c113
+< +    if (typeof parentId !== "string" || parentId === session.getSessionId())
+---
+> +    if (typeof parentId !== "string" && parentId === session.getSessionId())

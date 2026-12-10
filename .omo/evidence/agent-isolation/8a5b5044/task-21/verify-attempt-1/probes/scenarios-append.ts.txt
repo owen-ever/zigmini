@@ -1,0 +1,61 @@
+
+// ---- todo-21 verifier probes (scratch copy only, never committed) ----
+/** One Send on the real Hub with extra input fields; returns the refusal error data or the admission. */
+async function v21Send(world: RuntimeWorld, conv: string, text: string, attachments: string[], extra: Body = {}): Promise<Record<string, unknown>> {
+	const socket = world.web.socket!;
+	const after = socket.events.length;
+	world.send(conv, text, attachments, crypto.randomUUID(), world.web, extra);
+	const event = await socket.wait(e => (e.type === "error" && e.conv === conv) || (e.type === "turn.completed" && e.conv === conv), after, 90_000);
+	const stored = socket.events.slice(after).filter(e => e.type === "message.user" && e.conv === conv).length;
+	return event.type === "error" ? { refused: true, stored, error: event.data } : { refused: false, stored };
+}
+export const V21_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
+	"V21-HUB": () => withWorld(async world => {
+		await connected(world);
+		const a = await agent(world, "V21 Hub");
+		const socket = world.web.socket!;
+		const id = await ready(world, a.convId, world.draft(), "v21-own.txt", "V21_OWN_SENTINEL\n");
+		await turn(world, a.convId, script(), [id]);
+		const ownRead = toolResults(world).join("").includes("V21_OWN_SENTINEL");
+		const ownSeq = userEvent(world, a.convId)!.seq as number;
+		const owner = await ownerClient(world);
+		const policy = async () => ((await (await agentApi(world, a.id, "/tool-permissions", { headers: owner })).json()) as { policy: Record<string, unknown> }).policy;
+		const opened = await policy();
+		const revoked = await agentApi(world, a.id, "/tool-permissions/revoke-all", { method: "POST", headers: { ...owner, "content-type": "application/json" },
+			body: JSON.stringify({ operationId: crypto.randomUUID(), expectedPolicyRevision: opened.policyRevision }) });
+		assert.equal(revoked.status, 200, await revoked.clone().text());
+		// blocked: old grant read, rotation while blocked, new Send, re-reference of the old message
+		await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
+		const blockedRead = lastToolResult(world);
+		const mark = socket.events.length;
+		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: a.convId }));
+		await socket.wait(event => event.type === "session.rotated" && event.conv === a.convId, mark, 60_000);
+		await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
+		const rotatedBlockedRead = lastToolResult(world);
+		const blockedId = await ready(world, a.convId, world.draft(), "v21-blocked.txt", "V21_BLOCKED_SENTINEL\n");
+		const blockedSend = await v21Send(world, a.convId, script(), [blockedId]);
+		const blockedReference = await v21Send(world, a.convId, script(), [], { references: [ownSeq] });
+		// reopen: old grant, re-reference, direct re-selection, then a newly picked file
+		await grantRead(world, a.id);
+		const reopened = await policy();
+		await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
+		const staleRead = lastToolResult(world);
+		const reopenedReference = await v21Send(world, a.convId, script(), [], { references: [ownSeq] });
+		const reopenedReselect = await v21Send(world, a.convId, script(), [id]);
+		const freshId = await ready(world, a.convId, world.draft(), "v21-new.txt", "V21_NEW_SENTINEL\n");
+		await turn(world, a.convId, script(), [freshId]);
+		const freshRead = toolResults(world).join("").includes("V21_NEW_SENTINEL");
+		const allTool = toolResults(world).join("\n");
+		const leakedBlocked = /V21_BLOCKED_SENTINEL/.test(allTool);
+		const proof = { ownRead, epochBefore: opened.authorityEpoch, epochAfter: reopened.authorityEpoch, accessAfter: reopened.accessState,
+			blockedRead: blockedRead.slice(0, 240), blockedLeaked: blockedRead.includes("V21_OWN_SENTINEL"),
+			rotatedBlockedRead: rotatedBlockedRead.slice(0, 240), rotatedBlockedLeaked: rotatedBlockedRead.includes("V21_OWN_SENTINEL"),
+			blockedSend, blockedReference, staleRead: staleRead.slice(0, 240), staleLeaked: staleRead.includes("V21_OWN_SENTINEL"),
+			reopenedReference, reopenedReselect, freshRead, leakedBlocked };
+		console.log(`V21_HUB_OBSERVED ${JSON.stringify(proof)}`);
+		const ok = ownRead && !proof.blockedLeaked && !proof.rotatedBlockedLeaked && blockedSend.refused === true && blockedSend.stored === 0 &&
+			blockedReference.refused === true && !proof.staleLeaked && freshRead && !leakedBlocked;
+		return ok ? { status: "passed", proof } : { status: "failed", reason: "v21 hub authority", proof };
+	}),
+};
+Object.assign(SCENARIOS, V21_SCENARIOS);

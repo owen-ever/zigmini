@@ -1,0 +1,84 @@
+{
+ "source": "mutation.log line G19_MUTATION",
+ "seed": 945973123,
+ "results": [
+  {
+   "id": "scoped-never-copied",
+   "file": "src/agent/artifacts.ts",
+   "line": 204,
+   "operator": "g19-copy",
+   "before": "\t\tif (artifact.storageClass === \"scoped_document\") return null;",
+   "after": "\t\tif (false) return null;",
+   "killedBy": "G19 a scoped document in a result is never copied: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 108
+  },
+  {
+   "id": "numbered-not-exact",
+   "file": "src/agent/artifacts.ts",
+   "line": 212,
+   "operator": "g19-copy",
+   "before": "\t\t\tname: `${input.requestId.slice(0, 8)}--${artifact.originalName}`, bytes, immutable: false });",
+   "after": "\t\t\tname: `${input.requestId.slice(0, 8)}--${artifact.originalName}`, bytes, immutable: false, exact: true });",
+   "killedBy": "G19 a name taken by the owner's own file gets a numbered copy and the owner's file stays unchanged: undefined == true",
+   "verdict": "killed",
+   "ms": 105
+  },
+  {
+   "id": "repeat-returns-record",
+   "file": "src/agent/artifacts.ts",
+   "line": 207,
+   "operator": "g19-copy",
+   "before": "\t\tif (prior.state === \"materialized\") return recordedCopy(prior.data);",
+   "after": "\t\tif (false) return recordedCopy(prior.data);",
+   "killedBy": "G19 a repeated delivery returns the first copy and writes nothing, even after the copy was deleted: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 106
+  },
+  {
+   "id": "reply-only",
+   "file": "src/agent/artifacts.ts",
+   "line": 227,
+   "operator": "g19-copy",
+   "before": "\t\tif (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+   "after": "\t\tif (!activation || !binding || activation.direction !== \"reply\" && false || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+   "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 105
+  },
+  {
+   "id": "refusal-recorded",
+   "file": "src/agent/artifacts.ts",
+   "line": 237,
+   "operator": "g19-copy",
+   "before": "\t\t\t\tthis.store.appendEvent(binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+   "after": "\t\t\t\tvoid (binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+   "killedBy": "G19 a revoked grant creates nothing and records the refusal: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 104
+  },
+  {
+   "id": "main-skipped",
+   "file": "src/agent/artifacts.ts",
+   "line": 227,
+   "operator": "g19-copy",
+   "before": "\t\tif (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+   "after": "\t\tif (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || false) return [];",
+   "killedBy": "G19 main receiving a result gets no copy and no record: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 105
+  }
+ ],
+ "survivors": [],
+ "equivalent": [],
+ "watchers": [
+  "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge",
+  "G19 a repeated delivery returns the first copy and writes nothing, even after the copy was deleted",
+  "G19 a name taken by the owner's own file gets a numbered copy and the owner's file stays unchanged",
+  "G19 a revoked grant creates nothing and records the refusal",
+  "G19 a scoped document in a result is never copied",
+  "G19 main receiving a result gets no copy and no record"
+ ],
+ "denominator": 10,
+ "ratio": 0.6
+}

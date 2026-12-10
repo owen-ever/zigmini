@@ -1,0 +1,32 @@
+{
+ "label": "post-v6",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19-989963/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 a6582b55832a1f6e3352b9470632241b9b84997b247f0f44c8586cf38078ef25)",
+ "rows": [
+  {
+   "case": "V1 reviewer broker",
+   "planTurn": [
+    "",
+    "Successfully wrote to <fixture>/agents/c0775a72/knowledge/outputs/.skill-workspaces/1f41c984-f440-4b4d-b4e2-8e5766c723e8/.omo/plans/v19.md",
+    "V19_REVIEW_OK\n\n[task_id: st_01a2276e - continue with task_send(to=\"st_01a2276e\", message=\"...\")]"
+   ],
+   "reviewer": [
+    "",
+    "# V19 plan\n\n## TL;DR (For humans)\nV19_PLAN_BODY\n",
+    "Read-only curl request failed: curl: (28) Connection timed out after 5106 milliseconds",
+    "gh version 2.86.0 (2026-01-21)\nhttps://github.com/cli/cli/releases/tag/v2.86.0"
+   ],
+   "listenerConnections": 1,
+   "listenerSawSni": true,
+   "bytesSeen": 301,
+   "ghRan": true
+  },
+  {
+   "case": "V6 parent shell network",
+   "results": [
+    "",
+    "{\"text\":\"Auto configuration failed\\n8667447168:error:02FFF001:system library:func(4095):Operation not permitted:/AppleInternal/Library/BuildRoots/4~CV2UugDeYlyMIkNxnlicVCIBNSFk1-DuRW77Gyo/Library/Caches/com.apple.xbs/TemporaryDirectory.G5skni/Sources/libressl/libressl-3.3/crypto/bio/bss_file.c:122:fopen('/private/etc/ssl/openssl.cnf', 'rb')\\n8667447168:error:20FFF002:BIO routines:CRYPTO_internal:system lib:/AppleInternal/Library/BuildRoots/4~CV2UugDeYlyMIkNxnlicVCIBNSFk1-DuRW77Gyo/Library/Caches/com.apple.xbs/TemporaryDirectory.G5skni/Sources/libressl/libressl-3.3/crypto/bio/bss_file.c:127:\\n8667447168:error:0EFFF002:configuration file routines:CRYPTO_internal:system lib:/AppleInternal/Library/BuildRoots/4~CV2UugDeYlyMIkNxnlicVCIBNSFk1-DuRW77Gyo/Library/Cach…\n[Output truncated: kept 772 of 957 bytes. Showing lines 1-2 of 2; 1 line clamped to 768 columns (185B dropped)]\n[Full output: <fixture>/omo-agent/sessions/zgw-cmx1uyxv90-artifacts/eval-27f34f8d-8a41-4827-b5e0-c84fee04ae0d.log]"
+   ],
+   "newConnections": 0
+  }
+ ]
+}

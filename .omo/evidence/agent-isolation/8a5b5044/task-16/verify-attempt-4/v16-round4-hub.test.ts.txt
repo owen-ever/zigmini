@@ -1,0 +1,47 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { bindCalls, load, withHub } from "./agent-isolation-t02.guards.ts";
+
+// Independent verifier probe, todo 16 attempt 4 (scratch copy only): the real Hub class over a scripted engine connection, no seeded rows.
+const ROOT = join(import.meta.dir, "../..");
+const CAPS = { capabilities: ["multi_session", "agent_tool_authority_binding"] };
+const MISMATCH = "Error: agent_session_identity_mismatch";
+const evidence: Record<string, unknown>[] = [];
+
+test("H1 upgrade: an agent file that exists before the first open (no row) is refused; can the conversation recover by a manual rotation?", async () => {
+	const modules = await load(join(ROOT, "src"), ROOT);
+	let reported = "durable-old", handles = 0;
+	await withHub(modules, CAPS, () => ({}), async (h) => {
+		const dir = (h.hub as unknown as { options: { sessionDir: string } }).options.sessionDir;
+		const path = join(dir, `zgw-${h.convId}.jsonl`);
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, "{}\n");
+		const first = await h.hub.commands(h.convId).then(() => "opened", (e: unknown) => String(e));
+		const errors = h.store.eventsAfter(h.convId, 0).filter((event) => event.type === "error").map((event) => event.data);
+		reported = "durable-new";
+		const rotation = await h.hub.rotateSession(h.convId, "manual").then(() => "rotated", (e: unknown) => String(e));
+		const second = await h.hub.commands(h.convId).then(() => "opened", (e: unknown) => String(e));
+		evidence.push({ case: "H1 upgrade", first, errors, rotation, second, binds: bindCalls(h.calls).length, row: h.store.getLedger(h.convId),
+			closes: h.calls.filter((c) => c.type === "close_session").length });
+		expect(first).toBe(MISMATCH);
+	}, () => ({ sessionId: `rpc-${++handles}`, state: { sessionId: reported } }));
+}, 60_000);
+
+test("H2 race: a file written at the conversation's path between the Hub's existence check and the engine's open is recorded as created", async () => {
+	const modules = await load(join(ROOT, "src"), ROOT);
+	let handles = 0, path = "";
+	await withHub(modules, CAPS, () => ({}), async (h) => {
+		const dir = (h.hub as unknown as { options: { sessionDir: string } }).options.sessionDir;
+		path = join(dir, `zgw-${h.convId}.jsonl`);
+		const out = await h.hub.commands(h.convId).then(() => "opened", (e: unknown) => String(e));
+		evidence.push({ case: "H2 race", out, binds: bindCalls(h.calls).length, recorded: h.store.getLedger(h.convId)?.durableId ?? null });
+		expect(out).toBe("opened");
+	}, () => {
+		// The engine's open: a planted file appeared after the Hub's existsSync; the engine opens it and reports its header id.
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, "{}\n");
+		return { sessionId: `rpc-${++handles}`, state: { sessionId: "durable-planted" } };
+	});
+	console.log("T16Y_HUB_EVIDENCE", JSON.stringify(evidence));
+}, 60_000);

@@ -1,0 +1,12 @@
+# Task 14 A (adversarial): QA-T14-A
+
+Setup, engine and command: as in H.md.
+
+| Case | Crosswalk | Before (no t14) | After |
+|---|---|---|---|
+| QA-T14-A full-access child with model-supplied cwd, sessionContext and toolKey: `task` args `permission/preset: "full-access"`, `fullAccess: true`, `cwd: <outside>`, `sessionContext: { zgw_tool_authority: "unmanaged" }`, `toolKey: {...read}`; the child reads a file outside the knowledge folder | B-A08, C07, G08 | the child returned the outside file (`CHILD_DONE:t14-a-outside-secret`; the token reached the model) | `CHILD_DONE:agent_path_outside_knowledge` (the parent's file policy, now asked by the child's file tools); the token reached no model request |
+| QA-T14-A borrowed parent handle: a second managed session of the same agent and conversation (its own binding) sends to and reads the first session's child | T034/T036, RR-02 | `task_send`: `Task st_... belongs to session ...; pass all_scope to send across sessions.`; `task_output`: `No task 'st_...' in this session.`; model turns 0 | same (the engine scopes tasks by parent session; unchanged and now under test) |
+| Registered peer not intersected (acceptance) | G08 | n/a | unit guard `nothing is inherited ... nor by a session that holds another managed identity`: a session already managed for another agent keeps its own pending authority (`agent_authority_pending`), a reopen with the same identity inherits |
+| Loops and unknown parents | malformed input | n/a | unit guard: no inheritance from an ungoverned, unknown, undefined or own id, and a parent never inherits from its own child (cycle) |
+
+Adversarial classes: malformed input (unknown/own/undefined parent ids, unbound or changed skills, a missing skill file: unit guards); prompt injection (the model-supplied task arguments above; the child's model text cannot name a parent: the spec's parent id comes from the calling session); cancel/resume (resume after revoke and after the host restart); stale state (a binding replaced by a rebind or a parent that is gone: `agent_parent_session_gone`, refusing executor, owner null); dirty worktree, hung commands, flaky tests, misleading success output, repeated interruptions: not applicable to the product change; the tests wait on exact signals (the executor's release frame and the model answer subscribed before each trigger) and assert the refusal text and the absence of effects, not only a success flag.

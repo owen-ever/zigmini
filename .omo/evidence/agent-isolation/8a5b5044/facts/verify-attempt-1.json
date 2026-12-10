@@ -1,0 +1,74 @@
+{
+ "task": "gateway work 8a5b5044 wave 5 facts fix: no OMO memory facts background session for managed registered-agent sessions (operator decision 2026-12-04, card 기억 정리 세션, answer (나))",
+ "verifier": "senpi-task st_01a24167, claude-opus-5-5 (Claude Opus 5.5)",
+ "attempt": 1,
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "The fix does what the decision asks. One replace block in the test-only t11 candidate patch turns factsEnabled into `void 0===e.env?.[zgwIdentityKey]&&(<stock>)`; e.env is the per-session env the t11 patch builds from the Hub's trusted context, every agent-role session with a memory component carries the key (fail closed, independent of the managed flag), and for every other session the expression returns the stock value (engine byte diff: 1 of 31685 files, one expression). Fail-first on d5d3db10: 10 agent facts requests and agent facts files; final bytes: 3/3 with 0 agent facts requests and files, main and work facts present. A queue written by the old engine is not launched after reopening on the new one; task children of an agent enqueue nothing. Manifests re-derive (only omo.js changed); deploy manifest and compat.json untouched. All gates pass with only pristine-identical failures; both changed-line mutants killed by the new guard on fresh seeds; scan clean. Open item: reflection (and dream by code) still run for managed agents as an ungoverned separate process with bash and edit on the operator's quick model; the kibitzer runs but is held to the managed agent's own model. That needs an operator decision; it is outside this fix.",
+ "bytes": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "head": "d5d3db10",
+  "sourceSha256MatchesDoneclaim": "6/6",
+  "finalTreeEqualsWorktree": true,
+  "unchanged": ["src/", "host/omo-bridge/", "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json (deploy manifest)", "src/engine/compat.json", "CHANGELOG.md", "docs/patch-notes-next.md"]
+ },
+ "manifests": {
+  "candidate": {"patches": 16, "files": 83, "originalMismatch": 0, "derivedMismatch": 0, "changed": {"node_modules/omo-ai/plugin/extensions/omo.js": "fa6dd984... -> fe6d6068... (= derived)"}},
+  "candidatePreT14": {"patches": 10, "files": 62, "originalMismatch": 0, "derivedMismatch": 0, "changed": {"node_modules/omo-ai/plugin/extensions/omo.js": "65aa1ccd... -> df8e27ca... (= derived)"}},
+  "engineByteDiff": "pristine vs final candidate clone: 1 of 31685 files differs (omo.js), one expression at offset 1220192",
+  "log": "verify-attempt-1/logs/manifest-rederive.log, verify-attempt-1/logs/engine-diff.log"
+ },
+ "failFirstAndContract": {
+  "failFirst": "ffirst (d5d3db10 product bytes + new contract and fixture helpers): exit 1, agentFactsRequests 10, facts files under both agent roots (verify-attempt-1/logs/ff-facts-pristine.log)",
+  "finalX3": "3 pass / 0 fail; agentFactsRequests 0, agentFactsPaths [], sharedFactsPaths 32/24/24, mainTurns 21/18/21, workTurns 30/30/29, processesLeft 0 (verify-attempt-1/logs/g-facts-x3.log)",
+  "waits": "exact signals (agent_end, the control's own facts request) bounded by MEMORY_WAIT_MS; no sleep"
+ },
+ "attacks": {
+  "agentWithoutKeyButWithMemory": "none for zgw_role agent (zgwMemoryEnv: zgwClosed or key set); task children have a keyless memory component but stock skips worker-role user activity, so nothing is enqueued (P4: 6 in-process children, no facts request, no memory file). Confirmed",
+  "openPaths": "every agent conversation opens through src/hub.ts:4334-4351 with zgw_role agent (reopen, rotation, restore, collaboration peer); reopen on the final engine confirmed in P3; the rest code-read",
+  "staleQueue": "pristine engine left 17 queue entries for agent-a; reopened on the final engine: 0 agent facts requests, 0 pending content sent, no queue/run/memory file changed (2 lock files touched by housekeeping). Confirmed (P3)",
+  "nonAgentUnchanged": "byte diff: for an env without the key the new expression returns the stock value; main, work and unmanaged reach facts in every run. Turn-count equality is not a valid signal (nondeterministic: P1 14/30/30 vs P2 30/22/30; contract main 21/18/21)",
+  "otherEffects": "factsEnabled is read only by the 5 facts wiring callers; nothing else changed"
+ },
+ "gates": {
+  "tsc": "tsc_exit=0 (7.0.2)",
+  "newContractX3": "3/0",
+  "todo11MemoryContract": "3/0",
+  "todo9Contracts": "61/0, exit 0",
+  "providerProcessX3": "3/0",
+  "ownershipX3": "48/0",
+  "knownFailureGroup": "9 pass / 19 fail; 19 names identical to pristine 474dcca5 (0 added, 0 missing)",
+  "wholeUnitSuite": "6395 pass / 2 fail (T12 generate_image, bug 418 lab engine: same as pristine 474dcca5); 5 alone files exit 0. Alone runs: T12 passes, bug 418 fails identically (engine_hash_mismatch session-router-close.js) on final and on pristine d5d3db10",
+  "mutation": "agent-isolation-t11 seed 149329189: gateway 1/1, engine 10/10; seed 2425343738: gateway 1/1, engine 10/10; 0 survivors; changed line 29: equality-flip killed twice, logical-flip killed once, all by the new guard 't11 engine F'",
+  "scan": {"scan1": "exit 0, didScan true, total 0, baseline revision 6 verified, 48 files staged, worktree index unchanged (verify-attempt-1/logs/scan-1.log)", "scan2": "run after this json was final, on every changed/untracked file and the whole facts/ folder: verify-attempt-1/logs/scan-2.log"}
+ },
+ "findings": [
+  {"id": "F-FIX", "severity": "none", "blocking": false, "status": "confirmed", "text": "The facts fix is correct, fail-closed, limited to the facts gate, tested by a contract that fails first and a guard that kills both changed-line mutants."},
+  {"id": "O-REFL", "severity": "high (estimated) / medium (confirmed part)", "blocking": "not for this fix; blocking for todo 30 unless the operator decides", "status": "launch, model and tools confirmed; content on the wire and sandbox reads estimated", "text": "OMO reflection runs for a managed registered agent (P5/P6: one request each for managed agent-a and agent-b) as a separate detached -p process with --tools bash,edit, on the operator's quick-category model even when that model is outside the agent's own (fixture-quick), so outside the todo-9 fence and the allowed-model check. The persona tells the model to read the conversation payload at TRANSCRIPT_PATH with bash; the macOS sandbox profile only denies writes outside the memory dirs. Dream uses the same spawn path (not observed within 60 s/30 s after close)."},
+  {"id": "O-KIB", "severity": "low", "blocking": false, "status": "confirmed", "text": "The kibitzer runs for registered agents and sends the agent's conversation to the quick-category model; for a managed agent it is held to the agent's own model (P5: outside model, not sent; P6: own model, sent), consistent with todo-14 inheritance. Agent sessions without a pushed policy are not governed."},
+  {"id": "O-SUM", "severity": "low", "blocking": false, "status": "engine behaviour confirmed with a summary-shaped session; reachability from agent replies estimated", "text": "The gateway speech-summary worker (kind worker, no context) is an ordinary operator memory session: a summary prompt carrying an agent's reply text is journaled in the operator's shared memory root and fed to its facts and kibitzer runs (P4). Pre-existing; not an agent session; owner todo 11 follow-up."},
+  {"id": "I-P2", "severity": "info", "blocking": false, "status": "confirmed", "text": "Trigger-turn equality between pristine and final is nondeterministic and not a signal; equivalence for non-agent sessions rests on the engine byte diff."},
+  {"id": "I-LOCK", "severity": "info", "blocking": false, "status": "confirmed", "text": "Opening an agent whose root holds an old facts queue touches 2 lock files (queue-store locking, run housekeeping) in the agent's own root; no launch, no request."}
+ ],
+ "openItem": {
+  "question": "Do OMO's other memory background personas (reflection, dream, kibitzer) run for a managed registered-agent session and send its conversation outside the todo-9 fence?",
+  "reflection": {"runs": "yes (confirmed, P5/P6)", "outsideFence": "yes (confirmed: separate process, model outside the agent's own accepted)", "conversationSent": "estimated (persona reads TRANSCRIPT_PATH with bash; fixture model calls no tool)", "severity": "high (estimated)"},
+  "dream": {"runs": "not observed within 60 s/30 s after close (estimated: schedule-bound, same spawn path as reflection)", "outsideFence": "estimated yes (code)", "severity": "high (estimated) when it fires"},
+  "kibitzer": {"runs": "yes (confirmed, P4/P5/P6)", "outsideFence": "no for managed agents (confirmed by P5/P6 pair: held to the agent's own model); unmanaged agent sessions ungoverned", "conversationSent": "yes (confirmed: agent's marker in the request)", "severity": "low"},
+  "coveredByDecision": "Not literally (the card named the facts session). Its intent (automatic background memory off for agents) covers reflection and dream, but turning them off changes what agents keep (automatic MEMORY.md upkeep and consolidation), so it needs an explicit operator confirmation.",
+  "options": [
+   "1. Extend (나) to reflection and dream (optionally kibitzer) for registered agents: same identity-key gate at their launch points in the t11 candidate patch. Result: no ungoverned background process or model for agents; agents keep MEMORY.md and the memory tool, lose automatic upkeep, consolidation and recall advice.",
+   "2. Govern them: run reflection/dream as governed children (allowed models, executor bash limits, todo-9 fence). Result: agents keep automatic upkeep; larger engine change and tests.",
+   "3. Accept and document: keep the quick category acceptable for every agent; accept host-wide reads by the reflection bash. Result: no change; residual risk stays."
+  ],
+  "recommendation": "Option 1 for reflection and dream; kibitzer may stay for managed agents (inside the limits, advice only) unless the operator reads (나) as all automatic background memory. Owner todo 11 with todo 9/14; decide before the wave-5 dev merge, at the latest todo 30."
+ },
+ "evidence": ["verify-attempt-1/notes.md", "verify-attempt-1/facts-manual-qa.md", "verify-attempt-1/logs/", "verify-attempt-1/mutation/", "verify-attempt-1/probes/"],
+ "cleanup": {
+  "processes": "every contract and probe reports processesLeft 0",
+  "engines": "own engines only (digests equal pre/post every heavy command); shared engine digest 253e8d12... at start and end",
+  "production": "~/.zigmini written only by the slot launcher and the scan; ~/.zigmini/data never opened; production only through the scan's read-only revision check; no real network",
+  "git": "no commit, no stage in the worktree index (scan uses a copy and a temporary GIT_INDEX_FILE; index hash unchanged)",
+  "scratch": "~/Developer/zigmini-gateway-wt/facts-verify1-root removed after scan-2 (absolute-path check); confirmed in the final report"
+ }
+}

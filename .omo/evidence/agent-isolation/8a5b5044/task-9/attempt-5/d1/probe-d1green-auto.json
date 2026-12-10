@@ -1,0 +1,21 @@
+{
+ "engine": "$TMPDIR/<owned root>/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (E2 5.1.79 revision 1 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch; candidate manifest sha256 083fdd3edb88a2be1774e300718dc1139a5ac163215154fdcc636e3ed3591958)",
+ "cursor": {
+  "api": "claude-sdk-oauth",
+  "setUngoverned": true,
+  "promptGoverned": {
+   "error": "senpi:no-turn-retry:agent_model_lane_unsupported",
+   "cursorStreams": 0
+  },
+  "switchGoverned": {
+   "success": false,
+   "error": "senpi:no-turn-retry:agent_model_lane_unsupported"
+  },
+  "cursorStreams": 0
+ },
+ "processes": {
+  "stopped": 2,
+  "unexited": 0,
+  "left": 0
+ }
+}

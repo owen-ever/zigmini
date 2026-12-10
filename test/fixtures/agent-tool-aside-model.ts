@@ -14,6 +14,25 @@ const chunk = (delta: object, finish: string | null) =>
 const respond = (body: string) => new Response(`${body}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
 const say = (content: string) => respond(chunk({ role: "assistant", content }, null) + chunk({}, "stop"));
 
+/**
+ * Agent isolation todo 20: `ASIDE_SEQ {"tag","calls":[...],"control"?}` makes the zgw_aside calls of `calls` one after another in one
+ * turn, then answers FINAL:<results>. A string value may name an earlier result: "$tab:<text>" the handle of the last listed tab whose
+ * address contains <text>, "$opened" the last opened work tab, "$handle" the last result's tab, "$rev" the last snapshotRevision. With
+ * `control`, the model asks <control>/step before each call, so the test acts at an exact step.
+ */
+type SeqSpec = { readonly tag: string; readonly calls: readonly Record<string, string>[]; readonly control?: string };
+function seqValue(value: string, results: readonly Record<string, unknown>[]): string {
+	const last = (has: (result: Record<string, unknown>) => boolean) => [...results].reverse().find(has);
+	if (value.startsWith("$tab:")) {
+		const tabs = (last((result) => Array.isArray(result.tabs))?.tabs ?? []) as { targetHandle: string; url: string }[];
+		return tabs.find((tab) => tab.url.includes(value.slice(5)))?.targetHandle ?? "missing";
+	}
+	if (value === "$opened") return String(last((result) => result.background !== undefined)?.targetHandle ?? "missing");
+	if (value === "$handle") return String(last((result) => typeof result.targetHandle === "string")?.targetHandle ?? "missing");
+	if (value === "$rev") return String(last((result) => typeof result.snapshotRevision === "string")?.snapshotRevision ?? "missing");
+	return value;
+}
+
 Bun.serve({
 	hostname: "127.0.0.1", port: Number(process.env.FAKE_MODEL_PORT), idleTimeout: 0,
 	async fetch(request) {
@@ -25,6 +44,28 @@ Bun.serve({
 		const systemSeen = body.messages.some((message) => (message.role === "system" || message.role === "developer") && text(message).includes("ROLE_FIXTURE"));
 		let kind: string;
 		let response: Response;
+		const seqAt = body.messages.map((message) => message.role === "user" && text(message).includes("ASIDE_SEQ ")).lastIndexOf(true);
+		if (seqAt >= 0) {
+			const prompt = text(body.messages[seqAt]);
+			const spec = JSON.parse(prompt.slice(prompt.indexOf("ASIDE_SEQ ") + "ASIDE_SEQ ".length)) as SeqSpec;
+			const results = body.messages.slice(seqAt + 1).filter((message) => message.role === "tool").map((message) => {
+				try { return JSON.parse(text(message)) as Record<string, unknown>; } catch { return {}; }
+			});
+			const step = results.length;
+			const next = spec.calls[step];
+			if (next) {
+				if (spec.control) await fetch(`${spec.control}/step?tag=${encodeURIComponent(spec.tag)}&k=${step}`);
+				kind = "call";
+				const args = Object.fromEntries(Object.entries(next).map(([key, value]) => [key, seqValue(value, results)]));
+				response = respond(chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_${spec.tag}_${step}`, type: "function",
+					function: { name: "zgw_aside", arguments: JSON.stringify(args) } }] }, null) + chunk({}, "tool_calls"));
+			} else {
+				kind = "final";
+				response = say(`FINAL:${JSON.stringify(results)}`);
+			}
+			if (process.env.FAKE_MODEL_LOG) appendFileSync(process.env.FAKE_MODEL_LOG, `${JSON.stringify({ kind, tools: [], daily: false, systemSeen: false, last: text(last).slice(0, 2000) })}\n`);
+			return response;
+		}
 		// ASIDE_ACT: open a work tab, read it, then click its first element.
 		const act = body.messages.some((message) => message.role === "user" && text(message).includes("ASIDE_ACT"));
 		const handle = /"targetHandle":"(ash_[^"]+)"/.exec(text(last))?.[1];

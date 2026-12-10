@@ -1,0 +1,231 @@
+{
+  "target": "agent tool catalog (src/agent/tool-catalog.ts)",
+  "seed": 1188246953,
+  "count": 20,
+  "candidates": 60,
+  "excluded": {},
+  "ms": 2361,
+  "results": [
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (!descriptor.operations.includes(operation)) return { decision: \"deny\", reason: \"unknown_operation\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 427,
+      "operator": "statement-deletion",
+      "before": "\tif (!descriptor.operations.includes(operation)) return { decision: \"deny\", reason: \"unknown_operation\" };",
+      "after": "",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#negation-removal#0#if (!known) return unclassifiedDescriptor(meta, key);",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 297,
+      "operator": "negation-removal",
+      "before": "\tif (!known) return unclassifiedDescriptor(meta, key);",
+      "after": "\tif (known) return unclassifiedDescriptor(meta, key);",
+      "killedBy": "Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (grant.incarnation !== access.lifecycleEpoch) return { decision: \"deny\", reason: \"lifecycle_epoch_mismatch\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 431,
+      "operator": "equality-flip",
+      "before": "\tif (grant.incarnation !== access.lifecycleEpoch) return { decision: \"deny\", reason: \"lifecycle_epoch_mismatch\" };",
+      "after": "\tif (grant.incarnation === access.lifecycleEpoch) return { decision: \"deny\", reason: \"lifecycle_epoch_mismatch\" };",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (input.target === null) return { decision: \"deny\", reason: \"proxy_target_unresolved\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 457,
+      "operator": "statement-deletion",
+      "before": "\tif (input.target === null) return { decision: \"deny\", reason: \"proxy_target_unresolved\" };",
+      "after": "",
+      "killedBy": "Q10: a proxy call is checked against its inner target; target change denies: null is not an object (evaluating 'meta.sourceKind')",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (outer.restrictionAdapter !== \"mcp_proxy\") return authorizeTool({ ...input, descriptor: outer });",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 456,
+      "operator": "equality-flip",
+      "before": "\tif (outer.restrictionAdapter !== \"mcp_proxy\") return authorizeTool({ ...input, descriptor: outer });",
+      "after": "\tif (outer.restrictionAdapter === \"mcp_proxy\") return authorizeTool({ ...input, descriptor: outer });",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (reconcile.state === \"unrelated\") return { decision: \"deny\", reason: \"grant_tool_mismatch\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 435,
+      "operator": "statement-deletion",
+      "before": "\tif (reconcile.state === \"unrelated\") return { decision: \"deny\", reason: \"grant_tool_mismatch\" };",
+      "after": "",
+      "killedBy": "Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#negation-removal#0#if (!grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 437,
+      "operator": "negation-removal",
+      "before": "\tif (!grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };",
+      "after": "\tif (grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#return readyOutcome(descriptor);",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 438,
+      "operator": "statement-deletion",
+      "before": "\treturn readyOutcome(descriptor);",
+      "after": "",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (grant.authorityEpoch !== access.authorityEpoch) return { decision: \"deny\", reason: \"authority_epoch_mismatch\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 432,
+      "operator": "equality-flip",
+      "before": "\tif (grant.authorityEpoch !== access.authorityEpoch) return { decision: \"deny\", reason: \"authority_epoch_mismatch\" };",
+      "after": "\tif (grant.authorityEpoch === access.authorityEpoch) return { decision: \"deny\", reason: \"authority_epoch_mismatch\" };",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (reconcile.state === \"unrelated\") return { decision: \"deny\", reason: \"grant_tool_mismatch\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 435,
+      "operator": "equality-flip",
+      "before": "\tif (reconcile.state === \"unrelated\") return { decision: \"deny\", reason: \"grant_tool_mismatch\" };",
+      "after": "\tif (reconcile.state !== \"unrelated\") return { decision: \"deny\", reason: \"grant_tool_mismatch\" };",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#const known = CATALOG.find((row) => row.exposedName === tool.name && row.sourceKind !== \"mcp\");",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 404,
+      "operator": "equality-flip",
+      "before": "\tconst known = CATALOG.find((row) => row.exposedName === tool.name && row.sourceKind !== \"mcp\");",
+      "after": "\tconst known = CATALOG.find((row) => row.exposedName !== tool.name && row.sourceKind !== \"mcp\");",
+      "killedBy": "D2: a held call request names the catalog source and the operation the call needs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (!grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 437,
+      "operator": "statement-deletion",
+      "before": "\tif (!grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };",
+      "after": "",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#logical-flip#0#if (descriptor.roleOnly !== null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 426,
+      "operator": "logical-flip",
+      "before": "\tif (descriptor.roleOnly !== null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };",
+      "after": "\tif (descriptor.roleOnly !== null || descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };",
+      "killedBy": "Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (!sameTool(grant, descriptor)) return { state: \"unrelated\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 351,
+      "operator": "statement-deletion",
+      "before": "\tif (!sameTool(grant, descriptor)) return { state: \"unrelated\" };",
+      "after": "",
+      "killedBy": "Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (descriptor.bootstrap || descriptor.roleOnly !== null) return { decision: \"allow\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 428,
+      "operator": "statement-deletion",
+      "before": "\tif (descriptor.bootstrap || descriptor.roleOnly !== null) return { decision: \"allow\" };",
+      "after": "",
+      "killedBy": "bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#return BY_IDENTITY.get(identity(toolKey.sourceKind, toolKey.ownerId, toolKey.originalName))?.operations ?? null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 361,
+      "operator": "statement-deletion",
+      "before": "\treturn BY_IDENTITY.get(identity(toolKey.sourceKind, toolKey.ownerId, toolKey.originalName))?.operations ?? null;",
+      "after": "",
+      "killedBy": "tool unit: toolOperations names every catalog operation of a known tool by its key and nothing for an unknown tool: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (access.accessState !== \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 423,
+      "operator": "equality-flip",
+      "before": "\tif (access.accessState !== \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "\tif (access.accessState === \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "killedBy": "Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (descriptor.roleOnly !== null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 426,
+      "operator": "statement-deletion",
+      "before": "\tif (descriptor.roleOnly !== null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };",
+      "after": "",
+      "killedBy": "bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (grant.agentId !== access.agentId) return { decision: \"deny\", reason: \"grant_agent_mismatch\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 430,
+      "operator": "equality-flip",
+      "before": "\tif (grant.agentId !== access.agentId) return { decision: \"deny\", reason: \"grant_agent_mismatch\" };",
+      "after": "\tif (grant.agentId === access.agentId) return { decision: \"deny\", reason: \"grant_agent_mismatch\" };",
+      "killedBy": "a matching active grant allows only its operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#if (input.target === null) return { decision: \"deny\", reason: \"proxy_target_unresolved\" };",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 457,
+      "operator": "equality-flip",
+      "before": "\tif (input.target === null) return { decision: \"deny\", reason: \"proxy_target_unresolved\" };",
+      "after": "\tif (input.target !== null) return { decision: \"deny\", reason: \"proxy_target_unresolved\" };",
+      "killedBy": "Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,21 @@
+// Verifier scratch only: builds one engine revision into my own cache from a stock copy of the shared folder (read-only source).
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { contractEngineDir, ensureContractEngine } from "./test/fixtures/contract-engine.ts";
+import { buildPatched, candidateExecutable, manifestOf } from "./src/engine/install.ts";
+import { engineBuildId } from "./src/engine/build-id.ts";
+const [patchDir, cache, sharedStock] = process.argv.slice(2) as [string, string, string];
+const version = "5.1.79";
+const manifestText = readFileSync(join(patchDir, `omo-${version}-gateway-port.manifest.json`), "utf8");
+const manifest = manifestOf(version, patchDir)!;
+const dir = contractEngineDir({ ZGW_CONTRACT_ENGINE_CACHE: cache }, { version, manifestText });
+mkdirSync(dirname(dir), { recursive: true });
+await ensureContractEngine(dir, version, manifest, async (omoDir) => {
+	mkdirSync(omoDir, { recursive: true });
+	execFileSync("cp", ["-cR", sharedStock, join(omoDir, version)]);
+	buildPatched(version, omoDir, patchDir);
+});
+const root = join(dir, "omo", engineBuildId(version, manifest.revision));
+candidateExecutable(root);
+console.log("BUILT", manifest.revision, root);

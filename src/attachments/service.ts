@@ -2,7 +2,9 @@ import type { Database } from "bun:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type { VerifiedManagedCall } from "../agent/managed-call.ts";
+import { access as agentToolAccess } from "../agent/tool-permissions.ts";
 import type { AttachmentCleanupDeps } from "../housekeeping/collectors/attachment-cleanup.ts";
 import { moveToTrash, type Trash } from "../housekeeping/trash.ts";
 import { PROTOCOL_VERSION, type MessageReference } from "../protocol.ts";
@@ -14,8 +16,8 @@ import { NativeDocumentError, readNativeDocument, type NativeDocumentBuild, type
 import type { ManagedBindings } from "./managed-binding.ts";
 import { DocumentPreparationError, prepareText, readPreparedText, type PreparedText } from "./prepare.ts";
 import {
-	AttachmentStoreError, type AttachmentAccepted, type AttachmentAdmission, type AttachmentCAS, type AttachmentEncoding, type AttachmentFormat, type AttachmentGate,
-	type AttachmentJob, type AttachmentManifest, type AttachmentMetadata, type AttachmentPreparation, type AttachmentRecipient, type AttachmentScope,
+	AttachmentStoreError, type AttachmentAccepted, type AttachmentAdmission, type AttachmentCAS, type AttachmentCurrent, type AttachmentEncoding, type AttachmentFormat, type AttachmentGate,
+	type AttachmentJob, type AttachmentManifest, type AttachmentMetadata, type AttachmentPreparation, type AttachmentScope,
 	type SelectedAttachmentExport,
 } from "./types.ts";
 
@@ -109,12 +111,19 @@ export class AttachmentService {
 	}
 	get bindings(): ManagedBindings { return this.o.bindings; }
 
-	/** Standalone lifecycle adapter: deleting an agent advances its epoch, so a restored agent never matches an older scope. */
-	private current(tx: Database, scope: AttachmentScope) {
+	/**
+	 * Lifecycle and authority adapter: deleting an agent advances its epoch, so a restored agent never matches an older scope.
+	 * An agent recipient also carries its 294 access state and authority epoch, read in this same transaction, so a revoke-all
+	 * or a later reopen decides every admission and release (main has no 294 authority).
+	 */
+	private current(tx: Database, scope: AttachmentScope): AttachmentCurrent {
 		const row = tx.query<{ agent_id: string | null; hidden: number }, [string]>("SELECT agent_id,hidden FROM conversations WHERE id=?").get(scope.convId);
 		if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError("attachment_scope_mismatch");
-		const recipient: AttachmentRecipient = row.agent_id ? { kind: "agent", id: row.agent_id, epoch: this.o.store.attachments.recipientEpoch(row.agent_id) } : { kind: "main", id: "main", epoch: 1 };
-		return { convEpoch: 1, recipient, ownerActive: this.ownerActive(scope.ownerPrincipal) };
+		const ownerActive = this.ownerActive(scope.ownerPrincipal);
+		if (!row.agent_id) return { convEpoch: 1, recipient: { kind: "main", id: "main", epoch: 1 }, ownerActive };
+		const view = agentToolAccess(tx, row.agent_id);
+		return { convEpoch: 1, recipient: { kind: "agent", id: row.agent_id, epoch: this.o.store.attachments.recipientEpoch(row.agent_id) }, ownerActive,
+			authority: { epoch: view.authorityEpoch, accessState: view.accessState, policyRevision: view.policyRevision } };
 	}
 	ownerActive(principal: string): boolean {
 		if (principal.startsWith("web:")) return true;
@@ -694,14 +703,28 @@ export class AttachmentService {
 		} catch (error) { attachments.abandonRead(lease); return label(error); }
 	}
 	/** C9-2 standalone provider. 292 owns the request transaction, target policy and recipient grant. */
-	async exportSelectedAttachment(input: { readonly source: { readonly convId: string; readonly recipient: { readonly kind: "main" | "agent"; readonly id: string } }; readonly attachmentId: string; readonly targetAgentId: string; readonly operationKey: string }) {
-		const attachments = this.o.store.attachments;
+	async exportSelectedAttachment(input: ExportRequest) {
+		const receipt = this.selectExport(input);
+		return { ...await this.exportBytes(receipt), receipt };
+	}
+	/**
+	 * 292 N1 metadata preflight: the source's newest Send-bound active grant, chosen once per operation key and then fixed (a retry of the
+	 * same operation gets the same grant, never a newer one). It reads no bytes and mints no recipient grant.
+	 */
+	selectExport(input: ExportRequest): SelectedAttachmentExport {
 		if (typeof input.operationKey !== "string" || !input.operationKey || typeof input.targetAgentId !== "string" || !input.targetAgentId) throw new AttachmentStoreError("invalid_attachment_input", 400);
+		const attachments = this.o.store.attachments;
 		const eligible = attachments.activeGrant(input.attachmentId, input.source.convId, input.source.recipient, this.gate);
-		const receipt = attachments.recordExport(input.operationKey, sha(JSON.stringify([input.source, input.attachmentId, input.targetAgentId, eligible.originalSha256])), input.attachmentId, eligible);
-		const bytes = this.readOriginal(input.attachmentId);
+		return attachments.recordExport(input.operationKey, sha(JSON.stringify([input.source, input.attachmentId, input.targetAgentId, eligible.originalSha256])), input.attachmentId, eligible);
+	}
+	/** The original bytes of exactly this receipt's grant. The grant, its epochs and the 294 access are decided again after the read, at release. */
+	async exportBytes(receipt: SelectedAttachmentExport): Promise<{ readonly bytes: Uint8Array; readonly sha256: string; readonly format: string; readonly name: string; readonly mediaType: string }> {
+		const bytes = this.readOriginal(receipt.attachmentId);
 		if (!bytes || sha(bytes) !== receipt.originalSha256) throw new AttachmentStoreError("attachment_original_unavailable", 410);
-		return { bytes, sha256: receipt.originalSha256, format: receipt.format, name: receipt.name, receipt };
+		await this.o.beforeRelease?.();
+		const current = this.o.store.attachments.grantReceipt(receipt.sourceGrantId, receipt.attachmentId, receipt.sourceConvId, this.recipientOf(receipt.sourceConvId), this.gate);
+		if (!isDeepStrictEqual(current, receipt)) throw new AttachmentStoreError("attachment_scope_mismatch");
+		return { bytes, sha256: receipt.originalSha256, format: receipt.format, name: receipt.name, mediaType: EXPORT_MEDIA_TYPES[receipt.format] ?? "application/octet-stream" };
 	}
 	assertSelectedExportEligible(tx: Database, receipt: SelectedAttachmentExport): undefined {
 		return this.o.store.attachments.assertSelectedExportEligible(tx, receipt, this.gate);
@@ -725,5 +748,7 @@ export class AttachmentService {
 	}
 }
 
+type ExportRequest = { readonly source: { readonly convId: string; readonly recipient: { readonly kind: "main" | "agent"; readonly id: string } }; readonly attachmentId: string; readonly targetAgentId: string; readonly operationKey: string };
+const EXPORT_MEDIA_TYPES: Readonly<Record<string, string>> = { pdf: "application/pdf", txt: "text/plain", md: "text/markdown", html: "text/html" };
 export const deviceRevision = (device: { readonly secretHash: string; readonly createdAt: string }): string =>
 	sha(JSON.stringify([device.secretHash, device.createdAt])).slice(0, 32);

@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll } from "bun:test";
 import { guardSpawn } from "./fixtures/isolated-home.ts";
@@ -14,3 +16,10 @@ for (const key of PRODUCTION_INSTALL_ENV) delete process.env[key];
 process.env.ZGW_TRASH_BIN = join(import.meta.dir, "fixtures/refuse-real-trash.sh");
 // Bug 451: the children of this test process write Bun's compile cache into a folder removed after its last test.
 useTestCompileCache(afterAll);
+// Todo 20 (verifier V3-1): the product's Tailscale lookup stays inside ZGW_TAILSCALE_ROOT; this empty folder gives it nothing, so no test
+// runs this Mac's real tailscale CLI. guardSpawn hands it to every child, whatever env the test builds; a nested test run keeps its parent's.
+if (!process.env.ZGW_TAILSCALE_ROOT) {
+	const noTailscale = mkdtempSync(join(tmpdir(), "zgw-test-no-tailscale-"));
+	process.env.ZGW_TAILSCALE_ROOT = noTailscale;
+	afterAll(() => rmSync(noTailscale, { recursive: true, force: true }));
+}

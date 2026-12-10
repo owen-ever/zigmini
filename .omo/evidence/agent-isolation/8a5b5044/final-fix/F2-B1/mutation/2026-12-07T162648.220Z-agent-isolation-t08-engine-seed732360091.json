@@ -1,0 +1,121 @@
+{
+  "target": "agent isolation todo 8: omo-5.1.79-agent-isolation-t08.patch authority resources (dispatch.js), network fence (webfetch fetcher.js), webfetch/web_search/MCP resource wiring",
+  "seed": 732360091,
+  "suite": "engine",
+  "candidates": 126,
+  "excluded": {},
+  "ms": 69519,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#negation-removal#0#+            if (agent !== undefined && !agentResourceAllowed(agent, `mcp:${params.server}`))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 622,
+      "operator": "negation-removal",
+      "before": "+            if (agent !== undefined && !agentResourceAllowed(agent, `mcp:${params.server}`))",
+      "after": "+            if (agent !== undefined && agentResourceAllowed(agent, `mcp:${params.server}`))",
+      "killedBy": "QA-T08-H/F MCP resources: a governed list without a server shows only the allowed servers; another server's read is refused with no read: agent_tool_denied: scope_not_granted",
+      "verdict": "killed",
+      "ms": 6226
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#logical-flip#0#+    return target !== undefined && grant.owner === target[0] && grant.toolName === target[1];",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "+    return target !== undefined && grant.owner === target[0] && grant.toolName === target[1];",
+      "after": "+    return target !== undefined || grant.owner === target[0] && grant.toolName === target[1];",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: agent_tool_denied: agent_authority_failed",
+      "verdict": "killed",
+      "ms": 6073
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#1#+    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((part) => typeof part === \"string\" && part.length > 0) ? parsed : undefined;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "+    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((part) => typeof part === \"string\" && part.length > 0) ? parsed : undefined;",
+      "after": "+    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((part) => typeof part !== \"string\" && part.length > 0) ? parsed : undefined;",
+      "killedBy": "QA-T08 policy resources: a webfetch/web_search grant naming nothing covers its public targets, a named grant only what it names, an MCP resource grant naming nothing only the granted MCP tools' servers, an opaque tool only its exact arguments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 6158
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#negation-removal#0#+            if (params.server !== undefined && !allowed(params.server))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 609,
+      "operator": "negation-removal",
+      "before": "+            if (params.server !== undefined && !allowed(params.server))",
+      "after": "+            if (params.server !== undefined && allowed(params.server))",
+      "killedBy": "QA-T08-H/F MCP resources: a governed list without a server shows only the allowed servers; another server's read is refused with no read: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 6210
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#2#+    return target !== undefined && grant.owner === target[0] && grant.toolName === target[1];",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "+    return target !== undefined && grant.owner === target[0] && grant.toolName === target[1];",
+      "after": "+    return target !== undefined && grant.owner === target[0] && grant.toolName !== target[1];",
+      "killedBy": "QA-T08-H/A MCP grant identity: the gateway's MCP grant runs exactly that server tool from the MCP extension; another tool, an extension spelling the same identity and a non-MCP path never match: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 6175
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+    return (g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0 || (g[0] & 0xff00) === 0xff00;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 242,
+      "operator": "equality-flip",
+      "before": "+    return (g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0 || (g[0] & 0xff00) === 0xff00;",
+      "after": "+    return (g[0] & 0xfe00) !== 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0 || (g[0] & 0xff00) === 0xff00;",
+      "killedBy": "QA-T08-A encoded and literal targets are refused before any lookup: engine http[:]//[2606[:]4700[:][:]1111]/",
+      "verdict": "killed",
+      "ms": 6110
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+    if (typeof registration.authority.checkResource !== \"function\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 19,
+      "operator": "equality-flip",
+      "before": "+    if (typeof registration.authority.checkResource !== \"function\")",
+      "after": "+    if (typeof registration.authority.checkResource === \"function\")",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: agent_tool_denied: agent_authority_resource_unsupported",
+      "verdict": "killed",
+      "ms": 6027
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#logical-flip#1#+        return mcpDispatch(call) && grant.operation === call.identity.operation && argsCovered(grant, call);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "+        return mcpDispatch(call) && grant.operation === call.identity.operation && argsCovered(grant, call);",
+      "after": "+        return mcpDispatch(call) && grant.operation === call.identity.operation || argsCovered(grant, call);",
+      "killedBy": "QA-T08 policy resources: a webfetch/web_search grant naming nothing covers its public targets, a named grant only what it names, an MCP resource grant naming nothing only the granted MCP tools' servers, an opaque tool only its exact arguments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 6827
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+        const send = options.agent === undefined ? requestUrl : requestAgentUrl;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "+        const send = options.agent === undefined ? requestUrl : requestAgentUrl;",
+      "after": "+        const send = options.agent !== undefined ? requestUrl : requestAgentUrl;",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: getaddrinfo ENOTFOUND docs.fixture.test",
+      "verdict": "killed",
+      "ms": 6571
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+        const entry = readable().find((candidate) => candidate.server === serverName);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 645,
+      "operator": "equality-flip",
+      "before": "+        const entry = readable().find((candidate) => candidate.server === serverName);",
+      "after": "+        const entry = readable().find((candidate) => candidate.server !== serverName);",
+      "killedBy": "QA-T08-F MCP mentions: a governed input expands only servers its mcp_read_resource grant names; a refused mention stays as typed and is never read: see @mcp:docs/docs://r1 and <mcp-resource server=\"private\" uri=\"private://r1\">",
+      "verdict": "killed",
+      "ms": 6208
+    }
+  ],
+  "survivors": []
+}

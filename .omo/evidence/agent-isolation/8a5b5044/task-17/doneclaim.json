@@ -1,0 +1,95 @@
+{
+ "DoneClaim": {
+  "task": "17. goal·todo·예약과 실제 wake를 소유 상태로 연결 (goal, todo, schedule and the real wake bound to a registered agent's own state), E2 OMO 5.1.79",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t17",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t17",
+  "head": "e475e13dae250abae38ccb8fb017b120b8aa4410 (merge of origin/dev eadff372 on todo 16 fec0cc83; committed) + uncommitted todo 17",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "merge": {
+   "commit": "e475e13dae250abae38ccb8fb017b120b8aa4410",
+   "parents": [
+    "fec0cc83",
+    "eadff372"
+   ],
+   "conflicts": [
+    "CHANGELOG.md",
+    "web/agents.js",
+    "test/fixtures/agent-tool-engine.ts",
+    "test/contract/agent-tool-aside-hold.contract.test.ts",
+    "test/contract/agent-tool-engine.contract.inproc.ts",
+    "test/contract/agent-tool-isolation.contract.test.ts",
+    "test/contract/agent-tool-migration.contract.inproc.ts",
+    "test/contract/agent-tool-resume.contract.inproc.ts"
+   ],
+   "alsoFixed": [
+    "test/fixtures/contract-engine.ts duplicate contractEngineRoot (dev's kept)",
+    "test/unit/agent-isolation-t06.guards.ts uses engineSource()"
+   ],
+   "checks": "tsc 0; contracts 18/0; units 329/0; rev-7 policy-gate/registry/account-hold-recovery 3/0; known failures 11/19 same 19; zigmini scan --scope tracked exit 0 total 0"
+  },
+  "changed_files": {
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch": "sha256 2d9a21503ea95bd5d9c1bf78c0dbf642233f40432e969f8f963e354ff84afb61",
+   "test/fixtures/agent-isolation-candidate.manifest.json": "sha256 4a74e5206fb03a6e39028a3f6b29cf2ea6f75cccb6dc3373c52e8cf7e9edb427",
+   "test/contract/agent-goal-wake.contract.test.ts": "sha256 f66cabec5dbec4bcd1a0aa11e6cfac27d45c932b51637de6a6523f17565dd2a0",
+   "test/unit/agent-isolation-t17.guards.ts": "sha256 7ba4bc497db7f5267156c3175e6562c0af522e896f3be6f6dd49a22bf25ecc28",
+   "test/unit/agent-isolation-t17.test.ts": "sha256 59b40b7b9088e26b28cb6e5dac9fa7eea86381ae79914815e1d583453333491a",
+   "test/mutation/agent-isolation-t17.test.ts": "sha256 120d98feabeffc45b225a8d7db149ab762a8fb649624d02c89b1cd6b801fb466",
+   "test/unit/agent-isolation-t13.guards.ts": "sha256 de274f0f970a7dfa03b0b603c98f1a0e7450e5c508dd3faf3bcc1dbaee8070fe"
+  },
+  "shared_file_edits": [
+   "test/fixtures/agent-isolation-candidate.manifest.json: t17 appended after t16; 5 new rows (goal/index.js, tool-registration.js, lifecycle-helpers.js, direct-input-lifecycle.js, schedule/live-delivery.js); dispatch.js patchedSha256 updated; originalSha256 of existing rows unchanged; revision field 3 unchanged. Shipped manifest (revision 7) and compat.json unchanged.",
+   "test/unit/agent-isolation-t13.guards.ts: LINKED + core/turn-deadline.js (dispatch.js imports it now); t13, t14, t16 guards pass with it."
+  ],
+  "root_cause": {
+   "confirmed": [
+    "Code path + run: update_goal (goal/tool-registration.js) checked only the reason and open todos; a governed agent's blocked was accepted with a live scheduled prompt, with a live monitor, and in the first goal turn (fail-first).",
+    "Code path + run: schedule/live-delivery.js delivered a governed session's due job with no authority check: it ran before the Hub's bind after a restart, after the owner revoked schedule_prompt, and after a user stop (fail-first)."
+   ],
+   "inferred": [
+    "goal continuation (lifecycle-helpers.js admitAndQueueGoalContinuation) had no authority check either (code path read); its before-state under a revoked grant was not shown on the real engine (see A.md)."
+   ]
+  },
+  "fix": "dispatch.js: agentWakeAdmission (governed only: deny on a user stop marker, a pending deadline stop, no current grant of create_goal/schedule_prompt; defer while the policy is pending), agentGoalBlockedTurns/agentGoalBlockedRefusal (live channel, then 3 distinct goal turns of the same blocker since the goal became active or the user last spoke), stop/release markers. goal/index.js: turn id per run, audit entry per blocked attempt, stop marker on a user abort, release marker on the user's own input, channels = live wake sources + pending scheduled prompts. tool-registration.js: blocked asks the audit. lifecycle-helpers.js: continuation asks the admission. live-delivery.js: deliver asks the admission (defer = runner deferral, deny = failed occurrence + agent-wake-refused entry). Ordinary sessions unchanged. host/omo-bridge/agent-tool-adapters.ts unchanged (no gap: self_state already scopes to the caller's session).",
+  "tests": [
+   "fail-first, final test bytes, pre-fix scratch copy: test/contract/agent-goal-wake.contract.test.ts 4 pass / 6 fail (logs/fail-first-final.log); first test bytes on the worktree before the patch: logs/fail-first-contract.log",
+   "post-fix contract 10/0 (inside logs/contracts-final.log; earlier logs/contract-2.log)",
+   "call-path units 19 files 395/0 (logs/units-final.log)",
+   "call-path contracts 17 files 82/1 (logs/contracts-final.log); the 1 = agent-tool-provider-process.contract.test.ts:250, intermittent on the pre-fix tree too (provider-prefix 1/0, provider-prefix-x3 0/3; t17: provider-postfix 0/1, probe 1/0, provider-postfix-x3 1/2), not caused by t17, cause not confirmed",
+   "rev-7 policy-gate + registry 2/0 (logs/rev7-final.log)",
+   "plan QA: bun test test/contract/agent-tool-engine.contract.test.ts test/unit/work-watch.test.ts on a fresh home scratch copy 37/0 (logs/plan-qa.log)",
+   "bunx tsc --noEmit exit 0 (logs/tsc-final.log)",
+   "known-failure group 11 pass / 19 fail, the same 19 names (logs/known-failures-final-names.txt)",
+   "manifest re-derive 13 patches, 72 files, original 72/72, patched 72/72, 0 mismatches (logs/rederive.log; no patch byte changed after it)",
+   "not run: agent-code-tools contract (needs the todo 10 TypeScript/ast-grep inputs; touches no t17 file)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/A.md"
+  ],
+  "mutation": {
+   "new_cases": 17,
+   "sentinels": 7,
+   "sentinel_ratio": "41%",
+   "seed": 1765235783,
+   "mutants": 23,
+   "survivors": 0,
+   "equivalent": 0
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/cleanup.md"
+  ],
+  "scan": "temp-index zigmini scan --scope tracked including untracked files runs after this file is written; result in the completion report",
+  "environment": "every heavy command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<own rev-3 build> ZGW_CONTRACT_ENGINE_CACHE=<own> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test|mutation -- perl alarm <N>, foreground; df -k ~ >= 28 GiB before each (lowest 105.6 GiB); fseventsd sampled before, every 2 minutes, after",
+  "risks": [
+   "Ship together (todo 30): the t17 patch is test-only (candidate manifest); the shipped revision 7 has none of it.",
+   "The compiled binary's bundled copies (dist/bundle/chunks) are not patched; the npm install uses the patched dist modules.",
+   "Real user input = the engine's own non-extension input; a peer agent's collaboration prompt over RPC also releases the stop and resets the blocked audit.",
+   "A closed governed session's job fired by an out-of-process `senpi schedule run` is not gated (the gateway runs no runner).",
+   "Loop schedule_wakeup ticks are not gated (only a user's /loop starts a dynamic loop).",
+   "The paused status is not exercised on the real engine; the goal-continuation before-state under a revoked grant is unproven.",
+   "Pre-existing intermittent failure: agent-tool-provider-process.contract.test.ts:250 (an extra main-stream Claude SDK send in a turn window); bug candidate for the orchestrator's patch notes."
+  ]
+ }
+}

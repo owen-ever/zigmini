@@ -1,0 +1,31 @@
+// Verifier scratch: re-derive the candidate manifest's hashes by applying its patches, in order, to an own APFS clone of the E2 tree.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [wt, source, target] = process.argv.slice(2) as [string, string, string];
+const { applyPatch } = await import(join(wt, "src/engine/apply-patch.ts"));
+const candidate = JSON.parse(readFileSync(join(wt, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8")) as {
+	patchRoot: string; patches: string[]; files: { path: string; originalSha256: string; patchedSha256: string }[];
+};
+const copy = Bun.spawnSync(["cp", "-cR", source, target]);
+if (copy.exitCode !== 0) throw new Error(copy.stderr.toString());
+const sha = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
+const mismatches: string[] = [];
+for (const file of candidate.files) if (sha(join(target, file.path)) !== file.originalSha256) mismatches.push(`original:${file.path}`);
+const base = join(target, candidate.patchRoot);
+const touched = new Set<string>();
+for (const patch of candidate.patches) {
+	const text = readFileSync(join(wt, "host/omo-check/patches", patch), "utf8");
+	for (const [path, out] of applyPatch(text, (p: string) => readFileSync(join(base, p), "utf8")) as [string, string][]) {
+		touched.add(`${candidate.patchRoot}/${path}`);
+		writeFileSync(join(base, path), out);
+	}
+}
+for (const file of candidate.files) {
+	if (!existsSync(join(target, file.path))) { mismatches.push(`missing:${file.path}`); continue; }
+	if (sha(join(target, file.path)) !== file.patchedSha256) mismatches.push(`patched:${file.path}`);
+}
+const unlisted = [...touched].filter((path) => !candidate.files.some((file) => file.path === path));
+console.log(`REDERIVE patches=${candidate.patches.length} order=${candidate.patches.map((p) => p.replace(/^omo-5\.1\.79-agent-isolation-|\.patch$/g, "")).join(",")} files=${candidate.files.length} touched=${touched.size} mismatches=${mismatches.length} unlisted=${unlisted.length} ${JSON.stringify([...mismatches, ...unlisted])}`);
+if (mismatches.length + unlisted.length > 0) process.exit(1);

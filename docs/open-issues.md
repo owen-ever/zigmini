@@ -111,3 +111,11 @@ omo가 쓰는 원리는 두 가지입니다. 하나는 "flatten이 넘치면 sen
 2. 작업자가 파일을 읽고 낡은 사실을 바로잡습니다.
 3. `PUT /api/model`로 Claude 모델로 바꾸고 `GET /api/model`로 확인합니다.
 4. Claude main에게 그 파일을 읽고 맥락으로 쓰게 합니다.
+
+## OMO 상류: 새 기억 저장소의 첫 커밋 경쟁 (버그 535)
+
+- **증상:** 새 기억 저장소를 처음 쓰는 두 작업이 동시에 시작하면 회고·꿈 실행이 "initialize local memory failed: nothing to commit"으로 실패하고 `active.lock`이 남거나, 사실 추출이 "your current branch 'main' does not have any commits yet"으로 대기에 머뭅니다. 에이전트 격리 작업 8a5b5044의 검증에서 약 5회에 1회 봤습니다.
+- **원인(확인됨, git 단계 재현):** stock OMO 5.1.79의 저장소 초기화는 잠금 없이, head를 다시 보지 않고 첫 커밋을 만듭니다. 회고·꿈 실행과 사실 추출은 `.git`이 있는지만 보고 초기화를 부르고, 쓰기 잠금은 기억 도구만 잡습니다.
+- **영향:** 새 설치나 새 기억 저장소의 첫 배경 실행. 운영 영향은 낮습니다. 게이트웨이 시험은 main 기억 쪽지를 먼저 써서 저장소를 미리 만듭니다.
+- **처리:** OMO 상류 문제입니다. 패치 예정 노트 [버그 535](patch-notes-next.md)에서 추적합니다. 게이트웨이 패치로 고칠지는 정하지 않았습니다.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/reflect/verify-attempt-1/notes.md:93-101`, `.omo/evidence/agent-isolation/8a5b5044/reflect/A.md:17`.

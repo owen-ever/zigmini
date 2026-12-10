@@ -1,0 +1,20 @@
+// gfix verifier 1 scratch: prints every match of a regex in a (minified) file with line:column and N chars of context.
+// usage: bun ctx.ts <file> <regex> [before=200] [after=400] [max=10]
+import { readFileSync } from "node:fs";
+const [file, pattern, before = "200", after = "400", max = "10"] = process.argv.slice(2) as [string, string, string?, string?, string?];
+const text = readFileSync(file, "utf8");
+const starts = [0];
+for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1);
+const position = (offset: number) => {
+	let lo = 0, hi = starts.length - 1;
+	while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid]! <= offset) lo = mid; else hi = mid - 1; }
+	return `${lo + 1}:${offset - starts[lo]! + 1}`;
+};
+let n = 0;
+for (const match of text.matchAll(new RegExp(pattern, "g"))) {
+	if (n++ >= Number(max)) break;
+	const at = match.index!;
+	console.log(`--- ${position(at)} (offset ${at})`);
+	console.log(text.slice(Math.max(0, at - Number(before)), at + Number(after)));
+}
+console.log(`=== matches shown ${Math.min(n, Number(max))}`);

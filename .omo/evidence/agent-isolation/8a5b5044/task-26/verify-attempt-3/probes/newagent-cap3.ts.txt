@@ -1,0 +1,9 @@
+// Probe (attempt 3): capabilities() with the access object editorToolAccess() gives a new agent in each tree: the attempt-2 literal
+// (a2g) and newAgentToolAccess() (finalg); and the keys toolAccess() returns for a saved agent's page.
+const tree = process.argv[2]!;
+const m = await import(`${tree}/web/agents.js`);
+const fresh = typeof m.newAgentToolAccess === "function" ? m.newAgentToolAccess() : { mode: "managed", blocked: false, granted: [], baseline: [] };
+const saved = m.toolAccess({ policy: { accessState: "open", policyRevision: 1 }, items: [], mode: "managed" });
+console.log("ACCESS", JSON.stringify(fresh), "SAVED_KEYS", JSON.stringify(Object.keys(saved).sort()), "NEW_KEYS", JSON.stringify(Object.keys(fresh).sort()));
+try { const r = m.capabilities({ skills: ["alpha"], tools: { web: true } }, fresh, undefined); console.log("OK can", JSON.stringify(r.can.map((x: { key: string }) => x.key)), "cannot", JSON.stringify(r.cannot.map((x: { key: string; tip: string }) => x.key))); }
+catch (e) { console.log("THROWS", String(e)); }

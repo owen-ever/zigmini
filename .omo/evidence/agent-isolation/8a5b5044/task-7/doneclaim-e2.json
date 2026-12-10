@@ -1,0 +1,97 @@
+{
+  "status": "done: todo 7 on E2 (phase A); merge resolved and uncommitted; t07 patch ported; QA 44/0, registry+policy-gate 2/0, sweep 1433/3 (3 pre-existing, identical on 0f60d73b and E1 3671a372), section A 19 identical, repro 5x20 pass, mutation seed 431904942 24/24, 0 survivors",
+  "DoneClaim": {
+    "task": "7. 실제 eval·shell·raw RPC를 제한 실행기로 연결 (E2 port, phase A)",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+    "branch": "feat/agent-isolation-8a5b5044-w2e2",
+    "head": "0f60d73b42f1db2dd722cd7a709e64ed27d4740f",
+    "mergeHead": "3671a3723783bdbfe0e720ac5946c45a9f390135",
+    "committed": false,
+    "engine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw: shipped manifest sha256 6ba5b04b..., revision 1, 14 patches, 91/91 hashes; omo 5.1.79 (engine: senpi 2026.11.18-3)",
+    "merge": {
+      "conflicts": {
+        "qa-index.json": "union: 165 base + 14 (todo 1 E2) + 20 (todo 7) = 199 rows, 0 duplicates; then 2 E2 rows appended for this verification (201)",
+        "test/fixtures/agent-isolation-candidate.manifest.json": "E2 candidate: base agent-isolation-baseline.manifest.json, patches t02, t03, t05, t07 (5.1.79), 15 files, sha256 25e4f85808e87274e381a263550e90d76dd258d55ac506b4d05de5cafe94721a"
+      },
+      "staged": "only the two conflict resolutions (git add); every other change is unstaged in the working tree"
+    },
+    "port": {
+      "patch": "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch",
+      "sha256": "a6f8306856b17bd37cdab212a4ccf127e3c9ba90a43d58e92d0b99ec83e8be73",
+      "hunks": "17 (E1 17)",
+      "blocks": "7 hand-resolved in 3 files (core tools/bash.js 3, terminal spawn.js 1, terminal bash.js 3): task-7/e2/conflict-blocks.md",
+      "replay": "repo applier from E2+t02/t03/t05 reproduces the 8 resolved files exactly",
+      "removed": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+      "unchanged": [
+        "src/engine/compat.json",
+        "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json",
+        "home guard (homeGuardProfile)",
+        "exec host rules of todo 7 attempt 3 (test/fixtures/agent-exec-host.py, startExecHost)",
+        "fixture E2 base verification"
+      ]
+    },
+    "decisions": [
+      "core/tools/bash.js: per-call executor choice kept by wrapping the 5.1.79 createShellToolCore: no executor -> upstream core and operations unchanged; executor -> same core options with restrictedShellOperations. Rejected: editing bash-core.js (an extra target, used by the machine-only SDK host) or binding restricted operations at build time (no ctx there).",
+      "spawnRestrictedSession passes ctx.redactSecretsInOutput (new upstream PTY option); launchBarrier and session-spawn attestation stay outside the restricted launch, as on E1."
+    ],
+    "changed_files": [
+      "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch (new)",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+      "test/unit/agent-isolation-t07.guards.ts (patch names, engineSource default contractEngineRoot, wording)",
+      "test/mutation/agent-isolation-t07.test.ts (comments, target name)",
+      "host/omo-bridge/agent-execution.ts (one doc comment)",
+      "test/contract/agent-tool-restricted-exec.contract.inproc.ts (one doc comment)",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/e2/ and this file"
+    ],
+    "tests": [
+      "tsc: bunx tsc --noEmit -> exit 0 (logs/tsc.log)",
+      "qa-t07: bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0 (logs/qa-t07.log)",
+      "registry-policy-gate: bun test test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts -> exit 0 (logs/registry-policy-gate.log)",
+      "sweep: bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts -> exit 1 (logs/sweep.log)",
+      "cmp-0f60d73b-attachment-engine: [$TMPDIR/zgw-t07e2-port-VcfRY0/base-0f60d73b] bun test test/contract/attachment-engine.contract.test.ts -> exit 0 (logs/cmp-0f60d73b-attachment-engine.log)",
+      "cmp-e1-3671a372-attachment-engine: [$TMPDIR/zgw-t07e2-port-VcfRY0/e1-3671a372] bun test test/contract/attachment-engine.contract.test.ts -> exit 0 (logs/cmp-e1-3671a372-attachment-engine.log)",
+      "attachment-engine-alone: bun test test/contract/attachment-engine.contract.test.ts -> exit 0 (logs/attachment-engine-alone.log)",
+      "cmp-0f60d73b-sweep: [$TMPDIR/zgw-t07e2-port-VcfRY0/base-0f60d73b] bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts -> exit 1 (logs/cmp-0f60d73b-sweep.log)",
+      "cmp-e1-3671a372-sweep: [$TMPDIR/zgw-t07e2-port-VcfRY0/e1-3671a372] bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts -> exit 1 (logs/cmp-e1-3671a372-sweep.log)",
+      "repro-fork-chain-1: bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run1 -> exit 0 (logs/repro-fork-chain-1.log)",
+      "repro-fork-chain-2: bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run2 -> exit 0 (logs/repro-fork-chain-2.log)",
+      "repro-fork-chain-3: bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run3 -> exit 0 (logs/repro-fork-chain-3.log)",
+      "repro-fork-chain-4: bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run4 -> exit 0 (logs/repro-fork-chain-4.log)",
+      "repro-fork-chain-5: bun $TMPDIR/zgw-t07e2-port-VcfRY0/repro/probe-runaway.ts $TMPDIR/zgw-t07e2-port-VcfRY0/repro/run5 -> exit 0 (logs/repro-fork-chain-5.log)",
+      "mutation-fresh: env ZGW_MUTATION_EVIDENCE_DIR='~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2/.omo/evidence/agent-isolation/8a5b5044/task-7/e2/mutation-runs' bun run test:mutation agent-isolation-t07 -> exit 0 (logs/mutation-fresh.log)",
+      "section-a-19: bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts -> exit 1 (logs/section-a-19.log)"
+    ],
+    "results": {
+      "tsc": "exit 0",
+      "qaT07": "44/0 (engine 22/0, authority boundary 9/0, restricted exec 11/0 incl. T07-F fork-chain)",
+      "todo6QA": "covered by qa-t07 (same files, same tree)",
+      "registryPolicyGate": "2/0",
+      "sweep": "1433 pass / 3 fail (attachment-engine x3, pre-existing: same 3 on 0f60d73b 1411/3 and E1 3671a372 1423/5; file alone 25/0 on all three trees)",
+      "sectionA": "8/19, the known 19 identical",
+      "repro": "5 runs, 20/20 trials: release resolves, group gone, root absent, 0 kills",
+      "mutation": {
+        "seed": 431904942,
+        "gateway": "14/14 of 73",
+        "engine": "10/10 of 19",
+        "survivors": 0,
+        "equivalent": {}
+      }
+    },
+    "followUps": [
+      "attachment-engine.contract.test.ts fails 3 cases only inside the shared sweep process (pi-ai exports), pre-existing on E1 and E2; cause estimated, not proven",
+      "upstream 5.1.79 tools-core/createCoreBashTool and machine-op terminals launch shells without the session executor; not on the agent-session path (no change)"
+    ],
+    "cleanup": {
+      "processes_left": 0,
+      "labels_left": 0,
+      "temp_left": 0,
+      "home_markers": "~/.zigmini (without data, heavy-slots) and ~/.senpi: +0/-0",
+      "trashed": "3 roots + model-logs + 2 temp scan indexes"
+    },
+    "not_done": [
+      "No commit; no CHANGELOG.md, docs/patch-notes-next.md, plan or crosswalk edits; t08 lane untouched."
+    ],
+    "security_scan": "GIT_INDEX_FILE=<temp: read-tree HEAD + add -A, 87 paths differ from HEAD, evidence and untracked files included> ~/.bun/bin/zigmini scan <wt> -> exit 0; SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}; SECURITY_SCAN_SUMMARY status complete, source baseline, revision 6, freshness verified, allowedRepo 0, hashes 16; real index unchanged; temp index moved to the Trash [task-7/e2/logs/scan-1.log]; run again after this line was written: same result [task-7/e2/logs/scan-2.log]"
+  }
+}

@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+test/mutation/settings-i18n-web.test.ts:
+MUTATION_SEED seed=242149942 sample=12 candidates=55 excluded=0
+MUTATION_CONTROL ms=63 limit=10000
+MUTANT {"file":"web/app.js","line":2959,"operator":"equality-flip","before":"els.mic.classList.toggle(\"recording\", state === \"recording\");","after":"els.mic.classList.toggle(\"recording\", state !== \"recording\");","killedBy":"the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":3434,"operator":"equality-flip","before":"if (status === \"not_installed\" || status === \"failed\") return \"install\";","after":"if (status !== \"not_installed\" || status === \"failed\") return \"install\";","killedBy":"the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":3487,"operator":"negation-removal","before":"if (!body || !Array.isArray(body.tools)) return false;","after":"if (!body || Array.isArray(body.tools)) return false;","killedBy":"an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":115,"operator":"statement-deletion","before":"if (!res.ok) throw new Error(body.error ?? String(res.status));","after":"","killedBy":"saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":3434,"operator":"statement-deletion","before":"if (status === \"not_installed\" || status === \"failed\") return \"install\";","after":"","killedBy":"the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":92,"operator":"equality-flip","before":"if (isUiLanguage(body?.language) && body.language !== getLanguage()) setLanguage(body.language);","after":"if (isUiLanguage(body?.language) && body.language === getLanguage()) setLanguage(body.language);","killedBy":"the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":81,"operator":"statement-deletion","before":"return lang === \"ko\" ? \"ko-KR\" : \"en-US\";","after":"","killedBy":"dates-use-the-korean-locale-only-for-the-korean-ui: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":97,"operator":"boolean-flip","before":"async function readUiLanguage(first = false) {","after":"async function readUiLanguage(first = true) {","killedBy":"the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2961,"operator":"equality-flip","before":"els.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");","after":"els.mic.textContent = t(state !== \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");","killedBy":"the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":3447,"operator":"equality-flip","before":"const busy = s?.busy === true;","after":"const busy = s?.busy !== true;","killedBy":"a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":3527,"operator":"negation-removal","before":"if (!res.ok) { applyFormal(body.state); throw new Error(body.error ?? String(res.status)); }","after":"if (res.ok) { applyFormal(body.state); throw new Error(body.error ?? String(res.status)); }","killedBy":"pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":142,"operator":"statement-deletion","before":"return button;","after":"","killedBy":"a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip: undefined is not an object (evaluating 'tip.tag')"}
+MUTATION_RESULT seed=242149942 killed=12/12 ms=1295
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/t29-verify2-root/mutation-evidence/2026-12-05T121847.087Z-settings-i18n-web-seed242149942.json
+(pass) the settings switch and UI-language guard tests kill a seeded sample of code mutants of web/app.js [1302.44ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1316.00ms]

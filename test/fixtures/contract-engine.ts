@@ -9,6 +9,52 @@ import { engineBuildId } from "../../src/engine/build-id.ts";
 
 const repository = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(repository, "host/omo-check/patches");
+const ISOLATION_BASE = join(repository, "test/fixtures/agent-isolation-baseline.manifest.json");
+const ISOLATION_CANDIDATE = join(repository, "test/fixtures/agent-isolation-candidate.manifest.json");
+
+/**
+ * Agent isolation todo 30: the shipped manifest carries the agent isolation patches (since revision 15). Their guards and engine clones
+ * need the engine without them (the base), so a shipped manifest that is exactly the base patches followed by the candidate patches
+ * also gets that base built next to it. Returns the base manifest then; null for any other manifest. A shipped manifest that lists
+ * exactly those patches with other hashes is refused: the fixtures and the shipped manifest must describe the same bytes.
+ */
+export function isolationBaseManifest(version: string, manifest: PatchManifest | null,
+	read: (path: string) => string = (path) => readFileSync(path, "utf8")): PatchManifest | null {
+	if (manifest === null) return null;
+	const base = JSON.parse(read(ISOLATION_BASE)) as PatchManifest & { upstream?: { omo?: string } };
+	const candidate = JSON.parse(read(ISOLATION_CANDIDATE)) as PatchManifest;
+	const sum = [...base.patches, ...candidate.patches];
+	if (base.upstream?.omo !== version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;
+	const mismatch = (path: string) => new Error(`contract_engine_isolation_base_mismatch:${path}`);
+	const paths = new Set([...base.files, ...candidate.files].map((file) => file.path));
+	if (paths.size !== manifest.files.length) throw mismatch("files");
+	for (const file of manifest.files) {
+		const inBase = base.files.find((entry) => entry.path === file.path);
+		const inCandidate = candidate.files.find((entry) => entry.path === file.path);
+		if (inBase !== undefined && inBase.originalSha256 !== file.originalSha256) throw mismatch(file.path);
+		if ((inCandidate?.patchedSha256 ?? inBase?.patchedSha256) !== file.patchedSha256) throw mismatch(file.path);
+		if (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);
+	}
+	if (base.revision === undefined || base.revision === manifest.revision) throw mismatch("revision");
+	return base;
+}
+
+/** Builds the isolation base (see isolationBaseManifest) into `omoDir` from its stock tree, with a patch folder of its own. */
+function buildIsolationBase(version: string, omoDir: string, base: PatchManifest): void {
+	const patchDir = join(dirname(omoDir), "isolation-base-patches");
+	mkdirSync(patchDir, { recursive: true });
+	writeFileSync(join(patchDir, `omo-${version}-gateway-port.manifest.json`), JSON.stringify(base));
+	for (const patch of base.patches) writeFileSync(join(patchDir, patch), readFileSync(join(PATCHES, patch)));
+	buildPatched(version, omoDir, patchDir);
+}
+
+/** The shipped engine of `omoDir` and, for a shipped manifest with the agent isolation patches, its base next to it. */
+export function buildContractTree(version: string, omoDir: string, manifest: PatchManifest | null): void {
+	if (manifest === null) return;
+	buildPatched(version, omoDir, PATCHES);
+	const base = isolationBaseManifest(version, manifest);
+	if (base !== null) buildIsolationBase(version, omoDir, base);
+}
 
 // Bug 449: files of a generation folder (see ensureContractEngine) next to its omo/ tree.
 const INVENTORY = "inventory.json";
@@ -87,6 +133,22 @@ export function contractEngineRoot(env: Readonly<Record<string, string | undefin
 	return dirname(dirname(dirname(contractEngineOmo(env, inputs, exists))));
 }
 
+/**
+ * Agent isolation todo 30: the engine the agent isolation guards and engine clones start from (AGENT_TOOL_ENGINE_SOURCE when set).
+ * For a shipped manifest with the agent isolation patches it is the base built next to the engine under test; otherwise the
+ * engine under test itself, as before.
+ */
+export function isolationBaseRoot(env: Readonly<Record<string, string | undefined>> = process.env,
+	inputs: ContractEngineInputs = contractEngineInputs(repository), exists: (path: string) => boolean = existsSync): string {
+	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+	const root = contractEngineRoot(env, inputs, exists);
+	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+	if (base === null) return root;
+	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+	return built;
+}
+
 /** Bug 449: every regular file under `root`, relative to `root`. */
 export function inventoryOf(root: string): string[] {
 	const files: string[] = [];
@@ -107,7 +169,8 @@ export function inventoryOf(root: string): string[] {
  * Claude SDK executable (or any other file) passed as finished. Sizes are not compared: the omo-ai launcher prepares
  * its engine at the first start (bin/lib/engine-prepare.js rewrites senpi's rpc-mode.js and stamps the tree).
  */
-export function contractEngineReady(dir: string, version: string, manifest: PatchManifest | null): boolean {
+export function contractEngineReady(dir: string, version: string, manifest: PatchManifest | null,
+	base: PatchManifest | null = isolationBaseManifest(version, manifest)): boolean {
 	let files: string[];
 	try {
 		files = (JSON.parse(readFileSync(join(dir, INVENTORY), "utf8")) as { files: string[] }).files;
@@ -121,6 +184,7 @@ export function contractEngineReady(dir: string, version: string, manifest: Patc
 	try {
 		verifyHashes(join(dir, "omo", version), manifest, "originalSha256");
 		verifyHashes(join(dir, "omo", engineBuildId(version, manifest.revision)), manifest, "patchedSha256");
+		if (base !== null) verifyHashes(join(dir, "omo", engineBuildId(version, base.revision)), base, "patchedSha256");
 	} catch {
 		return false;
 	}
@@ -291,7 +355,7 @@ export async function buildContractEngine(env: Readonly<Record<string, string | 
 	mkdirSync(dirname(dir), { recursive: true });
 	await ensureContractEngine(dir, inputs.version, manifest, async (omoDir) => {
 		await installStock(inputs.version, omoDir);
-		if (manifest !== null) buildPatched(inputs.version, omoDir, PATCHES);
+		buildContractTree(inputs.version, omoDir, manifest);
 	});
 	pruneContractEngines(dirname(dir));
 	const omo = contractEngineOmo(env, inputs);

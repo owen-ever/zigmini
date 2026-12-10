@@ -17,7 +17,6 @@ export const AGENT_TOOL_ROUTES = {
 	start: "/internal/agent-tools/start",
 	result: "/internal/agent-tools/result",
 	policy: "/internal/agent-tools/policy",
-	policyAck: "/internal/agent-tools/policy-ack",
 } as const;
 export type AgentToolRoute = keyof typeof AGENT_TOOL_ROUTES;
 export const agentToolCall = (toolCallId: string) => `agent-tool:${toolCallId}`;

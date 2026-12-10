@@ -1,0 +1,86 @@
+diff --git a~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t28/test/fixtures/agent-tool-grant-pages-live.ts b/test/fixtures/agent-tool-grant-pages-live.ts
+index 242d19e8..d584bfcb 100644
+--- a~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t28/test/fixtures/agent-tool-grant-pages-live.ts
++++ b/test/fixtures/agent-tool-grant-pages-live.ts
+@@ -159,6 +159,67 @@ class World {
+ 		return { first, second, card: { decisionId: card.decisionId, reused } };
+ 	}
+ 
++	/** VERIFY-2 PROBE (scratch only): adversarial worlds for todo 28 attempt 2. */
++	async probe(base: string, kind: string) {
++		const db = (this.store as unknown as { db: Database }).db;
++		const reusedOf = (requestId: string) => db.query<{ grant_id: string }, [string]>("SELECT grant_id FROM agent_tool_invocations WHERE request_id = ?").get(requestId)?.grant_id ?? null;
++		const restore = () => this.store.advanceAgentLifecycle(AGENT, this.store.ensureAgentLifecycle(AGENT));
++		const self = this as unknown as { allow: (b: string, a: string, k: typeof KEY, f: string) => Promise<{ id: string; decisionId: string }> };
++		if (kind === "split") {
++			restore();
++			nextMillisecond(new Date().toISOString());
++			const b = await this.grant(base, AGENT, KEY, "filler-0");
++			nextMillisecond(new Date().toISOString());
++			const card = await self.allow(base, AGENT, KEY, "filler-0");
++			this.audit.length = 0;
++			return { old: this.fillers[0], b: b.grantId, card: { decisionId: card.decisionId, reused: reusedOf(card.id) } };
++		}
++		if (kind === "own-old") {
++			restore();
++			nextMillisecond(new Date().toISOString());
++			const b = await this.grant(base, AGENT, KEY, "target");
++			this.audit.length = 0;
++			return { b: b.grantId, target: this.target };
++		}
++		if (kind === "card-on-filler") {
++			const card = await self.allow(base, AGENT, KEY, "filler-0");
++			this.audit.length = 0;
++			return { old: this.fillers[0], card: { decisionId: card.decisionId, reused: reusedOf(card.id) } };
++		}
++		if (kind === "restore-and-grant") {
++			restore();
++			nextMillisecond(new Date().toISOString());
++			const b = await this.grant(base, AGENT, KEY, "filler-0");
++			return { b: b.grantId, policy: this.store.toolPermissions.list(AGENT, null).policy };
++		}
++		if (kind === "restore-only") {
++			restore();
++			return { policy: this.store.toolPermissions.list(AGENT, null).policy };
++		}
++		if (kind === "epoch") {
++			const before = this.store.toolPermissions.list(AGENT, null).policy;
++			const all = this.store.toolPermissions.revokeAll(AGENT, { operationId: crypto.randomUUID(), expectedPolicyRevision: before.policyRevision }, {} as never);
++			nextMillisecond(new Date().toISOString());
++			const og = this.store.toolPermissions.ownerGrant(AGENT, { operationId: crypto.randomUUID(), toolName: "read", operations: ["read"] }, {} as never);
++			nextMillisecond(new Date().toISOString());
++			const req = this.store.createAgentToolRequest({
++				agentId: AGENT, convId: `${AGENT}-conv`, originInputSeq: 1, originKind: "user", durableSessionId: `durable-${AGENT}`,
++				logicalCallId: "call-epoch", sourceToolCallId: "tc-epoch", toolKey: og.grant.toolKey, operation: "read", args: { path: "epoch/a.md" },
++			});
++			const res = await fetch(`${base}/api/decisions/${req.decisionId}/answer`, {
++				method: "POST",
++				headers: { ...APP_HEADERS, authorization: `Bearer ${this.credential}`, "content-type": "application/json" },
++				body: JSON.stringify({ expectedRevision: this.store.getDecision(req.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
++					response: { toolGrant: { choice: "allow", proposalDigest: req.proposalDigest } } }),
++			});
++			if (res.status !== 200) throw new Error(`answer_failed:${res.status}:${await res.text()}`);
++			this.audit.length = 0;
++			return { before, revoked: all.revokedGrants.length, after: this.store.toolPermissions.list(AGENT, null).policy, g: og.grant.id,
++				card: { decisionId: req.decisionId, reused: reusedOf(req.id) } };
++		}
++		throw new Error(`probe_unknown:${kind}`);
++	}
++
+ 	state(port: number) {
+ 		const page = (agentId: string) => {
+ 			const first = this.store.toolPermissions.list(agentId, null);
+@@ -204,6 +265,13 @@ const server = Bun.serve({
+ 		if (url.pathname === "/fixture/reuse" && req.method === "POST") {
+ 			return Response.json(await w.reuse(`http://127.0.0.1:${port}`, url.searchParams.get("folder") ?? "reuse", url.searchParams.get("restore") === "1"));
+ 		}
++		if (url.pathname === "/fixture/probe" && req.method === "POST") {
++			try {
++				return Response.json(await w.probe(`http://127.0.0.1:${port}`, url.searchParams.get("kind") ?? ""));
++			} catch (error) {
++				return Response.json({ error: String(error) }, { status: 500 });
++			}
++		}
+ 		if (url.pathname === "/fixture/audit") return Response.json(w.audit);
+ 		if (url.pathname === "/fixture/deny-device" && req.method === "POST") return Response.json({ ok: w.store.setDeviceStatus(w.deviceId, "denied") });
+ 		const res = await w.handle(req);

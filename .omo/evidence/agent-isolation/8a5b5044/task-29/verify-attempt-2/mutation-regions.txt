@@ -1,0 +1,10 @@
+slash-ime.guards.ts MUTATION_REGIONS regions=6 mutants=8 lines=2888..2928 inRange=0
+agent-draft-reopen.guards.ts MUTATION_REGIONS regions=2 mutants=7 lines=5827..5833 inRange=0
+question-card-markdown-web.guards.ts MUTATION_REGIONS regions=9 mutants=5 lines=711..4627 inRange=0
+agent-model-web.guards.ts COMMAND21_REGIONS regions=10 mutants=30 lines=1781..2227 inRange=0
+agent-model-web.guards.ts MUTATION_REGIONS regions=7 mutants=14 lines=1853..2226 inRange=0
+settings-i18n-web.guards.ts MUTATION_REGIONS regions=19 mutants=57 lines=81..3538 inRange=0
+question-input-split-web.guards.ts MUTATION_REGIONS regions=9 mutants=9 lines=881..4151 inRange=0
+agent-collaboration-f3.guards.ts F3_MUTANTS regions=1 mutants=1 lines=4620..4620 inRange=0
+question-multiline-web.guards.ts MUTATION_REGIONS regions=11 mutants=24 lines=1036..4206 inRange=0
+chat-labels-web.guards.ts MUTATION_REGIONS regions=3 mutants=9 lines=679..771 inRange=0

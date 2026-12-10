@@ -1,0 +1,37 @@
+origin/dev 6d14d9cbf1c3e03eb48e23baf52b43c05a58dba8 into f89f25cd (git log --format='%h %s' HEAD..6d14d9cb)
+6d14d9cb Merge branch 'fix/git-master-prefix-569-43e30c37' into dev (bug 569 follow-up: gateway engine patch git-master-original also forces git_env_prefix "", manifest revision 14, 5.1.79-zgw.14; gateway sessions get the git-master skill byte for byte, no GIT_MASTER=1 prefix block, operator decision; before revision 13 contract 0/2 (prefix block on read, process and in-process children), after revision 14 contract 2/2 byte-equal, unit 45/0, typecheck clean; mutation seed 163564086 killed 16/16; check-omo integration 29/0, unit failures only the known improvement 470 worktree tests as in b79e7679; test:all on 7f89ac42 exit 0 (unit 371/5, contract 115/3, failed=none, tree clean); merge-check 7f89ac42 to 228e4e02 docs_only; revision 11 stays reserved for 8a5b5044, whose engine change now takes 15 or higher)
+228e4e02 evidence(bug569): test:all on 7f89ac42 (prefix block removal, revision 14)
+7f89ac42 test(engine): anchor the prefix mutation operators on the loader; mutation and check-omo evidence (bug 569)
+932f6f90 fix(engine): gateway sessions get git-master without the GIT_MASTER=1 prefix block (bug 569)
+33080490 Merge branch 'fix/git-master-attribution-569-b79e7679' into dev (bug 569: gateway engine patch git-master-original, manifest revision 13, 5.1.79-zgw.13; gateway sessions get the original git-master skill without the co-author trailer and footer, GIT_MASTER=1 prefix kept; before 5.1.79-zgw.12 contract test fails on read and load_skills, after unit 14 and contract 2 pass; mutation seed 545761143 killed 14/14; test:all on 1164914b exit 0 (unit 371/5, contract 115/3, failed=none, tree clean); check-omo alone integration 29 pass, unit failures only the known improvement 470 worktree tests; merge-check 1164914b to 68eeaf11 docs_only; zigmini scan 68eeaf11 exit 0 didScan true total 0 revision 6)
+68eeaf11 evidence(bug569): test:all and check-omo on 1164914b
+1164914b test(engine): failover replay skips the bundle section of git-master-original (bug 569)
+66f0fd4b test(engine): memory-receipts fixture pins the revision 13 omo.js hash (bug 569)
+c5fc8550 fix(engine): gateway sessions get the original git-master skill (bug 569)
+66dcf0fa Merge branch 'docs/release-2.3.0-beta-publish-evidence' into dev (2.3.0-beta publish evidence only: pack.json, release gate fresh 9/0 and update 2.2.0-beta to 2.3.0-beta 10/0, npm publish, registry sha256 match, Mac update ok; zigmini scan 48d6eaa0 exit 0 didScan true total 0 revision 6)
+48d6eaa0 docs(evidence): 2.3.0-beta publish (pack, release gate fresh 9/0 and update 2.2.0-beta to 2.3.0-beta 10/0, npm publish, registry sha256 match, Mac update ok)
+13efd113 Merge branch 'docs/bug568-docker-daemon-6021cd01' into dev (bug 568 recorded in patch notes: android/build.sh reports a stopped Docker daemon as a missing toolchain image; bug 245 note; CHANGELOG line; docs only; zigmini scan 62b899a5 exit 0 didScan true total 0 revision 6)
+62b899a5 docs(patch-notes): record bug 568 (android/build.sh reports a stopped Docker daemon as a missing toolchain image)
+5630c511 Merge branch 'release/2.3.0-beta' into dev (release 2.3.0-beta, versionCode 50, engine 5.1.79-zgw.12; MINOR for improvement 504 and bug 519; first Apache-2.0 release (557); bugs 412, 421, 518-520, 555-562, 565 ship; test:all on b13b9f0c pass (unit 370/5, contract 114/3 failed=none, tree clean); mutation reruns of the 4 changed-input files 16/16, 19/19, 6/6, 10/10, other 297 files reuse a8849114 (298/301, failures were 559-561, fixed); android reuses a8849114 (android/ unchanged); merge-check b13b9f0c to 5ada3a1f docs_only; zigmini scan 5ada3a1f exit 0 didScan true total 0 revision 6)
+5ada3a1f Merge remote-tracking branch 'origin/dev' into release/2.3.0-beta
+b8cad583 docs(evidence): 2.3.0-beta release commit test:all b13b9f0c and mutation reruns of the 4 changed-input files
+deb2658e Merge branch 'fix/omo-check-npm-warn-565-7beaa335' into dev (bug 565 evidence: the fix already reached dev through 24653282; test:all 9a17d4f3 run3 exit 0 (unit 370/5, contract 114/3 failed=none, tree clean); changed-code mutation seed 788028414 10/10 killed; zigmini scan didScan true total 0 revision 6)
+a9fb3a9e evidence(bug565): test:all runs on 9a17d4f3 (run3 exit 0) and changed-code mutation seed 788028414 10/10 killed
+5720b32b Merge remote-tracking branch 'origin/dev' into fix/omo-check-npm-warn-565-7beaa335
+b13b9f0c docs(evidence): 2.3.0-beta release checks (test:all a8849114 and 9e2d1c93 summaries, android, full mutation a8849114, reuse rationale)
+40f6d4d7 chore(release): prepare 2.3.0-beta (versionCode 50, engine 5.1.79-zgw.12; Apache-2.0 license 557, git guard card values and allow 518/519, work retitle 504, provider retry resume 421/555/556, update handoff keeps main 562, main model reopen 412, heavy slots 520/558, check-omo 565, mutation guards 559-561)
+24653282 Merge branch 'fix/mutation-guards-559-561' into dev (bugs 559, 560, 561: mutation guards fit the 518/519 and 421 code and cover a session-less open; bug 562 evidence; also brings bug 565 from fix/omo-check-npm-warn-565-7beaa335 per the merge notice; test:all on 9e2d1c93 exit 0 (unit 370/5 failed=none, contract 114/3 failed=none incl. reopened-rotation, tree clean); guard mutation before/after in .omo/evidence/mutation-guards-559-561; zigmini scan 9e2d1c93 exit 0 didScan true total 0 revision 6)
+ad4f3e2b Merge remote-tracking branch 'origin/dev' into fix/omo-check-npm-warn-565-7beaa335
+9e2d1c93 Merge branch 'fix/omo-check-npm-warn-565-7beaa335' into fix/mutation-guards-559-561
+f655055a Merge origin/dev (bug 562 fix 5fd23c26) into fix/mutation-guards-559-561
+98fc8159 docs(evidence): bug 562 second test:all failure on 88e360eb with load before and after
+5fd23c26 Merge branch 'fix/reopen-session-held-562-d668c6ab' into dev (bug 562: the successor engine waits out session_held instead of dropping the main park; engine revision 12 5.1.79-zgw.12; test:all 1cbf2c83 exit 0; mutation seed 902266226 6/6 killed; zigmini scan didScan true total 0; records bugs 565-567)
+520a96c3 evidence(bug562): test:all attempt 3 on 1cbf2c83 passed (exit 0)
+1cbf2c83 docs: record bug 567 and the bug 562 test:all runs
+9a17d4f3 docs(patch-notes): bug 565 fixed on the work branch (0384a2aa), waiting for release
+90436634 Merge branch 'fix/reopen-session-held-562-d668c6ab' into fix/omo-check-npm-warn-565-7beaa335
+bc8141c2 fix(engine): a successor waits out session_held instead of dropping the main park (bug 562, revision 12)
+0384a2aa fix(omo-check): read the npm version from stdout only (bug 565)
+88e360eb docs: record bug 562 (successor slot gives up reopening main after 8 session_held refusals) with repro evidence
+c06687ed docs(evidence): bugs 559-561 mutation guards before and after (fresh seeds and replays)
+d9218af9 test(mutation): fit three guards to the 518/519 and 421 code, cover a session-less open (bugs 559, 560, 561)

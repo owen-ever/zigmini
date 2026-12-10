@@ -1,0 +1,74 @@
+{
+ "variant": "tailscale-serve",
+ "access": {
+  "choice": "tailscale"
+ },
+ "results": [
+  {
+   "ok": true,
+   "targetHandle": "ash_*",
+   "origin": "https://<name>",
+   "background": "unverified_cli_default"
+  },
+  {
+   "ok": true,
+   "targetHandle": "ash_*",
+   "url": "https://<name>/",
+   "title": "Gateway",
+   "text": "GATEWAY ADMIN MARKER",
+   "complete": true,
+   "range": {
+    "start": 0,
+    "end": 20,
+    "total": 20
+   },
+   "excludedFrames": 0,
+   "elements": [
+    {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "name": "Create enrollment code"
+    }
+   ],
+   "snapshotRevision": "0aa9143adb013c32"
+  },
+  {
+   "ok": true,
+   "targetHandle": "ash_*",
+   "origin": "https://<name>:8443",
+   "background": "unverified_cli_default"
+  },
+  {
+   "ok": false,
+   "refused": "protected_target"
+  },
+  {
+   "ok": true,
+   "targetHandle": "ash_*",
+   "origin": "http://127.0.0.1:3999",
+   "background": "unverified_cli_default"
+  },
+  {
+   "ok": false,
+   "refused": "protected_target"
+  }
+ ],
+ "browser": {
+  "dom": [
+   "T100"
+  ],
+  "actions": [],
+  "navigations": [],
+  "opened": [
+   "T100",
+   "T101",
+   "T102"
+  ],
+  "closed": [
+   "T100",
+   "T101",
+   "T102"
+  ]
+ }
+}

@@ -29,9 +29,6 @@ const SPECULATIVE = `${CORE}extensions/builtin/compaction/speculative.js`;
 const FAILOVER = `${SUB}failover.js`;
 // The memory token estimate target (one 1.5 MB minified line) has its own guards in engine-5179-memory-receipts.
 const RECEIPTS_PATCH = `omo-${PIN.omo}-memory-receipts.patch`;
-const RECEIPTS_TARGET = "omo-ai/plugin/extensions/omo.js";
-/** Patches whose only target is the plugin bundle outside this fixture (memory receipts, the bug 429/430 init-deep advisor). */
-const PLUGIN_PATCHES = new Set([RECEIPTS_PATCH, `omo-${PIN.omo}-init-deep-advisor.patch`]);
 // The guards replay PATCHES by position (stage 6 = before long context), so the manifest must start with them; the
 // patches after them (memory receipts, then the later gateway patches with their own guards) follow the manifest.
 
@@ -627,6 +624,14 @@ export async function load(src: string, root: string): Promise<Modules> {
 	for (const path of [`${CORE}extensions/builtin/permission-system/parsers.js`, "omo-ai/plugin/extensions/omo-task.js"]) {
 		originals.set(path, readFileSync(join(stock, "node_modules", path), "utf8"));
 	}
+	// Todo 30: every other target of the manifest's patches outside this fixture (the plugin bundle, the agent isolation
+	// patches since revision 15) comes from the same pinned stock tree, so the replay below covers every listed patch.
+	for (const patch of manifest.patches) {
+		for (const line of readFileSync(join(root, "host/omo-check/patches", patch), "utf8").split("\n")) {
+			const path = line.startsWith("+++ b/") ? line.slice(6) : null;
+			if (path !== null && !originals.has(path)) originals.set(path, readFileSync(join(stock, "node_modules", path), "utf8"));
+		}
+	}
 	const replay = (patches: readonly string[]) => {
 		const sources = new Map(originals);
 		for (const patch of patches) {
@@ -639,8 +644,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 		}
 		return sources;
 	};
-	// Every manifest patch is replayed in full except the plugin patches, whose only target is outside this fixture.
-	const sources = replay(manifest.patches.filter((patch) => !PLUGIN_PATCHES.has(patch)));
+	// Every manifest patch is replayed in full.
+	const sources = replay(manifest.patches);
 	const beforeLongContext = replay(manifest.patches.slice(0, 6));
 	const read = (map: Map<string, string>) => (path: string) => {
 		const text = map.get(path);
@@ -661,7 +666,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 				.split("\n").filter((line) => line.startsWith("+++ b/")).map((line) => line.slice(6))));
 			deepStrictEqual([...touched].sort(), manifest.files.map((file) => file.path.replace(/^node_modules\//, "")).sort());
 			const outside = manifest.files.map((file) => file.path.replace(/^node_modules\//, "")).filter((path) => !originals.has(path));
-			deepStrictEqual(outside, [RECEIPTS_TARGET]);
+			deepStrictEqual(outside, []);
 			// The dropped failover.js hunk: no patch binds the file, and it stays byte-for-byte stock after the replay.
 			strictEqual(manifest.files.some((file) => file.path === `node_modules/${FAILOVER}`), false);
 			ok(FAILOVER in fixture.dependencyHashes);
@@ -674,14 +679,13 @@ export async function load(src: string, root: string): Promise<Modules> {
 			let bound = 0;
 			for (const file of manifest.files) {
 				const path = file.path.replace(/^node_modules\//, "");
-				if (path === RECEIPTS_TARGET) continue;
 				const original = originals.get(path), patched = sources.get(path);
 				if (original === undefined || patched === undefined) throw new Error(`engine_5179_binding_missing:${path}`);
 				strictEqual(hash(original), file.originalSha256, path);
 				strictEqual(hash(patched), file.patchedSha256, path);
 				bound++;
 			}
-			strictEqual(bound, manifest.files.length - 1);
+			strictEqual(bound, manifest.files.length);
 		},
 	};
 }

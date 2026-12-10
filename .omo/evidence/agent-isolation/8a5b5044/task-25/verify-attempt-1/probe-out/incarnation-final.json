@@ -1,0 +1,74 @@
+{
+ "applied": {
+  "application": {
+   "policyRevision": 0,
+   "state": "applied",
+   "appliedRevision": 0,
+   "sessions": [
+    {
+     "convId": "cmx8f6w524",
+     "state": "applied",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": 0
+ },
+ "disconnected": {
+  "application": {
+   "policyRevision": 0,
+   "state": "no_session",
+   "appliedRevision": null,
+   "sessions": []
+  },
+  "policyAppliedRevision": "absent"
+ },
+ "runtimeDisconnected": {
+  "convId": "cmx8f6w524",
+  "definitionSha": "6bb070967679529dce7efa6bf27a09b35ea97646476729755196e224dea8e848",
+  "recordedSha": "6bb070967679529dce7efa6bf27a09b35ea97646476729755196e224dea8e848",
+  "session": "none",
+  "skills": null
+ },
+ "reconnected": {
+  "application": {
+   "policyRevision": 0,
+   "state": "no_session",
+   "appliedRevision": null,
+   "sessions": []
+  },
+  "policyAppliedRevision": "absent"
+ },
+ "heldInstall": {
+  "application": {
+   "policyRevision": 0,
+   "state": "unknown",
+   "appliedRevision": null,
+   "sessions": [
+    {
+     "convId": "cmx8f6w524",
+     "state": "stale",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": "absent"
+ },
+ "reopenedStatus": 200,
+ "final": {
+  "application": {
+   "policyRevision": 0,
+   "state": "applied",
+   "appliedRevision": 0,
+   "sessions": [
+    {
+     "convId": "cmx8f6w524",
+     "state": "applied",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": 0
+ },
+ "openSessionFrames": 2
+}

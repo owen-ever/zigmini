@@ -1,0 +1,28 @@
+[
+  {
+    "at": "2026-12-04T08:08:03.892Z",
+    "self": {
+      "agentAFirstPage": 50,
+      "agentASecondPage": [
+        "3e2eec28-2015-4477-aba3-ce2bf3887804"
+      ],
+      "targetIsFiftyFirst": true,
+      "otherOnFirstPage": true,
+      "allActive": true,
+      "agentBTotal": 51
+    }
+  },
+  {
+    "at": "2026-12-04T08:10:38.052Z",
+    "command": "bash android/build.sh app-test dev.zigmini.app.ToolGrantPagesLiveTest",
+    "status": 1,
+    "lastAudit": []
+  },
+  {
+    "at": "2026-12-04T08:10:38.061Z",
+    "cleanup": {
+      "serverStopped": true,
+      "tempRemoved": true
+    }
+  }
+]

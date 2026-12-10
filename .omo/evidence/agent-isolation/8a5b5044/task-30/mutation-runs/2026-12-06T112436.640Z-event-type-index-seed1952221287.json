@@ -1,0 +1,66 @@
+{
+  "target": "bug 445 event type indexes (src/store.ts events_type, decision_operation_decision)",
+  "seed": 1952221287,
+  "count": 8,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 1031,
+  "results": [
+    {
+      "id": "src/store.ts#sql-index#0#WHERE type = 'decision.operation';",
+      "file": "src/store.ts",
+      "line": 778,
+      "operator": "sql-index",
+      "before": "\t\t\t\t\t\tWHERE type = 'decision.operation';",
+      "after": "\t\t\t\t\t\tWHERE type = 'decision.answer';",
+      "killedBy": "the latest operation of a decision is found by its decision id key, newest first: keyed by decision id: SEARCH events USING INDEX events_type (type=?)",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "file": "src/store.ts",
+      "line": 605,
+      "operator": "sql-index-drop",
+      "before": "\t\t\tCREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "after": "",
+      "killedBy": "a decision refresh and the main settle reconcile never read the whole events table: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)",
+      "file": "src/store.ts",
+      "line": 777,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)",
+      "after": "",
+      "killedBy": "a decision refresh and the main settle reconcile never read the whole events table: near \"WHERE\": syntax error",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/store.ts#sql-index#0#CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "file": "src/store.ts",
+      "line": 605,
+      "operator": "sql-index",
+      "before": "\t\t\tCREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "after": "\t\t\tCREATE INDEX IF NOT EXISTS events_type ON events(seq, type);",
+      "killedBy": "a decision refresh and the main settle reconcile never read the whole events table: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/store.ts#sql-index#0#CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)",
+      "file": "src/store.ts",
+      "line": 777,
+      "operator": "sql-index",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)",
+      "after": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.request.decisionId'), seq)",
+      "killedBy": "the latest operation of a decision is found by its decision id key, newest first: keyed by decision id: SEARCH events USING INDEX events_type (type=?)",
+      "verdict": "killed",
+      "ms": 132
+    }
+  ],
+  "survivors": []
+}

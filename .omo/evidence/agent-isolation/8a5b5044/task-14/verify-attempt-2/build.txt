@@ -1,0 +1,2 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "900" bun test/fixtures/contract-engine.ts
+CONTRACT_ENGINE $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3/node_modules/.bin/omo
