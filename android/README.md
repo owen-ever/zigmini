@@ -2,12 +2,13 @@ English | [한국어](README.ko.md)
 
 # zigmini Android app
 
-A native app (Kotlin + Jetpack Compose) that gives the same conversation as the gateway web client Zig on the phone. It connects to the app port of the gateway (default `8701`), through the external access address picked in `zigmini setup`.
+A native app (Kotlin + Jetpack Compose) that gives the same conversation as the gateway web client Zig on the phone. It connects to the app port of the gateway (default `8701`), through the external access address picked during setup or in the web settings.
 
 ## Features (MVP)
 
 - **Device registration:** the app scans the phone registration QR code of the Mac (or takes the pasted enrollment text) and exchanges the one-time token for a device credential. The issued device secret is encrypted with an Android Keystore key and stored only on the phone. A device revoked on the Mac must register again with a new QR code.
 - **More than one gateway:** one app keeps several gateways and receives the notifications of all of them. Tapping a notification switches to its gateway. The work status screen (tap Zig in the header) lists the gateways when more than one is registered; tapping one switches the chat to it and closes the screen, and tapping the gateway in use changes nothing.
+- **Model accounts:** "Model accounts" on the connection screen shows the gateway's model accounts. A row under the chat header asks you to **Sign in to a model account**, or to sign in again (**Sign in again: <names>**), when that's needed. On the phone you can sign in (Claude by copy code, ChatGPT by pasting the address the browser ends on), sign in again and cancel your own sign-in. **Remove, order and pin are on the Mac**. API keys need Tailscale or an https address; on home Wi-Fi, enter the key on the Mac. Methods that need the Mac show **This method needs the Mac**, and device code sign-in shows **Device code sign-in is planned**. The app hides this screen when the gateway is older and has no accounts API. See the [user manual](../docs/manual.md) section 4.11.
 - **Updates:** a version notice shows a new gateway version with an "업데이트" (Update) button (a change of the permission notice still needs consent on the Mac), and a new app version with a "내려받기" (Download) button.
 - **Chat:** shows the history of the `main` conversation, live answers, notices and errors. It also shows answer formatting (headings, lists, **bold**, `code`).
 - **Completed-answer statistics:** shows available engine-measured TPS, model processing time and cache hit percentage as separate metadata. Values cover the response turn, including model calls around tools; processing time excludes tool execution. Missing values are omitted. TPS is omitted when the combined measured generation time is under 500 ms. Replayed values stay with the same answer and gateway. Statistics are not copied with answer text or included in notifications. Requires the updated gateway and engine; published work reports do not inherit a rate.
@@ -121,7 +122,7 @@ Google's aapt2 exists only for x86_64 Linux, so the build container runs as `lin
 3. On the first screen of the app, push **QR로 등록** (Register with QR) and scan the phone registration QR code (`zigmini pair` or "기기 등록" (Register device) in the web settings). Without the camera, enter **게이트웨이 주소** (gateway address) and paste the `zigmini://enroll?...` text of the QR code into **등록 토큰 붙여 넣기** (paste the enrollment token).
 4. When you push the talk button for the first time, allow the microphone permission.
 
-The address in the registration QR code is the external access address that you picked in `zigmini setup` (Tailscale, home Wi-Fi or your own domain). For your own domain, turn on WebSocket support in the reverse proxy so that the chat arrives in real time.
+The address in the registration QR code is the external access address that you picked on the setup page, in "External access" in the web settings, or with `zigmini setup --access` (Tailscale, home Wi-Fi or your own domain). For your own domain, turn on WebSocket support in the reverse proxy so that the chat arrives in real time.
 
 One app can register more than one gateway. The gateway list in the app selects or removes a gateway.
 
