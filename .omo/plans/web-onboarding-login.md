@@ -301,7 +301,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - full install to the first answered chat through the page; failure - decline leaves no home and exit 3. Evidence `.omo/evidence/web-onboarding-login/task-11-web-onboarding-login/`.
   Commit: Y | test(release): drive fresh install through the web onboarding
 
-- [ ] 12. Let the web turn on the app port when external access is chosen
+- [x] 12. Let the web turn on the app port when external access is chosen
   Recommended task executor category: unspecified-high - launchd restart path shared with the updater pattern.
   What to do / Must NOT do:
   - `POST /api/access` (now `macOnly`, todo 3) when the app port is off: write the app-port keys into `config.env` (same keys `appPortEnv` writes, `src/cli/access.ts:114-120`, `src/cli/setup.ts:376`), save the choice, answer 202 `{restarting:true}`, then restart only the gateway through a detached one-shot launchd job like the updater (`src/cli/launchd.ts:524-545` `launchUpdater` pattern); the job rewrites the gateway plist first, because `ZGW_LAN_PORT` lives in its `EnvironmentVariables` (`src/cli/launchd.ts:161,217`), then boots it out and in. The bridge keeps running (its pid file unchanged); running OMO work is not interrupted.
@@ -344,13 +344,22 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Acceptance criteria: a guard that fails before and passes after: key set during a running login, quiesce for maintenance, hold released without an engine restart -> the main session gets exactly one pick; mutation sentinel; no pick while the hold is active.
   Parallelization: Wave 3 (inside todo 4) | Blocked by: 2 | Blocks: -
 
-- [ ] 16. Follow-up from the todo 8 verifier: wire the attention notice into the running gateway and re-read it after the gateway's own account changes
+- [x] 16. Follow-up from the todo 8 verifier: wire the attention notice into the running gateway and re-read it after the gateway's own account changes
   Recommended task executor category: unspecified-high - done in the todo 12 lane (it owns `src/main.ts` in wave 4).
   What to do / Must NOT do:
   - Nothing calls `hub.attachAccounts(accounts)` in `src/main.ts` (near the AccountsService construction), so the production gateway never publishes `accounts.attention` (IS-6). Wire it before the engine link starts.
   - The engine's `auth_accounts_changed` after a gateway key set reached the link about 60 s late (todo 8 evidence `run3-contract.log` ATTN_TRACE; cause not proven). Find the cause from code flow; if the gateway's own account writes do not reach the hub promptly, re-read the attention state from the service's change hook as well, at the cause, without a timer.
   Acceptance criteria: an integrated contract on the real `src/main.ts` path (isolated gateway with `fakeAuth`) that fails before and passes after: a fake provider needing attention publishes one `accounts.attention` at engine ready, and a key set through `POST /api/accounts/key` updates the notice without waiting for a late engine event; mutation sentinel.
   Parallelization: Wave 4 (inside todo 12) | Blocked by: 2, 4, 8 | Blocks: 7, 9
+
+- [ ] 17. Follow-up from the todo 12 verifier: the web access change must not make a later `zigmini start` restart the bridge
+  Recommended task executor category: unspecified-high - launchd service environment and plist comparison.
+  What to do / Must NOT do:
+  - After the web writes the app-port keys into `config.env`, `serviceEnvironment` merges them into every service env (`src/cli/launchd.ts:162`), so the bridge plist content differs; the next `zigmini start` sees `changed=true` (`:414`) and boots the bridge out and in (`:425`), which stops running OMO work at a later user command. Find the right fix at the cause (for example the gateway restart job also writes the bridge plist without reloading it, or the LAN keys stay out of the bridge environment if the bridge never reads them) and keep the todo 12 rule that the web restart never restarts the bridge.
+  - `restartNoAgent` puts the full plist path with the home folder into the 500 `restart_failed` message (`src/cli/launchd.ts:573`, `src/cli/messages.ts:82`): show it with `~` or the label only.
+  - `test/contract/accounts-attention-gateway.contract.test.ts:122` asserts `notices.length <= 1`: assert the exact delivery (one `accounts.attention` event, or the documented snapshot path) so a missing notice fails.
+  Acceptance criteria: a guard that fails before and passes after: web access change, then `zigmini start` in an isolated install -> bridge pid unchanged and no bootout of the bridge label; message guard for `~`; tightened contract fails when the notice is missing; mutation sentinel.
+  Parallelization: Wave 5 (parallel to todo 7; disjoint files) | Blocked by: 12 | Blocks: 11
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
