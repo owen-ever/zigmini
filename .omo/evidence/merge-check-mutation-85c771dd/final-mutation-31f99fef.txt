@@ -1,0 +1,30 @@
+# Auto-selected mutation run on 31f99fef: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation --clean-env -- bun run test:mutation --base ab6a0fae
+# Base ab6a0fae is the commit of the first auto-selected run (22 files, 20 passed); this run covers every file changed after it.
+== mutation-start 05:18:18 free_kb=83931756 fseventsd_rss_kb=56176
+mutation_exit=0
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation --base "ab6a0faeceb4d9716007278c8fecd94877f2552d"
+$ bun scripts/mutation-run.ts --base "ab6a0faeceb4d9716007278c8fecd94877f2552d"
+MUTATION_SELECT base=ab6a0faeceb4d9716007278c8fecd94877f2552d changed=52 files=342 selected=2 unknown=0 pathOnly=12
+MUTATION_SELECTED merge-check.test.ts <- test code test/mutation/merge-check.test.ts
+MUTATION_SELECTED mutation-select.test.ts <- target scripts/mutation-select.ts; test code test/mutation/mutation-select.test.ts; test code test/unit/mutation-select.guards.ts
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=3006 missing=0 unchecked=44
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,mutation-select.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/.omo/evidence/mutation/2026-12-10T201818.990Z-mutation-select.json
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=82523
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+MUTATION_SEED seed=3769894704 sample=32 candidates=89 excluded=6
+MUTATION_EQUIVALENT {"src/merge/classify.ts#statement-deletion#0#if (value === null || typeof value !== \"object\" || Array.isArray(value)) return null;":"withoutVersion runs only when every changed line is a `\"version\": \"...\"` line, and valid JSON with such a line is an object or an array (null, a string or a number is one line, which would then be the changed line). For an array the mutant drops only a missing top-level version, so both sides keep the changed nested version, differ, and versionOnly is false as with null.","src/merge/classify.ts#logical-flip#0#if (value === null || typeof value !== \"object\" || Array.isArray(value)) return null;":"withoutVersion runs only when every changed line is a `\"version\": \"...\"` line, and valid JSON with such a line is an object or an array (null, a string or a number is one line, which would then be the changed line). For an array the mutant drops only a missing top-level version, so both sides keep the changed nested version, differ, and versionOnly is false as with null.","src/merge/classify.ts#logical-flip#1#if (value === null || typeof value !== \"object\" || Array.isArray(value)) return null;":"withoutVersion runs only when every changed line is a `\"version\": \"...\"` line, and valid JSON with such a line is an object or an array (null, a string or a number is one line, which would then be the changed line). For an array the mutant drops only a missing top-level version, so both sides keep the changed nested version, differ, and versionOnly is false as with null.","src/merge/classify.ts#statement-deletion#0#return null;":"in the JSON.parse catch: value stays undefined, and the next line returns null for it","src/merge/classify.ts#statement-deletion#0#if (result.code !== 0) return null;":"git diff -U0 between two tree-ishes fails only when one is missing; then blob() is null for it too and versionOnly returns false before it reads the lines. A failed diff prints no hunk, so the lines are [] and versionOnly is false as well.","src/merge/classify.ts#return-change#0#if (result.code !== 0) return null;":"git diff -U0 between two tree-ishes fails only when one is missing; then blob() is null for it too and versionOnly returns false before it reads the lines."}
+MUTATION_CONTROL ms=7664 limit=100000
+MUTATION_RESULT seed=3769894704 killed=32/32 ms=102876
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/.omo/evidence/mutation/2026-12-10T202003.222Z-merge-check-seed3769894704.json
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=887740927 sample=16 candidates=408 excluded=25
+MUTATION_CONTROL ms=1759 limit=20000
+MUTATION_RESULT seed=887740927 killed=16/16 ms=27903
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/.omo/evidence/mutation/2026-12-10T202031.192Z-mutation-select-seed887740927.json
+ 1 pass
+ 0 fail
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=131

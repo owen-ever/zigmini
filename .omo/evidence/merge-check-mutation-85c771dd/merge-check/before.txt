@@ -1,0 +1,507 @@
+# before: new guards against the unchanged src (branch fix/merge-check-mutation-select-85c771dd, 6a154108)
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/merge-check.test.ts test/unit/merge-turn.test.ts
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+슬롯 대기: test (사용 중: 50931, 50932)
+bun test v1.4.2 (744846f84)
+
+test/unit/merge-turn.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Export named 'branchChanges' not found in module '~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/src/merge/classify.ts'.
+-------------------------------
+
+
+test/unit/merge-check.test.ts:
+(pass) isDocPath table [0.08ms]
+(pass) splitPaths keeps input order [0.04ms]
+145 | 	} },
+146 | 	{ name: "verdict exit codes and summary line", run: ({ classify: c }) => {
+147 | 		expect([c.verdictExit("same"), c.verdictExit("docs_only"), c.verdictExit("code"), c.verdictExit("conflict")]).toEqual([0, 0, 1, 3]);
+148 | 		expect(c.MERGE_CHECK_EXIT).toEqual({ noRetest: 0, retest: 1, error: 2, conflict: 3 });
+149 | 		expect(c.summaryLine({ verdict: "code", files: ["docs/a.md", "src/b.ts", "package.json"], docs: ["docs/a.md"], versions: ["package.json"], code: ["src/b.ts"], conflicts: [] }))
+150 | 			.toBe('MERGE_CHECK_SUMMARY {"verdict":"code","files":3,"docs":1,"code":["src/b.ts"],"versions":["package.json"]}');
+          ^
+error: expect(received).toBe(expected)
+
+Expected: "MERGE_CHECK_SUMMARY {"verdict":"code","files":3,"docs":1,"code":["src/b.ts"],"versions":["package.json"]}"
+Received: "MERGE_CHECK_SUMMARY {"verdict":"code","files":3,"docs":1,"code":["src/b.ts"]}"
+
+      at run (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:150:5)
+(fail) verdict exit codes and summary line [0.73ms]
+150 | 			.toBe('MERGE_CHECK_SUMMARY {"verdict":"code","files":3,"docs":1,"code":["src/b.ts"],"versions":["package.json"]}');
+151 | 	} },
+152 | 	{ name: "docs-only target move needs no retest", run: ({ classify: c }) => withRepo(async (repo, tested) => {
+153 | 		await commit(repo, { "docs/x.md": "doc 2\n", "CHANGELOG.md": "# Changelog\n- entry\n" }, "docs");
+154 | 		const result = await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" });
+155 | 		expect(result).toEqual({ verdict: "docs_only", files: ["CHANGELOG.md", "docs/x.md"], docs: ["CHANGELOG.md", "docs/x.md"], versions: [], code: [], conflicts: [] });
+                       ^
+error: expect(received).toEqual(expected)
+
+  {
+    "code": [],
+    "conflicts": [],
+    "docs": [
+      "CHANGELOG.md",
+      "docs/x.md",
+    ],
+    "files": [
+      "CHANGELOG.md",
+      "docs/x.md",
+    ],
+    "verdict": "docs_only",
+-   "versions": [],
+  }
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:155:18)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+(fail) docs-only target move needs no retest [290.57ms]
+(pass) code target move needs retest [265.27ms]
+164 | 		await commit(repo, { "src/b.ts": "b\n" }, "other work");
+165 | 		await git(repo, "checkout", "-q", "feat");
+166 | 		await git(repo, "merge", "-q", "--no-edit", "dev");
+167 | 		const tested = await git(repo, "rev-parse", "HEAD");
+168 | 		expect(await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" }))
+169 | 			.toEqual({ verdict: "same", files: [], docs: [], versions: [], code: [], conflicts: [] });
+          ^
+error: expect(received).toEqual(expected)
+
+  {
+    "code": [],
+    "conflicts": [],
+    "docs": [],
+    "files": [],
+    "verdict": "same",
+-   "versions": [],
+  }
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:169:5)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+(fail) pre-merged other branch gives same [339.25ms]
+(pass) branch edits after the test are counted [361.08ms]
+178 | 		expect([code.verdict, code.code, code.docs]).toEqual(["code", ["src/c.ts"], ["CHANGELOG.md"]]);
+179 | 	}) },
+180 | 	{ name: "conflict is reported", run: ({ classify: c }) => withRepo(async (repo, tested) => {
+181 | 		await commit(repo, { "src/a.ts": "one\ntwo\nthree\nFOUR\n" }, "same line");
+182 | 		const result = await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" });
+183 | 		expect(result).toEqual({ verdict: "conflict", files: ["src/a.ts"], docs: [], versions: [], code: [], conflicts: ["src/a.ts"] });
+                       ^
+error: expect(received).toEqual(expected)
+
+  {
+    "code": [],
+    "conflicts": [
+      "src/a.ts",
+    ],
+    "docs": [],
+    "files": [
+      "src/a.ts",
+    ],
+    "verdict": "conflict",
+-   "versions": [],
+  }
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:183:18)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+(fail) conflict is reported [336.36ms]
+(pass) bad refs reject with the git error [201.01ms]
+188 | 		await expect(c.gitLines(repo, ["rev-parse", "--verify", "no-such-ref"])).rejects.toThrow(/exit 128/);
+189 | 		expect(await c.gitLines(repo, ["log", "--format=%s", "feat"])).toEqual(["feat", "base"]);
+190 | 	}) },
+191 | 	{ name: "branchChanges returns only the branch's own changes", run: ({ classify: c }) => withRepo(async (repo) => {
+192 | 		await commit(repo, { "src/b.ts": "b\n", "docs/x.md": "doc 2\n" }, "dev later");
+193 | 		expect(await c.branchChanges(repo, "dev", "feat")).toEqual({ files: ["src/a.ts"], code: ["src/a.ts"] });
+                       ^
+TypeError: c.branchChanges is not a function. (In 'c.branchChanges(repo, "dev", "feat")', 'c.branchChanges' is undefined)
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:193:18)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+(fail) branchChanges returns only the branch's own changes [182.20ms]
+193 | 		expect(await c.branchChanges(repo, "dev", "feat")).toEqual({ files: ["src/a.ts"], code: ["src/a.ts"] });
+194 | 	}) },
+195 | 	{ name: "bug 402: queue changed files and docs_only follow origin/dev, and the stale local dev stays untouched", run: ({ classify: c, queue: q }) => withRemote(async ({ shared, wt, staleDev }) => {
+196 | 		await commit(wt, { "README.md": "readme 2\n" }, "docs");
+197 | 		const repo = await q.repoIdentity(wt);
+198 | 		expect(await c.branchChanges(repo, "dev", "feat")).toEqual({ files: ["README.md"], code: [] });
+                       ^
+TypeError: c.branchChanges is not a function. (In 'c.branchChanges(repo, "dev", "feat")', 'c.branchChanges' is undefined)
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:198:18)
+      at async withRemote (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:115:9)
+(fail) bug 402: queue changed files and docs_only follow origin/dev, and the stale local dev stays untouched [411.84ms]
+(pass) bug 402: merge-check --target dev fetches and reports a code merge that landed on origin/dev [770.34ms]
+219 | 	}) },
+220 | 	{ name: "bug 402: a failed fetch logs once and keeps using the existing origin ref", run: ({ classify: c }) => withRemote(async ({ root, shared, wt }) => {
+221 | 		await commit(wt, { "README.md": "readme 2\n" }, "docs");
+222 | 		await git(shared, "remote", "set-url", "origin", join(root, "gone.git"));
+223 | 		const log: string[] = [];
+224 | 		expect(await c.branchChanges(wt, "dev", "feat", (line) => log.push(line))).toEqual({ files: ["README.md"], code: [] });
+                       ^
+TypeError: c.branchChanges is not a function. (In 'c.branchChanges(wt, "dev", "feat", (line) => log.push(line))', 'c.branchChanges' is undefined)
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:224:18)
+      at async withRemote (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:115:9)
+(fail) bug 402: a failed fetch logs once and keeps using the existing origin ref [436.00ms]
+231 | 		expect(log).toHaveLength(3);
+232 | 	}) },
+233 | 	{ name: "bug 402: without an origin remote the local branch is used and nothing is logged", run: ({ classify: c }) => withRepo(async (repo) => {
+234 | 		const log: string[] = [];
+235 | 		expect(await c.resolveTarget(repo, "dev", (line) => log.push(line))).toBe("dev");
+236 | 		expect(await c.branchChanges(repo, "dev", "feat", (line) => log.push(line))).toEqual({ files: ["src/a.ts"], code: ["src/a.ts"] });
+                       ^
+TypeError: c.branchChanges is not a function. (In 'c.branchChanges(repo, "dev", "feat", (line) => log.push(line))', 'c.branchChanges' is undefined)
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:236:18)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+(fail) bug 402: without an origin remote the local branch is used and nothing is logged [154.07ms]
+(pass) parseMergeCheckArgs defaults and errors [0.09ms]
+250 | 	{ name: "runMergeCheck prints the summary and returns the exit code", run: ({ cli }) => withRepo(async (repo, tested) => {
+251 | 		const args = ["--tested", tested, "--branch", "feat", "--target", "dev", "--repo", repo];
+252 | 		await commit(repo, { "docs/x.md": "doc 2\n" }, "docs");
+253 | 		const docs = capture();
+254 | 		expect(await cli.runMergeCheck(args, docs.io)).toBe(0);
+255 | 		expect([summaryOf(docs.out), docs.err]).toEqual([{ verdict: "docs_only", files: 1, docs: 1, code: [], versions: [] }, []]);
+                                                ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+      "code": [],
+      "docs": 1,
+      "files": 1,
+      "verdict": "docs_only",
+-     "versions": [],
+    },
+    [],
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:255:43)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+(fail) runMergeCheck prints the summary and returns the exit code [208.35ms]
+270 | 		expect(summaryOf(same.out).verdict).toBe("same");
+271 | 	}) },
+272 | 	{ name: "release a: only the package.json version moved, so no retest", run: ({ cli }) => withRelease(async (repo, tested) => {
+273 | 		await commit(repo, { "package.json": pkg("1.1.0") }, "release");
+274 | 		const r = await cliCheck(cli, repo, tested);
+275 | 		expect([r.exit, r.summary, r.err]).toEqual([0, { verdict: "docs_only", files: 1, docs: 0, code: [], versions: ["package.json"] }, []]);
+                                           ^
+error: expect(received).toEqual(expected)
+
+  [
+-   0,
++   1,
+    {
+-     "code": [],
+-     "docs": 0,
+-     "files": 1,
+-     "verdict": "docs_only",
+-     "versions": [
++     "code": [
+        "package.json",
+      ],
++     "docs": 0,
++     "files": 1,
++     "verdict": "code",
+    },
+    [],
+  ]
+
+- Expected  - 6
++ Received  + 5
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:275:38)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) release a: only the package.json version moved, so no retest [308.97ms]
+276 | 		expect(r.text).toContain("다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다.\n버전 값만 바뀐 파일:\n  package.json\n");
+277 | 	}) },
+278 | 	{ name: "release b: version plus a docs file needs no retest", run: ({ classify: c, cli }) => withRelease(async (repo, tested) => {
+279 | 		await commit(repo, { "package.json": pkg("1.1.0"), "docs/x.md": "doc 2\n" }, "release");
+280 | 		const r = await cliCheck(cli, repo, tested);
+281 | 		expect([r.exit, r.summary]).toEqual([0, { verdict: "docs_only", files: 2, docs: 1, code: [], versions: ["package.json"] }]);
+                                    ^
+error: expect(received).toEqual(expected)
+
+  [
+-   0,
++   1,
+    {
+-     "code": [],
+-     "docs": 1,
+-     "files": 2,
+-     "verdict": "docs_only",
+-     "versions": [
++     "code": [
+        "package.json",
+      ],
++     "docs": 1,
++     "files": 2,
++     "verdict": "code",
+    },
+  ]
+
+- Expected  - 6
++ Received  + 5
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:281:31)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) release b: version plus a docs file needs no retest [307.86ms]
+283 | 			docs: ["docs/x.md"], versions: ["package.json"], code: [], conflicts: [] });
+284 | 	}) },
+285 | 	{ name: "release c: version plus another package.json field needs a retest", run: ({ cli }) => withRelease(async (repo, tested) => {
+286 | 		await commit(repo, { "package.json": pkg("1.1.0", { scripts: { test: "bun test", lint: "tsc" } }) }, "release with script");
+287 | 		const r = await cliCheck(cli, repo, tested);
+288 | 		expect([r.exit, r.summary.verdict, r.summary.code, r.summary.versions]).toEqual([1, "code", ["package.json"], []]);
+                                                                                ^
+error: expect(received).toEqual(expected)
+
+  [
+    1,
+    "code",
+    [
+      "package.json",
+    ],
+-   [],
++   undefined,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:288:75)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) release c: version plus another package.json field needs a retest [304.14ms]
+288 | 		expect([r.exit, r.summary.verdict, r.summary.code, r.summary.versions]).toEqual([1, "code", ["package.json"], []]);
+289 | 	}) },
+290 | 	{ name: "release d: only versionCode and versionName in the Kotlin build file need no retest", run: ({ cli }) => withRelease(async (repo, tested) => {
+291 | 		await commit(repo, { "android/app/build.gradle.kts": kts(51, "1.1.0-beta") }, "android version");
+292 | 		const r = await cliCheck(cli, repo, tested);
+293 | 		expect([r.exit, r.summary]).toEqual([0, { verdict: "docs_only", files: 1, docs: 0, code: [], versions: ["android/app/build.gradle.kts"] }]);
+                                    ^
+error: expect(received).toEqual(expected)
+
+  [
+-   0,
++   1,
+    {
+-     "code": [],
+-     "docs": 0,
+-     "files": 1,
+-     "verdict": "docs_only",
+-     "versions": [
++     "code": [
+        "android/app/build.gradle.kts",
+      ],
++     "docs": 0,
++     "files": 1,
++     "verdict": "code",
+    },
+  ]
+
+- Expected  - 6
++ Received  + 5
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:293:31)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) release d: only versionCode and versionName in the Kotlin build file need no retest [306.75ms]
+294 | 		expect(r.text).toContain("버전 값만 바뀐 파일:\n  android/app/build.gradle.kts\n");
+295 | 	}) },
+296 | 	{ name: "release e: version plus a code file needs a retest", run: ({ classify: c, cli }) => withRelease(async (repo, tested) => {
+297 | 		await commit(repo, { "package.json": pkg("1.1.0"), "src/b.ts": "b\n" }, "release and code");
+298 | 		const r = await cliCheck(cli, repo, tested);
+299 | 		expect([r.exit, r.summary.code, r.summary.versions]).toEqual([1, ["src/b.ts"], ["package.json"]]);
+                                                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    1,
+    [
++     "package.json",
+      "src/b.ts",
+    ],
+-   [
+-     "package.json",
+-   ],
++   undefined,
+  ]
+
+- Expected  - 3
++ Received  + 2
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:299:56)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) release e: version plus a code file needs a retest [309.01ms]
+301 | 		expect((await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" })).versions).toEqual(["package.json"]);
+302 | 	}) },
+303 | 	{ name: "a nested version key or a non-version Gradle line is code", run: ({ cli }) => withRelease(async (repo, tested) => {
+304 | 		await commit(repo, { "package.json": pkg("1.0.0", {}, "2.0.0") }, "nested version");
+305 | 		const nested = await cliCheck(cli, repo, tested);
+306 | 		expect([nested.exit, nested.summary.code, nested.summary.versions]).toEqual([1, ["package.json"], []]);
+                                                                            ^
+error: expect(received).toEqual(expected)
+
+  [
+    1,
+    [
+      "package.json",
+    ],
+-   [],
++   undefined,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:306:71)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) a nested version key or a non-version Gradle line is code [312.59ms]
+309 | 		expect([gradle.exit, gradle.summary.code, gradle.summary.versions]).toEqual([1, ["android/app/build.gradle.kts"], []]);
+310 | 	}) },
+311 | 	{ name: "Groovy Gradle and nested package.json version bumps count, added and deleted files do not", run: ({ classify: c }) => withRelease(async (repo, tested) => {
+312 | 		await commit(repo, { "host/app/build.gradle": groovy(8, "0.8.0"), "web/package.json": pkg("0.2.0") }, "versions");
+313 | 		const bumped = await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" });
+314 | 		expect([bumped.verdict, bumped.versions, bumped.code]).toEqual(["docs_only", ["host/app/build.gradle", "web/package.json"], []]);
+                                                               ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "docs_only",
++   "code",
++   undefined,
+    [
+      "host/app/build.gradle",
+      "web/package.json",
+    ],
+-   [],
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:314:58)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) Groovy Gradle and nested package.json version bumps count, added and deleted files do not [312.47ms]
+326 | 		await git(repo, "checkout", "-q", "-b", "rel");
+327 | 		await commit(repo, { "package.json": pkg("1.1.0"), "android/app/build.gradle.kts": kts(51, "1.1.0-beta"), "CHANGELOG.md": "# Changelog\n## 1.1.0\n" }, "release");
+328 | 		await git(repo, "checkout", "-q", "-b", "mix", "dev");
+329 | 		await commit(repo, { "package.json": pkg("1.1.0", { scripts: { test: "bun test", lint: "tsc" } }) }, "release with script");
+330 | 		await git(repo, "checkout", "-q", "dev");
+331 | 		expect(await c.branchChanges(repo, "dev", "rel")).toEqual({ files: ["CHANGELOG.md", "android/app/build.gradle.kts", "package.json"], code: [] });
+                       ^
+TypeError: c.branchChanges is not a function. (In 'c.branchChanges(repo, "dev", "rel")', 'c.branchChanges' is undefined)
+      at <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:331:18)
+      at async <anonymous> (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:71:9)
+      at async withRepo (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:44:9)
+      at async withRelease (~/Developer/zgw-wt/fix-merge-check-mutation-85c771dd/test/unit/merge-check.guards.ts:64:8)
+(fail) queue docsOnly uses the same classification: a version-only branch is true, a code branch false [366.49ms]
+(pass) runMergeCheck returns 2 on usage and git errors [172.85ms]
+
+ 8 pass
+ 18 fail
+ 1 error
+ 43 expect() calls
+Ran 26 tests across 2 files. [6.72s]
+error: script "heavy" exited with code 1
+EXIT 1

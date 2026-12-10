@@ -3785,6 +3785,21 @@
 
 ## 운영 메모 (제품 버그 아님)
 
+### 605. 같은 코드를 두 번 시험하지 않고, 바뀐 소스를 감시하는 뮤테이션 시험은 모두 돌리기
+
+- **요청:** 2026-12-11 00시대 KST 운영자 지시, 전후 표 3·6·7번 "수정해"(작업 85c771dd). 같은 때 "514 개선은 지금 추가하지마라": 개선 514는 건드리지 않습니다.
+- **배경(확인됨):**
+  - 2.4.0-beta 배포에서 릴리스 커밋이 버전 값과 문서만 더했는데도 같은 코드로 전체 시험을 두 번 돌렸습니다. 도구 쪽 원인: `src/merge/classify.ts`의 `isDocPath`와 `mergeCheck`가 파일 이름만 봐서 `package.json`, `build.gradle.kts`를 늘 코드로 판정했습니다. 머지 차례(`src/merge/queue.ts`)의 "문서만" 값도 같은 이름 판정을 썼습니다.
+  - 버그 591 브랜치는 `bun run test:mutation git-guard-recheck` 하나만 돌렸고, 591이 바꾼 기준 줄을 감시하던 blocked-main-question, work-question-release, git-guard-allow가 dev 머지 전에 걸리지 않았습니다(버그 599). `scripts/mutation-run.ts`는 이름 인자만 받거나 인자가 없으면 341개를 모두 돌려서, 바뀐 소스를 감시하는 파일을 고르는 방법이 없었습니다.
+- **바꾼 것(수정 완료):**
+  - merge-check와 머지 차례: `classifyChanges` 하나로 판정합니다. 바뀐 `package.json`(어느 폴더든)은 바뀐 줄이 모두 최상위 `"version"` 값이고 나머지 내용이 같을 때, 바뀐 `build.gradle`·`build.gradle.kts`는 바뀐 줄이 모두 `versionCode`·`versionName` 값일 때 문서처럼 셉니다(종료 코드 0). 다른 줄이 하나라도 바뀌거나 파일이 생기거나 지워지면 코드입니다. 요약 줄에 `versions` 목록을 더했고, 기존 키와 종료 코드는 그대로입니다. 머지 예고 글은 "Documentation or version values only"로 바꿨고 저장 필드 `docsOnly`, `docs_only`는 그대로입니다.
+  - 뮤테이션 실행기: 인자가 없으면 기준 커밋(기본 `origin/dev`와의 merge-base, `--base`로 바꿈)과 비교해 바뀐 파일을 변이 대상으로 하거나 자기 시험 코드가 바뀐 파일을 모두 고르고, 이유와 함께 출력·증거(`.omo/evidence/mutation/*-mutation-select.json`)에 남깁니다. 실행 전에 변이 없이 모든 파일의 기준 줄을 확인하고, 없으면 실패로 멈춥니다. 대상은 시험 코드를 실행하지 않고 소스에서 읽습니다(`scripts/mutation-select.ts`). 대상을 읽지 못한 파일은 늘 고르고 수와 목록을 출력합니다. `--list`는 고르기와 확인만 합니다. `--all`은 예전처럼 전부, 이름 인자는 예전처럼 동작합니다.
+  - 공통 규칙 20번(`assets/agent/gateway-rules.md`)의 merge-check 문장을 지시 문장으로 바꿨습니다. 프로젝트 규칙 `AGENTS.md`는 고치지 않았습니다.
+- **호환성:** 예전 `bun run test:mutation`(인자 없음, 전부)은 이제 `bun run test:mutation --all`입니다. CI의 수동 뮤테이션 job(`.github/workflows/ci.yml`)은 이제 `bun run test:mutation --all`을 불러 지금처럼 모든 파일을 돌립니다(인자 없이 부르면 얕은 체크아웃에서 기준 커밋을 찾지 못함). 실행 조건과 다른 job은 그대로입니다. 근거: main 답(작업 85c771dd command_seq 2), 운영자가 컨펌한 7번 "`--all`을 주면 지금처럼 전부 돌립니다".
+- **알려진 한계(확인됨):** 기준 줄 확인은 기준 줄이 있는지만 봅니다. test/fixtures/mutation.ts가 중괄호로 영역 끝을 찾다 실패하는 경우(`mutation_region_unclosed`)는 보지 않습니다. 대상 파일을 여러 버전 중 실행 때 고르는 영역(패치 파일 `omo-*-…patch`가 2개)은 고르기는 하지만 기준 줄은 확인하지 않고 목록에 남깁니다.
+- **담당 / 예정 버전 / 상태:** 작업 85c771dd / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/merge-check-mutation-85c771dd/`.
+
 ### 실행자 증거 로그(.log)에 홈 경로와 계정 이름이 남음 (에이전트 격리 작업 8a5b5044)
 
 - 할 일 28 실행자의 변이·재실행 `.log` 파일에 홈 경로와 계정 이름이 있습니다. `*.log`는 `.gitignore:71`로 커밋되지 않고, 커밋할 파일 묶음의 보안검사는 0건입니다. `git add -f`로 강제 추가하면 검사가 잡습니다. 강제 추가하기 전에 지웁니다.

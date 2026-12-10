@@ -2967,7 +2967,8 @@ test("bug 335: without a child-task answer the same stalled work is not closed a
 /** Work 3680071a: two works of one repository, each bound to its own worker session, with fake git answers. */
 async function mergeRig(extra: Partial<WorkRouterOptions> = {}) {
 	const files = new Map<string, string[]>([["feat/a", ["src/work.ts"]], ["feat/b", ["src/store.ts"]]]);
-	const h = setup(30_000, false, false, undefined, { mergeGit: { repoOf: async () => "/repo/.git", branchFiles: async (_r, _t, branch) => files.get(branch) ?? [] }, ...extra });
+	const h = setup(30_000, false, false, undefined, { mergeGit: { repoOf: async () => "/repo/.git",
+		branchChanges: async (_r, _t, branch) => ({ files: files.get(branch) ?? [], code: (files.get(branch) ?? []).filter((file) => !file.endsWith(".md")) }) }, ...extra });
 	const a = await h.start("merge-a"); await h.router.dispatch(a.work.id);
 	const b = await h.start("merge-b"); await h.router.dispatch(b.work.id);
 	let call = 0;

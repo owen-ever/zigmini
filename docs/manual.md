@@ -664,7 +664,7 @@ Main commands for the Mac terminal:
 - `zigmini consent`: shows the permission notice and records consent.
 - `zigmini update [version]`: updates.
 - `zigmini scan [<repo>]`: checks a repository with the security baseline. Exit 0 clean, 1 findings, 2 error, 3 baseline missing, empty or out of date.
-- `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation only), 1 code changed, 2 error, 3 conflict. See "Merge turn and merge notices" in the operator guide.
+- `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation or version values only), 1 code changed, 2 error, 3 conflict. See "Merge turn and merge notices" in the operator guide.
 - `zigmini security import-baseline [--dry-run]`: adds an old plain-text list to the security baseline while the gateway runs.
 - `zigmini rotate-main [--restart]`: moves the main conversation to a new session, like "새 세션" (new session). Ask the operator first. See the operator guide.
 

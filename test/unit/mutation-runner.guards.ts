@@ -184,7 +184,8 @@ test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spaw
 	return dir;
 }
 
-async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = [], bunArgs: readonly string[] = []) {
+// Work 85c771dd: these guards run every suite, so they pass --all (no argument now selects files from a git diff).
+async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = ["--all"], bunArgs: readonly string[] = []) {
 	const started = performance.now();
 	const child = Bun.spawn([BUN, ...bunArgs, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
 	const out = new Response(child.stdout).text();
@@ -413,7 +414,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const temp = join(t.root, "tmp");
 			mkdirSync(temp);
 			const dir = suites(t.root, ["tmpspin"], t.marker);
-			const child = Bun.spawn([BUN, m.runScript], { env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp,
+			const child = Bun.spawn([BUN, m.runScript, "--all"], { env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp,
 				ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"), ZGW_MUTATION_DIR: dir }, stdout: "ignore", stderr: "ignore" });
 			ok(await until(() => alive(t.marker)), "the suite never started its grandchild");
 			child.kill("SIGKILL");
@@ -459,7 +460,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 				const preload = join(t.root, `no-${id}.ts`);
 				writeFileSync(preload, `Object.defineProperty(process, ${JSON.stringify(id)}, { value: undefined });\n`);
 				const lock = join(t.root, `${id}.lock`);
-				const run = await runScript(m, { ZGW_MUTATION_TMP_BASE: base, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir }, undefined, [], ["--preload", preload]);
+				const run = await runScript(m, { ZGW_MUTATION_TMP_BASE: base, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir }, undefined, ["--all"], ["--preload", preload]);
 				ok(run.code !== 0 && run.code !== 143, run.out);
 				ok(run.out.includes("mutation_posix_ids_unavailable"), run.out);
 				deepStrictEqual(readdirSync(base), [], `${id}: file temp dir made without POSIX ids`);

@@ -1,0 +1,231 @@
+{
+  "target": "bug 282 reconcile classifier and WorkRouter triggers T2-T4",
+  "seed": 475740487,
+  "count": 20,
+  "candidates": 182,
+  "excluded": {},
+  "ms": 4945,
+  "results": [
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#1#if (latest.kind === \"cancel\" && latest.delivery !== \"accepted\" && ((idle && state.quiet === true) || refusedHard || closed))",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\tif (latest.kind === \"cancel\" && latest.delivery !== \"accepted\" && ((idle && state.quiet === true) || refusedHard || closed))",
+      "after": "\tif (latest.kind === \"cancel\" && latest.delivery === \"accepted\" && ((idle && state.quiet === true) || refusedHard || closed))",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#number-shift#0#if (e.children !== null && e.children > 0) return keep(\"children_active\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 73,
+      "operator": "number-shift",
+      "before": "\tif (e.children !== null && e.children > 0) return keep(\"children_active\");",
+      "after": "\tif (e.children !== null && e.children > 1) return keep(\"children_active\");",
+      "killedBy": "classifier-each-guard-alone-keeps: D1 children_active",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#return-change#0#return null;",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 128,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "classifier-fresh-reads-and-close-event-timing: a close at the command's creation is not after it",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#if (state?.waiting === true) return keep(\"session_waiting\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\tif (state?.waiting === true) return keep(\"session_waiting\");",
+      "after": "\tif (state?.waiting !== true) return keep(\"session_waiting\");",
+      "killedBy": "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#relational-flip#0#return closedAt > at(latest.createdAt) ? closedAt : null;",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 135,
+      "operator": "relational-flip",
+      "before": "\treturn closedAt > at(latest.createdAt) ? closedAt : null;",
+      "after": "\treturn closedAt >= at(latest.createdAt) ? closedAt : null;",
+      "killedBy": "classifier-fresh-reads-and-close-event-timing: a close at the command's creation is not after it",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#.some((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === \"watcher\") && u.commandSeq !== null && latest !== undefined && u.commandSeq >= latest.seq);",
+      "file": "src/work.ts",
+      "line": 1476,
+      "operator": "negation-removal",
+      "before": "\t\t\t.some((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === \"watcher\") && u.commandSeq !== null && latest !== undefined && u.commandSeq >= latest.seq);",
+      "after": "\t\t\t.some((u) => reportKinds.has(u.kind) && (record(u.details) && u.details.source === \"watcher\") && u.commandSeq !== null && latest !== undefined && u.commandSeq >= latest.seq);",
+      "killedBy": "bug-475-a-merge-notice-is-not-the-command-a-quiet-work-answers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#1#if (((latest.delivery === \"pending\" && latest.admissionFailed) || latest.delivery === \"unknown\") && absent(latest.inSession))",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 122,
+      "operator": "equality-flip",
+      "before": "\tif (((latest.delivery === \"pending\" && latest.admissionFailed) || latest.delivery === \"unknown\") && absent(latest.inSession))",
+      "after": "\tif (((latest.delivery === \"pending\" && latest.admissionFailed) || latest.delivery !== \"unknown\") && absent(latest.inSession))",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#negation-removal#0#if (!e.evaluatedAfterDispatch) return keep(\"dispatch_not_settled\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 70,
+      "operator": "negation-removal",
+      "before": "\tif (!e.evaluatedAfterDispatch) return keep(\"dispatch_not_settled\");",
+      "after": "\tif (e.evaluatedAfterDispatch) return keep(\"dispatch_not_settled\");",
+      "killedBy": "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#relational-flip#0#return (typeof waitingOn.children === \"number\" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&",
+      "file": "src/work.ts",
+      "line": 75,
+      "operator": "relational-flip",
+      "before": "\treturn (typeof waitingOn.children === \"number\" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&",
+      "after": "\treturn (typeof waitingOn.children === \"number\" && waitingOn.children >= 0) || (Array.isArray(waitingOn.background) &&",
+      "killedBy": "bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 444
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#statement-deletion#0#if (e.children !== null && e.children > 0) return keep(\"children_active\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\tif (e.children !== null && e.children > 0) return keep(\"children_active\");",
+      "after": "",
+      "killedBy": "classifier-each-guard-alone-keeps: D1 children_active",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#negation-removal#0#if (!e.omoReady) return keep(\"omo_not_ready\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 69,
+      "operator": "negation-removal",
+      "before": "\tif (!e.omoReady) return keep(\"omo_not_ready\");",
+      "after": "\tif (e.omoReady) return keep(\"omo_not_ready\");",
+      "killedBy": "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#negation-removal#1#return lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "file": "src/work.ts",
+      "line": 71,
+      "operator": "negation-removal",
+      "before": "\treturn lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "after": "\treturn lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "killedBy": "bug-475-a-merge-notice-is-not-the-command-a-quiet-work-answers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 314
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#if (row === null) return keep(\"no_row\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "\tif (row === null) return keep(\"no_row\");",
+      "after": "\tif (row !== null) return keep(\"no_row\");",
+      "killedBy": "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#number-shift#0#return (typeof waitingOn.children === \"number\" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&",
+      "file": "src/work.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "\treturn (typeof waitingOn.children === \"number\" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&",
+      "after": "\treturn (typeof waitingOn.children === \"number\" && waitingOn.children > 1) || (Array.isArray(waitingOn.background) &&",
+      "killedBy": "bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 461
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#literal-swap#0#if (latest.delivery === \"pending\" && latest.error === null && e.blockedBy?.delivery === \"unknown\" && absent(e.blockedBy.inSession))",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 124,
+      "operator": "literal-swap",
+      "before": "\tif (latest.delivery === \"pending\" && latest.error === null && e.blockedBy?.delivery === \"unknown\" && absent(e.blockedBy.inSession))",
+      "after": "\tif (latest.delivery === \"needs_review\" && latest.error === null && e.blockedBy?.delivery === \"unknown\" && absent(e.blockedBy.inSession))",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#...(row.name === \"A4\" ? { blockedBy: e.blockedBy } : {}),",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\t\t...(row.name === \"A4\" ? { blockedBy: e.blockedBy } : {}),",
+      "after": "\t\t...(row.name !== \"A4\" ? { blockedBy: e.blockedBy } : {}),",
+      "killedBy": "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.schedule(work.id);",
+      "file": "src/work.ts",
+      "line": 1421,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tthis.schedule(work.id);",
+      "after": "",
+      "killedBy": "t2-refused-restart-read-still-schedules-and-asks-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#const readAfterCreated = state !== null && at(state.stateReadAt) >= at(latest.createdAt);",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\tconst readAfterCreated = state !== null && at(state.stateReadAt) >= at(latest.createdAt);",
+      "after": "\tconst readAfterCreated = state === null && at(state.stateReadAt) >= at(latest.createdAt);",
+      "killedBy": "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed: null is not an object (evaluating 'state.stateReadAt')",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (event.type === \"session_closed\" && typeof event.reason === \"string\" && event.reason !== \"handoff_parked\" &&",
+      "file": "src/work.ts",
+      "line": 1340,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (event.type === \"session_closed\" && typeof event.reason === \"string\" && event.reason !== \"handoff_parked\" &&",
+      "after": "\t\t\tif (event.type === \"session_closed\" && typeof event.reason === \"string\" || event.reason !== \"handoff_parked\" &&",
+      "killedBy": "t4-parked-synthetic-and-generation-ended-closes-are-not-loss: {\"type\":\"session_parked\",\"reason\":\"error\"}",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#return (typeof waitingOn.children === \"number\" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&",
+      "file": "src/work.ts",
+      "line": 75,
+      "operator": "logical-flip",
+      "before": "\treturn (typeof waitingOn.children === \"number\" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&",
+      "after": "\treturn (typeof waitingOn.children === \"number\" || waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&",
+      "killedBy": "bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 448
+    }
+  ],
+  "survivors": []
+}
