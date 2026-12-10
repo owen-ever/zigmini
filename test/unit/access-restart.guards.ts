@@ -150,7 +150,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const gateway of [undefined, legacyPlist("/repo")]) {
 			const refused = fakeSystem({ files: gateway === undefined ? {} : { [GATEWAY_PLIST]: gateway } });
 			const error = await launchd.launchGatewayRestart(refused.deps, context());
-			ok(error !== null && error.includes(GATEWAY_PLIST), String(error));
+			ok(error !== null && error.includes("~/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist"), String(error));
 			deepStrictEqual([refused.calls, refused.writes], [[], []]);
 		}
 		const first = fakeSystem({ files });
@@ -164,7 +164,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([broken.calls, broken.writes], [[], []]);
 		const taken = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST, [RESTARTER_PLIST]: legacyPlist("/repo", "com.zigmini.qa-9.restarter") } });
 		const error = await launchd.launchGatewayRestart(taken.deps, context());
-		ok(error !== null && error.includes(launchd.LEGACY_REFUSAL) && error.includes(RESTARTER_PLIST), String(error));
+		ok(error !== null && error.includes(launchd.LEGACY_REFUSAL) && error.includes("~/Library/LaunchAgents/com.zigmini.qa-9.restarter.plist"), String(error));
 		deepStrictEqual([taken.calls, taken.writes], [[], []]);
 	} },
 	{ name: "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone", run: async ({ launchd }) => {

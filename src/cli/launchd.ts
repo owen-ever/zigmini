@@ -199,6 +199,12 @@ export function restarterSpec(ctx: LaunchdContext, config: Readonly<Record<strin
 	};
 }
 
+/** The bridge agent `zigmini start` runs: the active runtime slot's agent, else the single bridge label. */
+function bridgeSpec(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, config: Readonly<Record<string, string>>): AgentSpec {
+	const active = bridgeAgents(deps, ctx)[0]?.record ?? null;
+	return active === null ? agentSpec(ctx, "bridge", config) : slotBridgeSpec(ctx, active, config);
+}
+
 export function agentSpec(ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>): AgentSpec {
 	return {
 		label: agentLabel(ctx.paths.launchdPrefix, name),
@@ -407,8 +413,7 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Prom
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
 	for (const name of servicesToStart(guard)) {
-		const active = name === "bridge" ? bridgeAgents(deps, ctx)[0]?.record ?? null : null;
-		const spec = active === null ? agentSpec(ctx, name, config) : slotBridgeSpec(ctx, active, config);
+		const spec = name === "bridge" ? bridgeSpec(deps, ctx, config) : agentSpec(ctx, name, config);
 		const path = plistPath(ctx.userHome, spec.label);
 		const text = plistXml(spec);
 		const changed = deps.readText(path) !== text;
@@ -569,15 +574,36 @@ export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Pro
  */
 export async function launchGatewayRestart(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
 	const gateway = plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, "gateway"));
-	if (ownership(deps.readAgent(gateway), ctx, "gateway") !== "ours") {
-		return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "restartNoAgent", { path: gateway });
-	}
-	return await launchOneShot(deps, ctx, "restarter", restarterSpec);
+	const error = ownership(deps.readAgent(gateway), ctx, "gateway") !== "ours"
+		? message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "restartNoAgent", { path: gateway })
+		: await launchOneShot(deps, ctx, "restarter", restarterSpec);
+	// Todo 17: the text reaches the Mac web in the 500 restart_failed answer; a plist path there shows the home folder as ~.
+	return error?.replaceAll(`${ctx.userHome}/`, "~/") ?? null;
+}
+
+/** One app-port entry of a plist's EnvironmentVariables as plistXml writes it (the keys src/cli/access.ts appPortEnv adds). */
+const APP_PORT_ENTRY = /\t\t<key>ZGW_LAN_(?:PORT|HOST)<\/key>\n\t\t<string>[^<]*<\/string>\n/g;
+
+/**
+ * Todo 17: config.env reaches every service environment, so after the web turned the app port on the bridge plist no longer
+ * matches and the next `zigmini start` would boot the bridge out and in, stopping its OMO work. The bridge never reads
+ * ZGW_LAN_HOST; it reads ZGW_LAN_PORT only for the agent's protected browser targets (runtimePaths ports.app), which pick up the
+ * new port at the bridge's next load. So a bridge plist that differs only in the app-port entries is written without a reload; any
+ * other difference (a new package, a changed key) stays for `zigmini start` to reload. A missing plist is left for start too.
+ */
+function syncBridgePlist(deps: LaunchdDeps, ctx: LaunchdContext, config: Readonly<Record<string, string>>): void {
+	const spec = bridgeSpec(deps, ctx, config);
+	const path = plistPath(ctx.userHome, spec.label);
+	const current = deps.readText(path);
+	if (current === null) return;
+	const text = plistXml(spec);
+	if (current !== text && current.replace(APP_PORT_ENTRY, "") === text.replace(APP_PORT_ENTRY, "")) deps.writeText(path, text);
 }
 
 /**
  * The restarter job: the gateway plist is written again first, because ZGW_LAN_PORT lives in its EnvironmentVariables,
- * then the gateway alone is booted out and in. The bridge agent is not touched, so its OMO work keeps running.
+ * then the gateway alone is booted out and in. The bridge agent is not reloaded, so its OMO work keeps running; its plist gets
+ * the same app-port keys (syncBridgePlist) so a later `zigmini start` does not reload it either.
  */
 export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
 	const config = prepare(deps, ctx);
@@ -587,6 +613,7 @@ export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext):
 	const spec = agentSpec(ctx, "gateway", config);
 	const path = plistPath(ctx.userHome, spec.label);
 	deps.writeText(path, plistXml(spec));
+	syncBridgePlist(deps, ctx, config);
 	if (agentState(deps, ctx, spec.label).loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
 	const booted = await bootstrap(deps, ctx, path);
 	if (booted.code !== 0) {
