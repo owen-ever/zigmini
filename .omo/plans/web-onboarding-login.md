@@ -261,7 +261,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - contract harness with a fake provider needing attention publishes the notice at engine ready; failure - an unrelated provider error publishes nothing. Evidence `.omo/evidence/web-onboarding-login/task-8-web-onboarding-login.txt`.
   Commit: Y | feat(accounts): notify when a model account needs to sign in again
 
-- [ ] 9. Add account state and phone-safe sign-in to the Android app
+- [x] 9. Add account state and phone-safe sign-in to the Android app
   Recommended task executor category: visual-engineering - Compose screens in existing settings.
   What to do / Must NOT do:
   - New `ui/AccountsSettings.kt` wired in `ui/Screens.kt:544-549` next to notification and security settings, test tag `settings-accounts`: list from `GET /api/app/accounts`; per provider only phone-safe methods (Claude copy-code: open the sign-in URL with `openInBrowser` `AppModel.kt:2567`, then a paste field; ChatGPT: open the sign-in URL, then paste the address the browser ends on; API key field only when the gateway allows it). Every limit has a visible help line or tooltip (D6): "Remove, order and pin are on the Mac", "API keys need Tailscale or an https address; enter it on the Mac on a home Wi-Fi link", "This method needs the Mac", "Device code sign-in is planned".
@@ -352,7 +352,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Acceptance criteria: an integrated contract on the real `src/main.ts` path (isolated gateway with `fakeAuth`) that fails before and passes after: a fake provider needing attention publishes one `accounts.attention` at engine ready, and a key set through `POST /api/accounts/key` updates the notice without waiting for a late engine event; mutation sentinel.
   Parallelization: Wave 4 (inside todo 12) | Blocked by: 2, 4, 8 | Blocks: 7, 9
 
-- [ ] 17. Follow-up from the todo 12 verifier: the web access change must not make a later `zigmini start` restart the bridge
+- [x] 17. Follow-up from the todo 12 verifier: the web access change must not make a later `zigmini start` restart the bridge
   Recommended task executor category: unspecified-high - launchd service environment and plist comparison.
   What to do / Must NOT do:
   - After the web writes the app-port keys into `config.env`, `serviceEnvironment` merges them into every service env (`src/cli/launchd.ts:162`), so the bridge plist content differs; the next `zigmini start` sees `changed=true` (`:414`) and boots the bridge out and in (`:425`), which stops running OMO work at a later user command. Find the right fix at the cause (for example the gateway restart job also writes the bridge plist without reloading it, or the LAN keys stay out of the bridge environment if the bridge never reads them) and keep the todo 12 rule that the web restart never restarts the bridge.
