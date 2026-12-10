@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 2.4.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 and 2.3.0-beta to 2.4.0-beta update 10/0). Docs only; no behavior change.
 ## 2.4.0-beta - 2026-12-10
 
 Regular release, Android versionCode 51, engine `5.1.79-zgw.18` (manifest revision 18). MINOR by semantic versioning: the bundle has new features, agent isolation (work 8a5b5044: a registered agent does only what its own tool permissions allow, checked where each effect happens, with new grantable tools and `GET /api/agents/:id/runtime`), the gateway's own inbox card for a broken work (bug 597) and the Collaboration copy of result files (bug 584). Registered agents ship locked (improvement 592, operator decision): the agent screens and APIs answer `agents_locked` until a later release opens them. The lock closes the agent APIs on purpose; it removes no data and no contract of main, works or the phone app. See the [release notes](docs/releases/2.4.0-beta.md) or the [Korean release notes](docs/releases/2.4.0-beta.ko.md).
