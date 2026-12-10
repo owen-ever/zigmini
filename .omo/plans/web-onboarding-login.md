@@ -368,10 +368,10 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [ ] F1. Plan compliance audit
-- [ ] F2. Code quality review
-- [ ] F3. Real manual QA
-- [ ] F4. Ideal-state fidelity
+- [x] F1. Plan compliance audit
+- [x] F2. Code quality review
+- [x] F3. Real manual QA
+- [x] F4. Ideal-state fidelity
 
 ## Commit strategy
 - One unit branch from latest `dev` (`feat/web-onboarding-login-<id>`), one commit per todo as listed, author and committer owen-ever, no Co-authored-by trailers. Sub-task worktrees do not edit `CHANGELOG.md` or `docs/patch-notes-next.md`; the orchestrator writes the CHANGELOG `## Unreleased` line and moves the patch-note item status.
