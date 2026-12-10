@@ -634,6 +634,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "attach: a quiesce while the session is still opening closes it once open; while busy no read opens it (follow-up 20)",
+		async run(m) {
+			const r = rig(m);
+			const gate = Promise.withResolvers<void>();
+			r.replies.set("open_session", async () => { await gate.promise; return { sessionId: "acc-1" }; });
+			const reading = r.svc.status().catch((error: unknown) => error);
+			await settle();
+			deepStrictEqual(r.types(), ["open_session"]);
+			r.busy = "maintenance";
+			let quiesced = false;
+			const quiescing = r.svc.quiesce("maintenance").then(() => { quiesced = true; });
+			await settle();
+			strictEqual(quiesced, false);
+			gate.resolve();
+			await quiescing;
+			strictEqual(r.svc.sessionOpen, false);
+			deepStrictEqual(params(r, "close_session"), [{ sessionId: "acc-1" }]);
+			await reading;
+			deepStrictEqual(params(r, "close_session"), [{ sessionId: "acc-1" }]);
+			const before = r.calls.length;
+			strictEqual(await code(r.svc.status()), "409:accounts_busy");
+			strictEqual(await code(r.svc.providers()), "409:accounts_busy");
+			deepStrictEqual(r.types().slice(before), []);
+			strictEqual(r.svc.sessionOpen, false);
+			r.busy = null;
+			await r.svc.status();
+			deepStrictEqual(r.types().slice(before), ["open_session", "get_auth_providers", "close_session"]);
+		},
+	},
+	{
 		name: "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not",
 		run(m) {
 			const need = m.service.needsAttention;

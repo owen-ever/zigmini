@@ -562,6 +562,9 @@ export class AccountsService {
 	private async open(): Promise<string> {
 		// An open while the last close still finalizes would join the closing session and leave it half closed.
 		await this.closing;
+		// Follow-up 20: the accounts session is never opened during maintenance, an update or a handoff; it would block the hold.
+		const busy = this.deps.busy();
+		if (busy !== null) throw new AccountsError("accounts_busy", 409, busy);
 		mkdirSync(this.deps.dir, { recursive: true });
 		const opened = await this.deps.rpc.command<{ sessionId: string; attached?: boolean; state?: { model?: unknown } }>("open_session", { cwd: this.deps.dir, sessionPath: join(this.deps.dir, "session.jsonl") });
 		this.openedModel = modelOf(opened.state?.model);
@@ -604,6 +607,9 @@ export class AccountsService {
 	}
 
 	private async close(): Promise<void> {
+		// Follow-up 20: a session still opening is closed once it is open; otherwise quiesce returned first and the session opened
+		// under the maintenance hold that followed (gate 2, maintenance-guard: native_owner_unverified).
+		await this.opening?.catch(() => undefined);
 		const sessionId = this.sessionId;
 		if (sessionId === null) {
 			await this.closing;
