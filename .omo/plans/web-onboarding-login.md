@@ -276,7 +276,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - unit test drives the copy-code view and key submit against a fake server; an `accounts.attention` event shows the chat header notice whose button opens the accounts screen; failure - provider without a phone-safe method renders "This method needs the Mac"; `lan` access hides the key field and shows the help line; a fake gateway answering 404 for `/api/app/accounts` shows no `settings-accounts` section. Evidence `.omo/evidence/web-onboarding-login/task-9-web-onboarding-login.txt`.
   Commit: Y | feat(android): show model accounts and phone-safe sign-in
 
-- [ ] 10. Update user and operator documents in both languages
+- [x] 10. Update user and operator documents in both languages
   Recommended task executor category: writing - bilingual docs.
   What to do / Must NOT do:
   - Each with its `.ko.md` in the same commit: `README.md:16,19,26,34,114-158,181,192,286,348-354` (one command, the browser page, steps, automation flags, remove global `omo` steps, terminal login as alternative); `docs/operator.md:247,336,705,717` (accounts routes, Mac-only rule, front host status-only, `zigmini consent`/`--non-interactive` alternatives, remote web can no longer answer update consent); `docs/manual.md:638,651` ("Model accounts", re-login notice, phone limits); `docs/second-mac-check.md:164-198,281` (new install check); `android/README.md:5,11,124` (app accounts screen). `src/cli/messages.ts:11` if it names terminal login. English docs use English UI labels only; Korean docs Korean labels.
@@ -288,7 +288,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - todo 11 follows the README steps in its isolated run; failure - reading finds a leftover `bun add -g omo-ai` step or a terminal `/login` instruction presented as the main path -> fix before commit. Evidence `.omo/evidence/web-onboarding-login/task-10-web-onboarding-login.txt`.
   Commit: Y | docs: web onboarding and model accounts
 
-- [ ] 11. Extend the fresh-install release check and run the end-to-end onboarding QA
+- [x] 11. Extend the fresh-install release check and run the end-to-end onboarding QA
   Recommended task executor category: unspecified-high - isolated install harness and browser QA.
   What to do / Must NOT do:
   - `scripts/fresh-install-check.ts`: keep the stdin path (`:849-881`) unchanged and add a page path beside it, using an isolated agent folder without the pre-written `fake` key (`:387-389`) and loading `test/fixtures/fake-oauth-provider.ts` through that folder's `settings.json` `extensions`, so `/api/health` `accounts.ready` is false until sign-in: `zigmini setup --no-open`, read the printed URL, drive consent decline (exit 3, no home), then agree, license, install, start, gateway `/setup`; sign in `zgw-fake-key` through `/api/accounts/key`; assert `/api/health` `accounts.ready`. `--release-gate` runs both paths.
@@ -361,7 +361,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Acceptance criteria: a guard that fails before and passes after: web access change, then `zigmini start` in an isolated install -> bridge pid unchanged and no bootout of the bridge label; message guard for `~`; tightened contract fails when the notice is missing; mutation sentinel.
   Parallelization: Wave 5 (parallel to todo 7; disjoint files) | Blocked by: 12 | Blocks: 11
 
-- [ ] 18. Follow-up from the todo 7 verifier: remove the unused i18n key `head.loginNotice` from `web/i18n/main.js` (its only user `#login-notice` was removed by todo 7)
+- [x] 18. Follow-up from the todo 7 verifier: remove the unused i18n key `head.loginNotice` from `web/i18n/main.js` (its only user `#login-notice` was removed by todo 7)
   Recommended task executor category: unspecified-high - done in the todo 11 lane.
   Acceptance criteria: no reference to the key remains (grep), settings-i18n-web and web i18n tests stay green.
   Parallelization: Wave 6 (inside todo 11) | Blocked by: 7 | Blocks: -
