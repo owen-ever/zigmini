@@ -9,7 +9,7 @@
  * A mutation file's targets are read from the source of the file and of the test modules it imports; no test code runs.
  * 1. Region objects: object literals with a `file` property, the form test/fixtures/mutation.ts and the custom runners
  *    use (`{ file: "src/x.ts", anchor: "..." }`). The value may be a constant expression: strings, templates, constants
- *    (also imported ones), members, `+`, join()/resolve(), import.meta.dir and JSON read with readFileSync. An object
+ *    (also imported ones), members, join()/resolve(), import.meta.dir and JSON read with readFileSync. An object
  *    with an anchor whose file this reader cannot work out makes the targets unknown; an object without an anchor and
  *    without a readable repository file is test data, not a region.
  * 2. Only when there is no region object: the repository files the modules name with such an expression
@@ -202,7 +202,7 @@ interface ModuleInfo {
 	/** `tokens` and the tokens of every template `${}` in them, each as its own sequence. */
 	readonly sequences: readonly (readonly Token[])[];
 	readonly consts: ReadonlyMap<string, readonly Token[]>;
-	readonly imports: ReadonlyMap<string, { readonly from: string; readonly name: string | null }>;
+	readonly imports: ReadonlyMap<string, { readonly from: string; readonly name: string }>;
 	readonly specifiers: readonly string[];
 	readonly objects: readonly RegionObject[];
 }
@@ -218,15 +218,15 @@ function opening(tokens: readonly Token[], close: number): number {
 	return -1;
 }
 
-/** The `[...].map((name) => ({` or `[...].map(name => ({` that makes the object opened at `brace`, if any. */
+/** The `[...].map((name) => ({` that makes the object opened at `brace`, if any. */
 function mapOver(tokens: readonly Token[], brace: number): RegionObject["each"] {
 	let at = brace - 1;
 	if (isPunct(tokens[at], "(")) at--;
 	if (!isPunct(tokens[at], ">") || !isPunct(tokens[at - 1], "=")) return undefined;
 	at -= 2;
-	const parenthesized = isPunct(tokens[at], ")");
-	const name = tokens[parenthesized ? at - 1 : at];
-	at -= parenthesized ? 3 : 1;
+	const name = tokens[at - 1];
+	if (!isPunct(tokens[at], ")")) return undefined;
+	at -= 3;
 	if (name?.kind !== "name" || !isPunct(tokens[at], "(") || tokens[at - 1]?.text !== "map" || !isPunct(tokens[at - 2], ".") || !isPunct(tokens[at - 3], "]")) return undefined;
 	const open = opening(tokens, at - 3);
 	return open < 0 ? undefined : { name: name.text, list: tokens.slice(open, at - 2) };
@@ -246,16 +246,12 @@ function maker(tokens: readonly Token[], brace: number): RegionObject["maker"] {
 	return { name: name.text, params: splitTop(tokens.slice(open + 1, at), ",").map((param) => param[0]?.kind === "name" ? param[0].text : "") };
 }
 
-/** `{ file, anchor } = x`, `for (const { file } of list)`, `({ file }) =>`, `({ file }: Region)`: a pattern, not an object. */
+/** `const { file } = x`, `for (const { file, anchor } of list)`, `({ file }) =>`: a pattern, not an object. */
 function destructuring(tokens: readonly Token[], open: number): boolean {
 	const end = closing(tokens, open);
 	const before = tokens[open - 1];
-	const after = tokens[end + 1];
-	const assigns = (at: number) => isPunct(tokens[at], "=") && !isPunct(tokens[at + 1], "=") && !isPunct(tokens[at + 1], ">");
 	if (before?.kind === "name" && (before.text === "const" || before.text === "let" || before.text === "var")) return true;
-	if (assigns(end + 1)) return true;
-	if (isPunct(after, ":") && (isPunct(before, "(") || isPunct(before, ","))) return true;
-	return isPunct(after, ")") && isPunct(tokens[end + 2], "=") && isPunct(tokens[end + 3], ">");
+	return isPunct(tokens[end + 1], ")") && isPunct(tokens[end + 2], "=") && isPunct(tokens[end + 3], ">");
 }
 
 /** Object literals with a `file` or an `anchor` property; a type member (`file: string;`) is not one. */
@@ -299,7 +295,7 @@ function declarationTokens(tokens: readonly Token[], from: number): Token[] {
 function moduleInfo(path: string): ModuleInfo {
 	const tokens = tokenize(readFileSync(path, "utf8"));
 	const consts = new Map<string, Token[]>();
-	const imports = new Map<string, { from: string; name: string | null }>();
+	const imports = new Map<string, { from: string; name: string }>();
 	const specifiers: string[] = [];
 	for (let i = 0; i < tokens.length; i++) {
 		const token = tokens[i]!;
@@ -311,16 +307,11 @@ function moduleInfo(path: string): ModuleInfo {
 			}
 		} else if (token.kind === "name" && (token.text === "import" || token.text === "export") && !isPunct(tokens[i + 1], ".")) {
 			let j = i + 1;
-			if (tokens[j]?.text === "type") j++;
 			if (isPunct(tokens[j], "(") && tokens[j + 1]?.kind === "string") {
 				specifiers.push(tokens[j + 1]!.text);
 				continue;
 			}
-			if (tokens[j]?.kind === "string") {
-				specifiers.push(tokens[j]!.text);
-				continue;
-			}
-			const names: [string, string | null][] = [];
+			const names: [string, string][] = [];
 			for (; j < tokens.length; j++) {
 				const t = tokens[j]!;
 				if (isPunct(t, "{")) {
@@ -335,8 +326,6 @@ function moduleInfo(path: string): ModuleInfo {
 					specifiers.push(from);
 					for (const [local, name] of names) imports.set(local, { from, name });
 					break;
-				} else if (t.kind === "name" && token.text === "import" && j === i + 1 + (tokens[i + 1]?.text === "type" ? 1 : 0)) {
-					names.push([t.text, null]);
 				} else if (t.kind !== "name" && !isPunct(t, ",") && !isPunct(t, "*")) break;
 			}
 		}
@@ -349,7 +338,7 @@ function sequences(tokens: readonly Token[]): (readonly Token[])[] {
 	return [tokens, ...tokens.flatMap((token) => (token.exprs ?? []).flatMap((expr) => sequences(expr)))];
 }
 
-const CALLS = new Set(["join", "path.join", "posix.join", "resolve", "path.resolve", "dirname", "path.dirname", "JSON.parse", "readFileSync"]);
+const CALLS = new Set(["join", "resolve", "JSON.parse", "readFileSync"]);
 const UNREADABLE = Symbol("unreadable");
 
 /** Reads modules once and works out the values of constant expressions in them, without running them. */
@@ -370,7 +359,7 @@ export class SourceReader {
 	resolveImport(from: string, specifier: string): string | null {
 		if (!specifier.startsWith("./") && !specifier.startsWith("../")) return null;
 		const target = resolve(dirname(from), specifier);
-		for (const candidate of [target, `${target}.ts`, `${target}.js`]) {
+		for (const candidate of [target, `${target}.ts`]) {
 			if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
 		}
 		return null;
@@ -403,27 +392,21 @@ export class SourceReader {
 	}
 
 	/** The value of a constant expression, or undefined when it is not one this reader understands. */
-	value(info: ModuleInfo, tokens: readonly Token[], depth = 0): Value | undefined {
-		if (depth > 32 || tokens.length === 0) return undefined;
-		const cast = topLevelIndex(tokens, (token, i) => i > 0 && token.kind === "name" && (token.text === "as" || token.text === "satisfies"));
-		if (cast > 0) return this.value(info, tokens.slice(0, cast), depth + 1);
-		const sum = splitTop(tokens, "+");
-		if (sum.length > 1) {
-			const parts = sum.map((part) => this.value(info, part, depth + 1));
-			return parts.every((part) => typeof part === "string" || typeof part === "number") ? parts.join("") : undefined;
-		}
-		let [current, at] = this.primary(info, tokens, depth);
+	value(info: ModuleInfo, tokens: readonly Token[]): Value | undefined {
+		if (tokens.length === 0) return undefined;
+		const cast = castAt(tokens);
+		if (cast > 0) return this.value(info, tokens.slice(0, cast));
+		let [current, at] = this.primary(info, tokens);
 		while (at < tokens.length && current !== undefined) {
 			const token = tokens[at]!;
-			if (isPunct(token, "!")) at++;
-			else if (isPunct(token, ".") || (isPunct(token, "?") && isPunct(tokens[at + 1], "."))) {
-				const name = tokens[at + (isPunct(token, "?") ? 2 : 1)];
+			if (isPunct(token, ".")) {
+				const name = tokens[at + 1];
 				if (name?.kind !== "name") return undefined;
 				current = member(current, name.text);
-				at += isPunct(token, "?") ? 3 : 2;
+				at += 2;
 			} else if (isPunct(token, "[")) {
 				const end = closing(tokens, at);
-				const key = this.value(info, tokens.slice(at + 1, end), depth + 1);
+				const key = this.value(info, tokens.slice(at + 1, end));
 				current = typeof key === "string" || typeof key === "number" ? member(current, String(key)) : undefined;
 				at = end + 1;
 			} else return undefined;
@@ -431,40 +414,25 @@ export class SourceReader {
 		return current;
 	}
 
-	private primary(info: ModuleInfo, tokens: readonly Token[], depth: number): [Value | undefined, number] {
+	private primary(info: ModuleInfo, tokens: readonly Token[]): [Value | undefined, number] {
 		const head = tokens[0]!;
 		if (head.kind === "string") return [head.text, 1];
 		if (head.kind === "number") return [Number(head.text), 1];
 		if (head.kind === "template") {
-			const values = head.exprs!.map((expr) => this.value(info, expr, depth + 1));
+			const values = head.exprs!.map((expr) => this.value(info, expr));
 			if (!values.every((value) => typeof value === "string" || typeof value === "number")) return [undefined, 1];
 			return [head.quasis!.map((quasi, i) => quasi + (values[i] ?? "")).join(""), 1];
 		}
 		if (isPunct(head, "(")) {
 			const end = closing(tokens, 0);
-			return [this.value(info, tokens.slice(1, end), depth + 1), end + 1];
+			return [this.value(info, tokens.slice(1, end)), end + 1];
 		}
 		if (isPunct(head, "[")) {
 			const end = closing(tokens, 0);
-			const items = splitTop(tokens.slice(1, end), ",").filter((item) => item.length > 0).map((item) => this.value(info, item, depth + 1));
+			const items = splitTop(tokens.slice(1, end), ",").filter((item) => item.length > 0).map((item) => this.value(info, item));
 			return [items.every((item) => item !== undefined) ? items as Value[] : undefined, end + 1];
 		}
-		if (isPunct(head, "{")) {
-			const end = closing(tokens, 0);
-			const object: Record<string, Value> = {};
-			for (const part of splitTop(tokens.slice(1, end), ",")) {
-				const [key, colon] = part;
-				if ((key?.kind === "name" || key?.kind === "string") && isPunct(colon, ":")) {
-					const value = this.value(info, part.slice(2), depth + 1);
-					if (value !== undefined) object[key.text] = value;
-				} else if (key?.kind === "name" && part.length === 1) {
-					const value = this.binding(info, key.text, depth + 1);
-					if (value !== undefined) object[key.text] = value;
-				}
-			}
-			return [object, end + 1];
-		}
-		if (head.text === "import" && isPunct(tokens[1], ".") && tokens[2]?.text === "meta" && (tokens[4]?.text === "dir" || tokens[4]?.text === "dirname")) {
+		if (head.text === "import" && isPunct(tokens[1], ".") && tokens[2]?.text === "meta" && isPunct(tokens[3], ".") && tokens[4]?.text === "dir") {
 			return [dirname(info.path), 5];
 		}
 		if (head.kind !== "name") return [undefined, 1];
@@ -476,23 +444,24 @@ export class SourceReader {
 		}
 		if (CALLS.has(callee) && isPunct(tokens[at], "(")) {
 			const end = closing(tokens, at);
-			const args = splitTop(tokens.slice(at + 1, end), ",").filter((arg) => arg.length > 0).map((arg) => this.value(info, arg, depth + 1));
+			const args = splitTop(tokens.slice(at + 1, end), ",").filter((arg) => arg.length > 0).map((arg) => this.value(info, arg));
 			return [call(callee, args), end + 1];
 		}
-		return [this.binding(info, head.text, depth + 1), 1];
+		return [this.binding(info, head.text), 1];
 	}
 
 	/**
 	 * A file name that is a template with parts this reader cannot work out, as a pattern with `*` for those parts
 	 * (`host/omo-check/patches/omo-${PIN}-x.patch` with PIN from a function call), or null.
 	 */
-	pattern(info: ModuleInfo, tokens: readonly Token[], depth = 0): string | null {
-		const cast = topLevelIndex(tokens, (token, i) => i > 0 && token.kind === "name" && token.text === "as");
+	pattern(info: ModuleInfo, tokens: readonly Token[], seen = new Set<readonly Token[]>()): string | null {
+		const cast = castAt(tokens);
 		const [token, extra] = cast > 0 ? tokens.slice(0, cast) : tokens;
-		if (depth > 8 || token === undefined || extra !== undefined) return null;
+		if (token === undefined || extra !== undefined || seen.has(tokens)) return null;
+		seen.add(tokens);
 		if (token.kind === "name") {
 			const found = this.declaration(info, token.text);
-			return found ? this.pattern(found.info, found.tokens, depth + 1) : null;
+			return found ? this.pattern(found.info, found.tokens, seen) : null;
 		}
 		if (token.kind !== "template") return null;
 		const parts = token.exprs!.map((expr) => this.value(info, expr));
@@ -501,28 +470,24 @@ export class SourceReader {
 	}
 
 	/** The module and tokens of the constant `name` in `info`, following named imports. */
-	private declaration(info: ModuleInfo, name: string, depth = 0): { info: ModuleInfo; tokens: readonly Token[] } | null {
+	private declaration(info: ModuleInfo, name: string, seen = new Set<string>()): { info: ModuleInfo; tokens: readonly Token[] } | null {
 		const local = info.consts.get(name);
 		if (local) return { info, tokens: local };
 		const imported = info.imports.get(name);
-		const from = imported && imported.name !== null ? this.resolveImport(info.path, imported.from) : null;
-		return from === null || from.endsWith(".json") || depth > 8 ? null : this.declaration(this.module(from), imported!.name!, depth + 1);
+		const from = imported ? this.resolveImport(info.path, imported.from) : null;
+		if (from === null || seen.has(from)) return null;
+		seen.add(from);
+		return this.declaration(this.module(from), imported!.name, seen);
 	}
 
-	private binding(info: ModuleInfo, name: string, depth: number): Value | undefined {
+	private binding(info: ModuleInfo, name: string): Value | undefined {
 		if (this.scope?.info === info && this.scope.locals.has(name)) return this.scope.locals.get(name);
 		const key = `${info.path}#${name}`;
 		const known = this.bindings.get(key);
 		if (known !== undefined) return known === UNREADABLE ? undefined : known;
 		this.bindings.set(key, UNREADABLE);
-		let value: Value | undefined;
-		const imported = info.imports.get(name);
-		const json = imported && imported.name === null ? this.resolveImport(info.path, imported.from) : null;
-		if (json !== null && json.endsWith(".json")) value = parseJson(readFileSync(json, "utf8"));
-		else {
-			const found = this.declaration(info, name);
-			if (found) value = this.value(found.info, found.tokens, depth);
-		}
+		const found = this.declaration(info, name);
+		const value = found ? this.value(found.info, found.tokens) : undefined;
 		if (value !== undefined) this.bindings.set(key, value);
 		return value;
 	}
@@ -534,6 +499,11 @@ function parseJson(text: string): Value | undefined {
 	} catch {
 		return undefined;
 	}
+}
+
+/** The index of a top-level `as` cast (`"x" as const`), or -1. */
+function castAt(tokens: readonly Token[]): number {
+	return topLevelIndex(tokens, (token, i) => i > 0 && token.kind === "name" && token.text === "as");
 }
 
 function member(value: Value, key: string): Value | undefined {
@@ -549,7 +519,6 @@ function call(callee: string, args: readonly (Value | undefined)[]): Value | und
 	const strings = args as string[];
 	if (name === "join") return join(...strings);
 	if (name === "resolve") return resolve(...strings);
-	if (name === "dirname") return dirname(strings[0]!);
 	return isAbsolute(strings[0]!) && existsSync(strings[0]!) && statSync(strings[0]!).isFile() ? readFileSync(strings[0]!, "utf8") : undefined;
 }
 

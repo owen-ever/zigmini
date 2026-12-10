@@ -318,6 +318,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			.toEqual({ docs: ["README.md"], versions: ["web/package.json"], code: ["src/a.ts", "package.json"] });
 		expect(await c.classifyChanges(repo, from, "no-such-ref", ["web/package.json"])).toEqual({ docs: [], versions: [], code: ["web/package.json"] });
 	}) },
+	{ name: "an added or deleted Gradle file of version lines only, a package.json array and invalid JSON are code", run: ({ classify: c }) => withRelease(async (repo) => {
+		const list = (version: string) => `[\n  {\n    "version": "${version}"\n  }\n]\n`;
+		const trailing = (version: string) => `{\n  "version": "${version}",\n}\n`;
+		const one = await commit(repo, { "old/build.gradle": "versionCode 1\n", "list/package.json": list("1.0.0"), "bad/package.json": trailing("1.0.0") }, "one");
+		await git(repo, "rm", "-q", "old/build.gradle");
+		const two = await commit(repo, { "new/build.gradle.kts": "versionCode = 1\n", "list/package.json": list("1.1.0"), "bad/package.json": trailing("1.1.0") }, "two");
+		const paths = ["new/build.gradle.kts", "old/build.gradle", "list/package.json", "bad/package.json"];
+		expect(await c.classifyChanges(repo, one, two, paths)).toEqual({ docs: [], versions: [], code: paths });
+	}) },
 	{ name: "queue docsOnly uses the same classification: a version-only branch is true, a code branch false", run: ({ classify: c, queue: q }) => withRelease(async (repo) => {
 		await git(repo, "checkout", "-q", "-b", "rel");
 		await commit(repo, { "package.json": pkg("1.1.0"), "android/app/build.gradle.kts": kts(51, "1.1.0-beta"), "CHANGELOG.md": "# Changelog\n## 1.1.0\n" }, "release");

@@ -9,7 +9,21 @@ import { enumerateMutants, type GuardSpec, type MutantResult, RELATIONAL_FLIP, r
 // must still finish within a tenth of it.
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/merge-check.guards.ts"), timeoutMs: 100_000 };
 
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+// Improvement 605 (withoutVersion, changedLines): an exhaustive run with seed 1 left these; no input can observe them.
+const NOT_AN_OBJECT = "src/merge/classify.ts#%s#0#if (value === null || typeof value !== \"object\" || Array.isArray(value)) return null;";
+const ONLY_LISTS = "withoutVersion runs only when every changed line is a `\"version\": \"...\"` line, and valid JSON with such a line is an object or " +
+	"an array (null, a string or a number is one line, which would then be the changed line). For an array the mutant drops only a " +
+	"missing top-level version, so both sides keep the changed nested version, differ, and versionOnly is false as with null.";
+const DIFF_FAILS = "git diff -U0 between two tree-ishes fails only when one is missing; then blob() is null for it too and versionOnly " +
+	"returns false before it reads the lines.";
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	[NOT_AN_OBJECT.replace("%s", "statement-deletion")]: ONLY_LISTS,
+	[NOT_AN_OBJECT.replace("%s", "logical-flip")]: ONLY_LISTS,
+	[NOT_AN_OBJECT.replace("%s#0", "logical-flip#1")]: ONLY_LISTS,
+	"src/merge/classify.ts#statement-deletion#0#return null;": "in the JSON.parse catch: value stays undefined, and the next line returns null for it",
+	"src/merge/classify.ts#statement-deletion#0#if (result.code !== 0) return null;": `${DIFF_FAILS} A failed diff prints no hunk, so the lines are [] and versionOnly is false as well.`,
+	"src/merge/classify.ts#return-change#0#if (result.code !== 0) return null;": DIFF_FAILS,
+};
 
 test("merge-check guards kill seeded source mutants of the classifier and CLI", async () => {
 	const seed = Number(process.env.ZGW_MUTATION_SEED ?? crypto.getRandomValues(new Uint32Array(1))[0]);
