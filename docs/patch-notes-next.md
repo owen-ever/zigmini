@@ -1211,6 +1211,16 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r5.md`(R12-r5, R13-r5, 변이 M5).
 
+### 606. 작업 세션에서 `--clean-env` 없이 돌린 test:all이 엔진 내부 키 넘김 변수 때문에 실패함
+
+- **발견:** 2026-12-11 KST, 작업 8bd0f0d8 dev 머지 전 최종 시험. 운영자는 아직 모릅니다.
+- **증상:** `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all`을 작업 세션에서 돌리면 `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"가 `omo bridge exited before ready: internal_key_unavailable`로 실패합니다. 그래서 계약 시험 단계가 돌지 않습니다.
+- **원인(확인됨, 재현과 코드 흐름):** 작업 세션 환경에 senpi 호스트의 내부 키 넘김 변수 `SENPI_RPC_INTERNAL_KEY_STDIN=1`이 있습니다. 시험 게이트웨이 환경을 만드는 `isolatedBridgeEnvironment`(`test/contract/harness.ts:104-108`, `test/fixtures/inbox-server.ts:365`)의 거르개가 `RPC_HOST/SOCKET/SESSION`만 지우고 이 변수는 남깁니다. 브리지가 환경을 엔진에 그대로 넘기고(`host/omo-bridge/bridge.ts:94`), 엔진 `internal-bootstrap.js:42`가 stdin에서 키를 읽다가 끝납니다(:60/:68). 이 브랜치(9d03515f)와 origin/dev(6a154108)에서 같은 명령으로 각각 3번 모두 실패했고, `--clean-env`나 이 변수 하나만 뺀 환경에서는 둘 다 통과했습니다.
+- **영향 범위:** 작업 세션이 문서대로 dev 머지 전 test:all을 돌리면 이 시험이 실패합니다. 제품 동작에는 영향이 없습니다(추정: 같은 거르개를 쓰는 계약 시험도 같은 이유로 실패할 수 있음, 미실행).
+- **고칠 방향(제안):** `isolatedBridgeEnvironment`가 `SENPI_RPC_INTERNAL_KEY_STDIN`과 `SENPI_RPC_CLIENT_CAPABILITIES` 같은 호스트 넘김 변수도 지우게 하고, 고치기 전 실패 단위 시험을 더합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 8bd0f0d8 진단 결과 `~/Documents/zigmini-output/tmp/wol-8bd0f0d8/diag1/result.json`, 시험 기록 `.../gate/test-all.log:8400-8437`.
+
 ### 598. 이 맥의 fseventsd 메모리가 며칠 동안 수백 MB~수 GB로 커짐
 
 - **발견:** 운영자 보고(2026-12-10). 같은 사양의 다른 맥북에서는 이 문제가 없었고, 지그미니를 개발하는 이 맥에서만 되풀이됩니다. 조사는 작업 7cfa8c56입니다. 코드는 고치지 않았습니다.
