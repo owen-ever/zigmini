@@ -5212,8 +5212,8 @@ const enrollment = createEnrollment({
 	render: renderEnrollment,
 });
 
-// 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address; turning the
-// app port on stays with `zigmini setup --access`, so the form is disabled while the port is off.
+// 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address. Web onboarding
+// todo 12: while the app port is off, a choice turns it on; the server answers 202 {restarting:true} and restarts the gateway alone.
 const accessEls = { current: $("access-current"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), message: $("access-message"), body: null };
 const ACCESS_CHOICES = ["lan", "tailscale", "domain"];
 
@@ -5230,7 +5230,6 @@ function renderAccess(body) {
 	accessEls.current.textContent = off
 		? t("settings.access.portOff")
 		: body.access ? t("settings.access.current", { choice, url: body.access.url }) : body.invalid ? t("settings.access.invalid") : t("settings.access.unset");
-	for (const el of [accessEls.choice, accessEls.domain, accessEls.save]) el.disabled = off;
 	if (body.access) accessEls.choice.value = body.access.choice;
 	accessEls.domain.hidden = accessEls.choice.value !== "domain";
 }
@@ -5247,6 +5246,27 @@ async function loadAccess() {
 	renderAccess(body);
 }
 
+// The 60 s the plan allows the restart, checked once a second. The old process can still answer at first, so the wait ends
+// only when /api/health answers and /api/access shows the app port on.
+const ACCESS_RESTART_MS = 60_000;
+const ACCESS_POLL_MS = 1_000;
+
+async function waitAppPortOn() {
+	const end = Date.now() + ACCESS_RESTART_MS;
+	while (Date.now() < end) {
+		await new Promise((resolve) => setTimeout(resolve, ACCESS_POLL_MS));
+		const signal = AbortSignal.timeout(Math.max(1, end - Date.now()));
+		const health = await fetch("/api/health", { cache: "no-store", signal }).catch(() => null);
+		if (!health?.ok) continue;
+		const body = await fetch("/api/access", { cache: "no-store", signal }).then((res) => res.json()).catch(() => null);
+		if (body?.appPort > 0) {
+			renderAccess(body);
+			return true;
+		}
+	}
+	return false;
+}
+
 accessEls.choice.onchange = () => { accessEls.domain.hidden = accessEls.choice.value !== "domain"; };
 accessEls.form.onsubmit = async (ev) => {
 	ev.preventDefault();
@@ -5260,8 +5280,14 @@ accessEls.form.onsubmit = async (ev) => {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
 			return;
 		}
+		if (res.status === 202 && body.restarting === true) {
+			showAccessMessage(t("settings.access.restarting"), false);
+			if (!(await waitAppPortOn())) {
+				showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
+				return;
+			}
+		} else await loadAccess();
 		showAccessMessage(t("settings.access.changed"), false);
-		await loadAccess();
 		void enrollment.renew();
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);

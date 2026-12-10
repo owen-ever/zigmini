@@ -85,7 +85,7 @@ import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuard
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
-import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
@@ -415,6 +415,7 @@ const accounts = new AccountsService({
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
 	busy: accountsBusy,
 	onChange: () => accountsApi.invalidate(),
+	onAccountsChanged: () => hub.onAccountsChanged(),
 	log: (line) => console.log(line),
 	sanitize: (text) => sanitizeProviderError(text, accountsChecker ??= defaultChecker()),
 	schedule: (ms, run) => {
@@ -423,6 +424,8 @@ const accounts = new AccountsService({
 	},
 	savedModel: () => store.getSetting("omo.model"),
 });
+// Web onboarding todo 16: the re-login notice (todo 8) reads this service; attached before the engine link starts below.
+hub.attachAccounts(accounts);
 // Web onboarding todo 4: the accounts routes for the Mac web, approved phones and the status everyone may read (src/accounts/api.ts).
 const accountsApi = new AccountsApi({
 	service: accounts,
@@ -921,8 +924,10 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			const denied = req.method === "POST" ? await macOnly(req, trusted, agentToolClients) : null;
 			if (denied) return denied;
 			return handleAccessApi(req, {
-				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
+				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
 			});
 		}
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.

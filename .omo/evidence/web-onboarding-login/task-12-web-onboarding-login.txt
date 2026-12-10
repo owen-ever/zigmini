@@ -1,0 +1,358 @@
+web-onboarding-login todo 12: the Mac web turns the app port on (work 8bd0f0d8, lane feat/web-onboarding-login-8bd0f0d8-t12)
+Base: unit commit 063e79a1. Logs: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t12/ (home paths written as ~, LAN address as <lan-ip>).
+
+== Behavior of record (read before editing)
+- test/unit/cli-access.guards.ts guard "the web API shows the choice, refuses while the app port is off, ..." encoded the old intent
+  (409 app_port_off). Replaced in place by "... turns the app port on through a gateway restart while it is off, ..." (202
+  {access, restarting:true}, one restart, config.env = ZGW_LAN_PORT/ZGW_LAN_HOST). foreignOrigin and its guards are unchanged.
+- test/unit/cli-access.test.ts: the cross-site test's deps gain the two new required fields (defaultAppPort, restart); assertions unchanged.
+- test/unit/update-helper.test.ts (launchUpdater, updaterSpec) unedited and green after launchUpdater moved onto the shared launchOneShot.
+
+== Changes
+- src/cli/access.ts: handleAccessApi while the app port is off: reads the port from config.env (configuredAppPort: ZGW_LAN_PORT when it
+  names 1..65535, else the install default = runtimePaths ZGW_LAN_PORT default), resolves the address on that port, saves access.json,
+  merges appPortEnv into config.env with the existing setup mergeConfigEnv (mode 600), calls deps.restart and answers 202
+  {access, restarting:true}; a restart that cannot start answers 500 restart_failed (choice kept, port turns on at the next start);
+  a broken config.env answers 500 config_env and writes nothing. A domain is saved without a ping while the port is off (the proxy cannot
+  reach the port before the restart; setup also checks it only after start). The 409 app_port_off path is removed.
+  setup.ts is loaded on use (setup.ts imports access.ts; a static import would be a cycle).
+- src/cli/launchd.ts: ServiceName/OWNED_SERVICES gain "restarter" (uninstall removes its plist). restarterSpec: one-shot job
+  [bun, src/cli/launchd.ts, restart-gateway], service environment from config.env, log logs/restarter.log. launchUpdater now uses the
+  shared launchOneShot (same body as before). launchGatewayRestart: refuses unless the gateway plist at this prefix belongs to this
+  package (a test or checkout gateway never touches another install's agents). restartGatewayJob (run by the job through
+  import.meta.main): rewrites the gateway plist first (ZGW_LAN_PORT lives in its EnvironmentVariables), boots the gateway out and in;
+  the bridge agent is not touched.
+- src/cli/messages.ts: appOff (terminal pointer) removed; appRestartFailed and restartNoAgent added.
+- src/main.ts: handleAccessApi gets defaultAppPort (runtime.ports.app) and restart: () => launchGatewayRestart(systemDeps(), systemContext()).
+- web/app.js: the access form is no longer disabled while appPort is 0; on 202 {restarting:true} it shows "restarting", polls
+  /api/health then /api/access once a second until appPort > 0, bounded by 60 s (the acceptance limit), then shows "Changed" and renews the QR.
+- web/i18n/main.js (outside the listed files, needed for the new text): settings.access.portOff no longer points to the terminal;
+  settings.access.restarting and settings.access.restartSlow added.
+- Tests: test/unit/access-restart.guards.ts (9 guards), test/unit/access-restart.test.ts, test/mutation/access-restart.test.ts.
+
+== Fail-before (code at 063e79a1, new tests written first; bun run heavy test --clean-env -- run-tests.sh fail-before ./test/unit/access-restart.test.ts ./test/unit/cli-access.test.ts)
+(fail) guard (unmutated): the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default [0.17ms]
+(fail) guard (unmutated): with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once [4.28ms]
+(fail) guard (unmutated): the address uses the port config.env already names, and a domain is saved without a ping while the port is off [0.57ms]
+(fail) guard (unmutated): a refused request while the port is off writes nothing and restarts nothing [0.52ms]
+(fail) guard (unmutated): a restart that cannot start answers 500 with the reason and keeps the saved choice for the next start [0.26ms]
+(fail) guard (unmutated): the restarter job is a one-shot run of launchd.ts restart-gateway with the service environment and its own log [0.30ms]
+(fail) guard (unmutated): the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first [0.25ms]
+(fail) guard (unmutated): the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone [0.17ms]
+(fail) guard (unmutated): the web API shows the choice, turns the app port on through a gateway restart while it is off, and saves a domain only after its ping passes [0.78ms]
+ 19 pass
+ 9 fail
+RUN_TESTS label=fail-before status=1
+
+== Pass-after
+- 22 files (access, launchd, updater, setup, every web/i18n test) + bunx tsc --noEmit:
+ 622 pass
+ 0 fail
+Ran 622 tests across 22 files. [12.90s]
+RUN_TESTS label=pass-after status=0
+- after the last source edit (instanceof check removed), 4 files + tsc:
+ 116 pass
+ 0 fail
+TSC_EXIT=0
+RUN_TESTS label=pass-after-2 status=0
+- after the last guard edits, access-restart + cli-access + tsc:
+ 28 pass
+ 0 fail
+TSC_EXIT=0
+RUN_TESTS label=guard-fix-2 status=0
+
+== Mutation (bun run heavy mutation --clean-env -- bun run test:mutation access-restart; fresh seed each run)
+Run 1 (20 sampled): MUTATION_SEED seed=1125689872 slice=none sample=20 candidates=65 excluded=0
+MUTANT {"file":"src/cli/launchd.ts","line":553,"operator":"statement-deletion","before":"if (ownership(deps.readAgent(path), ctx, name) === \"foreign\") return `${LEGACY_REFUSAL} (${path})`;","after":"","killedBy":null}
+MUTATION_RESULT seed=1125689872 killed=19/20 ms=2859
+  -> test gap: no guard put a foreign plist at the restarter label. Guard added (no product change).
+Run 2 (20 sampled): MUTATION_SEED seed=404299589 slice=none sample=20 candidates=65 excluded=0
+MUTANT {"file":"src/cli/access.ts","line":198,"operator":"statement-deletion","before":"if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });","after":"","killedBy":null}
+MUTATION_RESULT seed=404299589 killed=19/20 ms=2842
+  -> test gap: no guard sent a non-POST method while the port is off (a PUT would otherwise turn the port on). Guards added for 405,
+     502 ping path, 422 while on, GET of a broken access.json; defensive instanceof rethrow removed (parseConfigEnv throws only ConfigEnvError).
+Run 3 (20 sampled): MUTATION_SEED seed=1083945296 slice=none sample=20 candidates=63 excluded=0
+MUTANT {"file":"src/cli/launchd.ts","line":584,"operator":"statement-deletion","before":"if (typeof config === \"number\") return config;","after":"","killedBy":null}
+MUTANT {"file":"src/cli/launchd.ts","line":549,"operator":"statement-deletion","before":"return (error as ConfigEnvError).message;","after":"","killedBy":null}
+MUTATION_RESULT seed=1083945296 killed=18/20 ms=2854
+  -> test gaps: broken config.env in the job and in the one-shot launch. All 63 candidates were then listed and checked by hand
+     (list-mutants.ts); one more gap found (appPort > 1 with app port 1 on) and covered.
+Run 4 (ZGW_MUTATION_COUNT=63 = every candidate, fresh seed): MUTATION_SEED seed=512286638 slice=none sample=63 candidates=63 excluded=0
+MUTATION_RESULT seed=512286638 killed=63/63 ms=8865
+Records: .omo/evidence/mutation/2026-12-10T030011.979Z-access-restart-seed512286638.json (final), and the three earlier runs' records.
+EQUIVALENT: none. Sentinel share: 9 new guards + 1 replaced guard = 10 new test cases; the 9 access-restart guards run against every
+mutant (90%, over the 20% rule).
+
+== Manual QA (isolated launchd install; ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-wol12, ZIGMINI_HOME under /tmp/zgw-wol12-qa.*, ports
+   web 18961, app 18962, bridge 18963, stt 18964, tts 18965; engine stock from the contract engine cache, registry closed port;
+   scripts qa12-lib.sh, qa12-a.sh, qa12-b.sh, qa12-browser.js in the log folder; each phase in a heavy test slot)
+Isolation of the app port: production listens on the default app port 8701, so after the install (started without access, port
+off) the QA writes ZGW_LAN_PORT=18962 into config.env; the running gateway's plist has no ZGW_LAN_PORT, so the port stays off until the
+restart. The default-port branch (no ZGW_LAN_PORT in config.env) is covered by the unit guards.
+
+Run 1 (failed, kept: qa12a-run1.log, qa12b-run1.log): the QA used HOME=<qa root>/user, so the plists were written there, but launchd gives
+its agents the account's real HOME; the gateway looked for its plist in the real ~/Library/LaunchAgents, found none and refused with
+500 restart_failed (restartNoAgent). Confirmed from the response text and code flow (systemContext userHome = env.HOME). This is the
+intended safety refusal, not a product defect: a real install writes and runs with the same HOME. Run 1 was cleaned up by phase B.
+QA: restarter loaded after refusals: 0
+QA: POST lan: {"error":"restart_failed","message":"The choice and the app port are saved, but the gateway could not restart itself: this gateway was not started by launchd from this package (~/Library/LaunchAgents/com.zigmini.qa-wol12.gateway.plist). The app port turns on at the next gateway start."} HTTP 500
+QA: restarter.log: 
+
+Run 2 phase A (HOME = the real one; qa plists in ~/Library/LaunchAgents under the qa prefix):
+== before 2026-12-10T03:02:24Z
+== before
+QA: real ~/Library/LaunchAgents zigmini names: com.zigmini.bridge-b.plist com.zigmini.gateway.plist com.zigmini.omo-check.plist com.zigmini.updater.plist 
+QA: qa labels loaded: 0
+QA: listeners 18961-18965: 0
+== install without access (non-interactive, no ZGW_LAN_PORT in the environment)
+QA: setup exit=0
+QA: health ready after 0s
+QA: nc -z 127.0.0.1 18962 before: closed (exit 1)
+QA: config.env has no ZGW_LAN keys
+QA: gateway plist has no ZGW_LAN_PORT
+QA: GET /api/access: {"access":null,"invalid":false,"appPort":0} HTTP 200
+== failure round
+QA: gateway pid=50206 bridge pid=50203 bridge pid file=50203 
+QA: invalid choice: {"error":"bad_choice","message":"Choose one of tailscale, lan, domain."} HTTP 400
+QA: front host: {"error":"forbidden_host"} HTTP 403
+QA: gateway pid unchanged after both refusals
+QA: restarter loaded after refusals: 0
+QA: no access.json after refusals
+== happy round (curl)
+QA: POST lan: {"access":{"choice":"lan","url":"http://<lan-ip>:18962"},"restarting":true} HTTP 202
+QA: nc -z 127.0.0.1 18962 exit 0 after 4s
+QA: health ready again
+QA: gateway pid 50206 -> 50351; bridge pid 50203 -> 50203; bridge pid file 50203  -> 50203 
+QA: bridge unchanged
+QA: gateway restarted
+QA: config.env LAN keys: ZGW_LAN_PORT=18962 ZGW_LAN_HOST=0.0.0.0 
+QA: gateway plist ZGW_LAN_PORT: 18962
+QA: GET /api/access: {"access":{"choice":"lan","url":"http://<lan-ip>:18962"},"invalid":false,"appPort":18962} HTTP 200
+QA: restarter.log: 재시작함: com.zigmini.qa-wol12.gateway 
+== reset to port off for the browser round
+QA: start exit=0 (4 lines)
+QA: health ready
+QA: app port closed after reset
+QA: bridge pid after reset: 50203 (was 50203), pid file 50203 
+QA_A_STATUS=0
+== after 2026-12-10T03:02:56Z
+
+Browser round (engine: Aside CLI, rank 1, one-shot aside repl; own tab opened and closed by the script; desktop window size only):
+attempt 1 (wrong selector #settings-toggle; nothing clicked):
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18961/)
+BROWSER_FAIL Selector "#settings-toggle" not found
+STATE failure {"current":"","message":"","choiceDisabled":false,"saveDisabled":false,"formDisabled":false,"qrShown":false,"enrollMessage":"Scan this QR code with the Zigmini app on your phone. Each QR code works once for 10 minutes."}
+TAB_CLOSED
+attempt 2 (install reset to port off by phase A):
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18961/)
+STATE opened {"current":"The app port is off. Choose how the phone connects to turn it on; the gateway restarts for a few seconds.","message":"","choiceDisabled":false,"saveDisabled":false,"formDisabled":false,"qrShown":false,"enrollMessage":"The connection address is unknown. Connect your Mac to Wi-Fi, then create a new QR code."}
+STATE restarting {"current":"The app port is off. Choose how the phone connects to turn it on; the gateway restarts for a few seconds.","message":"Restarting the gateway to turn on the app port…","choiceDisabled":false,"saveDisabled":true,"formDisabled":false,"qrShown":false,"enrollMessage":"The connection address is unknown. Connect your Mac to Wi-Fi, then create a new QR code."}
+CHANGED_AFTER_MS 3588
+STATE after {"current":"Now: Home Wi-Fi only · http://<lan-ip>:18962","message":"Changed. The enrollment QR is remade for the new address.","choiceDisabled":false,"saveDisabled":false,"formDisabled":false,"qrShown":true,"enrollMessage":"Scan this QR code with the Zigmini app on your phone. Each QR code works once for 10 minutes."}
+BROWSER_FAIL not a function
+STATE failure {"current":"Now: Home Wi-Fi only · http://<lan-ip>:18962","message":"Changed. The enrollment QR is remade for the new address.","choiceDisabled":false,"saveDisabled":false,"formDisabled":false,"qrShown":true,"enrollMessage":"Scan this QR code with the Zigmini app on your phone. Each QR code works once for 10 minutes."}
+TAB_CLOSED
+(The trailing BROWSER_FAIL in attempt 2 is the pwd() log call after both screenshots; the screenshots stayed in Aside's temporary
+one-shot REPL folder and were not kept, so the DOM states above are the browser evidence.)
+
+Phase B (after the browser round, then cleanup):
+== before 2026-12-10T03:04:01Z
+== after the browser round
+QA: nc -z 127.0.0.1 18962 exit 0
+QA: bridge pid=50203 pid file=50203 
+QA: GET /api/access: {"access":{"choice":"lan","url":"http://<lan-ip>:18962"},"invalid":false,"appPort":18962} HTTP 200
+== cleanup
+QA: stop --uninstall exit=0
+QA: qa labels loaded: 0
+QA: qa plists left in ~/Library/LaunchAgents: 0
+QA: real ~/Library/LaunchAgents zigmini names: com.zigmini.bridge-b.plist com.zigmini.gateway.plist com.zigmini.omo-check.plist com.zigmini.updater.plist 
+QA: listeners 18961-18965: 0
+QA: processes with the QA root: 0
+QA: QA root removed: yes
+QA_B_STATUS=0
+== after 2026-12-10T03:04:06Z
+
+== Heavy command measurements (example, phase A run 2; every log in the folder has before/after df -k, fseventsd RSS, load)
+== before 2026-12-10T03:02:24Z
+/dev/disk3s5   482797652 340324692 105747672    77% 11469464 1057476720    1%   /System/Volumes/Data
+21488   9824   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+{ 3.52 3.31 3.01 }
+== before
+QA: real ~/Library/LaunchAgents zigmini names: com.zigmini.bridge-b.plist com.zigmini.gateway.plist com.zigmini.omo-check.plist com.zigmini.updater.plist 
+QA: qa labels loaded: 0
+QA: listeners 18961-18965: 0
+== after 2026-12-10T03:02:56Z
+/dev/disk3s5   482797652 341280056 104792308    77% 11542360 1047923080    1%   /System/Volumes/Data
+21488   9856   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+{ 3.56 3.34 3.03 }
+
+== Production baselines (names only; auth.json mtime; LaunchAgents names)
+before:
+== baseline 2026-12-10T02:53:49Z
+access.json
+agents
+attachments
+cache
+config.env
+consent.json
+data
+formal-tools
+generations
+git-guard
+heavy-slots
+language
+logs
+migrate-result.json
+migrate-state.json
+omo
+qa
+rules.md
+run
+secrets
+sessions
+update
+update-beta17
+update-beta17-result.json
+voice
+1796857652
+com.zigmini.bridge-b.plist
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist
+com.zigmini.updater.plist
+after:
+== after 2026-12-10T03:04:17Z
+access.json
+agents
+attachments
+cache
+config.env
+consent.json
+data
+formal-tools
+generations
+git-guard
+heavy-slots
+language
+logs
+migrate-result.json
+migrate-state.json
+omo
+qa
+rules.md
+run
+secrets
+sessions
+update
+update-beta17
+update-beta17-result.json
+voice
+1796857652
+com.zigmini.bridge-b.plist
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist
+com.zigmini.updater.plist
+Result: identical. Only GET http://127.0.0.1:8700/api/health-class reads would have been allowed; none were made.
+
+== Risks / follow-ups
+- After the web turns the port on, config.env has the LAN keys but the bridge plist does not; the next `zigmini start` sees the
+  bridge plist as changed and re-registers the bridge once (a restart). `zigmini update` restarts both anyway. Candidate follow-up:
+  let the restarter also write (not reload) the bridge plist.
+- The 500 restart_failed message includes the plist path with the home folder when the gateway is not a launchd agent of this
+  package (shown only to the Mac web; the QA logs above are redacted).
+
+== Todo 16 (separate commit "fix(accounts): publish the re-login notice from the running gateway (todo 16)")
+Cause 1 (confirmed by code flow and run a/b below): src/main.ts never called hub.attachAccounts(accounts), so the running gateway
+had no status source and never published accounts.attention. Fixed: hub.attachAccounts(accounts) right after the AccountsService is
+built (src/main.ts, before omo.start()).
+Cause 2 (confirmed by engine code and run b below): the engine sends no auth_accounts_changed for a key set. Contract engine
+modes/rpc/connection-handler.js case "login_api_key" stores the key and refreshes the registry but never calls
+emitProviderAccountsChanged; only case "logout" (and the OAuth login end, account order/reset/rename) do. The "late" event in the
+todo 8 run3-contract.log (ATTN_TRACE 66818) was not a delayed key-set event: it arrived in the same millisecond as the test's
+logout (svc accounts_change ... "action":"logout"), once per open engine session, so it was the logout's own event. (The comment in
+test/contract/accounts-attention.contract.test.ts that says a key set's event "reaches the link only when the accounts session opens
+again" describes the same observation with this unproven explanation; that file belongs to todo 8 and is not edited here.)
+Fix at the cause, no timer: AccountsDeps.onAccountsChanged, called in AccountsService.change() after every successful account change
+this gateway makes (key, logout, pin, remove, order, reset, test); src/main.ts routes it to the new Hub.onAccountsChanged(), which runs
+the same serialized re-read as the engine events (refreshAttention stays private so the todo 8 mutation anchors hold).
+Engine fact found on the way (run c6): a key set adds the key beside an existing flat key instead of replacing it (auth.json held both
+keys; the listing kept the old key's hint). The contract therefore starts without a key; see the test's seed comment.
+
+Integrated contract: test/contract/accounts-attention-gateway.contract.test.ts (real bun src/main.ts, real bridge, pinned contract
+engine with fakeAuth; seeded Claude CLI slot with signInRequired; engine health sidecar with an auth_error verdict on the key the test
+sets; key set through POST /api/accounts/key with curl; notice read from the gateway WebSocket; bounds only end failing runs).
+Staged runs on the final test (run-contract.sh, heavy test slot each):
+(a) source without the wiring and without the hook (fail-before):
+error: the notice (shown [], notices []; gateway: ) did not complete within 60000ms
+(fail) a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready [60000.80ms]
+error: the key provider on the notice (shown [], notices []; gateway: accounts_change {"surface":"mac","provider":"zgw-fake-key","action":"key","outcome":"ok"}) did not complete within 15000ms
+(fail) a key set through POST /api/accounts/key that the engine holds as rejected updates the notice without an engine event [16023.96ms]
+ 0 pass
+ 2 fail
+RUN_CONTRACT label=t16-final-a-unchanged status=1
+(b) wiring only (shows cause 2: the engine status already says needs_attention, the notice does not follow):
+(pass) a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready [865.56ms]
+error: the key provider on the notice (shown ["anthropic-subscription"], notices [["anthropic-subscription"]]; gateway: accounts_change {"surface":"mac","provider":"zgw-fake-key","action":"key","outcome":"ok"}) did not complete within 15000ms
+(fail) a key set through POST /api/accounts/key that the engine holds as rejected updates the notice without an engine event [15228.83ms]
+ 1 pass
+ 1 fail
+RUN_CONTRACT label=t16-final-b-wiring-only status=1
+(c) wiring + hook:
+(pass) a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready [925.09ms]
+ATTENTION_UPDATE_MS 0
+(pass) a key set through POST /api/accounts/key that the engine holds as rejected updates the notice without an engine event [229.13ms]
+ 2 pass
+ 0 fail
+RUN_CONTRACT label=t16-final-c-fixed status=0
+Earlier runs of the first test design (kept in the log folder: t16-run1/run2, t16-a/b, t16-c..c6) failed on the wrong premise that a
+key set replaces a rejected key; c4-c6 added diagnostics that found the engine fact above. They are not used as pass evidence.
+
+Final verification on the final tree (t16-final.log, t16-final2.log):
+ 94 pass
+ 0 fail
+Ran 94 tests across 5 files. [309.00ms]
+TSC_EXIT=0
+RUN_TESTS label=t16-unit-final status=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 3 files. [22.15s]
+RUN_CONTRACT label=t16-contracts-final status=0
+MUTATION_SEED seed=989523488 sample=18 candidates=18 excluded=0
+MUTATION_RESULT seed=989523488 killed=18/18
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [2.10s]
+after Hub.onAccountsChanged replaced the public refreshAttention (todo 8 anchors), rerun:
+ 66 pass
+ 0 fail
+Ran 66 tests across 3 files. [149.00ms]
+TSC_EXIT=0
+RUN_TESTS label=t16-unit-final2 status=0
+ATTENTION_UPDATE_MS 0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [4.70s]
+RUN_CONTRACT label=t16-contract-final2 status=0
+MUTATION_RESULT seed=175598356 killed=11/11 survivors=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [2.99s]
+Contracts in t16-final.log: the new gateway contract, test/contract/accounts-api.contract.test.ts (todo 4, real src/main.ts with key
+sets) and test/contract/accounts-attention.contract.test.ts (todo 8), all on the final service/main code.
+
+Mutation sentinel: test/mutation/accounts-change-notice.test.ts runs the "keys:" guards of test/unit/accounts-service.guards.ts against
+every mutant of the keys region (setApiKey, change). New guard "keys: every account change this gateway made asks for one notice
+re-read; a refused or failed one asks for none (todo 16)". Seed 989523488: 18/18 killed, including statement-deletion of
+"this.deps.onAccountsChanged?.();" (service.ts:547). Record .omo/evidence/mutation/web-onboarding-login-task-16-seed989523488.json.
+The todo 8 suite (bun run test:mutation accounts-attention) seed 175598356: 11/11 killed, record
+.omo/evidence/mutation/web-onboarding-login-task-8-seed175598356.json. The first sentinel run (seed 342810407) stopped at the control
+because the new guard expected 404 for a thrown account_remove; the service answers 502 engine_error there (same as the existing
+guard at the same file); the guard was corrected, no product change.
+Unit fail-before note: the new unit guard was written after the hook; its before-state is the deletion mutant above (killed), and the
+contract runs a/b are the fail-before of the behavior.
+New test cases: 1 contract file (2 tests) + 1 unit guard; the guard is a mutation sentinel (run against every keys mutant): 1 of 3 = 33%.
+Secrets: FAKE_KEY not in the curl response, the WebSocket frames, gateway stdout/stderr, harness process log or the isolated DB files
+(asserted in the contract).
+Production baselines after todo 16: BASELINE_SAME (same names under ~/.zigmini, same auth.json mtime, same LaunchAgents names).
+Cleanup fix before the final commit: the new contract's afterAll now removes its temp root (same guard as accounts-api.contract.test.ts:158);
+rerun t16-cleanup.log: 2 pass, 0 fail, ATTENTION_UPDATE_MS 0, and no new zgw-contract-attention-gw-* folder. The 14 folders the earlier runs left
+in the user temp folder were removed with rm after checking each path matched that prefix (count after: 0).

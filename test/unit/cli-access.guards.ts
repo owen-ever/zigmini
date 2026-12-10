@@ -57,7 +57,8 @@ type ApiDeps = AccessModule.AccessApiDeps;
 function apiDeps(home: string, over: Partial<ApiDeps> = {}): ApiDeps & { pings: string[] } {
 	const pings: string[] = [];
 	return {
-		home, webPort: WEB_PORT, appPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
+		home, webPort: WEB_PORT, appPort: APP_PORT, defaultAppPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
+		restart: async () => { throw new Error("unexpected gateway restart while the app port is on"); },
 		ping: async (url) => {
 			pings.push(url);
 			return { ok: true };
@@ -185,13 +186,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ id: "access", label: "외부 접속", status: "bad", detail: "domain https://gw.example.com 확인 실패: HTTP 502" });
 		deepStrictEqual(pinged, ["http://192.168.0.5:8701", "https://gw.example.com"]);
 	} },
-	{ name: "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes", run: async ({ access }) => withHome(async (home) => {
+	{ name: "the web API shows the choice, turns the app port on through a gateway restart while it is off, and saves a domain only after its ping passes", run: async ({ access }) => withHome(async (home) => {
 		const file = join(home, "access.json");
 		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: null, invalid: false, appPort: APP_PORT } });
 		strictEqual((await call(access, apiDeps(home), "PUT", {})).status, 405);
-		const off = await call(access, apiDeps(home, { appPort: 0 }), "POST", { choice: "lan" });
-		deepStrictEqual([off.status, off.json.error], [409, "app_port_off"]);
-		strictEqual(existsSync(file), false);
+		const restarts: string[] = [];
+		const off = await call(access, apiDeps(home, { appPort: 0, restart: async () => { restarts.push("gateway"); return null; } }), "POST", { choice: "lan" });
+		deepStrictEqual([off.status, off.json, restarts], [202, { access: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` }, restarting: true }, ["gateway"]]);
+		strictEqual(readFileSync(join(home, "config.env"), "utf8"), `ZGW_LAN_PORT=${APP_PORT}\nZGW_LAN_HOST=0.0.0.0\n`);
+		rmSync(file);
 		for (const body of [{ choice: "wifi" }, {}, "not json"]) deepStrictEqual((await call(access, apiDeps(home), "POST", body)).status, 400);
 		strictEqual((await call(access, apiDeps(home, { network: network(null) }), "POST", { choice: "lan" })).status, 422);
 		strictEqual((await call(access, apiDeps(home), "POST", { choice: "domain", domain: "http://gw.example.com" })).status, 422);

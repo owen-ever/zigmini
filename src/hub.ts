@@ -771,6 +771,14 @@ export class Hub {
 		if (this.omoStatus === "ready") this.refreshAttention();
 	}
 
+	/**
+	 * Todo 16: the accounts service changed an account for this gateway. The engine does not announce every such change (a key set
+	 * sends no auth_accounts_changed, connection-handler.js login_api_key), so the notice is read again from here too.
+	 */
+	onAccountsChanged(): void {
+		this.refreshAttention();
+	}
+
 	/** The current re-login notice, after every status read already started has finished. */
 	async accountsAttention(): Promise<AccountsAttentionData> {
 		await this.attentionReads;
