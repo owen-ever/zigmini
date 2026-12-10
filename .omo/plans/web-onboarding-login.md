@@ -144,7 +144,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - fake OAuth login completes, an already-open main session answers with the newly keyed fake provider; failure - pasted code `wrong` yields `auth_login_end success:false` and no credential; cancel mid-dialog releases the dialog and the bridge reports zero retained dialogs. Evidence `.omo/evidence/web-onboarding-login/task-1-web-onboarding-login.md`.
   Commit: Y | test(accounts): prove engine auth RPC through the bridge with fake providers
 
-- [ ] 2. Add the gateway accounts service on a dedicated engine session
+- [x] 2. Add the gateway accounts service on a dedicated engine session
   Recommended task executor category: unspecified-high - multi-file server feature with a state machine.
   What to do / Must NOT do:
   - New `src/accounts/service.ts` (+ `src/accounts/types.ts`): `AccountsService` with `providers()`, `accounts(provider)`, `status()`, `startLogin(provider, {slotId?, surface: "mac"|"device", deviceId?})`, `view(surface, deviceId?)`, `answer(dialogId, value|{cancelled:true})`, `cancelLogin()`, `setApiKey(provider, key, region?)` (`verify_api_key` then `login_api_key`; returns only `keyHint`), `logout`, `pin`, `remove`, `reset`, `order`, `test` (Claude CLI accounts only, G24), and `onEvent(frame): boolean` consuming the accounts session's frames (`auth_login_*`, its `extension_ui_request`, account change events from todo 1).
@@ -210,7 +210,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - `smokeEngine` against the pinned engine in an isolated home passes with `auth_rpc`; failure - fake command without `providers` -> `engine_capability_missing:auth_rpc`. Evidence `.omo/evidence/web-onboarding-login/task-5-web-onboarding-login.txt`.
   Commit: Y | feat(engine): require the auth RPC capability at install
 
-- [ ] 6. Replace the interactive terminal wizard with a browser bootstrap page
+- [x] 6. Replace the interactive terminal wizard with a browser bootstrap page
   Recommended task executor category: deep-low - CLI flow, consent and install sequencing.
   What to do / Must NOT do:
   - Interactive `zigmini setup` (no `--non-interactive`, no `--engine-only`): after the platform check (`src/cli/setup.ts:319-323`), if consent is valid, the license receipt exists and the engine is installed, skip the page and go to the gateway `/setup`. Otherwise start `src/cli/onboarding-server.ts`: `Bun.serve` on `127.0.0.1` port 0 (never the web port), one setup at a time via a pid lock in the OS temp dir (the home is off limits before consent, G1/G2), a random one-time token in the opened URL exchanged for an HttpOnly SameSite=Strict cookie named `zgw_setup` (different from the gateway's), every request checked with exact loopback Host, Origin, Sec-Fetch-Site and a custom header (owner-guard helpers from todo 3). Print the URL; run macOS `open <url>` unless `--no-open` (new flag) or `open` fails; when `SSH_CONNECTION` is set or `open` fails also print `ssh -L <port>:127.0.0.1:<port>` and the `--non-interactive` alternative (G5).
@@ -328,13 +328,21 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - each method reaches `done` and a chat turn uses that model; failure - a method fails -> engine error text (no secrets) recorded and a new fix todo appended. Evidence `.omo/evidence/web-onboarding-login/task-13-web-onboarding-login.md`.
   Commit: Y | test(accounts): record operator real-account checks
 
-- [ ] 14. Follow-up from todo 1 (main decision, work command_seq 17): first usable account reaches already-open sessions, and the accounts session never blocks maintenance
+- [x] 14. Follow-up from todo 1 (main decision, work command_seq 17): first usable account reaches already-open sessions, and the accounts session never blocks maintenance
   Recommended task executor category: unspecified-high - done in the todo 2 lane (same files).
   What to do / Must NOT do:
   - Fact 4 (first-key case FAIL, `task-1-web-onboarding-login.md` "Fact 4"): when the first usable account appears, send the engine's existing `set_model` only to open main and work sessions whose model is unknown; sessions with a model are untouched; no engine patch, no session reopen (option A, main decision).
   - Fact 1d (FAIL): an open accounts session makes `nativeMaintenanceBlocker` (`src/maintenance.ts:185-191`) answer `native_owner_unverified`; close the accounts session when no login runs and before maintenance and update.
   Acceptance criteria: contract test fails before (first account, next turn refused "No API key found for the selected model.") and passes after for a main and a work session; a session with a model keeps it; maintenance is not blocked after a finished or cancelled login.
   Parallelization: Wave 2 (inside todo 2) | Blocked by: 1 | Blocks: 4, 8
+
+- [ ] 15. Follow-up from the todo 2 verifier (v2c-1): run a deferred model pick when a maintenance hold or an update ends without an engine restart
+  Recommended task executor category: unspecified-high - done in the todo 4 lane (it owns `src/main.ts` in wave 3).
+  What to do / Must NOT do:
+  - `quiesce()` closes the accounts session without running a deferred pick and relies on engine ready or a later release. The omo-check accept path (`host/omo-check/check.ts:140-145`) and an update that rolls back without restarting (`src/update/helper.ts:47` NOT_RESTARTED) end without an engine ready status, so main and work sessions without a model wait for the next accounts call.
+  - Run the deferred pick when the maintenance hold is released and when an update or generation handoff ends without a restart; keep the rule that the accounts session is never reopened during a hold.
+  Acceptance criteria: a guard that fails before and passes after: key set during a running login, quiesce for maintenance, hold released without an engine restart -> the main session gets exactly one pick; mutation sentinel; no pick while the hold is active.
+  Parallelization: Wave 3 (inside todo 4) | Blocked by: 2 | Blocks: -
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
