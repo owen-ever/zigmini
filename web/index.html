@@ -68,7 +68,8 @@
       </div>
       <span class="chat-sub" id="conv-thread"></span>
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" data-i18n="head.sessionTransition" hidden>Switching session</span>
-      <span class="login-notice" id="login-notice" role="status" data-i18n="head.loginNotice" hidden>Sign in to your model account</span>
+      <span class="login-notice" id="accounts-attention" role="status" hidden></span>
+      <button type="button" class="update-notice accounts-open" id="accounts-open" hidden></button>
       <span class="login-notice" id="schema-notice" role="alert" hidden></span>
       <button type="button" class="update-notice" id="update-notice" data-i18n-attr="title:head.updateNotice.tip" hidden></button>
       <div class="chat-actions">
@@ -144,6 +145,7 @@
         <button type="button" class="text-btn" id="manual-open" data-i18n="manual.title" data-i18n-attr="title:manual.open.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="manual">Manual</button>
         <button type="button" class="icon-btn settings-close" id="settings-close" data-i18n-attr="aria-label:settings.close;title:common.closeEsc">×</button>
       </header>
+      <p class="update-note setup-intro" id="setup-intro" hidden></p>
       <div class="settings-body">
       <section class="settings-section" id="language-settings" aria-labelledby="language-title">
         <div class="section-label"><label id="language-title" for="ui-language" data-i18n="settings.language.title">Language</label></div>
@@ -180,6 +182,21 @@
           <button type="button" class="update-run" id="update-ask-go"></button>
         </div>
         <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
+      </section>
+      <!-- Web onboarding todo 7: web/accounts.js draws the section; web/onboarding.js binds the Notion field and the setup steps of /setup. -->
+      <section class="settings-section accounts" id="accounts" aria-labelledby="accounts-title" tabindex="-1">
+        <div class="section-label"><span id="accounts-title" data-i18n="accounts.title">Model accounts</span></div>
+        <div class="accounts-body" id="accounts-body"></div>
+      </section>
+      <section class="settings-section" id="notion-settings" aria-labelledby="notion-title">
+        <div class="section-label"><span id="notion-title" data-i18n="notion.title">Notion</span></div>
+        <p class="update-note" data-i18n="notion.note">Reminders from your Notion calendar. Paste the token of a Notion integration. It is stored on this Mac and is never shown again.</p>
+        <p class="update-line" id="notion-status" role="status" aria-live="polite"></p>
+        <form class="access-form" id="notion-form" aria-labelledby="notion-title">
+          <input class="access-input" id="notion-token" type="password" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:notion.label;aria-label:notion.label">
+          <button type="submit" class="text-btn" id="notion-save" data-i18n="common.save">Save</button>
+        </form>
+        <p class="enroll-message" id="notion-message" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
         <div class="section-label"><span id="enroll-title" data-i18n="settings.enroll.title">Device enrollment</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
@@ -282,7 +299,18 @@
         <div class="gc-actions"><button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings.gc.audit">View log</button><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
         <ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings.gc.audit.label" hidden></ul>
       </section>
+      <section class="settings-section setup-done" id="setup-done" aria-labelledby="setup-done-title">
+        <div class="section-label"><span id="setup-done-title" data-i18n="setup.done.title">Done</span></div>
+        <p class="update-line" id="setup-done-line"></p>
+        <p class="update-note" data-i18n="setup.done.note">Everything here can be changed later in Settings.</p>
+      </section>
       </div>
+      <footer class="setup-foot" id="setup-foot" hidden>
+        <span class="setup-count" id="setup-count" role="status"></span>
+        <button type="button" class="text-btn" id="setup-back" data-i18n="setup.back">Back</button>
+        <button type="button" class="text-btn" id="setup-skip" data-i18n="setup.skip" hidden>Skip for now</button>
+        <button type="button" class="update-run" id="setup-next" data-i18n="setup.next">Next</button>
+      </footer>
     </div>
   </aside>
   <aside class="settings agents" id="agents" role="dialog" aria-labelledby="agents-title" hidden>

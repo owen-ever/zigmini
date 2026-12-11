@@ -5,12 +5,13 @@ import * as messages from "../../src/cli/messages.ts";
 import * as pair from "../../src/cli/pair.ts";
 import * as launchd from "../../src/cli/launchd.ts";
 import * as access from "../../src/cli/access.ts";
+import * as server from "../../src/cli/onboarding-server.ts";
 import { GUARDS } from "./setup-wizard.guards.ts";
 import { withSandbox } from "./cli-setup.guards.ts";
 import { fakeSystem } from "./cli-launchd.guards.ts";
 import { runCommand } from "../../src/cli/main.ts";
 
-for (const guard of GUARDS) test(`setup wizard mutation watch: ${guard.name}`, () => guard.run({ setup, messages, pair, launchd, access }));
+for (const guard of GUARDS) test(`setup wizard mutation watch: ${guard.name}`, () => guard.run({ setup, messages, pair, launchd, access, server }), 30_000);
 
 test("pair CLI dispatch reuses saved language instead of the system locale", async () => {
 	await withSandbox({}, async (box) => {

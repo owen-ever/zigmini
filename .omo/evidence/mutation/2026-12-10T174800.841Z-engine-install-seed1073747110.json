@@ -1,0 +1,186 @@
+{
+  "target": "engine installer",
+  "seed": 1073747110,
+  "count": 16,
+  "candidates": 61,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/apply-patch.ts#statement-deletion#0#if (output.length !== newAt) throw new Error(`patch_hunk_offset:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (output.length !== newAt) throw new Error(`patch_hunk_offset:${path}`);",
+      "after": "",
+      "killedBy": "hunks-check-position-offset-context-and-count: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#0#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") && value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "killedBy": "paths-reject-traversal-and-symlink-escape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());",
+      "file": "src/engine/install.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\treturn accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());",
+      "after": "\treturn accepted.license === LICENSE && accepted.sha256 !== sha(readEngineLicense());",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: 엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 94,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "file": "src/engine/install.ts",
+      "line": 436,
+      "operator": "statement-deletion",
+      "before": "\t\tif (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "after": "",
+      "killedBy": "known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=15,supported=14$/. Input:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#2#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" && part === \"..\")) {",
+      "killedBy": "paths-reject-traversal-and-symlink-escape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (options.agentDir !== undefined && version === pin.omo) {",
+      "file": "src/engine/install.ts",
+      "line": 434,
+      "operator": "equality-flip",
+      "before": "\tif (options.agentDir !== undefined && version === pin.omo) {",
+      "after": "\tif (options.agentDir === undefined && version === pin.omo) {",
+      "killedBy": "known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=15,supported=14$/. Input:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "file": "src/engine/install.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "after": "",
+      "killedBy": "vendored-sul-is-pinned-and-never-replaced-by-the-bundled-mit-license: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (options.engineOnly) throw new Error(\"엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요\");",
+      "file": "src/engine/install.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\tif (options.engineOnly) throw new Error(\"엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요\");",
+      "after": "",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "file": "src/engine/install.ts",
+      "line": 197,
+      "operator": "statement-deletion",
+      "before": "\tif (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "after": "",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "file": "src/engine/install.ts",
+      "line": 123,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "after": "\t\t\t\tif (manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_patch_unlisted:pkg/a.js",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());",
+      "file": "src/engine/install.ts",
+      "line": 183,
+      "operator": "logical-flip",
+      "before": "\treturn accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());",
+      "after": "\treturn accepted.license === LICENSE || accepted.sha256 === sha(readEngineLicense());",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/engine/apply-patch.ts#statement-deletion#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "",
+      "killedBy": "hunks-check-position-offset-context-and-count: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) === file[side]) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 77,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed !== oldCount && added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "hunks-check-position-offset-context-and-count: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 96
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,146 @@
+{
+  "target": "agent isolation todo 5: host/omo-bridge/agent-control.ts skill references, binding, manifest, state, engine binding, knowledge disclosure, snapshot reads and invocation check; src/hub.ts applied-skill menu",
+  "seed": 122955841,
+  "suite": "gateway",
+  "candidates": 141,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];": "Only the type annotation of bindSkill's queue changes (`script?: true` to `script?: false`); Bun erases type annotations, so the code that runs is byte-identical and the pushed `script: true` values are unchanged."
+  },
+  "ms": 4479,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!inside(packageRoot, canonical)) { refused.add(target); continue; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 212,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!inside(packageRoot, canonical)) { refused.add(target); continue; }",
+      "after": "\t\t\tif (inside(packageRoot, canonical)) { refused.add(target); continue; }",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 271
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state === \"string\")) {",
+      "file": "src/hub.ts",
+      "line": 3478,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state === \"string\")) {",
+      "after": "\t\t\tif (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state !== \"string\")) {",
+      "killedBy": "QA-T05-H the command menu follows the open session's applied skills, not the saved definition: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (registration.scope === \"project\" || input.untrusted.some((root) => inside(root, packageRoot)) || filePath === declaredRoot ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 190,
+      "operator": "equality-flip",
+      "before": "\tif (registration.scope === \"project\" || input.untrusted.some((root) => inside(root, packageRoot)) || filePath === declaredRoot ||",
+      "after": "\tif (registration.scope !== \"project\" || input.untrusted.some((root) => inside(root, packageRoot)) || filePath === declaredRoot ||",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: false == true",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/agent/skill-requirements.ts#negation-removal#0#return requirement.sdk.filter((root) => !root.approved).map((root) => root.root);",
+      "file": "src/agent/skill-requirements.ts",
+      "line": 58,
+      "operator": "negation-removal",
+      "before": "\treturn requirement.sdk.filter((root) => !root.approved).map((root) => root.root);",
+      "after": "\treturn requirement.sdk.filter((root) => root.approved).map((root) => root.root);",
+      "killedBy": "F4-B3 QA-T05-F a skill that imports an SDK root agents never get is missing_sdk: no menu entry, no prompt body, a refused invocation, a coded warning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 323
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const message = code === \"memory_over_cap\" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 952,
+      "operator": "equality-flip",
+      "before": "\t\tconst message = code === \"memory_over_cap\" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;",
+      "after": "\t\tconst message = code !== \"memory_over_cap\" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;",
+      "killedBy": "F4-B3 QA-T05-F a skill that imports an SDK root agents never get is missing_sdk: no menu entry, no prompt body, a refused invocation, a coded warning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#mkdirSync(dirname(snapshot), { recursive: true, mode: 0o700 });",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 224,
+      "operator": "boolean-flip",
+      "before": "\t\t\tmkdirSync(dirname(snapshot), { recursive: true, mode: 0o700 });",
+      "after": "\t\t\tmkdirSync(dirname(snapshot), { recursive: false, mode: 0o700 });",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 274
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (typeof data !== \"object\" || data === null) return null;",
+      "file": "src/hub.ts",
+      "line": 440,
+      "operator": "equality-flip",
+      "before": "\tif (typeof data !== \"object\" || data === null) return null;",
+      "after": "\tif (typeof data !== \"object\" || data !== null) return null;",
+      "killedBy": "F4-B3 QA-T05-F a skill that imports an SDK root agents never get is missing_sdk: no menu entry, no prompt body, a refused invocation, a coded warning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 342
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#for (const match of text.matchAll(/(?:<skill-root>|<skill-dir>|\\$\\{SKILL_DIR\\}|\\$SKILL_DIR)\\/([^\\s\"'`)<>\\]]+)/g)) add((match[1] ?? \"\").replace(/[.,;:]+$/, \"\"), false);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 162,
+      "operator": "boolean-flip",
+      "before": "\tfor (const match of text.matchAll(/(?:<skill-root>|<skill-dir>|\\$\\{SKILL_DIR\\}|\\$SKILL_DIR)\\/([^\\s\"'`)<>\\]]+)/g)) add((match[1] ?? \"\").replace(/[.,;:]+$/, \"\"), false);",
+      "after": "\tfor (const match of text.matchAll(/(?:<skill-root>|<skill-dir>|\\$\\{SKILL_DIR\\}|\\$SKILL_DIR)\\/([^\\s\"'`)<>\\]]+)/g)) add((match[1] ?? \"\").replace(/[.,;:]+$/, \"\"), true);",
+      "killedBy": "QA-T05/T19 a skill-root path in a nested file is bound from the package root, and a bound script's relative import from the script's own folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 282
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (skillManifest !== null) {",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 982,
+      "operator": "equality-flip",
+      "before": "\t\tif (skillManifest !== null) {",
+      "after": "\t\tif (skillManifest === null) {",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: null is not an object (evaluating 'skillManifest.unbound')",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#if (!stat.isFile() || others.some((other) => other.file === canonical || (other.root !== packageRoot && inside(other.root, canonical)))) { refused.add(target); continue; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 215,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!stat.isFile() || others.some((other) => other.file === canonical || (other.root !== packageRoot && inside(other.root, canonical)))) { refused.add(target); continue; }",
+      "after": "\t\t\tif (!stat.isFile() && others.some((other) => other.file === canonical || (other.root !== packageRoot && inside(other.root, canonical)))) { refused.add(target); continue; }",
+      "killedBy": "QA-T05-A sibling skills in one folder and a nested package stay separate packages: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 384
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return !managed || granted.names.includes(\"read\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\treturn !managed || granted.names.includes(\"read\");",
+      "after": "",
+      "killedBy": "QA-T05-A a managed agent without the read grant gets no knowledge listing or MEMORY; with it, both: false == true",
+      "verdict": "killed",
+      "ms": 398
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state === \"string\")) {",
+      "file": "src/hub.ts",
+      "line": 3478,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state === \"string\")) {",
+      "after": "\t\t\tif (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" || typeof entry?.state === \"string\")) {",
+      "killedBy": "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report: {\"ready\":true,\"skills\":[{\"name\":\"a\"}]}",
+      "verdict": "killed",
+      "ms": 272
+    }
+  ],
+  "survivors": []
+}

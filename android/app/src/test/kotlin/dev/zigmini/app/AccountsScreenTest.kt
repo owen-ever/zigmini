@@ -1,0 +1,398 @@
+package dev.zigmini.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountEntry
+import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountPrompt
+import dev.zigmini.app.ui.AccountProvider
+import dev.zigmini.app.ui.AccountsListing
+import dev.zigmini.app.ui.AccountsNoticeKind
+import dev.zigmini.app.ui.AccountsState
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.accountErrorText
+import dev.zigmini.app.ui.accountsNoticeText
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.strings.AccountsStrings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+private val CLAUDE_ROW = AccountProvider(
+    CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)", "oauth", true, null, false, true,
+    listOf(AccountEntry("default", false), AccountEntry("work", true)),
+)
+private val CHATGPT_ROW = AccountProvider(CHATGPT_ACCOUNTS, "ChatGPT Subscription (Plus/Pro)", "oauth", false, null, false, true, emptyList())
+private val MAC_ONLY_ROW = AccountProvider("zgw-fake-oauth", "Fake OAuth", "oauth", false, null, false, false, emptyList())
+private val DEVICE_CODE_ROW = AccountProvider("github-copilot", "GitHub Copilot", "oauth", false, null, true, false, emptyList())
+private val KEY_ROW = AccountProvider("zgw-fake-key", "Fake Key", "api_key", false, null, false, false, emptyList())
+private val SAVED_KEY_ROW = AccountProvider("xai", "xAI", "api_key", true, "3a91", true, false, emptyList())
+private const val SIGN_IN_PAGE = "https://example.com/sign-in?state=1"
+
+/** The accounts screen, its entry on the connection screen and the chat header notice, drawn from a given state at one screen width. */
+abstract class AccountsScreenCase {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    protected abstract val width: Int
+    private val gateway = GatewayEntry("a".repeat(32), ACCOUNTS_FAKE_BASE, 1, name = "Zig")
+    protected val calls = mutableListOf<String>()
+    private val actions = AppActions(
+        send = { calls += "send:$it"; true },
+        openAccounts = { calls += "open" },
+        closeAccounts = { calls += "close" },
+        reloadAccounts = { calls += "reload" },
+        startAccountLogin = { provider, account -> calls += "start:$provider:$account" },
+        openAccountLoginPage = { calls += "page" },
+        answerAccountLogin = { calls += "answer:$it" },
+        cancelAccountLogin = { calls += "cancel" },
+        saveAccountKey = { provider, key -> calls += "key:$provider:$key" },
+    )
+    private var shown by mutableStateOf<UiState?>(null)
+
+    protected fun listing(keyAllowed: Boolean = true) =
+        AccountsListing(listOf(CLAUDE_ROW, CHATGPT_ROW, MAC_ONLY_ROW, DEVICE_CODE_ROW, KEY_ROW, SAVED_KEY_ROW), keyAllowed, null)
+
+    protected fun screen(login: AccountLogin? = null, keyAllowed: Boolean = true) =
+        AccountsState(open = true, supported = true, ready = true, listing = listing(keyAllowed), login = login)
+
+    protected fun claudeLogin(phase: String, prompt: AccountPrompt? = null, error: String? = null, message: String? = null, page: String? = SIGN_IN_PAGE) =
+        AccountLogin(CLAUDE_ACCOUNTS, phase, page, "Waiting for the sign-in to finish", prompt, error, message)
+
+    protected fun state(
+        accounts: AccountsState,
+        lang: UiLanguage = UiLanguage.EN,
+        gatewaysOpen: Boolean = false,
+        connection: GatewaySocket.State = GatewaySocket.State.OPEN,
+    ) = UiState(
+        screen = Screen.Chat, connection = connection, chat = ChatState(omo = "ready"), uiLanguage = lang, gatewaysOpen = gatewaysOpen,
+        activeGateway = gateway.gatewayId, gateways = listOf(gateway), accounts = accounts,
+    )
+
+    protected fun show(state: UiState, fontScale: Float = 1f) {
+        val first = shown == null
+        shown = state
+        if (first) {
+            rule.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    ZigTheme { shown?.let { ZigApp(it, actions) } }
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    protected fun text(key: String, lang: UiLanguage = UiLanguage.EN, vararg params: Pair<String, String>): String =
+        I18n.t(AccountsStrings, key, lang, *params)
+
+    protected fun shoot(name: String) {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val file = File("build/screenshots/accounts-$name-$width.png")
+        file.parentFile!!.mkdirs()
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    protected fun assertEmptyField(tag: String) {
+        rule.onNodeWithTag(tag).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    }
+
+    protected fun assertCalls(vararg expected: String) {
+        rule.runOnIdle { assertEquals(expected.toList(), calls) }
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
+class AccountsScreenTest : AccountsScreenCase() {
+    override val width = 390
+
+    @Test
+    fun theConnectionScreenListsModelAccountsOnlyWhenTheGatewayHasThem() {
+        show(state(AccountsState(), gatewaysOpen = true))
+        rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings-accounts").assertDoesNotExist()
+
+        show(state(AccountsState(supported = true, ready = true), gatewaysOpen = true))
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assertIsDisplayed()
+        val manual = rule.onNodeWithTag("gateways-manual").getUnclippedBoundsInRoot()
+        val entry = rule.onNodeWithTag("settings-accounts").getUnclippedBoundsInRoot()
+        val security = rule.onNodeWithTag("security-settings").getUnclippedBoundsInRoot()
+        assertTrue("the entry sits between the manual and the security settings", manual.bottom <= entry.top && entry.bottom <= security.top)
+        shoot("entry")
+        rule.onNodeWithTag("settings-accounts").performClick()
+        assertCalls("open")
+    }
+
+    @Test
+    fun aGatewayThatIsNotReadyShowsTheSignInBannerAndSendingStaysOpen() {
+        show(state(AccountsState(supported = true, ready = false)))
+        rule.onNodeWithTag("accounts-sign-in-banner").assertIsDisplayed()
+        rule.onNodeWithTag("accounts-attention").assertDoesNotExist()
+        rule.onNodeWithTag("accounts-notice-text").assertTextEquals(text("accounts.notice.signIn"))
+        rule.onNodeWithTag("input").performTextInput("still works")
+        rule.onNodeWithTag("send").assertIsEnabled().performClick()
+        rule.onNodeWithTag("accounts-notice-open").assertTextEquals(text("accounts.notice.open")).performClick()
+        assertCalls("send:still works", "open")
+        shoot("banner")
+
+        show(state(AccountsState(supported = true, ready = true)))
+        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
+        rule.onNodeWithTag("accounts-notice-open").assertDoesNotExist()
+        show(state(AccountsState(supported = true, ready = false, engineUnsupported = true)))
+        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
+        show(state(AccountsState()))
+        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
+    }
+
+    @Test
+    fun anAccountThatMustSignInAgainShowsItsNoticeAheadOfTheBanner() {
+        val attention = listOf(AccountAttention(CLAUDE_ACCOUNTS, CLAUDE_ROW.name), AccountAttention("zgw-fake-oauth", "Fake OAuth"))
+        val accounts = AccountsState(supported = true, ready = false, attention = attention)
+        show(state(accounts))
+        rule.onNodeWithTag("accounts-attention").assertIsDisplayed()
+        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
+        val notice = accountsNoticeText(AccountsNoticeKind.ATTENTION, attention, UiLanguage.EN)
+        assertTrue("the notice names the providers, the known ones by their short label", "Claude, Fake OAuth" in notice)
+        rule.onNodeWithTag("accounts-notice-text").assertTextEquals(notice)
+        rule.onNodeWithTag("accounts-notice-open").performClick()
+        assertCalls("open")
+        shoot("attention")
+
+        show(state(accounts).copy(statusOpen = true))
+        rule.onNodeWithTag("accounts-attention").assertIsDisplayed()
+    }
+
+    @Test
+    fun theScreenOffersOnlyPhoneSafeMethodsAndExplainsEveryLimit() {
+        show(state(screen()))
+        rule.onNodeWithTag("accounts-screen").assertIsDisplayed()
+        rule.onNodeWithTag("accounts-help-manage").assertTextEquals(text("accounts.help.manage"))
+        rule.onNodeWithTag("account-state-$CLAUDE_ACCOUNTS").assertTextEquals(text("accounts.state.attention"))
+        rule.onNodeWithTag("account-state-$CHATGPT_ACCOUNTS").assertTextEquals(text("accounts.state.none"))
+        rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-default").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("account-again-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.signInAgain")).performClick()
+        rule.onNodeWithTag("account-sign-in-$CLAUDE_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.addAccount")).performClick()
+        rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.signIn")).performClick()
+        assertCalls("start:$CLAUDE_ACCOUNTS:work", "start:$CLAUDE_ACCOUNTS:null", "start:$CHATGPT_ACCOUNTS:null")
+        shoot("screen")
+
+        rule.onNodeWithTag("account-other-zgw-fake-oauth").assertDoesNotExist()
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().assertTextEquals(text("accounts.other", UiLanguage.EN, "count" to "4")).performClick()
+        rule.onNodeWithTag("account-help-zgw-fake-oauth").performScrollTo().assertTextEquals(text("accounts.error.mac_only_method"))
+        rule.onNodeWithTag("account-help-github-copilot").performScrollTo().assertTextEquals(text("accounts.error.device_code_unsupported"))
+        for (provider in listOf("zgw-fake-oauth", "github-copilot", "zgw-fake-key", "xai")) {
+            rule.onNodeWithTag("account-sign-in-$provider").assertDoesNotExist()
+            rule.onNodeWithTag("account-provider-$provider").assertDoesNotExist()
+        }
+        shoot("other")
+    }
+
+    @Test
+    fun aKeyFieldShowsOnlyOnASecureLinkAndAPlainWifiLinkSaysWhy() {
+        show(state(screen(keyAllowed = true)))
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("accounts-help-key-link").assertDoesNotExist()
+        rule.onNodeWithTag("account-key-field").assertDoesNotExist()
+        rule.onNodeWithTag("account-key-state-zgw-fake-key").performScrollTo().assertTextEquals(text("accounts.key.none"))
+        rule.onNodeWithTag("account-key-state-xai").performScrollTo().assertTextEquals(text("accounts.key.saved", UiLanguage.EN, "hint" to "3a91"))
+        rule.onNodeWithTag("account-key-open-xai").assertTextEquals(text("accounts.key.replace"))
+        rule.onNodeWithTag("account-key-open-zgw-fake-key").performScrollTo().assertTextEquals(text("accounts.key.enter")).performClick()
+        rule.onNodeWithTag("account-key-save").performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithTag("account-key-field").performScrollTo().performTextInput(ACCOUNTS_FAKE_KEY)
+        shoot("key")
+        rule.onNodeWithTag("account-key-save").assertIsEnabled().performClick()
+        assertCalls("key:zgw-fake-key:$ACCOUNTS_FAKE_KEY")
+        rule.onNodeWithTag("account-key-field").assertDoesNotExist()
+        rule.onAllNodes(hasText(ACCOUNTS_FAKE_KEY, substring = true)).assertCountEquals(0)
+        rule.onNodeWithTag("account-key-open-zgw-fake-key").performScrollTo().performClick()
+        assertEmptyField("account-key-field")
+        rule.onNodeWithTag("account-key-cancel").performScrollTo().performClick()
+        rule.onNodeWithTag("account-key-field").assertDoesNotExist()
+
+        show(state(screen(keyAllowed = false)))
+        rule.onNodeWithTag("accounts-help-key-link").performScrollTo().assertIsDisplayed().assertTextEquals(text("accounts.error.key_needs_secure_link"))
+        for (provider in listOf("zgw-fake-key", "xai")) rule.onNodeWithTag("account-key-open-$provider").assertDoesNotExist()
+        rule.onNodeWithTag("account-key-field").assertDoesNotExist()
+        rule.onNodeWithTag("account-key-state-xai").performScrollTo().assertIsDisplayed()
+        shoot("plain-wifi")
+    }
+
+    @Test
+    fun theSignInPanelFollowsTheStepsAndNeverKeepsWhatWasPasted() {
+        show(state(screen(claudeLogin("starting", page = null))))
+        rule.onNodeWithTag("account-login-starting").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("account-login-open").assertDoesNotExist()
+        rule.onNodeWithTag("account-login-field").assertDoesNotExist()
+        rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertIsNotEnabled()
+
+        show(state(screen(claudeLogin("url"))))
+        rule.onNodeWithTag("account-login-help").performScrollTo().assertTextEquals(text("accounts.login.help.$CLAUDE_ACCOUNTS"))
+        rule.onNodeWithTag("account-login-open").performScrollTo().assertTextEquals(text("accounts.login.openPage")).performClick()
+        rule.onNodeWithTag("account-login-field").assertDoesNotExist()
+        assertCalls("page")
+
+        show(state(screen(claudeLogin("prompt", AccountPrompt("d1", "input", "Paste the code from the sign-in page here:", null, null)))))
+        rule.onNodeWithTag("account-login-title").performScrollTo().assertTextEquals("Paste the code from the sign-in page here:")
+        rule.onNodeWithTag("account-login-open").assertExists()
+        rule.onNodeWithTag("account-login-submit").performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithTag("account-login-field").performScrollTo().performTextInput("  $ACCOUNTS_FAKE_CODE ")
+        shoot("paste")
+        rule.onNodeWithTag("account-login-submit").assertIsEnabled().performClick()
+        assertCalls("page", "answer:$ACCOUNTS_FAKE_CODE")
+        assertEmptyField("account-login-field")
+        rule.onAllNodes(hasText(ACCOUNTS_FAKE_CODE, substring = true)).assertCountEquals(0)
+
+        rule.onNodeWithTag("account-login-field").performTextInput("typed for the first prompt")
+        show(state(screen(claudeLogin("prompt", AccountPrompt("d2", "input", "Name for this account (existing: default)", null, "account-2")))))
+        rule.onNodeWithTag("account-login-title").performScrollTo().assertTextEquals("Name for this account (existing: default)")
+        assertEmptyField("account-login-field")
+        rule.onNodeWithTag("account-login-cancel").performScrollTo().performClick()
+        assertCalls("page", "answer:$ACCOUNTS_FAKE_CODE", "cancel")
+    }
+
+    @Test
+    fun anEndedOrMacOnlySignInSaysSoWithoutAPasteField() {
+        show(state(screen(claudeLogin("done"))))
+        rule.onNodeWithTag("account-login-done").performScrollTo().assertTextEquals(text("accounts.login.done"))
+        for (tag in listOf("account-login-field", "account-login-submit", "account-login-cancel", "account-login-open")) {
+            rule.onNodeWithTag(tag).assertDoesNotExist()
+        }
+        rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertIsEnabled()
+
+        show(state(screen(claudeLogin("failed", error = "login_failed", message = "The pasted code was not accepted"))))
+        rule.onNodeWithTag("account-login-error").performScrollTo()
+            .assertTextEquals(accountErrorText("login_failed", "The pasted code was not accepted", UiLanguage.EN))
+        rule.onNodeWithTag("account-login-field").assertDoesNotExist()
+        shoot("failed")
+
+        show(state(screen(claudeLogin("prompt", AccountPrompt("d3", "select", "Pick a method", null, null)))))
+        rule.onNodeWithTag("account-login-mac-only").performScrollTo().assertTextEquals(text("accounts.error.mac_only_method"))
+        rule.onNodeWithTag("account-login-field").assertDoesNotExist()
+        rule.onNodeWithTag("account-login-cancel").performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun offlineBusyAndAFailedReadDisableSignInAndSayWhy() {
+        show(state(screen(), connection = GatewaySocket.State.CLOSED))
+        rule.onNodeWithTag("accounts-offline").assertTextEquals(text("accounts.offline"))
+        rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithTag("account-again-$CLAUDE_ACCOUNTS-work").performScrollTo().assertIsNotEnabled()
+
+        show(state(screen().copy(busy = true)))
+        rule.onNodeWithTag("accounts-offline").assertDoesNotExist()
+        rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertIsNotEnabled()
+
+        val failed = accountErrorText("accounts_busy", null, UiLanguage.EN)
+        show(state(screen().copy(readError = failed, error = accountErrorText("key_rejected", null, UiLanguage.EN), loading = true)))
+        rule.onNodeWithTag("accounts-loading").performScrollTo().assertTextEquals(text("accounts.loading"))
+        rule.onNodeWithTag("accounts-read-error").performScrollTo().assertTextEquals(failed)
+        rule.onNodeWithTag("accounts-error").performScrollTo().assertTextEquals(accountErrorText("key_rejected", null, UiLanguage.EN))
+        rule.onNodeWithTag("accounts-refresh").performScrollTo().performClick()
+        assertCalls("reload")
+        shoot("errors")
+    }
+
+    @Test
+    fun anEngineWithoutAccountSupportSaysSoAndOffersNoSignIn() {
+        show(state(AccountsState(open = true, supported = true, engineUnsupported = true)))
+        rule.onNodeWithTag("accounts-unsupported").assertTextEquals(text("accounts.unsupported"))
+        rule.onNodeWithTag("account-provider-$CLAUDE_ACCOUNTS").assertDoesNotExist()
+        rule.onNodeWithTag("accounts-other-toggle").assertDoesNotExist()
+    }
+
+    @Test
+    fun koreanShowsTheKoreanHelpAndNotice() {
+        show(state(screen(keyAllowed = false), lang = UiLanguage.KO))
+        rule.onNodeWithTag("accounts-help-manage").assertTextEquals(text("accounts.help.manage", UiLanguage.KO))
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("accounts-help-key-link").performScrollTo().assertTextEquals(text("accounts.error.key_needs_secure_link", UiLanguage.KO))
+        rule.onNodeWithTag("account-help-zgw-fake-oauth").performScrollTo().assertTextEquals(text("accounts.error.mac_only_method", UiLanguage.KO))
+        rule.onNodeWithTag("account-help-github-copilot").performScrollTo().assertTextEquals(text("accounts.error.device_code_unsupported", UiLanguage.KO))
+        shoot("korean")
+
+        show(state(AccountsState(supported = true, ready = false), lang = UiLanguage.KO))
+        rule.onNodeWithTag("accounts-notice-text").assertTextEquals(text("accounts.notice.signIn", UiLanguage.KO))
+    }
+
+    @Test
+    fun theCloseButtonAndTheBackKeyLeaveTheScreen() {
+        show(state(screen()))
+        rule.onNodeWithTag("accounts-close").assertTextEquals(text("accounts.close")).performClick()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertCalls("close", "close")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w320dp-h640dp-xxhdpi")
+class AccountsNarrowScreenTest : AccountsScreenCase() {
+    override val width = 320
+
+    @Test
+    fun aNarrowPhoneWithLargeTextKeepsEveryControlInsideTheScreen() {
+        val attention = listOf(AccountAttention(CLAUDE_ACCOUNTS, CLAUDE_ROW.name))
+        show(state(AccountsState(supported = true, ready = false, attention = attention)), fontScale = 1.5f)
+        for (tag in listOf("accounts-attention", "accounts-notice-text", "accounts-notice-open", "inbox-open", "connection-status")) {
+            val bounds = rule.onNodeWithTag(tag).assertIsDisplayed().getBoundsInRoot()
+            assertTrue("$tag stays inside the screen: $bounds", bounds.left >= 0.dp && bounds.right <= width.dp)
+        }
+        shoot("attention-large-text")
+
+        val prompt = AccountPrompt("d1", "input", "Complete login in your browser, or paste the authorization code / redirect URL here:", null, null)
+        show(state(screen(AccountLogin(CHATGPT_ACCOUNTS, "prompt", SIGN_IN_PAGE, "Waiting for the sign-in to finish", prompt, null, null))))
+        val close = rule.onNodeWithTag("accounts-close").assertIsDisplayed().getBoundsInRoot()
+        assertTrue("accounts-close stays inside the screen: $close", close.left >= 0.dp && close.right <= width.dp)
+        val scrolled = listOf(
+            "accounts-help-manage", "account-again-$CLAUDE_ACCOUNTS-work", "account-sign-in-$CLAUDE_ACCOUNTS", "account-login-help",
+            "account-login-open", "account-login-title", "account-login-field", "account-login-submit", "account-login-cancel", "accounts-other-toggle",
+        )
+        for (tag in scrolled) {
+            val bounds = rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().getBoundsInRoot()
+            assertTrue("$tag stays inside the screen: $bounds", bounds.left >= 0.dp && bounds.right <= width.dp)
+        }
+        rule.onNodeWithTag("account-login-help").assertTextEquals(text("accounts.login.help.$CHATGPT_ACCOUNTS"))
+        rule.onNodeWithTag("account-login-field").performScrollTo()
+        shoot("paste-large-text")
+    }
+}

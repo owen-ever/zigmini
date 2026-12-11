@@ -4,7 +4,8 @@ import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
-import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
+import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
+import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
@@ -123,8 +124,8 @@ const MAX_ATTACHMENTS = 4;
 
 const COMPACTION_RECOVERY = {
 	invalid_model: { action: "settings", message: { en: "Check the summary model setting or change compaction.model to auto, then try again.", ko: "요약 모델 설정을 확인하거나 compaction.model을 auto로 바꾼 뒤 다시 진행해 주세요." } },
-	auth_missing: { action: "login", message: { en: "Sign in to the provider used for summaries, then try again.", ko: "요약에 사용하는 제공자에 로그인한 뒤 다시 진행해 주세요." } },
-	auth_expired: { action: "login", message: { en: "Sign in again to the provider used for summaries, then try again.", ko: "요약에 사용하는 제공자에 다시 로그인한 뒤 다시 진행해 주세요." } },
+	auth_missing: { action: "login", message: { en: "Sign in to the provider used for summaries in Settings > Model accounts, then try again.", ko: "설정 > 모델 계정에서 요약에 사용하는 제공자에 로그인한 뒤 다시 진행해 주세요." } },
+	auth_expired: { action: "login", message: { en: "Sign in again to the provider used for summaries in Settings > Model accounts, then try again.", ko: "설정 > 모델 계정에서 요약에 사용하는 제공자에 다시 로그인한 뒤 다시 진행해 주세요." } },
 	quota: { action: "quota", message: { en: "Try again after the provider's usage limit resets.", ko: "제공자의 사용 한도가 복구된 뒤 다시 진행해 주세요." } },
 	org_denied: { action: "account", message: { en: "Check the provider account and its organization permissions, then try again.", ko: "해당 제공자의 계정과 조직 권한을 확인한 뒤 다시 진행해 주세요." } },
 	model_unavailable: { action: "settings", message: { en: "Check that the summary model is available and its settings are correct, then try again.", ko: "요약 모델의 사용 가능 여부와 설정을 확인한 뒤 다시 진행해 주세요." } },
@@ -285,6 +286,15 @@ const OWNER_STOP = "agent.owner_stop";
 const OWNER_STOP_LIFTED = "agent.owner_stop.lifted";
 const OWNER_STOPPED_REASON = "target_owner_stopped";
 const DISPATCH_NOT_READY = new Set(["omo_not_ready", "stale_open_session", "session_rotating", "omo_owner_not_ready", "agent_busy"]);
+/** Every engine turn error for a Claude account that must sign in again starts so (anthropic-subscription sign-in-again.js:3,25). */
+const ENGINE_SIGN_IN_ERROR = "authentication_failed: Claude sign-in ";
+/**
+ * Web onboarding todo 8: what the hub reads from the accounts service (src/accounts/service.ts) for the re-login notice. Its reads are
+ * background reads; null means there was nothing to read on without opening the accounts session (follow-up 20), so the notice stays.
+ */
+export interface AccountsStatusSource {
+	status(): Promise<AccountsStatus | null>;
+}
 const COMPACTION_REQUIRED_MESSAGE: Text = {
 	en: "The engine did not receive this message because the conversation summary did not finish. The message stays in the history and will not be sent again automatically. Fix the cause of the summary failure or press 'New session'.",
 	ko: "대화 요약이 끝나지 않아 엔진이 이 메시지를 받지 않았습니다. 메시지는 기록에 남아 있고 자동으로 다시 보내지 않습니다. 요약 실패 원인을 해결하거나 '새 세션'을 눌러 주세요.",
@@ -293,6 +303,8 @@ const COMPACTION_REQUIRED_MESSAGE: Text = {
 /** Improvement 253: fixed hub text people read in the chat (notices, errors, cancel reasons, labels), chosen by say() when made. */
 export const HUB_TEXT = {
 	newConversation: { en: "New conversation", ko: "새 대화" },
+	/** Web onboarding todo 8: replaces the engine's terminal command ("Run /login ...") in a sign-in turn error. */
+	signInAgain: { en: "A model account needs a new sign-in. Sign in again in Settings > Model accounts.", ko: "모델 계정에 다시 로그인해야 합니다. 설정 > 모델 계정에서 다시 로그인해 주세요." },
 	engineDisconnected: { en: "The engine connection was lost.", ko: "엔진 연결이 끊겼습니다." },
 	recoveryFailed: { en: "Could not recover the previous work: {error}", ko: "이전 작업 복구 실패: {error}" },
 	closeChecking: { en: "Checking whether the session closed. The message will be delivered after the check.", ko: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." },
@@ -701,6 +713,10 @@ export class Hub {
 	private readonly acknowledgedMainQuestions = new Set<string>();
 	private omoStatus: OmoStatus = "disconnected";
 	private omo: OmoRpc | null = null;
+	private accounts: AccountsStatusSource | null = null;
+	/** The last published accounts.attention; reads run one at a time so a slow read never overwrites a newer one. */
+	private attention: AccountsAttentionData = { providers: [] };
+	private attentionReads: Promise<void> = Promise.resolve();
 	private counter = 0;
 	private generation = 0;
 	/** Counts native events received; a ledger read started at or after a caller's count saw what that caller saw. */
@@ -750,6 +766,49 @@ export class Hub {
 
 	attachOmo(omo: OmoRpc): void {
 		this.omo = omo;
+	}
+
+	/** Web onboarding todo 8: the accounts status (src/accounts/service.ts) the re-login notice is read from. */
+	attachAccounts(accounts: AccountsStatusSource): void {
+		this.accounts = accounts;
+		if (this.omoStatus === "ready") this.refreshAttention();
+	}
+
+	/**
+	 * Follow-up 20: a status read explicitly (a client's GET /api/accounts/status, the read after an account change this gateway made)
+	 * updates the notice too; background reads no longer open the accounts session, so the notice follows these reads. It runs after
+	 * the reads already started, so it is the last word.
+	 */
+	showAccountsStatus(status: AccountsStatus): void {
+		this.attentionReads = this.attentionReads.then(() => this.publishAttention(status)).catch((error) => console.error(`accounts attention publish failed: ${errorMessage(error)}`));
+	}
+
+	/** The current re-login notice, after every status read already started has finished. */
+	async accountsAttention(): Promise<AccountsAttentionData> {
+		await this.attentionReads;
+		return this.attention;
+	}
+
+	/**
+	 * Improvement 423 candidates 2 and 3: re-read the accounts status and publish accounts.attention only when the providers that
+	 * must sign in again changed, so repeats (every failed turn, every engine ready) keep one notice instead of adding one. A failed
+	 * read keeps the last notice. Nothing waits on this, so no turn, automatic or not, is held by it.
+	 */
+	private refreshAttention(): void {
+		this.attentionReads = this.attentionReads.then(async () => {
+			const accounts = this.accounts;
+			if (accounts === null) return;
+			const status = await accounts.status();
+			if (status !== null) this.publishAttention(status);
+		}).catch((error) => console.error(`accounts attention read failed: ${errorMessage(error)}`));
+	}
+
+	private publishAttention(status: AccountsStatus): void {
+		const providers = status.providers.filter((provider) => provider.state === "needs_attention")
+			.map(({ id, name }) => ({ id, name, state: "needs_attention" as const }));
+		if (isDeepStrictEqual(providers, this.attention.providers)) return;
+		this.attention = { providers };
+		this.emit("*", ACCOUNTS_ATTENTION, this.attention);
 	}
 
 	attachCollaboration(lifecycle: CollaborationLifecycle): void { this.collaboration = lifecycle; }
@@ -1358,6 +1417,7 @@ export class Hub {
 				.map(([conv]) => conv),
 			omo: this.omoStatus,
 			stt: this.stt.name,
+			accountsAttention: this.attention,
 		};
 	}
 
@@ -1742,6 +1802,7 @@ export class Hub {
 		}
 		// A fresh connection (gateway start or reconnect) owns no earlier native run: deliveries left mid-boundary are uncertain.
 		if (status === "ready") this.store.markUncertainAgentDeliveries();
+		if (status === "ready") this.refreshAttention();
 		this.publishAllActivities();
 		this.emit("*", "omo.status", { status, detail: detail ?? null }, false);
 		return status === "ready" && !this.maintenanceId
@@ -3167,12 +3228,22 @@ export class Hub {
 			}
 			if (error instanceof AgentSessionError) return; // The definition failure was already persisted and broadcast.
 			const message = errorMessage(error);
-			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.continuityError(message));
+			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.turnError(message));
 		} finally {
 			releaseAdmission();
 			// An owner input that superseded a peer execution ended that request and queued its requester's reply.
 			if (!authored) { void this.dispatchCollaboration(convId); this.wakeCollaborationReplies(); }
 		}
+	}
+
+	/**
+	 * Web onboarding todo 8: the engine's turn error for a Claude account that must sign in again (anthropic-subscription
+	 * sign-in-again.js) ends with a terminal command; the chat shows where to sign in instead, with the re-login action.
+	 */
+	private turnError(message: string): { message: string; kind?: "continuity-protected" | "sign-in-required"; action?: "login" } {
+		if (!message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);
+		this.refreshAttention();
+		return { kind: "sign-in-required", action: "login", message: say(HUB_TEXT.signInAgain) };
 	}
 
 	private continuityError(message: string): { message: string; kind?: "continuity-protected" } {
@@ -3465,6 +3536,7 @@ export class Hub {
 
 	async onEvent(event: OmoEvent): Promise<void> {
 		this.eventCount += 1;
+		if (event.type === "auth_accounts_changed") this.refreshAttention();
 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
 		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
 		if (!conv || !sessionId) return;
@@ -3588,7 +3660,7 @@ export class Hub {
 				if (message.stopReason === "aborted") {
 					this.emit(conv, "notice", { message: say(HUB_TEXT.stopped), level: "info" });
 				} else if (message.stopReason === "error" || message.errorMessage) {
-					this.emit(conv, "error", this.continuityError(message.errorMessage ?? say(HUB_TEXT.modelResponseError)));
+					this.emit(conv, "error", this.turnError(message.errorMessage ?? say(HUB_TEXT.modelResponseError)));
 				}
 				rt.itemId = null;
 				rt.itemText = "";
@@ -3639,6 +3711,7 @@ export class Hub {
 						break;
 					case "failed": {
 						const recovery = COMPACTION_RECOVERY[outcome.failureKind];
+						if (recovery.action === "login") this.refreshAttention();
 						this.emit(conv, "error", { kind: "compaction-failed", requestId, failureKind: outcome.failureKind,
 							action: recovery.action, message: say(COMPACTION_FAILED, { recovery: say(recovery.message) }) });
 						void this.logCompactionFailure(outcome.failureKind, event.failure)

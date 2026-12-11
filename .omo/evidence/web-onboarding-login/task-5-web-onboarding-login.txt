@@ -1,0 +1,82 @@
+# Task 5 (web-onboarding-login): require the auth RPC capability at install
+
+Branch: feat/web-onboarding-login-8bd0f0d8-t5 (base 47d2168b). Logs live outside the repository under ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t5/.
+
+## Change
+- src/engine/compat.json: capabilities += "auth_rpc" (engine pin 5.1.79 / senpi 2026.11.18-3 unchanged).
+- src/engine/install.ts CAPABILITY_PROBES.auth_rpc: get_auth_providers {sessionId} must answer an array `providers`; then
+  login_cancel {sessionId, provider: "zgw-probe-none"} must succeed (a cancel of a login that never started is a no-op in the
+  engine: connection-handler.js case "login_cancel", activeLogins.get(provider)?.abort()). login_start is never sent.
+  A failed command is a missing capability through proveCapabilities (engine_capability_missing:auth_rpc, cause kept).
+- Behavior of record read before editing: test/unit/agent-tool-packaging.guards.ts (probe and pin guards, intent matches, green
+  before the change), test/unit/engine-install.guards.ts and engine-install.test.ts (smoke lifecycle, green).
+- Runtime note (not changed here): src/update/helper.ts:229 runs the probe only when the engine changes; runtime detection of
+  "Unknown command" belongs to todo 2.
+
+## Touched fixtures (fakes that run proveCapabilities / smokeEngine or advertise the pin)
+- test/fixtures/engine-install-host.ts: the fake engine host now answers get_auth_providers ({providers:[one fake row]}) and
+  login_cancel ({}) like the real engine. Used by agent-tool-packaging.guards.ts, engine-install.guards.ts, engine-install.test.ts.
+- test/fixtures/engine-capabilities.ts: ENGINE_CAPABILITIES leaves out "auth_rpc". Reason (checked in the contract engine
+  connection-handler.js get_protocol_info): the engine advertises no "auth_rpc" name; it is a pin name proven through the
+  existing auth commands. Without this, test/fixtures/agent-tool-engine.ts requireEngineCapabilities would refuse the real
+  engine with fixture_engine_capability_missing:auth_rpc. The list the fakes (agent-session.ts, agent-api.harness.ts) advertise
+  and the list agent-tool-engine.ts requires are byte-for-byte what they were before (the two authority capabilities).
+- Not touched, checked: cli-setup.guards.ts and cli-migrate.guards.ts mock installEngine; engine-install-qa.ts runs the real
+  engine (answers both commands); hand-written get_protocol_info fakes in other contract tests do not run proveCapabilities.
+- Existing guard updated on purpose (spec change, stronger expectation): "the-shipping-pin-requires-the-agent-tool-authority-
+  and-its-managed-binding" became "...-its-managed-binding-and-the-auth-rpc" with expected [authority, binding, auth_rpc].
+
+## Tests added
+In test/unit/agent-tool-packaging.guards.ts (run by test/unit/agent-tool-packaging.test.ts):
+1. auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login (exact call list, no login_start)
+2. auth-rpc-a-missing-provider-array-or-a-failed-command-is-a-missing-capability (7 bad shapes; failed get_auth_providers;
+   failed login_cancel; cause preserved)
+3. auth-rpc-the-install-smoke-pins-an-engine-that-answers-it-and-refuses-one-without-providers (installEngine with the fake
+   host: {} -> engine_capability_missing:auth_rpc and current unchanged; full answers -> pinned)
+Mutation sentinels: test/mutation/engine-auth-rpc-probe.test.ts, one test per probe branch (provider-list, login-cancel, proof)
+= 3 sentinel cases of 7 new or changed cases (43%).
+
+## Fail-before (bun run heavy test --clean-env -- bun test ./test/unit/agent-tool-packaging.test.ts, before the src change)
+AssertionError: Expected values to be strictly deep-equal:
+(fail) agent tool packaging guard: the-shipping-pin-requires-the-agent-tool-authority-its-managed-binding-and-the-auth-rpc [3.54ms]
+error: engine_capability_unknown:auth_rpc
+(fail) agent tool packaging guard: auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login [0.18ms]
+AssertionError: The input did not match the regular expression /^Error: engine_capability_missing:auth_rpc$/. Input:
+error: engine_capability_unknown:auth_rpc
+(fail) agent tool packaging guard: auth-rpc-a-missing-provider-array-or-a-failed-command-is-a-missing-capability [0.32ms]
+113 | 	if (original === undefined) throw new Error("fixture_host_without_auth_rpc");
+error: fixture_host_without_auth_rpc
+(fail) agent tool packaging guard: auth-rpc-the-install-smoke-pins-an-engine-that-answers-it-and-refuses-one-without-providers [1.89ms]
+ 14 pass
+ 4 fail
+Ran 18 tests across 1 file. [1.69s]
+
+## Pass-after (one heavy test slot: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t5/verify-inner.sh, exit 0)
+Command: bun run heavy test --clean-env -- bash verify-inner.sh <worktree> <logdir>, which runs
+  bun test ./test/unit/agent-tool-packaging.test.ts ./test/unit/engine-install.test.ts ./test/unit/agent-session.test.ts \
+    ./test/unit/agent-tool-production.test.ts ./test/unit/cli-setup.test.ts   -> 160 pass, 0 fail
+  bunx tsc --noEmit                                                            -> exit 0 (no output)
+  bun qa.ts <worktree>                                                         -> exit 0
+Isolated ZIGMINI_HOME/ZGW_HOME (mktemp), ZGW_PORT=18795; ISOLATED_HOME_ENTRIES 0; VERIFY_FAIL 0.
+
+## QA
+- Happy: smokeEngine on the pinned contract engine build (test/fixtures/contract-engine.ts cache, manifest revision 17 ->
+  5.1.79-zgw.17) in a temp home under TMPDIR:
+  QA_HAPPY pass smokeEngine proved agent_tool_authority,agent_tool_authority_binding,auth_rpc in 5511 ms
+- Failure: a fake command whose get_auth_providers answers {}:
+  QA_FAILURE pass message=engine_capability_missing:auth_rpc calls=["get_auth_providers"]
+- No real provider login: the probe sends only get_auth_providers and login_cancel of a provider id that does not exist.
+
+## Mutation (bun run heavy mutation --clean-env -- bun run test:mutation engine-auth-rpc-probe agent-tool-packaging)
+- engine-auth-rpc-probe seed=1654136563: provider-list 4/4 killed, login-cancel 2/2 killed, proof 2/2 killed (all candidates);
+  survivors 0; EQUIVALENT none.
+- agent-tool-packaging (its CAPABILITY_PROBES region now includes the new probe) seed=2046551763: 16/16 killed, survivors 0.
+- Records: .omo/evidence/mutation/*-engine-auth-rpc-probe-{provider-list,login-cancel,proof}-seed1654136563.json,
+  .omo/evidence/mutation/*-agent-tool-packaging-seed2046551763.json. Reproduce with ZGW_MUTATION_SEED=<seed>.
+
+## Production and cleanup receipts
+- ls -A ~/.zigmini (names) before == after: true (heavy-slots excepted; no new entry).
+- stat -f %m ~/.omo/agent/auth.json before == after: true (1796817319).
+- ~/Library/LaunchAgents names before == after: true (no launchd agent started).
+- df -k ~ available: 99452072 KiB before, 100721308 KiB after the last run; fseventsd RSS 7328 KiB before, 9440 KiB after.
+- After the runs: ps for zgw-t5 / smoke processes: none; lsof on port 18795: none; temp homes zgw-t5-*: none (rm by the scripts).

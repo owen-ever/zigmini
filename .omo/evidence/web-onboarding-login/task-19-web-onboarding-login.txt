@@ -1,0 +1,216 @@
+# Task 19 (plan web-onboarding-login follow-up 19): two mutation-gate findings of work 8bd0f0d8
+Lane: feat/web-onboarding-login-8bd0f0d8-t19, base 2cf81526. Worker tool logs: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t19/.
+
+## Findings and cause
+(a) src/owner-guard.ts:21 `return false;` (end of proxied()) survived statement deletion (gate seed 625637039).
+    Code flow (confirmed): proxied() is module private; its only caller is macOnly line 33,
+    `if (name === null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);`.
+    Without the statement the function falls off the end and returns undefined. The caller reads the value only as the
+    last operand of an || inside an if condition, where undefined and false are the same. So no input can observe the
+    deletion: the mutant is equivalent, and the statement existed only because of the loop shape.
+    Fix at the cause: proxied() is now one expression,
+    `return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) || name.startsWith("tailscale-user-"));`.
+    Same results for every header set; the unobservable statement is gone, no EQUIVALENT entry added. Deleting the new
+    statement or flipping its || is observable and was killed in the pass-after run (see below).
+(b) test/mutation/engine-install.test.ts: anchor `if (accepted.license ===` (region in test/unit/engine-install.guards.ts)
+    no longer exists. Todo 6 (commit 0445ef49) moved
+    `if (accepted.license === LICENSE && accepted.sha256 === hash) return;` out of acceptEngineLicense into
+    engineLicenseAccepted (`return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());`)
+    and acceptEngineLicense calls it as `if (engineLicenseAccepted(home)) return;`.
+    Re-target: two 1-line regions, `return accepted.license === LICENSE` (the condition: 2 equality flips, 1 logical flip,
+    statement deletion, the same operators the old line had) and `if (engineLicenseAccepted(home)) return;`
+    (the early return, the old line's statement deletion). The guards themselves are unchanged.
+
+## Fail-before
+Gate run on 9d03515f; lane base 2cf81526 differs only in docs/patch-notes-next.md (git diff --stat 9d03515f 2cf81526).
+--- gate/mutation.log
+MUTATION_SEED bundle=owner-guard seed=625637039 sample=24 candidates=34 excluded=0
+MUTANT {"file":"src/owner-guard.ts","line":21,"operator":"statement-deletion","after":"","killedBy":null}
+MUTATION_RESULT bundle=owner-guard seed=625637039 killed=23/24 ms=3963
+MUTATION_FILE_FAILED file=owner-guard.test.ts seed=unknown
+--- gate/mutation-rerun-2.log
+test/mutation/engine-install.test.ts:
+error: mutation_anchor_missing:if (accepted.license ===
+      at <anonymous> (~/Developer/zgw-wt/web-onboarding-login-8bd0f0d8/test/mutation/engine-install.test.ts:15:21)
+(fail) engine installer guards kill a fresh seeded sample of code mutants [1.37ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [17.00ms]
+MUTATION_FILE_FAILED file=engine-install.test.ts seed=unknown
+Candidate probe on the unchanged lane (enumerates candidates only, runs no mutant; scratch script outside the repo):
+== probe before-fix (HEAD 2cf81526, worktree before-fix)
+OWNER_GUARD_PROXIED_CANDIDATES [{"line":20,"operator":"logical-flip","before":"for (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\")) return true;","after":"for (const name of headers.keys()) if (PROXY_HEADERS.has(name) && name.startsWith(\"tailscale-user-\")) return true;"},{"line":20,"operator":"boolean-flip","before":"for (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\")) return true;","after":"for (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\")) return false;"},{"line":20,"operator":"name-break","before":"for (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\")) return true;","after":"for (const name of headers.keys()) if (PROXY_HEADERS.has(name) || name.startsWith(\"zgw-mutant-tailscale-user-\")) return true;"},{"line":21,"operator":"boolean-flip","before":"return false;","after":"return true;"},{"line":21,"operator":"statement-deletion","before":"return false;","after":""}]
+ENGINE_INSTALL_ENUMERATE_ERROR mutation_anchor_missing:if (accepted.license ===
+exit=0
+## Pass-after
+Candidate probe after the change:
+== probe after-fix (HEAD 2cf81526, worktree after-fix)
+OWNER_GUARD_PROXIED_CANDIDATES [{"line":22,"operator":"logical-flip","before":"return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\"));","after":"return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) && name.startsWith(\"tailscale-user-\"));"},{"line":22,"operator":"name-break","before":"return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\"));","after":"return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) || name.startsWith(\"zgw-mutant-tailscale-user-\"));"},{"line":22,"operator":"statement-deletion","before":"return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) || name.startsWith(\"tailscale-user-\"));","after":""}]
+ENGINE_INSTALL_CANDIDATES total=61 license=[{"line":183,"operator":"equality-flip","before":"return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","after":"return accepted.license !== LICENSE && accepted.sha256 === sha(readEngineLicense());"},{"line":183,"operator":"equality-flip","before":"return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","after":"return accepted.license === LICENSE && accepted.sha256 !== sha(readEngineLicense());"},{"line":183,"operator":"logical-flip","before":"return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","after":"return accepted.license === LICENSE || accepted.sha256 === sha(readEngineLicense());"},{"line":183,"operator":"statement-deletion","before":"return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","after":""}]
+exit=0
+### Mutation slot (fresh random seeds)
+Command: bun run heavy mutation --clean-env -- bun run test:mutation owner-guard.test.ts engine-install.test.ts  (exit 0)
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation owner-guard.test.ts engine-install.test.ts
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=96660
+MUTATION_RUN contract engine <os-temp>/zgw-contract-engine/...
+MUTATION_SEED seed=1073747110 sample=16 candidates=61
+MUTATION_CONTROL ms=410 limit=10000
+MUTANT {"id":"src/engine/apply-patch.ts#statement-deletion#0#if (output.length !== newAt) throw new Error(`patch_hunk_offset:${path}`);","file":"src/engine/apply-patch.ts","line":56,"operator":"statement-deletion","before":"\t\t\tif (output.length !== newAt) throw new Error(`patch_hunk_offset:${path}`);","after":"","killedBy":"hunks-check-position-offset-context-and-count: Missing expected exception.","verdict":"killed","ms":97}
+MUTANT {"id":"src/engine/apply-patch.ts#logical-flip#0#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {","file":"src/engine/apply-patch.ts","line":3,"operator":"logical-flip","before":"\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {","after":"\tif (value.includes(\"\\\\\") && value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {","killedBy":"paths-reject-traversal-and-symlink-escape: Missing expected exception.","verdict":"killed","ms":97}
+MUTANT {"id":"src/engine/install.ts#equality-flip#1#return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","file":"src/engine/install.ts","line":183,"operator":"equality-flip","before":"\treturn accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","after":"\treturn accepted.license === LICENSE && accepted.sha256 !== sha(readEngineLicense());","killedBy":"license-decline-and-engine-only-never-record-new-consent: 엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요","verdict":"killed","ms":101}
+MUTANT {"id":"src/engine/install.ts#negation-removal#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {","file":"src/engine/install.ts","line":94,"operator":"negation-removal","before":"\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {","after":"\t\tif (existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {","killedBy":"exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js","verdict":"killed","ms":74}
+MUTANT {"id":"src/engine/install.ts#statement-deletion#0#if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);","file":"src/engine/install.ts","line":436,"operator":"statement-deletion","before":"\t\tif (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);","after":"","killedBy":"known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=15,supported=14$/. Input:","verdict":"killed","ms":80}
+MUTANT {"id":"src/engine/apply-patch.ts#logical-flip#2#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {","file":"src/engine/apply-patch.ts","line":3,"operator":"logical-flip","before":"\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {","after":"\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" && part === \"..\")) {","killedBy":"paths-reject-traversal-and-symlink-escape: Missing expected exception.","verdict":"killed","ms":95}
+MUTANT {"id":"src/engine/install.ts#equality-flip#0#if (options.agentDir !== undefined && version === pin.omo) {","file":"src/engine/install.ts","line":434,"operator":"equality-flip","before":"\tif (options.agentDir !== undefined && version === pin.omo) {","after":"\tif (options.agentDir === undefined && version === pin.omo) {","killedBy":"known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=15,supported=14$/. Input:","verdict":"killed","ms":84}
+MUTANT {"id":"src/engine/install.ts#statement-deletion#0#if (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");","file":"src/engine/install.ts","line":20,"operator":"statement-deletion","before":"\tif (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");","after":"","killedBy":"vendored-sul-is-pinned-and-never-replaced-by-the-bundled-mit-license: Missing expected exception.","verdict":"killed","ms":114}
+MUTANT {"id":"src/engine/install.ts#statement-deletion#0#if (options.engineOnly) throw new Error(\"엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요\");","file":"src/engine/install.ts","line":195,"operator":"statement-deletion","before":"\tif (options.engineOnly) throw new Error(\"엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요\");","after":"","killedBy":"license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.","verdict":"killed","ms":100}
+MUTANT {"id":"src/engine/install.ts#statement-deletion#0#if (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");","file":"src/engine/install.ts","line":197,"operator":"statement-deletion","before":"\tif (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");","after":"","killedBy":"license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.","verdict":"killed","ms":102}
+MUTANT {"id":"src/engine/install.ts#negation-removal#0#if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);","file":"src/engine/install.ts","line":123,"operator":"negation-removal","before":"\t\t\t\tif (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);","after":"\t\t\t\tif (manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);","killedBy":"exact-patch-and-idempotent-candidate-preserve-stock: engine_patch_unlisted:pkg/a.js","verdict":"killed","ms":78}
+MUTANT {"id":"src/engine/install.ts#logical-flip#0#return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","file":"src/engine/install.ts","line":183,"operator":"logical-flip","before":"\treturn accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());","after":"\treturn accepted.license === LICENSE || accepted.sha256 === sha(readEngineLicense());","killedBy":"license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.","verdict":"killed","ms":99}
+MUTANT {"id":"src/engine/install.ts#statement-deletion#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);","file":"src/engine/install.ts","line":26,"operator":"statement-deletion","before":"\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);","after":"","killedBy":"exact-patch-and-idempotent-candidate-preserve-stock: engine_candidate_executable_escape","verdict":"killed","ms":77}
+MUTANT {"id":"src/engine/apply-patch.ts#statement-deletion#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);","file":"src/engine/apply-patch.ts","line":77,"operator":"statement-deletion","before":"\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);","after":"","killedBy":"hunks-check-position-offset-context-and-count: Missing expected exception.","verdict":"killed","ms":99}
+MUTANT {"id":"src/engine/install.ts#equality-flip#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {","file":"src/engine/install.ts","line":94,"operator":"equality-flip","before":"\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {","after":"\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) === file[side]) {","killedBy":"exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js","verdict":"killed","ms":73}
+MUTANT {"id":"src/engine/apply-patch.ts#logical-flip#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);","file":"src/engine/apply-patch.ts","line":77,"operator":"logical-flip","before":"\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);","after":"\t\t\tif (removed !== oldCount && added !== newCount) throw new Error(`patch_hunk_count:${path}`);","killedBy":"hunks-check-position-offset-context-and-count: Missing expected exception.","verdict":"killed","ms":96}
+MUTATION_RESULT seed=1073747110 killed=16/16
+MUTATION_EVIDENCE ~/Developer/zgw-wt/web-onboarding-login-8bd0f0d8-t19/.omo/evidence/mutation/2026-12-10T174800.841Z-engine-install-seed1073747110.json
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [2.67s]
+MUTATION_SEED bundle=owner-guard seed=1757967689 sample=24 candidates=32 excluded=0
+MUTATION_CONTROL ms=82 limit=10000
+MUTANT {"file":"src/owner-guard.ts","line":15,"operator":"name-break","after":"const BROWSER_HEADERS = [\"origin\", \"referer\", \"zgw-mutant-sec-fetch-site\"];","killedBy":"mac-only-decides-every-case-of-the-table: Sec-Fetch-Site only (a browser POST without Origin)"}
+MUTANT {"file":"src/owner-guard.ts","line":35,"operator":"return-change","after":"if (!BROWSER_HEADERS.some((header) => req.headers.has(header))) return \"context_changed\";","killedBy":"mac-only-decides-every-case-of-the-table: denied.json is not a function. (In 'denied.json()', 'denied.json' is undefined)"}
+MUTANT {"file":"src/owner-guard.ts","line":26,"operator":"status-shift","after":"return Response.json({ ok: false, code: MAC_ONLY, error, message: say(MESSAGE) }, { status: 409, headers: { \"Cache-Control\": \"no-store\" } });","killedBy":"mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":31,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: app listener without browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":16,"operator":"name-break","after":"const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"zgw-mutant-x-forwarded-host\", \"forwarded\"]);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-Host"}
+MUTANT {"file":"src/owner-guard.ts","line":31,"operator":"negation-removal","after":"if (trusted) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":22,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-For"}
+MUTANT {"file":"src/owner-guard.ts","line":16,"operator":"name-break","after":"const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"x-forwarded-host\", \"zgw-mutant-forwarded\"]);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with Forwarded"}
+MUTANT {"file":"src/owner-guard.ts","line":37,"operator":"return-change","after":"if (owner === null) return \"context_changed\";","killedBy":"mac-only-decides-every-case-of-the-table: denied.json is not a function. (In 'denied.json()', 'denied.json' is undefined)"}
+MUTANT {"file":"src/owner-guard.ts","line":34,"operator":"equality-flip","after":"if (name !== null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":33,"operator":"equality-flip","after":"const name = host !== null ? null : hostName(host);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":26,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: undefined is not an object (evaluating 'denied.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":34,"operator":"logical-flip","after":"if (name === null && !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":14,"operator":"name-break","after":"const LOOPBACK = new Set([\"localhost\", \"zgw-mutant-127.0.0.1\", \"::1\"]);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":22,"operator":"logical-flip","after":"return [...headers.keys()].some((name) => PROXY_HEADERS.has(name) && name.startsWith(\"tailscale-user-\"));","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-For"}
+MUTANT {"file":"src/owner-guard.ts","line":16,"operator":"name-break","after":"const PROXY_HEADERS = new Set([\"zgw-mutant-x-forwarded-for\", \"x-forwarded-host\", \"forwarded\"]);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-For"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":1527,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: undefined is not an object (evaluating 'owner.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":14,"operator":"name-break","after":"const LOOPBACK = new Set([\"zgw-mutant-localhost\", \"127.0.0.1\", \"::1\"]);","killedBy":"mac-only-decides-every-case-of-the-table: localhost Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":39,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: undefined is not an object (evaluating 'denied.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":37,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: null is not an object (evaluating 'owner.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":39,"operator":"equality-flip","after":"return refusal(typeof error !== \"string\" ? error : MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: foreign Origin"}
+MUTANT {"file":"src/owner-guard.ts","line":15,"operator":"name-break","after":"const BROWSER_HEADERS = [\"origin\", \"zgw-mutant-referer\", \"sec-fetch-site\"];","killedBy":"mac-only-decides-every-case-of-the-table: Referer only (a browser POST without Origin)"}
+MUTANT {"file":"src/owner-guard.ts","line":34,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":35,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host without browser headers (CLI, curl)"}
+MUTATION_RESULT bundle=owner-guard seed=1757967689 killed=24/24 ms=3311
+MUTATION_SEED bundle=owner-guard-web seed=670396170 sample=12 candidates=12 excluded=0
+MUTATION_CONTROL ms=79 limit=10000
+MUTANT {"file":"web/app.js","line":5171,"operator":"negation-removal","after":"if (retried || res.status !== 403 || clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5168,"operator":"boolean-flip","after":"async function macOwnerFetch(send, retried = true) {","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5171,"operator":"equality-flip","after":"if (retried || res.status === 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5171,"operator":"status-shift","after":"if (retried || res.status !== 409 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5190,"operator":"owner-spread-removal","after":"const sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },","killedBy":"web-update-consent-and-schema-continue-send-the-owner-proof: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5171,"operator":"logical-flip","after":"if (retried || res.status !== 403 && !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-mac-only-refusal-is-shown-and-not-sent-again: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":5171,"operator":"logical-flip","after":"if (retried && res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"web/app.js","line":5180,"operator":"owner-spread-removal","after":"const res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },","killedBy":"web-update-consent-and-schema-continue-send-the-owner-proof: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5173,"operator":"statement-deletion","after":"","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: undefined is not an object (evaluating 'sent.json')"}
+MUTANT {"file":"web/app.js","line":5171,"operator":"statement-deletion","after":"","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"web/app.js","line":5173,"operator":"boolean-flip","after":"return macOwnerFetch(send, false);","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"web/app.js","line":5293,"operator":"owner-spread-removal","after":"const res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(payload) }));","killedBy":"web-access-form-sends-the-owner-proof: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT bundle=owner-guard-web seed=670396170 killed=12/12 ms=31893
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [35.26s]
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=38
+### Test slot (unit files + tsc)
+Command: bun run heavy test --clean-env -- unit.sh, where unit.sh runs
+  bun test ./test/unit/owner-guard.test.ts ./test/unit/owner-guard-web.test.ts ./test/unit/engine-install.test.ts ; bunx tsc --noEmit
+  and exits non-zero if either fails (exit 0)
+$ bun host/heavy-slot.ts run test --clean-env -- "~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t19/unit.sh"
+(pass) mac-only-decides-every-case-of-the-table [1.34ms]
+(pass) mac-only-never-reads-the-request-body [0.20ms]
+(pass) owner-refusal-is-the-principal-failure-without-changing-it [0.15ms]
+(pass) web-update-consent-and-schema-continue-send-the-owner-proof [1.36ms]
+(pass) web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again [1.45ms]
+(pass) web-mac-only-refusal-is-shown-and-not-sent-again [0.68ms]
+(pass) web-access-form-sends-the-owner-proof [1.37ms]
+(pass) engine installer guard: known-incompatible-shipping-pin-refuses-before-installation-or-link-change [12.84ms]
+(pass) engine installer guard: exact-patch-and-idempotent-candidate-preserve-stock [5.29ms]
+(pass) engine installer guard: missing-or-tampered-hashes-never-publish [3.26ms]
+(pass) engine installer guard: wrong-post-hash-and-context-and-unlisted-patch-leave-no-candidate [12.53ms]
+(pass) engine installer guard: existing-candidate-must-still-match [4.35ms]
+(pass) engine installer guard: paths-reject-traversal-and-symlink-escape [1.83ms]
+(pass) engine installer guard: hunks-check-position-offset-context-and-count [0.14ms]
+(pass) engine installer guard: replace-blocks-change-exactly-one-occurrence-and-chain-in-order [0.11ms]
+(pass) engine installer guard: license-decline-and-engine-only-never-record-new-consent [2.23ms]
+(pass) engine installer guard: license-callback-and-version-input-contract [1.74ms]
+(pass) engine installer guard: absolute-stock-links-become-self-contained-relative-candidate-links [4.18ms]
+(pass) engine installer guard: candidate-executable-rejects-stock-sibling-and-parent-targets [4.01ms]
+(pass) engine installer guard: existing-candidate-repairs-its-notice-and-stock-link [5.00ms]
+(pass) engine installer guard: vendored-sul-is-pinned-and-never-replaced-by-the-bundled-mit-license [4.73ms]
+(pass) engine installer guard: cached-version-output-must-match-the-requested-version [61.04ms]
+(pass) engine installer guard: final-link-check-refuses-a-link-replaced-during-smoke [56.69ms]
+(pass) engine installer guard: a-candidate-that-cannot-read-the-agent-store-is-refused-before-license-smoke-or-link [40.35ms]
+(pass) engine installer guard: smoke-authenticates-through-the-selected-engine-with-the-smoke-agent-key-root-and-keeps-queued-frames [70.86ms]
+(pass) engine installer guard: an-engine-that-requires-authentication-is-never-reached-by-raw-legacy-access [53.91ms]
+(pass) engine installer guard: a-failed-authentication-fails-the-smoke-with-its-cause-and-never-falls-back [54.52ms]
+(pass) engine installer guard: a-candidate-that-supports-the-store-schema-is-selected [61.70ms]
+(pass) cached stock reports the exact pinned version through Bun [20.66ms]
+(pass) stock rejects misleading version output: success [19.97ms]
+(pass) stock rejects misleading version output: omo 9.9.9 (engine: senpi 1.0.0) [20.28ms]
+(pass) a registry failure leaves no stock install or partial folder [8.87ms]
+(pass) failed smoke leaves current unchanged and removes its temporary resources [43.34ms]
+(pass) malformed manifests reject a path outside the patch root [1.91ms]
+(pass) a successful handshake, session and extension probe atomically pin the candidate [50.67ms]
+(pass) an absent extension tool prevents pinning even when the host reports ready [51.90ms]
+(pass) a hung smoke process reaches its bound and is reaped [104.71ms]
+(pass) Bun-only env -i builds patches and reads a cached stock version without git node or npm [58.56ms]
+ 38 pass
+ 0 fail
+Ran 38 tests across 3 files. [875.00ms]
+UNIT_EXIT=0
+TSC_EXIT=0
+## Resources and production home
+== resources before 2026-12-10T17:47:46Z
+/dev/disk3s5   482797652 363753788  83367312    82% 13234639 833673120    2%   /System/Volumes/Data
+21488  12704   0.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+{ 2.67 3.09 3.31 }== home before
+access.json			git-guard			run
+agents				heavy-slots			secrets
+attachments			language			sessions
+cache				logs				update
+config.env			migrate-result.json		update-beta17
+consent.json			migrate-state.json		update-beta17-result.json
+data				omo				voice
+formal-tools			qa
+generations			rules.md
+auth_mtime=1796915806
+launchagents:
+com.zigmini.bridge-b.plist
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist
+com.zigmini.updater.plist
+== resources after 2026-12-10T17:49:26Z
+/dev/disk3s5   482797652 363761704  83359396    82% 13234822 833593960    2%   /System/Volumes/Data
+21488   7792   6.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+{ 2.62 2.94 3.22 }== home after
+access.json			git-guard			run
+agents				heavy-slots			secrets
+attachments			language			sessions
+cache				logs				update
+config.env			migrate-result.json		update-beta17
+consent.json			migrate-state.json		update-beta17-result.json
+data				omo				voice
+formal-tools			qa
+generations			rules.md
+auth_mtime=1796915806
+launchagents:
+com.zigmini.bridge-b.plist
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist
+com.zigmini.updater.plist
+HOME_AND_AUTH_UNCHANGED
+Resource samples during the runs:
+17:47:59 free_kb=83359100 fse_rss=10464 fse_cpu=13.5 load=2.73
+17:48:59 free_kb=83361364 fse_rss=7440 fse_cpu=0.4 load=2.30

@@ -1,0 +1,160 @@
+{
+  "target": "owner-guard-web",
+  "seed": 826413306,
+  "count": 12,
+  "candidates": 12,
+  "excluded": {},
+  "control": {
+    "id": "control-web/app.js",
+    "file": "web/app.js",
+    "line": 5149,
+    "operator": "logical-flip",
+    "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+    "after": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 76
+  },
+  "ms": 31811,
+  "results": [
+    {
+      "id": "web/app.js#logical-flip#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5149,
+      "operator": "logical-flip",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried && res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5149,
+      "operator": "negation-removal",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status !== 403 || clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/app.js#logical-flip#1#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5149,
+      "operator": "logical-flip",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status !== 403 && !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "web-mac-only-refusal-is-shown-and-not-sent-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return macOwnerFetch(send, true);",
+      "file": "web/app.js",
+      "line": 5151,
+      "operator": "statement-deletion",
+      "before": "\treturn macOwnerFetch(send, true);",
+      "after": "",
+      "killedBy": "web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: undefined is not an object (evaluating 'sent.json')",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "web/app.js#status-shift#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5149,
+      "operator": "status-shift",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status !== 409 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5149,
+      "operator": "statement-deletion",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "web/app.js#owner-spread-removal#0#const res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "file": "web/app.js",
+      "line": 5158,
+      "operator": "owner-spread-removal",
+      "before": "\tconst res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "after": "\tconst res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },",
+      "killedBy": "web-update-consent-and-schema-continue-send-the-owner-proof: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#async function macOwnerFetch(send, retried = false) {",
+      "file": "web/app.js",
+      "line": 5146,
+      "operator": "boolean-flip",
+      "before": "async function macOwnerFetch(send, retried = false) {",
+      "after": "async function macOwnerFetch(send, retried = true) {",
+      "killedBy": "web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "web/app.js#owner-spread-removal#0#const res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner }, body: JSON.stringify(payload) }));",
+      "file": "web/app.js",
+      "line": 5251,
+      "operator": "owner-spread-removal",
+      "before": "\t\tconst res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner }, body: JSON.stringify(payload) }));",
+      "after": "\t\tconst res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(payload) }));",
+      "killedBy": "web-access-form-sends-the-owner-proof: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/app.js#owner-spread-removal#0#const sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "file": "web/app.js",
+      "line": 5168,
+      "operator": "owner-spread-removal",
+      "before": "\t\t\tconst sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "after": "\t\t\tconst sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },",
+      "killedBy": "web-update-consent-and-schema-continue-send-the-owner-proof: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5149,
+      "operator": "equality-flip",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status === 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#return macOwnerFetch(send, true);",
+      "file": "web/app.js",
+      "line": 5151,
+      "operator": "boolean-flip",
+      "before": "\treturn macOwnerFetch(send, true);",
+      "after": "\treturn macOwnerFetch(send, false);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10036
+    }
+  ],
+  "survivors": [],
+  "watched": [
+    "web-update-consent-and-schema-continue-send-the-owner-proof",
+    "web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again",
+    "web-mac-only-refusal-is-shown-and-not-sent-again",
+    "web-access-form-sends-the-owner-proof"
+  ]
+}

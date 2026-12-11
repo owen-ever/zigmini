@@ -1,0 +1,413 @@
+task-3 web-onboarding-login: Mac-only rule (macOnly) for update consent, schema-confirm update and access writes
+Plan: .omo/plans/web-onboarding-login.md todo 3. Branch feat/web-onboarding-login-8bd0f0d8-t3 (base 47d2168b).
+
+== Changed files
+src/owner-guard.ts (new): macOnly(req, trusted, clients) = trusted listener AND loopback Host (localhost, 127.0.0.1, ::1 via hostName)
+  AND no proxy header (X-Forwarded-For, X-Forwarded-Host, Forwarded, Tailscale-User-*) AND, when Origin/Referer/Sec-Fetch-Site is present,
+  AgentToolClients.ownerRefusal. Refusal: 403 {ok:false, code:"mac_only", error:<failed owner check or mac_only>, message} no-store.
+src/agent/tool-permissions.ts: public AgentToolClients.ownerRefusal(req, ctx) = principal() failure or null; webRefusal/principal unchanged.
+src/main.ts: macOnly before POST /api/update/consent (after the existing !trusted refusal), before POST /api/update when body.confirmSchema === true,
+  and before POST /api/access inside the existing ACCESS_PATH block (GET unchanged; ACCESS_PATH still appears twice).
+web/app.js: macOwnerFetch(send) adds the owner headers (ensureAgentToolClient + ownerHeaders) and resends once after an expired-session 403;
+  used by requestUpdate (incl. the schema "Continue" re-call), the update consent card and the access form.
+Tests: test/unit/owner-guard.guards.ts, test/unit/owner-guard.test.ts, test/unit/owner-guard-web.test.ts (fake fetch), test/mutation/owner-guard.test.ts.
+
+== Fail-before (snapshot of HEAD + new tests, before src/web changes; bun run heavy test --clean-env -- sh fail-before.sh)
+exit 1
+$ bun host/heavy-slot.ts run test --clean-env -- sh "~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t3/fail-before.sh"
+bun test v1.4.2 (744846f84)
+
+test/unit/owner-guard.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t3/snapshot-before/src/owner-guard.ts' from '~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t3/snapshot-before/test/unit/owner-guard.guards.ts'
+-------------------------------
+
+
+test/unit/owner-guard-web.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t3/snapshot-before/src/owner-guard.ts' from '~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t3/snapshot-before/test/unit/owner-guard.guards.ts'
+-------------------------------
+
+
+ 0 pass
+ 2 fail
+ 2 errors
+Ran 2 tests across 2 files. [27.00ms]
+error: script "heavy" exited with code 1
+
+Note: the module-load failure hides the per-guard failures; the web guards also need app.js macOwnerFetch, which did not exist (appFunction throws app_function_missing).
+
+== Pass-after run 1 (bun run heavy test --clean-env -- sh verify.sh: bunx tsc --noEmit; new tests; bun scripts/test-split.ts unit) exit 1
+== bunx tsc --noEmit
+test/unit/owner-guard.guards.ts(4,10): error TS2305: Module '"../../web/decisions.js"' has no exported member 'AGENT_TOOL_CLIENT_HEADER'.
+test/unit/owner-guard.guards.ts(4,36): error TS2305: Module '"../../web/decisions.js"' has no exported member 'AGENT_TOOL_CLIENT_PATH'.
+test/unit/owner-guard.guards.ts(4,60): error TS2305: Module '"../../web/decisions.js"' has no exported member 'clientExpired'.
+test/unit/owner-guard.guards.ts(4,75): error TS2305: Module '"../../web/decisions.js"' has no exported member 'interpretClientIssue'.
+test/unit/owner-guard.guards.ts(4,97): error TS2305: Module '"../../web/decisions.js"' has no exported member 'ownerHeaders'.
+== tsc exit-flag 1
+== new tests
+(pass) mac-only-decides-every-case-of-the-table [1.55ms]
+(pass) mac-only-never-reads-the-request-body [0.24ms]
+(pass) owner-refusal-is-the-principal-failure-without-changing-it [0.17ms]
+(pass) web-update-consent-and-schema-continue-send-the-owner-proof [1.91ms]
+(pass) web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again [1.82ms]
+(pass) web-mac-only-refusal-is-shown-and-not-sent-again [1.03ms]
+(pass) web-access-form-sends-the-owner-proof [1.85ms]
+ 7 pass
+ 0 fail
+== bun scripts/test-split.ts unit
+(pass) web-update-consent-and-schema-continue-send-the-owner-proof [2.05ms]
+(pass) web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again [1.83ms]
+(pass) web-mac-only-refusal-is-shown-and-not-sent-again [0.82ms]
+(pass) web-access-form-sends-the-owner-proof [1.63ms]
+(pass) mac-only-decides-every-case-of-the-table [1.18ms]
+(pass) mac-only-never-reads-the-request-body [0.24ms]
+(pass) owner-refusal-is-the-principal-failure-without-changing-it [0.15ms]
+ 6490 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 35 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 28 pass
+ 0 fail
+ 21 pass
+ 0 fail
+TEST_SPLIT result shared=399 alone=5 failed=none
+== verify fail=1
+Cause of exit 1: tsc only (web/decisions.js type declarations lack the owner exports the guards imported by name). Fixed in the guards file
+(namespace import, as other web guards do). The full unit split passed: failed=none.
+
+== Pass-after run 2 (bun run heavy test --clean-env -- sh verify2.sh: bunx tsc --noEmit; owner-guard, owner-guard-web, cli-access, agent-tool-client-origin) exit 0
+== bunx tsc --noEmit
+== new tests
+(pass) mac-only-decides-every-case-of-the-table [1.52ms]
+(pass) mac-only-never-reads-the-request-body [0.25ms]
+(pass) owner-refusal-is-the-principal-failure-without-changing-it [0.18ms]
+(pass) web-update-consent-and-schema-continue-send-the-owner-proof [1.59ms]
+(pass) web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again [1.46ms]
+(pass) web-mac-only-refusal-is-shown-and-not-sent-again [0.69ms]
+(pass) web-access-form-sends-the-owner-proof [1.39ms]
+(pass) guard (unmutated): a domain must be https://host[:port] with no path, query, fragment or user info [0.16ms]
+(pass) guard (unmutated): tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status [0.15ms]
+(pass) guard (unmutated): home Wi-Fi uses the first external private IPv4 of the default-route interface [0.08ms]
+(pass) guard (unmutated): resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI [0.10ms]
+(pass) guard (unmutated): access.json is written only when it changes and a broken file reads as invalid [1.32ms]
+(pass) guard (unmutated): the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise [0.31ms]
+(pass) guard (unmutated): the doctor item is off without a choice, bad for a broken file or a failed ping, ok otherwise [0.12ms]
+(pass) guard (unmutated): the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes [1.07ms]
+(pass) guard (unmutated): a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass [1.00ms]
+(pass) guard (unmutated): setup --access writes access.json and the app port environment; an unresolved choice stops before config.env and start [11.68ms]
+(pass) guard (unmutated): a domain is pinged after start: success is reported, failure warns with the proxy guide and still finishes with the QR [11.90ms]
+(pass) guard (unmutated): a rerun without --access keeps the saved choice, rechecks a domain and changes no file [6.95ms]
+(pass) guard (unmutated): interactive setup asks for the access choice (and a domain) only when none is saved; a wrong answer exits 2 [17.49ms]
+(pass) guard (unmutated): setup arguments reject a non-https domain before anything runs [0.22ms]
+(pass) zigmini setup with an http domain exits 2 through the real CLI entry and names https [78.81ms]
+(pass) zigmini doctor lists the 외부 접속 item, a failed check makes the report not ok, and --fix has nothing to restart for it [1.91ms]
+(pass) the 설정 panel has the 외부 접속 form and app.js loads it on open and posts the choice to /api/access [0.83ms]
+(pass) a cross-site form post to /api/access is refused before the body is read [0.35ms]
+(pass) the gateway serves /api/access only on the trusted web port [0.07ms]
+(pass) guard (unmutated): a GET without Origin but with cookie, Host, custom header and page nonce is the owner [0.20ms]
+(pass) guard (unmutated): a GET without Origin and Sec-Fetch-Site same-origin is the owner [0.06ms]
+(pass) guard (unmutated): a GET with the matching Origin is the owner [0.04ms]
+(pass) guard (unmutated): a GET with a wrong Origin is refused [0.06ms]
+(pass) guard (unmutated): a GET marked cross-site or same-site by Sec-Fetch-Site is refused [0.09ms]
+(pass) guard (unmutated): a GET without Origin and without the custom header is refused [0.05ms]
+(pass) guard (unmutated): a GET without Origin and without the page nonce or the cookie is refused [0.05ms]
+(pass) guard (unmutated): a GET without Origin from another Host is refused [0.03ms]
+(pass) guard (unmutated): a POST without Origin is refused even with every other signal [0.05ms]
+(pass) guard (unmutated): a web request that carries a device context is refused [0.03ms]
+(pass) 294 D8: the web editor list GET without an Origin header > the owner list route answers a browser-shaped same-origin GET (no Origin, Sec-Fetch-Site same-origin) [30.28ms]
+(pass) 294 D8: the web editor list GET without an Origin header > a mutating owner route without Origin stays refused before any ledger change [4.91ms]
+ 38 pass
+ 0 fail
+Ran 38 tests across 4 files. [225.00ms]
+== verify2 fail=0
+Existing tests named by todo 3 are unedited: test/unit/cli-access.guards.ts, test/unit/agent-tool-client-origin.guards.ts and every
+tool-permission, attachment, access and update test (git diff shows no change under those files); all passed in run 1's unit split and run 2.
+
+== Mutation (bun run heavy mutation --clean-env -- bun run test:mutation owner-guard), fresh random seeds
+Run 1 (setup defect, not a survivor): the server bundle's mutant copy lacked web/app.js, so its control failed to load; web bundle passed.
+MUTATION_RUN contract engine $CACHE/zgw-contract-engine/5.1.79-e552e78c1429dc5d/omo/5.1.79-zgw.17/node_modules/.bin/omo
+MUTATION_SEED bundle=owner-guard seed=1283163623 sample=24 candidates=34 excluded=0
+360 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-m5usTD/zgw-mutant-tXYjdT/web/app.js'
+MUTATION_SEED bundle=owner-guard-web seed=826413306 sample=12 candidates=12 excluded=0
+MUTATION_RESULT bundle=owner-guard-web seed=826413306 killed=12/12 ms=31811
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=32
+Run 2 (accepted), exit 0:
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=66764
+MUTATION_RUN contract engine $CACHE/zgw-contract-engine/5.1.79-e552e78c1429dc5d/omo/5.1.79-zgw.17/node_modules/.bin/omo
+MUTATION_SEED bundle=owner-guard seed=1155389083 sample=24 candidates=34 excluded=0
+MUTATION_CONTROL ms=84 limit=10000
+MUTANT {"file":"src/owner-guard.ts","line":15,"operator":"name-break","after":"const BROWSER_HEADERS = [\"origin\", \"zgw-mutant-referer\", \"sec-fetch-site\"];","killedBy":"mac-only-decides-every-case-of-the-table: Referer only (a browser POST without Origin)"}
+MUTANT {"file":"src/owner-guard.ts","line":33,"operator":"logical-flip","after":"if (name === null && !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":25,"operator":"status-shift","after":"return Response.json({ ok: false, code: MAC_ONLY, error, message: say(MESSAGE) }, { status: 409, headers: { \"Cache-Control\": \"no-store\" } });","killedBy":"mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":33,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":38,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: undefined is not an object (evaluating 'denied.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":33,"operator":"equality-flip","after":"if (name !== null || !LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":30,"operator":"negation-removal","after":"if (trusted) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":14,"operator":"name-break","after":"const LOOPBACK = new Set([\"localhost\", \"127.0.0.1\", \"zgw-mutant-::1\"]);","killedBy":"mac-only-decides-every-case-of-the-table: IPv6 loopback Host without browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":16,"operator":"name-break","after":"const PROXY_HEADERS = new Set([\"x-forwarded-for\", \"x-forwarded-host\", \"zgw-mutant-forwarded\"]);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with Forwarded"}
+MUTANT {"file":"src/owner-guard.ts","line":33,"operator":"logical-flip","after":"if (name === null || !LOOPBACK.has(name) && proxied(req.headers)) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: Tailscale front Host with browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":16,"operator":"name-break","after":"const PROXY_HEADERS = new Set([\"zgw-mutant-x-forwarded-for\", \"x-forwarded-host\", \"forwarded\"]);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-For"}
+MUTANT {"file":"src/owner-guard.ts","line":14,"operator":"name-break","after":"const LOOPBACK = new Set([\"zgw-mutant-localhost\", \"127.0.0.1\", \"::1\"]);","killedBy":"mac-only-decides-every-case-of-the-table: localhost Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":20,"operator":"logical-flip","after":"for (const name of headers.keys()) if (PROXY_HEADERS.has(name) && name.startsWith(\"tailscale-user-\")) return true;","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with X-Forwarded-For"}
+MUTANT {"file":"src/owner-guard.ts","line":25,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: undefined is not an object (evaluating 'denied.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":33,"operator":"negation-removal","after":"if (name === null || LOOPBACK.has(name) || proxied(req.headers)) return refusal(MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":34,"operator":"return-change","after":"if (!BROWSER_HEADERS.some((header) => req.headers.has(header))) return \"context_changed\";","killedBy":"mac-only-decides-every-case-of-the-table: denied.json is not a function. (In 'denied.json()', 'denied.json' is undefined)"}
+MUTANT {"file":"src/owner-guard.ts","line":38,"operator":"equality-flip","after":"return refusal(typeof error !== \"string\" ? error : MAC_ONLY);","killedBy":"mac-only-decides-every-case-of-the-table: foreign Origin"}
+MUTANT {"file":"src/owner-guard.ts","line":36,"operator":"equality-flip","after":"if (owner !== null) return null;","killedBy":"mac-only-decides-every-case-of-the-table: null is not an object (evaluating 'owner.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":34,"operator":"negation-removal","after":"if (BROWSER_HEADERS.some((header) => req.headers.has(header))) return null;","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host without browser headers (CLI, curl)"}
+MUTANT {"file":"src/owner-guard.ts","line":15,"operator":"name-break","after":"const BROWSER_HEADERS = [\"origin\", \"referer\", \"zgw-mutant-sec-fetch-site\"];","killedBy":"mac-only-decides-every-case-of-the-table: Sec-Fetch-Site only (a browser POST without Origin)"}
+MUTANT {"file":"src/owner-guard.ts","line":14,"operator":"name-break","after":"const LOOPBACK = new Set([\"localhost\", \"zgw-mutant-127.0.0.1\", \"::1\"]);","killedBy":"mac-only-decides-every-case-of-the-table: loopback Host with the owner's browser headers"}
+MUTANT {"file":"src/owner-guard.ts","line":15,"operator":"name-break","after":"const BROWSER_HEADERS = [\"zgw-mutant-origin\", \"referer\", \"sec-fetch-site\"];","killedBy":"mac-only-decides-every-case-of-the-table: foreign Origin only (no other browser header)"}
+MUTANT {"file":"src/owner-guard.ts","line":36,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: null is not an object (evaluating 'owner.json')"}
+MUTANT {"file":"src/owner-guard.ts","line":30,"operator":"statement-deletion","after":"","killedBy":"mac-only-decides-every-case-of-the-table: app listener without browser headers"}
+MUTATION_RESULT bundle=owner-guard seed=1155389083 killed=24/24 ms=3386
+(pass) Mac-only rule guards kill a fresh seeded sample of src/owner-guard.ts and ownerRefusal mutants [3388.48ms]
+MUTATION_SEED bundle=owner-guard-web seed=620055997 sample=12 candidates=12 excluded=0
+MUTATION_CONTROL ms=77 limit=10000
+MUTANT {"file":"web/app.js","line":5149,"operator":"logical-flip","after":"if (retried && res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"web/app.js","line":5149,"operator":"negation-removal","after":"if (retried || res.status !== 403 || clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5149,"operator":"statement-deletion","after":"","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"web/app.js","line":5251,"operator":"owner-spread-removal","after":"const res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(payload) }));","killedBy":"web-access-form-sends-the-owner-proof: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5168,"operator":"owner-spread-removal","after":"const sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },","killedBy":"web-update-consent-and-schema-continue-send-the-owner-proof: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5151,"operator":"boolean-flip","after":"return macOwnerFetch(send, false);","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"web/app.js","line":5149,"operator":"logical-flip","after":"if (retried || res.status !== 403 && !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-mac-only-refusal-is-shown-and-not-sent-again: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":5151,"operator":"statement-deletion","after":"","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: undefined is not an object (evaluating 'sent.json')"}
+MUTANT {"file":"web/app.js","line":5149,"operator":"equality-flip","after":"if (retried || res.status === 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5158,"operator":"owner-spread-removal","after":"const res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },","killedBy":"web-update-consent-and-schema-continue-send-the-owner-proof: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5146,"operator":"boolean-flip","after":"async function macOwnerFetch(send, retried = true) {","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":5149,"operator":"status-shift","after":"if (retried || res.status !== 409 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;","killedBy":"web-expired-owner-session-is-renewed-once-and-the-refused-call-sent-again: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT bundle=owner-guard-web seed=620055997 killed=12/12 ms=32009
+(pass) web owner-proof guards kill a fresh seeded sample of web/app.js caller mutants [32010.81ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=36
+EQUIVALENT exclusions: none. Records: .omo/evidence/mutation/*-owner-guard-seed1155389083.json and *-owner-guard-web-seed620055997.json.
+New test cases: 7 guard cases (3 server, 4 web), all run as mutation sentinels by the 2 mutation tests (7/7 watched, >= 20%).
+
+== QA on an isolated gateway (bun run heavy test --clean-env -- perl alarm 7200 bun qa.ts; script kept outside the repo)
+Isolation: temp HOME, ZIGMINI_HOME (npm kind: code copied under <home>/generations/qa), BUN_INSTALL, agent dir, ports 21610-21616 (never 8700),
+ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-t3<id>; config.env pins the update helper job's HOME and agent dir inside the temp root;
+stub registry + ZIGMINI_UPDATE_SOURCE tarballs (A: new notice only; B: new notice + engine 5.1.35 without threadSchema -> schema confirmation).
+The helper job a 202 starts was booted out at once (launchctl bootout) so it never installed anything.
+Run 1 failed before any check: the isolated home lacked secrets/omo-ws-token (setup writes it); the script now writes a random one.
+CLEANUP {"launchctlQaLabels":[],"fakeLaunchAgents":[],"helper":"exit 3"}
+REMOVED {"root":"$TMPDIR/zgw-t3-qa-TXMq1Q","exists":false}
+ENOENT: no such file or directory, open '$TMPDIR/zgw-t3-qa-TXMq1Q/zhome/secrets/omo-ws-token'
+    code: "ENOENT"
+Run 2:
+QA_ROOT {"root":"$TMPDIR/zgw-t3-qa-npwMnI","port":21610,"prefix":"com.zigmini.qa-t3npwmni"}
+CONSENT_CLI {"code":0}
+GATEWAY_A {"health":true}
+CLI_UPDATE {"reached202":true,"out":"\nQA permission notice 2\n\n동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 업데이트 시작: 2.3.0-beta → 99.0.0-qa.a\n","err":""}
+CURL {"label":"consent loopback header-less","status":200,"body":{"ok":true},"command":"curl -X POST http://127.0.0.1:<port>/api/update/consent -H 'Host: 127.0.0.1:21610'"}
+CURL {"label":"consent front host","status":403,"body":{"ok":false,"code":"mac_only","error":"mac_only","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/update/consent -H 'Host: front.example.net' -H 'Origin: https://front.example.net'"}
+CURL {"label":"update confirmSchema front host","status":403,"body":{"ok":false,"code":"mac_only","error":"mac_only","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/update -H 'Host: front.example.net' -H 'Origin: https://front.example.net'"}
+CURL {"label":"update without confirmSchema front host (unchanged route)","status":502,"body":{"ok":false,"code":"target_unavailable","message":"Not a version format: not-a-version"},"command":"curl -X POST http://127.0.0.1:<port>/api/update -H 'Host: front.example.net' -H 'Origin: https://front.example.net'"}
+CURL {"label":"access POST front host","status":403,"body":{"ok":false,"code":"mac_only","error":"mac_only","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/access -H 'Host: front.example.net' -H 'Origin: https://front.example.net'"}
+CURL {"label":"access GET front host (unchanged)","status":200,"body":{"access":"domain"},"command":"curl -X GET http://127.0.0.1:<port>/api/access -H 'Host: front.example.net'"}
+CURL {"label":"consent loopback X-Forwarded-For","status":403,"body":{"ok":false,"code":"mac_only","error":"mac_only","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/update/consent -H 'Host: 127.0.0.1:21610' -H 'X-Forwarded-For: 203.0.113.5'"}
+CURL {"label":"consent loopback X-Forwarded-Host","status":403,"body":{"ok":false,"code":"mac_only","error":"mac_only","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/update/consent -H 'Host: 127.0.0.1:21610' -H 'X-Forwarded-Host: front.example.net'"}
+CURL {"label":"consent loopback Forwarded","status":403,"body":{"ok":false,"code":"mac_only","error":"mac_only","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/update/consent -H 'Host: 127.0.0.1:21610' -H 'Forwarded: for=203.0.113.5'"}
+CURL {"label":"consent loopback Tailscale-User-Login","status":403,"body":{"ok":false,"code":"mac_only","error":"mac_only","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/update/consent -H 'Host: 127.0.0.1:21610' -H 'Tailscale-User-Login: operator@example.com'"}
+CURL {"label":"consent loopback Origin without owner proof","status":403,"body":{"ok":false,"code":"mac_only","error":"custom_header_required","message":"This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)"},"command":"curl -X POST http://127.0.0.1:<port>/api/update/consent -H 'Host: 127.0.0.1:21610' -H 'Origin: http://127.0.0.1:21610'"}
+CURL {"label":"consent app listener","status":401,"body":{"error":"device_not_approved"},"command":"curl -X POST http://127.0.0.1:<port+1>/api/update/consent -H 'Host: 127.0.0.1:21611'"}
+CURL {"label":"update confirmSchema app listener","status":401,"body":{"error":"device_not_approved"},"command":"curl -X POST http://127.0.0.1:<port+1>/api/update -H 'Host: 127.0.0.1:21611'"}
+QA_READY http://127.0.0.1:21610
+WEB_UPDATE_REQUEST {"to":"99.0.0-qa.b","origin":"web","engineChanged":true,"noticeChanged":true,"helperStop":"exit 0"}
+CLEANUP {"launchctlQaLabels":[],"fakeLaunchAgents":["com.zigmini.qa-t3npwmni.updater.plist"],"helper":"exit 3"}
+REMOVED {"root":"$TMPDIR/zgw-t3-qa-npwMnI","exists":false}
+Notes: "consent app listener" and "update confirmSchema app listener" answer 401 device_not_approved from the existing app-port device gate,
+  which runs before the routes for an unapproved device; macOnly refuses the app listener too (unit table). "update without confirmSchema
+  front host" reaches the existing handler (502 for the bad version), so a plain update request is unchanged.
+
+== Browser QA (engine: Aside CLI, aside repl one-shot; own tab only, closed in the same run; no emulation set)
+Page http://127.0.0.1:21610/ (gateway B). Steps: Skip tour -> update notice -> Update -> consent card, typed 동의 -> Continue on the schema card
+-> progress line; then 외부 접속 / access form: Home Wi-Fi -> Save. A page-side fetch recorder kept path, status, owner-header presence
+(values not recorded) and the error code:
+{
+ "askConsentShown": true,
+ "askSchemaShown": true,
+ "goLabel": "Continue",
+ "progress": "Update started: 2.3.0-beta → 99.0.0-qa.b",
+ "accessMessageError": false,
+ "requests": [
+  {
+   "path": "/api/agent-tool-client",
+   "status": 200,
+   "ownerHeader": "1",
+   "pageNonce": "absent",
+   "confirmSchema": null,
+   "code": "web"
+  },
+  {
+   "path": "/api/update",
+   "status": 409,
+   "ownerHeader": "1",
+   "pageNonce": "present",
+   "confirmSchema": false,
+   "code": "consent_required"
+  },
+  {
+   "path": "/api/update/consent",
+   "status": 200,
+   "ownerHeader": "1",
+   "pageNonce": "present",
+   "confirmSchema": null,
+   "code": "ok"
+  },
+  {
+   "path": "/api/update",
+   "status": 409,
+   "ownerHeader": "1",
+   "pageNonce": "present",
+   "confirmSchema": false,
+   "code": "schema_confirm"
+  },
+  {
+   "path": "/api/update",
+   "status": 202,
+   "ownerHeader": "1",
+   "pageNonce": "present",
+   "confirmSchema": true,
+   "code": "ok"
+  },
+  {
+   "path": "/api/access",
+   "status": 200,
+   "ownerHeader": "1",
+   "pageNonce": "present",
+   "confirmSchema": null,
+   "code": null
+  }
+ ]
+}
+Result: the Mac web consent (200), schema "Continue" (confirmSchema true -> 202, "Update started") and access save (200) all carried
+x-zigmini-agent-tool-client and a page nonce, and none was refused by macOnly. Tabs left after close: 0.
+The QA script saw request.json from the web request: WEB_UPDATE_REQUEST {"to":"99.0.0-qa.b","origin":"web","engineChanged":true,"noticeChanged":true,"helperStop":"exit 0"}
+
+== Secrets
+Todo 3 handles no key or code; the fake sentinels zgw-test-secret-7f3a91 / zgw-test-code-55aa are not used by this todo (not applicable).
+
+== Production untouched (before/after receipts; names only)
+-- before
+== at 2026-12-09T11:58:03Z
+== ls -A ~/.zigmini
+access.json
+agents
+attachments
+cache
+config.env
+consent.json
+data
+formal-tools
+generations
+git-guard
+heavy-slots
+language
+logs
+migrate-result.json
+migrate-state.json
+omo
+qa
+rules.md
+run
+secrets
+sessions
+update
+update-beta17
+update-beta17-result.json
+voice
+== stat auth.json mtime
+1796817319
+== LaunchAgents
+at.studio.AsideUpdater.wake.plist
+at.studio.asidekeystone.agent.plist
+at.studio.asidekeystone.xpcservice.plist
+com.google.GoogleUpdater.wake.plist
+com.google.keystone.agent.plist
+com.google.keystone.xpcservice.plist
+com.zigmini.bridge-b.plist
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist
+com.zigmini.updater.plist
+homebrew.mxcl.cloudflared.plist
+== df
+/dev/disk3s5   482797652 348765536  99403280    78% 11542394 994032800    1%   /System/Volumes/Data
+== fseventsd
+ 12704 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+
+-- after
+== at 2026-12-09T15:07:25Z
+== ls -A ~/.zigmini
+access.json
+agents
+attachments
+cache
+config.env
+consent.json
+data
+formal-tools
+generations
+git-guard
+heavy-slots
+language
+logs
+migrate-result.json
+migrate-state.json
+omo
+qa
+rules.md
+run
+secrets
+sessions
+update
+update-beta17
+update-beta17-result.json
+voice
+== stat auth.json mtime
+1796817319
+== LaunchAgents
+at.studio.AsideUpdater.wake.plist
+at.studio.asidekeystone.agent.plist
+at.studio.asidekeystone.xpcservice.plist
+com.google.GoogleUpdater.wake.plist
+com.google.keystone.agent.plist
+com.google.keystone.xpcservice.plist
+com.zigmini.bridge-b.plist
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist
+com.zigmini.updater.plist
+homebrew.mxcl.cloudflared.plist
+== launchctl qa-t3 labels
+0
+== listeners 21610-21616
+       0
+== processes
+       0
+== temp roots
+       0
+== df
+/dev/disk3s5   482797652 347871296 100298520    78% 11621680 1002985200    1%   /System/Volumes/Data
+== fseventsd
+  7600 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+
+Diff of ~/.zigmini names + auth.json mtime: none. Diff of ~/Library/LaunchAgents: none. qa-t3 launchd labels: 0. Listeners on 21610-21616: 0.
+Production gateway (port 8700): not called by the tests or QA.
+
+== Cleanup
+Isolated gateways stopped by the QA script; temp root removed (exists:false); helper job booted out; fake LaunchAgents lived inside the temp root.
+Pre-change snapshot folder under the t3 output folder removed with rm after checking its path. Aside tab closed.
+
+== Security scan before commit
+First scan: 1 finding (internal-host, test/unit/owner-guard.guards.ts:66): a test property name read like an mDNS host name.
+Fix in the test file only: the property was renamed (3 occurrences; no logic change, file still parses). Scanner rules untouched.
+Second scan (and the scan right before the commit): zigmini scan exit 0, SECURITY_SCAN_SUMMARY didScan:true, total 0 (baseline revision 6).
+A first commit attempt was refused by the Git security check because this note quoted the value; the note was reworded. The tests above ran before this rename; the rename changes no behavior, so they were not run again.

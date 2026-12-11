@@ -1,0 +1,2589 @@
+{
+  "suite": "test/mutation/accounts-service.test.ts",
+  "seed": 1514929627,
+  "excluded": {},
+  "survivors": [],
+  "regions": {
+    "start": {
+      "candidates": 15,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.settings.set(LOGIN_SETTING, JSON.stringify({ provider, surface: owner.surface, deviceId: owner.deviceId }));",
+          "file": "src/accounts/service.ts",
+          "line": 222,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.deps.settings.set(LOGIN_SETTING, JSON.stringify({ provider, surface: owner.surface, deviceId: owner.deviceId }));",
+          "after": "",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#const failure = this.engineError(error, false);",
+          "file": "src/accounts/service.ts",
+          "line": 229,
+          "operator": "boolean-flip",
+          "before": "\t\t\t\tconst failure = this.engineError(error, false);",
+          "after": "\t\t\t\tconst failure = this.engineError(error, true);",
+          "killedBy": "start: a login the engine cannot start ends failed with the engine message kept, is logged and leaves no record: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (!sameOwner(running.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 217,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\tif (!sameOwner(running.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "after": "",
+          "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+          "verdict": "timeout",
+          "ms": 30037
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.refuseBusy();",
+          "file": "src/accounts/service.ts",
+          "line": 211,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.refuseBusy();",
+          "after": "",
+          "killedBy": "start: a finished login lets anyone start the next one; busy refuses every write with 409 accounts_busy: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 59
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#return a.surface === b.surface && a.deviceId === b.deviceId;",
+          "file": "src/accounts/service.ts",
+          "line": 89,
+          "operator": "logical-flip",
+          "before": "\treturn a.surface === b.surface && a.deviceId === b.deviceId;",
+          "after": "\treturn a.surface === b.surface || a.deviceId === b.deviceId;",
+          "killedBy": "start: a re-login always passes slotId; a phone owner keeps its device id: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return this.snapshot(login);",
+          "file": "src/accounts/service.ts",
+          "line": 233,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn this.snapshot(login);",
+          "after": "",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return a.surface === b.surface && a.deviceId === b.deviceId;",
+          "file": "src/accounts/service.ts",
+          "line": 89,
+          "operator": "statement-deletion",
+          "before": "\treturn a.surface === b.surface && a.deviceId === b.deviceId;",
+          "after": "",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (!sameOwner(running.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 217,
+          "operator": "negation-removal",
+          "before": "\t\t\t\tif (!sameOwner(running.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "after": "\t\t\t\tif (sameOwner(running.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+          "verdict": "timeout",
+          "ms": 30037
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return a.surface === b.surface && a.deviceId === b.deviceId;",
+          "file": "src/accounts/service.ts",
+          "line": 89,
+          "operator": "equality-flip",
+          "before": "\treturn a.surface === b.surface && a.deviceId === b.deviceId;",
+          "after": "\treturn a.surface !== b.surface && a.deviceId === b.deviceId;",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+          "file": "src/accounts/service.ts",
+          "line": 224,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.changed();",
+          "after": "",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: false == true",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#return a.surface === b.surface && a.deviceId === b.deviceId;",
+          "file": "src/accounts/service.ts",
+          "line": 89,
+          "operator": "equality-flip",
+          "before": "\treturn a.surface === b.surface && a.deviceId === b.deviceId;",
+          "after": "\treturn a.surface === b.surface && a.deviceId !== b.deviceId;",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#await this.deps.rpc.command(\"login_start\", { sessionId, provider, ...(options.slotId === undefined ? {} : { slotId: options.slotId }) });",
+          "file": "src/accounts/service.ts",
+          "line": 227,
+          "operator": "equality-flip",
+          "before": "\t\t\t\tawait this.deps.rpc.command(\"login_start\", { sessionId, provider, ...(options.slotId === undefined ? {} : { slotId: options.slotId }) });",
+          "after": "\t\t\t\tawait this.deps.rpc.command(\"login_start\", { sessionId, provider, ...(options.slotId !== undefined ? {} : { slotId: options.slotId }) });",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#const login: Login = { provider, owner, ...(options.slotId === undefined ? {} : { slotId: options.slotId }), phase: \"starting\", ended: Promise.withResolvers<void>() };",
+          "file": "src/accounts/service.ts",
+          "line": 220,
+          "operator": "equality-flip",
+          "before": "\t\t\tconst login: Login = { provider, owner, ...(options.slotId === undefined ? {} : { slotId: options.slotId }), phase: \"starting\", ended: Promise.withResolvers<void>() };",
+          "after": "\t\t\tconst login: Login = { provider, owner, ...(options.slotId !== undefined ? {} : { slotId: options.slotId }), phase: \"starting\", ended: Promise.withResolvers<void>() };",
+          "killedBy": "start: a re-login always passes slotId; a phone owner keeps its device id: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.finish(login, { phase: \"failed\", error: failure.code });",
+          "file": "src/accounts/service.ts",
+          "line": 230,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\tthis.finish(login, { phase: \"failed\", error: failure.code });",
+          "after": "",
+          "killedBy": "start: a login the engine cannot start ends failed with the engine message kept, is logged and leaves no record: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (running !== null) {",
+          "file": "src/accounts/service.ts",
+          "line": 216,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (running !== null) {",
+          "after": "\t\t\tif (running === null) {",
+          "killedBy": "start: a login opens the accounts session without zgw_conv and only its starter sees the view: null is not an object (evaluating 'running.owner')",
+          "verdict": "killed",
+          "ms": 56
+        }
+      ]
+    },
+    "answer": {
+      "candidates": 20,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#login.phase = login.url === undefined ? \"starting\" : \"url\";",
+          "file": "src/accounts/service.ts",
+          "line": 253,
+          "operator": "equality-flip",
+          "before": "\t\tlogin.phase = login.url === undefined ? \"starting\" : \"url\";",
+          "after": "\t\tlogin.phase = login.url !== undefined ? \"starting\" : \"url\";",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "logical-flip",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "\t\tif (login === null && prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 251,
+          "operator": "negation-removal",
+          "before": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "after": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined && prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+          "file": "src/accounts/service.ts",
+          "line": 255,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.changed();",
+          "after": "",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#await this.respond(dialogId, typeof answer === \"string\" ? { value: answer } : { cancelled: true });",
+          "file": "src/accounts/service.ts",
+          "line": 254,
+          "operator": "boolean-flip",
+          "before": "\t\tawait this.respond(dialogId, typeof answer === \"string\" ? { value: answer } : { cancelled: true });",
+          "after": "\t\tawait this.respond(dialogId, typeof answer === \"string\" ? { value: answer } : { cancelled: false });",
+          "killedBy": "answer: an input takes any text, a cancel sends cancelled:true, and the phase returns to url when a URL was shown: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 59
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 251,
+          "operator": "equality-flip",
+          "before": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "after": "\t\tif (typeof answer !== \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "negation-removal",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "\t\tif (login === null || prompt === undefined || sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return this.snapshot(login);",
+          "file": "src/accounts/service.ts",
+          "line": 256,
+          "operator": "statement-deletion",
+          "before": "\t\treturn this.snapshot(login);",
+          "after": "",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.refuseBusy();",
+          "file": "src/accounts/service.ts",
+          "line": 247,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.refuseBusy();",
+          "after": "",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 59
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 251,
+          "operator": "logical-flip",
+          "before": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "after": "\t\tif (typeof answer === \"string\" || prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: invalid_answer",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "statement-deletion",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "equality-flip",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "\t\tif (login === null || prompt !== undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#2#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "equality-flip",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId === dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 251,
+          "operator": "statement-deletion",
+          "before": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "after": "",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#await this.respond(dialogId, typeof answer === \"string\" ? { value: answer } : { cancelled: true });",
+          "file": "src/accounts/service.ts",
+          "line": 254,
+          "operator": "equality-flip",
+          "before": "\t\tawait this.respond(dialogId, typeof answer === \"string\" ? { value: answer } : { cancelled: true });",
+          "after": "\t\tawait this.respond(dialogId, typeof answer !== \"string\" ? { value: answer } : { cancelled: true });",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#1#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "logical-flip",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "\t\tif (login === null || prompt === undefined && !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 251,
+          "operator": "equality-flip",
+          "before": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "after": "\t\tif (typeof answer === \"string\" && prompt.options === undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 62
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#2#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "logical-flip",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) && prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#1#if (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 251,
+          "operator": "logical-flip",
+          "before": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "after": "\t\tif (typeof answer === \"string\" && prompt.options !== undefined || !prompt.options.includes(answer)) throw new AccountsError(\"invalid_answer\", 400);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: invalid_answer",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 250,
+          "operator": "equality-flip",
+          "before": "\t\tif (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "after": "\t\tif (login !== null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError(\"prompt_gone\", 409);",
+          "killedBy": "answer: a select is answered with its option label; unknown options, stale dialogs and other owners are refused: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        }
+      ]
+    },
+    "cancel": {
+      "candidates": 3,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (!sameOwner(login.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 263,
+          "operator": "statement-deletion",
+          "before": "\t\tif (!sameOwner(login.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "after": "",
+          "killedBy": "cancel: the owner's cancel sends login_cancel for the running provider; others get 409; nothing to cancel is a no-op: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (!sameOwner(login.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 263,
+          "operator": "negation-removal",
+          "before": "\t\tif (!sameOwner(login.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "after": "\t\tif (sameOwner(login.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+          "killedBy": "cancel: the owner's cancel sends login_cancel for the running provider; others get 409; nothing to cancel is a no-op: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (login === null) return;",
+          "file": "src/accounts/service.ts",
+          "line": 262,
+          "operator": "equality-flip",
+          "before": "\t\tif (login === null) return;",
+          "after": "\t\tif (login !== null) return;",
+          "killedBy": "cancel: the owner's cancel sends login_cancel for the running provider; others get 409; nothing to cancel is a no-op: null is not an object (evaluating 'login.owner')",
+          "verdict": "killed",
+          "ms": 55
+        }
+      ]
+    },
+    "dispatch": {
+      "candidates": 15,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "file": "src/accounts/service.ts",
+          "line": 317,
+          "operator": "logical-flip",
+          "before": "\t\tif (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "after": "\t\tif (this.sessionId === null && event.sessionId !== this.sessionId) return false;",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "file": "src/accounts/service.ts",
+          "line": 319,
+          "operator": "equality-flip",
+          "before": "\t\tif (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "after": "\t\tif (login === null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: null is not an object (evaluating 'login.slotId')",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "file": "src/accounts/service.ts",
+          "line": 317,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "after": "\t\tif (this.sessionId !== null || event.sessionId !== this.sessionId) return false;",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (event.type === \"auth_accounts_changed\") {",
+          "file": "src/accounts/service.ts",
+          "line": 313,
+          "operator": "equality-flip",
+          "before": "\t\tif (event.type === \"auth_accounts_changed\") {",
+          "after": "\t\tif (event.type !== \"auth_accounts_changed\") {",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#return true;",
+          "file": "src/accounts/service.ts",
+          "line": 320,
+          "operator": "boolean-flip",
+          "before": "\t\treturn true;",
+          "after": "\t\treturn false;",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#2#if (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "file": "src/accounts/service.ts",
+          "line": 319,
+          "operator": "equality-flip",
+          "before": "\t\tif (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "after": "\t\tif (login !== null && (event.provider === undefined || event.provider !== login.provider)) this.loginEvent(login, event);",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return true;",
+          "file": "src/accounts/service.ts",
+          "line": 320,
+          "operator": "statement-deletion",
+          "before": "\t\treturn true;",
+          "after": "",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return false;",
+          "file": "src/accounts/service.ts",
+          "line": 315,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn false;",
+          "after": "",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "file": "src/accounts/service.ts",
+          "line": 319,
+          "operator": "logical-flip",
+          "before": "\t\tif (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "after": "\t\tif (login !== null || (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: null is not an object (evaluating 'login.slotId')",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#if (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "file": "src/accounts/service.ts",
+          "line": 317,
+          "operator": "boolean-flip",
+          "before": "\t\tif (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "after": "\t\tif (this.sessionId === null || event.sessionId !== this.sessionId) return true;",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#1#if (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "file": "src/accounts/service.ts",
+          "line": 319,
+          "operator": "logical-flip",
+          "before": "\t\tif (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "after": "\t\tif (login !== null && (event.provider === undefined && event.provider === login.provider)) this.loginEvent(login, event);",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "file": "src/accounts/service.ts",
+          "line": 317,
+          "operator": "statement-deletion",
+          "before": "\t\tif (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "after": "",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "file": "src/accounts/service.ts",
+          "line": 317,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.sessionId === null || event.sessionId !== this.sessionId) return false;",
+          "after": "\t\tif (this.sessionId === null || event.sessionId === this.sessionId) return false;",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "file": "src/accounts/service.ts",
+          "line": 319,
+          "operator": "equality-flip",
+          "before": "\t\tif (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "after": "\t\tif (login !== null && (event.provider !== undefined || event.provider === login.provider)) this.loginEvent(login, event);",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#return false;",
+          "file": "src/accounts/service.ts",
+          "line": 315,
+          "operator": "boolean-flip",
+          "before": "\t\t\treturn false;",
+          "after": "\t\t\treturn true;",
+          "killedBy": "dispatch: frames of the accounts session are consumed, other sessions and account change events are left to others: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        }
+      ]
+    },
+    "login": {
+      "candidates": 16,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#if (event.success === true) {",
+          "file": "src/accounts/service.ts",
+          "line": 377,
+          "operator": "boolean-flip",
+          "before": "\t\t\t\tif (event.success === true) {",
+          "after": "\t\t\t\tif (event.success === false) {",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+          "file": "src/accounts/service.ts",
+          "line": 389,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.changed();",
+          "after": "",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#const text = typeof event.text === \"string\" ? this.deps.sanitize(event.text) : null;",
+          "file": "src/accounts/service.ts",
+          "line": 369,
+          "operator": "equality-flip",
+          "before": "\t\t\t\tconst text = typeof event.text === \"string\" ? this.deps.sanitize(event.text) : null;",
+          "after": "\t\t\t\tconst text = typeof event.text !== \"string\" ? this.deps.sanitize(event.text) : null;",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: text.replaceAll is not a function. (In 'text.replaceAll(SECRET_KEY, \"[redacted]\")', 'text.replaceAll' is undefined)",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 94,
+          "operator": "negation-removal",
+          "before": "\tif (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "after": "\tif (typeof value !== \"string\" || URL.canParse(value)) return null;",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (url === null) {",
+          "file": "src/accounts/service.ts",
+          "line": 359,
+          "operator": "equality-flip",
+          "before": "\t\t\t\tif (url === null) {",
+          "after": "\t\t\t\tif (url !== null) {",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 94,
+          "operator": "equality-flip",
+          "before": "\tif (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "after": "\tif (typeof value === \"string\" || !URL.canParse(value)) return null;",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 94,
+          "operator": "statement-deletion",
+          "before": "\tif (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "after": "",
+          "killedBy": "login: a non-https or unreadable URL fails with unsafe_url, is never shown and the login is cancelled: Invalid URL",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return new URL(value).protocol === \"https:\" ? value : null;",
+          "file": "src/accounts/service.ts",
+          "line": 95,
+          "operator": "statement-deletion",
+          "before": "\treturn new URL(value).protocol === \"https:\" ? value : null;",
+          "after": "",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (login.phase === \"starting\") login.phase = \"url\";",
+          "file": "src/accounts/service.ts",
+          "line": 365,
+          "operator": "equality-flip",
+          "before": "\t\t\t\tif (login.phase === \"starting\") login.phase = \"url\";",
+          "after": "\t\t\t\tif (login.phase !== \"starting\") login.phase = \"url\";",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return new URL(value).protocol === \"https:\" ? value : null;",
+          "file": "src/accounts/service.ts",
+          "line": 95,
+          "operator": "equality-flip",
+          "before": "\treturn new URL(value).protocol === \"https:\" ? value : null;",
+          "after": "\treturn new URL(value).protocol !== \"https:\" ? value : null;",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#return-change#0#if (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 94,
+          "operator": "return-change",
+          "before": "\tif (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "after": "\tif (typeof value !== \"string\" || !URL.canParse(value)) return \"context_changed\";",
+          "killedBy": "login: a non-https or unreadable URL fails with unsafe_url, is never shown and the login is cancelled: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.dialog(login, event);",
+          "file": "src/accounts/service.ts",
+          "line": 374,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\tthis.dialog(login, event);",
+          "after": "",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (event.error === \"Login cancelled\") this.finish(login, { phase: \"failed\", error: \"cancelled\" });",
+          "file": "src/accounts/service.ts",
+          "line": 381,
+          "operator": "equality-flip",
+          "before": "\t\t\t\tif (event.error === \"Login cancelled\") this.finish(login, { phase: \"failed\", error: \"cancelled\" });",
+          "after": "\t\t\t\tif (event.error !== \"Login cancelled\") this.finish(login, { phase: \"failed\", error: \"cancelled\" });",
+          "killedBy": "login: a non-https or unreadable URL fails with unsafe_url, is never shown and the login is cancelled: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (event.success === true) {",
+          "file": "src/accounts/service.ts",
+          "line": 377,
+          "operator": "equality-flip",
+          "before": "\t\t\t\tif (event.success === true) {",
+          "after": "\t\t\t\tif (event.success !== true) {",
+          "killedBy": "login: url, progress, a select and a secret input reach the view in order; success ends done and closes the session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 94,
+          "operator": "logical-flip",
+          "before": "\tif (typeof value !== \"string\" || !URL.canParse(value)) return null;",
+          "after": "\tif (typeof value !== \"string\" && !URL.canParse(value)) return null;",
+          "killedBy": "login: a non-https or unreadable URL fails with unsafe_url, is never shown and the login is cancelled: Invalid URL",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.finish(login, { phase: \"failed\", error: \"unsafe_url\" });",
+          "file": "src/accounts/service.ts",
+          "line": 360,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\t\tthis.finish(login, { phase: \"failed\", error: \"unsafe_url\" });",
+          "after": "",
+          "killedBy": "login: a non-https or unreadable URL fails with unsafe_url, is never shown and the login is cancelled: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        }
+      ]
+    },
+    "finish": {
+      "candidates": 5,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+          "file": "src/accounts/service.ts",
+          "line": 493,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.changed();",
+          "after": "",
+          "killedBy": "finish: an engine failure ends failed with a sanitized message; a cancel ends cancelled; later frames change nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#this.record(login.owner, login.provider, \"login\", outcome.phase === \"failed\" ? outcome.error ?? \"failed\" : outcome.phase);",
+          "file": "src/accounts/service.ts",
+          "line": 492,
+          "operator": "equality-flip",
+          "before": "\t\tthis.record(login.owner, login.provider, \"login\", outcome.phase === \"failed\" ? outcome.error ?? \"failed\" : outcome.phase);",
+          "after": "\t\tthis.record(login.owner, login.provider, \"login\", outcome.phase !== \"failed\" ? outcome.error ?? \"failed\" : outcome.phase);",
+          "killedBy": "finish: an engine failure ends failed with a sanitized message; a cancel ends cancelled; later frames change nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (outcome.error !== undefined) login.error = outcome.error;",
+          "file": "src/accounts/service.ts",
+          "line": 487,
+          "operator": "equality-flip",
+          "before": "\t\tif (outcome.error !== undefined) login.error = outcome.error;",
+          "after": "\t\tif (outcome.error === undefined) login.error = outcome.error;",
+          "killedBy": "finish: an engine failure ends failed with a sanitized message; a cancel ends cancelled; later frames change nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (!keepRecord) this.deps.settings.delete(LOGIN_SETTING);",
+          "file": "src/accounts/service.ts",
+          "line": 491,
+          "operator": "negation-removal",
+          "before": "\t\tif (!keepRecord) this.deps.settings.delete(LOGIN_SETTING);",
+          "after": "\t\tif (keepRecord) this.deps.settings.delete(LOGIN_SETTING);",
+          "killedBy": "finish: an engine failure ends failed with a sanitized message; a cancel ends cancelled; later frames change nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#private finish(login: Login, outcome: { phase: LoginPhase; error?: string; message?: string }, keepRecord = false): void {",
+          "file": "src/accounts/service.ts",
+          "line": 484,
+          "operator": "boolean-flip",
+          "before": "\tprivate finish(login: Login, outcome: { phase: LoginPhase; error?: string; message?: string }, keepRecord = false): void {",
+          "after": "\tprivate finish(login: Login, outcome: { phase: LoginPhase; error?: string; message?: string }, keepRecord = true): void {",
+          "killedBy": "finish: an engine failure ends failed with a sanitized message; a cancel ends cancelled; later frames change nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        }
+      ]
+    },
+    "deadline": {
+      "candidates": 4,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (this.login !== login || !RUNNING.has(login.phase)) return;",
+          "file": "src/accounts/service.ts",
+          "line": 503,
+          "operator": "logical-flip",
+          "before": "\t\tif (this.login !== login || !RUNNING.has(login.phase)) return;",
+          "after": "\t\tif (this.login !== login && !RUNNING.has(login.phase)) return;",
+          "killedBy": "deadline: 15 minutes after the start the login fails with deadline and login_cancel is sent; a finished login ignores it: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.finish(login, { phase: \"failed\", error: \"deadline\" });",
+          "file": "src/accounts/service.ts",
+          "line": 504,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.finish(login, { phase: \"failed\", error: \"deadline\" });",
+          "after": "",
+          "killedBy": "deadline: 15 minutes after the start the login fails with deadline and login_cancel is sent; a finished login ignores it: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (this.login !== login || !RUNNING.has(login.phase)) return;",
+          "file": "src/accounts/service.ts",
+          "line": 503,
+          "operator": "negation-removal",
+          "before": "\t\tif (this.login !== login || !RUNNING.has(login.phase)) return;",
+          "after": "\t\tif (this.login !== login || RUNNING.has(login.phase)) return;",
+          "killedBy": "deadline: 15 minutes after the start the login fails with deadline and login_cancel is sent; a finished login ignores it: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.login !== login || !RUNNING.has(login.phase)) return;",
+          "file": "src/accounts/service.ts",
+          "line": 503,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.login !== login || !RUNNING.has(login.phase)) return;",
+          "after": "\t\tif (this.login === login || !RUNNING.has(login.phase)) return;",
+          "killedBy": "deadline: 15 minutes after the start the login fails with deadline and login_cancel is sent; a finished login ignores it: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        }
+      ]
+    },
+    "quiesce": {
+      "candidates": 2,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.finish(login, { phase: \"interrupted\", error: reason });",
+          "file": "src/accounts/service.ts",
+          "line": 349,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.finish(login, { phase: \"interrupted\", error: reason });",
+          "after": "",
+          "killedBy": "quiesce: maintenance cancels a running login, closes the session and marks it interrupted; idle quiesce sends nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (login !== null) {",
+          "file": "src/accounts/service.ts",
+          "line": 348,
+          "operator": "equality-flip",
+          "before": "\t\tif (login !== null) {",
+          "after": "\t\tif (login === null) {",
+          "killedBy": "quiesce: maintenance cancels a running login, closes the session and marks it interrupted; idle quiesce sends nothing: null is not an object (evaluating 'login.phase = outcome.phase')",
+          "verdict": "killed",
+          "ms": 57
+        }
+      ]
+    },
+    "restart": {
+      "candidates": 10,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (login !== null) this.finish(login, { phase: \"interrupted\", error: \"engine_disconnected\" }, true);",
+          "file": "src/accounts/service.ts",
+          "line": 332,
+          "operator": "equality-flip",
+          "before": "\t\tif (login !== null) this.finish(login, { phase: \"interrupted\", error: \"engine_disconnected\" }, true);",
+          "after": "\t\tif (login === null) this.finish(login, { phase: \"interrupted\", error: \"engine_disconnected\" }, true);",
+          "killedBy": "restart: a disconnect mid-login interrupts it and keeps the record; ready reopens the same path, cancels and reconciles: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.settings.delete(LOGIN_SETTING);",
+          "file": "src/accounts/service.ts",
+          "line": 518,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.deps.settings.delete(LOGIN_SETTING);",
+          "after": "",
+          "killedBy": "restart: a new gateway finds the saved login, shows interrupted only to its starter, and a ready without a record does nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+          "file": "src/accounts/service.ts",
+          "line": 538,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.changed();",
+          "after": "",
+          "killedBy": "restart: a new gateway finds the saved login, shows interrupted only to its starter, and a ready without a record does nothing: false == true",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.log(`accounts reconcile failed: ${this.text(error)}`);",
+          "file": "src/accounts/service.ts",
+          "line": 536,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.deps.log(`accounts reconcile failed: ${this.text(error)}`);",
+          "after": "",
+          "killedBy": "restart: a new gateway finds the saved login, shows interrupted only to its starter, and a ready without a record does nothing: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.record(saved.owner, saved.provider, \"login\", \"interrupted\");",
+          "file": "src/accounts/service.ts",
+          "line": 525,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.record(saved.owner, saved.provider, \"login\", \"interrupted\");",
+          "after": "",
+          "killedBy": "restart: a new gateway finds the saved login, shows interrupted only to its starter, and a ready without a record does nothing: JSON Parse error: Unexpected EOF",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#if (login !== null) this.finish(login, { phase: \"interrupted\", error: \"engine_disconnected\" }, true);",
+          "file": "src/accounts/service.ts",
+          "line": 332,
+          "operator": "boolean-flip",
+          "before": "\t\tif (login !== null) this.finish(login, { phase: \"interrupted\", error: \"engine_disconnected\" }, true);",
+          "after": "\t\tif (login !== null) this.finish(login, { phase: \"interrupted\", error: \"engine_disconnected\" }, false);",
+          "killedBy": "restart: a disconnect mid-login interrupts it and keeps the record; ready reopens the same path, cancels and reconciles: false == true",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (saved === null) {",
+          "file": "src/accounts/service.ts",
+          "line": 517,
+          "operator": "equality-flip",
+          "before": "\t\tif (saved === null) {",
+          "after": "\t\tif (saved !== null) {",
+          "killedBy": "restart: a disconnect mid-login interrupts it and keeps the record; ready reopens the same path, cancels and reconciles: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (raw === null) return;",
+          "file": "src/accounts/service.ts",
+          "line": 515,
+          "operator": "equality-flip",
+          "before": "\t\tif (raw === null) return;",
+          "after": "\t\tif (raw !== null) return;",
+          "killedBy": "restart: a disconnect mid-login interrupts it and keeps the record; ready reopens the same path, cancels and reconciles: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 62
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.login === null) {",
+          "file": "src/accounts/service.ts",
+          "line": 521,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.login === null) {",
+          "after": "\t\tif (this.login !== null) {",
+          "killedBy": "restart: a new gateway finds the saved login, shows interrupted only to its starter, and a ready without a record does nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 60
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (status === \"ready\") {",
+          "file": "src/accounts/service.ts",
+          "line": 325,
+          "operator": "equality-flip",
+          "before": "\t\tif (status === \"ready\") {",
+          "after": "\t\tif (status !== \"ready\") {",
+          "killedBy": "restart: a disconnect mid-login interrupts it and keeps the record; ready reopens the same path, cancels and reconciles: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        }
+      ]
+    },
+    "session": {
+      "candidates": 5,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return await run(await this.session());",
+          "file": "src/accounts/service.ts",
+          "line": 586,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn await run(await this.session());",
+          "after": "",
+          "killedBy": "session: reads open the session lazily, share it while in flight, and close it when nothing runs: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#private async use<T>(run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {",
+          "file": "src/accounts/service.ts",
+          "line": 583,
+          "operator": "boolean-flip",
+          "before": "\tprivate async use<T>(run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {",
+          "after": "\tprivate async use<T>(run: (sessionId: string) => Promise<T>, secretInput = true): Promise<T> {",
+          "killedBy": "session: reads open the session lazily, share it while in flight, and close it when nothing runs: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (this.sessionId !== null) return this.sessionId;",
+          "file": "src/accounts/service.ts",
+          "line": 557,
+          "operator": "statement-deletion",
+          "before": "\t\tif (this.sessionId !== null) return this.sessionId;",
+          "after": "",
+          "killedBy": "session: reads open the session lazily, share it while in flight, and close it when nothing runs: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return this.opening;",
+          "file": "src/accounts/service.ts",
+          "line": 559,
+          "operator": "statement-deletion",
+          "before": "\t\treturn this.opening;",
+          "after": "",
+          "killedBy": "session: reads open the session lazily, share it while in flight, and close it when nothing runs: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.sessionId !== null) return this.sessionId;",
+          "file": "src/accounts/service.ts",
+          "line": 557,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.sessionId !== null) return this.sessionId;",
+          "after": "\t\tif (this.sessionId === null) return this.sessionId;",
+          "killedBy": "session: reads open the session lazily, share it while in flight, and close it when nothing runs: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        }
+      ]
+    },
+    "attach": {
+      "candidates": 13,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#const count = listed.sessions?.find((row) => row.sessionId === sessionId)?.attachments;",
+          "file": "src/accounts/service.ts",
+          "line": 579,
+          "operator": "equality-flip",
+          "before": "\t\tconst count = listed.sessions?.find((row) => row.sessionId === sessionId)?.attachments;",
+          "after": "\t\tconst count = listed.sessions?.find((row) => row.sessionId !== sessionId)?.attachments;",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#this.held = opened.attached === true ? await this.attachments(opened.sessionId) : 1;",
+          "file": "src/accounts/service.ts",
+          "line": 568,
+          "operator": "boolean-flip",
+          "before": "\t\tthis.held = opened.attached === true ? await this.attachments(opened.sessionId) : 1;",
+          "after": "\t\tthis.held = opened.attached === false ? await this.attachments(opened.sessionId) : 1;",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#mkdirSync(this.deps.dir, { recursive: true });",
+          "file": "src/accounts/service.ts",
+          "line": 565,
+          "operator": "boolean-flip",
+          "before": "\t\tmkdirSync(this.deps.dir, { recursive: true });",
+          "after": "\t\tmkdirSync(this.deps.dir, { recursive: false });",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: engine_error",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return typeof count === \"number\" ? Math.max(1, count) : 1;",
+          "file": "src/accounts/service.ts",
+          "line": 580,
+          "operator": "equality-flip",
+          "before": "\t\treturn typeof count === \"number\" ? Math.max(1, count) : 1;",
+          "after": "\t\treturn typeof count !== \"number\" ? Math.max(1, count) : 1;",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.log(`accounts session close failed: ${this.text(error)}`);",
+          "file": "src/accounts/service.ts",
+          "line": 618,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\tthis.deps.log(`accounts session close failed: ${this.text(error)}`);",
+          "after": "",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return typeof count === \"number\" ? Math.max(1, count) : 1;",
+          "file": "src/accounts/service.ts",
+          "line": 580,
+          "operator": "statement-deletion",
+          "before": "\t\treturn typeof count === \"number\" ? Math.max(1, count) : 1;",
+          "after": "",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.closing === closing) this.closing = null;",
+          "file": "src/accounts/service.ts",
+          "line": 623,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.closing === closing) this.closing = null;",
+          "after": "\t\tif (this.closing !== closing) this.closing = null;",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#const listed = await this.deps.rpc.command<{ sessions?: Row[] }>(\"list_sessions\", { include_workers: true });",
+          "file": "src/accounts/service.ts",
+          "line": 578,
+          "operator": "boolean-flip",
+          "before": "\t\tconst listed = await this.deps.rpc.command<{ sessions?: Row[] }>(\"list_sessions\", { include_workers: true });",
+          "after": "\t\tconst listed = await this.deps.rpc.command<{ sessions?: Row[] }>(\"list_sessions\", { include_workers: false });",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return opened.sessionId;",
+          "file": "src/accounts/service.ts",
+          "line": 570,
+          "operator": "statement-deletion",
+          "before": "\t\treturn opened.sessionId;",
+          "after": "",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#relational-flip#0#for (let released = 0; released < held; released++) await this.deps.rpc.command(\"close_session\", { sessionId });",
+          "file": "src/accounts/service.ts",
+          "line": 616,
+          "operator": "relational-flip",
+          "before": "\t\t\t\tfor (let released = 0; released < held; released++) await this.deps.rpc.command(\"close_session\", { sessionId });",
+          "after": "\t\t\t\tfor (let released = 0; released <= held; released++) await this.deps.rpc.command(\"close_session\", { sessionId });",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (sessionId === null) {",
+          "file": "src/accounts/service.ts",
+          "line": 608,
+          "operator": "equality-flip",
+          "before": "\t\tif (sessionId === null) {",
+          "after": "\t\tif (sessionId !== null) {",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+          "file": "src/accounts/service.ts",
+          "line": 624,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.changed();",
+          "after": "",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#this.held = opened.attached === true ? await this.attachments(opened.sessionId) : 1;",
+          "file": "src/accounts/service.ts",
+          "line": 568,
+          "operator": "equality-flip",
+          "before": "\t\tthis.held = opened.attached === true ? await this.attachments(opened.sessionId) : 1;",
+          "after": "\t\tthis.held = opened.attached !== true ? await this.attachments(opened.sessionId) : 1;",
+          "killedBy": "attach: a session joined after a gateway restart is closed once per attachment; an open waits for a running close: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        }
+      ]
+    },
+    "attention": {
+      "candidates": 11,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#logical-flip#1#(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "file": "src/accounts/service.ts",
+          "line": 101,
+          "operator": "logical-flip",
+          "before": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "after": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" && account.blockedReason === \"disabled\")));",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "file": "src/accounts/service.ts",
+          "line": 101,
+          "operator": "equality-flip",
+          "before": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "after": "\t\t(account.blocked !== true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "file": "src/accounts/service.ts",
+          "line": 101,
+          "operator": "boolean-flip",
+          "before": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "after": "\t\t(account.blocked === false && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#return accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "file": "src/accounts/service.ts",
+          "line": 100,
+          "operator": "equality-flip",
+          "before": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "after": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut !== true ||",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "file": "src/accounts/service.ts",
+          "line": 101,
+          "operator": "logical-flip",
+          "before": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "after": "\t\t(account.blocked === true || (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#2#(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "file": "src/accounts/service.ts",
+          "line": 101,
+          "operator": "equality-flip",
+          "before": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "after": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason !== \"disabled\")));",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#return accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "file": "src/accounts/service.ts",
+          "line": 100,
+          "operator": "logical-flip",
+          "before": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "after": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" && account.signedOut === true ||",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#return accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "file": "src/accounts/service.ts",
+          "line": 100,
+          "operator": "boolean-flip",
+          "before": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "after": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === false ||",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#1#return accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "file": "src/accounts/service.ts",
+          "line": 100,
+          "operator": "logical-flip",
+          "before": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "after": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true &&",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "file": "src/accounts/service.ts",
+          "line": 101,
+          "operator": "equality-flip",
+          "before": "\t\t(account.blocked === true && (account.blockedReason === \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "after": "\t\t(account.blocked === true && (account.blockedReason !== \"auth_error\" || account.blockedReason === \"disabled\")));",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "file": "src/accounts/service.ts",
+          "line": 100,
+          "operator": "equality-flip",
+          "before": "\treturn accounts.some((account) => account.signIn === \"needs_sign_in\" || account.signedOut === true ||",
+          "after": "\treturn accounts.some((account) => account.signIn !== \"needs_sign_in\" || account.signedOut === true ||",
+          "killedBy": "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        }
+      ]
+    },
+    "status": {
+      "candidates": 15,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#const state: ProviderState = !configured ? \"none\" : needsAttention(await this.accountRows(sessionId, id)) ? \"needs_attention\" : \"ok\";",
+          "file": "src/accounts/service.ts",
+          "line": 193,
+          "operator": "negation-removal",
+          "before": "\t\t\t\t\tconst state: ProviderState = !configured ? \"none\" : needsAttention(await this.accountRows(sessionId, id)) ? \"needs_attention\" : \"ok\";",
+          "after": "\t\t\t\t\tconst state: ProviderState = configured ? \"none\" : needsAttention(await this.accountRows(sessionId, id)) ? \"needs_attention\" : \"ok\";",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return { ready: providers.some((provider) => provider.state === \"ok\"), unsupported: false, providers };",
+          "file": "src/accounts/service.ts",
+          "line": 196,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\treturn { ready: providers.some((provider) => provider.state === \"ok\"), unsupported: false, providers };",
+          "after": "",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: undefined is not an object (evaluating '(await r.svc.status()).ready')",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#merged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "file": "src/accounts/service.ts",
+          "line": 189,
+          "operator": "boolean-flip",
+          "before": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "after": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === false || row.status?.configured === true });",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#merged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "file": "src/accounts/service.ts",
+          "line": 189,
+          "operator": "equality-flip",
+          "before": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "after": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured !== true || row.status?.configured === true });",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#2#if (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "file": "src/accounts/service.ts",
+          "line": 200,
+          "operator": "boolean-flip",
+          "before": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "after": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: false, providers: [] };",
+          "killedBy": "status: an engine without the auth RPC answers unsupported; other errors are engine errors: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "file": "src/accounts/service.ts",
+          "line": 200,
+          "operator": "logical-flip",
+          "before": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "after": "\t\t\tif (error instanceof AccountsError || error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "killedBy": "status: an engine without the auth RPC answers unsupported; other errors are engine errors: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "file": "src/accounts/service.ts",
+          "line": 200,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "after": "",
+          "killedBy": "status: an engine without the auth RPC answers unsupported; other errors are engine errors: engine_error",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#merged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "file": "src/accounts/service.ts",
+          "line": 189,
+          "operator": "logical-flip",
+          "before": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "after": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true && row.status?.configured === true });",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#if (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "file": "src/accounts/service.ts",
+          "line": 200,
+          "operator": "boolean-flip",
+          "before": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "after": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === false) return { ready: false, unsupported: true, providers: [] };",
+          "killedBy": "status: an engine without the auth RPC answers unsupported; other errors are engine errors: engine_error",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return { ready: providers.some((provider) => provider.state === \"ok\"), unsupported: false, providers };",
+          "file": "src/accounts/service.ts",
+          "line": 196,
+          "operator": "equality-flip",
+          "before": "\t\t\t\treturn { ready: providers.some((provider) => provider.state === \"ok\"), unsupported: false, providers };",
+          "after": "\t\t\t\treturn { ready: providers.some((provider) => provider.state !== \"ok\"), unsupported: false, providers };",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#1#if (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "file": "src/accounts/service.ts",
+          "line": 200,
+          "operator": "boolean-flip",
+          "before": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "after": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: true, unsupported: true, providers: [] };",
+          "killedBy": "status: an engine without the auth RPC answers unsupported; other errors are engine errors: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#return { ready: providers.some((provider) => provider.state === \"ok\"), unsupported: false, providers };",
+          "file": "src/accounts/service.ts",
+          "line": 196,
+          "operator": "boolean-flip",
+          "before": "\t\t\t\treturn { ready: providers.some((provider) => provider.state === \"ok\"), unsupported: false, providers };",
+          "after": "\t\t\t\treturn { ready: providers.some((provider) => provider.state === \"ok\"), unsupported: true, providers };",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#1#merged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "file": "src/accounts/service.ts",
+          "line": 189,
+          "operator": "boolean-flip",
+          "before": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "after": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === false });",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 62
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "file": "src/accounts/service.ts",
+          "line": 200,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") === true) return { ready: false, unsupported: true, providers: [] };",
+          "after": "\t\t\tif (error instanceof AccountsError && error.detail?.includes(\"Unknown command\") !== true) return { ready: false, unsupported: true, providers: [] };",
+          "killedBy": "status: an engine without the auth RPC answers unsupported; other errors are engine errors: engine_error",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#merged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "file": "src/accounts/service.ts",
+          "line": 189,
+          "operator": "equality-flip",
+          "before": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured === true });",
+          "after": "\t\t\t\t\tmerged.set(row.id, { name: seen?.name ?? row.name, configured: seen?.configured === true || row.status?.configured !== true });",
+          "killedBy": "status: unconfigured is none, a usable account is ok, an account needing the user is needs_attention, primary providers first: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 58
+        }
+      ]
+    },
+    "keys": {
+      "candidates": 18,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+          "file": "src/accounts/service.ts",
+          "line": 275,
+          "operator": "equality-flip",
+          "before": "\t\t\treturn { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+          "after": "\t\t\treturn { keyHint: typeof row?.keyHint !== \"string\" ? row.keyHint : null };",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return stored;",
+          "file": "src/accounts/service.ts",
+          "line": 278,
+          "operator": "statement-deletion",
+          "before": "\t\treturn stored;",
+          "after": "",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+          "file": "src/accounts/service.ts",
+          "line": 274,
+          "operator": "equality-flip",
+          "before": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+          "after": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id !== provider && candidate.authType === \"api_key\");",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.record(owner, provider, action, failure.code);",
+          "file": "src/accounts/service.ts",
+          "line": 551,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.record(owner, provider, action, failure.code);",
+          "after": "",
+          "killedBy": "keys: a rejected key is not stored; engine errors never carry the key or its message: JSON Parse error: Unexpected EOF",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.record(owner, provider, action, \"ok\");",
+          "file": "src/accounts/service.ts",
+          "line": 545,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.record(owner, provider, action, \"ok\");",
+          "after": "",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.refuseBusy();",
+          "file": "src/accounts/service.ts",
+          "line": 542,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.refuseBusy();",
+          "after": "",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 53
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#const params = { sessionId, provider, key, ...(region === undefined ? {} : { region }) };",
+          "file": "src/accounts/service.ts",
+          "line": 270,
+          "operator": "equality-flip",
+          "before": "\t\t\tconst params = { sessionId, provider, key, ...(region === undefined ? {} : { region }) };",
+          "after": "\t\t\tconst params = { sessionId, provider, key, ...(region !== undefined ? {} : { region }) };",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return result;",
+          "file": "src/accounts/service.ts",
+          "line": 548,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn result;",
+          "after": "",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.onAccountsChanged?.();",
+          "file": "src/accounts/service.ts",
+          "line": 547,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.deps.onAccountsChanged?.();",
+          "after": "",
+          "killedBy": "keys: every account change this gateway made asks for one notice re-read; a refused or failed one asks for none (todo 16): Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#if (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 272,
+          "operator": "boolean-flip",
+          "before": "\t\t\tif (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+          "after": "\t\t\tif (verdict?.ok !== false) throw new AccountsError(\"key_rejected\", 400);",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: key_rejected",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 272,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+          "after": "",
+          "killedBy": "keys: a rejected key is not stored; engine errors never carry the key or its message: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#}, true);",
+          "file": "src/accounts/service.ts",
+          "line": 276,
+          "operator": "boolean-flip",
+          "before": "\t\t}, true);",
+          "after": "\t\t}, false);",
+          "killedBy": "keys: a rejected key is not stored; engine errors never carry the key or its message: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+          "file": "src/accounts/service.ts",
+          "line": 546,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.changed();",
+          "after": "",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: false == true",
+          "verdict": "killed",
+          "ms": 53
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+          "file": "src/accounts/service.ts",
+          "line": 274,
+          "operator": "equality-flip",
+          "before": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+          "after": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType !== \"api_key\");",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+          "file": "src/accounts/service.ts",
+          "line": 275,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+          "after": "",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+          "file": "src/accounts/service.ts",
+          "line": 274,
+          "operator": "logical-flip",
+          "before": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+          "after": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider || candidate.authType === \"api_key\");",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#private async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {",
+          "file": "src/accounts/service.ts",
+          "line": 541,
+          "operator": "boolean-flip",
+          "before": "\tprivate async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {",
+          "after": "\tprivate async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = true): Promise<T> {",
+          "killedBy": "keys: account writes send the engine command and log one line each: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+          "file": "src/accounts/service.ts",
+          "line": 272,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+          "after": "\t\t\tif (verdict?.ok === true) throw new AccountsError(\"key_rejected\", 400);",
+          "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: key_rejected",
+          "verdict": "killed",
+          "ms": 53
+        }
+      ]
+    },
+    "view": {
+      "candidates": 8,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#...(typeof row.keyHint === \"string\" ? { keyHint: row.keyHint } : {}),",
+          "file": "src/accounts/service.ts",
+          "line": 174,
+          "operator": "equality-flip",
+          "before": "\t\t\t...(typeof row.keyHint === \"string\" ? { keyHint: row.keyHint } : {}),",
+          "after": "\t\t\t...(typeof row.keyHint !== \"string\" ? { keyHint: row.keyHint } : {}),",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#for (const key of [\"blocked\", \"signedOut\", \"unused\"]) if (typeof row[key] === \"boolean\") view[key] = row[key];",
+          "file": "src/accounts/service.ts",
+          "line": 108,
+          "operator": "equality-flip",
+          "before": "\tfor (const key of [\"blocked\", \"signedOut\", \"unused\"]) if (typeof row[key] === \"boolean\") view[key] = row[key];",
+          "after": "\tfor (const key of [\"blocked\", \"signedOut\", \"unused\"]) if (typeof row[key] !== \"boolean\") view[key] = row[key];",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#id: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "file": "src/accounts/service.ts",
+          "line": 173,
+          "operator": "boolean-flip",
+          "before": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "after": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === false,",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true };",
+          "file": "src/accounts/service.ts",
+          "line": 106,
+          "operator": "boolean-flip",
+          "before": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true };",
+          "after": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === false };",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 53
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#id: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "file": "src/accounts/service.ts",
+          "line": 173,
+          "operator": "equality-flip",
+          "before": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "after": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured !== true,",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#for (const key of [\"source\", \"blockedReason\", \"signIn\", \"store\", \"route\"]) if (typeof row[key] === \"string\") view[key] = row[key];",
+          "file": "src/accounts/service.ts",
+          "line": 107,
+          "operator": "equality-flip",
+          "before": "\tfor (const key of [\"source\", \"blockedReason\", \"signIn\", \"store\", \"route\"]) if (typeof row[key] === \"string\") view[key] = row[key];",
+          "after": "\tfor (const key of [\"source\", \"blockedReason\", \"signIn\", \"store\", \"route\"]) if (typeof row[key] !== \"string\") view[key] = row[key];",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return view as unknown as AccountRow;",
+          "file": "src/accounts/service.ts",
+          "line": 109,
+          "operator": "statement-deletion",
+          "before": "\treturn view as unknown as AccountRow;",
+          "after": "",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true };",
+          "file": "src/accounts/service.ts",
+          "line": 106,
+          "operator": "equality-flip",
+          "before": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true };",
+          "after": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned !== true };",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        }
+      ]
+    },
+    "test": {
+      "candidates": 8,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return (await this.deps.rpc.command<{ check?: unknown }>(\"test_provider_account\", { sessionId, provider, name })).check;",
+          "file": "src/accounts/service.ts",
+          "line": 307,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn (await this.deps.rpc.command<{ check?: unknown }>(\"test_provider_account\", { sessionId, provider, name })).check;",
+          "after": "",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 306,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store !== \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 306,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (provider !== CLAUDE_PROVIDER) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 305,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (provider !== CLAUDE_PROVIDER) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 306,
+          "operator": "negation-removal",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif ((await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 306,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name !== name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 306,
+          "operator": "logical-flip",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name || row.store === \"claude-cli\")) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (provider !== CLAUDE_PROVIDER) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 305,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (provider !== CLAUDE_PROVIDER) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif (provider === CLAUDE_PROVIDER) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 56
+        }
+      ]
+    },
+    "handoff": {
+      "candidates": 40,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (this.users > 0 || this.running() !== null) return;",
+          "file": "src/accounts/service.ts",
+          "line": 601,
+          "operator": "logical-flip",
+          "before": "\t\tif (this.users > 0 || this.running() !== null) return;",
+          "after": "\t\tif (this.users > 0 && this.running() !== null) return;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#this.pickDeferred = false;",
+          "file": "src/accounts/service.ts",
+          "line": 423,
+          "operator": "boolean-flip",
+          "before": "\t\tthis.pickDeferred = false;",
+          "after": "\t\tthis.pickDeferred = true;",
+          "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+          "verdict": "timeout",
+          "ms": 30042
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return login !== null && login.ending !== true;",
+          "file": "src/accounts/service.ts",
+          "line": 657,
+          "operator": "equality-flip",
+          "before": "\t\treturn login !== null && login.ending !== true;",
+          "after": "\t\treturn login === null && login.ending !== true;",
+          "killedBy": "handoff: sessions that all have a model cost no reopen; a failed handoff is logged and the login still ends done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 59
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#2#if (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "file": "src/accounts/service.ts",
+          "line": 428,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "after": "\t\t\tif (row.status !== \"open\" || (role !== \"main\" && role === \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#1#if (wanted === null && pick === undefined && this.loginHoldsSession()) {",
+          "file": "src/accounts/service.ts",
+          "line": 438,
+          "operator": "logical-flip",
+          "before": "\t\t\tif (wanted === null && pick === undefined && this.loginHoldsSession()) {",
+          "after": "\t\t\tif (wanted === null && pick === undefined || this.loginHoldsSession()) {",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 53
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#2#if (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "file": "src/accounts/service.ts",
+          "line": 428,
+          "operator": "logical-flip",
+          "before": "\t\t\tif (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "after": "\t\t\tif (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") && typeof row.sessionId !== \"string\") continue;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "file": "src/accounts/service.ts",
+          "line": 428,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "after": "\t\t\tif (row.status !== \"open\" || (role === \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (wanted === null && pick === undefined && this.loginHoldsSession()) {",
+          "file": "src/accounts/service.ts",
+          "line": 438,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (wanted === null && pick === undefined && this.loginHoldsSession()) {",
+          "after": "\t\t\tif (wanted === null && pick !== undefined && this.loginHoldsSession()) {",
+          "killedBy": "handoff: a key set or an account change during a running login never closes the login's session; the pick waits for the login's end: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (busy !== null) {",
+          "file": "src/accounts/service.ts",
+          "line": 418,
+          "operator": "equality-flip",
+          "before": "\t\tif (busy !== null) {",
+          "after": "\t\tif (busy === null) {",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.log(`accounts_model_set ${JSON.stringify({ role, provider: wanted.provider, model: wanted.modelId })}`);",
+          "file": "src/accounts/service.ts",
+          "line": 449,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.deps.log(`accounts_model_set ${JSON.stringify({ role, provider: wanted.provider, model: wanted.modelId })}`);",
+          "after": "",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return login !== null && login.ending !== true;",
+          "file": "src/accounts/service.ts",
+          "line": 657,
+          "operator": "statement-deletion",
+          "before": "\t\treturn login !== null && login.ending !== true;",
+          "after": "",
+          "killedBy": "handoff: a key set or an account change during a running login never closes the login's session; the pick waits for the login's end: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#login.ending = true;",
+          "file": "src/accounts/service.ts",
+          "line": 394,
+          "operator": "boolean-flip",
+          "before": "\t\tlogin.ending = true;",
+          "after": "\t\tlogin.ending = false;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#return login !== null && login.ending !== true;",
+          "file": "src/accounts/service.ts",
+          "line": 657,
+          "operator": "equality-flip",
+          "before": "\t\treturn login !== null && login.ending !== true;",
+          "after": "\t\treturn login !== null && login.ending === true;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#let wanted = saved !== null && await this.offers(sessionId, saved) ? saved : null;",
+          "file": "src/accounts/service.ts",
+          "line": 435,
+          "operator": "equality-flip",
+          "before": "\t\t\tlet wanted = saved !== null && await this.offers(sessionId, saved) ? saved : null;",
+          "after": "\t\t\tlet wanted = saved === null && await this.offers(sessionId, saved) ? saved : null;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (modelOf(state?.model) === null) waiting.push({ sessionId: row.sessionId, role });",
+          "file": "src/accounts/service.ts",
+          "line": 430,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (modelOf(state?.model) === null) waiting.push({ sessionId: row.sessionId, role });",
+          "after": "\t\t\tif (modelOf(state?.model) !== null) waiting.push({ sessionId: row.sessionId, role });",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (wanted === null) {",
+          "file": "src/accounts/service.ts",
+          "line": 444,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (wanted === null) {",
+          "after": "\t\t\tif (wanted !== null) {",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#return login !== null && login.ending !== true;",
+          "file": "src/accounts/service.ts",
+          "line": 657,
+          "operator": "logical-flip",
+          "before": "\t\treturn login !== null && login.ending !== true;",
+          "after": "\t\treturn login !== null || login.ending !== true;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (wanted === null && pick === undefined && this.loginHoldsSession()) {",
+          "file": "src/accounts/service.ts",
+          "line": 438,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (wanted === null && pick === undefined && this.loginHoldsSession()) {",
+          "after": "\t\t\tif (wanted !== null && pick === undefined && this.loginHoldsSession()) {",
+          "killedBy": "handoff: a key set or an account change during a running login never closes the login's session; the pick waits for the login's end: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 68
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.users === 0) await this.close();",
+          "file": "src/accounts/service.ts",
+          "line": 460,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.users === 0) await this.close();",
+          "after": "\t\tif (this.users !== 0) await this.close();",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 60
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.login === login && RUNNING.has(login.phase)) this.finish(login, { phase: \"done\" });",
+          "file": "src/accounts/service.ts",
+          "line": 398,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.login === login && RUNNING.has(login.phase)) this.finish(login, { phase: \"done\" });",
+          "after": "\t\tif (this.login !== login && RUNNING.has(login.phase)) this.finish(login, { phase: \"done\" });",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (!this.pickDeferred) return;",
+          "file": "src/accounts/service.ts",
+          "line": 497,
+          "operator": "negation-removal",
+          "before": "\t\tif (!this.pickDeferred) return;",
+          "after": "\t\tif (this.pickDeferred) return;",
+          "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+          "verdict": "timeout",
+          "ms": 30046
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#let wanted = saved !== null && await this.offers(sessionId, saved) ? saved : null;",
+          "file": "src/accounts/service.ts",
+          "line": 435,
+          "operator": "logical-flip",
+          "before": "\t\t\tlet wanted = saved !== null && await this.offers(sessionId, saved) ? saved : null;",
+          "after": "\t\t\tlet wanted = saved !== null || await this.offers(sessionId, saved) ? saved : null;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 61
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#return login !== null && login.ending !== true;",
+          "file": "src/accounts/service.ts",
+          "line": 657,
+          "operator": "boolean-flip",
+          "before": "\t\treturn login !== null && login.ending !== true;",
+          "after": "\t\treturn login !== null && login.ending !== false;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.users > 0 || this.running() !== null) return;",
+          "file": "src/accounts/service.ts",
+          "line": 601,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.users > 0 || this.running() !== null) return;",
+          "after": "\t\tif (this.users > 0 || this.running() === null) return;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return this.use(async () => this.openedModel);",
+          "file": "src/accounts/service.ts",
+          "line": 461,
+          "operator": "statement-deletion",
+          "before": "\t\treturn this.use(async () => this.openedModel);",
+          "after": "",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#3#if (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "file": "src/accounts/service.ts",
+          "line": 428,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId !== \"string\") continue;",
+          "after": "\t\t\tif (row.status !== \"open\" || (role !== \"main\" && role !== \"work\") || typeof row.sessionId === \"string\") continue;",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#this.pickDeferred = true;",
+          "file": "src/accounts/service.ts",
+          "line": 419,
+          "operator": "boolean-flip",
+          "before": "\t\t\tthis.pickDeferred = true;",
+          "after": "\t\t\tthis.pickDeferred = false;",
+          "killedBy": "handoff: an account change during a hold sends nothing and opens no accounts session; resume after the hold gives the model: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.runDeferredPick();",
+          "file": "src/accounts/service.ts",
+          "line": 603,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.runDeferredPick();",
+          "after": "",
+          "killedBy": "handoff: a pick deferred under a login runs when that login ends by cancel, failure or deadline; answers and cancel reach its session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 61
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return run;",
+          "file": "src/accounts/service.ts",
+          "line": 412,
+          "operator": "statement-deletion",
+          "before": "\t\treturn run;",
+          "after": "",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#const listed = await this.deps.rpc.command<{ sessions?: Row[] }>(\"list_sessions\", { include_workers: true });",
+          "file": "src/accounts/service.ts",
+          "line": 424,
+          "operator": "boolean-flip",
+          "before": "\t\tconst listed = await this.deps.rpc.command<{ sessions?: Row[] }>(\"list_sessions\", { include_workers: true });",
+          "after": "\t\tconst listed = await this.deps.rpc.command<{ sessions?: Row[] }>(\"list_sessions\", { include_workers: false });",
+          "killedBy": "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.log(\"accounts model handoff deferred: a login is running\");",
+          "file": "src/accounts/service.ts",
+          "line": 440,
+          "operator": "statement-deletion",
+          "before": "\t\t\t\tthis.deps.log(\"accounts model handoff deferred: a login is running\");",
+          "after": "",
+          "killedBy": "handoff: a key set or an account change during a running login never closes the login's session; the pick waits for the login's end: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 60
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.log(`accounts model handoff deferred: accounts busy (${busy})`);",
+          "file": "src/accounts/service.ts",
+          "line": 420,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.deps.log(`accounts model handoff deferred: accounts busy (${busy})`);",
+          "after": "",
+          "killedBy": "handoff: an account change during a hold sends nothing and opens no accounts session; resume after the hold gives the model: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 59
+        }
+      ]
+    },
+    "pick": {
+      "candidates": 24,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (typeof value !== \"object\" || value === null) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 123,
+          "operator": "equality-flip",
+          "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+          "after": "\tif (typeof value === \"object\" || value === null) return null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 131,
+          "operator": "statement-deletion",
+          "before": "\t\treturn typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "after": "",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#return-change#0#if (typeof value !== \"object\" || value === null) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 123,
+          "operator": "return-change",
+          "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+          "after": "\tif (typeof value !== \"object\" || value === null) return \"context_changed\";",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#return typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 131,
+          "operator": "logical-flip",
+          "before": "\t\treturn typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "after": "\t\treturn typeof provider === \"string\" || typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 131,
+          "operator": "equality-flip",
+          "before": "\t\treturn typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "after": "\t\treturn typeof provider !== \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "file": "src/accounts/service.ts",
+          "line": 455,
+          "operator": "statement-deletion",
+          "before": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "after": "",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 125,
+          "operator": "statement-deletion",
+          "before": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "after": "",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#return typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 131,
+          "operator": "equality-flip",
+          "before": "\t\treturn typeof provider === \"string\" && typeof modelId === \"string\" ? { provider, modelId } : null;",
+          "after": "\t\treturn typeof provider === \"string\" && typeof modelId !== \"string\" ? { provider, modelId } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 123,
+          "operator": "statement-deletion",
+          "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+          "after": "",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#literal-swap#0#return typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 125,
+          "operator": "literal-swap",
+          "before": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "after": "\treturn typeof provider === \"string\" && provider !== \"live\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return null;",
+          "file": "src/accounts/service.ts",
+          "line": 133,
+          "operator": "statement-deletion",
+          "before": "\t\treturn null;",
+          "after": "",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "file": "src/accounts/service.ts",
+          "line": 455,
+          "operator": "equality-flip",
+          "before": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "after": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id !== model.modelId) === true;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "file": "src/accounts/service.ts",
+          "line": 455,
+          "operator": "equality-flip",
+          "before": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "after": "\t\treturn available.models?.some((row) => row.provider !== model.provider && row.id === model.modelId) === true;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#return-change#0#return null;",
+          "file": "src/accounts/service.ts",
+          "line": 133,
+          "operator": "return-change",
+          "before": "\t\treturn null;",
+          "after": "\t\treturn \"context_changed\";",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 125,
+          "operator": "equality-flip",
+          "before": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "after": "\treturn typeof provider !== \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "file": "src/accounts/service.ts",
+          "line": 455,
+          "operator": "logical-flip",
+          "before": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "after": "\t\treturn available.models?.some((row) => row.provider === model.provider || row.id === model.modelId) === true;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "file": "src/accounts/service.ts",
+          "line": 455,
+          "operator": "boolean-flip",
+          "before": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "after": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === false;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#return typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 125,
+          "operator": "logical-flip",
+          "before": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "after": "\treturn typeof provider === \"string\" || provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#2#return typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 125,
+          "operator": "equality-flip",
+          "before": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "after": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id !== \"string\" ? { provider, modelId: id } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#if (typeof value !== \"object\" || value === null) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 123,
+          "operator": "equality-flip",
+          "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+          "after": "\tif (typeof value !== \"object\" || value !== null) return null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#return typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 125,
+          "operator": "equality-flip",
+          "before": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "after": "\treturn typeof provider === \"string\" && provider === \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 54
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (typeof value !== \"object\" || value === null) return null;",
+          "file": "src/accounts/service.ts",
+          "line": 123,
+          "operator": "logical-flip",
+          "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+          "after": "\tif (typeof value !== \"object\" && value === null) return null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#1#return typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "file": "src/accounts/service.ts",
+          "line": 125,
+          "operator": "logical-flip",
+          "before": "\treturn typeof provider === \"string\" && provider !== \"unknown\" && typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "after": "\treturn typeof provider === \"string\" && provider !== \"unknown\" || typeof id === \"string\" ? { provider, modelId: id } : null;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#2#return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "file": "src/accounts/service.ts",
+          "line": 455,
+          "operator": "equality-flip",
+          "before": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;",
+          "after": "\t\treturn available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) !== true;",
+          "killedBy": "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 55
+        }
+      ]
+    },
+    "resume": {
+      "candidates": 2,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.runDeferredPick();",
+          "file": "src/accounts/service.ts",
+          "line": 342,
+          "operator": "statement-deletion",
+          "before": "\t\tthis.runDeferredPick();",
+          "after": "",
+          "killedBy": "resume: a pick deferred under a login and kept by quiesce runs exactly once when the hold ends without an engine restart, never while busy: maintenance",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (this.deps.busy() !== null) return;",
+          "file": "src/accounts/service.ts",
+          "line": 341,
+          "operator": "equality-flip",
+          "before": "\t\tif (this.deps.busy() !== null) return;",
+          "after": "\t\tif (this.deps.busy() === null) return;",
+          "killedBy": "resume: a pick deferred under a login and kept by quiesce runs exactly once when the hold ends without an engine restart, never while busy: maintenance",
+          "verdict": "killed",
+          "ms": 56
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "target": "bug 442 work native notice policy (src/work.ts workNativeNotice)",
+  "seed": 629109325,
+  "count": 12,
+  "candidates": 9,
+  "excluded": {},
+  "ms": 1421,
+  "results": [
+    {
+      "id": "src/work.ts#return-change#0#if (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "file": "src/work.ts",
+      "line": 218,
+      "operator": "return-change",
+      "before": "\tif (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "after": "\tif (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return \"context_changed\";",
+      "killedBy": "other-frames-are-not-notices: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#sourceKey: `native-notice:${typeof event.id === \"string\" ? event.id : crypto.randomUUID()}`,",
+      "file": "src/work.ts",
+      "line": 221,
+      "operator": "equality-flip",
+      "before": "\t\tsourceKey: `native-notice:${typeof event.id === \"string\" ? event.id : crypto.randomUUID()}`,",
+      "after": "\t\tsourceKey: `native-notice:${typeof event.id !== \"string\" ? event.id : crypto.randomUUID()}`,",
+      "killedBy": "a-work-notice-is-a-record-with-its-text-and-level: info",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "file": "src/work.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tif (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "after": "\tif (event.type !== \"extension_ui_request\" || event.method === \"notify\") return null;",
+      "killedBy": "a-work-notice-is-a-record-with-its-text-and-level: info",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#alert: level === \"error\" && omoCheck(),",
+      "file": "src/work.ts",
+      "line": 224,
+      "operator": "logical-flip",
+      "before": "\t\talert: level === \"error\" && omoCheck(),",
+      "after": "\t\talert: level === \"error\" || omoCheck(),",
+      "killedBy": "a-work-notice-is-a-record-with-its-text-and-level: error",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "file": "src/work.ts",
+      "line": 218,
+      "operator": "statement-deletion",
+      "before": "\tif (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "after": "",
+      "killedBy": "other-frames-are-not-notices: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#alert: level === \"error\" && omoCheck(),",
+      "file": "src/work.ts",
+      "line": 224,
+      "operator": "equality-flip",
+      "before": "\t\talert: level === \"error\" && omoCheck(),",
+      "after": "\t\talert: level !== \"error\" && omoCheck(),",
+      "killedBy": "only-a-scheduled-check-error-is-an-alert: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "file": "src/work.ts",
+      "line": 218,
+      "operator": "logical-flip",
+      "before": "\tif (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "after": "\tif (event.type !== \"extension_ui_request\" && event.method !== \"notify\") return null;",
+      "killedBy": "other-frames-are-not-notices: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#summary: typeof event.message === \"string\" ? event.message : \"Native OMO notice\",",
+      "file": "src/work.ts",
+      "line": 222,
+      "operator": "equality-flip",
+      "before": "\t\tsummary: typeof event.message === \"string\" ? event.message : \"Native OMO notice\",",
+      "after": "\t\tsummary: typeof event.message !== \"string\" ? event.message : \"Native OMO notice\",",
+      "killedBy": "a-work-notice-is-a-record-with-its-text-and-level: info",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "file": "src/work.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tif (event.type !== \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "after": "\tif (event.type === \"extension_ui_request\" || event.method !== \"notify\") return null;",
+      "killedBy": "a-work-notice-is-a-record-with-its-text-and-level: info",
+      "verdict": "killed",
+      "ms": 97
+    }
+  ],
+  "survivors": []
+}

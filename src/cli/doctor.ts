@@ -19,6 +19,8 @@ import { readState, updateRunning } from "../update/state.ts";
 import { textIn } from "../server-text.ts";
 import { unknownRuleIds } from "./rules.ts";
 import { accessItem, pingAccess, readAccess } from "./access.ts";
+import { message } from "./messages.ts";
+import { loginHint, setupPageUrl } from "./setup.ts";
 import { agentState, bootstrap, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
 
 /**
@@ -158,6 +160,11 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 		items.push(counts === null
 			? { id: "gateway.counts", label: "게이트웨이 통계", status: "warn", detail: "/api/doctor 응답 없음" }
 			: { id: "gateway.counts", label: "게이트웨이 통계", status: "info", detail: `승인된 기기 ${counts.devices.approved}, 대화 턴 ${counts.conversations.turns}, 제공자 ${counts.providers}` });
+	}
+	// Web onboarding todo 6 (G20): login happens on the gateway web page; the pinned-engine command stays as the terminal alternative.
+	if (counts !== null && counts.providers === 0) {
+		items.push({ id: "accounts", label: "모델 계정", status: "warn", detail: message("ko", "accountsMissing",
+			{ url: setupPageUrl(ctx.paths.ports.web), hint: loginHint(agentDir(ctx.env), ctx.paths.home, ctx.bunPath, ctx.env, "ko") }) });
 	}
 
 	const pinned = deps.pinnedEngine();

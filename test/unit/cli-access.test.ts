@@ -48,7 +48,7 @@ test("a cross-site form post to /api/access is refused before the body is read",
 	try {
 		let resolved = 0;
 		const req = new Request("http://127.0.0.1:18540/api/access", { method: "POST", headers: { origin: "https://evil.example", "content-type": "text/plain" }, body: '{"choice":"lan"}' });
-		const res = await access.handleAccessApi(req, { home, webPort: 18540, appPort: 18541, network: { defaultInterface: () => { resolved++; return null; }, interfaces: () => ({}) }, tailscale: () => null, ping: async () => ({ ok: true }) });
+		const res = await access.handleAccessApi(req, { home, webPort: 18540, appPort: 18541, defaultAppPort: 18541, restart: async () => null, network: { defaultInterface: () => { resolved++; return null; }, interfaces: () => ({}) }, tailscale: () => null, ping: async () => ({ ok: true }) });
 		expect(res.status).toBe(403);
 		expect(req.bodyUsed).toBe(false);
 		expect(resolved).toBe(0);

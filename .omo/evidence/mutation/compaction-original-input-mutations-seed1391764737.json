@@ -1,0 +1,99 @@
+{
+  "seed": 1391764737,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 2703,
+  "results": [
+    {
+      "id": "src/hub.ts#boolean-flip#0#await this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });",
+      "file": "src/hub.ts",
+      "line": 1137,
+      "operator": "boolean-flip",
+      "before": "\t\tawait this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });",
+      "after": "\t\tawait this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: false, originalText: data.text });",
+      "killedBy": "accepted body and decision answers retain receipt: a decision-inbox answer to main sends the stored record text: false == true",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 2586,
+      "operator": "equality-flip",
+      "before": "\t\tconst fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "after": "\t\tconst fields = typeof fallback !== \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 274
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null) return false;",
+      "file": "src/engine/original-input.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value !== \"object\" || value === null) return false;",
+      "after": "",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: null is not an object (evaluating 'v.version')",
+      "verdict": "killed",
+      "ms": 287
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#if (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "file": "src/engine/original-input.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\tif (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "after": "",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 278
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#1#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId === \"string\" || v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 280
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#0#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version !== 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId !== \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#2#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" || v.inputId === clientInputId &&",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 281
+    }
+  ],
+  "survivors": []
+}

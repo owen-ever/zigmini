@@ -1,0 +1,116 @@
+web-onboarding-login todo 17: a web access change must not make a later `zigmini start` restart the bridge (work 8bd0f0d8,
+lane feat/web-onboarding-login-8bd0f0d8-t17). Base: unit commit 26de0113.
+Logs: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t17/ (home written as ~, LAN address as <lan-ip>).
+
+== Behavior of record (read before editing)
+- test/unit/access-restart.guards.ts (todo 12): the guard "the restarter job rewrites the gateway plist ... and leaves the bridge
+  alone" uses a bridge plist "bridge plist" that is not plistXml output; it stays byte-identical after the fix (the new rule writes
+  only a plist that differs in the app-port entries alone) and passes unedited. Two assertions in "the gateway starts the restarter
+  only when its own plist belongs to this package" expected the home path in the refusal text (GATEWAY_PLIST, RESTARTER_PLIST);
+  todo 17 changes that behavior, so they now expect the ~ form. No other assertion changed.
+- test/unit/cli-launchd.guards.ts "a-second-start-kickstarts-an-unchanged-agent-and-reloads-a-changed-one" encodes that start reloads
+  a changed bridge plist; kept and green (start is not changed in behavior, only its bridge spec is shared with the restarter).
+- test/contract/accounts-attention-gateway.contract.test.ts:122 asserted notices.length <= 1, which also passes with zero notices.
+
+== Cause (confirmed by code flow and the isolated run below)
+- serviceEnvironment merges config.env into every service environment (src/cli/launchd.ts:161 and the return { ...env, ...config }).
+  The web writes ZGW_LAN_PORT/ZGW_LAN_HOST into config.env; the restarter job (restartGatewayJob) rewrote only the gateway plist, so the
+  bridge plist was stale and the next `zigmini start` saw changed=true and booted the bridge out and in (startCommand).
+- Does the bridge read the keys? ZGW_LAN_HOST: no (only src/config.ts loadConfig of the gateway reads it; nothing under host/ imports
+  it). ZGW_LAN_PORT: yes, indirectly: the engine extension host/omo-bridge/agent-control.ts:732 builds the agent's protected browser
+  targets from runtimePaths().ports, whose app port is ZGW_LAN_PORT (src/runtime/paths.ts:142, src/gateway-hosts.ts:98). So keeping
+  the keys out of the bridge environment would drop a configured app port from those targets; that option was rejected.
+- Fix at the cause: the restarter job also writes the bridge plist with the new keys, without reloading the bridge
+  (src/cli/launchd.ts:594 syncBridgePlist, called at :616). It writes only when the current bridge plist differs from the new one in
+  the app-port entries alone (:585 APP_PORT_ENTRY); a missing plist or any other difference (new package, another key) stays for
+  `zigmini start` to reload as before. The bridge spec choice (active runtime slot first) is shared with startCommand (:203 bridgeSpec,
+  used at :416), so both compare the same plist.
+- restart_failed text: launchGatewayRestart replaces the user's home folder prefix with ~ in every error text it returns
+  (src/cli/launchd.ts:581). This covers restartNoAgent and the legacy-refusal text of launchOneShot, both shown in the 500 answer.
+  src/cli/messages.ts needed no change (its {path} placeholder now receives the ~ form); src/cli/access.ts unchanged.
+- Contract: a `changes` list records every frame (hello state.snapshot or accounts.attention event) that changed the notice the client
+  shows; the first test now asserts changes == [[anthropic-subscription]] (delivered exactly once, by either documented path) and
+  still that no second accounts.attention event came.
+
+== Fail-before
+Isolated launchd install (qa17.sh; ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-wol17, ZIGMINI_HOME under /tmp/zgw-wol17-qa.*, ports web
+18971 app 18972 bridge 18973 stt 18974 tts 18975, stock engine from the contract engine cache, registry on a closed port; the app port is
+named in config.env after setup because production holds the default app port, as in the todo 12 QA). Heavy test slot each.
+Run 1 (qa17-failbefore-run1.log): setup did not get ready within 600 s; the script omitted the node folder from PATH that the todo 12 QA
+had (cause: estimated, the run's logs were removed by its cleanup). The script now keeps redacted logs in qa-logs-<label>/ and PATH as
+todo 12. Not used as evidence.
+Run 2 (qa17-failbefore.log, code at 26de0113, launchd.ts unchanged):
+QA: bridge plist LAN keys before: ZGW_LAN_PORT=- ZGW_LAN_HOST=-
+QA: POST lan: {"access":{"choice":"lan","url":"http://<lan-ip>:18972"},"restarting":true} HTTP 202
+QA: app port open after 3s
+QA: after web change: gateway pid 22841 -> 22999; bridge pid 22838 -> 22838
+QA: bridge plist LAN keys after web change: ZGW_LAN_PORT=- ZGW_LAN_HOST=-
+  start> 등록됨: com.zigmini.qa-wol17.bridge (~/Library/LaunchAgents/com.zigmini.qa-wol17.bridge.plist)
+  start> 실행 중: com.zigmini.qa-wol17.gateway
+QA: bridge pid 22838 -> 23100
+QA: BRIDGE_KEPT no
+QA17_STATUS label=fail-before status=1
+Unit (unit-failbefore.log, new guards on the old code):
+(fail) guard (unmutated): after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge
+(pass) guard (unmutated): a bridge plist that is missing, already current, or differs in more than the app-port keys is left for start
+AssertionError: 이 게이트웨이는 이 패키지의 launchd 에이전트로 시작하지 않았습니다(<home>/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist)  [fake home /u]
+(fail) guard (unmutated): a gateway restart that cannot start names the plist with ~, never the home folder
+ 1 pass / 2 fail, RUN_TESTS label=fail-before status=1
+(The passing guard is the boundary side: it holds before and after; its mutants are killed in the mutation run.)
+
+== Pass-after
+qa17-passafter.log (same script, fixed code):
+QA: after web change: gateway pid 28025 -> 28185; bridge pid 28022 -> 28022
+QA: bridge plist LAN keys after web change: ZGW_LAN_PORT=18972 ZGW_LAN_HOST=0.0.0.0
+  start> 실행 중: com.zigmini.qa-wol17.bridge
+  start> 실행 중: com.zigmini.qa-wol17.gateway
+QA: bridge pid 28022 -> 28022
+QA: start did not re-register the bridge
+QA: BRIDGE_KEPT yes
+QA17_STATUS label=pass-after status=0
+verify.log (one heavy test slot: verify.sh):
+A unit (bridge-plist-sync, access-restart, cli-launchd, cli-access, update-helper, update-handoff, schema-guard, voice-install,
+  settings-text, cli-setup): 223 pass, 0 fail; TSC_EXIT=0
+B contract test/contract/accounts-attention-gateway.contract.test.ts on the worktree: 2 pass, 0 fail
+C the same contract on a temp copy whose src/main.ts lacks hub.attachAccounts (grep count 0): 0 pass, 2 fail
+  (error: the notice (shown [], notices []; gateway: ) did not complete within 60000ms), MUTANT_CONTRACT_EXIT=1; copy removed
+VERIFY status=0
+unit-final.log (after the mutation-gap guard): bridge-plist-sync + access-restart + cli-launchd: 52 pass, 0 fail; TSC_EXIT=0
+
+== Mutation (bun run heavy mutation --clean-env -- bun run test:mutation bridge-plist-sync; fresh seed each run)
+Sentinel: test/mutation/bridge-plist-sync.test.ts runs test/unit/bridge-plist-sync.guards.ts against mutants of syncBridgePlist,
+restartGatewayJob and launchGatewayRestart (src/cli/launchd.ts).
+Run 1: MUTATION_SEED seed=187741426 sample=17 candidates=17 excluded=0; MUTATION_RESULT killed=12/17. Survivors, all on existing
+  restartGatewayJob refusal/failure lines that the new guards did not drive (the todo 12 guards cover them in their own suite):
+  :610 statement-deletion "if (typeof config === "number") return config;", :612 statement-deletion and number-shift (> 1) of
+  "if (refused.length > 0) return refuse(...)", :621 statement-deletion and number-shift of "return 1;". Test gap, no product change:
+  guard added "a refused restarter job exits 1 and writes no plist; a failed gateway bootstrap exits 1 with the bridge plist already current".
+Run 2: MUTATION_SEED seed=1750513389 sample=17 candidates=17 excluded=0; MUTATION_RESULT killed=17/17; survivors none.
+Records: .omo/evidence/mutation/2026-12-10T035441.445Z-bridge-plist-sync-seed187741426.json (run 1),
+  .omo/evidence/mutation/2026-12-10T035816.288Z-bridge-plist-sync-seed1750513389.json (run 2, final). EQUIVALENT: none.
+Sentinel share: new test cases = 4 unit guards + 1 contract assertion change; all 4 guards run against every mutant (4 of 5 = 80%).
+
+== Adversarial classes
+- Unrelated bridge plist difference (another config key, new package): not written by the restarter; start still reloads (guard 2).
+- Missing bridge plist: not created by the restarter (guard 2).
+- Already current bridge plist: not rewritten (guard 2).
+- Broken config.env / foreign gateway plist: job exits 1, writes nothing (guard 3).
+- Gateway bootstrap failure: exits 1; the bridge plist is still brought up to date, because config.env already holds the keys (guard 3).
+- Home path in API text: refusal and legacy-refusal texts carry ~ (guard 4).
+- Missing notice: contract fails (verify C).
+- Secrets: not handled by this todo; the contract's existing FAKE_KEY checks stay and pass.
+
+== Isolation and cleanup receipts
+LaunchAgents names before and after every QA run: identical list (production com.zigmini.* and others), qa plists left 0, qa labels
+loaded 0, listeners 18971-18975 0, processes with the QA root 0, QA root removed yes (both runs). `launchctl list | grep -c qa-wol17` = 0,
+/tmp zgw-wol17 entries 0 after the runs.
+Production baselines (baseline-before.txt / baseline-after.txt: names under ~/.zigmini, ~/.omo/agent/auth.json mtime, LaunchAgents
+names): BASELINE_SAME. No call to the production gateway was made.
+Heavy measurements: every log has df -k ~ (about 104 GB free) and fseventsd RSS (6-9 MB) before and after; load average under 6;
+fseventsd CPU read 46-76% in single samples right after the launchd runs and 0.3% at the next sample (not sustained).
+
+== Risks / follow-ups
+- A running bridge keeps its old protected browser targets for a non-default app port until its next load (an update, the next macOS
+  login, or a `zigmini start` that reloads it for another reason). That is the price of not stopping OMO work; with the default app port nothing differs.
+- The restarter writes the bridge plist even when the gateway bootstrap then fails; config.env already holds the keys, so the plist
+  matches what start would write.

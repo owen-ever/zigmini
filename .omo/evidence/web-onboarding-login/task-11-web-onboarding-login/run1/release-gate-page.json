@@ -1,0 +1,120 @@
+{
+  "task": 32,
+  "id": "20261210120031",
+  "mode": "release-gate-page",
+  "startedAt": "2026-12-10T12:00:56.267Z",
+  "finishedAt": "2026-12-10T12:00:56.706Z",
+  "ok": false,
+  "summary": {
+    "ok": false,
+    "passed": 3,
+    "failed": 8,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "2.4.0-qa.11",
+    "baseline": null
+  },
+  "isolation": {
+    "root": "~/.zigmini/qa/zigmini-qa-32-20261210120031",
+    "home": "~/.zigmini/qa/zigmini-qa-32-20261210120031/home",
+    "zigminiHome": "~/.zigmini/qa/zigmini-qa-32-20261210120031/home/.zigmini",
+    "bunInstall": "~/.zigmini/qa/zigmini-qa-32-20261210120031/home/.bun",
+    "serviceBun": null,
+    "agentDir": "~/.zigmini/qa/zigmini-qa-32-20261210120031/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261210120031",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "2.4.0-qa.11",
+      "sha256": "89ac0542a934fd13ad98ccf5d2ec49a3f68c80707cfa8a840f623c8c3096c017",
+      "size": 17622840
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 178,
+      "detail": "홈 ~/.zigmini/qa/zigmini-qa-32-20261210120031/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261210120031/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261210120031.*"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "fail",
+      "ms": 0,
+      "detail": "ENOENT: no such file or directory, posix_spawn '/bin/zsh'"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "fail",
+      "ms": 0,
+      "detail": "blocked: readme-1-bun-install"
+    },
+    {
+      "name": "service-bun",
+      "status": "fail",
+      "ms": 0,
+      "detail": "blocked: readme-2-new-terminal"
+    },
+    {
+      "name": "install-candidate",
+      "status": "fail",
+      "ms": 0,
+      "detail": "blocked: readme-2-new-terminal, service-bun"
+    },
+    {
+      "name": "page-fake-auth",
+      "status": "pass",
+      "ms": 53,
+      "detail": "키 없는 에이전트 폴더(확장 zgw-fake-oauth, zgw-fake-key), 가짜 모델 18645, 관문 18646"
+    },
+    {
+      "name": "page-consent-decline",
+      "status": "fail",
+      "ms": 0,
+      "detail": "blocked: install-candidate"
+    },
+    {
+      "name": "page-setup",
+      "status": "fail",
+      "ms": 0,
+      "detail": "blocked: page-consent-decline"
+    },
+    {
+      "name": "page-gateway-setup",
+      "status": "fail",
+      "ms": 0,
+      "detail": "blocked: page-setup"
+    },
+    {
+      "name": "page-sign-in",
+      "status": "fail",
+      "ms": 0,
+      "detail": "blocked: page-gateway-setup"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 206,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 1개)"
+    }
+  ],
+  "diagnostics": {},
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "trash ~/.zigmini/qa/zigmini-qa-32-20261210120031 -> ~/.Trash/zigmini-qa-32-20261210120031-1796904056516"
+    ],
+    "problems": []
+  }
+}

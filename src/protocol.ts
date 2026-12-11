@@ -182,6 +182,16 @@ export interface ReplyNotification {
 	readonly workId?: string;
 }
 
+/**
+ * Web onboarding todo 8 (improvement 423): a live event (conv "*") naming every provider with an account that must sign in again.
+ * Each event replaces the one notice and an empty list clears it; state.snapshot carries the current one as accountsAttention.
+ * Never a token, an e-mail address or an organization name.
+ */
+export const ACCOUNTS_ATTENTION = "accounts.attention";
+export interface AccountsAttentionData {
+	readonly providers: readonly { readonly id: string; readonly name: string; readonly state: "needs_attention" }[];
+}
+
 export type ClientMessage =
 	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown } } }
 	| { type: "client.presence"; data: { visible: boolean } }

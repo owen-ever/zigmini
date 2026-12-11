@@ -35,6 +35,7 @@ export async function runMergeCheck(argv: readonly string[], io: { cwd: string; 
 		case "same":
 		case "docs_only":
 			io.out("다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다.\n");
+			if (result.versions.length > 0) io.out(`버전 값만 바뀐 파일:\n${result.versions.map((file) => `  ${file}\n`).join("")}`);
 			break;
 		case "code":
 			io.out(`코드가 바뀌었습니다. 최종 시험을 다시 돌립니다.\n${result.code.map((file) => `  ${file}\n`).join("")}`);

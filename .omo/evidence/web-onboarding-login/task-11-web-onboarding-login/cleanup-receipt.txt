@@ -1,0 +1,12 @@
+Cleanup and isolation receipts (read back 2026-12-10T14:11:22.405Z, after the last heavy command)
+Production home ~/.zigmini, names only (ls -A ~/.zigmini): before 25 names, after identical (diff empty).
+~/.zigmini/qa (the release gate's isolated root, operator decision 2026-11-20): before empty, after empty (each run folder moved to ~/.Trash by the script's cleanup).
+Production ~/.omo/agent/auth.json mtime (stat -f %m): before 1796892503, after 1796892503 (unchanged; the file was never read).
+~/Library/LaunchAgents names: before 11 entries, after identical (diff empty).
+launchctl list labels com.zigmini.qa-32.* or com.zigmini.qa-wol11-*: 0.
+Processes whose command line holds zigmini-qa-32-, zgw-wol11-, zgw-e2e-onboarding- or zgw-t11-smoke: 0.
+Listening on 18640-18646 (gate ports incl. the auth gate): 0.  /tmp/zgw-wol11-* folders: 0 (e2e removes its root with rm after checking it).
+Heavy commands of this lane still running: 0.  Production gateway: only GET http://127.0.0.1:8700/api/health (200).
+Keychain: not read. The fake providers (test/fixtures/fake-oauth-provider.ts) never spawn claude or security; every isolated run had its own HOME, so no
+Claude CLI Keychain item can have been created by these runs (not checked by reading the Keychain, which this lane must not open).
+Browser: Aside CLI repl, own tabs only; every step closed its tabs by recorded id; tabs left with the test's origins after the final run: 0; no emulation set.

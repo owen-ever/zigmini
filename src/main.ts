@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
-import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -9,7 +9,7 @@ import type { DeviceRecord } from "./store.ts";
 import { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError } from "./attachments/types.ts";
 import { tmpdir } from "node:os";
-import { join, normalize } from "node:path";
+import { dirname, join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
@@ -19,6 +19,7 @@ import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, setServerLanguage } from "./server-text.ts";
+import { macOnly } from "./owner-guard.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -77,14 +78,16 @@ import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
-import { type RuntimeSlot, runtimeHome, runtimePaths } from "./runtime/paths.ts";
+import { type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "./runtime/paths.ts";
+import { AccountsService } from "./accounts/service.ts";
+import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
-import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
@@ -211,7 +214,10 @@ const updateApi: UpdateApiDeps = {
 	store: () => readStoreSchema(agentDir()),
 	globalEngine: () => globalEngineVersion(bunInstallDir(process.env)),
 	snapshot: (path) => store.snapshotTo(path),
-	launch: () => launchUpdater(systemDeps(), systemContext()),
+	launch: async () => {
+		await accounts.quiesce("update");
+		return launchUpdater(systemDeps(), systemContext());
+	},
 	now: () => new Date(),
 };
 
@@ -369,11 +375,15 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	onLifecycle: (record) => console.log(NATIVE_LIFECYCLE_PREFIX + JSON.stringify(record)),
 	onRecoveryReceipt: (record) => console.log(RECOVERY_RECEIPT_PREFIX + JSON.stringify(record)),
 	onEvent: (e) => {
+		if (e.type === "auth_accounts_changed") accountsApi.invalidate();
+		if (accounts.onEvent(e)) return;
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
 		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error));
 	},
 	onStatus: (s, d) => {
+		accounts.onStatus(s);
+		accountsApi.invalidate();
 		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
@@ -394,6 +404,45 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 			return new Response();
 		}).catch((error) => console.error("work recovery:", error));
 	},
+});
+// Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
+let accountsChecker: ReturnType<typeof defaultChecker> | undefined;
+const accountsBusy = () => hub.maintenanceOwner() !== null ? "maintenance" : updateRunning(readState(runtime.home), Date.now()) ? "update"
+	: updateApi.draining?.() === true ? "handoff" : null;
+const accounts = new AccountsService({
+	rpc: omo,
+	dir: join(runtime.run, `accounts${slotSuffix(runtime.slot)}`),
+	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
+	busy: accountsBusy,
+	onChange: () => accountsApi.invalidate(),
+	// Todo 16: the engine announces no key set (connection-handler.js login_api_key), so an account change this gateway made reads the
+	// status again; it follows a user operation, so it may open the accounts session (follow-up 20).
+	onAccountsChanged: () => void accounts.status().catch((error: unknown) => console.error("accounts status read after a change failed:", error)),
+	// Follow-up 20: every read feeds the re-login notice and /api/health, which never open the accounts session themselves.
+	onStatus: (status) => {
+		accountsApi.note(status);
+		hub.showAccountsStatus(status);
+	},
+	log: (line) => console.log(line),
+	sanitize: (text) => sanitizeProviderError(text, accountsChecker ??= defaultChecker()),
+	schedule: (ms, run) => {
+		const timer = setTimeout(run, ms);
+		return () => clearTimeout(timer);
+	},
+	savedModel: () => store.getSetting("omo.model"),
+});
+// Web onboarding todo 16: the re-login notice (todo 8) reads this service; attached before the engine link starts below. Its reads at
+// engine ready, on auth_accounts_changed and after a sign-in turn error are background reads: only on an open session (follow-up 20).
+hub.attachAccounts({ status: () => accounts.statusIfOpen() });
+// Web onboarding todo 4: the accounts routes for the Mac web, approved phones and the status everyone may read (src/accounts/api.ts).
+const accountsApi = new AccountsApi({
+	service: accounts,
+	macOnly: (req) => macOnly(req, true, agentToolClients),
+	appGate: (headers) => appPortGate(store, headers),
+	access: () => readAccess(runtimeHome()),
+	busy: accountsBusy,
+	ready: () => omo.currentStatus === "ready",
+	log: (line) => console.log(line),
 });
 // Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
 // a decision still waits on it (its parked question is asked again there). Releases during one recovery run coalesce.
@@ -557,6 +606,8 @@ const maintenance = new MaintenanceController(hub, () => omo.slots().find((view)
 		}
 		return new Response();
 	});
+	// Todo 15: a hold released without an engine restart (omo-check accept) brings no engine ready; run a deferred model pick now.
+	accounts.resume();
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
@@ -743,8 +794,32 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 	}
 }
 
+// Web onboarding todo 7 (plan IS-12, GAP-9): the Notion token is set from the gateway web page on the Mac itself only (macOnly,
+// for reading its state too) and is write-only: GET answers whether one is set, PUT stores it the way `zigmini setup
+// --notion-token-file` does (src/cli/setup.ts notionStep: trimmed, mode 0600, the secrets folder 0700). The reminder sources
+// read the file on every poll (src/schedule/reminders.ts readNotionConfig), so a new token applies without a restart. The log
+// line names the change, never the token.
+const NOTION_TOKEN_PATH = "/api/settings/notion-token";
+async function notionTokenApi(req: Request, trusted: boolean): Promise<Response> {
+	const denied = await macOnly(req, trusted, agentToolClients);
+	if (denied) return denied;
+	const headers = { "Cache-Control": "no-store" };
+	if (req.method === "GET") return Response.json({ set: existsSync(config.notionTokenFile) }, { headers });
+	if (req.method !== "PUT") return Response.json({ error: "method_not_allowed" }, { status: 405, headers });
+	const body = await req.json().catch(() => null) as { token?: unknown } | null;
+	const token = typeof body?.token === "string" ? body.token.trim() : "";
+	if (token === "" || /\s/.test(token)) return Response.json({ ok: false, error: "invalid_token" }, { status: 400, headers });
+	mkdirSync(dirname(config.notionTokenFile), { recursive: true, mode: 0o700 });
+	writeFileSync(config.notionTokenFile, token, { mode: 0o600 });
+	chmodSync(config.notionTokenFile, 0o600);
+	console.log(`notion_token_change ${JSON.stringify({ surface: "mac", outcome: "set" })}`);
+	return Response.json({ ok: true, set: true }, { headers });
+}
+
+/** Web onboarding todo 7: where `zigmini setup` and its bootstrap page lead; the web app starts its setup steps at this path. */
+const SETUP_PATH = "/setup";
 async function serveStatic(pathname: string): Promise<Response> {
-	const rel = pathname === "/" ? "index.html" : pathname.slice(1);
+	const rel = pathname === "/" || pathname === SETUP_PATH ? "index.html" : pathname.slice(1);
 	const full = normalize(join(config.webDir, rel));
 	if (!full.startsWith(normalize(config.webDir))) return new Response("not found", { status: 404 });
 	const file = Bun.file(full);
@@ -805,11 +880,19 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	const url = new URL(req.url);
 	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
 	if (agentsLocked && agentRouteLocked(url.pathname)) return agentsLockedResponse();
+	const accountsResponse = await accountsApi.handle(req, url, trusted);
+	if (accountsResponse !== null) return accountsResponse;
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}
 	if (url.pathname.startsWith("/api/agent-collaboration/")) return agentCollaboration.handleOwner(req, trusted);
-	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/maintenance") {
+		// Todo 1 fact 1d: an open accounts session or a retained login dialog blocks bridge maintenance; end both before the hold.
+		if (!maintenanceAuth(req, trusted, omoToken) && (await req.clone().json().catch(() => null) as { operation?: unknown } | null)?.operation === "acquire") {
+			await accounts.quiesce("maintenance");
+		}
+		return maintenance.handle(req, trusted);
+	}
 	if (url.pathname === "/internal/agent-collaboration" || url.pathname.startsWith("/internal/agent-collaboration/")) {
 		return agentCollaboration.handle(req, trusted);
 	}
@@ -870,9 +953,13 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
 		if (url.pathname === ACCESS_PATH) {
+			const denied = req.method === "POST" ? await macOnly(req, trusted, agentToolClients) : null;
+			if (denied) return denied;
 			return handleAccessApi(req, {
-				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
+				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
 			});
 		}
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
@@ -924,6 +1011,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	}
 	const documentResponse = await attachmentApi.handle(req, url, { trusted, device });
 	if (documentResponse) return documentResponse;
+	if (url.pathname === NOTION_TOKEN_PATH) return notionTokenApi(req, trusted);
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
@@ -988,12 +1076,17 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === MANUAL_PATH) return serveManual(req, url);
 	// Plan Todo 23: the update button. The app port may ask too, but never for an update that needs a new consent.
 	if (url.pathname === UPDATE_PATH && req.method === "POST") {
-		const body = await req.json().catch(() => null) as { origin?: unknown } | null;
+		const body = await req.json().catch(() => null) as { origin?: unknown; confirmSchema?: unknown } | null;
+		// Plan web-onboarding-login todo 3: confirming the schema change is a consent, taken only on the Mac (src/owner-guard.ts).
+		const denied = body?.confirmSchema === true ? await macOnly(req, trusted, agentToolClients) : null;
+		if (denied) return denied;
 		const answer = await requestUpdate(body, trusted ? (body?.origin === "cli" ? "cli" : "web") : "app", updateApi);
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
 		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say({ en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다" }) }, { status: 403 });
+		const denied = await macOnly(req, trusted, agentToolClients);
+		if (denied) return denied;
 		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
 		return Response.json(answer.body, { status: answer.status });
 	}
@@ -1029,11 +1122,15 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 		if (registry === null) return Response.json({ error: "runtime_slots_missing", ...runtimeView() }, { status: 409 });
 		for (const record of registry.slots) omo.addSlot({ slot: record.slot, url: slotUrl(record) });
 		try {
+			await accounts.quiesce("handoff");
 			await omo.promote(activeRecord(registry).slot);
 		} catch (error) {
+			accounts.resume();
 			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });
 		}
 		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
+		// Todo 15: a promote to an already ready generation reports no new engine ready; resume() waits while the old one still drains.
+		accounts.resume();
 	} else if (body?.action === "notice") {
 		const message = (body as { message?: unknown }).message;
 		if (typeof message !== "string" || message.trim() === "") return Response.json({ error: "message_required" }, { status: 400 });
@@ -1063,6 +1160,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			runtime: runtimeView(),
 			voice: voiceSetting.enabled() ? "on" : "off",
 			...healthProviders(installKind(), agentDir()),
+			accounts: accountsApi.health(),
 		});
 	}
 	if (url.pathname === UPDATE_STATUS_PATH && req.method === "GET") return Response.json(updateChecker.status());
@@ -1271,7 +1369,11 @@ updateChecker.start();
 const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => {
 	publish(e);
 	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
-	if (e.type === UPDATE_RESULT) housekeepingScan("update_end");
+	if (e.type === UPDATE_RESULT) {
+		housekeepingScan("update_end");
+		// Todo 15: an update that ended without restarting this gateway (rolled back, NOT_RESTARTED) brings no engine ready.
+		accounts.resume();
+	}
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);

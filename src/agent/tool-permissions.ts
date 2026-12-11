@@ -1521,6 +1521,12 @@ export class AgentToolClients {
 		return { ownerRef: "owner", client: "web", credentialRevision: this.deps.generation, sessionRef: `web:${key}` };
 	}
 
+	/** Plan web-onboarding-login todo 3: the owner check alone for src/owner-guard.ts macOnly; the principal failure, or null. */
+	ownerRefusal(req: Request, ctx: AgentToolRequestContext): Response | null {
+		const owner = this.principal(req, ctx);
+		return owner instanceof Response ? owner : null;
+	}
+
 	/** Explicit client revoke (browser session end). */
 	revoke(sessionRef: string): boolean {
 		return sessionRef.startsWith("web:") && this.sessions.delete(sessionRef.slice(4));

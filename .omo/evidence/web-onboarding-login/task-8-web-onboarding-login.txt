@@ -1,0 +1,114 @@
+Todo 8 evidence: sign-in problems become one re-login notice (improvement 423 candidates 2 and 3)
+
+Plan: .omo/plans/web-onboarding-login.md todo 8. Branch feat/web-onboarding-login-8bd0f0d8-t8, base 402962fd (unit branch with todos
+1, 2, 3, 5, 6, 14). Engine under test: the contract engine of test/fixtures/contract-engine.ts (omo 5.1.79, build 5.1.79-zgw.17),
+read from its cache outside the repository. "senpi/" below means <engine>/node_modules/@code-yeongyu/senpi/dist/.
+
+WHAT WAS BUILT
+
+- src/protocol.ts: ACCOUNTS_ATTENTION = "accounts.attention" and AccountsAttentionData {providers:[{id, name, state:"needs_attention"}]}.
+  A live event on conv "*"; each event replaces the one notice; an empty list clears it.
+- src/hub.ts (local edits only):
+  - attachAccounts(source) takes the accounts status source (AccountsStatusSource = { status(): Promise<AccountsStatus> }, the
+    shape of AccountsService.status() from todo 2). Attaching while the engine is ready reads at once.
+  - refreshAttention(): reads run one at a time in order; the providers with state needs_attention become the notice; it is
+    published only when that list changed (so repeats keep one notice); a failed read is logged and keeps the last notice; nothing
+    waits on it, so no turn (automatic or not) is held. Only id, name and state are copied from the status rows.
+  - Triggers: every engine-ready transition (onOmoStatus "ready"), every engine auth_accounts_changed event (onEvent, before the
+    session lookup, because that event can arrive on the accounts session the hub does not own), every turn error that is a
+    sign-in error, and every compaction failure whose recovery action is "login" (auth_missing, auth_expired).
+  - turnError(): a turn error containing "authentication_failed: Claude sign-in " (senpi/core/extensions/builtin/anthropic-
+    subscription/sign-in-again.js:3,11,25,58) becomes {kind:"sign-in-required", action:"login", message: HUB_TEXT.signInAgain}
+    ("A model account needs a new sign-in. Sign in again in Settings > Model accounts." / Korean copy). The engine text with
+    "Run /login anthropic-subscription." never reaches the chat. Both turn error paths use it (prompt refusal and message_end).
+    Other errors keep their text through continuityError as before.
+  - COMPACTION_RECOVERY auth_missing / auth_expired keep action "login" and now name Settings > Model accounts.
+  - snapshot() carries accountsAttention, so a client that connects later sees the current notice in state.snapshot.
+- Action value: "login" is the existing recovery action of auth_missing/auth_expired (pinned by test/unit/compaction-notices.guards.ts
+  RECOVERY), so the web (todo 7) and the app (todo 9) map one action value to the re-login button.
+
+NOT IN THIS LANE (follow-up for the src/main.ts owner, todo 4 lane or the orchestrator)
+
+- src/main.ts must call hub.attachAccounts(accounts) once after the AccountsService is built (src/main.ts:407-420 on the base).
+  Without that line the production gateway still shows the sign-in guidance on turn errors, but publishes no accounts.attention
+  notice. The lane rule kept src/main.ts out of this lane. The contract test wires it the same way in-process.
+
+FINDING (reported, not fixed here: todo 2 area, src/accounts/service.ts and the bridge)
+
+- Observed in contract run 3 (run3-contract.log, ATTN_TRACE lines): after svc.setApiKey(zgw-fake-key) the engine's
+  auth_accounts_changed for that key reached the gateway link at 66818 ms, 60 s after the key was stored (6475 ms), at the same
+  moment as the logout's own event, i.e. when the accounts session was opened again. Cause: presumed (not proven): the accounts
+  session is closed right after the key set (service release()), and the bridge delivers that session's frame only on the next
+  open. Effect: the notice is re-read late after a key change made through the gateway; logins are not affected (todo 1 fact 3a:
+  the change event comes before auth_login_end while the session is open). Possible fix for the owner: the service's onChange
+  (AccountsDeps.onChange, set in src/main.ts) can also trigger the hub re-read.
+
+FAIL-BEFORE (run1-fail-before, 2026-12-10 09:09-09:17 +0900, before any src change)
+
+  bun test ./test/unit/accounts-attention.test.ts: 8 fail, "TypeError: hub.attachAccounts is not a function" (7) and
+    "hub.accountsAttention is not a function" (1).
+  bun test ./test/contract/accounts-attention.contract.test.ts: "SyntaxError: Export named 'ACCOUNTS_ATTENTION' not found in module
+    '~/Developer/zgw-wt/web-onboarding-login-8bd0f0d8-t8/src/protocol.ts'".
+  bunx tsc --noEmit: TS2305 ACCOUNTS_ATTENTION missing, TS2339 attachAccounts / accountsAttention / HUB_TEXT.signInAgain missing.
+  Exit 1.
+
+Runs between (kept as records, all in ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t8/):
+  run2: unit 8/8 pass, hub.test 129/129, hub-text 10/10; ./test/unit/compaction-notices.test.ts does not exist (its guards run inside
+    hub.test.ts; path dropped); contract 0/3: (a) the engine's provider name is "Anthropic Subscription (Claude Pro/Max)", not my
+    fixture's (test now takes the name from status()); (b) the real engine served the main turn with the signed-out Claude account,
+    so that turn produced the sign-in error (became the happy turn-error test); (c) the re-read wait timed out (finding above).
+  run3: contract with ATTN_TRACE instrumentation: tests 1 and 2 pass; the trace shows the delayed change event; test 4 counted a
+    read caused by that delayed event. Tests now wait for delivered change events, never for a time.
+  run5 mutation seed 1655145501: 10/12 killed. Survivors: statement deletion of "return read;" (the returned promise of
+    refreshAttention was never used) and boolean flip of emit's persist flag (emit ignores persist for conv "*"). Both were dead
+    code in my change: refreshAttention now returns void and the flag is gone (no EQUIVALENT exclusion added).
+    Record: .omo/evidence/mutation/web-onboarding-login-task-8-seed1655145501.json
+
+PASS-AFTER (final tree)
+
+  run6-final, `bun run heavy test --clean-env -- <t8>/check.sh <worktree> ./test/unit/accounts-attention.test.ts ./test/unit/hub.test.ts
+    ./test/unit/hub-text.test.ts ./test/contract/accounts-attention.contract.test.ts tsc`: exit 0.
+    accounts-attention unit 8 pass 0 fail; hub.test 129 pass 0 fail; hub-text 10 pass 0 fail; accounts-attention contract 4 pass
+    0 fail; bunx tsc --noEmit exit 0.
+  run7-mutation, `bun run heavy mutation --clean-env -- bun run test:mutation accounts-attention`: exit 0, seed 1666330781,
+    11 mutants in 6 regions, 11 killed, 0 survivors, 0 EQUIVALENT.
+    Record: .omo/evidence/mutation/web-onboarding-login-task-8-seed1666330781.json
+  Test count (todo 8): 8 unit guards + 4 contract tests + 6 mutation sentinels (one per changed hub region) = 18; sentinels 6/18 = 33%.
+
+ACCEPTANCE AND QA
+
+| Item | Result | Where |
+| exact engine error text -> guidance + one notice | PASS | unit "the engine sign-in turn error shows gateway guidance and one notice"; contract test 2 with the real engine error |
+| two failed turns -> exactly one notice event | PASS | unit "two failed turns publish exactly one notice" (3 reads, 2 errors, 1 notice) |
+| status ok -> notice cleared | PASS | unit "a status that is ok again clears the notice once" ([NOTICE, {providers:[]}], no third event) |
+| seeded isolated auth.json, claude-cli slot default with signInRequired -> needs_attention at start | PASS | contract test 1: agentFiles auth.json in the harness agent dir only; status() anthropic-subscription needs_attention |
+| happy QA: fake provider needing attention -> notice at engine ready | PASS | contract test 1: exactly one accounts.attention on conv "*" after ready, snapshot carries it |
+| failure QA: unrelated provider error publishes nothing | PASS | unit guard; contract test 4: "prompt: No API key found for zgw-fake-key ..." keeps its text, no read, no notice |
+| repeats update the same notice | PASS | contract test 3: key set + logout change events each re-read, still one notice |
+| compaction auth failure re-reads; quota does not | PASS | unit guard |
+| engine ready re-reads, disconnect does not | PASS | unit guard |
+| automatic turns not held | by construction: refreshAttention is never awaited by a turn path (all call sites are fire-and-forget) |
+| no tokens, emails, org names | PASS | unit guard: extra email/orgName fields in a status row never reach the event; contract: fake key absent from all events, harness processLog and every file of the isolated gateway-data folder |
+
+ADVERSARIAL
+
+- Stray fields in the status rows (email, orgName): dropped (unit guard).
+- Status read throws: logged "accounts attention read failed: <code>", notice kept, no throw into the event path (unit guard).
+- Engine without auth RPC (unsupported): empty list, notice cleared (unit guard).
+- Error text with the engine's retry-suppression prefix "senpi:no-turn-retry:": still recognized (unit guard).
+- No accounts source attached: guidance still shown, no notice, no crash (unit guard).
+- Secret sentinel: fake key zgw-test-secret-7f3a91 absent from published events, harness processLog and the isolated DB files
+  (contract test 4). The fake code is not used by this todo.
+
+ISOLATION AND CLEANUP (measure.log, names only)
+
+- ~/.zigmini entry names identical in all 17 measurements from baseline (09:09:28) to final (10:54:02); heavy-slots contents excepted.
+- stat -f %m ~/.omo/agent/auth.json: 1796857652 at baseline and final (unchanged in every measurement).
+- ~/Library/LaunchAgents zigmini names: 4, same names before and after (no launchd agent started; the harness starts only a bridge,
+  the engine and fake servers in its own temp root).
+- Disk free between 106,082,412 and 106,680,308 KiB (over 101 GiB); fseventsd RSS 12,592-19,008 KiB; load average under 6.
+- After the runs: no /tmp/zgw-test-t8-* folder (check.sh removes its own); ps shows no check.sh, bun test or heavy-slot process of
+  this lane (the remaining check.sh / heavy-slot processes belong to the t4 lane and another investigation).
+- Production: only the shared heavy slot folder was used; no call to port 8700; nothing under ~/.zigmini/data, ~/.omo/agent/auth.json
+  contents, settings.json or the Keychain was read; no real provider login; no paid or subscription model call (the fake model
+  and the fake auth gate answered every request).

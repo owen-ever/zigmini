@@ -93,7 +93,7 @@ export const GUARDS: readonly Guard<string>[] = [
 				"uses oven-sh/setup-bun@v2",
 				"run bun install --frozen-lockfile",
 				`${SEED_STEP}: run echo "ZGW_MUTATION_SEED=$((16#\${GITHUB_SHA:0:8}))" >> "$GITHUB_ENV"`,
-				"run bun run test:mutation",
+				"run bun run test:mutation --all",
 			]);
 		},
 	},

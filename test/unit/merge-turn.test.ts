@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as queue from "../../src/merge/queue.ts";
 import * as notice from "../../src/merge/notice.ts";
-import { branchFiles, mergeCheck, verdictExit } from "../../src/merge/classify.ts";
+import { branchChanges, mergeCheck, verdictExit } from "../../src/merge/classify.ts";
 import { GUARDS } from "./merge-turn.guards.ts";
 
 // Every guard is a mutation-watch case (test/mutation/merge-turn.test.ts runs them against source mutants).
@@ -47,7 +47,7 @@ function today(bFiles: Record<string, string>) {
 	const q = new queue.MergeQueue({
 		load: () => value, save: (next) => { value = next; },
 		now: () => new Date(Date.UTC(2026, 10, 19, 0, 0, tick++)).toISOString(),
-		repoOf: queue.repoIdentity, branchFiles, active: () => true, title: (id) => `work ${id}`,
+		repoOf: queue.repoIdentity, branchChanges, active: () => true, title: (id) => `work ${id}`,
 	});
 	const mergeIntoDev = (branch: string) => git(repo, "merge", "-q", "--no-ff", "-m", `merge ${branch}`, branch);
 	return { root, repo, tested, q, mergeIntoDev, cleanup: () => rmSync(root, { recursive: true, force: true }) };

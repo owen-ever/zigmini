@@ -1,0 +1,230 @@
+{
+  "target": "todo 26 owner pre-grant list + web permission editor state",
+  "seed": 1680532602,
+  "count": 20,
+  "candidates": 176,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (row.availability === \"not_provided\") return \"unsupported\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\tif (row.availability === \"not_provided\") return \"unsupported\";",
+      "after": "\tif (row.availability !== \"not_provided\") return \"unsupported\";",
+      "killedBy": "the contract marks exactly the nine tools owner-grantable and the catalog state follows it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (isObject(policy) && typeof policy.appliedRevision === \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "file": "web/agents.js",
+      "line": 1644,
+      "operator": "equality-flip",
+      "before": "\tif (isObject(policy) && typeof policy.appliedRevision === \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "after": "\tif (isObject(policy) && typeof policy.appliedRevision !== \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "killedBy": "a saved grant is allowed only on the applied ACK; pending, no session and unknown each show their own state: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#const pending = runtime.state === \"not_ready\" ? \"notready\" : \"unknown\";",
+      "file": "web/agents.js",
+      "line": 702,
+      "operator": "equality-flip",
+      "before": "\t\tconst pending = runtime.state === \"not_ready\" ? \"notready\" : \"unknown\";",
+      "after": "\t\tconst pending = runtime.state !== \"not_ready\" ? \"notready\" : \"unknown\";",
+      "killedBy": "the skills line shows saved vs applied skills from GET /api/agents/:id/runtime and never claims an unapplied skill is in the / menu (attempt 2, N1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#const missingSdk = skills.items.filter((entry) => isObject(entry) && entry.state === \"missing_sdk\" && typeof entry.name === \"string\").map((entry) => entry.name);",
+      "file": "web/agents.js",
+      "line": 1723,
+      "operator": "logical-flip",
+      "before": "\tconst missingSdk = skills.items.filter((entry) => isObject(entry) && entry.state === \"missing_sdk\" && typeof entry.name === \"string\").map((entry) => entry.name);",
+      "after": "\tconst missingSdk = skills.items.filter((entry) => isObject(entry) && entry.state === \"missing_sdk\" || typeof entry.name === \"string\").map((entry) => entry.name);",
+      "killedBy": "the skills line shows saved vs applied skills from GET /api/agents/:id/runtime and never claims an unapplied skill is in the / menu (attempt 2, N1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#const missingSdk = skills.items.filter((entry) => isObject(entry) && entry.state === \"missing_sdk\" && typeof entry.name === \"string\").map((entry) => entry.name);",
+      "file": "web/agents.js",
+      "line": 1723,
+      "operator": "logical-flip",
+      "before": "\tconst missingSdk = skills.items.filter((entry) => isObject(entry) && entry.state === \"missing_sdk\" && typeof entry.name === \"string\").map((entry) => entry.name);",
+      "after": "\tconst missingSdk = skills.items.filter((entry) => isObject(entry) || entry.state === \"missing_sdk\" && typeof entry.name === \"string\").map((entry) => entry.name);",
+      "killedBy": "the skills line shows saved vs applied skills from GET /api/agents/:id/runtime and never claims an unapplied skill is in the / menu (attempt 2, N1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#return-change#0#if (!grant) return null;",
+      "file": "web/agents.js",
+      "line": 1704,
+      "operator": "return-change",
+      "before": "\tif (!grant) return null;",
+      "after": "\tif (!grant) return \"context_changed\";",
+      "killedBy": "the search mark of a granted tool is the state of its grant row, never a fixed allowed (attempt 2, N2): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (!skills || !SKILL_REPORT_STATES.includes(skills.state) || !Array.isArray(skills.items)) return { session: \"unknown\", state: \"unknown\", applied: [] };",
+      "file": "web/agents.js",
+      "line": 1719,
+      "operator": "statement-deletion",
+      "before": "\tif (!skills || !SKILL_REPORT_STATES.includes(skills.state) || !Array.isArray(skills.items)) return { session: \"unknown\", state: \"unknown\", applied: [] };",
+      "after": "",
+      "killedBy": "the skills line shows saved vs applied skills from GET /api/agents/:id/runtime and never claims an unapplied skill is in the / menu (attempt 2, N1): skills.items.filter is not a function. (In 'skills.items.filter((entry) => isObject(entry) && entry.state === \"missing_sdk\" && typeof entry.name === \"string\")', 'skills.items.filter' is undefined)",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#return cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" && access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "file": "web/agents.js",
+      "line": 686,
+      "operator": "logical-flip",
+      "before": "\t\treturn cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" && access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "after": "\t\treturn cannot.push(item(key, t(`agents.cap.${key}`), t(key === \"web\" || access.mode === \"legacy\" ? \"agents.cap.web.off.tip\" : \"agents.cap.tool.missing.tip\")));",
+      "killedBy": "the can/cannot box takes the tool lines from the permission list; the definition's web switch grants nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "file": "web/agents.js",
+      "line": 1650,
+      "operator": "negation-removal",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "after": "\tif (isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "killedBy": "the application line names the ACK state with its revisions; a page without one says it cannot be checked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#if (!isObject(grant) || grant.state !== \"active\" || !isObject(grant.toolKey) || typeof grant.toolKey.originalName !== \"string\") continue;",
+      "file": "web/agents.js",
+      "line": 1687,
+      "operator": "logical-flip",
+      "before": "\t\tif (!isObject(grant) || grant.state !== \"active\" || !isObject(grant.toolKey) || typeof grant.toolKey.originalName !== \"string\") continue;",
+      "after": "\t\tif (!isObject(grant) || grant.state !== \"active\" && !isObject(grant.toolKey) || typeof grant.toolKey.originalName !== \"string\") continue;",
+      "killedBy": "the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (!skills || !SKILL_REPORT_STATES.includes(skills.state) || !Array.isArray(skills.items)) return { session: \"unknown\", state: \"unknown\", applied: [] };",
+      "file": "web/agents.js",
+      "line": 1719,
+      "operator": "logical-flip",
+      "before": "\tif (!skills || !SKILL_REPORT_STATES.includes(skills.state) || !Array.isArray(skills.items)) return { session: \"unknown\", state: \"unknown\", applied: [] };",
+      "after": "\tif (!skills && !SKILL_REPORT_STATES.includes(skills.state) || !Array.isArray(skills.items)) return { session: \"unknown\", state: \"unknown\", applied: [] };",
+      "killedBy": "the skills line shows saved vs applied skills from GET /api/agents/:id/runtime and never claims an unapplied skill is in the / menu (attempt 2, N1): null is not an object (evaluating 'skills.state')",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (holds(access.baseline) && (key !== \"web\" || web)) return can.push(item(key, t(`agents.cap.${key}`), `${t(`agents.cap.${key}.tip`)} ${t(\"agents.cap.tool.legacy.tip\")}`));",
+      "file": "web/agents.js",
+      "line": 682,
+      "operator": "equality-flip",
+      "before": "\t\tif (holds(access.baseline) && (key !== \"web\" || web)) return can.push(item(key, t(`agents.cap.${key}`), `${t(`agents.cap.${key}.tip`)} ${t(\"agents.cap.tool.legacy.tip\")}`));",
+      "after": "\t\tif (holds(access.baseline) && (key === \"web\" || web)) return can.push(item(key, t(`agents.cap.${key}`), `${t(`agents.cap.${key}.tip`)} ${t(\"agents.cap.tool.legacy.tip\")}`));",
+      "killedBy": "the can/cannot box takes the tool lines from the permission list; the definition's web switch grants nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#if (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "file": "web/agents.js",
+      "line": 1650,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "after": "\tif (!isObject(page) || !isObject(page.policy) && typeof page.policy.policyRevision !== \"number\") return \"\";",
+      "killedBy": "the application line names the ACK state with its revisions; a page without one says it cannot be checked: null is not an object (evaluating 'page.policy.policyRevision')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (isObject(policy) && typeof policy.appliedRevision === \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "file": "web/agents.js",
+      "line": 1644,
+      "operator": "logical-flip",
+      "before": "\tif (isObject(policy) && typeof policy.appliedRevision === \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "after": "\tif (isObject(policy) || typeof policy.appliedRevision === \"number\" && typeof policy.policyRevision === \"number\") return policy.appliedRevision < policy.policyRevision ? \"applying\" : \"allowed\";",
+      "killedBy": "a saved grant is allowed only on the applied ACK; pending, no session and unknown each show their own state: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/agents.js#logical-flip#2#if (!isObject(grant) || grant.state !== \"active\" || !isObject(grant.toolKey) || typeof grant.toolKey.originalName !== \"string\") continue;",
+      "file": "web/agents.js",
+      "line": 1687,
+      "operator": "logical-flip",
+      "before": "\t\tif (!isObject(grant) || grant.state !== \"active\" || !isObject(grant.toolKey) || typeof grant.toolKey.originalName !== \"string\") continue;",
+      "after": "\t\tif (!isObject(grant) || grant.state !== \"active\" || !isObject(grant.toolKey) && typeof grant.toolKey.originalName !== \"string\") continue;",
+      "killedBy": "a grant counts as usable only when the sessions applied it: applying, saved-only and refused grants wait (attempt 2, N3): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (!grant) return null;",
+      "file": "web/agents.js",
+      "line": 1704,
+      "operator": "statement-deletion",
+      "before": "\tif (!grant) return null;",
+      "after": "",
+      "killedBy": "the search mark of a granted tool is the state of its grant row, never a fixed allowed (attempt 2, N2): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (skills.state !== \"applied\") return { session: \"open\", state: skills.state, applied: [] };",
+      "file": "web/agents.js",
+      "line": 1720,
+      "operator": "statement-deletion",
+      "before": "\tif (skills.state !== \"applied\") return { session: \"open\", state: skills.state, applied: [] };",
+      "after": "",
+      "killedBy": "the skills line shows saved vs applied skills from GET /api/agents/:id/runtime and never claims an unapplied skill is in the / menu (attempt 2, N1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "file": "web/agents.js",
+      "line": 1682,
+      "operator": "negation-removal",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "after": "\tif (isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;",
+      "killedBy": "the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!list.includes(grant.toolKey.originalName)) list.push(grant.toolKey.originalName);",
+      "file": "web/agents.js",
+      "line": 1689,
+      "operator": "negation-removal",
+      "before": "\t\tif (!list.includes(grant.toolKey.originalName)) list.push(grant.toolKey.originalName);",
+      "after": "\t\tif (list.includes(grant.toolKey.originalName)) list.push(grant.toolKey.originalName);",
+      "killedBy": "the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (row.bootstrap) return \"baseline\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\tif (row.bootstrap) return \"baseline\";",
+      "after": "",
+      "killedBy": "the contract marks exactly the nine tools owner-grantable and the catalog state follows it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    }
+  ],
+  "survivors": []
+}

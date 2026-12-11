@@ -9,6 +9,8 @@ import type { Network } from "../../src/enroll.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BASE, treeHashes, withSandbox } from "./cli-setup.guards.ts";
 import { message } from "../../src/cli/messages.ts";
+import * as server from "../../src/cli/onboarding-server.ts";
+import { completePage, withPage } from "./onboarding-server.guards.ts";
 
 // Mutation guard tests for plan Todo 27 (src/cli/access.ts and the 외부 접속 steps of src/cli/setup.ts). They take the
 // modules as parameters so the mutation run can execute them against a mutated copy of src/. Tailscale, the network
@@ -55,7 +57,8 @@ type ApiDeps = AccessModule.AccessApiDeps;
 function apiDeps(home: string, over: Partial<ApiDeps> = {}): ApiDeps & { pings: string[] } {
 	const pings: string[] = [];
 	return {
-		home, webPort: WEB_PORT, appPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
+		home, webPort: WEB_PORT, appPort: APP_PORT, defaultAppPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
+		restart: async () => { throw new Error("unexpected gateway restart while the app port is on"); },
 		ping: async (url) => {
 			pings.push(url);
 			return { ok: true };
@@ -183,13 +186,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ id: "access", label: "외부 접속", status: "bad", detail: "domain https://gw.example.com 확인 실패: HTTP 502" });
 		deepStrictEqual(pinged, ["http://192.168.0.5:8701", "https://gw.example.com"]);
 	} },
-	{ name: "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes", run: async ({ access }) => withHome(async (home) => {
+	{ name: "the web API shows the choice, turns the app port on through a gateway restart while it is off, and saves a domain only after its ping passes", run: async ({ access }) => withHome(async (home) => {
 		const file = join(home, "access.json");
 		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: null, invalid: false, appPort: APP_PORT } });
 		strictEqual((await call(access, apiDeps(home), "PUT", {})).status, 405);
-		const off = await call(access, apiDeps(home, { appPort: 0 }), "POST", { choice: "lan" });
-		deepStrictEqual([off.status, off.json.error], [409, "app_port_off"]);
-		strictEqual(existsSync(file), false);
+		const restarts: string[] = [];
+		const off = await call(access, apiDeps(home, { appPort: 0, restart: async () => { restarts.push("gateway"); return null; } }), "POST", { choice: "lan" });
+		deepStrictEqual([off.status, off.json, restarts], [202, { access: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` }, restarting: true }, ["gateway"]]);
+		strictEqual(readFileSync(join(home, "config.env"), "utf8"), `ZGW_LAN_PORT=${APP_PORT}\nZGW_LAN_HOST=0.0.0.0\n`);
+		rmSync(file);
 		for (const body of [{ choice: "wifi" }, {}, "not json"]) deepStrictEqual((await call(access, apiDeps(home), "POST", body)).status, 400);
 		strictEqual((await call(access, apiDeps(home, { network: network(null) }), "POST", { choice: "lan" })).status, 422);
 		strictEqual((await call(access, apiDeps(home), "POST", { choice: "domain", domain: "http://gw.example.com" })).status, 422);
@@ -294,37 +299,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([box.calls.prompts, box.calls.pings], [[], []]);
 		});
 	} },
-	{ name: "interactive setup asks for the access choice (and a domain) only when none is saved; a wrong answer exits 2", run: async ({ setup }) => {
-		const interactive = { ...BASE, nonInteractive: false, acceptLicense: false };
-		await withSandbox({ answers: ["y", "s", "", "lan"] }, async (box) => {
-			strictEqual(await setup.runSetup(interactive, box.deps), 0);
-			strictEqual(box.calls.prompts.length, 4);
-			ok(box.calls.prompts[3]!.includes("tailscale/lan/domain"));
-			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "http://192.168.1.20:8701");
-			box.calls.prompts.length = 0;
-			strictEqual(await setup.runSetup(interactive, { ...box.deps, providerCount: () => 1, prompt: async (question) => { box.calls.prompts.push(question); return "y"; } }), 0);
-			strictEqual(box.calls.prompts.length, 2);
-			ok(!box.calls.prompts.some((question) => question.includes("외부 접속")));
-		});
-		await withSandbox({ answers: ["y", "s", "", " domain ", "https://gw.example.com"] }, async (box) => {
-			strictEqual(await setup.runSetup(interactive, box.deps), 0);
-			strictEqual(box.calls.prompts.length, 5);
-			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "https://gw.example.com");
-		});
-		await withSandbox({ answers: ["y", "s", "", "domain", null] }, async (box) => {
-			strictEqual(await setup.runSetup(interactive, box.deps), 1);
-			ok(box.err.join("").includes("URL이 아닙니다"));
-		});
-		await withSandbox({ answers: ["y", "s", "", "wifi"] }, async (box) => {
-			strictEqual(await setup.runSetup(interactive, box.deps), 2);
-			ok(box.err.join("").includes("tailscale, lan, domain 중 하나입니다: wifi"));
-			strictEqual(box.calls.start, 0);
-		});
-		await withSandbox({ answers: ["y", "s", "", " "] }, async (box) => {
-			strictEqual(await setup.runSetup(interactive, box.deps), 0);
-			ok(box.out.join("").includes("외부 접속: 고르지 않음"));
+	{ name: "setup asks no access question: the browser setup leaves access off without --access, takes --access lan, and a later run keeps the saved choice", run: async ({ setup }) => {
+		const browser = { ...BASE, nonInteractive: false, acceptLicense: false, noOpen: true };
+		await withSandbox({ answers: ["lan", "domain", "https://gw.example.com"] }, async (box) => {
+			strictEqual(await withPage(server, box.deps, (deps) => setup.runSetup(browser, deps), async (run) => { await completePage(run); }), 0);
+			deepStrictEqual(box.calls.prompts, []);
 			strictEqual(existsSync(join(box.home, "access.json")), false);
 			ok(!readFileSync(join(box.home, "config.env"), "utf8").includes("ZGW_LAN"));
+			ok(box.out.includes(`${message("ko", "setupAccessGuidance")}\n`));
+		});
+		await withSandbox({}, async (box) => {
+			strictEqual(await withPage(server, box.deps, (deps) => setup.runSetup({ ...browser, access: "lan" }, deps), async (run) => { await completePage(run); }), 0);
+			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "http://192.168.1.20:8701");
+			box.out.length = 0;
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			ok(box.out.join("").includes("외부 접속: lan http://192.168.1.20:8701 (바꾸려면 --access)"));
+			deepStrictEqual(box.calls.prompts, []);
 		});
 		await withSandbox({}, async (box) => {
 			strictEqual(await setup.runSetup(BASE, box.deps), 0);

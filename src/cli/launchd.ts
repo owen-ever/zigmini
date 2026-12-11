@@ -14,9 +14,9 @@ import { message, resolveLanguage } from "./messages.ts";
  * `LaunchdDeps`, so tests and a future macOS app can drive the same functions.
  */
 
-export type ServiceName = "gateway" | "bridge" | "updater" | "stt" | "tts";
+export type ServiceName = "gateway" | "bridge" | "updater" | "restarter" | "stt" | "tts";
 export const RUN_SERVICES = ["bridge", "gateway"] as const satisfies readonly ServiceName[];
-export const OWNED_SERVICES = ["gateway", "bridge", "updater", "stt", "tts"] as const satisfies readonly ServiceName[];
+export const OWNED_SERVICES = ["gateway", "bridge", "updater", "restarter", "stt", "tts"] as const satisfies readonly ServiceName[];
 export const SCRIPTS: Readonly<Record<(typeof RUN_SERVICES)[number], string>> = { gateway: "src/main.ts", bridge: "host/omo-bridge/bridge.ts" };
 export const PROTECTED_FOLDERS = ["Documents", "Desktop", "Downloads"] as const;
 export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
@@ -183,6 +183,26 @@ export function updaterSpec(ctx: LaunchdContext, config: Readonly<Record<string,
 		log: join(ctx.paths.logs, "updater.log"),
 		oneShot: true,
 	};
+}
+
+export const GATEWAY_RESTART_ARG = "restart-gateway";
+
+/** Web onboarding todo 12: the one-shot job that restarts only the gateway (restartGatewayJob, run by this file). */
+export function restarterSpec(ctx: LaunchdContext, config: Readonly<Record<string, string>>): AgentSpec {
+	return {
+		label: agentLabel(ctx.paths.launchdPrefix, "restarter"),
+		args: [ctx.bunPath, join(ctx.packageRoot, "src/cli/launchd.ts"), GATEWAY_RESTART_ARG],
+		workingDirectory: ctx.paths.home,
+		env: serviceEnvironment(ctx, config),
+		log: join(ctx.paths.logs, "restarter.log"),
+		oneShot: true,
+	};
+}
+
+/** The bridge agent `zigmini start` runs: the active runtime slot's agent, else the single bridge label. */
+function bridgeSpec(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, config: Readonly<Record<string, string>>): AgentSpec {
+	const active = bridgeAgents(deps, ctx)[0]?.record ?? null;
+	return active === null ? agentSpec(ctx, "bridge", config) : slotBridgeSpec(ctx, active, config);
 }
 
 export function agentSpec(ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>): AgentSpec {
@@ -393,8 +413,7 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Prom
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
 	for (const name of servicesToStart(guard)) {
-		const active = name === "bridge" ? bridgeAgents(deps, ctx)[0]?.record ?? null : null;
-		const spec = active === null ? agentSpec(ctx, name, config) : slotBridgeSpec(ctx, active, config);
+		const spec = name === "bridge" ? bridgeSpec(deps, ctx, config) : agentSpec(ctx, name, config);
 		const path = plistPath(ctx.userHome, spec.label);
 		const text = plistXml(spec);
 		const changed = deps.readText(path) !== text;
@@ -522,10 +541,11 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 }
 
 /**
- * Starts the one-shot update helper job (plan Todo 23): a previous run's job is booted out first, because a loaded
- * one-shot job does not run again. Resolves to an error text, or null.
+ * Starts a one-shot job (the update helper of plan Todo 23, the gateway restarter of web onboarding todo 12): a previous
+ * run's job is booted out first, because a loaded one-shot job does not run again. Resolves to an error text, or null.
  */
-export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
+async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "updater" | "restarter",
+	specOf: (ctx: LaunchdContext, config: Readonly<Record<string, string>>) => AgentSpec): Promise<string | null> {
 	const text = deps.readText(join(ctx.paths.home, "config.env"));
 	let config: Record<string, string>;
 	try {
@@ -533,15 +553,75 @@ export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Pro
 	} catch (error) {
 		return (error as ConfigEnvError).message;
 	}
-	const spec = updaterSpec(ctx, config);
+	const spec = specOf(ctx, config);
 	const path = plistPath(ctx.userHome, spec.label);
-	if (ownership(deps.readAgent(path), ctx, "updater") === "foreign") return `${LEGACY_REFUSAL} (${path})`;
+	if (ownership(deps.readAgent(path), ctx, name) === "foreign") return `${LEGACY_REFUSAL} (${path})`;
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
 	if (agentState(deps, ctx, spec.label).loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
 	deps.writeText(path, plistXml(spec));
 	const booted = await bootstrap(deps, ctx, path);
 	return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
+}
+
+export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
+	return await launchOneShot(deps, ctx, "updater", updaterSpec);
+}
+
+/**
+ * Web onboarding todo 12: the gateway asks for its own restart after the web turned the app port on in config.env. Only a
+ * gateway that this package's launchd agent runs may do so; a test or checkout gateway never touches another install's agents.
+ */
+export async function launchGatewayRestart(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
+	const gateway = plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, "gateway"));
+	const error = ownership(deps.readAgent(gateway), ctx, "gateway") !== "ours"
+		? message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "restartNoAgent", { path: gateway })
+		: await launchOneShot(deps, ctx, "restarter", restarterSpec);
+	// Todo 17: the text reaches the Mac web in the 500 restart_failed answer; a plist path there shows the home folder as ~.
+	return error?.replaceAll(`${ctx.userHome}/`, "~/") ?? null;
+}
+
+/** One app-port entry of a plist's EnvironmentVariables as plistXml writes it (the keys src/cli/access.ts appPortEnv adds). */
+const APP_PORT_ENTRY = /\t\t<key>ZGW_LAN_(?:PORT|HOST)<\/key>\n\t\t<string>[^<]*<\/string>\n/g;
+
+/**
+ * Todo 17: config.env reaches every service environment, so after the web turned the app port on the bridge plist no longer
+ * matches and the next `zigmini start` would boot the bridge out and in, stopping its OMO work. The bridge never reads
+ * ZGW_LAN_HOST; it reads ZGW_LAN_PORT only for the agent's protected browser targets (runtimePaths ports.app), which pick up the
+ * new port at the bridge's next load. So a bridge plist that differs only in the app-port entries is written without a reload; any
+ * other difference (a new package, a changed key) stays for `zigmini start` to reload. A missing plist is left for start too.
+ */
+function syncBridgePlist(deps: LaunchdDeps, ctx: LaunchdContext, config: Readonly<Record<string, string>>): void {
+	const spec = bridgeSpec(deps, ctx, config);
+	const path = plistPath(ctx.userHome, spec.label);
+	const current = deps.readText(path);
+	if (current === null) return;
+	const text = plistXml(spec);
+	if (current !== text && current.replace(APP_PORT_ENTRY, "") === text.replace(APP_PORT_ENTRY, "")) deps.writeText(path, text);
+}
+
+/**
+ * The restarter job: the gateway plist is written again first, because ZGW_LAN_PORT lives in its EnvironmentVariables,
+ * then the gateway alone is booted out and in. The bridge agent is not reloaded, so its OMO work keeps running; its plist gets
+ * the same app-port keys (syncBridgePlist) so a later `zigmini start` does not reload it either.
+ */
+export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+	const config = prepare(deps, ctx);
+	if (typeof config === "number") return config;
+	const refused = foreignAgents(deps, ctx, ["gateway"]);
+	if (refused.length > 0) return refuse(deps, refused);
+	const spec = agentSpec(ctx, "gateway", config);
+	const path = plistPath(ctx.userHome, spec.label);
+	deps.writeText(path, plistXml(spec));
+	syncBridgePlist(deps, ctx, config);
+	if (agentState(deps, ctx, spec.label).loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
+	const booted = await bootstrap(deps, ctx, path);
+	if (booted.code !== 0) {
+		deps.err(`${spec.label} 재시작 실패: ${booted.stderr.trim()}\n`);
+		return 1;
+	}
+	deps.out(`재시작함: ${spec.label}\n`);
+	return 0;
 }
 
 export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
@@ -636,3 +716,6 @@ export function systemContext(env: Env = process.env): LaunchdContext {
 		uid: process.getuid?.() ?? 501,
 	};
 }
+
+// Not a top-level await: every module that imports this file would otherwise load asynchronously.
+if (import.meta.main && process.argv[2] === GATEWAY_RESTART_ARG) void restartGatewayJob(systemDeps(), systemContext()).then((code) => process.exit(code));

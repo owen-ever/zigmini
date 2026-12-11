@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as Setup from "../../src/cli/setup.ts";
 import type * as Messages from "../../src/cli/messages.ts";
@@ -9,6 +9,8 @@ import type * as Access from "../../src/cli/access.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { withSandbox } from "./cli-setup.guards.ts";
 import { context, fakeSystem, READY } from "./cli-launchd.guards.ts";
+import { completePage, withPage } from "./onboarding-server.guards.ts";
+import type * as Server from "../../src/cli/onboarding-server.ts";
 
 export interface Modules {
 	readonly setup: typeof Setup;
@@ -16,8 +18,11 @@ export interface Modules {
 	readonly pair: typeof Pair;
 	readonly launchd: typeof Launchd;
 	readonly access: typeof Access;
+	readonly server: typeof Server;
 }
 const AUTO = { nonInteractive: true, acceptLicense: true, engineOnly: false } as const;
+const PAGE = { ...AUTO, nonInteractive: false, noOpen: true } as const;
+const GLOBAL_OMO = /global omo|전역 omo/i;
 
 // All these cases run both normally and against mutated source copies.
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -46,180 +51,105 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.isLanguage(null), false);
 		});
 	} },
-	{ name: "interactive setup asks language first and persists either selection before service start", run: async ({ setup, messages: m }) => {
-		for (const [answer, lang] of [["1", "en"], ["2", "ko"]] as const) {
-			await withSandbox({ answers: [answer, "s", "", ""] }, async (box) => {
+	{ name: "the setup page takes the language instead of a terminal question and setup saves either choice before the service start", run: async ({ setup, messages: m, server }) => {
+		for (const lang of ["en", "ko"] as const) {
+			await withSandbox({ answers: ["1", "2"] }, async (box) => {
 				let started = false;
-				const code = await setup.runSetup({ ...AUTO, nonInteractive: false }, { ...box.deps, start: async () => {
+				const code = await withPage(server, { ...box.deps, start: async () => {
 					strictEqual(readFileSync(join(box.home, m.LANGUAGE_FILE), "utf8"), `${lang}\n`);
 					started = true;
 					return 0;
-				} });
+				} }, (deps) => setup.runSetup(PAGE, deps), async (run) => { await completePage(run, lang); });
 				strictEqual(code, 0);
 				strictEqual(started, true);
-				strictEqual(box.calls.prompts[0], m.LANGUAGE_QUESTION);
-				strictEqual(box.calls.prompts[1], m.message(lang, "loginWait"));
+				deepStrictEqual(box.calls.prompts, []);
 				ok(box.out.includes(m.message(lang, "home", { path: box.home })));
 				ok(!box.out.join("").includes("\x1b[30;107m"));
 			});
 		}
 	} },
-	{ name: "an explicit language bypasses the language question and a later automatic run reuses it", run: async ({ setup, messages: m }) => {
-		await withSandbox({ answers: ["s", "", ""] }, async (box) => {
-			strictEqual(await setup.runSetup({ ...AUTO, nonInteractive: false, lang: "en" }, box.deps), 0);
-			ok(!box.calls.prompts.includes(m.LANGUAGE_QUESTION));
+	{ name: "--lang sets the page's first language and a later automatic run reuses the saved choice", run: async ({ setup, messages: m, server }) => {
+		await withSandbox({}, async (box) => {
+			strictEqual(await withPage(server, box.deps, (deps) => setup.runSetup({ ...PAGE, lang: "en" }, deps), async (run) => {
+				const state = await (await run.client.get("/api/setup/state")).json() as { lang: string };
+				strictEqual(state.lang, "en");
+				await completePage(run, "en");
+			}), 0);
 			box.out.length = 0;
-			box.calls.prompts.length = 0;
 			strictEqual(await setup.runSetup(AUTO, box.deps), 0);
 			ok(box.out.includes(m.message("en", "home", { path: box.home })));
 			deepStrictEqual(box.calls.prompts, []);
 		});
 	} },
-	{ name: "invalid language answers retry and Enter or EOF keeps the selected fallback", run: async ({ setup, messages: m }) => {
-		await withSandbox({ answers: ["bad", "1", "s", "", ""] }, async (box) => {
-			strictEqual(await setup.runSetup({ ...AUTO, nonInteractive: false }, box.deps), 0);
-			deepStrictEqual(box.calls.prompts.slice(0, 2), [m.LANGUAGE_QUESTION, m.LANGUAGE_QUESTION]);
+	{ name: "interactive --engine-only keeps the terminal language question: a wrong answer asks again, Enter or EOF keeps the fallback", run: async ({ setup, messages: m }) => {
+		const ENGINE = { ...AUTO, nonInteractive: false, engineOnly: true };
+		await withSandbox({ answers: ["bad", "1"] }, async (box) => {
+			strictEqual(await setup.runSetup(ENGINE, box.deps), 0);
+			deepStrictEqual(box.calls.prompts, [m.LANGUAGE_QUESTION, m.LANGUAGE_QUESTION]);
 			deepStrictEqual(box.err, [m.message("ko", "chooseLanguage")]);
+			strictEqual(m.resolveLanguage(box.home, {}), "en");
 		});
 		for (const answer of ["", null]) await withSandbox({ answers: [answer] }, async (box) => {
-			strictEqual(await setup.runSetup({ ...AUTO, nonInteractive: false }, { ...box.deps, providerCount: () => 1 }), 0);
+			strictEqual(await setup.runSetup(ENGINE, box.deps), 0);
 			strictEqual(m.resolveLanguage(box.home, {}), "ko");
 		});
 	} },
-	{ name: "a missing global OMO installs the stock pin after the engine and before Notion and access", run: async ({ setup }) => {
-		await withSandbox({ answers: ["s", "", ""] }, async (box) => {
-			const events: string[] = [];
-			const version = setup.stockOmoVersion();
-			strictEqual(setup.stockOmoVersion("5.1.35-zgw.4"), "5.1.35");
-			strictEqual(setup.stockOmoVersion("5.1.35-zgw"), "5.1.35");
-			strictEqual(setup.stockOmoVersion("5.1.35"), "5.1.35");
-			strictEqual(await setup.runSetup({ ...AUTO, nonInteractive: false, lang: "en" }, {
-				...box.deps,
-				installEngine: async (request) => { events.push("engine"); return box.deps.installEngine(request); },
-				globalOmoVersion: async () => null,
-				installGlobalOmo: async (target) => { strictEqual(target, version); events.push("global"); },
-				prompt: async (question) => { events.push(question); return box.deps.prompt(question); },
-				start: async () => { events.push("start"); return 0; },
-			}), 0);
-			strictEqual(events[0], "engine");
-			strictEqual(events[1], "global");
-			strictEqual(events.at(-1), "start");
-			strictEqual(events.length, 6);
-		});
-	} },
-	{ name: "the same global version skips installation and logged-in accounts skip the login prompt", run: async ({ setup, messages: m }) => {
-		await withSandbox({}, async (box) => {
-			let installs = 0;
-			strictEqual(await setup.runSetup({ ...AUTO, lang: "en" }, { ...box.deps, globalOmoVersion: async () => setup.stockOmoVersion(), installGlobalOmo: async () => { installs++; }, providerCount: () => 1 }), 0);
-			strictEqual(installs, 0);
-			deepStrictEqual(box.calls.prompts, []);
-			ok(box.out.includes(m.message("en", "globalDone", { version: setup.stockOmoVersion() })));
-			ok(box.out.includes(m.message("en", "providers", { count: 1 })));
-			ok(!box.out.join("").includes("/login"));
-		});
-	} },
-	{ name: "a different global version is replaced only after interactive y", run: async ({ setup, messages: m }) => {
-		for (const [answer, count] of [["Y", 1], ["", 0], ["n", 0], [null, 0]] as const) {
-			await withSandbox({ answers: [answer] }, async (box) => {
-				const installs: string[] = [];
-				const version = setup.stockOmoVersion();
-				strictEqual(await setup.runSetup({ ...AUTO, nonInteractive: false, lang: "en" }, {
-					...box.deps, globalOmoVersion: async () => "0.0.1", installGlobalOmo: async (v) => { installs.push(v); }, providerCount: () => 1,
-				}), 0);
-				strictEqual(installs.length, count);
-				if (count) deepStrictEqual(installs, [version]);
-				strictEqual(box.calls.prompts[0], m.message("en", "globalOverwrite", { current: "0.0.1", version }));
-				if (!count) {
-					ok(box.out.includes(m.message("en", "globalKeep", { current: "0.0.1", version })));
-					ok(!box.out.includes(m.message("en", "globalDone", { version })));
-				}
-			});
-		}
-	} },
-	{ name: "non-interactive setup never overwrites a different global OMO", run: async ({ setup, messages: m }) => {
-		await withSandbox({}, async (box) => {
-			let installs = 0;
-			strictEqual(await setup.runSetup({ ...AUTO, lang: "en" }, { ...box.deps, globalOmoVersion: async () => "0.0.1", installGlobalOmo: async () => { installs++; } }), 0);
-			strictEqual(installs, 0);
-			deepStrictEqual(box.calls.prompts, []);
-			ok(box.out.includes(m.message("en", "globalKeep", { current: "0.0.1", version: setup.stockOmoVersion() })));
-		});
-	} },
-	{ name: "global install and probe failures retain setup and fall back to the pinned login command", run: async ({ setup, messages: m }) => {
-		for (const probeFails of [false, true]) await withSandbox({}, async (box) => {
-			strictEqual(await setup.runSetup({ ...AUTO, agentDir: box.agent, lang: "en" }, {
-				...box.deps, globalOmoVersion: async () => { if (probeFails) throw new Error("probe_failed"); return null; },
-				installGlobalOmo: async () => { throw new Error("install_failed"); },
-			}), 0);
-			ok(box.out.join("").includes(setup.loginHint(box.agent, box.home, box.deps.bunPath, box.deps.env, "en")));
-			deepStrictEqual(box.err, [m.message("en", "globalFailed", { error: probeFails ? "probe_failed" : "install_failed" })]);
-			strictEqual(box.calls.start, 1);
-		});
-	} },
-	{ name: "Enter rechecks auth until one provider exists without advancing to Notion early", run: async ({ setup, messages: m }) => {
-		await withSandbox({}, async (box) => {
-			let checks = 0;
-			let enters = 0;
-			let notion = false;
-			strictEqual(await setup.runSetup({ ...AUTO, nonInteractive: false, agentDir: box.agent, lang: "en" }, {
-				...box.deps,
-				providerCount: (agent) => { checks++; return box.deps.providerCount(agent); },
-				prompt: async (question) => {
-					if (question === m.message("en", "loginWait")) {
-						enters++;
-						strictEqual(notion, false);
-						if (enters === 2) writeFileSync(join(box.agent, "auth.json"), '{"one":{}}');
-						return "";
-					}
-					notion = true;
-					return "";
-				},
-			}), 0);
-			strictEqual(enters, 2);
-			strictEqual(checks, 3);
-			strictEqual(notion, true);
-			ok(box.out.includes(m.message("en", "providers", { count: 1 })));
-		});
-	} },
-	{ name: "s and EOF skip login with a warning in the selected language", run: async ({ setup, messages: m }) => {
-		for (const lang of ["en", "ko"] as const) for (const answer of ["s", " S ", null]) await withSandbox({ answers: [answer] }, async (box) => {
-			let checks = 0;
-			strictEqual(await setup.runSetup({ ...AUTO, nonInteractive: false, lang }, { ...box.deps, providerCount: () => { checks++; return 0; } }), 0);
-			strictEqual(checks, 1);
-			ok(box.out.includes(m.message(lang, "loginWarning")));
-			strictEqual(box.calls.start, 1);
-		});
-	} },
-	{ name: "non-interactive login prints the simple command or the dedicated agent assignment without waiting", run: async ({ setup, messages: m }) => {
-		await withSandbox({}, async (box) => {
-			for (const dedicated of [false, true]) {
-				strictEqual(await setup.runSetup({ ...AUTO, lang: "en", ...(dedicated ? { agentDir: box.agent } : {}) }, box.deps), 0);
-				const command = dedicated ? `env OMO_CODING_AGENT_DIR=${box.agent} omo` : "omo";
-				ok(box.out.join("").includes(m.message("en", "loginHint", { command })));
-			}
-			deepStrictEqual(box.calls.prompts, []);
-			ok(!box.out.includes(m.message("en", "loginWarning")));
-		});
-	} },
-	{ name: "the global probe and login hint use the same binary when another OMO precedes BUN_INSTALL on PATH", run: async ({ setup, messages: m }) => {
+	{ name: "no setup mode installs or reports a global omo (D4)", run: async ({ setup, server }) => {
 		await withSandbox({}, async (box) => {
 			const bunInstall = join(box.root, "global bun");
-			const bin = join(bunInstall, "bin/omo");
 			mkdirSync(join(bunInstall, "bin"), { recursive: true });
-			const script = `console.log(${JSON.stringify(`omo ${setup.stockOmoVersion()}`)});\n`;
-			writeFileSync(bin, script, { mode: 0o700 });
-			writeFileSync(join(box.root, "bin1/omo"), script, { mode: 0o700 });
-			const env = { HOME: box.user, ZIGMINI_HOME: box.home, BUN_INSTALL: bunInstall, PATH: join(box.root, "bin1") };
-			const system = setup.systemSetupDeps("0.0.0-test", env);
-			strictEqual(await system.globalOmoVersion(), setup.stockOmoVersion());
-			strictEqual(system.globalOmoCommand?.(), bin);
-			strictEqual(await setup.runSetup({ ...AUTO, agentDir: box.agent, lang: "en" }, {
-				...box.deps, globalOmoVersion: system.globalOmoVersion, globalOmoCommand: system.globalOmoCommand,
-			}), 0);
-			ok(box.out.join("").includes(m.message("en", "loginHint", { command: `env OMO_CODING_AGENT_DIR=${box.agent} '${bin}'` })));
-			const matching = setup.systemSetupDeps("0.0.0-test", { ...env, PATH: join(bunInstall, "bin") });
-			strictEqual(await matching.globalOmoVersion(), setup.stockOmoVersion());
-			strictEqual(matching.globalOmoCommand?.(), "omo");
+			const deps = { ...box.deps, env: { ...box.deps.env, BUN_INSTALL: bunInstall } };
+			strictEqual(await withPage(server, deps, (inner) => setup.runSetup(PAGE, inner), async (run) => { await completePage(run); }), 0);
+			strictEqual(await setup.runSetup({ ...AUTO, lang: "en" }, deps), 0);
+			strictEqual(await setup.runSetup({ ...AUTO, engineOnly: true }, deps), 0);
+			deepStrictEqual(readdirSync(join(bunInstall, "bin")), []);
+			ok(!GLOBAL_OMO.test(box.out.join("") + box.err.join("")));
+			ok(!("globalOmoVersion" in box.deps) && !("installGlobalOmo" in box.deps));
+		});
+	} },
+	{ name: "logged-in accounts print the provider count once and no login line", run: async ({ setup, messages: m }) => {
+		await withSandbox({}, async (box) => {
+			let checks = 0;
+			strictEqual(await setup.runSetup({ ...AUTO, lang: "en" }, { ...box.deps, providerCount: () => { checks++; return 1; } }), 0);
+			strictEqual(checks, 1);
+			deepStrictEqual(box.calls.prompts, []);
+			ok(box.out.includes(m.message("en", "providers", { count: 1 })));
+			ok(!box.out.join("").includes("/login"));
+			ok(!box.out.join("").includes("/setup"));
+		});
+	} },
+	{ name: "without an account setup checks once, points to the gateway /setup page and never waits, in either language and either path", run: async ({ setup, messages: m, server }) => {
+		for (const lang of ["en", "ko"] as const) for (const page of [false, true]) await withSandbox({ answers: ["s", "", null] }, async (box) => {
+			let checks = 0;
+			const deps = { ...box.deps, providerCount: () => { checks++; return 0; } };
+			const code = page
+				? await withPage(server, deps, (inner) => setup.runSetup({ ...PAGE, lang }, inner), async (run) => { await completePage(run, lang); })
+				: await setup.runSetup({ ...AUTO, lang }, deps);
+			strictEqual(code, 0);
+			strictEqual(checks, 1);
+			deepStrictEqual(box.calls.prompts, []);
+			ok(box.out.includes(m.message(lang, "loginBlock", { hint: m.message(lang, "setupLogin", { url: "http://127.0.0.1:18200/setup" }) })));
+			strictEqual(box.calls.start, 1);
+		});
+	} },
+	{ name: "non-interactive setup prints the same /setup address for the shared and the dedicated agent folder", run: async ({ setup, messages: m }) => {
+		await withSandbox({}, async (box) => {
+			for (const dedicated of [false, true]) {
+				box.out.length = 0;
+				strictEqual(await setup.runSetup({ ...AUTO, lang: "en", ...(dedicated ? { agentDir: box.agent } : {}) }, box.deps), 0);
+				ok(box.out.join("").includes(m.message("en", "setupLogin", { url: setup.setupPageUrl(18200) })));
+				ok(!box.out.join("").includes("OMO_CODING_AGENT_DIR"));
+			}
+			deepStrictEqual(box.calls.prompts, []);
+		});
+	} },
+	{ name: "the terminal login hint (doctor's alternative) uses the pinned launcher or ZGW_OMO_BIN with the agent folder", run: async ({ setup, messages: m }) => {
+		await withSandbox({}, (box) => {
+			const hint = setup.loginHint(box.agent, box.home, box.deps.bunPath, {}, "en");
+			ok(hint.startsWith(m.message("en", "loginHint", { command: "" }).split("``")[0]!), hint);
+			ok(hint.includes(`OMO_CODING_AGENT_DIR=${box.agent}`));
+			ok(hint.includes(join(box.home, "omo/current/node_modules/.bin/omo")));
+			ok(setup.loginHint(box.agent, box.home, box.deps.bunPath, { ZGW_OMO_BIN: "/cand/omo" }, "en").includes(" /cand/omo`"));
 		});
 	} },
 	{ name: "setup never draws QR and puts missing-access guidance before web settings in either language", run: async ({ setup, messages: m }) => {
@@ -309,8 +239,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/messages.ts", anchor: "export function isLanguage(" },
 	{ file: "src/cli/messages.ts", anchor: "export function resolveLanguage(" },
-	{ file: "src/cli/setup.ts", anchor: "async function loginStep(" },
-	{ file: "src/cli/setup.ts", anchor: "globalOmoCommand: () => globalBin", lines: 1 },
+	{ file: "src/cli/setup.ts", anchor: "function accountStep(" },
+	{ file: "src/cli/setup.ts", anchor: "if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {", lines: 1 },
 	{ file: "src/cli/setup.ts", anchor: "function phoneStep(" },
 	{ file: "src/cli/launchd.ts", anchor: "let diagnose = started", lines: 1 },
 	{ file: "src/cli/launchd.ts", anchor: 'if (health?.omo === "disconnected")', lines: 2 },
@@ -324,4 +254,5 @@ export const load = async (src: string): Promise<Modules> => ({
 	pair: await import(join(src, "cli/pair.ts")),
 	launchd: await import(join(src, "cli/launchd.ts")),
 	access: await import(join(src, "cli/access.ts")),
+	server: await import(join(src, "cli/onboarding-server.ts")),
 });

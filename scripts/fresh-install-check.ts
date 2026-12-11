@@ -16,6 +16,11 @@
 // `npm publish`. It installs the candidate tarball in a clean isolated account (setup, health omo ready, same version),
 // then installs the previous good npm version the same way and updates it to the candidate with `zigmini update` (the
 // generation handoff); the update passes only when the new version comes up with omo ready and nothing rolled back.
+// Plan web-onboarding-login todo 11: the release gate also runs the page path (scenario "page") in its own isolated account: an
+// agent folder without the pre-written fake key that loads test/fixtures/fake-oauth-provider.ts as an extension (so /api/health
+// accounts.ready starts false), `zigmini setup --no-open` driven through the printed setup page URL (decline: exit 3 and no install
+// home; then agree, license, engine install, start), the gateway /setup page, a key for zgw-fake-key through /api/accounts/key,
+// and accounts.ready true. The stdin path (scenario "fresh") is unchanged.
 // Exit codes: 0 every step passed (and the cleanup is clean), 1 a step failed, 2 usage error.
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -23,6 +28,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { agentLabel, parseConfigEnv, plistPath } from "../src/cli/launchd.ts";
+import { SETUP_COOKIE, SETUP_HEADER } from "../src/cli/onboarding-server.ts";
 import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
 import { DEFAULT_LAUNCHD_PREFIX } from "../src/runtime/paths.ts";
 import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
@@ -65,6 +71,10 @@ export type Options =
 	| { readonly mode: "cleanup"; readonly id: string };
 
 export interface ReleaseGateOptions { readonly mode: "release-gate"; readonly candidate: string; readonly out: string | null }
+
+/** The release gate's scenarios, each in its own isolated account: the stdin setup, the setup page, and the update from the baseline. */
+export const GATE_SCENARIOS = ["fresh", "page", "update"] as const;
+export type GateScenarioName = typeof GATE_SCENARIOS[number];
 
 /** Improvement 393: published versions known to be broken, each with its bug; the update check never starts from them. */
 export const BROKEN_VERSIONS_FILE = "scripts/release-broken-versions.json";
@@ -390,6 +400,34 @@ export function fakeAgentFiles(modelPort: number): Record<string, string> {
 	};
 }
 
+/** Todo 11: the page path's auth gate (test/fixtures/fake-oauth-provider.ts run as a script) listens next to the fake model. */
+export function authGatePort(l: Layout): number {
+	return l.ports.model + 1;
+}
+
+/** Todo 11: the page path's agent folder: no key at all, the fake sign-in providers loaded as an extension, so accounts.ready starts false. */
+export function pageAgentFiles(extension: string, provider: string, model: string): Record<string, string> {
+	return {
+		"models.json": `${JSON.stringify({ providers: {} })}\n`,
+		"settings.json": `${JSON.stringify({ defaultProvider: provider, defaultModel: model, disabledBuiltinExtensions: ["mcp"], extensions: [extension] })}\n`,
+		"auth.json": `${JSON.stringify({})}\n`,
+	};
+}
+
+/**
+ * Todo 11: config.env of the page path, written after the declined run (that run must leave no install home). The services get
+ * these lines (serviceEnvironment merges config.env), so the engine's fake providers find their auth gate and login state.
+ */
+export function pageConfigEnv(l: Layout): string {
+	return `HOME=${l.home}\nZGW_FAKE_AUTH_URL=http://127.0.0.1:${authGatePort(l)}\nZGW_FAKE_AUTH_STATE=${join(l.work, "fake-auth-state.json")}\n`;
+}
+
+/** The one-time setup page URL `zigmini setup` prints (src/cli/onboarding-server.ts), or null. */
+export function pageStartUrl(output: string): string | null {
+	const found = /http:\/\/127\.0\.0\.1:\d+\/start\?token=[0-9a-f]+/.exec(output);
+	return found === null ? null : found[0];
+}
+
 /** Bug 396: the production updater's launchd plist (read only); its program is the Bun macOS already allowed. */
 export function productionUpdaterPlist(userHome: string): string {
 	return plistPath(userHome, agentLabel(DEFAULT_LAUNCHD_PREFIX, "updater"));
@@ -475,7 +513,7 @@ function plistsOf(l: Layout): string[] {
 }
 
 function allPorts(l: Layout): number[] {
-	return Object.values(l.ports);
+	return [...Object.values(l.ports), authGatePort(l)];
 }
 
 function cleanupState(l: Layout, skip: readonly number[]): CleanupState {
@@ -530,7 +568,7 @@ export async function cleanupRun(l: Layout, log: (line: string) => void): Promis
 interface Tarball { readonly version: string; readonly file: string; readonly sha256: string; readonly size: number }
 
 /** Improvement 393: one of the two pre-publish scenarios, with the candidate tarball and (for the update) its baseline. */
-interface GateScenario { readonly scenario: "fresh" | "update"; readonly candidate: Tarball; readonly baseline: BaselineChoice | null }
+interface GateScenario { readonly scenario: GateScenarioName; readonly candidate: Tarball; readonly baseline: BaselineChoice | null }
 
 interface RunState {
 	readonly options: Extract<Options, { mode: "run" }>;
@@ -544,6 +582,8 @@ interface RunState {
 	/** Bug 396: the production updater's Bun (service-bun step); every zigmini command and so every launchd job uses it. */
 	serviceBun: string | null;
 	fakeModel: ReturnType<typeof Bun.spawn> | null;
+	/** Todo 11: the page path's auth gate in front of the fake model. */
+	authGate?: ReturnType<typeof Bun.spawn>;
 	cleanup: { ok: boolean; actions: string[]; problems: string[] } | null;
 	gate?: GateScenario;
 	diagnostics?: Record<string, string>;
@@ -630,6 +670,36 @@ async function http(url: string, init: RequestInit = {}): Promise<{ status: numb
 		body = null;
 	}
 	return { status: res.status, body, bytes };
+}
+
+/** Todo 11: what the setup page's own script holds after the one-time URL: its origin and the zgw_setup cookie. */
+export interface SetupPage { readonly origin: string; readonly cookie: string }
+
+export function setupCookie(setCookie: string | null): string | null {
+	const pair = setCookie?.split(";")[0]?.trim() ?? "";
+	if (!pair.startsWith(`${SETUP_COOKIE}=`)) return null;
+	return pair.length > SETUP_COOKIE.length + 1 ? pair : null;
+}
+
+/** The headers a same-origin fetch of the page's script carries; the page server checks every one of them. */
+export function setupHeaders(page: SetupPage): Record<string, string> {
+	return { cookie: page.cookie, [SETUP_HEADER]: "1", origin: page.origin, "sec-fetch-site": "same-origin", "content-type": "application/json" };
+}
+
+/** Opens the printed URL the way a browser does: the one-time token is exchanged for the cookie by a 303 to the page. */
+export async function openSetupPage(url: string): Promise<SetupPage> {
+	const res = await fetch(url, { redirect: "manual", headers: { "sec-fetch-site": "none" }, signal: AbortSignal.timeout(30_000) });
+	const cookie = setupCookie(res.headers.get("set-cookie"));
+	if (res.status !== 303 || cookie === null) fail(`설정 화면 토큰 교환 실패: HTTP ${res.status}`);
+	return { origin: new URL(url).origin, cookie };
+}
+
+/** One call of the page's script: GET without input, POST with a JSON body otherwise. */
+export async function setupCall(page: SetupPage, path: string, input?: unknown, timeoutMs = MINUTE): Promise<{ status: number; body: Record<string, unknown> | null }> {
+	const init: RequestInit = input === undefined ? { headers: setupHeaders(page) } : { method: "POST", headers: setupHeaders(page), body: JSON.stringify(input) };
+	const res = await fetch(`${page.origin}${path}`, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+	const body: unknown = await res.json().catch(() => null);
+	return { status: res.status, body: typeof body === "object" && body !== null ? body as Record<string, unknown> : null };
 }
 
 function web(state: RunState, path: string): string {
@@ -760,19 +830,29 @@ async function fakeModelStep(state: RunState): Promise<string> {
 	for (const [name, text] of Object.entries(fakeAgentFiles(l.ports.model))) writeFileSync(join(l.agentDir, name), text, { mode: 0o600 });
 	// launchd gives its jobs the real HOME; this line in config.env (merged into the plists) keeps the services in the temp home.
 	writeFileSync(join(l.zigminiHome, "config.env"), `HOME=${l.home}\n`, { mode: 0o600 });
-	// A copy inside the run folder, so `--cleanup <id>` finds the fake model by its command line.
+	await startFakeModel(state);
+	return `가짜 모델 127.0.0.1:${l.ports.model} (pid ${state.fakeModel?.pid}), 에이전트 폴더 ${l.agentDir}`;
+}
+
+/** The fake model of the run, from a copy inside the run folder, so `--cleanup <id>` finds it by its command line. */
+async function startFakeModel(state: RunState): Promise<void> {
+	const { l } = state;
 	const script = join(l.work, "fake-model.ts");
 	copyFileSync(join(REPO, "test/fixtures/fake-model.ts"), script);
 	state.fakeModel = Bun.spawn([process.execPath, script], {
 		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, FAKE_MODEL_PORT: String(l.ports.model), FAKE_MODEL_LOG: join(l.work, "fake-model.jsonl") },
 		stdin: "ignore", stdout: "ignore", stderr: "ignore",
 	});
+	await waitListening(l.ports.model, "가짜 모델");
+}
+
+async function waitListening(port: number, what: string): Promise<void> {
 	const deadline = Date.now() + 15_000;
 	while (Date.now() < deadline) {
-		if (busyPorts([l.ports.model]).length === 1) return `가짜 모델 127.0.0.1:${l.ports.model} (pid ${state.fakeModel.pid}), 에이전트 폴더 ${l.agentDir}`;
+		if (busyPorts([port]).length === 1) return;
 		await Bun.sleep(250);
 	}
-	fail(`가짜 모델이 ${l.ports.model} 포트에서 응답하지 않습니다`);
+	fail(`${what}이 ${port} 포트에서 응답하지 않습니다`);
 }
 
 async function bunInstallStep(state: RunState): Promise<string> {
@@ -1038,6 +1118,169 @@ async function uninstallStep(state: RunState): Promise<string> {
 	return "라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제";
 }
 
+const SIGN_IN_FIXTURE = "test/fixtures/fake-oauth-provider.ts";
+type FakeAuth = typeof import("../test/fixtures/fake-oauth-provider.ts");
+const fakeAuth = async (): Promise<FakeAuth> => await import(join(REPO, SIGN_IN_FIXTURE)) as FakeAuth;
+
+/**
+ * Todo 11, page path: the agent folder without a key that loads the fake sign-in providers (a copy in the run folder, as the
+ * engine extension and as the auth gate script), the fake model and the gate in front of it. No install home yet.
+ */
+async function pageFakeAuthStep(state: RunState): Promise<string> {
+	const { l } = state;
+	for (const dir of [l.home, l.agentDir, l.work]) mkdirSync(dir, { recursive: true });
+	chmodSync(l.agentDir, 0o700);
+	const fixture = await fakeAuth();
+	const extension = join(l.work, basename(SIGN_IN_FIXTURE));
+	copyFileSync(join(REPO, SIGN_IN_FIXTURE), extension);
+	for (const [name, text] of Object.entries(pageAgentFiles(extension, fixture.FAKE_KEY_PROVIDER, fixture.FAKE_AUTH_MODEL))) writeFileSync(join(l.agentDir, name), text, { mode: 0o600 });
+	await startFakeModel(state);
+	const gate = authGatePort(l);
+	state.authGate = Bun.spawn([process.execPath, extension], {
+		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, FAKE_AUTH_PORT: String(gate), FAKE_AUTH_UPSTREAM: `http://127.0.0.1:${l.ports.model}`, FAKE_AUTH_LOG: join(l.work, "fake-auth.jsonl") },
+		stdin: "ignore", stdout: "ignore", stderr: "ignore",
+	});
+	await waitListening(gate, "가짜 로그인 관문");
+	if (existsSync(l.zigminiHome)) fail("페이지 경로 준비 뒤에 설치 홈이 있습니다");
+	return `키 없는 에이전트 폴더(확장 ${fixture.FAKE_OAUTH_PROVIDER}, ${fixture.FAKE_KEY_PROVIDER}), 가짜 모델 ${l.ports.model}, 관문 ${gate}`;
+}
+
+interface PageSetupRun { readonly url: string; readonly done: Promise<Output>; readonly kill: () => void }
+
+/** `zigmini setup --no-open` in a new terminal of the isolated account; resolves when it printed the setup page URL. */
+async function startPageSetup(state: RunState): Promise<PageSetupRun> {
+	const env = shellEnv(state.l, process.env);
+	const problems = isolationProblems(env, state.l);
+	if (problems.length > 0) fail(`격리 환경이 아닙니다: ${problems.join(", ")}`);
+	const proc = Bun.spawn(["/bin/zsh", "-ic", zig(state, PAGE_SETUP)], { cwd: state.l.home, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	let timedOut = false;
+	const timer = setTimeout(() => {
+		timedOut = true;
+		proc.kill("SIGKILL");
+	}, 30 * MINUTE);
+	const printed = Promise.withResolvers<string | null>();
+	let stdout = "";
+	const readOut = (async () => {
+		const decoder = new TextDecoder();
+		for await (const chunk of proc.stdout) {
+			stdout += decoder.decode(chunk, { stream: true });
+			const url = pageStartUrl(stdout);
+			if (url !== null) printed.resolve(url);
+		}
+		printed.resolve(null);
+	})();
+	const done = (async (): Promise<Output> => {
+		const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited, readOut]);
+		clearTimeout(timer);
+		return { code, stdout, stderr, timedOut };
+	})();
+	const url = await printed.promise;
+	if (url === null) {
+		const out = await done;
+		fail(`setup이 설정 화면 주소를 출력하지 않았습니다 (종료 코드 ${out.code})\n${outputTail(out.stdout + out.stderr, 15)}`);
+	}
+	return { url, done, kill: () => proc.kill("SIGTERM") };
+}
+
+/** Runs the page steps; any failure ends the setup process before the step fails, so nothing keeps the page server open. */
+async function drivePage<T>(run: PageSetupRun, body: (page: SetupPage) => Promise<T>): Promise<T> {
+	try {
+		return await body(await openSetupPage(run.url));
+	} catch (error) {
+		run.kill();
+		await run.done;
+		throw error;
+	}
+}
+
+function expectStep(res: { status: number; body: Record<string, unknown> | null }, status: number, step: string | null, what: string): void {
+	if (res.status !== status || (step !== null && res.body?.step !== step)) fail(`${what}: HTTP ${res.status} ${JSON.stringify(res.body)}`);
+}
+
+const PAGE_SETUP = "setup --no-open";
+
+async function pageDeclineStep(state: RunState): Promise<string> {
+	const run = await startPageSetup(state);
+	await drivePage(run, async (page) => {
+		expectStep(await setupCall(page, "/api/setup/language", { lang: "en" }), 200, "consent", "언어 선택");
+		// The page's "Do not agree" button sends an empty answer (web/onboarding-bootstrap/app.js).
+		const declined = await setupCall(page, "/api/setup/consent", { answer: "" });
+		if (declined.status !== 200 || declined.body?.code !== "declined") fail(`동의 거부: HTTP ${declined.status} ${JSON.stringify(declined.body)}`);
+	});
+	const out = await run.done;
+	expectCode(out, EXIT_DECLINED, "페이지에서 동의 거부한 setup");
+	if (existsSync(state.l.zigminiHome)) fail(`동의하지 않았는데 설치 홈이 만들어졌습니다: ${readdirSync(state.l.zigminiHome).join(", ")}`);
+	if (plistsOf(state.l).length > 0 || launchdLabels(state.l.labelPrefix).length > 0) fail("동의하지 않았는데 launchd 에이전트가 생겼습니다");
+	return `설정 화면 주소 출력, 동의 거부 → 종료 코드 ${EXIT_DECLINED}, 설치 홈·launchd 없음`;
+}
+
+async function pageSetupStep(state: RunState): Promise<string> {
+	const { l } = state;
+	mkdirSync(l.zigminiHome, { recursive: true, mode: 0o700 });
+	writeFileSync(join(l.zigminiHome, "config.env"), pageConfigEnv(l), { mode: 0o600 });
+	const run = await startPageSetup(state);
+	const phases: string[] = [];
+	const started = await drivePage(run, async (page) => {
+		expectStep(await setupCall(page, "/api/setup/language", { lang: "en" }), 200, "consent", "언어 선택");
+		expectStep(await setupCall(page, "/api/setup/consent", { answer: CONSENT_WORD }), 200, "license", "동의");
+		expectStep(await setupCall(page, "/api/setup/license", { accept: true }), 200, "install", "엔진 라이선스");
+		expectStep(await setupCall(page, "/api/setup/install", {}), 202, "install", "엔진 설치 시작");
+		const deadline = Date.now() + 20 * MINUTE;
+		for (;;) {
+			const now = await setupCall(page, "/api/setup/state");
+			const phase = now.body?.phase;
+			if (typeof phase === "string" && phases.at(-1) !== phase) phases.push(phase);
+			if (now.body?.installing === false) {
+				expectStep(now, 200, "start", `엔진 설치 끝(오류 ${String(now.body?.error)})`);
+				break;
+			}
+			if (Date.now() > deadline) fail(`엔진 설치가 20분 안에 끝나지 않았습니다 (단계 ${phases.join(",")})`);
+			await Bun.sleep(1000);
+		}
+		return await setupCall(page, "/api/setup/start", {}, 15 * MINUTE);
+	});
+	const out = await run.done;
+	expectCode(out, 0, `zigmini ${PAGE_SETUP}`);
+	if (started.body?.ok !== true || started.body.url !== web(state, "/setup")) fail(`시작 응답이 성공이 아닙니다: HTTP ${started.status} ${JSON.stringify(started.body)}`);
+	const labels = launchdLabels(l.labelPrefix);
+	for (const name of ["gateway", "bridge"]) {
+		if (!labels.includes(`${l.labelPrefix}.${name}`)) fail(`launchd 라벨이 없습니다: ${l.labelPrefix}.${name}`);
+		const home = execSync(["plutil", "-extract", "EnvironmentVariables.HOME", "raw", "-o", "-", join(l.launchAgents, `${l.labelPrefix}.${name}.plist`)]);
+		if (home.stdout.trim() !== l.home) fail(`${name} plist의 HOME이 임시 홈이 아닙니다: ${home.stdout.trim()}`);
+	}
+	const wrongBun = plistBunProblems(state);
+	if (wrongBun.length > 0) fail(`plist의 프로그램이 서비스 Bun이 아닙니다: ${wrongBun.join("; ")}`);
+	return `페이지에서 언어·동의·라이선스·엔진 설치(${phases.join("→")})·시작, setup 종료 코드 0, 다음 주소 ${String(started.body.url)}, 라벨 ${labels.join(", ")}`;
+}
+
+async function pageGatewayStep(state: RunState): Promise<string> {
+	const res = await fetch(web(state, "/setup"), { signal: AbortSignal.timeout(30_000) });
+	const type = res.headers.get("content-type") ?? "";
+	await res.arrayBuffer();
+	if (res.status !== 200 || !type.startsWith("text/html")) fail(`게이트웨이 /setup: HTTP ${res.status} ${type}`);
+	const health = await waitHealth(state, (b) => b.omo === "ready" && typeof b.accounts === "object" && b.accounts !== null, 3 * MINUTE);
+	const accounts = health?.accounts as { ready?: unknown; needsAttention?: unknown } | undefined;
+	if (health?.omo !== "ready" || accounts?.ready !== false) fail(`로그인 전 health가 omo=ready, accounts.ready=false가 아닙니다: ${JSON.stringify(health)}`);
+	return `/setup HTTP 200 (${type.split(";")[0]}), omo=ready, accounts.ready=false, providers=${String(health.providers)}`;
+}
+
+async function pageSignInStep(state: RunState): Promise<string> {
+	const { FAKE_KEY, FAKE_KEY_PROVIDER } = await fakeAuth();
+	const res = await fetch(web(state, "/api/accounts/key"), {
+		method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: FAKE_KEY_PROVIDER, key: FAKE_KEY }), signal: AbortSignal.timeout(MINUTE),
+	});
+	const text = await res.text();
+	if (text.includes(FAKE_KEY)) fail("키 등록 응답에 키가 들어 있습니다");
+	if (res.status !== 200) fail(`키 등록: HTTP ${res.status} ${text.slice(0, 300)}`);
+	const health = await waitHealth(state, (b) => (b.accounts as { ready?: unknown } | undefined)?.ready === true, 2 * MINUTE);
+	if ((health?.accounts as { ready?: unknown } | undefined)?.ready !== true) fail(`키 등록 뒤 accounts.ready가 true가 아닙니다: ${JSON.stringify(health)}`);
+	const logs = join(state.l.zigminiHome, "logs");
+	const names = existsSync(logs) ? readdirSync(logs) : [];
+	const leaked = names.filter((name) => readFileSync(join(logs, name)).includes(FAKE_KEY));
+	if (leaked.length > 0) fail(`키가 로그에 남았습니다: ${leaked.join(", ")}`);
+	return `${FAKE_KEY_PROVIDER} 키 등록 HTTP 200 (${text.slice(0, 80)}), accounts.ready=true, 키는 응답·로그(${names.length}개)에 없음`;
+}
+
 /** Update logs and the error lines of the service logs, kept in the result before cleanup removes the run folder. */
 function gateDiagnostics(l: Layout): Record<string, string> {
 	const found: Record<string, string> = {};
@@ -1059,9 +1302,10 @@ async function finalCleanup(state: RunState): Promise<void> {
 	const started = performance.now();
 	console.log("STEP cleanup start");
 	if (state.gate !== undefined && state.steps.some((item) => item.status === "fail")) state.diagnostics = gateDiagnostics(state.l);
-	if (state.fakeModel !== null) {
-		state.fakeModel.kill("SIGTERM");
-		await state.fakeModel.exited;
+	for (const child of [state.fakeModel, state.authGate]) {
+		if (child === null || child === undefined) continue;
+		child.kill("SIGTERM");
+		await child.exited;
 	}
 	state.cleanup = await cleanupRun(state.l, (line) => console.log(`  cleanup: ${line}`));
 	const ms = Math.round(performance.now() - started);
@@ -1166,11 +1410,19 @@ async function runGateScenario(gate: GateScenario, id: string, outFile: string):
 	console.log(`정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup ${id}`);
 	try {
 		await step(state, "preflight", [], () => preflightStep(l));
-		await step(state, "fake-model", ["preflight"], () => fakeModelStep(state));
+		// Both first steps create the run's home, the cwd of every shell command that follows.
+		if (gate.scenario === "page") await step(state, "page-fake-auth", ["preflight"], () => pageFakeAuthStep(state));
+		else await step(state, "fake-model", ["preflight"], () => fakeModelStep(state));
 		await step(state, "readme-1-bun-install", ["preflight"], () => bunInstallStep(state));
 		await step(state, "readme-2-new-terminal", ["readme-1-bun-install"], () => bunVersionStep(state));
 		await step(state, "service-bun", ["readme-2-new-terminal"], () => serviceBunStep(state));
-		if (gate.scenario === "fresh") {
+		if (gate.scenario === "page") {
+			await step(state, "install-candidate", ["readme-2-new-terminal", "service-bun"], () => gateInstallStep(state, gate.candidate.file, gate.candidate.version));
+			await step(state, "page-consent-decline", ["install-candidate", "page-fake-auth"], () => pageDeclineStep(state));
+			await step(state, "page-setup", ["page-consent-decline"], () => pageSetupStep(state));
+			await step(state, "page-gateway-setup", ["page-setup"], () => pageGatewayStep(state));
+			await step(state, "page-sign-in", ["page-gateway-setup"], () => pageSignInStep(state));
+		} else if (gate.scenario === "fresh") {
 			await step(state, "install-candidate", ["readme-2-new-terminal", "service-bun"], () => gateInstallStep(state, gate.candidate.file, gate.candidate.version));
 			await step(state, "readme-4-setup", ["install-candidate", "fake-model"], () => setupStep(state));
 			await step(state, "candidate-ready", ["readme-4-setup"], () => readyVersionStep(state, gate.candidate.version));
@@ -1247,14 +1499,15 @@ export async function runReleaseGate(options: ReleaseGateOptions, now: Date = ne
 	summary.baseline = baseline;
 	console.log(`RELEASE_GATE candidate ${version} sha256 ${candidate.sha256.slice(0, 12)}, baseline ${baseline.version} (latest ${baseline.latest}, 건너뜀 ${baseline.skipped.map((item) => item.version).join(",") || "없음"})`);
 	const stem = evidence.replace(/\.json$/, "");
-	const fresh = await runGateScenario({ scenario: "fresh", candidate, baseline: null }, id, `${stem}-fresh.json`);
-	const update = await runGateScenario({ scenario: "update", candidate, baseline }, makeRunId(new Date(now.getTime() + 1000)), `${stem}-update.json`);
-	summary.scenarios = {
-		fresh: { ok: fresh.ok, result: relative(dirname(evidence), `${stem}-fresh.json`) },
-		update: { ok: update.ok, result: relative(dirname(evidence), `${stem}-update.json`) },
-	};
-	problems.push(...fresh.failed.map((line) => `fresh ${line}`), ...update.failed.map((line) => `update ${line}`));
-	return finish(fresh.ok && update.ok);
+	const scenarios: Record<string, { ok: boolean; result: string }> = {};
+	for (const [index, scenario] of GATE_SCENARIOS.entries()) {
+		const outcome = await runGateScenario({ scenario, candidate, baseline: scenario === "update" ? baseline : null },
+			makeRunId(new Date(now.getTime() + index * 1000)), `${stem}-${scenario}.json`);
+		scenarios[scenario] = { ok: outcome.ok, result: relative(dirname(evidence), `${stem}-${scenario}.json`) };
+		problems.push(...outcome.failed.map((line) => `${scenario} ${line}`));
+	}
+	summary.scenarios = scenarios;
+	return finish(Object.values(scenarios).every((scenario) => scenario.ok));
 }
 
 export async function runCheck(options: Extract<Options, { mode: "run" }>, now: Date = new Date()): Promise<number> {

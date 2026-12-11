@@ -80,6 +80,40 @@ function bindingEngine(change: Partial<Record<string, unknown>> = {}) {
 	return { calls, command };
 }
 
+const AUTH_CAPABILITY = "auth_rpc";
+const AUTH_MISSING_MESSAGE = new RegExp(`^engine_capability_missing:${AUTH_CAPABILITY}$`);
+const AUTH_MISSING = new RegExp(`^Error: engine_capability_missing:${AUTH_CAPABILITY}$`);
+const PROVIDERS = { providers: [{ id: "zgw-fake", name: "Fake provider", authType: "api_key" }] };
+
+/**
+ * Web onboarding todo 5: the engine's auth RPC as a command function. get_auth_providers answers `providers`, login_cancel
+ * answers {}; `change` replaces one answer (an Error is thrown). Any other command, login_start included, is refused.
+ */
+function authEngine(change: Partial<Record<string, unknown>> = {}) {
+	const calls: { type: string; params: Record<string, unknown> }[] = [];
+	const answers: Record<string, unknown> = { get_auth_providers: PROVIDERS, login_cancel: {}, ...change };
+	const command = async (type: string, params: Record<string, unknown>) => {
+		calls.push({ type, params });
+		if (!Object.hasOwn(answers, type)) throw new Error("unexpected-command");
+		const answer = answers[type];
+		if (answer instanceof Error) throw answer;
+		return answer;
+	};
+	return { calls, command };
+}
+const AUTH_CALLS = (sessionId: string) => [
+	{ type: "get_auth_providers", params: { sessionId } },
+	{ type: "login_cancel", params: { sessionId, provider: "zgw-probe-none" } },
+];
+
+/** The fixture host with its get_auth_providers answer replaced by `data` (a JS expression). */
+function authHost(data: string): string {
+	const source = engineHostSource();
+	const original = source.match(/case "get_auth_providers": data = .*; break;/)?.[0];
+	if (original === undefined) throw new Error("fixture_host_without_auth_rpc");
+	return source.split(original).join(`case "get_auth_providers": data = ${data}; break;`);
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "exact-policy-acknowledgement-with-quickjs-proves-the-capability", async run(m) {
 		const f = installFixture();
@@ -127,9 +161,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			throws(() => m.pinCapabilities({ capabilities }), /^Error: engine_pin_invalid:capabilities$/);
 		}
 	} },
-	{ name: "the-shipping-pin-requires-the-agent-tool-authority-and-its-managed-binding", run(m) {
+	{ name: "the-shipping-pin-requires-the-agent-tool-authority-its-managed-binding-and-the-auth-rpc", run(m) {
 		const pin = JSON.parse(readFileSync(join(ROOT, "src/engine/compat.json"), "utf8"));
-		deepStrictEqual(m.pinCapabilities(pin), [CAPABILITY, BINDING_CAPABILITY]);
+		deepStrictEqual(m.pinCapabilities(pin), [CAPABILITY, BINDING_CAPABILITY, AUTH_CAPABILITY]);
+	} },
+	{ name: "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login", async run(m) {
+		for (const listed of [PROVIDERS, { providers: [] }]) {
+			const { calls, command } = authEngine({ get_auth_providers: listed });
+			await m.proveCapabilities(command, "smoke-1", "/candidate", [AUTH_CAPABILITY], "/scratch");
+			deepStrictEqual(calls, AUTH_CALLS("smoke-1"));
+		}
+	} },
+	{ name: "auth-rpc-a-missing-provider-array-or-a-failed-command-is-a-missing-capability", async run(m) {
+		for (const listed of [undefined, null, {}, { providers: {} }, { providers: "zgw-fake" }, { providers: null }, [PROVIDERS]]) {
+			const { calls, command } = authEngine({ get_auth_providers: listed });
+			await rejects(m.proveCapabilities(command, "smoke-1", "/candidate", [AUTH_CAPABILITY]), AUTH_MISSING, JSON.stringify(listed));
+			deepStrictEqual(calls, AUTH_CALLS("smoke-1").slice(0, 1), JSON.stringify(listed));
+		}
+		for (const [type, count] of [["get_auth_providers", 1], ["login_cancel", 2]] as const) {
+			const cause = new Error("unexpected-command");
+			const { calls, command } = authEngine({ [type]: cause });
+			await rejects(m.proveCapabilities(command, "smoke-1", "/candidate", [AUTH_CAPABILITY]),
+				(error: Error) => AUTH_MISSING_MESSAGE.test(error.message) && error.cause === cause, type);
+			deepStrictEqual(calls, AUTH_CALLS("smoke-1").slice(0, count), type);
+		}
+	} },
+	{ name: "auth-rpc-the-install-smoke-pins-an-engine-that-answers-it-and-refuses-one-without-providers", async run(m) {
+		const f = installFixture();
+		try {
+			symlinkSync("previous", join(f.omo, "current"));
+			writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), authHost("{}"));
+			await rejects(m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000, capabilities: [AUTH_CAPABILITY] } }), AUTH_MISSING);
+			strictEqual(readlinkSync(join(f.omo, "current")), "previous");
+			deepStrictEqual(leftovers(f.omo), []);
+			rmSync(join(f.omo, "1.0.0-zgw"), { recursive: true, force: true });
+			writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), engineHostSource());
+			strictEqual(await m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000, capabilities: [AUTH_CAPABILITY] } }), "1.0.0-zgw");
+			strictEqual(readlinkSync(join(f.omo, "current")), "1.0.0-zgw");
+			deepStrictEqual(leftovers(f.omo), []);
+		} finally { f.clean(); }
 	} },
 	{ name: "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding", async run(m) {
 		const { calls, command } = bindingEngine();

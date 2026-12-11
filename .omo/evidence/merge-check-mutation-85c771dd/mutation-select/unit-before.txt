@@ -1,0 +1,16 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bash -c "cd '/tmp/zgw-before-85c771dd-EDYe' && bun test test/unit/mutation-select.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-select.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '/private/tmp/zgw-before-85c771dd-EDYe/scripts/mutation-select.ts' from '/private/tmp/zgw-before-85c771dd-EDYe/test/unit/mutation-select.guards.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [23.00ms]
+error: script "heavy" exited with code 1

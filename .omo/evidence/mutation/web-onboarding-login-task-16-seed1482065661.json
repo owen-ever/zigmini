@@ -1,0 +1,206 @@
+{
+  "suite": "test/mutation/accounts-change-notice.test.ts",
+  "seed": 1482065661,
+  "excluded": {},
+  "survivors": [],
+  "results": [
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#return stored;",
+      "file": "src/accounts/service.ts",
+      "line": 298,
+      "operator": "statement-deletion",
+      "before": "\t\treturn stored;",
+      "after": "",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/accounts/service.ts#boolean-flip#0#if (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+      "file": "src/accounts/service.ts",
+      "line": 292,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+      "after": "\t\t\tif (verdict?.ok !== false) throw new AccountsError(\"key_rejected\", 400);",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: key_rejected",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/accounts/service.ts#equality-flip#0#return { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+      "file": "src/accounts/service.ts",
+      "line": 295,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+      "after": "\t\t\treturn { keyHint: typeof row?.keyHint !== \"string\" ? row.keyHint : null };",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/accounts/service.ts#boolean-flip#0#private async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {",
+      "file": "src/accounts/service.ts",
+      "line": 561,
+      "operator": "boolean-flip",
+      "before": "\tprivate async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {",
+      "after": "\tprivate async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = true): Promise<T> {",
+      "killedBy": "keys: account writes send the engine command and log one line each: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#if (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+      "file": "src/accounts/service.ts",
+      "line": 292,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+      "after": "",
+      "killedBy": "keys: a rejected key is not stored; engine errors never carry the key or its message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/accounts/service.ts#equality-flip#0#const params = { sessionId, provider, key, ...(region === undefined ? {} : { region }) };",
+      "file": "src/accounts/service.ts",
+      "line": 290,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst params = { sessionId, provider, key, ...(region === undefined ? {} : { region }) };",
+      "after": "\t\t\tconst params = { sessionId, provider, key, ...(region !== undefined ? {} : { region }) };",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/accounts/service.ts#equality-flip#0#const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+      "file": "src/accounts/service.ts",
+      "line": 294,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+      "after": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id !== provider && candidate.authType === \"api_key\");",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#return { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+      "file": "src/accounts/service.ts",
+      "line": 295,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { keyHint: typeof row?.keyHint === \"string\" ? row.keyHint : null };",
+      "after": "",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/accounts/service.ts#equality-flip#0#if (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+      "file": "src/accounts/service.ts",
+      "line": 292,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (verdict?.ok !== true) throw new AccountsError(\"key_rejected\", 400);",
+      "after": "\t\t\tif (verdict?.ok === true) throw new AccountsError(\"key_rejected\", 400);",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: key_rejected",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#this.deps.onAccountsChanged?.();",
+      "file": "src/accounts/service.ts",
+      "line": 567,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.deps.onAccountsChanged?.();",
+      "after": "",
+      "killedBy": "keys: every account change this gateway made asks for one notice re-read; a refused or failed one asks for none (todo 16): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#return result;",
+      "file": "src/accounts/service.ts",
+      "line": 568,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn result;",
+      "after": "",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/accounts/service.ts#equality-flip#1#const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+      "file": "src/accounts/service.ts",
+      "line": 294,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+      "after": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType !== \"api_key\");",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#this.changed();",
+      "file": "src/accounts/service.ts",
+      "line": 566,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.changed();",
+      "after": "",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: false == true",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#this.record(owner, provider, action, \"ok\");",
+      "file": "src/accounts/service.ts",
+      "line": 565,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.record(owner, provider, action, \"ok\");",
+      "after": "",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/accounts/service.ts#logical-flip#0#const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+      "file": "src/accounts/service.ts",
+      "line": 294,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === \"api_key\");",
+      "after": "\t\t\tconst row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider || candidate.authType === \"api_key\");",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/accounts/service.ts#boolean-flip#0#}, true);",
+      "file": "src/accounts/service.ts",
+      "line": 296,
+      "operator": "boolean-flip",
+      "before": "\t\t}, true);",
+      "after": "\t\t}, false);",
+      "killedBy": "keys: a rejected key is not stored; engine errors never carry the key or its message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#this.record(owner, provider, action, failure.code);",
+      "file": "src/accounts/service.ts",
+      "line": 571,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.record(owner, provider, action, failure.code);",
+      "after": "",
+      "killedBy": "keys: a rejected key is not stored; engine errors never carry the key or its message: JSON Parse error: Unexpected EOF",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/accounts/service.ts#statement-deletion#0#this.refuseBusy();",
+      "file": "src/accounts/service.ts",
+      "line": 562,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refuseBusy();",
+      "after": "",
+      "killedBy": "keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ]
+}

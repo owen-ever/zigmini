@@ -1,0 +1,122 @@
+{
+  "task": 32,
+  "id": "20261210140909",
+  "mode": "release-gate-page",
+  "startedAt": "2026-12-10T14:09:32.490Z",
+  "finishedAt": "2026-12-10T14:09:59.417Z",
+  "ok": true,
+  "summary": {
+    "ok": true,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "2.4.0-qa.11",
+    "baseline": null
+  },
+  "isolation": {
+    "root": "~/.zigmini/qa/zigmini-qa-32-20261210140909",
+    "home": "~/.zigmini/qa/zigmini-qa-32-20261210140909/home",
+    "zigminiHome": "~/.zigmini/qa/zigmini-qa-32-20261210140909/home/.zigmini",
+    "bunInstall": "~/.zigmini/qa/zigmini-qa-32-20261210140909/home/.bun",
+    "serviceBun": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun",
+    "agentDir": "~/.zigmini/qa/zigmini-qa-32-20261210140909/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261210140909",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "2.4.0-qa.11",
+      "sha256": "89ac0542a934fd13ad98ccf5d2ec49a3f68c80707cfa8a840f623c8c3096c017",
+      "size": 17622840
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 183,
+      "detail": "홈 ~/.zigmini/qa/zigmini-qa-32-20261210140909/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261210140909/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261210140909.*"
+    },
+    {
+      "name": "page-fake-auth",
+      "status": "pass",
+      "ms": 59,
+      "detail": "키 없는 에이전트 폴더(확장 zgw-fake-oauth, zgw-fake-key), 가짜 모델 18645, 관문 18646"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 2588,
+      "detail": "Bun을 ~/.zigmini/qa/zigmini-qa-32-20261210140909/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 12,
+      "detail": "bun 1.4.5 (~/.zigmini/qa/zigmini-qa-32-20261210140909/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "service-bun",
+      "status": "pass",
+      "ms": 7,
+      "detail": "서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)"
+    },
+    {
+      "name": "install-candidate",
+      "status": "pass",
+      "ms": 258,
+      "detail": "zigmini 2.4.0-qa.11 설치(zigmini-2.4.0-qa.11.tgz)"
+    },
+    {
+      "name": "page-consent-decline",
+      "status": "pass",
+      "ms": 57,
+      "detail": "설정 화면 주소 출력, 동의 거부 → 종료 코드 3, 설치 홈·launchd 없음"
+    },
+    {
+      "name": "page-setup",
+      "status": "pass",
+      "ms": 21029,
+      "detail": "페이지에서 언어·동의·라이선스·엔진 설치(download→check→ready)·시작, setup 종료 코드 0, 다음 주소 http://127.0.0.1:18640/setup, 라벨 com.zigmini.qa-32.20261210140909.bridge, com.zigmini.qa-32.20261210140909.gateway"
+    },
+    {
+      "name": "page-gateway-setup",
+      "status": "pass",
+      "ms": 3,
+      "detail": "/setup HTTP 200 (text/html), omo=ready, accounts.ready=false, providers=0"
+    },
+    {
+      "name": "page-sign-in",
+      "status": "pass",
+      "ms": 1075,
+      "detail": "zgw-fake-key 키 등록 HTTP 200 ({\"ok\":true,\"keyHint\":\"3a91\"}), accounts.ready=true, 키는 응답·로그(2개)에 없음"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 1655,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 4개)"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261210140909.bridge -> 0",
+      "bootout com.zigmini.qa-32.20261210140909.gateway -> 0",
+      "kill -TERM 53926",
+      "trash ~/.zigmini/qa/zigmini-qa-32-20261210140909 -> ~/.Trash/zigmini-qa-32-20261210140909-1796911799211"
+    ],
+    "problems": []
+  }
+}

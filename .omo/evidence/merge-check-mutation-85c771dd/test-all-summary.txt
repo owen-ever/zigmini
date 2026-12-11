@@ -1,0 +1,67 @@
+# test:all on ab6a0fae (env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all)
+== test-all-start 00:51:23 free_kb=84931828 fseventsd_rss_kb=12368
+test_all_exit=0
+== test-all-end 02:06:37 free_kb=84125060 fseventsd_rss_kb=10704
+home_new_entries=0
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-1WCDh1
+ 6579 pass
+ 0 fail
+TEST_SPLIT shared files=404 exit=0
+ 8 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=404 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-kuvVDu
+ 4 pass
+ 0 fail
+ 22 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 564 pass
+ 0 fail
+TEST_SPLIT shared files=143 exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=143 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean

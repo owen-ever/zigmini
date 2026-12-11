@@ -78,8 +78,25 @@ import dev.zigmini.core.NotificationMode
 import dev.zigmini.core.notificationModeOf
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.AccountsStrings
 import dev.zigmini.core.strings.AppStrings
 import dev.zigmini.core.strings.SettingsStrings
+import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountsListing
+import dev.zigmini.app.ui.AccountsState
+import dev.zigmini.app.ui.AccountsStatus
+import dev.zigmini.app.ui.accountErrorText
+import dev.zigmini.app.ui.accountLogin
+import dev.zigmini.app.ui.accountLoginAfter
+import dev.zigmini.app.ui.accountLoginRunning
+import dev.zigmini.app.ui.accountsAttentionOf
+import dev.zigmini.app.ui.accountsStatus
+import dev.zigmini.app.ui.answerAccountLogin
+import dev.zigmini.app.ui.appAccounts
+import dev.zigmini.app.ui.cancelAccountLogin
+import dev.zigmini.app.ui.saveAccountKey
+import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.app.ui.ENGINE_CHECK_PATH
 import dev.zigmini.app.ui.FormalSettings
 import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
@@ -266,6 +283,8 @@ data class UiState(
     val voiceInstall: VoiceInstallStatus? = null,
     /** The user manual shown in place of the connection screen (its "매뉴얼" button); null shows the connection screen. */
     val manual: ManualView? = null,
+    /** Plan web-onboarding-login todo 9: the active gateway's model accounts and this phone's sign-in (ui/AccountsSettings.kt). */
+    val accounts: AccountsState = AccountsState(),
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
@@ -394,6 +413,14 @@ internal data class AppModelTestHooks(
     val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
     /** `GET /api/manual?lang=` as [GatewayApi.manual] answers it. */
     val manual: suspend (ManualLang) -> ManualResult = { ManualResult.Missing },
+    /** The phone accounts routes as ui/AccountsSettings.kt answers them; the default is a gateway without them (404). */
+    val accounts: suspend () -> AccountsListing? = { null },
+    val accountsStatus: suspend () -> AccountsStatus? = { null },
+    val startAccountLogin: suspend (String, String?) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
+    val accountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
+    val answerAccountLogin: suspend (String, String) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
+    val cancelAccountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
+    val saveAccountKey: suspend (String, String) -> String? = { _, _ -> error("accounts are not configured") },
     val openUrl: (String) -> Unit = {},
 )
 
@@ -467,6 +494,10 @@ class AppModel internal constructor(
     private var securityLoad: Job? = null
     private var allowedLoad: Job? = null
     private var baselineLoad: Job? = null
+    private var accountsLoad: Job? = null
+    private var accountLoginWatch: Job? = null
+    /** Counts this phone's own sign-in requests, so a read that started before one of them never overwrites its answer. */
+    private var accountLoginRequests = 0
 
     init {
         if (testHooks == null) {
@@ -606,7 +637,9 @@ class AppModel internal constructor(
         if (list.entries.none { it.gatewayId == target.gatewayId }) return
         if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
         val question = target.itemType == ITEM_QUESTION
-        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null) }
+        _ui.update {
+            it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null, accounts = it.accounts.copy(open = false))
+        }
         setInboxOpen(question)
     }
 
@@ -771,6 +804,8 @@ class AppModel internal constructor(
         allowedLoad?.cancel()
         baselineLoad?.cancel()
         commandsLoad?.cancel()
+        accountsLoad?.cancel()
+        accountLoginWatch?.cancel()
         activitySnapshotSeen = false
         workStatusSnapshotSeen = false
         connectionGeneration++
@@ -781,7 +816,7 @@ class AppModel internal constructor(
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
-                appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false,
+                appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, accounts = AccountsState(),
             )
         }
     }
@@ -821,6 +856,8 @@ class AppModel internal constructor(
                 security = if (state == GatewaySocket.State.OPEN) it.security else it.security.disconnected(),
                 allowedValues = if (state == GatewaySocket.State.OPEN) it.allowedValues else it.allowedValues.copy(loading = false, busy = false),
                 securityBaseline = if (state == GatewaySocket.State.OPEN) it.securityBaseline else it.securityBaseline.copy(loading = false, busy = false),
+                // The attention notice belongs to the connection that reported it; the next snapshot carries the current one.
+                accounts = if (state == GatewaySocket.State.OPEN) it.accounts else it.accounts.copy(attention = emptyList(), loading = false),
             )
         }
         if (state != GatewaySocket.State.OPEN) {
@@ -851,6 +888,7 @@ class AppModel internal constructor(
                 loadUpdateStatus()
                 if (_ui.value.updateBusy) loadUpdateState()
                 loadAppVersion()
+                loadAccounts()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -870,6 +908,7 @@ class AppModel internal constructor(
                 d.copy(open = false, busy = false, request = d.request + 1)
             }) }
             if (_ui.value.hostSupported) refreshHostDocuments()
+            accountsAttentionOf(e.obj["accountsAttention"])?.let(::applyAccountsAttention)
         }
         if (e.type == "attachment.updated" && e.str("state") == "revoked") {
             val id = e.str("attachmentId")
@@ -979,6 +1018,7 @@ class AppModel internal constructor(
                 versionEvents++
                 _ui.update { it.copy(versionNotice = notice, gatewayVersion = notice.current) }
             }
+            "accounts.attention" -> accountsAttentionOf(e.data)?.let(::applyAccountsAttention)
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
             // Every conversation's decisions: the inbox and its badge are global.
@@ -1051,7 +1091,11 @@ class AppModel internal constructor(
                 if (after.omo == "ready" && before.omo != "ready") {
                     commandsLoad?.cancel()
                     _ui.update { it.copy(commands = null, commandsLoading = false, commandsError = null) }
+                    // The gateway cannot list accounts while its engine is away, and re-reads its own notice at engine ready.
+                    loadAccounts()
                 }
+                // No event tells a phone that the Mac signed in meanwhile; a finished turn is the sign to ask a gateway that was not ready.
+                if (e.type == "turn.completed" && _ui.value.accounts.let { it.supported && it.ready != true }) loadAccounts()
                 if (e.type == "turn.completed" && e.conv == before.conv && speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) {
                     speakTurn(e, after.lastAnswer)
                 }
@@ -2432,6 +2476,187 @@ class AppModel internal constructor(
         }
     }
 
+    private fun updateAccounts(change: (AccountsState) -> AccountsState) = _ui.update { it.copy(accounts = change(it.accounts)) }
+
+    private fun accountFailure(e: Exception): String =
+        if (e is GatewayException) accountErrorText(e.error, null, _ui.value.uiLanguage) else describe(e)
+
+    private fun accountsReadFailure(e: Exception): String =
+        if (e is GatewayException) accountErrorText(e.error, null, _ui.value.uiLanguage)
+        else I18n.t(AccountsStrings, "accounts.failed.read", _ui.value.uiLanguage, "detail" to describe(e))
+
+    fun openAccounts() {
+        updateAccounts { it.copy(open = true) }
+        loadAccounts()
+    }
+
+    /** Closing keeps a sign-in that still runs (the user comes back to it from the browser) and drops an ended one. */
+    fun closeAccounts() = updateAccounts {
+        it.copy(open = false, error = null, savedKey = null, login = it.login.takeIf(::accountLoginRunning))
+    }
+
+    /**
+     * Reads the listing and the ready state: on every socket open, when the engine comes back, on the gateway's attention
+     * notice, after a sign-in or a key of this phone, after a turn while the gateway was not ready, and from the screen.
+     * A gateway without the routes (404) leaves nothing to show.
+     */
+    fun loadAccounts() {
+        if (_ui.value.connection != GatewaySocket.State.OPEN) return
+        accountsLoad?.cancel()
+        val s = session
+        val auth = languageAuth()
+        if (_ui.value.accounts.open) updateAccounts { it.copy(loading = true) }
+        accountsLoad = scope.launch {
+            var failure: Exception? = null
+            val listing = try {
+                if (testHooks != null) testHooks.accounts() else remote { appAccounts(auth) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failure = e
+                null
+            }
+            if (s !== session) return@launch
+            if (listing == null && failure == null) {
+                accountLoginWatch?.cancel()
+                updateAccounts { AccountsState(attention = it.attention) }
+                return@launch
+            }
+            if (listing != null) updateAccounts { it.copy(supported = true, listing = listing, login = accountLoginAfter(it.login, listing.login)) }
+            val status = try {
+                if (testHooks != null) testHooks.accountsStatus() else remote { accountsStatus(auth) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (failure == null) failure = e
+                null
+            }
+            if (s !== session) return@launch
+            val unread = failure
+            updateAccounts {
+                val known = if (status == null) it else it.copy(supported = true, ready = status.ready, engineUnsupported = status.unsupported)
+                // An engine that cannot list says so in its status; the listing's own error would only repeat that.
+                known.copy(loading = false, readError = if (unread == null || known.engineUnsupported) null else accountsReadFailure(unread))
+            }
+            watchAccountLogin()
+        }
+    }
+
+    /**
+     * A sign-in step (the page address, the paste prompt, the end) is never published as an event: the gateway shows it only
+     * to the surface that started the sign-in, when that surface asks (plan web-onboarding-login, "Must have"). So the app
+     * asks every [ACCOUNT_LOGIN_POLL_MS] while its sign-in runs, and stops with it.
+     */
+    private fun watchAccountLogin() {
+        if (accountLoginWatch?.isActive == true || !accountLoginRunning(_ui.value.accounts.login)) return
+        val s = session
+        val auth = languageAuth()
+        accountLoginWatch = scope.launch {
+            while (accountLoginRunning(_ui.value.accounts.login)) {
+                delay(ACCOUNT_LOGIN_POLL_MS)
+                val state = _ui.value
+                if (!accountLoginRunning(state.accounts.login)) break
+                if (state.connection != GatewaySocket.State.OPEN || state.accounts.busy) continue
+                val asked = accountLoginRequests
+                val login = try {
+                    if (testHooks != null) testHooks.accountLogin() else remote { accountLogin(auth) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("AppModel", "could not read the sign-in: ${e.javaClass.simpleName}")
+                    continue
+                }
+                if (s !== session) return@launch
+                if (asked == accountLoginRequests) applyAccountLogin(login)
+            }
+        }
+    }
+
+    private fun applyAccountLogin(incoming: AccountLogin?) {
+        val before = _ui.value.accounts.login
+        updateAccounts { it.copy(login = accountLoginAfter(it.login, incoming)) }
+        val after = _ui.value.accounts.login
+        if (after?.phase == "done" && before?.phase != "done") loadAccounts()
+    }
+
+    /** One request of this phone at a time: a sign-in start, an answer, a cancel or a key. A refusal leaves its reason, never what was sent. */
+    private fun accountRequest(call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, then: () -> Unit) {
+        val state = _ui.value
+        if (state.connection != GatewaySocket.State.OPEN || state.accounts.busy) return
+        val s = session
+        val auth = languageAuth()
+        updateAccounts { it.copy(busy = true, error = null, savedKey = null) }
+        scope.launch {
+            try {
+                val change = call(auth)
+                if (s !== session) return@launch
+                accountLoginRequests++
+                updateAccounts(change)
+                then()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (s === session) updateAccounts { it.copy(error = accountFailure(e)) }
+            } finally {
+                if (s === session) updateAccounts { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** [account] names an existing account to sign in again; null adds one. */
+    fun startAccountLogin(provider: String, account: String?) = accountRequest({ auth ->
+        val login = if (testHooks != null) testHooks.startAccountLogin(provider, account) else remote { startAccountLogin(provider, account, auth) }
+        val change: (AccountsState) -> AccountsState = { it.copy(login = login) }
+        change
+    }) { watchAccountLogin() }
+
+    /** Opens the sign-in page of the running sign-in in the browser; the user comes back to paste what the page gives. */
+    fun openAccountLoginPage() {
+        val url = _ui.value.accounts.login?.url ?: return
+        try {
+            if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)
+        } catch (e: Exception) {
+            // The message of a missing browser repeats the sign-in address, so only the kind of failure is logged.
+            Log.w("AppModel", "could not open the sign-in page: ${e.javaClass.simpleName}")
+            updateAccounts { it.copy(error = I18n.t(AccountsStrings, "accounts.failed.browser", _ui.value.uiLanguage)) }
+        }
+    }
+
+    fun answerAccountLogin(value: String) {
+        val dialogId = _ui.value.accounts.login?.prompt?.dialogId ?: return
+        accountRequest({ auth ->
+            val login = if (testHooks != null) testHooks.answerAccountLogin(dialogId, value) else remote { answerAccountLogin(dialogId, value, auth) }
+            val change: (AccountsState) -> AccountsState = { it.copy(login = accountLoginAfter(it.login, login)) }
+            change
+        }) {
+            if (_ui.value.accounts.login?.phase == "done") loadAccounts()
+            watchAccountLogin()
+        }
+    }
+
+    /** The phone's own cancel ends the sign-in here at once; the gateway ends it on its side. */
+    fun cancelAccountLogin() {
+        if (!accountLoginRunning(_ui.value.accounts.login)) return
+        accountRequest({ auth ->
+            if (testHooks != null) testHooks.cancelAccountLogin() else remote { cancelAccountLogin(auth) }
+            val change: (AccountsState) -> AccountsState = { it.copy(login = null) }
+            change
+        }) { accountLoginWatch?.cancel() }
+    }
+
+    /** The key goes to the gateway and is then gone from the app; only the provider id stays, for the "saved" line. */
+    fun saveAccountKey(provider: String, key: String) = accountRequest({ auth ->
+        if (testHooks != null) testHooks.saveAccountKey(provider, key) else remote { saveAccountKey(provider, key, auth) }
+        val change: (AccountsState) -> AccountsState = { it.copy(savedKey = provider) }
+        change
+    }) { loadAccounts() }
+
+    private fun applyAccountsAttention(attention: List<AccountAttention>) {
+        if (attention == _ui.value.accounts.attention) return
+        updateAccounts { it.copy(attention = attention) }
+        loadAccounts()
+    }
+
     private fun loadVoiceSetting() = scope.launch {
         val before = voiceEvents
         val enabled = try {
@@ -2784,5 +3009,11 @@ class AppModel internal constructor(
         /** Bug 119: how long live answer deltas are held before they are applied together (about four 60 Hz frames). */
         const val DELTA_BATCH_MS = 64L
         const val MEMO_DEBOUNCE_MS = 600L
+
+        /**
+         * How often the app asks for its running sign-in. Each step (the gateway's own method pick, the page address, the
+         * paste prompt) shows only on a later read, so at one second the paste field follows the tap after about three.
+         */
+        const val ACCOUNT_LOGIN_POLL_MS = 1_000L
     }
 }
