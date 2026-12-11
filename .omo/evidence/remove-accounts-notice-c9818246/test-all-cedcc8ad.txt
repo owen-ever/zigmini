@@ -1,0 +1,20 @@
+bun run test:all at cedcc8ad (heavy test --clean-env), EXIT 1
+TREE_CHECK before rows=0
+TEST_SPLIT shared files=418 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=418 alone=5 failed=none
+(fail) (unnamed) [5281.86ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+(fail) (unnamed) [5281.86ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+TEST_SPLIT shared files=149 exit=1
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=149 alone=3 failed=shared
+TREE_CHECK result clean
+EXIT 1
