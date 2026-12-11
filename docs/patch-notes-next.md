@@ -308,6 +308,7 @@
 | 590 | [참고: getAllTools가 없을 때의 isEvalOnlyRouting(restoreAs 경로 검사는 중복이 아니어서 감시를 붙임)](#590-참고-getalltools가-없을-때의-isevalonlyroutingrestoreas-경로-검사는-중복이-아니어서-감시를-붙임) | 미착수 | 미정 | 미배정 |
 | 593 | [일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김](#593-일부-뮤테이션-시험이-증거-폴더-설정을-무시하고-저장소-안에-파일을-남김) | 미착수 | 미정 | 미배정 |
 | 607 | [변이 후보 id에 줄 위치가 없어 한 파일 안의 같은 내용 줄은 첫 줄만 변이됨](#607-변이-후보-id에-줄-위치가-없어-한-파일-안의-같은-내용-줄은-첫-줄만-변이됨) | 수정 완료·배포 대기 | 미정 | 작업 108606bd |
+| 611 | [머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림](#611-머지-차례에서-claim이-옛-단계로-거절되고-맨-앞이-된-작업을-깨우는-알림이-없어-작업이-서로-기다림) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1335,6 +1336,73 @@
 - **고치는 방향(제안, 정하지 않음):** 제공자 상태를 "쓸 수 있는 계정이 하나라도 있으면 ok"로 바꾸고, 다시 로그인이 필요한 계정은 계정 줄에만 표시합니다. 시간 제한 막힘(`blockedUntil`이 있는 `auth_error`)은 "다시 로그인 필요"에서 뺄지 함께 정합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `src/accounts/service.ts:104-107,213,216`, 운영 `GET /api/health` 23:2x KST(`accounts.ready=false`, `needsAttention=true`), 엔진 `core/credential-accounts.js`의 `storedSlotBlock`·`liveBlock`.
+
+### 611. 머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림
+
+- **발견:** 2026-12-12 03:1x KST와 04:37 KST. main이 머지 줄(`merge_queue`)을 보다가 찾았습니다. 원인 조사와 기록은 작업 f6f78fe2입니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 세션 기록):** ready인 작업의 claim이 final_test인 작업 때문에 거절됩니다(reason `ahead`, position 2). 바로 뒤 머지 줄에서는 거절된 작업이 맨 앞(ready, waiting true)입니다. 그런데 그 작업은 머지 알림을 기다리며 다시 claim하지 않습니다. 앞에 있다고 했던 작업도 ready가 된 뒤 claim하면, 이번에는 맨 앞의 기다리는 작업 때문에 거절됩니다. 두 작업이 서로의 머지 알림을 기다립니다. 두 번 모두 main이 "다시 claim하라"고 보내서 풀렸습니다.
+- **두 사례 시각표(확인됨, `~/.zigmini-gateway/omo-agent/sessions/`의 작업 세션 기록, 시각은 KST):**
+
+  사례 1: 작업 63902443(버그 607 후속, 아래 A)과 작업 c9818246("다시 로그인 필요" 줄 제거, 아래 B)
+
+  | 시각 | 작업 | 일 | 기록 줄 |
+  | --- | --- | --- | --- |
+  | 12-11 23:40:11 | B | announce final_test(phaseAt 23:40:11) | B 769-780 |
+  | 12-12 00:06:44 | A | announce final_test(phaseAt 00:06:44) | A 3388-3397 |
+  | 01:07:07 | B | announce final_test 다시(같은 단계라 phaseAt은 23:40:11 그대로) | B 984-987 |
+  | 01:37:11 | A | 한 응답에서 announce(ready)와 claim을 함께 부름 | A 3473 |
+  | 01:37:12 | A | claim 결과: 거절, `ahead` B(final_test), 판정한 자기 단계 final_test(phaseAt 00:06:44) | A 3477 |
+  | 01:37:12 | A | announce 결과: ready, waiting true(claim이 먼저 처리돼 남긴 값), phaseAt 01:37:12 | A 3476 |
+  | 01:37 | A | claim 결과의 옛 단계를 "표시 문제"로 보고 B의 머지 알림을 기다리기로 함 | A 3479 |
+  | 03:17:43 | B | 한 응답에서 announce(ready)와 claim을 함께 부름. 이번에는 announce가 먼저 처리됨 | B 1149-1152 |
+  | 03:17:44 | B | claim 결과: 거절, `ahead` A(ready, waiting) | B 1153 |
+  | 03:17:44 | A | B의 머지 예고(upcoming)를 받음. "merged 알림을 기다린다"고 판단하고 claim하지 않음 | A 3499-3501 |
+  | 03:18:26 | B | claim 다시: 거절, `ahead` A | B 1215-1217 |
+  | 03:18:38 | main | A에 "다시 claim하라" 보냄(command_seq 15) | A 3508 |
+  | 03:18:41 | A | claim 승인 | A 3510-3512 |
+  | 03:19:10 | A | release merged `b3105ebf`, B에 merged와 turn_free 알림 | A 3532-3534 |
+
+  사례 2: 작업 c9818246(위 B)과 작업 eea553cc(버그 609, 아래 E)
+
+  | 시각 | 작업 | 일 | 기록 줄 |
+  | --- | --- | --- | --- |
+  | 00:14:20 | E | announce final_test(phaseAt 00:14:20) | E 889-901 |
+  | 03:19:45 | B | announce final_test(tested 895015d8, phaseAt 03:19:45) | B 1303-1306 |
+  | 04:37:00 | B | 한 응답에서 announce(ready)와 claim을 함께 부름 | B 1368 |
+  | 04:37:02 | B | claim 결과: 거절, `ahead` E(final_test), 판정한 자기 단계 final_test(phaseAt 03:19:45) | B 1372 |
+  | 04:37:02 | B | announce 결과: ready, waiting true, phaseAt 04:37:01 | B 1371 |
+  | 04:37:37 | main | B에 "다시 claim하라" 보냄(command_seq 12) | B 1392 |
+  | 04:37:39 | B | claim 승인 | B 1394-1396 |
+  | 04:37:55 | B | release merged `44bb2487` | B 1402-1404 |
+
+- **원인 1(확인됨, 세션 기록과 재현): claim이 같은 응답의 announce(ready)보다 먼저 처리되면 옛 단계 final_test로 판정됩니다.**
+  - 단계 순서 자체는 맞습니다. ready(2)가 final_test(1)보다 앞입니다(`src/merge/queue.ts:18`, `:90-98`). main이 본 "final_test가 ready보다 앞"은 순서 규칙 때문이 아닙니다.
+  - 같은 final_test끼리는 먼저 들어간 작업이 앞입니다(`:97`). 사례 1에서 A의 final_test(00:06:44)는 B(23:40:11)보다 늦고, 사례 2에서 B(03:19:45)는 E(00:14:20)보다 늦습니다. 그래서 두 claim 모두 거절됐습니다.
+  - 근거: 거절된 claim 결과의 `entry.phase`가 final_test이고 phaseAt이 옛 값입니다. 같은 응답의 announce 결과는 ready인데 waiting이 true입니다. announce는 이전 entry의 waiting 값을 이어받으므로(`:222`), claim이 먼저 waiting을 true로 쓴 것입니다(`:249-251`).
+  - 처리 순서는 매번 다릅니다(확인됨, 기록). B는 03:17:43에는 announce가 먼저, 04:37:00에는 claim이 먼저 처리됐습니다. `MergeQueue`는 호출이 들어온 순서대로 하나씩 처리합니다(`:156-161`). 엔진이 한 응답의 두 도구 호출을 동시에 보내서 도착 순서가 바뀌는 것으로 봅니다(추정, 엔진 코드는 확인하지 않음).
+- **원인 2(확인됨, 코드와 재현): 거절된 작업을 다시 깨우는 알림은 다른 작업이 머지 줄에서 빠질 때만 나갑니다.**
+  - claim이 거절되면 그 작업에 waiting true만 적고 알림은 보내지 않습니다(`src/merge/queue.ts:249-251`).
+  - turn_free 알림("다시 claim하라")은 `wake`만 보냅니다(`:188-195`). `wake`를 부르는 곳은 release(`:272`), withdraw(`:284`), 끝난 작업 정리(`:181-186`)뿐입니다.
+  - 그래서 다음 두 경우에는 알림이 없습니다. 첫째, 거절된 작업이 자기 announce로 단계가 올라 맨 앞이 될 때입니다. 둘째, 앞에 있던 작업이 claim했다가 맨 앞의 기다리는 작업 때문에 거절될 때입니다. 둘 다 머지 줄에서 빠지는 작업이 없습니다.
+  - 원인 1만으로는 한 번 거절될 뿐입니다. 원인 2 때문에 거절된 작업이 맨 앞인 채로 멈춥니다. 두 사례 모두 이 두 원인으로 설명됩니다.
+- **원인 3(확인됨, 문구 대조와 기록): 규칙과 도구 설명은 "머지 예고를 기다린 뒤 다시 claim"인데, 예고 문구는 다시 claim하라고 하지 않습니다.**
+  - 공통 규칙 20번(`assets/agent/gateway-rules.md:61`): "거절되면 머지하지 않고 머지 예고를 기다린 뒤 다시 `claim`을 부릅니다." 도구 설명(`host/omo-bridge/task-control.ts:109`): "when refused, wait for a merge notice and claim again."
+  - 머지 예고(upcoming) 문구는 "곧 머지한다"와 최종 시험 안내만 씁니다(`src/merge/queue.ts:126-129`). 다시 claim하라는 문구는 turn_free에만 있습니다(`:134`).
+  - 사례 1에서 A는 03:17:44에 B의 예고를 받았습니다. 규칙 문구대로라면 다시 claim해서 바로 승인됐을 것입니다(재현 4단계). 하지만 A는 예고 문구대로 "B가 머지한다"고 읽고 merged 알림을 기다렸습니다(A 기록 3501).
+  - 도구 설명에는 announce(ready)와 claim을 차례로 부르라는 말이 없습니다(`host/omo-bridge/task-control.ts:107-111`). 두 작업은 이 둘을 한 응답에서 함께 불렀습니다.
+- **재현(확인됨):** 실제 `MergeQueue`(origin/dev 44bb2487의 `src/merge/queue.ts`)를 메모리 저장소로 돌렸습니다. 게이트웨이, 운영 DB, 운영 머지 줄은 쓰지 않았고, 격리 `ZIGMINI_HOME`·`ZGW_HOME`에는 파일이 생기지 않았습니다.
+  - 사례 1 순서(claim 먼저): A 거절(`ahead` B(final_test), 판정 단계 final_test) → 머지 줄 A(ready, waiting)가 맨 앞 → B announce(ready) 뒤 claim 거절(`ahead` A) → B 다시 claim도 거절 → 그동안 A가 받은 알림은 upcoming 하나뿐 → A가 다시 claim하면 승인.
+  - 대조: 같은 상태에서 announce(ready)를 먼저 끝내고 claim하면 A는 바로 승인됩니다.
+  - 사례 2 순서: B 거절(`ahead` E(final_test)) → B가 맨 앞(waiting)인데 알림 없음 → E가 최종 시험을 마치고 ready·claim하면 E도 거절(`ahead` B). main이 끼어들지 않으면 사례 1과 같이 서로 기다립니다.
+  - 증거: `.omo/evidence/bug611-merge-turn-f6f78fe2/repro.ts.txt`(재현 스크립트, `bun repro.ts <worktree>`로 실행), `repro-output.txt`(출력).
+- **영향 범위:** 같은 저장소의 같은 대상 브랜치로 머지하는 작업 세션입니다. 시험을 통과한 작업이 main이 끼어들 때까지 dev에 머지하지 못합니다. 사례 1에서 A는 01:37부터 03:18까지 약 1시간 41분 기다렸습니다. 두 작업이 모두 ready이고 기다리면 main 없이는 풀리지 않습니다. 운영자가 쓰는 제품 기능(웹, 앱, 대화)에는 영향이 없습니다.
+- **고치는 방향(제안, 정하지 않음):**
+  1. 게이트웨이(권장, 원인 2): 머지 줄이 바뀔 때마다(announce 단계 변경, claim 거절, release, withdraw, 끝난 작업 정리) 차례를 가진 작업이 없고 맨 앞 작업이 waiting이면, 그 작업에 turn_free 알림을 보냅니다. 이 하나로 두 사례가 모두 풀립니다. 원인 1의 순서 경쟁이 생겨도 거절된 작업이 곧 다시 claim하기 때문입니다.
+  2. 도구 설명과 공통 규칙 20번(원인 1, 3): announce(ready)를 끝낸 뒤 claim을 부르라고 씁니다. 다시 claim하게 하는 알림이 무엇인지(turn_free)와 upcoming 예고의 뜻을 문구로 맞춥니다.
+  3. 선택: claim이 단계(ready, tested_sha)를 함께 받아 한 번에 처리하게 해서 순서 경쟁을 없앱니다. 1을 하면 꼭 필요하지는 않습니다.
+  - 고칠 때는 위 재현 순서를 단위 시험으로 만들어 고치기 전에 실패하는지 먼저 확인합니다. `test/mutation/merge-turn.test.ts`가 감시하는 영역에 새 알림 조건을 넣습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `src/merge/queue.ts:18,90-98,156-161,181-195,222-227,249-251,272,284,126-134`, `src/work.ts:736-777`, `host/omo-bridge/task-control.ts:107-111`, `assets/agent/gateway-rules.md:61`(기준 origin/dev 44bb2487. 운영 2.5.0-beta 설치본의 `src/merge/queue.ts`도 같은 내용임을 비교로 확인). 세션 기록 줄 번호는 위 시각표에 적었습니다.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
