@@ -1,0 +1,9 @@
+== before-tree 00:45:40 free_kb=85849644 fseventsd_rss_kb=7136
+== before-run 00:45:40 free_kb=85811456 fseventsd_rss_kb=7136
+before_exit=1
+== after-run 00:45:40 free_kb=85811380 fseventsd_rss_kb=7200
+after_exit=0
+== tsc 00:46:06 free_kb=85433812 fseventsd_rss_kb=8288
+tsc_exit=0
+== end 00:46:07 free_kb=85433760 fseventsd_rss_kb=8288
+before_tree_trashed

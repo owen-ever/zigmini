@@ -1,11 +1,14 @@
 /**
  * Merge turn and merge notices (work 3680071a). Works that merge into the same target branch of the same repository take
  * one merge turn at a time. A work near the end (ready, then final_test) goes before a work still preparing, so a later
- * code merge never invalidates a running final test; a documentation-only merge invalidates no test and may go at once.
- * Other registered works get notices with the branch and its changed files, so they merge it before their one final test.
+ * code merge never invalidates a running final test; a merge of documentation or version values only invalidates no test
+ * and may go at once. That "docs only" value comes from classifyChanges, the same classification as zigmini merge-check:
+ * a release commit changes only version values and documentation, and the same code must not be tested twice (operator
+ * decision 2026-12-11). Other registered works get notices with the branch and its changed files, so they merge it
+ * before their one final test.
  * Entries leave only by release, withdraw or the end of their work; there is no time-based removal.
  */
-import { gitLines, isDocPath } from "./classify.ts";
+import { gitLines } from "./classify.ts";
 import { MERGE_NOTICE } from "./notice.ts";
 
 export const MERGE_QUEUE_SETTING = "merge.queue";
@@ -26,6 +29,7 @@ export interface MergeEntry {
 	readonly before: WaitingPhase;
 	readonly testedSha: string | null;
 	readonly files: readonly string[];
+	/** True when the branch changes only documentation or version values (stored name kept for saved entries). */
 	readonly docsOnly: boolean;
 	readonly announcedAt: string;
 	readonly phaseAt: string;
@@ -53,7 +57,8 @@ export interface QueueDeps {
 	now(): string;
 	/** The repository identity: the absolute git common dir of `path`. */
 	repoOf(path: string): Promise<string>;
-	branchFiles(repo: string, target: string, branch: string): Promise<string[]>;
+	/** The branch's changed files since its merge base with the target, and the ones that are code (classifyChanges). */
+	branchChanges(repo: string, target: string, branch: string): Promise<{ files: string[]; code: string[] }>;
 	/** False once the work completed, failed or was cancelled (or no longer exists). */
 	active(workId: string): boolean;
 	title(workId: string): string;
@@ -117,7 +122,7 @@ function fileList(files: readonly string[]): string {
 export function noticeText(notice: MergeNotice, display: (path: string) => string = (path) => path): string {
 	const head = "Gateway merge notice (informational, no report needed).";
 	const who = `Work "${notice.from.title}" (${notice.from.workId.slice(0, 8)}), branch ${notice.from.branch}, repository ${display(notice.repo)}, target ${notice.target}.`;
-	const files = `Changed files (${notice.files.length}): ${fileList(notice.files) || "none"}. Documentation only: ${notice.docsOnly ? "yes" : "no"}.`;
+	const files = `Changed files (${notice.files.length}): ${fileList(notice.files) || "none"}. Documentation or version values only: ${notice.docsOnly ? "yes" : "no"}.`;
 	if (notice.kind === "upcoming") {
 		return `${head} ${who} It will merge soon. ${files} If your final test has not started, merge ${notice.from.branch} into your branch first and run the final test once. ` +
 			"If your final test is already running, keep it running; the merge turn keeps a work in its final test ahead of a later code merge. See the order with zgw_merge action status.";
@@ -203,7 +208,7 @@ export class MergeQueue {
 			if (!(input.phase in PHASE_RANK)) throw new MergeQueueError("invalid_merge_phase");
 			if (!input.branch.trim()) throw new MergeQueueError("invalid_merge_branch");
 			const { repo, target } = await this.group(input);
-			const files = await this.deps.branchFiles(repo, target, input.branch);
+			const changes = await this.deps.branchChanges(repo, target, input.branch);
 			const notices: MergeNotice[] = [];
 			let entries = this.prune(this.entries(), notices);
 			const now = this.deps.now();
@@ -212,7 +217,7 @@ export class MergeQueue {
 			const phaseChanged = old?.phase !== input.phase;
 			let entry: MergeEntry = {
 				workId, title: this.deps.title(workId), repo, target, branch: input.branch, phase: input.phase, before: input.phase,
-				testedSha: input.testedSha ?? old?.testedSha ?? null, files, docsOnly: files.every(isDocPath),
+				testedSha: input.testedSha ?? old?.testedSha ?? null, files: changes.files, docsOnly: changes.code.length === 0,
 				announcedAt: old?.announcedAt ?? now, phaseAt: phaseChanged ? now : old.phaseAt,
 				noticeSent: old?.noticeSent ?? false, waiting: old?.waiting ?? false,
 			};
@@ -233,8 +238,8 @@ export class MergeQueue {
 			let entries = this.prune(this.entries(), notices);
 			const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);
 			if (!old) throw new MergeQueueError("merge_not_announced");
-			const files = old.phase === "merging" ? old.files : await this.deps.branchFiles(repo, target, old.branch);
-			let me: MergeEntry = { ...old, files, docsOnly: files.every(isDocPath) };
+			const changes = old.phase === "merging" ? null : await this.deps.branchChanges(repo, target, old.branch);
+			let me: MergeEntry = changes === null ? old : { ...old, files: changes.files, docsOnly: changes.code.length === 0 };
 			const decision = claimDecision(entries, me);
 			if (decision.granted && me.phase !== "merging") {
 				if (!me.noticeSent) {

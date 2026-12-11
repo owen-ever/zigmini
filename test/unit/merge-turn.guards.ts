@@ -38,7 +38,11 @@ function rig(m: Modules, branches: Record<string, string[]> = {}): Rig {
 		save: (value) => { stored.value = value; },
 		now: () => new Date(Date.UTC(2026, 10, 19, 0, 0, tick++)).toISOString(),
 		repoOf: async (path) => path.startsWith("/r/") ? "/r/.git" : `${path}/.git`,
-		branchFiles: async (_repo, _target, branch) => files.get(branch) ?? [],
+		// The fake classification: Markdown files are documentation, everything else is code.
+		branchChanges: async (_repo, _target, branch) => {
+			const changed = files.get(branch) ?? [];
+			return { files: changed, code: changed.filter((file) => !file.endsWith(".md")) };
+		},
 		active: (workId) => active.has(workId),
 		title: (workId) => `work ${workId}`,
 	};
@@ -276,18 +280,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(text.includes("(A1234567)") && text.includes("~/.git") && text.includes("feat/a"));
 		ok(text.includes(`Changed files (${files.length}): src/f0.ts`));
 		ok(text.includes(`… (+2)`) && !text.includes(`src/f${m.queue.NOTICE_FILES_MAX}.ts`));
-		ok(text.includes("Documentation only: no.") && text.includes("merge feat/a into your branch first"));
+		ok(text.includes("Documentation or version values only: no.") && text.includes("merge feat/a into your branch first"));
 		deepStrictEqual(payload.merge_notice, { kind: "upcoming", from_work_id: "A1234567890", from_title: "T", branch: "feat/a", repo: "~/.git",
 			target: "dev", files, docs_only: false, merged_sha: null });
 		const merged = String(m.queue.noticeText({ ...notice, kind: "merged", files: ["docs/a.md"], docsOnly: true, mergedSha: "abc" }));
-		ok(merged.includes("merged into dev at abc") && merged.includes("Documentation only: yes.") && merged.includes("zigmini merge-check --tested <the commit you tested> --target origin/dev: exit 0 means no new test run is needed (the security check rule still applies)."));
+		ok(merged.includes("merged into dev at abc") && merged.includes("Documentation or version values only: yes.") && merged.includes("zigmini merge-check --tested <the commit you tested> --target origin/dev: exit 0 means no new test run is needed (the security check rule still applies)."));
 		const remote = String(m.queue.noticeText({ ...notice, kind: "merged", target: "origin/dev" }));
 		ok(remote.includes("--target origin/dev:") && !remote.includes("origin/origin/"));
 		const free = String(m.queue.noticeText({ ...notice, kind: "turn_free" }));
 		ok(free.includes("call zgw_merge action claim again"));
 		ok(String(m.queue.noticeText({ ...notice, files: [] })).includes("Changed files (0): none."));
 		const exact = String(m.queue.noticeText({ ...notice, files: files.slice(0, m.queue.NOTICE_FILES_MAX) }));
-		ok(exact.includes(`src/f${m.queue.NOTICE_FILES_MAX - 1}.ts. Documentation only`) && !exact.includes("(+"));
+		ok(exact.includes(`src/f${m.queue.NOTICE_FILES_MAX - 1}.ts. Documentation or version values only`) && !exact.includes("(+"));
 	} },
 ];
 
