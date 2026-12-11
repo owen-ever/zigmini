@@ -82,18 +82,26 @@ function buildSandbox() {
 	copyFileSync(join(ROOT, "src/heavy-slots.ts"), join(dir, "src/heavy-slots.ts"));
 	copyFileSync(join(ROOT, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
 	writeFileSync(join(dir, "bin/docker"), `#!/bin/sh
+echo "$1" >>"$FAKE_CALLS"
 [ "$1" = image ] && exit 0
 [ "$1" = ps ] && exit 0
 { echo "slot=$ZGW_HEAVY_SLOT"; ls "$FAKE_SLOTS" 2>/dev/null; } >"$FAKE_OUT"
 exit 0
 `);
 	chmodSync(join(dir, "bin/docker"), 0o755);
-	const run = (extra: Record<string, string>, homes: Record<string, string> = { HOME: join(dir, "home"), ZGW_HOME: join(dir, "home") }) =>
-		Bun.spawnSync(["bash", join(dir, "android/build.sh"), "test"], {
+	const build = join(dir, "android/build.sh");
+	const spawn = (argv: string[], extra: Record<string, string> = {}, homes: Record<string, string> = { HOME: join(dir, "home"), ZGW_HOME: join(dir, "home") }) =>
+		Bun.spawnSync(argv, {
 			env: { PATH: `${join(dir, "bin")}:${process.env.PATH}`, ...homes, ZGW_ANDROID_LOCK: join(dir, "gradle.lock"),
-				FAKE_SLOTS: hs.slotDir(homes), FAKE_OUT: join(dir, "out"), ...extra },
+				FAKE_SLOTS: hs.slotDir(homes), FAKE_OUT: join(dir, "out"), FAKE_CALLS: join(dir, "calls"), ...extra },
+			timeout: 20_000,
 		});
-	return { dir, run, seen: () => readFileSync(join(dir, "out"), "utf8").trim().split("\n") };
+	const run = (extra: Record<string, string>, homes?: Record<string, string>) => spawn(["bash", build, "test"], extra, homes);
+	return {
+		dir, build, heavy: join(dir, "host/heavy-slot.ts"), spawn, run,
+		seen: () => readFileSync(join(dir, "out"), "utf8").trim().split("\n"),
+		calls: () => readFileSync(join(dir, "calls"), "utf8").trim().split("\n"),
+	};
 }
 
 test("android/build.sh test runs Gradle inside the android slot and releases it", () => {
@@ -107,6 +115,37 @@ test("android/build.sh test runs Gradle inside the android slot and releases it"
 		rmSync(s.dir, { recursive: true, force: true });
 	}
 }, 30_000);
+
+test("bug 608: build.sh mutation inside an android, test or omo-check slot exits 2 at once and names the command to run instead", () => {
+	for (const outer of ["android", "test", "omo-check"]) {
+		const s = buildSandbox();
+		try {
+			const r = s.spawn(["bun", s.heavy, "run", outer, "--", "bash", s.build, "mutation", "1"]);
+			const err = r.stderr.toString();
+			expect({ outer, code: r.exitCode, waited: err.includes("슬롯 대기") }).toEqual({ outer, code: 2, waited: false });
+			expect(err).toContain(`bun run heavy mutation -- bash ${s.build} mutation 1`);
+			expect(s.calls()).not.toContain("run");
+			expect(hs.holders(join(s.dir, "home/heavy-slots"))).toEqual([]);
+		} finally {
+			rmSync(s.dir, { recursive: true, force: true });
+		}
+	}
+}, 90_000);
+
+test("bug 608: heavy mutation -- build.sh mutation and build.sh mutation alone run Gradle in the mutation slot; bug 461: build.sh test inside it takes no slot", () => {
+	const s = buildSandbox();
+	try {
+		for (const argv of [["bun", s.heavy, "run", "mutation", "--", "bash", s.build, "mutation", "1"], ["bash", s.build, "mutation", "1"]]) {
+			expect({ argv, code: s.spawn(argv).exitCode }).toEqual({ argv, code: 0 });
+			expect(s.seen()).toEqual(["slot=mutation", "mutation-1", "total-1", "total-2"]);
+		}
+		expect(s.spawn(["bun", s.heavy, "run", "mutation", "--", "bash", s.build, "test"]).exitCode).toBe(0);
+		expect(s.seen()).toEqual(["slot=android", "mutation-1", "total-1", "total-2"]);
+		expect(hs.holders(join(s.dir, "home/heavy-slots"))).toEqual([]);
+	} finally {
+		rmSync(s.dir, { recursive: true, force: true });
+	}
+}, 90_000);
 
 test("check.ts and android/build.sh take their slots in the same folder for the same environment", async () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-same-"));
