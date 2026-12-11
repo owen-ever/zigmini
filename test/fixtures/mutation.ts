@@ -117,10 +117,17 @@ export const NUMBER_SHIFT: MutationOperator = {
 	name: "number-shift", pattern: /(?<![\w.])\d+(?![\w.])/g, replace: (m) => String(Number(m) + 1),
 };
 
-/** Every mutant of the regions, in a stable order. */
+/**
+ * Every mutant of the regions, in a stable order.
+ * Bug 607: a mutant id names the line by its content, so EQUIVALENT lists survive line moves. Lines of one file with the
+ * same content are told apart by their copy number in enumeration order: the first keeps the plain id (existing
+ * EQUIVALENT ids stay valid), the next ones end in "#copy<n>". The same line reached again through an overlapping region
+ * keeps its copy number, so it is listed once.
+ */
 export function enumerateMutants(regions: readonly MutationRegion[], extra: readonly MutationOperator[] = []): Mutant[] {
 	const mutants: Mutant[] = [];
 	const seen = new Set<string>();
+	const copies = new Map<string, number[]>();
 	for (const { file, anchor, lines: span } of regions) {
 		const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
 		const [start, end] = region(lines, anchor, span);
@@ -128,8 +135,13 @@ export function enumerateMutants(regions: readonly MutationRegion[], extra: read
 			const before = lines[line]!;
 			const code = before.trim();
 			if (!code || code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")) continue;
+			const sameContent = copies.get(`${file}#${code}`) ?? [];
+			if (!sameContent.includes(line)) sameContent.push(line);
+			copies.set(`${file}#${code}`, sameContent);
+			const copy = sameContent.indexOf(line);
+			const suffix = copy === 0 ? "" : `#copy${copy + 1}`;
 			const add = (operator: string, occurrence: number, after: string) => {
-				const id = `${file}#${operator}#${occurrence}#${code}`;
+				const id = `${file}#${operator}#${occurrence}#${code}${suffix}`;
 				if (after === before || seen.has(id)) return;
 				seen.add(id);
 				mutants.push({ id, file, line: line + 1, operator, before, after });
