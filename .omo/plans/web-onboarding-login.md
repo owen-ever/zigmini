@@ -258,7 +258,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Parallelization: Wave 3 | Blocked by: 2 | Blocks: 7, 9
   References: `src/hub.ts:123-124,154-168`; `src/protocol.ts`; engine `anthropic-subscription/sign-in-again.js:3-58`, `core/credential-accounts.js:24-31,83`; `docs/patch-notes-next.md:2775` (improvement 423).
   Acceptance criteria: unit tests: exact engine error text -> guidance + one notice; two failed turns -> exactly one notice event; status ok -> notice cleared; seeded isolated auth.json with a `claude-cli` slot `default` carrying `signInRequired` -> status marks it `needs_attention` at start; mutation sentinels >= 20%.
-  QA scenarios: happy - contract harness with a fake provider needing attention publishes the notice at engine ready; failure - an unrelated provider error publishes nothing. Evidence `.omo/evidence/web-onboarding-login/task-8-web-onboarding-login.txt`.
+  QA scenarios: happy - contract harness with a fake provider needing attention publishes the notice when a screen reads the status after engine ready (`GET /api/accounts/status`), and engine ready alone opens no accounts session (changed by operator decision C3 option R, main command_seq 55, 2026-12-11: background reads never open the accounts session); failure - an unrelated provider error publishes nothing. Evidence `.omo/evidence/web-onboarding-login/task-8-web-onboarding-login.txt`.
   Commit: Y | feat(accounts): notify when a model account needs to sign in again
 
 - [x] 9. Add account state and phone-safe sign-in to the Android app
@@ -349,7 +349,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   What to do / Must NOT do:
   - Nothing calls `hub.attachAccounts(accounts)` in `src/main.ts` (near the AccountsService construction), so the production gateway never publishes `accounts.attention` (IS-6). Wire it before the engine link starts.
   - The engine's `auth_accounts_changed` after a gateway key set reached the link about 60 s late (todo 8 evidence `run3-contract.log` ATTN_TRACE; cause not proven). Find the cause from code flow; if the gateway's own account writes do not reach the hub promptly, re-read the attention state from the service's change hook as well, at the cause, without a timer.
-  Acceptance criteria: an integrated contract on the real `src/main.ts` path (isolated gateway with `fakeAuth`) that fails before and passes after: a fake provider needing attention publishes one `accounts.attention` at engine ready, and a key set through `POST /api/accounts/key` updates the notice without waiting for a late engine event; mutation sentinel.
+  Acceptance criteria: an integrated contract on the real `src/main.ts` path (isolated gateway with `fakeAuth`) that fails before and passes after: a fake provider needing attention publishes one `accounts.attention` when a screen reads the status after engine ready (engine ready alone opens no accounts session; operator decision C3 option R, main command_seq 55), and a key set through `POST /api/accounts/key` updates the notice without waiting for a late engine event; mutation sentinel.
   Parallelization: Wave 4 (inside todo 12) | Blocked by: 2, 4, 8 | Blocks: 7, 9
 
 - [x] 17. Follow-up from the todo 12 verifier: the web access change must not make a later `zigmini start` restart the bridge
@@ -387,7 +387,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
 | IS-3 | 3, 6 | todo 3 happy (browser consent card and access form on loopback) and failure (front host 403 incl. confirmSchema), todo 6 happy (consent record equal) | `task-3-...txt`, `task-6-...txt` |
 | IS-4 | 1, 2, 4, 7 | todo 7 happy (fake OAuth + key from /setup) | `task-7-web-onboarding-login/` |
 | IS-5 | 4, 7, 9 | todo 7 happy (sign-in button before any account, chat answered); todo 9 acceptance (`ready:false` banner) | `task-7-web-onboarding-login/`, `task-9-...txt` |
-| IS-6 | 2, 8, 7, 9 | todo 8 happy (one notice at engine ready); todo 7 happy (web header notice + re-login button); todo 9 happy (app header notice) | `task-8-...txt`, `task-7-web-onboarding-login/`, `task-9-...txt` |
+| IS-6 | 2, 8, 7, 9 | todo 8 happy (one notice when a screen reads the status after engine ready, or when a key is set; C3 option R); todo 7 happy (web header notice + re-login button); todo 9 happy (app header notice) | `task-8-...txt`, `task-7-web-onboarding-login/`, `task-9-...txt` |
 | IS-7 | 2, 4, 7 | todo 4 happy (login, pin, order, reset, remove, test refusal); todo 7 happy (remove confirmation with shared-folder warning) | `task-4-...txt` |
 | IS-8 | 2, 3, 4, 7, 9 | todo 2 guard (secret sentinels absent, `accounts_change` log line without secrets) + todo 4 table | `task-2-...md`, `task-4-...txt` |
 | IS-9 | 12, 7 | todo 12 happy (browser: enabled form, lan, restart, QR) | `task-12-...txt` |
