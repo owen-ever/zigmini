@@ -1,7 +1,7 @@
-// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" settings section and the header notice of the
-// web UI, over the gateway's accounts routes (src/accounts/api.ts). The rules are pure functions (which provider comes
-// first, what an account may offer, what a running sign-in shows, which line a refusal gets); mountAccounts and
-// mountAccountsHead bind them to the page with the document, the fetches and the timer app.js hands in, so
+// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" settings section of the web UI, over the
+// gateway's accounts routes (src/accounts/api.ts). The rules are pure functions (which provider comes first, what an
+// account may offer, what a running sign-in shows, which line a refusal gets); mountAccounts binds them to the page
+// with the document, the fetches and the timer app.js hands in, so
 // test/unit/accounts-web.test.ts and the mutation run drive everything without a browser.
 // Secrets: an API key or a pasted code lives only in its password field until it is sent; the field is emptied before the
 // request leaves, and nothing here writes a value to browser storage, to an attribute or to a text node.
@@ -185,62 +185,9 @@ export function failureLine(status, body) {
 }
 
 /**
- * The header: the re-login notice with its button while a provider must sign in again (plan IS-6), else one sign-in
- * button while no account is usable (IS-5), else nothing. `attention` is the provider list of accounts.attention.
- */
-export function headView(status, attention) {
-	if (attention.length > 0) return { shown: true, notice: t("accounts.head.attention", { names: attention.map((provider) => provider.name).join(", ") }), label: t("accounts.head.relogin") };
-	if (status?.ready === false) return { shown: true, notice: null, label: t("accounts.head.signIn") };
-	return { shown: false, notice: null, label: "" };
-}
-
-/**
- * The header notice. It reads GET /api/accounts/status, which every caller may read and which waits for a current status;
- * `accounts` of /api/health answers with the last known one and is "not ready" until the first read after a gateway start.
- * A read that fails keeps what is shown; the next gateway event reads again.
- */
-export function mountAccountsHead(deps) {
-	const s = { status: null, attention: [] };
-
-	function render() {
-		const view = headView(s.status, s.attention);
-		deps.notice.hidden = view.notice === null;
-		deps.notice.textContent = view.notice ?? "";
-		deps.button.hidden = !view.shown;
-		deps.button.textContent = view.label;
-	}
-
-	function status(read) {
-		s.status = read;
-		s.attention = read.providers.filter((provider) => provider.state === "needs_attention");
-		render();
-	}
-
-	async function refresh() {
-		const reply = await ask(deps.fetch, ACCOUNTS_STATUS_PATH);
-		if (reply.status === 200) status(reply.body);
-	}
-
-	/** Every gateway event: the notice event and a new connection's snapshot carry the notice; both, and engine ready, read the status. */
-	async function event(e) {
-		const notice = e.type === "accounts.attention" ? e.data : e.type === "state.snapshot" ? e.data.accountsAttention : undefined;
-		if (notice !== undefined) {
-			s.attention = notice.providers;
-			render();
-		}
-		if (notice !== undefined || e.type === "state.snapshot" || (e.type === "omo.status" && e.data.status === "ready")) await refresh();
-	}
-
-	deps.button.onclick = () => deps.open();
-	onLanguageChange(render);
-	render();
-	return { refresh, status, event };
-}
-
-/**
  * The settings section. `deps.request` sends with the page's owner proof (the accounts routes are the Mac's);
  * `deps.fetch` is the plain fetch for the status every caller may read. `deps.onStatus` gets each status the section
- * reads (the header notice and the setup steps follow it).
+ * reads (the setup steps follow it).
  */
 export function mountAccounts(deps) {
 	const doc = deps.document;
