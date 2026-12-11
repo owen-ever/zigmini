@@ -366,6 +366,10 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Acceptance criteria: no reference to the key remains (grep), settings-i18n-web and web i18n tests stay green.
   Parallelization: Wave 6 (inside todo 11) | Blocked by: 7 | Blocks: -
 
+- [x] 19. Follow-up from the pre-dev-merge gate mutation run: the owner-guard survivor (deletion of `return false;` in `proxied`, dead code removed) and the engine-install license mutation region re-anchored after todo 6 (commits 180aa232, ac6f45ba; verifier confirmed).
+
+- [x] 20. Follow-up from the pre-dev-merge contract gate: the accounts session must not change the agent, maintenance and probe contracts of origin/dev. C1 closes an opening accounts session before a maintenance hold, C2 ends a replaced test service's login, C3 (operator decision option R, main command_seq 55) keeps background status reads (engine ready, auth_accounts_changed, sign-in error turn, /api/health) from opening the accounts session; explicit reads and user operations still open it (commits b0e278f7, 4e764b52; six origin/dev contract files 44/14 before, 58/0 after, unchanged; verifier confirmed).
+
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 - [x] F1. Plan compliance audit
