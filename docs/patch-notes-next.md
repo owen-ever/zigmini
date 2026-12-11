@@ -1120,6 +1120,7 @@
 - **영향 범위:** 시험만입니다. 부하가 큰 `test:all`이 시험 실패 없이도 실패로 끝날 수 있습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-30/F.md`("Open: `(unnamed)` hook timeout"), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(gate 5b), `runs/testall-gate5b.json`(작업 루트 `.t30-root`, 저장소 밖).
+- **재발 기록:** 2026-12-11 14:14~15:43 KST, 작업 78679eeb(버그 608)의 최종 `test:all`(커밋 e43cbfff). 공유 계약 실행의 마지막 파일 `work-stop-evidence`의 시험 6개가 모두 통과한 뒤 `(fail) (unnamed) [5163.47ms] a beforeEach/afterEach hook timed out`이 남았습니다(594 통과, 1 건너뜀, 1 실패). 같은 커밋에서 `test:contract`만 다시 돌리자(15:45~16:57) 종료 0이었습니다(`.omo/evidence/bug608-78679eeb/summary.md`).
 
 ### 574. agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름
 
@@ -1308,7 +1309,9 @@
   - 확인됨(코드): 안쪽이 기다리는 동안 공용 슬롯 폴더(`~/.zigmini/heavy-slots`)의 `exclusive-wait`를 쥡니다. 그래서 이 맥의 다른 작업도 새 무거운 명령을 시작하지 못합니다(`host/heavy-slot.ts:194-195`). 멈춘 실행을 끝내야 풀립니다.
   - 바깥이 test·omo-check여도 같습니다(같은 `needsSlot` 경로, 추정: 재현은 android만 함). 제품 동작에는 영향이 없습니다.
 - **고치는 방향(제안, 정하지 않음):** `runHeavy`가 단독이 아닌 슬롯 안에서 단독 종류를 요청받으면 기다리지 않고, 바깥 종류와 올바른 명령을 알려 준 뒤 바로 실패하게 합니다. 바깥 자리를 물려받아 total 1자리만 더 잡는 방식은 461의 단독 실행 보장을 깨므로 권하지 않습니다. 고치기 전에 실패하는 감시 시험을 더합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정(작업 78679eeb, 운영자 결정 "지금 고침"):** 위 방향으로 고쳤습니다. `nestedExclusive`가 바깥 종류를 찾으면 `runHeavy`는 슬롯 폴더를 건드리지 않고 올바른 명령(`bun run heavy mutation -- <명령>`)을 알린 뒤 종료 코드 2로 끝납니다. `android/build.sh`는 바꾸지 않았습니다. 슬롯 파일 형식과 잠금 규칙도 그대로입니다.
+  - 확인됨(고치기 전 코드로 격리 재현): 바깥 test·omo-check에서도 안쪽이 `exclusive-wait`를 쥔 채 "슬롯 대기: mutation"으로 멈췄습니다(`.omo/evidence/bug608-78679eeb/before-fix-repro-test-omo-check.txt`). 새 시험은 고치기 전에 3개 실패(CLI는 20초 상한에서 종료 코드 143), 고친 뒤 통과합니다(`before-fix-heavy-slot-test.txt`, `after-fix-heavy-slot-test.txt`).
+- **담당 / 예정 버전 / 상태:** 작업 78679eeb / 미정 / 수정 완료·배포 대기.
 - **근거:** `host/heavy-slot.ts:25-28,59-61,194-209,247-264,308-318`, `android/build.sh:106-114`, `test/unit/heavy-slot.guards.ts:334`(기준 origin/dev c1586da4). 재현 기록은 저장소에 남기지 않았습니다(임시 폴더는 정리함).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)

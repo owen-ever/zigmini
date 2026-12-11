@@ -20,7 +20,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"function slotNames", "function totalNames", "export function claim", "function discard", "function isLeftover", "export function reap",
 		"export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
-		"export function exitStatus", "export async function runHeavy",
+		"export function exitStatus", "export async function runHeavy", "export function nestedExclusive", "export function nestedLine",
 	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 ];
 
@@ -336,6 +336,18 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.isExclusive("mutation"), true);
 		strictEqual(hs.isExclusive("test"), false);
 	} },
+	{ name: "bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused", run: ({ hs }) => {
+		for (const outer of ["android", "test", "omo-check"] as const) strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer, outer);
+		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "mutation" }, "mutation"), null, "the same kind reuses the outer slot");
+		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "mutation" }, "android"), null, "bug 461: a build inside a mutation run");
+		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "test" }, "android"), null, "a non-exclusive kind waits for a free total slot");
+		strictEqual(hs.nestedExclusive({}, "mutation"), null);
+		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "toString" }, "mutation"), null);
+		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", CI: "true" }, "mutation"), null);
+		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", ZGW_HEAVY_SLOTS: "off" }, "mutation"), null);
+		const line = hs.nestedLine("omo-check", "mutation", ["bash", "android/build.sh", "mutation", "1"]);
+		ok(line.includes("omo-check") && line.includes("bun run heavy mutation -- bash android/build.sh mutation 1"), line);
+	} },
 	{ name: "reap-tolerates-paths-removed-while-it-checks-owners", run: ({ hs }) => withDir((dir) => {
 		held(dir, ".claim-test-1-901", 901);
 		held(dir, "total-1", 903);
@@ -476,6 +488,31 @@ const PROCESS: readonly Guard<Modules>[] = [
 			strictEqual(code, 4);
 			strictEqual(existsSync(join(dir, "other")), false);
 		}
+	}) },
+	{ name: "bug-608-runHeavy-refuses-an-exclusive-kind-inside-another-slot-without-waiting", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const ran = join(dir, "ran");
+		const command = ["sh", "-c", `touch "${ran}"`];
+		for (const outer of ["android", "test", "omo-check"] as const) {
+			held(slots, "total-1", 1081);
+			held(slots, `${outer}-1`, 1081);
+			const notices: string[] = [];
+			const code = await hs.runHeavy("mutation", command, {
+				env: { PATH: process.env.PATH, ZGW_HEAVY_SLOT: outer }, dir: slots, pid: 1082, alive: ALIVE, now: () => 0,
+				notice: (line) => notices.push(line),
+				sleep: async () => { throw new Error(`bug 608: mutation waited inside the ${outer} slot that its own caller holds`); },
+			});
+			strictEqual(code, 2, outer);
+			strictEqual(existsSync(ran), false, `${outer}: the refused command ran`);
+			deepStrictEqual(readdirSync(slots).sort(), [`${outer}-1`, "total-1"].sort(), `${outer}: the refusal changed the slot folder`);
+			strictEqual(notices.length, 1, outer);
+			ok(notices[0]!.includes(outer) && notices[0]!.includes(`bun run heavy mutation -- sh -c touch "${ran}"`), notices.join("\n"));
+			rmSync(slots, { recursive: true });
+		}
+		strictEqual(await within(hs.runHeavy("mutation", command, { env: { PATH: process.env.PATH, ZGW_HEAVY_SLOT: "mutation" }, dir: slots }),
+			10_000, "mutation inside mutation waited"), 0);
+		ok(existsSync(ran), "a mutation command inside a mutation slot did not run");
+		strictEqual(existsSync(slots), false);
 	}) },
 	{ name: "sigterm-and-sigint-release-the-slot", run: ({ script }) => withDir(async (dir) => {
 		for (const [signal, expected] of [["SIGTERM", 143], ["SIGINT", 130]] as const) {
