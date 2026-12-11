@@ -1291,6 +1291,26 @@
 - **담당 / 예정 버전 / 상태:** 작업 108606bd / 미정 / 수정 완료·배포 대기.
 - **근거:** `test/fixtures/mutation.ts:121-148`(고치기 전), `.omo/evidence/merge-check-mutation-85c771dd/mutation-select/exhaustive-runs.txt`, `.omo/evidence/bug607-108606bd/`.
 
+### 608. 무거운 명령 슬롯 android(또는 test·omo-check) 안에서 `./android/build.sh mutation`을 돌리면 자기 슬롯을 기다리며 멈춤
+
+- **발견:** 2026-12-11 KST, 작업 8bd0f0d8(개선 594)의 1차 최종 시험. 원인 조사와 기록은 작업 1ace7e08입니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 재현):** `bun run heavy android --clean-env -- ./android/build.sh mutation ...`이 Gradle을 띄우지 않고 "슬롯 대기: mutation"만 내며 멈춥니다. 8bd0f0d8에서는 종료 코드 143으로 끝났습니다.
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 바깥 `heavy android`가 total 1자리와 android 슬롯을 잡고, 자식 환경에 `ZGW_HEAVY_SLOT=android`를 넣습니다(`host/heavy-slot.ts:308-311`). `--clean-env`도 이 값을 남깁니다(`cleanEnv` 뒤에 더함, `:308`).
+  2. `android/build.sh mutation`은 종류를 mutation으로 정합니다(`android/build.sh:108-109`). `ZGW_HEAVY_SLOT`(android)이 mutation과 다르므로 `heavy-slot.ts run mutation`으로 자신을 다시 실행합니다(`:112-113`). 같은 종류일 때만 바깥 슬롯을 다시 씁니다.
+  3. 안쪽 실행의 `needsSlot`은 true입니다(`host/heavy-slot.ts:59-61`). 바깥 종류(android)가 같은 종류도 아니고 단독 종류도 아니기 때문입니다.
+  4. mutation은 단독 종류라 total 2자리를 모두 잡아야 합니다(`:196-203`). total 1자리는 바깥 프로세스(안쪽의 부모)가 쥐고 있고, 부모는 안쪽이 끝나기를 기다립니다. 부모가 살아 있으므로 회수(`reap`)도 하지 않습니다. 그래서 대기(`:247-264`)가 끝나지 않습니다.
+  - 재현(격리 `ZIGMINI_HOME`, 가짜 `docker`, 8초 상한): 4초 시점에 `total-1`·`android-1`의 주인은 바깥 heavy-slot(pid A), `exclusive-wait`와 `.wait-*.json`의 주인은 그 자식인 안쪽 `heavy-slot.ts run mutation -- bash android/build.sh mutation 1`(부모 pid A)이었습니다. 출력은 "슬롯 대기: mutation (사용 중: A, 안쪽 pid)" 하나였고, 상한에서 SIGALRM(142)으로 끝났습니다. 끝난 뒤 슬롯 폴더와 프로세스는 남지 않았습니다.
+  - 종료 코드 143은 바깥 heavy-slot이 SIGTERM을 받아 `process.exit(143)`으로 끝난 값으로 봅니다(`:318`). 누가 SIGTERM을 보냈는지는 확인하지 않았습니다(추정: 그 작업의 시간 상한이나 정지).
+- **버그 461 처리와 갈라지는 곳(확인됨, 코드):** 461은 "mutation 안에서 다른 종류" 방향만 다룹니다. `needsSlot`은 바깥이 단독 종류(mutation)면 안쪽 Android 빌드에 슬롯을 요구하지 않습니다(`host/heavy-slot.ts:60`, 감시 `test/unit/heavy-slot.guards.ts:334`). 반대 방향인 "단독이 아닌 슬롯 안에서 단독 종류"는 처리가 없어서, 안쪽이 바깥이 쥔 자리를 영원히 기다립니다. `android/build.sh:107`의 주석 "The outer slot is reused"도 같은 종류일 때만 맞습니다.
+- **올바른 사용법(확인됨, 같은 재현 환경):** `bun run heavy mutation -- ./android/build.sh mutation 1`과 `./android/build.sh mutation 1`(build.sh가 스스로 mutation 슬롯을 잡음)은 둘 다 바로 Gradle 단계(가짜 `docker run`)까지 가서 종료 코드 0으로 끝났습니다. `bun run test:mutation`(`scripts/mutation-run.ts`)은 스스로 슬롯을 잡지 않아 이 문제가 없습니다(확인됨, 코드 검색).
+- **영향 범위:**
+  - 확인됨(코드): 안쪽이 기다리는 동안 공용 슬롯 폴더(`~/.zigmini/heavy-slots`)의 `exclusive-wait`를 쥡니다. 그래서 이 맥의 다른 작업도 새 무거운 명령을 시작하지 못합니다(`host/heavy-slot.ts:194-195`). 멈춘 실행을 끝내야 풀립니다.
+  - 바깥이 test·omo-check여도 같습니다(같은 `needsSlot` 경로, 추정: 재현은 android만 함). 제품 동작에는 영향이 없습니다.
+- **고치는 방향(제안, 정하지 않음):** `runHeavy`가 단독이 아닌 슬롯 안에서 단독 종류를 요청받으면 기다리지 않고, 바깥 종류와 올바른 명령을 알려 준 뒤 바로 실패하게 합니다. 바깥 자리를 물려받아 total 1자리만 더 잡는 방식은 461의 단독 실행 보장을 깨므로 권하지 않습니다. 고치기 전에 실패하는 감시 시험을 더합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `host/heavy-slot.ts:25-28,59-61,194-209,247-264,308-318`, `android/build.sh:106-114`, `test/unit/heavy-slot.guards.ts:334`(기준 origin/dev c1586da4). 재현 기록은 저장소에 남기지 않았습니다(임시 폴더는 정리함).
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
