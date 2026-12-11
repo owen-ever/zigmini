@@ -899,7 +899,6 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         voice = if (state.voiceAvailable) { { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } } } else null,
     )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
-    AccountsNoticeBar(state.accounts, actions.openAccounts)
 }
 
 /**

@@ -96,10 +96,7 @@ const STRINGS = [
 	["accounts.unsupported", "The installed engine cannot sign in from this page.", "설치된 엔진은 이 화면에서 로그인할 수 없습니다."],
 	["accounts.unsupported.hint", "Update zigmini to get an engine that can. Until then, run omo in the terminal and type /login.",
 		"zigmini를 업데이트하면 이 화면에서 로그인할 수 있는 엔진이 설치됩니다. 그때까지는 터미널에서 omo를 실행한 뒤 /login을 입력하세요."],
-	// The chat header and a chat line that a new sign-in fixes
-	["accounts.head.signIn", "Sign in to a model account", "모델 계정에 로그인"],
-	["accounts.head.relogin", "Sign in again", "다시 로그인"],
-	["accounts.head.attention", "Needs a new sign-in: {names}", "다시 로그인 필요: {names}"],
+	// A chat line that a new sign-in fixes
 	["accounts.chat.relogin", "Sign in again", "다시 로그인"],
 	// The setup steps of /setup
 	["setup.title", "Set up zigmini", "zigmini 설정"],
