@@ -30,3 +30,11 @@ The removed head guards took their two anchors (web/accounts.js `export function
   (was theAttentionEventShowsTheHeaderNotice...), theSettingsEntryLeadsToTheScreenWhereAClaudeSignInEndsWithThePastedCode
   (was theBannerLeadsToTheScreen...), anOlderGatewayShowsNoAccountsEntry, and the web header tests in accounts-web.test.ts
   and cli-setup.test.ts. Removed with the code: the two web head guards and the Android banner and attention screen tests.
+
+## Merge decision for the Manual survivor
+
+Main decided (work command 9) that the ManualMutationTest survivor does not block this merge. Reason: the global rule runs
+"the mutation tests that watch the changed source files". This branch does not change Manual.kt or its tests
+(`git diff --name-only origin/dev...HEAD -- android | grep -i manual` finds nothing), and the test that watches the changed
+file, AccountsMutationTest, killed all 40 chosen mutants (seed 13307790232349). The Manual survivor (seed 13318162542937,
+`manualResultOf$default@ICONST_4#0:4to3`) stays recorded under bug 266.
