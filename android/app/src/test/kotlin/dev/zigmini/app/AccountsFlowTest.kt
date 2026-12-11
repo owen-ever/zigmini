@@ -3,6 +3,7 @@ package dev.zigmini.app
 import android.os.Bundle
 import android.os.Looper
 import android.util.SparseArray
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -15,6 +16,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountsNoticeKind
+import dev.zigmini.app.ui.accountsNoticeText
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewaySocket
@@ -129,11 +133,9 @@ class AccountsFlowTest {
             listOfNotNull("saved instance state".takeIf { secret in savedInstanceState() })
 
     @Test
-    fun anOlderGatewayShowsNoAccountsEntryAndNoBanner() {
+    fun anOlderGatewayShowsNoAccountsEntry() {
         fake.olderGatewayWithoutAccounts = true
         launch()
-        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
-        rule.onNodeWithTag("accounts-attention").assertDoesNotExist()
         tap("connection-status")
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings-accounts").assertDoesNotExist()
@@ -141,11 +143,12 @@ class AccountsFlowTest {
     }
 
     @Test
-    fun theBannerLeadsToTheScreenWhereAClaudeSignInEndsWithThePastedCode() {
+    fun theSettingsEntryLeadsToTheScreenWhereAClaudeSignInEndsWithThePastedCode() {
         launch()
         rule.onNodeWithTag("input").performTextInput("draft-control")
-        rule.onNodeWithTag("accounts-sign-in-banner").assertIsDisplayed()
-        tap("accounts-notice-open")
+        tap("connection-status")
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(text("accounts.notice.signIn"), substring = true))
+        scrollAndTap("settings-accounts")
         rule.onNodeWithTag("accounts-screen").assertIsDisplayed()
 
         scrollAndTap("account-sign-in-$CLAUDE_ACCOUNTS")
@@ -170,7 +173,9 @@ class AccountsFlowTest {
 
         tap("accounts-close")
         rule.onNodeWithTag("accounts-screen").assertDoesNotExist()
-        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assertTextEquals(text("accounts.title"))
+        rule.runOnIdle { controller.get().onBackPressedDispatcher.onBackPressed() }
+        settle()
         tap("send")
         assertEquals("sending was never blocked", 1, frames.size)
         assertTrue(frames.single().contains("draft-control"))
@@ -206,22 +211,25 @@ class AccountsFlowTest {
     }
 
     @Test
-    fun theAttentionEventShowsTheHeaderNoticeWhoseButtonOpensTheAccountsScreen() {
+    fun theAttentionEventNamesTheProviderOnTheSettingsEntryAndNeverInTheChat() {
         fake.signedIn(CLAUDE_ACCOUNTS, needsSignIn = true)
         launch()
         fun attention(providers: String) =
             model.handleEnvelope(parseEnvelope("""{"type":"accounts.attention","conv":"*","data":{"providers":[$providers]}}""")!!)
         attention("""{"id":"$CLAUDE_ACCOUNTS","name":"Anthropic Subscription (Claude Pro/Max)","state":"needs_attention"}""")
         settle()
-        rule.onNodeWithTag("accounts-attention").assertIsDisplayed()
-        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
-        tap("accounts-notice-open")
+        val notice = accountsNoticeText(AccountsNoticeKind.ATTENTION, listOf(AccountAttention(CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)")), UiLanguage.EN)
+        rule.onNodeWithTag("input").assertIsDisplayed()
+        rule.onAllNodes(hasText(notice, substring = true), useUnmergedTree = true).assertCountEquals(0)
+        tap("connection-status")
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(notice, substring = true))
+        scrollAndTap("settings-accounts")
         rule.onNodeWithTag("accounts-screen").assertIsDisplayed()
         rule.onNodeWithTag("account-again-$CLAUDE_ACCOUNTS-default").performScrollTo().assertIsDisplayed()
 
         attention("")
         settle()
         tap("accounts-close")
-        rule.onNodeWithTag("accounts-attention").assertDoesNotExist()
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assert(!hasText(notice, substring = true))
     }
 }

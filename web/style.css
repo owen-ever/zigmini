@@ -533,9 +533,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
    radius); its accounts, a key field, a running sign-in and a removal confirmation stack inside it, 8px apart. The existing
    pieces are used as they are: device-main/name/sub for texts, text-btn and update-run for buttons, access-form and
    access-input for fields, update-ask/update-line/update-note/update-link for a sign-in, inbox-dismiss for the confirmation and
-   info-tip for the two tooltips. The header button is the update-notice text button in the warning colour; the notice beside
-   it names the providers and wraps like any header text, so a name is never cut. */
-.update-notice.accounts-open { flex: none; color: var(--warn); white-space: nowrap; }
+   info-tip for the two tooltips. */
 #accounts { outline: none; }
 .accounts-body { display: flex; flex-direction: column; gap: 8px; }
 .accounts-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
@@ -614,10 +612,6 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
 	.device-revoke { min-height: 44px; }
 	#accounts .text-btn, #accounts .update-run, #notion-settings .text-btn, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
-	/* The sign-in button and the re-login notice take the row beside the avatar; the header's buttons follow below at full width
-	   instead of being squeezed into a column. */
-	.chat-head:has(.accounts-open:not([hidden])) { flex-wrap: wrap; }
-	#accounts-attention { flex: 1 1 calc(100% - 44px); }
 }
 @media (max-width: 900px) {
 	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); }

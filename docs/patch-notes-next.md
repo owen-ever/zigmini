@@ -1322,6 +1322,20 @@
 - **담당 / 예정 버전 / 상태:** 작업 78679eeb / 미정 / 수정 완료·배포 대기.
 - **근거:** `host/heavy-slot.ts:25-28,59-61,194-209,247-264,308-318`, `android/build.sh:106-114`, `test/unit/heavy-slot.guards.ts:334`(기준 origin/dev c1586da4). 재현 기록은 저장소에 남기지 않았습니다(임시 폴더는 정리함).
 
+### 609. Claude 계정 하나만 잠깐 막혀도 Claude 전체가 "다시 로그인 필요", 게이트웨이 전체가 "계정 준비 안 됨"으로 판정됨
+
+- **발견:** 2026-12-11 23:22 KST, 운영자가 앱 머리줄에 "다시 로그인 필요: Claude"가 뜬 화면을 보냄. 그때 엔진은 연결됨이고 Claude 모델로 대화가 됐습니다. 조사는 작업 c9818246입니다.
+- **증상(확인됨, 운영 API와 엔진 상태):** 운영 `GET /api/health`의 `accounts`가 `ready: false`, `needsAttention: true`였습니다. 같은 때 운영 엔진에는 Claude 계정이 2개 있었고, 그중 1개만 Claude CLI 인증 실패 판정(`auth_error`, `authVerdict` 있음)으로 23:12~23:27 KST의 15분 시간 제한 막힘 상태였습니다. 다른 1개는 막힘이 없고 확인 결과가 성공이었습니다. 계정 값과 이름은 읽거나 적지 않았습니다(항목 개수, 막힘 이유, 시각만 확인).
+- **원인(확인됨, 코드 흐름):**
+  1. 게이트웨이는 계정 목록에서 한 계정이라도 `needs_sign_in`, `signedOut`, `auth_error`·`disabled` 막힘이면 그 제공자 전체를 `needs_attention`으로 정합니다(`src/accounts/service.ts:104-107`, `:213`). 같은 제공자에 쓸 수 있는 다른 계정이 있어도 같습니다.
+  2. `ready`는 `ok`인 제공자가 하나라도 있을 때만 true입니다(`:216`). Claude만 설정된 설치에서는 Claude가 `needs_attention`이 되는 순간 `ready`가 false가 됩니다. 실제로는 다른 Claude 계정이 대화를 받고 있습니다.
+  3. 엔진의 Claude 경로는 시간 제한이 있는 `auth_error` 막힘을 시간이 지나면 다시 확인합니다(엔진 `credential-accounts.js`의 `storedSlotBlock`). 그래서 이 막힘은 15분 뒤 저절로 풀릴 수 있는데, 화면은 "다시 로그인 필요"로 보여 줍니다.
+- **판정:** 막힌 계정이 하나 있다는 사실은 맞습니다. 하지만 "Claude 다시 로그인 필요"와 "쓸 수 있는 계정 없음(ready false)"은 틀린 판정입니다. 시간 제한 막힘이 다시 확인에서 계속 실패하는지(실제로 다시 로그인이 필요한지)는 확인하지 않았습니다(추정 불가, 운영 인증 상태를 바꾸지 않음).
+- **영향 범위:** 웹 설정 "모델 계정"의 첫 줄, 앱 "모델 계정" 버튼의 설명 줄, `/setup` 단계의 다음 버튼, `GET /api/health`의 `accounts.ready`. 머리줄 고정 줄은 작업 c9818246에서 없앴으므로 대화 화면에는 더 이상 보이지 않습니다.
+- **고치는 방향(제안, 정하지 않음):** 제공자 상태를 "쓸 수 있는 계정이 하나라도 있으면 ok"로 바꾸고, 다시 로그인이 필요한 계정은 계정 줄에만 표시합니다. 시간 제한 막힘(`blockedUntil`이 있는 `auth_error`)은 "다시 로그인 필요"에서 뺄지 함께 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `src/accounts/service.ts:104-107,213,216`, 운영 `GET /api/health` 23:2x KST(`accounts.ready=false`, `needsAttention=true`), 엔진 `core/credential-accounts.js`의 `storedSlotBlock`·`liveBlock`.
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
@@ -1786,6 +1800,7 @@
 - **원인(추정):** 두 변이는 Kotlin이 기본 인자용으로 만든 다리 메서드 `manualResultOf$default`에 있습니다. 감시 테스트가 이 다리 메서드를 거치는 호출을 확인하지 않거나, 기본값 표시(마스크) 변이가 결과를 바꾸지 않는 동등 변이일 수 있습니다. 어느 쪽인지 확인하지 않았습니다.
 - **영향:** Android 뮤테이션 전체 실행(`./android/build.sh mutation`)이 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다. 일반 테스트(`./android/build.sh test`)는 통과합니다.
 - **다시 관찰(2026-12-04, 에이전트 격리 작업 8a5b5044 할 일 28):** 같은 `ManualMutationTest`의 `manualResultOf$default` 변이가 시드 `1907890818400124`(`ARETURN#0:returnNull`)와 `1912883953386024`(`IFEQ#0:negate`)에서도 살아남아 `./android/build.sh mutation`이 종료 코드 1로 끝났습니다. 할 일 28 검증자는 Manual.kt와 그 시험을 바꾸지 않은 474dcca5에서 같은 시드로 재현했습니다. 원인은 위와 같이 추정으로 남깁니다(감시 누락인지 동등 변이인지 확인하지 않음). 근거: `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:54`, `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:69`.
+- **다시 관찰(2026-12-12, 작업 c9818246):** `./android/build.sh mutation`(시드 `13318162542937`)에서 `manualResultOf$default@ICONST_4#0:4to3`이 살아남아 종료 코드 1로 끝났습니다. 그 브랜치는 Manual.kt와 그 시험을 바꾸지 않았습니다(`git diff origin/dev...HEAD -- android`에는 계정 파일만 있음). 원인은 위와 같이 추정입니다. 근거: `.omo/evidence/remove-accounts-notice-c9818246/mutation/summary.md`.
 - **담당:** 미배정(발견: 작업 ff65ebf1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
 

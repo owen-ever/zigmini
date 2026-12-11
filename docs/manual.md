@@ -354,7 +354,7 @@ zigmini answers with the model accounts you sign in to here. The accounts are st
 - A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the README's Install section shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
-When no account is signed in, the chat header shows **Sign in to a model account**. When an account needs a new sign-in (for example after an engine update), the header shows **Needs a new sign-in: <names>** with **Sign in again**, and the account shows **Needs a new sign-in**. Sending is never refused; a chat error that a new sign-in fixes also shows **Sign in again**.
+The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
 
 #### Notion
 
@@ -634,7 +634,7 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 ### 4.11 Model accounts
 
-Open "Model accounts" on the connection screen. It shows the same accounts as the web, with **Read again** and **Close**. When no account is signed in, a row under the chat header says **Sign in to a model account**; when one needs a new sign-in it says **Sign in again: <names>**. **Sign in** opens the accounts screen.
+Open "Model accounts" on the connection screen. It shows the same accounts as the web, with **Read again** and **Close**. When no account is signed in, the "Model accounts" button says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
 On the phone you can view the accounts, sign in, sign in again and cancel your own sign-in. Claude signs in by copy code: open the sign-in page, then paste the code it shows. ChatGPT signs in by pasting the address the browser ends on. The limits are shown as help lines on the screen:
 
@@ -670,7 +670,7 @@ The conversation may keep going while a question waits. If you can't tell whethe
 
 | Problem | Fix |
 | --- | --- |
-| The header says **Sign in to a model account** or **Needs a new sign-in**. | Press the header button and sign in under "Model accounts" in settings (2.8). In the phone app, use "Model accounts" (4.11). |
+| The agent does not answer, or "Model accounts" shows **Needs a new sign-in**. | Sign in under "Model accounts" in settings (2.8). In the phone app, use "Model accounts" (4.11). |
 | A schema notice shows in the header. | The agent engine uses a newer data format than the gateway. Follow the notice text. |
 | The connection dropped. | On the Mac, check with `zigmini status`. Run `zigmini doctor`, and `zigmini doctor --fix` to restart only what's broken. |
 | The update button is disabled. | Inbox questions are waiting. Click 확인함 열기 and answer them first. |

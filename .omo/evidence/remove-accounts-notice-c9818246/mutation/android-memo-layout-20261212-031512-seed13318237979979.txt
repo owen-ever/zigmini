@@ -1,0 +1,11 @@
+seed=13318237979979 mutants=12 excluded=0 candidates=12 chosen=10
+chatBottomRowsOf@ICONST_1#1:1to0 killed: AssertionError: expected:<ChatBottomRows(composer=true, appUpdate=true)> but was:<ChatBottomRows(composer=true, appUpdate=false)>
+chatBottomRowsOf@ICONST_1#0:1to2 killed: AssertionError: expected:<ChatBottomRows(composer=true, appUpdate=true)> but was:<ChatBottomRows(composer=false, appUpdate=true)>
+chatBottomRowsOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ChatBottomRows
+chatBottomRowsOf@IFEQ#0:negate killed: AssertionError: expected:<ChatBottomRows(composer=true, appUpdate=true)> but was:<ChatBottomRows(composer=true, appUpdate=false)>
+chatBottomRowsOf@ICONST_0#1:0to-1 killed: AssertionError: expected:<ChatBottomRows(composer=false, appUpdate=false)> but was:<ChatBottomRows(composer=false, appUpdate=true)>
+chatBottomRowsOf@ICONST_1#1:1to2 killed: AssertionError: expected:<ChatBottomRows(composer=true, appUpdate=true)> but was:<ChatBottomRows(composer=true, appUpdate=false)>
+chatBottomRowsOf@IFNE#1:negate killed: AssertionError: expected:<ChatBottomRows(composer=false, appUpdate=false)> but was:<ChatBottomRows(composer=false, appUpdate=true)>
+chatBottomRowsOf@ICONST_0#0:0to1 killed: AssertionError: expected:<ChatBottomRows(composer=false, appUpdate=false)> but was:<ChatBottomRows(composer=true, appUpdate=false)>
+chatBottomRowsOf@IFNE#0:negate killed: AssertionError: expected:<ChatBottomRows(composer=false, appUpdate=false)> but was:<ChatBottomRows(composer=true, appUpdate=false)>
+chatBottomRowsOf@ICONST_0#1:0to1 killed: AssertionError: expected:<ChatBottomRows(composer=false, appUpdate=false)> but was:<ChatBottomRows(composer=false, appUpdate=true)>

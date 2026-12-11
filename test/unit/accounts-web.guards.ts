@@ -8,7 +8,7 @@ import type * as WebI18n from "../../web/i18n.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, type FakeEvent, type FakeNode } from "./agent-tool-web.guards.ts";
 
-// Web onboarding todo 7: mutation guard tests for the "Model accounts" settings section and the header notice
+// Web onboarding todo 7: mutation guard tests for the "Model accounts" settings section
 // (web/accounts.js). They take the modules as a parameter so the mutation run can execute them against a mutated copy.
 // The page talks to a scripted gateway: each `METHOD path` has a queue of answers, the last one repeats, and a path
 // without a queue fails like a lost connection. Expected texts are read from the dictionary, never written out here.
@@ -293,89 +293,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const body of [null, {}, { error: 5 }, { error: "new_code" }, { error: "new_code", message: "" }, { message: 7 }]) strictEqual(m.failureLine(500, body), t("accounts.error.http", { status: 500 }), JSON.stringify(body));
 		strictEqual(m.failureLine(404, "plain"), t("accounts.error.http", { status: 404 }));
 	} },
-	{ name: "head-the-view-is-the-sign-in-button-without-an-account-the-notice-when-one-must-sign-in-again-and-nothing-otherwise", run: ({ accounts: m, i18n: { t } }) => {
-		deepStrictEqual(m.headView(null, []), { shown: false, notice: null, label: "" });
-		deepStrictEqual(m.headView(status({ [OAUTH]: "ok" }), []), { shown: false, notice: null, label: "" });
-		deepStrictEqual(m.headView(status(), []), { shown: true, notice: null, label: t("accounts.head.signIn") });
-		// An engine without the sign-in commands still leads to the section, which explains the terminal way.
-		deepStrictEqual(m.headView(status({}, true), []), { shown: true, notice: null, label: t("accounts.head.signIn") });
-		const attention = [{ id: CLAUDE_PROVIDER, name: NAMES[CLAUDE_PROVIDER]! }, { id: KEY, name: NAMES[KEY]! }];
-		const notice = { shown: true, notice: t("accounts.head.attention", { names: `${NAMES[CLAUDE_PROVIDER]}, ${NAMES[KEY]}` }), label: t("accounts.head.relogin") };
-		// The notice wins over the plain sign-in button, with or without another usable account, and before any status read.
-		deepStrictEqual(m.headView(status({ [OAUTH]: "ok" }), attention), notice);
-		deepStrictEqual(m.headView(status(), attention), notice);
-		deepStrictEqual(m.headView(null, attention), notice);
-		ok(notice.notice.includes(NAMES[CLAUDE_PROVIDER]!) && notice.notice.includes(NAMES[KEY]!));
-		notStrictEqual(t("accounts.head.relogin"), t("accounts.head.signIn"));
-	} },
-	{ name: "head-the-button-opens-the-section-and-status-reads-events-and-language-redraw-it", run: async ({ accounts: m, i18n }) => {
-		const document = new FakeDocument();
-		const notice = document.createElement("span");
-		const button = document.createElement("button");
-		const answers: (Answer | null)[] = [];
-		const reads: string[] = [];
-		let opened = 0;
-		const head = m.mountAccountsHead({ notice, button, open: () => { opened += 1; }, fetch: async (path) => {
-			reads.push(path);
-			const next = answers.shift();
-			if (!next) throw new TypeError("connection lost");
-			return Response.json(next.body, { status: next.status });
-		} });
-		const shown = () => [notice.hidden, notice.textContent, button.hidden, button.textContent];
-		// Before any read nothing shows.
-		deepStrictEqual(shown(), [true, "", true, ""]);
-		await press(button);
-		strictEqual(opened, 1);
-		answers.push(answer(status()));
-		await head.refresh();
-		deepStrictEqual([reads, shown()], [[ACCOUNTS_STATUS_PATH], [true, "", false, i18n.t("accounts.head.signIn")]]);
-		// A read that fails (engine not ready, busy, connection lost) keeps what is shown.
-		answers.push(answer({ ok: false, error: "engine_not_ready" }, 503), answer({ ok: false, error: "accounts_busy" }, 409), null);
-		await head.refresh();
-		await head.refresh();
-		await head.refresh();
-		deepStrictEqual([reads.length, shown()], [4, [true, "", false, i18n.t("accounts.head.signIn")]]);
-		// The section hands in a status it read itself: a provider that must sign in again becomes the notice.
-		head.status(status({ [OAUTH]: "ok", [CLAUDE_PROVIDER]: "needs_attention" }));
-		const again = i18n.t("accounts.head.attention", { names: NAMES[CLAUDE_PROVIDER]! });
-		deepStrictEqual([reads.length, shown()], [4, [false, again, false, i18n.t("accounts.head.relogin")]]);
-		head.status(status({ [OAUTH]: "ok" }));
-		deepStrictEqual(shown(), [true, "", true, ""]);
-		// The accounts.attention event replaces the notice at once and reads the status again for the ready flag.
-		answers.push(answer(status({ [OAUTH]: "ok", [KEY]: "needs_attention" })));
-		const settled = head.event({ type: "accounts.attention", data: { providers: [{ id: KEY, name: NAMES[KEY]!, state: "needs_attention" }] } });
-		deepStrictEqual(shown(), [false, i18n.t("accounts.head.attention", { names: NAMES[KEY]! }), false, i18n.t("accounts.head.relogin")]);
-		await settled;
-		deepStrictEqual([reads.length, shown()[1]], [5, i18n.t("accounts.head.attention", { names: NAMES[KEY]! })]);
-		// An empty event clears it; the failed read after it keeps that.
-		answers.push(null);
-		await head.event({ type: "accounts.attention", data: { providers: [] } });
-		deepStrictEqual([reads.length, shown()], [6, [true, "", true, ""]]);
-		// The snapshot of a new connection carries the current notice and reads the status; engine ready reads it too.
-		answers.push(null);
-		await head.event({ type: "state.snapshot", data: { omo: "connecting", accountsAttention: { providers: [{ id: CLAUDE_PROVIDER, name: NAMES[CLAUDE_PROVIDER]!, state: "needs_attention" }] } } });
-		deepStrictEqual([reads.length, shown()[1]], [7, again]);
-		answers.push(answer(status()));
-		await head.event({ type: "omo.status", data: { status: "ready" } });
-		deepStrictEqual([reads.length, shown()], [8, [true, "", false, i18n.t("accounts.head.signIn")]]);
-		// Any other event, and an engine status that is not ready, reads nothing.
-		for (const other of [{ type: "omo.status", data: { status: "connecting" } }, { type: "turn.completed", data: {} }, { type: "message.final", data: { text: "x" } }]) await head.event(other);
-		strictEqual(reads.length, 8);
-		// A snapshot without the field (nothing to show yet) still reads the status.
-		answers.push(answer(status({ [OAUTH]: "ok" })));
-		await head.event({ type: "state.snapshot", data: { omo: "ready" } });
-		deepStrictEqual([reads.length, shown()], [9, [true, "", true, ""]]);
-		// A language change redraws the texts.
-		head.status(status());
-		i18n.setLanguage("ko", null);
-		try {
-			deepStrictEqual(shown(), [true, "", false, i18n.t("accounts.head.signIn")]);
-			notStrictEqual(button.textContent, "accounts.head.signIn");
-		} finally {
-			i18n.setLanguage("en", null);
-		}
-		strictEqual(button.textContent, i18n.t("accounts.head.signIn"));
-	} },
 	{ name: "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other", run: async (m) => {
 		const { t } = m.i18n;
 		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())] });
@@ -626,7 +543,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await r.controller.start();
 		strictEqual(r.live().length, 1);
 		// The poll follows the login, not the dialog: closing and opening the settings (a new start) reads the list again and
-		// leaves the one waiting poll alone, so the header learns the end of a browser sign-in with the settings closed.
+		// leaves the one waiting poll alone, so the setup steps learn the end of a browser sign-in with the settings closed.
 		await r.controller.start();
 		deepStrictEqual([r.live().length, r.timers.length, r.timers[0]!.cancelled], [1, 1, false]);
 		// A poll the gateway refuses is tried again.
@@ -831,7 +748,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[CLAUDE_PROVIDER, "ok", NAMES[CLAUDE_PROVIDER], t("accounts.state.ok")], [CHATGPT_PROVIDER, "none", NAMES[CHATGPT_PROVIDER], t("accounts.state.none")],
 			[KEY, "needs_attention", NAMES[KEY], t("accounts.state.needs_attention")],
 		]);
-		// Nothing to press and nothing to type; the status still reaches the header and the setup steps.
+		// Nothing to press and nothing to type; the status still reaches the setup steps.
 		deepStrictEqual([r.body.querySelectorAll("[data-action], input, form, a, details"), r.statuses.length, r.calls.length, r.live()], [[], 1, 2, []]);
 		notStrictEqual(t("accounts.frontHost"), t("accounts.frontHost.tip"));
 		// A 403 that is not the Mac-only rule is a failed read, not the front-host view.
@@ -861,7 +778,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Until the first answer the section says it is reading.
 		deepStrictEqual([one(r.body, '[data-part="loading"]').textContent, r.body.children.length], [t("accounts.loading"), 1]);
 		await started;
-		// No status: the section cannot judge anything, so nothing reaches the header or the setup steps.
+		// No status: the section cannot judge anything, so nothing reaches the setup steps.
 		deepStrictEqual([one(r.body, '[data-part="failure"]').textContent, one(r.body, '[data-part="failure"]').classList.contains("error"), actions(r.body), r.statuses], [t("accounts.error.engine_not_ready"), true, ["retry"], []]);
 		strictEqual(one(r.body, '[data-action="retry"]').textContent, t("accounts.retry"));
 		await press(one(r.body, '[data-action="retry"]'));
@@ -916,8 +833,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/accounts.js", anchor: "function loginLine(" },
 	{ file: "web/accounts.js", anchor: "export function loginPanel(" },
 	{ file: "web/accounts.js", anchor: "export function failureLine(" },
-	{ file: "web/accounts.js", anchor: "export function headView(" },
-	{ file: "web/accounts.js", anchor: "export function mountAccountsHead(" },
 	{ file: "web/accounts.js", anchor: "export function mountAccounts(" },
 ];
 

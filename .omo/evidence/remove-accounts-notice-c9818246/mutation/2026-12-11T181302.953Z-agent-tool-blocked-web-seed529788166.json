@@ -1,0 +1,92 @@
+{
+  "target": "web/app.js tool permission editor blocked-access lines",
+  "seed": 529788166,
+  "count": 6,
+  "candidates": 6,
+  "excluded": {},
+  "control": {
+    "id": "control-web/app.js",
+    "file": "web/app.js",
+    "line": 7299,
+    "operator": "equality-flip",
+    "before": "\t\tif (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+    "after": "\t\tif (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 60
+  },
+  "ms": 603,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#if (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "file": "web/app.js",
+      "line": 7299,
+      "operator": "equality-flip",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "after": "\t\tif (page.policy?.accessState === \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "killedBy": "an-empty-list-shows-its-hint-only-while-access-is-open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (page.policy?.accessState !== \"blocked\") {",
+      "file": "web/app.js",
+      "line": 7362,
+      "operator": "equality-flip",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") {",
+      "after": "\t\tif (page.policy?.accessState === \"blocked\") {",
+      "killedBy": "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#blocked-check-always#0#if (page.policy?.accessState !== \"blocked\") {",
+      "file": "web/app.js",
+      "line": 7362,
+      "operator": "blocked-check-always",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") {",
+      "after": "\t\tif (false) {",
+      "killedBy": "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#blocked-check-removed#0#if (page.policy?.accessState !== \"blocked\") {",
+      "file": "web/app.js",
+      "line": 7362,
+      "operator": "blocked-check-removed",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") {",
+      "after": "\t\tif (true) {",
+      "killedBy": "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#blocked-check-always#0#if (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "file": "web/app.js",
+      "line": 7299,
+      "operator": "blocked-check-always",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "after": "\t\tif (false) section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "killedBy": "an-empty-list-shows-its-hint-only-while-access-is-open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#blocked-check-removed#0#if (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "file": "web/app.js",
+      "line": 7299,
+      "operator": "blocked-check-removed",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "after": "\t\tif (true) section.append(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "killedBy": "an-empty-list-shows-its-hint-only-while-access-is-open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": [],
+  "watched": [
+    "an-empty-list-shows-its-hint-only-while-access-is-open",
+    "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open"
+  ]
+}

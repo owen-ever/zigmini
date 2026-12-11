@@ -21,9 +21,11 @@ import dev.zigmini.app.ui.accountProviderState
 import dev.zigmini.app.ui.accountsAttentionOf
 import dev.zigmini.app.ui.accountsListingOf
 import dev.zigmini.app.ui.accountsNoticeKind
+import dev.zigmini.app.ui.accountsNoticeText
 import dev.zigmini.app.ui.accountsStatusOf
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.strings.AccountsStrings
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
@@ -41,6 +43,7 @@ internal class AccountRules(
     val login: (JsonElement?) -> AccountLogin?,
     val offer: (String, Boolean, Boolean, Boolean) -> AccountOffer,
     val notice: (Boolean?, Boolean, List<AccountAttention>) -> AccountsNoticeKind?,
+    val noticeText: (AccountsNoticeKind, List<AccountAttention>, UiLanguage) -> String,
     val running: (AccountLogin?) -> Boolean,
     val step: (AccountLogin) -> AccountLoginStep,
     val after: (AccountLogin?, AccountLogin?) -> AccountLogin?,
@@ -50,7 +53,7 @@ internal class AccountRules(
 
 internal val shippedAccounts = AccountRules(
     ::accountsListingOf, ::accountsStatusOf, ::accountsAttentionOf, ::accountLoginOf, ::accountOffer, ::accountsNoticeKind,
-    ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
+    ::accountsNoticeText, ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
 )
 
 private fun json(text: String): JsonElement = GatewayJson.parseToJsonElement(text)
@@ -242,6 +245,22 @@ internal fun guardNotice(rule: AccountRules) {
     }
 }
 
+/** Work c9818246: the text the "Model accounts" entry shows, now the app's only accounts notice. */
+internal fun guardNoticeText(rule: AccountRules) {
+    val two = listOf(AccountAttention(CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)"), AccountAttention("zgw-fake-oauth", "Fake OAuth"))
+    for (lang in UiLanguage.entries) {
+        assertEquals("$lang", I18n.t(AccountsStrings, "accounts.notice.signIn", lang), rule.noticeText(AccountsNoticeKind.SIGN_IN, two, lang))
+        assertEquals(
+            "$lang", I18n.t(AccountsStrings, "accounts.notice.attention", lang, "names" to "Claude, Fake OAuth"),
+            rule.noticeText(AccountsNoticeKind.ATTENTION, two, lang),
+        )
+    }
+    assertEquals(
+        I18n.t(AccountsStrings, "accounts.notice.attention", UiLanguage.EN, "names" to "Fake OAuth"),
+        rule.noticeText(AccountsNoticeKind.ATTENTION, two.drop(1), UiLanguage.EN),
+    )
+}
+
 private fun loginAt(provider: String, phase: String, error: String? = null) = AccountLogin(provider, phase, null, null, null, error, null)
 
 internal fun guardLoginRunning(rule: AccountRules) {
@@ -331,6 +350,7 @@ internal fun guardAccounts(rule: AccountRules) {
     guardAttention(rule)
     guardOffer(rule)
     guardNotice(rule)
+    guardNoticeText(rule)
     guardLoginRunning(rule)
     guardLoginStep(rule)
     guardLoginAfter(rule)
@@ -342,7 +362,7 @@ internal const val ACCOUNTS_TARGET = "dev.zigmini.app.ui.AccountsSettingsKt"
 
 internal val ACCOUNT_METHODS = setOf(
     "jsonText", "jsonFlag", "displayName", "httpsAddress", "accountEntryOf", "accountNeedsSignIn", "accountProviderOf", "accountPromptOf", "accountLoginOf",
-    "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountLoginRunning",
+    "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountsNoticeText", "accountLoginRunning",
     "accountLoginStep", "accountLoginAfter", "accountProviderState", "accountErrorKey",
 )
 
@@ -374,6 +394,7 @@ internal object AccountsMutator : CodeMutator(ACCOUNTS_TARGET, ::isAccountMethod
             { data -> call("accountLoginOf", data) as AccountLogin? },
             { authType, phoneSignIn, deviceCodeOnly, keyAllowed -> call("accountOffer", authType, phoneSignIn, deviceCodeOnly, keyAllowed) as AccountOffer },
             { ready, engineUnsupported, attention -> call("accountsNoticeKind", ready, engineUnsupported, attention) as AccountsNoticeKind? },
+            { kind, attention, lang -> call("accountsNoticeText", kind, attention, lang) as String },
             { login -> call("accountLoginRunning", login) as Boolean },
             { login -> call("accountLoginStep", login) as AccountLoginStep },
             { current, incoming -> call("accountLoginAfter", current, incoming) as AccountLogin? },
@@ -399,6 +420,8 @@ class AccountsGuardTest {
     @Test fun aProviderOffersOnlyWhatThePhoneCanFinish() = guardOffer(shippedAccounts)
 
     @Test fun attentionWinsAndTheBannerNeedsAKnownNotReadyOfACapableEngine() = guardNotice(shippedAccounts)
+
+    @Test fun theEntryNoticeNamesKnownProvidersByTheirShortLabel() = guardNoticeText(shippedAccounts)
 
     @Test fun onlyStartingUrlAndPromptAreARunningSignIn() = guardLoginRunning(shippedAccounts)
 

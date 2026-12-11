@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -267,8 +264,9 @@ internal fun accountOffer(authType: String, phoneSignIn: Boolean, deviceCodeOnly
 }
 
 /**
- * The one notice of the chat header (IS-5, IS-6): an account that must sign in again comes first; "sign in to a model
- * account" shows only for a known "not ready" of an engine that can sign in.
+ * The one notice of the "Model accounts" entry in settings (IS-5, IS-6): an account that must sign in again comes first;
+ * "sign in to a model account" shows only for a known "not ready" of an engine that can sign in. The chat header shows no
+ * notice: a fixed row there took screen space while chat still worked (work c9818246).
  */
 internal fun accountsNoticeKind(ready: Boolean?, engineUnsupported: Boolean, attention: List<AccountAttention>): AccountsNoticeKind? {
     if (!attention.isEmpty()) return AccountsNoticeKind.ATTENTION
@@ -417,28 +415,6 @@ internal fun AccountsEntry(accounts: AccountsState, open: () -> Unit) {
         description = notice?.let { accountsNoticeText(it, accounts.attention, LocalUiLanguage.current) },
         onClick = open,
     )
-}
-
-@Composable
-internal fun AccountsNoticeBar(accounts: AccountsState, open: () -> Unit) {
-    val kind = accountsNoticeKind(accounts.ready, accounts.engineUnsupported, accounts.attention) ?: return
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Zig.card)
-            .testTag(if (kind == AccountsNoticeKind.ATTENTION) "accounts-attention" else "accounts-sign-in-banner"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(Zig.warn))
-        Text(
-            accountsNoticeText(kind, accounts.attention, LocalUiLanguage.current), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }
-                .testTag("accounts-notice-text"),
-        )
-        PillButton(
-            tr(AccountsStrings, "accounts.notice.open"), Zig.accent,
-            modifier = Modifier.padding(end = 12.dp).testTag("accounts-notice-open"), onClick = open,
-        )
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
 @Composable

@@ -347,7 +347,7 @@ Use these workarounds.
   ```sh
   zigmini setup --access lan   # or tailscale, or domain --domain https://<domain>
   ```
-- **After the installation the agent does not answer.** No model account is signed in (for example you pressed **Skip for now**), or an account needs a new sign-in. Press **Sign in to a model account** or **Sign in again** in the chat header, or open "Model accounts" in the web settings, and sign in there. When no account is signed in at all, `zigmini doctor` also warns about it and shows the terminal command as an alternative; an account that only needs a new sign-in shows up in the web and the app, not in `zigmini doctor`.
+- **After the installation the agent does not answer.** No model account is signed in (for example you pressed **Skip for now**), or an account needs a new sign-in. Open "Model accounts" in the web settings and sign in there. When no account is signed in at all, `zigmini doctor` also warns about it and shows the terminal command as an alternative; an account that only needs a new sign-in shows up in the web and the app, not in `zigmini doctor`.
 - Old DB backups, unused engine versions, files left by updates, merged worktrees and old gateway Docker images appear in "Cleanup" in the web screen settings. Only the items you select are removed, and files go to the macOS Trash. The worktree of a work that merged and finished is removed on its own with `git worktree remove` when it has no changes, no new or evidence files and no process inside; its branch stays. See [Housekeeping](docs/operator.md#housekeeping).
 
 ## Uninstall
