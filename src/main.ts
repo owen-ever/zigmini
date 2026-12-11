@@ -415,7 +415,14 @@ const accounts = new AccountsService({
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
 	busy: accountsBusy,
 	onChange: () => accountsApi.invalidate(),
-	onAccountsChanged: () => hub.onAccountsChanged(),
+	// Todo 16: the engine announces no key set (connection-handler.js login_api_key), so an account change this gateway made reads the
+	// status again; it follows a user operation, so it may open the accounts session (follow-up 20).
+	onAccountsChanged: () => void accounts.status().catch((error: unknown) => console.error("accounts status read after a change failed:", error)),
+	// Follow-up 20: every read feeds the re-login notice and /api/health, which never open the accounts session themselves.
+	onStatus: (status) => {
+		accountsApi.note(status);
+		hub.showAccountsStatus(status);
+	},
 	log: (line) => console.log(line),
 	sanitize: (text) => sanitizeProviderError(text, accountsChecker ??= defaultChecker()),
 	schedule: (ms, run) => {
@@ -424,8 +431,9 @@ const accounts = new AccountsService({
 	},
 	savedModel: () => store.getSetting("omo.model"),
 });
-// Web onboarding todo 16: the re-login notice (todo 8) reads this service; attached before the engine link starts below.
-hub.attachAccounts(accounts);
+// Web onboarding todo 16: the re-login notice (todo 8) reads this service; attached before the engine link starts below. Its reads at
+// engine ready, on auth_accounts_changed and after a sign-in turn error are background reads: only on an open session (follow-up 20).
+hub.attachAccounts({ status: () => accounts.statusIfOpen() });
 // Web onboarding todo 4: the accounts routes for the Mac web, approved phones and the status everyone may read (src/accounts/api.ts).
 const accountsApi = new AccountsApi({
 	service: accounts,

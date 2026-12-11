@@ -53,6 +53,7 @@ export interface AccountsApiDeps {
 	/** The accounts service's busy reason (maintenance, update, handoff): reads then never reopen the accounts session. */
 	readonly busy: () => string | null;
 	readonly ready: () => boolean;
+	/** gateway.log: a failed status read (follow-up 20: the status route is the read that keeps the notice current). */
 	readonly log: (line: string) => void;
 	/** Tests add their fake provider; the gateway uses PHONE_METHODS. */
 	readonly phoneMethods?: Readonly<Record<string, readonly string[]>>;
@@ -204,10 +205,17 @@ export class AccountsApi {
 		this.stale = true;
 	}
 
-	/** The `/api/health` field: the last known status, so health stays fast; an old one is re-read in the background. */
+	/**
+	 * The `/api/health` field: the last known status. Follow-up 20 (C3): health is a background read and never reads itself, since a
+	 * read opens the accounts session; every status read elsewhere reaches it through note().
+	 */
 	health(): AccountsHealth {
-		if (this.stale) void this.fresh().catch((error: unknown) => this.deps.log(`accounts status read failed: ${error instanceof AccountsError ? error.detail ?? error.code : String(error)}`));
 		return accountsHealth(this.known);
+	}
+
+	/** A status the accounts service read for anyone (src/main.ts onStatus). The cache stays stale: only a read here makes it fresh. */
+	note(status: AccountsStatus): void {
+		this.known = status;
 	}
 
 	private fresh(): Promise<AccountsStatus | null> {
@@ -224,6 +232,7 @@ export class AccountsApi {
 			return this.known;
 		} catch (error) {
 			this.stale = true;
+			this.deps.log(`accounts status read failed: ${error instanceof AccountsError ? error.detail ?? error.code : String(error)}`);
 			throw error;
 		}
 	}

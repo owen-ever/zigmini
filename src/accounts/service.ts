@@ -50,6 +50,11 @@ export interface AccountsDeps {
 	 * re-reads from here.
 	 */
 	readonly onAccountsChanged?: () => void;
+	/**
+	 * Follow-up 20: every status this service read, explicit or background, so the re-login notice and /api/health show it without
+	 * reading again (a read of their own would open the accounts session).
+	 */
+	readonly onStatus?: (status: AccountsStatus) => void;
 	/** The gateway's saved model choice (settings key omo.model), the model hub and work sessions open with. */
 	readonly savedModel?: () => string | null;
 }
@@ -179,8 +184,23 @@ export class AccountsService {
 		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map(accountView));
 	}
 
-	/** Plan G32: ready when one provider is configured and none of its accounts needs the user. */
+	/** Plan G32: ready when one provider is configured and none of its accounts needs the user. Opens the session when needed. */
 	async status(): Promise<AccountsStatus> {
+		const status = await this.readStatus();
+		this.deps.onStatus?.(status);
+		return status;
+	}
+
+	/**
+	 * Follow-up 20 (C3, operator decision R): a background read (engine ready, auth_accounts_changed, a sign-in turn error). It reads
+	 * only on the session an operation or a login already holds open, else answers null: an accounts session opened for it would count
+	 * as an engine session nobody asked for and block bridge maintenance (native_owner_unverified).
+	 */
+	async statusIfOpen(): Promise<AccountsStatus | null> {
+		return this.sessionId === null ? null : this.status();
+	}
+
+	private async readStatus(): Promise<AccountsStatus> {
 		try {
 			return await this.use(async (sessionId) => {
 				const merged = new Map<string, { name: string; configured: boolean }>();

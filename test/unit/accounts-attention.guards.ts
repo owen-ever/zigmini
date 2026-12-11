@@ -27,8 +27,9 @@ const NOTICE = { providers: [{ ...CLAUDE, state: "needs_attention" }] };
 
 class FakeAccounts {
 	reads = 0;
-	next: AccountsStatus | Error = OK;
-	async status(): Promise<AccountsStatus> {
+	/** null: the gateway's background source found no open accounts session to read on (follow-up 20). */
+	next: AccountsStatus | Error | null = OK;
+	async status(): Promise<AccountsStatus | null> {
 		this.reads += 1;
 		if (this.next instanceof Error) throw this.next;
 		return this.next;
@@ -188,12 +189,48 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.accounts.reads, 1);
 		deepStrictEqual(t.notices().map((event) => event.data), [NOTICE]);
 	}, false) },
+	{ name: "a background read that finds no open accounts session keeps the notice and publishes nothing (follow-up 20)", run: (m) => withHub(m, async (t) => {
+		t.accounts.next = NEEDS;
+		await accountsChanged(t.hub);
+		deepStrictEqual(t.notices().map((event) => event.data), [NOTICE]);
+		t.accounts.next = null;
+		await accountsChanged(t.hub);
+		await turnError(t.hub, ENGINE_SIGN_IN_ERROR);
+		await t.hub.onOmoStatus("disconnected");
+		await t.hub.onOmoStatus("ready");
+		await t.hub.accountsAttention();
+		strictEqual(t.accounts.reads, 5);
+		strictEqual(t.notices().length, 1);
+		deepStrictEqual(t.hub.snapshot().accountsAttention, NOTICE);
+	}) },
+	{ name: "a status the gateway read explicitly is published once, after the reads already started (follow-up 20)", run: (m) => withHub(m, async (t) => {
+		t.accounts.next = null;
+		await accountsChanged(t.hub);
+		deepStrictEqual(t.notices(), []);
+		const reads = t.accounts.reads;
+		t.hub.showAccountsStatus(NEEDS);
+		t.hub.showAccountsStatus(NEEDS);
+		deepStrictEqual(await t.hub.accountsAttention(), NOTICE);
+		strictEqual(t.accounts.reads, reads, "showing a read status reads nothing");
+		deepStrictEqual(t.notices().map((event) => [event.conv, event.data]), [["*", NOTICE]]);
+		// A background read queued first answers before the shown status: the shown one is the last word.
+		t.accounts.next = OK;
+		await t.hub.onOmoStatus("disconnected");
+		await t.hub.onOmoStatus("ready");
+		t.hub.showAccountsStatus(NEEDS);
+		deepStrictEqual(await t.hub.accountsAttention(), NOTICE);
+		deepStrictEqual(t.notices().map((event) => event.data), [NOTICE, { providers: [] }, NOTICE]);
+		t.hub.showAccountsStatus(OK);
+		deepStrictEqual(await t.hub.accountsAttention(), { providers: [] });
+		strictEqual(t.notices().length, 4);
+	}) },
 ];
 
 /** The changed hub code: each region is one mutation sentinel (test/mutation/accounts-attention.test.ts). */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "attachAccounts(accounts: AccountsStatusSource): void {" },
 	{ file: "src/hub.ts", anchor: "private refreshAttention(): void {" },
+	{ file: "src/hub.ts", anchor: "private publishAttention(status: AccountsStatus): void {" },
 	{ file: "src/hub.ts", anchor: "private turnError(message: string)" },
 	{ file: "src/hub.ts", anchor: "if (status === \"ready\") this.refreshAttention();", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (event.type === \"auth_accounts_changed\") this.refreshAttention();", lines: 1 },

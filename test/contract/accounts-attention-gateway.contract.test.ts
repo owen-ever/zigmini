@@ -1,11 +1,12 @@
 // Web onboarding todo 16: the re-login notice on the real gateway path (bun src/main.ts over the real bridge and the pinned engine
-// with the fake sign-in providers). A seeded Claude CLI slot that must sign in again is on the notice once the engine is ready; a key
+// with the fake sign-in providers). A seeded Claude CLI slot that must sign in again is on the notice once a client reads the accounts
+// status after engine ready, as the web header does (web/accounts.js); engine ready alone opens no accounts session (follow-up 20, C3). A key
 // set through POST /api/accounts/key that the engine has on record as rejected puts the key provider on the notice too. The engine sends
 // no auth_accounts_changed for login_api_key (connection-handler.js case "login_api_key"), so only the gateway's own change hook can
 // bring that update; the test waits on the gateway's events with bounds, never on a time.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHmac, randomBytes } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Subprocess } from "bun";
@@ -125,12 +126,23 @@ afterAll(async () => {
 	if (root !== "" && root.startsWith(realpathSync(tmpdir()))) rmSync(root, { recursive: true, force: true });
 }, 120_000);
 
-test("a seeded Claude CLI slot that must sign in again is on the notice of the running gateway once the engine is ready", async () => {
-	await until("the notice", () => shown.includes(CLAUDE), 60_000);
+// Follow-up 20 (C3, operator decision R): a background read never opens the accounts session, because an open session nobody asked for
+// counts as an extra engine session and blocks bridge maintenance (native_owner_unverified). The service makes the accounts folder
+// right before its open_session (src/accounts/service.ts open), so a missing folder proves no open. The engine-ready refresh starts in
+// the same tick that sends omo.status ready, so it has run by the time this client has seen ready.
+test("engine ready opens no accounts session; the first client status read puts the seeded Claude CLI slot on the notice once", async () => {
+	const accountsDir = join(h.home, "run", "accounts");
+	expect(existsSync(accountsDir)).toBe(false);
+	expect(changes).toEqual([]);
+	const read = await fetch(`http://127.0.0.1:${webPort}/api/accounts/status`);
+	expect(read.status).toBe(200);
+	expect(((await read.json()) as { providers?: { id: string; state: string }[] }).providers?.find((provider) => provider.id === CLAUDE)?.state).toBe("needs_attention");
+	await until("the notice", () => shown.includes(CLAUDE), 15_000);
+	expect(existsSync(accountsDir)).toBe(true);
 	expect(shown).toEqual([CLAUDE]);
-	// Delivered exactly once: one change to [CLAUDE] (snapshot or event), and never a second accounts.attention event.
+	// Delivered exactly once, as an accounts.attention event after the read.
 	expect(changes).toEqual([[CLAUDE]]);
-	expect(notices.length).toBeLessThanOrEqual(1);
+	expect(notices).toEqual([[CLAUDE]]);
 }, 120_000);
 
 // The bound only ends a failing run; it is far below the 60 s the todo 8 run waited for an event that never came for a key set.
