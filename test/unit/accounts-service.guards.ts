@@ -28,7 +28,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	restart: [region("onStatus(status: string): void {"), region("private async reconcile(")],
 	session: [region("private async session("), region("private async use<")],
 	attach: [region("private async open("), region("private async close("), region("private async attachments(")],
-	attention: [region("export function needsAttention(")],
+	attention: [region("export function needsAttention("), region("function accountNeedsUser("), region("function accountServes(")],
 	status: [region("async status("), region("async statusIfOpen(")],
 	keys: [region("async setApiKey("), region("private async change<")],
 	view: [region("export function accountView("), region("async providers(")],
@@ -673,13 +673,54 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(need([]), false);
 			strictEqual(need([{ name: "a", signIn: "signed_in" }]), false);
 			strictEqual(need([{ name: "a", signIn: "needs_sign_in" }]), true);
-			strictEqual(need([{ name: "a" }, { name: "b", signedOut: true }]), true);
+			strictEqual(need([{ name: "a", signedOut: true }]), true);
 			strictEqual(need([{ name: "a", signedOut: false }]), false);
 			strictEqual(need([{ name: "a", blocked: true, blockedReason: "auth_error" }]), true);
 			strictEqual(need([{ name: "a", blocked: true, blockedReason: "disabled" }]), true);
 			strictEqual(need([{ name: "a", blocked: true, blockedReason: "rate_limit" }]), false);
 			strictEqual(need([{ name: "a", blocked: false, blockedReason: "auth_error" }]), false);
 			strictEqual(need([{ name: "a", blocked: true }]), false);
+		},
+	},
+	{
+		name: "attention: a provider needs the user only when no account can serve without them (bug 609)",
+		run(m) {
+			const need = m.service.needsAttention;
+			const needing = [{ signIn: "needs_sign_in" }, { signedOut: true }, { blocked: true, blockedReason: "auth_error" }, { blocked: true, blockedReason: "disabled" }];
+			const usable = [{}, { signIn: "signed_in", signedOut: false, blocked: false }, { blocked: false, blockedReason: "auth_error" }];
+			for (const bad of needing) {
+				for (const good of usable) {
+					const label = `${JSON.stringify(bad)} beside ${JSON.stringify(good)}`;
+					strictEqual(need([{ name: "a", ...bad }, { name: "b", ...good }]), false, label);
+					strictEqual(need([{ name: "b", ...good }, { name: "a", ...bad }]), false, label);
+				}
+				// No other account can serve now: blocked for any reason, signed out, or of the provider's other credential kind.
+				for (const other of [...needing, { blocked: true, blockedReason: "rate_limit" }, { blocked: true }, { unused: true }]) {
+					strictEqual(need([{ name: "a", ...bad }, { name: "b", ...other }]), true, `${JSON.stringify(bad)} beside ${JSON.stringify(other)}`);
+				}
+			}
+			// Nobody to sign in again: limits and other-kind accounts lift without the user.
+			strictEqual(need([{ name: "a", blocked: true, blockedReason: "rate_limit" }, { name: "b", unused: true }]), false);
+		},
+	},
+	{
+		name: "status: a Claude account blocked beside a usable one keeps Claude ok and ready; every account blocked needs the user (bug 609)",
+		async run(m) {
+			const r = rig(m);
+			r.replies.set("get_auth_providers", () => ({ providers: [{ id: "anthropic-subscription", name: "Claude", authType: "oauth", status: { configured: true } }] }));
+			// The incident shape: a Claude CLI login the engine rejected sits out its 15-minute re-probe (auth-reprobe.js) beside a healthy one.
+			const blocked = { store: "claude-cli", signIn: "signed_in", blocked: true, blockedReason: "auth_error", blockedUntil: 4102444800000 };
+			let accounts: unknown[] = [{ name: "a", ...blocked }, { name: "b", store: "claude-cli", signIn: "signed_in", blocked: false }];
+			r.replies.set("get_provider_accounts", () => ({ accounts }));
+			const usable = { ready: true, unsupported: false, providers: [{ id: "anthropic-subscription", name: "Claude", state: "ok" }] };
+			deepStrictEqual(await r.svc.status(), usable);
+			deepStrictEqual(r.statuses.at(-1), usable, "the health and notice listener gets the same status");
+			// The blocked account still shows its block on its own row.
+			deepStrictEqual((await r.svc.accounts("anthropic-subscription")).map((row) => [row.name, row.blocked, row.blockedReason]), [["a", true, "auth_error"], ["b", false, undefined]]);
+			accounts = [{ name: "a", ...blocked }, { name: "b", ...blocked }];
+			const stuck = { ready: false, unsupported: false, providers: [{ id: "anthropic-subscription", name: "Claude", state: "needs_attention" }] };
+			deepStrictEqual(await r.svc.status(), stuck);
+			deepStrictEqual(r.statuses.at(-1), stuck);
 		},
 	},
 	{

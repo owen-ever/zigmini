@@ -18,6 +18,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -58,7 +60,7 @@ import java.io.File
 
 private val CLAUDE_ROW = AccountProvider(
     CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)", "oauth", true, null, false, true,
-    listOf(AccountEntry("default", false), AccountEntry("work", true)),
+    listOf(AccountEntry("default", false, true), AccountEntry("work", true, false)),
 )
 private val CHATGPT_ROW = AccountProvider(CHATGPT_ACCOUNTS, "ChatGPT Subscription (Plus/Pro)", "oauth", false, null, false, true, emptyList())
 private val MAC_ONLY_ROW = AccountProvider("zgw-fake-oauth", "Fake OAuth", "oauth", false, null, false, false, emptyList())
@@ -206,9 +208,12 @@ class AccountsScreenTest : AccountsScreenCase() {
         show(state(screen()))
         rule.onNodeWithTag("accounts-screen").assertIsDisplayed()
         rule.onNodeWithTag("accounts-help-manage").assertTextEquals(text("accounts.help.manage"))
-        rule.onNodeWithTag("account-state-$CLAUDE_ACCOUNTS").assertTextEquals(text("accounts.state.attention"))
+        // Bug 609: "work" must sign in again but "default" serves, so Claude stays usable and only the "work" row says so.
+        rule.onNodeWithTag("account-state-$CLAUDE_ACCOUNTS").assertTextEquals(text("accounts.state.ok"))
         rule.onNodeWithTag("account-state-$CHATGPT_ACCOUNTS").assertTextEquals(text("accounts.state.none"))
         rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-default").performScrollTo().assertIsDisplayed()
+        rule.onNode(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-default")) and hasText(text("accounts.state.ok"))).assertExists()
+        rule.onNode(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-work")) and hasText(text("accounts.state.attention"))).assertExists()
         rule.onNodeWithTag("account-again-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.signInAgain")).performClick()
         rule.onNodeWithTag("account-sign-in-$CLAUDE_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.addAccount")).performClick()
         rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.signIn")).performClick()

@@ -1,0 +1,21 @@
+seed=13286315608423 mutants=20 excluded=5 chosen=15
+excluded mergeDelta@ARETURN#0:returnNull: the three early exits of mergeDelta already return null; null in place of null changes nothing
+excluded mergeDelta@ARETURN#1:returnNull: the three early exits of mergeDelta already return null; null in place of null changes nothing
+excluded mergeDelta@ARETURN#2:returnNull: the three early exits of mergeDelta already return null; null in place of null changes nothing
+excluded add@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-DeltaBuffer$add$merged$1, never read
+excluded add@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-DeltaBuffer$add$merged$1, never read
+mergeDelta@BIPUSH#0:23to24 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.Envelope.copy, parameter type
+mergeDelta@IFNE#0:negate killed: AssertionError: expected:<m1:안녕하세요> but was:<null>
+mergeDelta@ARETURN#3:returnNull killed: AssertionError: expected:<m1:안녕하세요> but was:<null>
+mergeDelta@BIPUSH#0:23to22 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.Envelope.copy, parameter type
+streamFrameOf@IFNONNULL#0:negate killed: ComparisonFailure: expected:<[Coalesce]> but was:<[Apply]>
+mergeDelta@IFNE#1:negate killed: AssertionError: expected:<m1:안녕하세요> but was:<null>
+mergeDelta@IFNONNULL#2:negate killed: ComparisonFailure: expected:<m1:안녕[하세요]> but was:<m1:안녕[]>
+add@IFNULL#0:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.StreamFramesKt.mergeDelta, parameter last
+streamFrameOf@IFEQ#1:negate killed: ComparisonFailure: expected:<[Coalesce]> but was:<[Apply]>
+mergeDelta@IFNONNULL#0:negate killed: AssertionError: expected:<m1:안녕하세요> but was:<null>
+mergeDelta@IFNONNULL#1:negate killed: ComparisonFailure: expected:<m1:[안녕]하세요> but was:<m1:[]하세요>
+streamFrameOf@IFEQ#0:negate killed: ComparisonFailure: expected:<[Drop]> but was:<[Apply]>
+add@IFNULL#1:negate killed: IndexOutOfBoundsException: Index -1 out of bounds for length 0
+streamFrameOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.Enum<*>
+drain@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.Envelope>

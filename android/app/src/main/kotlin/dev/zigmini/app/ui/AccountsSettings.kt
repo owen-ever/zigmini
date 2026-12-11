@@ -77,7 +77,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 const val APP_ACCOUNTS_PATH = "api/app/accounts"
 const val ACCOUNTS_STATUS_PATH = "api/accounts/status"
 
-data class AccountEntry(val name: String, val needsSignIn: Boolean)
+/** [serves]: the engine can route a request to the account now (src/accounts/service.ts accountServes). */
+data class AccountEntry(val name: String, val needsSignIn: Boolean, val serves: Boolean)
 
 /** One provider row of the listing: the gateway sends one row per auth type, so an id can appear as `oauth` and as `api_key`. */
 data class AccountProvider(
@@ -175,7 +176,8 @@ internal fun accountEntryOf(json: JsonElement): AccountEntry? {
     val obj = json as? JsonObject ?: return null
     val name = jsonText(obj, "name") ?: return null
     if (name.isEmpty()) return null
-    return AccountEntry(name, accountNeedsSignIn(obj))
+    val needsSignIn = accountNeedsSignIn(obj)
+    return AccountEntry(name, needsSignIn, !needsSignIn && !jsonFlag(obj, "blocked") && !jsonFlag(obj, "unused"))
 }
 
 internal fun accountProviderOf(json: JsonElement): AccountProvider? {
@@ -316,9 +318,15 @@ internal fun accountLoginAfter(current: AccountLogin?, incoming: AccountLogin?):
     return incoming
 }
 
-/** The gateway's own status rule (src/accounts/service.ts status): not configured is "none" whatever its accounts say. */
+/**
+ * The gateway's own status rule (src/accounts/service.ts needsAttention): not configured is "none" whatever its accounts say.
+ * Bug 609: one account that must sign in again beside one that serves keeps the provider "ok"; only that account's row shows it.
+ */
 internal fun accountProviderState(provider: AccountProvider): AccountProviderState {
     if (!provider.configured) return AccountProviderState.NONE
+    for (account in provider.accounts) {
+        if (account.serves) return AccountProviderState.OK
+    }
     for (account in provider.accounts) {
         if (account.needsSignIn) return AccountProviderState.ATTENTION
     }

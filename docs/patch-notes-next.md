@@ -1333,9 +1333,21 @@
   3. 엔진의 Claude 경로는 시간 제한이 있는 `auth_error` 막힘을 시간이 지나면 다시 확인합니다(엔진 `credential-accounts.js`의 `storedSlotBlock`). 그래서 이 막힘은 15분 뒤 저절로 풀릴 수 있는데, 화면은 "다시 로그인 필요"로 보여 줍니다.
 - **판정:** 막힌 계정이 하나 있다는 사실은 맞습니다. 하지만 "Claude 다시 로그인 필요"와 "쓸 수 있는 계정 없음(ready false)"은 틀린 판정입니다. 시간 제한 막힘이 다시 확인에서 계속 실패하는지(실제로 다시 로그인이 필요한지)는 확인하지 않았습니다(추정 불가, 운영 인증 상태를 바꾸지 않음).
 - **영향 범위:** 웹 설정 "모델 계정"의 첫 줄, 앱 "모델 계정" 버튼의 설명 줄, `/setup` 단계의 다음 버튼, `GET /api/health`의 `accounts.ready`. 머리줄 고정 줄은 작업 c9818246에서 없앴으므로 대화 화면에는 더 이상 보이지 않습니다.
-- **고치는 방향(제안, 정하지 않음):** 제공자 상태를 "쓸 수 있는 계정이 하나라도 있으면 ok"로 바꾸고, 다시 로그인이 필요한 계정은 계정 줄에만 표시합니다. 시간 제한 막힘(`blockedUntil`이 있는 `auth_error`)은 "다시 로그인 필요"에서 뺄지 함께 정합니다.
+- **원인 4(확인됨, 코드 흐름):** 앱 "모델 계정" 화면은 같은 "하나라도" 규칙을 따로 복사해 씁니다(`AccountsSettings.kt` `accountProviderState`, 고치기 전 `:322-327`). 그래서 웹·health를 고쳐도 앱의 Claude 줄은 계속 "다시 로그인 필요"였을 것입니다.
+- **수정(작업 eea553cc):** 운영자 결정 "계정이 모두 막힌 때만 '다시 로그인 필요'로 판정하고, 일부만 막히면 그 계정만 따로 보이게 합니다"에 따랐습니다. 제공자는 다시 로그인해야 하는 계정이 있고, 엔진이 지금 요청을 보낼 수 있는 계정(막힘 없음, 로그인됨, 같은 인증 종류)이 하나도 없을 때만 `needs_attention`입니다(`src/accounts/service.ts` `needsAttention`·`accountServes`). 앱도 같은 규칙입니다(`AccountEntry.serves`, `accountProviderState`). 웹 설정 첫 줄, `accounts.attention` 알림, `/api/health` `accounts.ready`, `/setup` 단계는 모두 이 값을 따라 함께 고쳐집니다. 새 설정 값이나 새 알림 자리는 없습니다.
+- **시간 제한 막힘은 계정 단위에서 그대로 둠(판단과 근거):** 계정 하나의 판정 규칙은 바꾸지 않았습니다. 엔진도 `auth_error` 막힘을 사용자가 고칠 일로 셉니다(`core/credential-accounts.js` `accountsNeedingUser`). 거절된 API 키도 시간 제한이 있는 `auth_error`로만 보여서(`test/contract/accounts-attention-gateway.contract.test.ts`의 키 막힘), 시간 제한 여부로 "일시 막힘"과 "다시 로그인 필요"를 나눌 수 없습니다. 웹 계정 줄은 이미 "다시 로그인 필요"와 "막힘(auth_error)"을 다른 표시로 보입니다.
+- **담당 / 예정 버전 / 상태:** 작업 eea553cc / 미정 / 수정 완료·배포 대기.
+- **근거:** 고치기 전 `src/accounts/service.ts:104-107,213,216`, 운영 `GET /api/health` 23:2x KST(`accounts.ready=false`, `needsAttention=true`), 엔진 `core/credential-accounts.js`의 `storedSlotBlock`·`liveBlock`, `credential-pool/auth-reprobe.js`(`AUTH_BLOCK_REPROBE_MS` 15분). 고치기 전 실패·고친 뒤 통과: 단위 시험 "bug 609" 2건(e0e5f94b에서 2건 실패), 실제 엔진 계약 시험 `test/contract/accounts-partial-block.contract.test.ts`(전: Claude `needs_attention`, 후: `ok`·`ready: true`), 웹 설정 화면 전후(`.omo/evidence/bug609-accounts-eea553cc/before.json`·`after.json`).
+
+### 610. `./android/build.sh mutation`이 만드는 변이 기록 파일 이름에 줄바꿈이 들어감(host-path)
+
+- **발견:** 2026-12-12 03:14 KST, 작업 eea553cc(버그 609)의 Android 변이 실행에서 발견했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨):** `.omo/evidence/mutation/`에 `android-host-path-<시각>-seed13276770816210` 뒤에 줄바꿈과 `13276770816210.txt`가 붙은 파일이 생겼습니다. `git status`에는 따옴표로 감싼 이름(`\n` 포함)으로 보입니다. 다른 변이 기록은 이름이 정상입니다.
+- **원인(확인됨, 코드와 기록):** `android/build.sh`의 `mutation` 분기는 기록 파일 이름의 시드를 `sed -n 's/^seed=\([0-9-]*\).*/\1/p'`로 읽습니다(`android/build.sh:255`). 이 명령은 `seed=`로 시작하는 줄을 모두 출력합니다. host-path 변이 기록은 첫 줄(`seed=... candidates=7`)과 마지막 줄(`seed=... survivors=0`)에 같은 시드를 두 번 씁니다. 그래서 두 값이 줄바꿈으로 이어져 파일 이름에 들어갑니다.
+- **영향 범위:** 변이 시험 결과와 제품 동작에는 영향이 없습니다. 줄바꿈이 든 파일 이름은 `git add`의 경로 지정·글로브·보고에서 빠지거나 깨져 증거가 저장소에 남지 않을 수 있습니다. 작업 eea553cc는 그 파일을 정상 이름으로 바꿔 커밋했습니다.
+- **고치는 방향(제안):** 첫 `seed=` 줄만 읽습니다(예: `sed -n '...p' | head -n 1`, 또는 `sed -n '/^seed=/{s/.../\1/p;q;}'`).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `src/accounts/service.ts:104-107,213,216`, 운영 `GET /api/health` 23:2x KST(`accounts.ready=false`, `needsAttention=true`), 엔진 `core/credential-accounts.js`의 `storedSlotBlock`·`liveBlock`.
+- **근거:** `android/build.sh:255`, 기록 `.omo/evidence/mutation/android-host-path-20261212-031431-seed13276770816210.txt`의 1행과 9행(`seed=` 두 줄).
 
 ### 611. 머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림
 

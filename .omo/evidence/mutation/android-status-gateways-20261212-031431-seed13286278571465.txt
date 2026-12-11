@@ -1,0 +1,11 @@
+seed=13286278571465 mutants=14 excluded=0 chosen=10
+statusGatewaysShown@IF_ICMPLE#0:negate killed: AssertionError: no gateway
+statusSwitchTarget@ARETURN#0:returnNull killed: AssertionError: another gateway expected:<b> but was:<null>
+statusSwitchTarget@IFEQ#0:negate killed: AssertionError: the active gateway expected null, but was:<a>
+statusGatewayLine@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+statusGatewaysShown@ICONST_1#0:1to2 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_0#0:0to1 killed: AssertionError: no gateway
+statusGatewaysShown@ICONST_1#0:1to0 killed: AssertionError: one gateway stays hidden
+statusGatewaysShown@ICONST_1#1:1to2 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_0#0:0to-1 killed: AssertionError: no gateway
+statusGatewayLine@ICONST_0#0:0to-1 killed: NegativeArraySizeException: -1

@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/accounts-service.test.ts:
+(pass) accounts service guard: attention: a provider needs the user only when no account can serve without them (bug 609) [1.21ms]
+(pass) accounts service guard: status: a Claude account blocked beside a usable one keeps Claude ok and ready; every account blocked needs the user (bug 609) [0.72ms]
+
+ 2 pass
+ 42 filtered out
+ 0 fail
+Ran 2 tests across 1 file. [25.00ms]

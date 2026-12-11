@@ -1,0 +1,76 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/accounts-service.test.ts:
+689 | 			const needing = [{ signIn: "needs_sign_in" }, { signedOut: true }, { blocked: true, blockedReason: "auth_error" }, { blocked: true, blockedReason: "disabled" }];
+690 | 			const usable = [{}, { signIn: "signed_in", signedOut: false, blocked: false }, { blocked: false, blockedReason: "auth_error" }];
+691 | 			for (const bad of needing) {
+692 | 				for (const good of usable) {
+693 | 					const label = `${JSON.stringify(bad)} beside ${JSON.stringify(good)}`;
+694 | 					strictEqual(need([{ name: "a", ...bad }, { name: "b", ...good }]), false, label);
+           ^
+AssertionError: {"signIn":"needs_sign_in"} beside {}
+
+true !== false
+
+ generatedMessage: false,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zgw-wt/fix-bug609-accounts-eea553cc/test/unit/accounts-service.guards.ts:694:6)
+      at ~/Developer/zgw-wt/fix-bug609-accounts-eea553cc/test/unit/accounts-service.test.ts:6:14
+(fail) accounts service guard: attention: a provider needs the user only when no account can serve without them (bug 609) [3.84ms]
+711 | 			// The incident shape: a Claude CLI login the engine rejected sits out its 15-minute re-probe (auth-reprobe.js) beside a healthy one.
+712 | 			const blocked = { store: "claude-cli", signIn: "signed_in", blocked: true, blockedReason: "auth_error", blockedUntil: 4102444800000 };
+713 | 			let accounts: unknown[] = [{ name: "a", ...blocked }, { name: "b", store: "claude-cli", signIn: "signed_in", blocked: false }];
+714 | 			r.replies.set("get_provider_accounts", () => ({ accounts }));
+715 | 			const usable = { ready: true, unsupported: false, providers: [{ id: "anthropic-subscription", name: "Claude", state: "ok" }] };
+716 | 			deepStrictEqual(await r.svc.status(), usable);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    providers: [
+      {
+        id: 'anthropic-subscription',
+        name: 'Claude',
++       state: 'needs_attention'
+-       state: 'ok'
+      }
+    ],
++   ready: false,
+-   ready: true,
+    unsupported: false
+  }
+
+ generatedMessage: true,
+     actual: {
+  ready: false,
+  unsupported: false,
+  providers: [
+    [Object ...]
+  ],
+},
+   expected: {
+  ready: true,
+  unsupported: false,
+  providers: [
+    [Object ...]
+  ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zgw-wt/fix-bug609-accounts-eea553cc/test/unit/accounts-service.guards.ts:716:4)
+      at ~/Developer/zgw-wt/fix-bug609-accounts-eea553cc/test/unit/accounts-service.test.ts:6:14
+(fail) accounts service guard: status: a Claude account blocked beside a usable one keeps Claude ok and ready; every account blocked needs the user (bug 609) [1.57ms]
+
+ 0 pass
+ 42 filtered out
+ 2 fail
+Ran 2 tests across 1 file. [26.00ms]
+e0e5f94b
