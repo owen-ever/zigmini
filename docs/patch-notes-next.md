@@ -1121,6 +1121,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-30/F.md`("Open: `(unnamed)` hook timeout"), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(gate 5b), `runs/testall-gate5b.json`(작업 루트 `.t30-root`, 저장소 밖).
 - **재발 기록:** 2026-12-11 14:14~15:43 KST, 작업 78679eeb(버그 608)의 최종 `test:all`(커밋 e43cbfff). 공유 계약 실행의 마지막 파일 `work-stop-evidence`의 시험 6개가 모두 통과한 뒤 `(fail) (unnamed) [5163.47ms] a beforeEach/afterEach hook timed out`이 남았습니다(594 통과, 1 건너뜀, 1 실패). 같은 커밋에서 `test:contract`만 다시 돌리자(15:45~16:57) 종료 0이었습니다(`.omo/evidence/bug608-78679eeb/summary.md`).
+- **재발 기록 2:** 2026-12-11 17:15~18:30 KST, 작업 63902443(버그 607 후속)의 최종 `test:all`(커밋 b70026e8, 바뀐 것은 시험 코드와 문서뿐). `tsc`와 단위 시험은 통과했고, 공유 계약 실행의 마지막 파일 `work-stop-evidence`의 시험 6개가 모두 통과한 뒤 `(fail) (unnamed) [5101.92ms] a beforeEach/afterEach hook timed out`이 남았습니다(594 통과, 1 건너뜀, 1 실패).
 
 ### 574. agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름
 
