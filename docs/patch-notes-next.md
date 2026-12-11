@@ -295,7 +295,7 @@
 | 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 | 570 | [init-deep 계약 시험이 그냥 `bun test`에서 실패하면 가짜 모델·브리지·엔진 프로세스를 남김](#570-init-deep-계약-시험이-그냥-bun-test에서-실패하면-가짜-모델브리지엔진-프로세스를-남김) | 미착수 | 미정 | 미배정 |
 | 571 | [무거운 명령 자리를 기다리던 명령을 멈추면 `.wait-<pid>.json` 대기 기록이 남음](#571-무거운-명령-자리를-기다리던-명령을-멈추면-wait-pidjson-대기-기록이-남음) | 미착수 | 미정 | 미배정 |
-| 572 | [공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음](#572-공용-계약-시험-묶음이-끝날-때-preload-전역-afterall이-bun-기본-훅-한도-5초를-넘겨-이름-없는-실패가-남음) | 미착수 | 미정 | 미배정 |
+| 572 | [공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음](#572-공용-계약-시험-묶음이-끝날-때-preload-전역-afterall이-bun-기본-훅-한도-5초를-넘겨-이름-없는-실패가-남음) | 수정 완료·배포 대기 | 미정 | 작업 91abfe67 |
 | 574 | [agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름](#574-agent-tool-registry-계약-시험이-정책-게이트-시험을-깨뜨린-것과-같은-방법으로-엔진을-고름) | 미착수 | 미정 | 미배정 |
 | 576 | [에이전트 대화에 시작 알림 skill_unavailable:<스킬>이 잘못 나옴](#576-에이전트-대화에-시작-알림-skill_unavailable스킬이-잘못-나옴) | 미착수 | 미정 | 미배정 |
 | 577 | [세션이 열리기 전에는 편집기가 스킬의 missing_sdk 상태를 모름](#577-세션이-열리기-전에는-편집기가-스킬의-missing_sdk-상태를-모름) | 미착수 | 미정 | 미배정 |
@@ -1116,11 +1116,19 @@
 
 - **발견:** 2026-12-07 KST, 에이전트 격리 작업 8a5b5044 할 일 30의 `test:all` 게이트 5b. 운영자는 아직 모릅니다.
 - **증상(확인됨, 시험 기록):** 공용 계약 실행의 마지막 파일(`work-stop-evidence`) 뒤에 `(fail) (unnamed) [5649 ms] a beforeEach/afterEach hook timed out`이 나왔습니다. 그 파일은 혼자 6/0으로 통과하고, 같은 파일 순서인 게이트 8에서는 다시 나오지 않았습니다.
-- **원인(일부 확인):** 확인됨(게이트 기록 순서): 실패한 훅은 그 파일의 훅(한도 240초)이 아니라 `test/preload.ts`의 전역 afterAll입니다. 추정(확인 안 됨): 버그 451의 `useTestCompileCache`가 실행의 컴파일 캐시 폴더를 동기 `rmSync`로 지우는 시간이 그 실행의 엔진 자식 수만큼 늘어 Bun 기본 훅 한도 5초를 넘었습니다. 할 일 20의 빈 Tailscale 폴더 삭제일 가능성도 남아 있습니다(작음).
+- **원인(확인됨, 작업 91abfe67):** 실패한 훅은 `test/preload.ts`가 등록한 버그 451의 컴파일 캐시 폴더 삭제(`useTestCompileCache`의 동기 `rmSync`)입니다.
+  - 확인됨(Bun 1.4.2 실험): preload에서 등록한 afterAll은 시험 파일의 `setDefaultTimeout(240_000)`을 따르지 않고 Bun 기본 한도 5초를 씁니다. 6초 걸리는 preload 정리는 시험이 모두 통과해도 `(fail) (unnamed) ... a beforeEach/afterEach hook timed out`으로 끝나고, 같은 정리에 한도를 명시하면 통과합니다.
+  - 확인됨(고치기 전 코드의 `test:contract`, 삭제 시간 로그 한 줄만 더함): 공유 실행의 이 폴더에는 파일 약 49,200개(약 704MiB, 엔진 복제 하나에 약 4,000개)가 쌓였고, 삭제는 3,857.9ms 걸렸습니다. 이 로그는 실패한 실행들에서 `(unnamed)`가 찍힌 바로 그 자리(마지막 시험 뒤)에 찍혔습니다. 이 실행은 통과했습니다.
+  - 확인됨(fseventsd 조사 기록 `raw/detail/*/fsevents-file-cumul.json`, 저장소 밖): 2026-12-11의 네 번(78679eeb `test:all` 실패, 같은 작업 `test:contract` 통과, 63902443 `test:all`·`test:contract` 실패)에서 이 폴더의 생성 파일 수는 48,379~48,765개로 거의 같았습니다. 같은 기록의 슬롯 점유를 보면 네 번 모두 다른 무거운 명령 없이 혼자 돌았습니다.
+  - 따라서 통과와 실패를 가른 것은 폴더 크기가 아니라 5초 앞뒤로 흔들리는 삭제 시간입니다. 기록된 실패 시간 5,075~5,649ms와 이번 통과 3,858ms가 모두 같은 크기 폴더의 삭제 시간입니다. 78679eeb 재실행이 통과하고 63902443이 연속 실패한 것도 이 흔들림으로 설명됩니다. 흔들림 자체의 원인(그 순간의 디스크 부하 등)은 추정입니다.
+  - 빈 Tailscale 폴더 삭제는 원인이 아닙니다(빈 폴더).
 - **영향 범위:** 시험만입니다. 부하가 큰 `test:all`이 시험 실패 없이도 실패로 끝날 수 있습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-30/F.md`("Open: `(unnamed)` hook timeout"), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(gate 5b), `runs/testall-gate5b.json`(작업 루트 `.t30-root`, 저장소 밖).
+- **수정(작업 91abfe67):** `test/fixtures/test-compile-cache.ts`가 삭제 훅을 자기 한도 `REMOVAL_LIMIT_MS`(120초)로 등록합니다. preload는 그대로 `useTestCompileCache(afterAll)`을 부르고, 이 함수가 `afterAll(삭제, 120000)`으로 등록합니다. 삭제는 동기라서 한도로 멈출 수 없습니다. 한도는 캐시가 지금의 여러 배로 커졌을 때만 알리는 값입니다. 감시 시험 `bug 572: the cache removal is registered with its own time limit, not Bun's 5 s hook default`(`test/unit/compile-cache.guards.ts`)를 더했습니다.
+- **검증:** 같은 삭제 조건(시험 하나가 캐시 폴더에 파일 130,000개를 씀, 삭제 5초 넘음)에서 고치기 전 코드는 `(fail) (unnamed) [8971.60ms] a beforeEach/afterEach hook timed out`, 종료 1이었고, 고친 코드는 종료 0이고 폴더도 지워졌습니다. 실제 크기(49,200개)로는 조용한 맥에서 삭제가 약 2.3초라 세 번 모두 실패하지 않았습니다. 감시 시험은 고치기 전 fixture에서 실패하고 고친 뒤 통과합니다(`.omo/evidence/bug572-91abfe67/summary.md`).
+- **담당 / 예정 버전 / 상태:** 작업 91abfe67 / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug572-91abfe67/summary.md`, `.omo/evidence/agent-isolation/8a5b5044/task-30/F.md`("Open: `(unnamed)` hook timeout"), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(gate 5b), `runs/testall-gate5b.json`(작업 루트 `.t30-root`, 저장소 밖).
 - **재발 기록:** 2026-12-11 14:14~15:43 KST, 작업 78679eeb(버그 608)의 최종 `test:all`(커밋 e43cbfff). 공유 계약 실행의 마지막 파일 `work-stop-evidence`의 시험 6개가 모두 통과한 뒤 `(fail) (unnamed) [5163.47ms] a beforeEach/afterEach hook timed out`이 남았습니다(594 통과, 1 건너뜀, 1 실패). 같은 커밋에서 `test:contract`만 다시 돌리자(15:45~16:57) 종료 0이었습니다(`.omo/evidence/bug608-78679eeb/summary.md`).
+- **재발 기록 2:** 2026-12-11 17:15~18:30 KST, 작업 63902443(버그 607 후속)의 최종 `test:all`(커밋 b70026e8, 바뀐 것은 시험 코드와 문서뿐). `tsc`와 단위 시험은 통과했고, 공유 계약 실행의 마지막 파일 `work-stop-evidence`의 시험 6개가 모두 통과한 뒤 `(fail) (unnamed) [5101.92ms] a beforeEach/afterEach hook timed out`이 남았습니다(594 통과, 1 건너뜀, 1 실패). 같은 커밋에서 `test:contract`만 다시 돌린 18:31~19:36에도 같은 자리에서 `(fail) (unnamed) [5075.56ms]`이 다시 나와 종료 1이었습니다(594 통과, 1 건너뜀, 1 실패).
 
 ### 574. agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름
 
