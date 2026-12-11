@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 2.5.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.4.0-beta to 2.5.0-beta update 10/0). Docs only; no behavior change.
+
 ## 2.5.0-beta - 2026-12-11
 
 Regular release, Android versionCode 52, engine `5.1.79-zgw.18` (unchanged). MINOR by semantic versioning: the bundle has a new feature, setup and model sign-in in the browser (improvement 594, work 8bd0f0d8), with a "Model accounts" section in Settings, an accounts screen in the Android app and one re-login notice in both. Improvement 605 changes developer tools only (`zigmini merge-check`, the merge turn and `bun run test:mutation`). The bundle is origin/dev f2414f1b; the bug 607 fix is not in it. See the [release notes](docs/releases/2.5.0-beta.md) or the [Korean release notes](docs/releases/2.5.0-beta.ko.md).
