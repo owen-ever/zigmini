@@ -29,7 +29,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	session: [region("private async session("), region("private async use<")],
 	attach: [region("private async open("), region("private async close("), region("private async attachments(")],
 	attention: [region("export function needsAttention(")],
-	status: [region("async status(")],
+	status: [region("async status("), region("async statusIfOpen(")],
 	keys: [region("async setApiKey("), region("private async change<")],
 	view: [region("export function accountView("), region("async providers(")],
 	test: [region("async test(")],
@@ -59,6 +59,8 @@ interface Rig {
 	readonly replies: Map<string, Reply>;
 	changes: number;
 	accountsChanged: number;
+	/** Every status the service read, as its onStatus listener got it (follow-up 20). */
+	readonly statuses: unknown[];
 	busy: string | null;
 	saved: string | null;
 	types(): string[];
@@ -84,7 +86,7 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 	replies.set("verify_api_key", () => ({ ok: true }));
 	replies.set("list_sessions", () => ({ sessions: [] }));
 	const r: Rig = {
-		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, accountsChanged: 0, busy: null, saved: null,
+		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, accountsChanged: 0, statuses: [], busy: null, saved: null,
 		svc: undefined as never,
 		types: () => calls.map((call) => call.type),
 		emit: (type, fields = {}) => r.svc.onEvent({ type, sessionId: current, ...fields }),
@@ -110,6 +112,7 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 		},
 		onChange: () => { r.changes += 1; },
 		onAccountsChanged: () => { r.accountsChanged += 1; },
+		onStatus: (status) => { r.statuses.push(status); },
 		savedModel: () => r.saved,
 	});
 	return r;
@@ -634,6 +637,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "attach: a quiesce while the session is still opening closes it once open; while busy no read opens it (follow-up 20)",
+		async run(m) {
+			const r = rig(m);
+			const gate = Promise.withResolvers<void>();
+			r.replies.set("open_session", async () => { await gate.promise; return { sessionId: "acc-1" }; });
+			const reading = r.svc.status().catch((error: unknown) => error);
+			await settle();
+			deepStrictEqual(r.types(), ["open_session"]);
+			r.busy = "maintenance";
+			let quiesced = false;
+			const quiescing = r.svc.quiesce("maintenance").then(() => { quiesced = true; });
+			await settle();
+			strictEqual(quiesced, false);
+			gate.resolve();
+			await quiescing;
+			strictEqual(r.svc.sessionOpen, false);
+			deepStrictEqual(params(r, "close_session"), [{ sessionId: "acc-1" }]);
+			await reading;
+			deepStrictEqual(params(r, "close_session"), [{ sessionId: "acc-1" }]);
+			const before = r.calls.length;
+			strictEqual(await code(r.svc.status()), "409:accounts_busy");
+			strictEqual(await code(r.svc.providers()), "409:accounts_busy");
+			deepStrictEqual(r.types().slice(before), []);
+			strictEqual(r.svc.sessionOpen, false);
+			r.busy = null;
+			await r.svc.status();
+			deepStrictEqual(r.types().slice(before), ["open_session", "get_auth_providers", "close_session"]);
+		},
+	},
+	{
 		name: "attention: needs_sign_in, signedOut, auth_error and disabled need the user; rate limits and pauses do not",
 		run(m) {
 			const need = m.service.needsAttention;
@@ -692,6 +725,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ id: "anthropic-subscription", name: "Claude", state: "none" }, { id: "chatgpt-subscription", name: "ChatGPT", state: "none" },
 				{ id: "zgw-fake-key", name: "Fake Key", state: "none" }, { id: "zgw-fake-oauth", name: "Fake OAuth", state: "none" },
 			] });
+		},
+	},
+	{
+		name: "status: a background read never opens the session; on a session a login holds it reads there; every read reaches onStatus (follow-up 20)",
+		async run(m) {
+			const r = rig(m);
+			strictEqual(await r.svc.statusIfOpen(), null);
+			deepStrictEqual(r.calls, []);
+			deepStrictEqual(r.statuses, []);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			const held = await r.svc.statusIfOpen();
+			ok(held !== null);
+			strictEqual(r.types().filter((type) => type === "open_session").length, 1);
+			deepStrictEqual(params(r, "get_auth_providers"), [{ sessionId: "acc-1" }]);
+			strictEqual(r.svc.sessionOpen, true, "the read leaves the login's session open");
+			deepStrictEqual(r.statuses, [held]);
+			const other = rig(m);
+			const read = await other.svc.status();
+			deepStrictEqual(other.types().filter((type) => type === "open_session" || type === "close_session"), ["open_session", "close_session"]);
+			deepStrictEqual(other.statuses, [read]);
+			strictEqual(other.svc.sessionOpen, false);
+			strictEqual(await other.svc.statusIfOpen(), null);
+			strictEqual(other.types().filter((type) => type === "open_session").length, 1);
+			other.replies.set("get_auth_providers", () => { throw new Error("engine went away"); });
+			strictEqual(await code(other.svc.status()), "502:engine_error");
+			strictEqual(other.statuses.length, 1, "a failed read reaches no listener");
 		},
 	},
 	{

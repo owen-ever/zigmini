@@ -50,6 +50,11 @@ export interface AccountsDeps {
 	 * re-reads from here.
 	 */
 	readonly onAccountsChanged?: () => void;
+	/**
+	 * Follow-up 20: every status this service read, explicit or background, so the re-login notice and /api/health show it without
+	 * reading again (a read of their own would open the accounts session).
+	 */
+	readonly onStatus?: (status: AccountsStatus) => void;
 	/** The gateway's saved model choice (settings key omo.model), the model hub and work sessions open with. */
 	readonly savedModel?: () => string | null;
 }
@@ -179,8 +184,23 @@ export class AccountsService {
 		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map(accountView));
 	}
 
-	/** Plan G32: ready when one provider is configured and none of its accounts needs the user. */
+	/** Plan G32: ready when one provider is configured and none of its accounts needs the user. Opens the session when needed. */
 	async status(): Promise<AccountsStatus> {
+		const status = await this.readStatus();
+		this.deps.onStatus?.(status);
+		return status;
+	}
+
+	/**
+	 * Follow-up 20 (C3, operator decision R): a background read (engine ready, auth_accounts_changed, a sign-in turn error). It reads
+	 * only on the session an operation or a login already holds open, else answers null: an accounts session opened for it would count
+	 * as an engine session nobody asked for and block bridge maintenance (native_owner_unverified).
+	 */
+	async statusIfOpen(): Promise<AccountsStatus | null> {
+		return this.sessionId === null ? null : this.status();
+	}
+
+	private async readStatus(): Promise<AccountsStatus> {
 		try {
 			return await this.use(async (sessionId) => {
 				const merged = new Map<string, { name: string; configured: boolean }>();
@@ -562,6 +582,9 @@ export class AccountsService {
 	private async open(): Promise<string> {
 		// An open while the last close still finalizes would join the closing session and leave it half closed.
 		await this.closing;
+		// Follow-up 20: the accounts session is never opened during maintenance, an update or a handoff; it would block the hold.
+		const busy = this.deps.busy();
+		if (busy !== null) throw new AccountsError("accounts_busy", 409, busy);
 		mkdirSync(this.deps.dir, { recursive: true });
 		const opened = await this.deps.rpc.command<{ sessionId: string; attached?: boolean; state?: { model?: unknown } }>("open_session", { cwd: this.deps.dir, sessionPath: join(this.deps.dir, "session.jsonl") });
 		this.openedModel = modelOf(opened.state?.model);
@@ -604,6 +627,9 @@ export class AccountsService {
 	}
 
 	private async close(): Promise<void> {
+		// Follow-up 20: a session still opening is closed once it is open; otherwise quiesce returned first and the session opened
+		// under the maintenance hold that followed (gate 2, maintenance-guard: native_owner_unverified).
+		await this.opening?.catch(() => undefined);
 		const sessionId = this.sessionId;
 		if (sessionId === null) {
 			await this.closing;

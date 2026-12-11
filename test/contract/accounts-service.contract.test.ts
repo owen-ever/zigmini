@@ -182,7 +182,13 @@ test("a Claude-shaped name prompt of a slot re-login is answered with the accoun
 test("a gateway restart mid-prompt shows interrupted to the starter only, ends the engine login, and a fresh login works", async () => {
 	await svc.startLogin(FAKE_OAUTH_PROVIDER, PHONE);
 	await until("select before restart", () => view(PHONE)?.prompt?.method === "select");
+	const replaced = svc;
 	gw?.stop();
+	// Follow-up 20: as src/main.ts routes the link status, the stopped gateway's service sees its link go down. Without this the
+	// replaced service kept its login running and its real 15-minute deadline timer fired in a later file of the shared contract
+	// run, writing to this file's closed store (gate 2: "Cannot use a closed database" from expire() during agent-goal-wake T066).
+	replaced.onStatus("disconnected");
+	expect(replaced.view(PHONE)).toMatchObject({ provider: FAKE_OAUTH_PROVIDER, phase: "interrupted", error: "engine_disconnected" });
 	gw = await connect();
 	const next = gw;
 	svc = service(next);

@@ -37,7 +37,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	phone: [region("private async phoneView("), region("private async answerPhone(")],
 	listing: [region("private async listing("), region("function checkView(")],
 	writes: [region("private readonly macRoutes")],
-	status: [region("private async statusView("), region("health(): AccountsHealth {"), region("private fresh("), region("private async read("),
+	status: [region("private async statusView("), region("health(): AccountsHealth {"), region("private fresh("), region("private async read("), region("note(status: AccountsStatus): void {"),
 		region("export function accountsHealth(", "src/model-accounts.ts")],
 	body: [region("async function readBody("), region("function text("), region("function optionalText("), region("function names(")],
 	reply: [region("function reply("), region("function failure(")],
@@ -583,7 +583,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
-		name: "status: health is fast and cached; a stale status is re-read once, never while busy or before the engine is ready",
+		// Follow-up 20 (C3, operator decision R): /api/health is a background read, so it never opens the accounts session; it answers the
+		// last known status. Only the explicit status route reads, and it re-reads a stale status once.
+		name: "status: health answers the last known status and never starts a read; the status route re-reads a stale status once, never while busy or before the engine is ready",
 		async run(m) {
 			deepStrictEqual(m.health.accountsHealth(null), { ready: false, needsAttention: false });
 			deepStrictEqual(m.health.accountsHealth({ ready: true, providers: [{ state: "ok" }] }), { ready: true, needsAttention: false });
@@ -602,32 +604,50 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([busy.status, (busy.body as { error: string }).error], [409, "accounts_busy"]);
 			r.busy = null;
 			deepStrictEqual(r.api.health(), { ready: false, needsAttention: false });
-			strictEqual(r.svc.statusReads, 1);
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			strictEqual(r.svc.statusReads, 0, "a stale status with the engine ready starts no read from health");
 			await call(r, "mac-headerless", "GET", "/api/accounts/status");
-			deepStrictEqual(r.api.health(), { ready: true, needsAttention: true });
 			strictEqual(r.svc.statusReads, 1);
+			deepStrictEqual(r.api.health(), { ready: true, needsAttention: true });
 			r.busy = "update";
 			strictEqual((await call(r, "phone-tailscale", "GET", "/api/accounts/status")).status, 200);
-			r.api.invalidate();
-			deepStrictEqual(r.api.health(), { ready: true, needsAttention: true });
 			strictEqual(r.svc.statusReads, 1);
 			r.busy = null;
+			r.api.invalidate();
 			r.svc.statusResult = { ready: true, unsupported: false, providers: [{ id: "a", name: "A", state: "ok" }] };
+			deepStrictEqual(r.api.health(), { ready: true, needsAttention: true });
+			strictEqual(r.svc.statusReads, 1);
 			await call(r, "mac-headerless", "GET", "/api/accounts/status");
 			strictEqual(r.svc.statusReads, 2);
 			deepStrictEqual(r.api.health(), { ready: true, needsAttention: false });
+			await call(r, "mac-headerless", "GET", "/api/accounts/status");
+			strictEqual(r.svc.statusReads, 2, "a fresh status is not read again");
 			r.api.invalidate();
 			r.svc.statusFail = new m.types.AccountsError("engine_error", 502, "engine went away");
 			const failed = await call(r, "mac-headerless", "GET", "/api/accounts/status");
 			deepStrictEqual([failed.status, failed.body], [502, { ok: false, error: "engine_error", message: "engine went away" }]);
-			r.api.health();
-			strictEqual(r.svc.statusReads, 4);
-			await Promise.resolve();
-			await new Promise<void>((resolve) => setImmediate(resolve));
+			strictEqual(r.svc.statusReads, 3);
 			deepStrictEqual(r.logs, ["accounts status read failed: engine went away"]);
+			deepStrictEqual(r.api.health(), { ready: true, needsAttention: false }, "a failed read keeps the last known status");
+			strictEqual(r.svc.statusReads, 3);
 			r.svc.statusFail = null;
 			await call(r, "mac-headerless", "GET", "/api/accounts/status");
-			strictEqual(r.svc.statusReads, 5);
+			strictEqual(r.svc.statusReads, 4);
+		},
+	},
+	{
+		name: "status: a status read elsewhere (the hub on an open session, an account change) is what health answers next, without a read here (follow-up 20)",
+		async run(m) {
+			const r = await rig(m);
+			r.api.note({ ready: false, unsupported: false, providers: [{ id: "a", name: "A", state: "needs_attention" }] });
+			deepStrictEqual(r.api.health(), { ready: false, needsAttention: true });
+			r.api.note({ ready: true, unsupported: false, providers: [{ id: "a", name: "A", state: "ok" }] });
+			deepStrictEqual(r.api.health(), { ready: true, needsAttention: false });
+			strictEqual(r.svc.statusReads, 0);
+			// A noted status does not make the cache fresh: the status route still reads the engine once.
+			await call(r, "mac-headerless", "GET", "/api/accounts/status");
+			strictEqual(r.svc.statusReads, 1);
+			deepStrictEqual(r.api.health(), { ready: true, needsAttention: true });
 		},
 	},
 	{

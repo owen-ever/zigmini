@@ -288,9 +288,12 @@ const OWNER_STOPPED_REASON = "target_owner_stopped";
 const DISPATCH_NOT_READY = new Set(["omo_not_ready", "stale_open_session", "session_rotating", "omo_owner_not_ready", "agent_busy"]);
 /** Every engine turn error for a Claude account that must sign in again starts so (anthropic-subscription sign-in-again.js:3,25). */
 const ENGINE_SIGN_IN_ERROR = "authentication_failed: Claude sign-in ";
-/** Web onboarding todo 8: what the hub reads from the accounts service (src/accounts/service.ts) for the re-login notice. */
+/**
+ * Web onboarding todo 8: what the hub reads from the accounts service (src/accounts/service.ts) for the re-login notice. Its reads are
+ * background reads; null means there was nothing to read on without opening the accounts session (follow-up 20), so the notice stays.
+ */
 export interface AccountsStatusSource {
-	status(): Promise<AccountsStatus>;
+	status(): Promise<AccountsStatus | null>;
 }
 const COMPACTION_REQUIRED_MESSAGE: Text = {
 	en: "The engine did not receive this message because the conversation summary did not finish. The message stays in the history and will not be sent again automatically. Fix the cause of the summary failure or press 'New session'.",
@@ -772,11 +775,12 @@ export class Hub {
 	}
 
 	/**
-	 * Todo 16: the accounts service changed an account for this gateway. The engine does not announce every such change (a key set
-	 * sends no auth_accounts_changed, connection-handler.js login_api_key), so the notice is read again from here too.
+	 * Follow-up 20: a status read explicitly (a client's GET /api/accounts/status, the read after an account change this gateway made)
+	 * updates the notice too; background reads no longer open the accounts session, so the notice follows these reads. It runs after
+	 * the reads already started, so it is the last word.
 	 */
-	onAccountsChanged(): void {
-		this.refreshAttention();
+	showAccountsStatus(status: AccountsStatus): void {
+		this.attentionReads = this.attentionReads.then(() => this.publishAttention(status)).catch((error) => console.error(`accounts attention publish failed: ${errorMessage(error)}`));
 	}
 
 	/** The current re-login notice, after every status read already started has finished. */
@@ -795,12 +799,16 @@ export class Hub {
 			const accounts = this.accounts;
 			if (accounts === null) return;
 			const status = await accounts.status();
-			const providers = status.providers.filter((provider) => provider.state === "needs_attention")
-				.map(({ id, name }) => ({ id, name, state: "needs_attention" as const }));
-			if (isDeepStrictEqual(providers, this.attention.providers)) return;
-			this.attention = { providers };
-			this.emit("*", ACCOUNTS_ATTENTION, this.attention);
+			if (status !== null) this.publishAttention(status);
 		}).catch((error) => console.error(`accounts attention read failed: ${errorMessage(error)}`));
+	}
+
+	private publishAttention(status: AccountsStatus): void {
+		const providers = status.providers.filter((provider) => provider.state === "needs_attention")
+			.map(({ id, name }) => ({ id, name, state: "needs_attention" as const }));
+		if (isDeepStrictEqual(providers, this.attention.providers)) return;
+		this.attention = { providers };
+		this.emit("*", ACCOUNTS_ATTENTION, this.attention);
 	}
 
 	attachCollaboration(lifecycle: CollaborationLifecycle): void { this.collaboration = lifecycle; }
