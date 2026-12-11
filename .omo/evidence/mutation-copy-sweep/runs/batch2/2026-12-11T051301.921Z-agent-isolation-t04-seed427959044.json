@@ -1,0 +1,63 @@
+{
+  "target": "agent isolation todo 4: host/omo-bridge/agent-control.ts knowledge file I/O, apply_patch targets, MEMORY bootstrap and the grep/find/glob/ls descriptor copy; src/agent/file-core.ts move and list; src/agent/files.ts read, save and clone copy; src/agent/api.ts download, delete and restore",
+  "seed": 427959044,
+  "candidates": 168,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!read) throw new Error(\"native_read_definition_missing\");": "createReadOnlyTools of the native SDK always returns its read tool (the negation mutant of this line is killed because read is found), so the branch only names an impossible state; without it the same call still rejects, with a TypeError instead.",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return false;": "scanCopy's seen() then returns undefined instead of false; its only caller tests the result with `if (seen(parts)) return;`, where undefined and false take the same branch.",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of startScan; an arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#1#rmSync(copy, { recursive: true, force: true });": "force only changes what happens when the path is missing; `copy` was created by mkdtempSync in the same call and nothing else removes it before this line.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#1#rmSync(scan.copy, { recursive: true, force: true });": "force only changes what happens when the path is missing; endScan deletes the map entry before removing the copy, so each copy is removed exactly once, and only endScan removes it.",
+    "src/agent/file-core.ts#statement-deletion#0#if (fresh < 0) throw new AgentContentError(\"unsafe_path\", 400, errno());": "openat(fd, \".\") on the folder descriptor directory() just opened and checked cannot fail short of descriptor exhaustion, which no test (and no guard) can cause without breaking the runner itself.",
+    "src/agent/file-core.ts#statement-deletion#0#if (code !== 0) throw new AgentContentError(\"list_failed\", 503, code);": "readdir(3) fails only with EBADF on an invalid stream or on an I/O error of the device; the stream comes from a successful fdopendir and no test can inject a device error, so the branch is unreachable in a run.",
+    "src/agent/file-core.ts#statement-deletion#0#if (!(error instanceof AgentContentError)) throw error;": "In list() the guarded call is this.open, which throws only AgentContentError (component() and the openat failure both throw it), so the rethrow of any other error is unreachable."
+  },
+  "ms": 6702,
+  "results": [
+    {
+      "id": "src/agent/api.ts#statement-deletion#0#this.hub.agentUpdated(this.summary(id, this.files.read(id)));#copy2",
+      "file": "src/agent/api.ts",
+      "line": 297,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.hub.agentUpdated(this.summary(id, this.files.read(id)));",
+      "after": "",
+      "killedBy": "T04 D08: owner upload, download, delete and restore keep the bytes; a hardlinked file is neither downloaded nor moved: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1355
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!scan) return undefined;#copy2",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1463,
+      "operator": "negation-removal",
+      "before": "\t\tif (!scan) return undefined;",
+      "after": "\t\tif (scan) return undefined;",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined is not an object (evaluating 'scan.into')",
+      "verdict": "killed",
+      "ms": 744
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (reason) return blocked(reason);#copy2",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1064,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (reason) return blocked(reason);",
+      "after": "",
+      "killedBy": "T04 F: a scan naming a hardlinked, linked or special file is refused before any read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1084
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!scan) return undefined;#copy2",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1463,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!scan) return undefined;",
+      "after": "",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined is not an object (evaluating 'scan.into')",
+      "verdict": "killed",
+      "ms": 801
+    }
+  ],
+  "survivors": []
+}

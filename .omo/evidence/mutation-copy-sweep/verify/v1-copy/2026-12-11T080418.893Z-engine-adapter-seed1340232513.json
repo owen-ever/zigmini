@@ -1,0 +1,23 @@
+{
+  "target": "Todo 7 engine adapter",
+  "seed": 1340232513,
+  "count": 16,
+  "candidates": 82,
+  "excluded": {},
+  "ms": 229,
+  "peakRssKb": 48960,
+  "results": [
+    {
+      "id": "src/engine/thread-schema.ts#boolean-flip#0#content = true;#copy2",
+      "file": "src/engine/thread-schema.ts",
+      "line": 27,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcontent = true;",
+      "after": "\t\t\tcontent = false;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    }
+  ],
+  "survivors": []
+}

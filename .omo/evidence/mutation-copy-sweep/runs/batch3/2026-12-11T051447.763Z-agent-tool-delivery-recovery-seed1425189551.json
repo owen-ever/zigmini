@@ -1,0 +1,44 @@
+{
+  "target": "294 delivery fixes (src/agent/tool-permissions.ts reserve/readyInvocations/start cancelled-first/revoke route events, src/agent/tool-delivery.ts deliverGrantedOperation ACK race)",
+  "seed": 1425189551,
+  "count": 20,
+  "candidates": 48,
+  "excluded": {},
+  "ms": 883,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#live-set-flip#0#this.liveGenerations.add(executorGeneration);#copy2",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1318,
+      "operator": "live-set-flip",
+      "before": "\t\t\tthis.liveGenerations.add(executorGeneration);",
+      "after": "\t\t\tthis.liveGenerations.has(executorGeneration);",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#publish-drop#0#deps.policyChanged?.(deps.ledger.policyEvent(agentId));#copy2",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1638,
+      "operator": "publish-drop",
+      "before": "\t\tdeps.policyChanged?.(deps.ledger.policyEvent(agentId));",
+      "after": "\t\tvoid (deps.ledger.policyEvent(agentId));",
+      "killedBy": "revoke and revoke-all publish agent.tool_permissions.updated once after success; a refused revoke publishes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#this.liveGenerations.add(executorGeneration);#copy2",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1318,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.liveGenerations.add(executorGeneration);",
+      "after": "",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    }
+  ],
+  "survivors": []
+}

@@ -539,6 +539,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		requests[2]!.resolve();
 		await preview.idle;
 		deepStrictEqual([sent().length, preview.pending, preview.token], [3, false, first + 2]);
+		// Work 63902443 (bug 607 sweep): a touch while a state waits behind the wire starts a new quiet period, so the end of
+		// the request on the wire sends nothing and the newest state goes out when that period ends.
+		const next = first + 2;
+		preview.touch({ text: "d1" });
+		fire();
+		preview.touch({ text: "d2" });
+		fire();
+		preview.touch({ text: "d3" });
+		requests[3]!.resolve();
+		await preview.idle;
+		deepStrictEqual([sent().slice(3), preview.pending], [[`d1@${next}`], true]);
+		fire();
+		deepStrictEqual(sent().slice(3), [`d1@${next}`, `d3@${next}`]);
 	} },
 	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
 		// agent-ux todo 12: the box is computed from the merged values; web off lists web research under cannot.
@@ -831,6 +844,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The archived row's size is the entry's number (0 when the entry carries none or a non-number) and its deletion time the entry's string, else null (mutation seeds 930567574, 436458976).
 		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 5, deletedAt: "2026-11-05T00:00:00.000Z" }, { entry: "f", path: "outputs/b.md", size: "5", deletedAt: 7 }, { entry: "g", path: "outputs/c.md" }]).map((row) => [row.size, row.label, row.deletedAt]), [[5, "5B", "2026-11-05T00:00:00.000Z"], [0, "크기 알 수 없음", null], [0, "크기 알 수 없음", null]]);
 		strictEqual(m.fileTrashLabel(3), "삭제한 파일 (3)");
+		// Work 63902443 (bug 607 sweep): an answer that is not a list gives no rows instead of an error.
+		for (const bad of [null, undefined, {}, "source/a.txt", 7]) deepStrictEqual([m.fileRows(bad as never), m.fileTrashRows(bad as never)], [[], []]);
 	} },
 	{ name: "queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id", run: ({ agents: m }) => {
 		// agent-ux todo 18: zero upload requests before the definition exists - queued rows are not sent, and only a created id turns them into waiting rows.

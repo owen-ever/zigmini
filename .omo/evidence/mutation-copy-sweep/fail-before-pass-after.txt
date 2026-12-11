@@ -1,0 +1,465 @@
+# Work 63902443: each surviving mutant, put into a temp copy of the tree and run against the guards of HEAD before the change (original) and the extended guards. 'mutant ALL_PASS' under original = it survived; 'KILLED_BY' under extended = the new guard catches it. control = unmutated tree.
+# Runner: a scratch script outside the repo (loads the suite's guards with its load(), same copy list as the mutation suite).
+
+## agent-rules-ids src/cli/rules.ts#statement-deletion#0#return 2;#copy2
+mutant: src/cli/rules.ts:45 -> ""
+original guards (HEAD test/unit/agent-rules-ids.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY cli-without-a-package-file-exits-2-with-one-error-and-no-output: null is not an object (evaluating 'raw.split')
+
+## agent-rules-ids src/cli/rules.ts#number-shift#0#return 2;#copy2
+mutant: src/cli/rules.ts:45 -> "return 3;"
+original guards (HEAD test/unit/agent-rules-ids.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY cli-without-a-package-file-exits-2-with-one-error-and-no-output: Expected values to be strictly equal:
+
+## contract-engine test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy3
+mutant: test/fixtures/contract-engine.ts:209 -> ""
+original guards (HEAD test/unit/contract-engine.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY bug 449: a lock that exists but cannot be read for ENOENT counts as held and is left in place: Expected values to be strictly equal:
+
+## contract-engine test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy3
+mutant: test/fixtures/contract-engine.ts:209 -> "return false;"
+original guards (HEAD test/unit/contract-engine.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY bug 449: a lock that exists but cannot be read for ENOENT counts as held and is left in place: Expected values to be strictly equal:
+
+## decision-reconcile src/store.ts#statement-deletion#0#this.reconcileWorkCommandReceipts(workId);#copy2
+mutant: src/store.ts:5143 -> ""
+original guards (HEAD test/unit/decision-reconcile.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a work report reconciles accepted answer-command receipts of that work only: Expected values to be strictly deep-equal:
+
+## cli-launchd src/cli/launchd.ts#statement-deletion#0#return 1;#copy4
+mutant: src/cli/launchd.ts:425 -> ""
+original guards (HEAD test/unit/cli-launchd.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-second-start-stops-at-a-failed-kickstart-with-exit-1: Expected values to be strictly equal:
+
+## cli-launchd src/cli/launchd.ts#number-shift#0#return 1;#copy4
+mutant: src/cli/launchd.ts:425 -> "return 2;"
+original guards (HEAD test/unit/cli-launchd.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-second-start-stops-at-a-failed-kickstart-with-exit-1: Expected values to be strictly equal:
+
+## cli-launchd src/cli/launchd.ts#statement-deletion#0#if (refused.length > 0) return refuse(deps, refused);#copy3
+mutant: src/cli/launchd.ts:523 -> ""
+original guards (HEAD test/unit/cli-launchd.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY restart-kickstarts-with-kill-only-the-named-agent: Expected values to be strictly equal:
+
+## cli-launchd src/cli/launchd.ts#number-shift#0#if (refused.length > 0) return refuse(deps, refused);#copy3
+mutant: src/cli/launchd.ts:523 -> "if (refused.length > 1) return refuse(deps, refused);"
+original guards (HEAD test/unit/cli-launchd.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY restart-kickstarts-with-kill-only-the-named-agent: Expected values to be strictly equal:
+
+## cli-launchd src/cli/launchd.ts#statement-deletion#0#return 1;#copy8
+mutant: src/cli/launchd.ts:529 -> ""
+original guards (HEAD test/unit/cli-launchd.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY restart-kickstarts-with-kill-only-the-named-agent: Expected values to be strictly deep-equal:
+
+## cli-setup src/cli/setup.ts#statement-deletion#0#return EXIT_FAILED;#copy3
+mutant: src/cli/setup.ts:408 -> ""
+original guards (HEAD test/unit/cli-setup.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: undefined is not an object (evaluating 'config.PATH')
+
+## agent-web web/agents.js#boolean-flip#0#queued = false;#copy2
+mutant: web/agents.js:1042 -> "queued = true;"
+original guards (HEAD test/unit/agent-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits: Expected values to be strictly deep-equal:
+
+## agent-web web/agents.js#statement-deletion#0#if (!Array.isArray(entries)) return [];#copy2
+mutant: web/agents.js:1507 -> ""
+original guards (HEAD test/unit/agent-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do: null is not an object (evaluating 'entries.filter')
+
+## agent-web web/agents.js#statement-deletion#0#if (!Array.isArray(entries)) return [];#copy3
+mutant: web/agents.js:1575 -> ""
+original guards (HEAD test/unit/agent-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do: null is not an object (evaluating 'entries.filter')
+
+## agent-isolation-t10 host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#this.deps.check(this.deps.knowledge, false);#copy2
+mutant: host/omo-bridge/agent-tool-adapters.ts:208 -> ""
+original guards (HEAD test/unit/agent-isolation-t10.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T10 sentinel: root authority lost while waiting for the file queues refuses before any write: Missing expected rejection.## agent-isolation-t23 src/hub.ts#statement-deletion#0#this.wakeCollaborationReplies();#copy3
+mutant: src/hub.ts:3288 -> ""
+original guards (HEAD test/unit/agent-isolation-t23.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T23-A3 F11 an agent's Stop on a ready Hub takes a final reply queued while the Hub was not ready: Expected values to be strictly equal:
+
+## agent-tool-aside host/omo-bridge/agent-aside.ts#aside-script-text#0#if (pre.targetId === null || !allowed(pre.url)) { done({ pre }); } else {#copy2
+mutant: host/omo-bridge/agent-aside.ts:261 -> "if (pre.targetId === null) { done({ pre }); } else {"
+original guards (HEAD test/unit/agent-tool-aside.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T20-F: a screenshot of a tab that moved to a credential page reads no page; a move during it or a CLI failure publishes no image: Expected values to be strictly deep-equal:
+
+## agent-tool-aside host/omo-bridge/agent-aside.ts#statement-deletion#0#this.deps.registry.suspend(target);#copy5
+mutant: host/omo-bridge/agent-aside.ts:585 -> ""
+original guards (HEAD test/unit/agent-tool-aside.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T20-M: a navigate CLI failure keeps the tab; a landing on a protected page suspends it even when the close fails; a navigation makes old refs stale: Expected values to be strictly deep-equal:
+
+## agent-tool-aside host/omo-bridge/agent-aside.ts#statement-deletion#0#if (typeof out === "string") return refuse(out, target.handle);#copy3
+mutant: host/omo-bridge/agent-aside.ts:562 -> ""
+original guards (HEAD test/unit/agent-tool-aside.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T20-F: a screenshot of a tab that moved to a credential page reads no page; a move during it or a CLI failure publishes no image: Expected values to be strictly deep-equal:
+
+## agent-tool-aside host/omo-bridge/agent-aside.ts#statement-deletion#0#if (typeof out === "string") return refuse(out, target.handle);#copy4
+mutant: host/omo-bridge/agent-aside.ts:577 -> ""
+original guards (HEAD test/unit/agent-tool-aside.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T20-M: a navigate CLI failure keeps the tab; a landing on a protected page suspends it even when the close fails; a navigation makes old refs stale: Expected values to be strictly deep-equal:
+
+## agent-tool-aside host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!account) return refuse("target_identity_unclear");#copy2
+mutant: host/omo-bridge/agent-aside.ts:522 -> ""
+original guards (HEAD test/unit/agent-tool-aside.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T20-F: open_owned without a confirmed account is refused before any script: Expected values to be strictly deep-equal:
+
+## agent-tool-aside host/omo-bridge/agent-aside.ts#statement-deletion#0#if (check !== "ok") return refuse(check, target.handle);#copy2
+mutant: host/omo-bridge/agent-aside.ts:565 -> ""
+original guards (HEAD test/unit/agent-tool-aside.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T20-F: a screenshot of a tab that moved to a credential page reads no page; a move during it or a CLI failure publishes no image: undefined is not an object (evaluating 'out.doc.frames')
+
+## agent-tool-aside host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);#copy5
+mutant: host/omo-bridge/agent-aside.ts:581 -> ""
+original guards (HEAD test/unit/agent-tool-aside.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY T20-M: a navigate CLI failure keeps the tab; a landing on a protected page suspends it even when the close fails; a navigation makes old refs stale: Expected values to be strictly deep-equal:## engine-adapter src/engine/thread-schema.ts#boolean-flip#0#content = true;#copy2 (guard body in test/unit/thread-gateway-schema.guards.ts)
+mutant: src/engine/thread-schema.ts:27 -> "content = false;"
+original guards (HEAD):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:
+
+## engine-compaction-preservation host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: options.blocking,#copy3
+mutant: host/omo-check/patches/omo-5.1.35-compaction-idle.patch:34 -> "+                blocking: true,"
+original guards (HEAD test/unit/engine-compaction-preservation.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY an idle apply that fails after it was applied ends with a non-blocking failure frame: Expected values to be strictly deep-equal:
+
+## git-guard src/security/git-guard.ts#statement-deletion#0#return code.length;#copy2
+mutant: src/security/git-guard.ts:716 -> ""
+original guards (HEAD test/unit/git-guard.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY bug-397-harmless-eval-cells-pass: const s = `cat /srv/fixture/.zigmini/git-guard/state/x.json ${y
+
+## onboarding-server src/cli/onboarding-server.ts#boolean-flip#0#ended = true;#copy2
+mutant: src/cli/onboarding-server.ts:295 -> "ended = false;"
+original guards (HEAD test/unit/onboarding-server.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a stopped page reads as stopped, ends with the stopped outcome and refuses a later answer with setup_ended: Expected values to be strictly equal:
+## mutation-select scripts/mutation-select.ts#statement-deletion#0#if (!isPunct(tokens[at], ">") || !isPunct(tokens[at - 1], "=")) return undefined;#copy2
+mutant: scripts/mutation-select.ts:238 -> ""
+original guards (HEAD test/unit/mutation-select.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a parenthesised parameter list followed by another operator is no region maker: Expected values to be strictly deep-equal:
+
+## mutation-select scripts/mutation-select.ts#logical-flip#0#if (!isPunct(tokens[at], ">") || !isPunct(tokens[at - 1], "=")) return undefined;#copy2
+mutant: scripts/mutation-select.ts:238 -> "if (!isPunct(tokens[at], \">\") && !isPunct(tokens[at - 1], \"=\")) return undefined;"
+original guards (HEAD test/unit/mutation-select.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a parenthesised parameter list followed by another operator is no region maker: Expected values to be strictly deep-equal:
+
+## security-check src/security-check.ts#statement-deletion#0#if (!record) return null;#copy2
+mutant: src/security-check.ts:317 -> ""
+original guards (HEAD test/unit/security-check.backend.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY unknown-held-identity-does-not-claim-or-dispatch: null is not an object (evaluating 'record.state')
+
+## security-check src/security-check.ts#return-change#0#if (!record) return null;#copy2
+mutant: src/security-check.ts:317 -> "if (!record) return \"context_changed\";"
+original guards (HEAD test/unit/security-check.backend.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY unknown-held-identity-does-not-claim-or-dispatch: Expected values to be strictly equal:
+
+## security-check src/security-check.ts#statement-deletion#0#this.reconcile();#copy3
+mutant: src/security-check.ts:364 -> ""
+original guards (HEAD test/unit/security-check.backend.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY stopped-guard-unsubscribes-from-late-receipts: Expected values to be strictly equal:
+
+## security-check src/security-check.ts#statement-deletion#0#this.changed(id);#copy2
+mutant: src/security-check.ts:388 -> ""
+original guards (HEAD test/unit/security-check.backend.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-claim-and-its-reservation-are-each-published: Expected values to be strictly deep-equal:
+
+## security-check src/security-check.ts#statement-deletion#0#this.changed(id);#copy3
+mutant: src/security-check.ts:396 -> ""
+original guards (HEAD test/unit/security-check.backend.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-claim-and-its-reservation-are-each-published: Expected values to be strictly deep-equal:
+
+## security-check src/security-check.ts#statement-deletion#0#this.waiters.delete(id);#copy2
+mutant: src/security-check.ts:406 -> ""
+original guards (HEAD test/unit/security-check.backend.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-dispatch-whose-failure-cannot-be-stored-releases-its-waiter: Expected values to be strictly equal:
+
+## security-check src/security-check.ts#statement-deletion#0#this.waiters.delete(id);#copy3
+mutant: src/security-check.ts:442 -> ""
+original guards (HEAD test/unit/security-check.backend.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY receipt-timeout-storage-failure-remains-unconfirmed-not-successful: Expected values to be strictly equal:
+
+## security-web web/security-inbox.js#equality-flip#0#if (epoch !== generation) return;#copy2
+mutant: web/security-inbox.js:82 -> "if (epoch === generation) return;"
+original guards (HEAD test/unit/security-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY transport-loss-of-a-current-detail-read-marks-a-pending-hold-uncertain-and-an-old-one-does-not: Expected values to be strictly equal:
+
+## security-web web/security-inbox.js#boolean-flip#0#if (entry && !TERMINAL.has(entry.held.status)) entry.uncertain = true;#copy2
+mutant: web/security-inbox.js:84 -> "if (entry && !TERMINAL.has(entry.held.status)) entry.uncertain = false;"
+original guards (HEAD test/unit/security-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY transport-loss-of-a-current-detail-read-marks-a-pending-hold-uncertain-and-an-old-one-does-not: Expected values to be strictly equal:
+## heavy-slot host/heavy-slot.ts#boolean-flip#0#return false;#copy2 (guards named bug-520 only)
+mutant: host/heavy-slot.ts:125 -> "return true;"
+original guards (HEAD test/unit/heavy-slot.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY bug-520-keeps-a-pidless-slot-name-that-is-not-a-folder: a file in the slot folder was reclaimed as a leftover
+
+## work-question-handoff src/store.ts#statement-deletion#0#if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);#copy2
+mutant: src/store.ts:4643 -> ""
+original guards (HEAD test/unit/work-question-handoff.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-replacement-report-does-not-replace-a-card-already-delivered-or-closed: Missing expected exception.
+
+## work-question-handoff src/store.ts#literal-swap#0#if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);#copy2
+mutant: src/store.ts:4643 -> "if (old.status === \"pending\" || old.status === \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);"
+original guards (HEAD test/unit/work-question-handoff.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-replacement-report-does-not-replace-a-card-already-delivered-or-closed: Missing expected exception.
+
+## work-question-handoff src/store.ts#literal-swap#1#if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);#copy2
+mutant: src/store.ts:4643 -> "if (old.status === \"closed\" || old.status === \"pending\") throw new DecisionStoreError(\"decision_conflict\", old);"
+original guards (HEAD test/unit/work-question-handoff.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-replacement-report-does-not-replace-a-card-already-delivered-or-closed: Missing expected exception.
+
+## update-helper src/update/state.ts#statement-deletion#0#if (typeof value !== "object" || value === null) return null;#copy2
+mutant: src/update/state.ts:126 -> ""
+original guards (HEAD test/unit/update-helper.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY state-runs-until-a-result-or-staleness-and-parses-strictly: null is not an object (evaluating 'r[key]')
+
+## update-helper src/update/state.ts#logical-flip#0#if (typeof value !== "object" || value === null) return null;#copy2
+mutant: src/update/state.ts:126 -> "if (typeof value !== \"object\" && value === null) return null;"
+original guards (HEAD test/unit/update-helper.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY state-runs-until-a-result-or-staleness-and-parses-strictly: null is not an object (evaluating 'r[key]')
+
+## update-helper src/update/state.ts#return-change#0#if (typeof value !== "object" || value === null) return null;#copy2
+mutant: src/update/state.ts:126 -> "if (typeof value !== \"object\" || value === null) return \"context_changed\";"
+original guards (HEAD test/unit/update-helper.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY state-runs-until-a-result-or-staleness-and-parses-strictly: Expected values to be strictly equal:
+
+## work-question-handoff src/store.ts#logical-flip#0#if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);#copy2
+mutant: src/store.ts:4643 -> "if (old.status === \"closed\" && old.status === \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);"
+original guards (HEAD test/unit/work-question-handoff.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-replacement-report-does-not-replace-a-card-already-delivered-or-closed: Missing expected exception.
+
+## turn-stats-extension host/omo-bridge/turn-stats.ts#finish-deletion#0#finishActive();#copy3
+mutant: host/omo-bridge/turn-stats.ts:123 -> ""
+original guards (HEAD test/unit/turn-stats-extension.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY an assistant message still open at agent_end counts up to the end in the model time: Expected values to be strictly deep-equal:
+
+## update-handoff src/update/handoff.ts#number-shift#0#deps.writeRegistry({ schema: 1, slots: [old, fresh] });#copy2
+mutant: src/update/handoff.ts:174 -> "deps.writeRegistry({ schema: 2, slots: [old, fresh] });"
+original guards (HEAD test/unit/update-handoff.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY a-promotion-the-gateway-refuses-reverts-the-registry: Expected values to be strictly equal:
+
+## tour-web web/tour.js#boolean-flip#0#}, true);#copy2
+mutant: web/tour.js:461 -> "}, false);"
+original guards (HEAD test/unit/tour-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:
+
+## tour-web web/tour.js#boolean-flip#0#}, true);#copy3
+mutant: web/tour.js:465 -> "}, false);"
+original guards (HEAD test/unit/tour-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:
+
+## accounts-service src/accounts/service.ts#boolean-flip#0#this.pickDeferred = false;#copy2 (seed 1780423046 survivor, missed by the first log reading)
+mutant: src/accounts/service.ts:518 -> "this.pickDeferred = true;"
+original guards (HEAD test/unit/accounts-service.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY handoff: an account change during a hold sends nothing and opens no accounts session; resume after the hold gives the model: Expected values to be strictly deep-equal:
+
+## tour-web web/tour.js#negation-removal#0#if (!doc.querySelector(current.target)) doc.querySelector("#agents-nav-list")?.click(); (fresh-seed verification survivor, seed 1411451230)
+mutant: web/tour.js:258 -> "if (doc.querySelector(current.target)) doc.querySelector(\"#agents-nav-list\")?.click();"
+original guards (HEAD test/unit/tour-web.guards.ts):
+control ALL_PASS
+mutant ALL_PASS
+extended guards:
+control ALL_PASS
+mutant KILLED_BY the agent step goes back to the agent list when the agents dialog opens on the editor: Expected values to be strictly deep-equal:
+

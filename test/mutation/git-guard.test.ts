@@ -20,6 +20,9 @@ const EQUIVALENT: Record<string, string> = {
 		"readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
 	"src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];":
 		"claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499",
+	// Work 63902443 (bug 607 sweep).
+	"src/security/git-guard.ts#statement-deletion#0#return null;#copy3":
+		"scanError's last line (git-guard.ts:65): without it the function returns undefined, and its only caller (classifyScan, git-guard.ts:92) reads it through ??, which treats undefined as null",
 };
 
 test("the git guard guard tests kill a seeded sample of code mutants of the git security guard", async () => {

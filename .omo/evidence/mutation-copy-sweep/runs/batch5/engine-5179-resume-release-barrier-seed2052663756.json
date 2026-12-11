@@ -1,0 +1,18 @@
+{
+  "seed": 2052663756,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#logical-flip#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-skipped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#newer-hold-check-dropped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-replaced-by-break#0#+            await this._engineTurnHold.releaseSettled();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-created#0#+        this.barrierLowered = Promise.withResolvers();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#+        this.releaseBarrier = false;",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#barrier-kept-up#0#+        this.releaseBarrier = false;",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-resolved#0#+        this.barrierLowered?.resolve();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#settle-point-skips-signal#0#+        this.lowerBarrier();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#settle-point-skips-signal#0#+        this.lowerBarrier();#copy2",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#settle-point-skips-signal#0#+        this.lowerBarrier();#copy3"
+  ],
+  "results": [],
+  "survivors": []
+}

@@ -1,0 +1,33 @@
+{
+  "target": "settings switches and UI language wiring (web/app.js)",
+  "seed": 1842078418,
+  "count": 12,
+  "candidates": 57,
+  "excluded": {},
+  "ms": 266,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#return text === key ? tool.description : text;#copy2",
+      "file": "web/app.js",
+      "line": 3446,
+      "operator": "equality-flip",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "\treturn text !== key ? tool.description : text;",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return text === key ? tool.description : text;#copy2",
+      "file": "web/app.js",
+      "line": 3446,
+      "operator": "statement-deletion",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

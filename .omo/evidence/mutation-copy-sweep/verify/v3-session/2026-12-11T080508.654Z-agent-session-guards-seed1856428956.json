@@ -1,0 +1,25 @@
+{
+  "bundle": "agent-session-guards",
+  "seed": 1856428956,
+  "target": "agent session block",
+  "count": 1,
+  "candidates": 86,
+  "excluded": {
+    "src/reply-notifications.ts#relational-flip#0#applied.seq > this.store.lastSeq(source.conv, \"session.rotated\") &&": "agent.applied and session.rotated cannot share an event sequence"
+  },
+  "ms": 430,
+  "results": [
+    {
+      "id": "src/hub.ts#boolean-flip#0#: { sha: null, mixed: true };#copy2",
+      "file": "src/hub.ts",
+      "line": 4742,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\t\t\t\t: { sha: null, mixed: true };",
+      "after": "\t\t\t\t\t\t\t\t: { sha: null, mixed: false };",
+      "killedBy": "stale-11-12-resumed-session-compares-stored-controls-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 384
+    }
+  ],
+  "survivors": []
+}

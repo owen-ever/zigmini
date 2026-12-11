@@ -1,0 +1,26 @@
+{
+  "seed": 612078487,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#1#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-check-dropped#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-check-inclusive#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#base-pattern-loose#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#1#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#1#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#key-check-dropped#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#state-check-dropped#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#renumber-dropped#0#+    const env = { GIT_CONFIG_COUNT: \"1\", GIT_CONFIG_KEY_0: \"core.hooksPath\", GIT_CONFIG_VALUE_0: hooks, ZGW_GIT_GUARD_BASE_COUNT: \"0\" };",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-kept#0#+    const env = { GIT_CONFIG_COUNT: \"1\", GIT_CONFIG_KEY_0: \"core.hooksPath\", GIT_CONFIG_VALUE_0: hooks, ZGW_GIT_GUARD_BASE_COUNT: \"0\" };",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+        if (processEnv[name] !== undefined)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#guard-merge-dropped#0#+    Object.assign(env, gitGuardEnvironment(processEnv));",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#keys-without-guard#0#+    return [...new Set([...kept, ...explicit, ...Object.keys(gitGuardEnvironment(processEnv))])].sort();"
+  ],
+  "results": [],
+  "survivors": []
+}
