@@ -1,0 +1,2536 @@
+{
+  "base": "c1586da49c0d5a562c80fd68f141aaaec4ed8f8a",
+  "changed": [
+    ".omo/evidence/bug607-108606bd/after-fix.raw.txt",
+    ".omo/evidence/bug607-108606bd/before-fix.raw.txt",
+    "test/fixtures/mutation-duplicate-lines.txt",
+    "test/fixtures/mutation.ts",
+    "test/mutation/mutation-enumerate.test.ts",
+    "test/unit/mutation-enumerate.guards.ts",
+    "test/unit/mutation-enumerate.test.ts"
+  ],
+  "files": 355,
+  "selected": [
+    {
+      "name": "access-restart.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "accounts-api.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts",
+        "targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)"
+      ]
+    },
+    {
+      "name": "accounts-attention.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "accounts-change-notice.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "accounts-rpc.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "accounts-service.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "accounts-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-api.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-authority-guard.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-admission.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-api.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-artifacts.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-baseline.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-cancel.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-copy.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-extension.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-f3.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-f4.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-final-reply.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-fixture.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-counterexample.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-engine.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-http.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-race.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-restart.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-hold-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-lineage.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-mutable-core.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-notice.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-questions.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-read.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-recovery.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-results.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-stop.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-store.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-terminal.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-tool-permission.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-compaction.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-control.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-definition.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-draft-reopen.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-editor-update.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-files.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-history.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-f1-rows.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t01.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t02.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t03.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t04.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t05.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t06.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t07.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t08.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t09.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t10.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t11.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t12.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t13.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t14.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t15.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t16.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t17.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t18.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t19.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t21.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t22.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t23.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t24.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t26.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t27.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-list-tool.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-lock-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-lock.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-maintenance.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-migration.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-model-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-name.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-request-rules.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-rules-ids.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-rules.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-session.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-skill-sdk-readiness.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-store-columns.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-application.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-aside.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-blocked-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-catalog.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-client-origin.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-continuation-action.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-copy.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-delivery-recovery.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-edit.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-execution.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-held.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-migration.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-packaging.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-permissions-ledger.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-request.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-resume.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-web-names.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-tool-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "agent-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "android-build-lock-cleanup.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "android-build-lock.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "android-docker-preflight.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "android-release-signing.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "app-download-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "app-download.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-admission.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-api-b.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-api.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-compose.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-contract.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-lifecycle.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-auth.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-bootstrap.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-cli.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-coverage.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-env.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-evidence.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-host-network.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-relay.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-runtime.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-sdk.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-secret.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-spawn.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-tool-guard.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03-transport.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-live-q03.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-protocol.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-q03-offline-host.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-q03-ps-broker.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-q03-sdk-broker.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-q03-sdk-proxy.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "attachment-store.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "blocked-main-question.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "bridge-ascii-json.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "bridge-plist-sync.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "card-bind-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "chat-labels-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "chat-order-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "chat-overflow-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "ci-workflow.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "cli-access.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "cli-doctor.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "cli-launchd.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "cli-migrate.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "cli-pair.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "cli-setup.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "client-topics.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "commands-text.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "compaction-deadlock.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "compaction-failure-log.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "compaction-live.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "compaction-notices.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "compaction-original-input.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "compile-cache.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "consent.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "contract-engine.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "decision-recheck-answer.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "decision-reconcile.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "deploy-script.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "device-list-refresh.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "diagram-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "dialog-reopen.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "docker-image-check.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "document-package.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "empty-main-model.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5148-compaction.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5148-provenance.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5148-recovery.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5151-failover.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5151-memory-receipts.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5151-terra.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5151-thinking-scope.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-account-hold-recheck.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-compile-cache-env.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-failover.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-git-guard-env.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-git-master-original.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-init-deep-advisor.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-memory-receipts.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-required-question.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-restart-contract.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-resume-release-barrier.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-session-held-reopen.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-5179-settle-order.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-adapter.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-apply-replace.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-auth-rpc-probe.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-intent.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-model.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-original-claude.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-original-fallback.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-original-gaps.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-original-lab.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-original-payload.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-original-summary.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-original.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-package.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-preservation.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-compaction-refusal.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-image-replay.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-install.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-phantom-attach.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-question-capability.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-request-rules.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-revision.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-rpc-socket.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "engine-turn-stats.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "enroll-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "enroll.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "event-type-index.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "forced-rotation.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "formal-verification.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "frame-socket.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "freeze-tree.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "fresh-install-check.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "fresh-install-page.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "gateway-hosts.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "gc-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "gc.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "generation-recovery.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "generation-snapshot-load.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "git-guard-allow.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "git-guard-recheck.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "git-guard.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "harness-mcp-isolation.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "heavy-slot.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "heavy-slots.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "housekeeping-collectors.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "housekeeping-engine.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "hub-collaboration-closed.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "hub-text.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "inbox-chat-question.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "isolated-home.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "main-question-guard.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "main-question-release.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "managed-call.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "manual-compact.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "manual-layout.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "manual.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "merge-check.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "merge-notice-decision.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "merge-turn.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "misc-text.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "mutation-closure.test.ts",
+      "reasons": [
+        "target test/fixtures/mutation.ts",
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "mutation-enumerate.test.ts",
+      "reasons": [
+        "target test/fixtures/mutation-duplicate-lines.txt",
+        "target test/fixtures/mutation.ts",
+        "test code test/mutation/mutation-enumerate.test.ts",
+        "test code test/fixtures/mutation.ts",
+        "test code test/unit/mutation-enumerate.guards.ts"
+      ]
+    },
+    {
+      "name": "mutation-runner.test.ts",
+      "reasons": [
+        "target test/fixtures/mutation.ts",
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "mutation-safe.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "mutation-select.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "notification-server.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "notification-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "omo-check-failure.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "omo-check-output.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "omo-check-version.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "omo-status-notify.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "onboarding-bootstrap.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "onboarding-server.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "overlap-policy.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "owned-temp.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "owner-guard.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "package-shape.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "pending-main-users.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "private-dex.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "private-git-scope.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "private-strings.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "profile-icon.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "profile-prompt.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "profile-text.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "profile-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "provider-retry.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "question-card-markdown-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "question-deadlock.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "question-input-split-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "question-multiline-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "question-rebind.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "reconcile-stall.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "reconcile-store.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "reconcile-work.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "release-pack.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "release-publish.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "replacement-question-ids.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "required-question-resume.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "rotate-main.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "rotation-hold.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "rotation-ownership.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "rotation-recovery.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "rotation-retry.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "rpc-host-gc.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "runtime-generations.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "runtime-paths.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "scan-cache.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "scan-memory.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "schema-guard.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "secret-scan.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "security-baseline.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "security-check.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "security-scan-cli.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "security-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "server-text.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "session-entries.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "settings-i18n-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "settings-text.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "setup-hint.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "setup-wizard.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "shortcuts-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "slash-ime.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "stale-report.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "test-split.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "thinking-scope.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "thread-gateway-schema.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "tooltip-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "tour-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "tree-check.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "turn-stats-extension.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "turn-stats-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "turn-stats.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "ui-language.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "update-check.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "update-handoff-health.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "update-handoff.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "update-helper.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "update-text.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "update-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "usage-command.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "version.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "voice-host.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "voice-install.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "voice-setting.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "voice-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "web-card-lines.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "web-i18n-c.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-bounds.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-broken-card.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-heavy-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-id-copy-web.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-model.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-notice.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-question-handoff.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-question-release.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-reconnect.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-retitle.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-watch-compaction-log.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    },
+    {
+      "name": "work-watch-interrupt.test.ts",
+      "reasons": [
+        "test code test/fixtures/mutation.ts"
+      ]
+    }
+  ],
+  "unknown": [
+    {
+      "name": "accounts-api.test.ts",
+      "reasons": [
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file"
+      ]
+    }
+  ],
+  "pathOnly": [
+    "agent-android.test.ts",
+    "android-release-signing.test.ts",
+    "attachment-candidate.test.ts",
+    "attachment-engine.test.ts",
+    "attachment-pdf-budget.test.ts",
+    "attachment-protocol.test.ts",
+    "docker-timeout.test.ts",
+    "document-prepare.test.ts",
+    "document-reader.test.ts",
+    "host-selector.test.ts",
+    "private-dex.test.ts",
+    "required-question-resume.test.ts"
+  ],
+  "anchors": {
+    "checked": 3138,
+    "missing": [],
+    "unchecked": [
+      {
+        "name": "agent-android.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "agent-collaboration-baseline.test.ts",
+        "reasons": [
+          "test/unit/agent-collaboration-baseline.guards.ts:76 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:77 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:78 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:79 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:80 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:81 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:82 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:83 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-copy.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-copy.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:20 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-gaps-restart.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "agent-collaboration-lineage.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-lineage.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:23 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-mutable-core.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-mutable-core.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:23 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-store.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-store.test.ts:29 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:31 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:33 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:35 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:37 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:39 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:41 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:43 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:45 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:47 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:49 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:51 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:53 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:55 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:57 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:59 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:61 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:63 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:65 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:67 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:69 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:71 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:73 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:75 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:77 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:79 anchor without a file"
+        ]
+      },
+      {
+        "name": "android-build-lock-cleanup.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-build-lock.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-docker-preflight.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-release-signing.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-candidate.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-engine.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-pdf-budget.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-protocol.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-read-ocr.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "chat-overflow-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "ci-workflow.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "deploy-script.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "diagram-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "docker-image-check.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "docker-timeout.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "document-prepare.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "document-reader.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5151-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5151-thinking-scope.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5179-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5179-required-question.test.ts",
+        "reasons": [
+          "test/mutation/engine-5179-required-question.test.ts:28 anchor without a file",
+          "test/mutation/engine-5179-required-question.test.ts:29 anchor without a file",
+          "test/mutation/engine-5179-required-question.test.ts:30 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-claude.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-claude.guards.ts:134 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:135 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:136 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:137 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:138 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:139 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:140 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-fallback.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-fallback.guards.ts:297 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:298 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:299 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:300 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:301 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:302 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:303 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:304 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:305 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:306 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:307 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:308 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:309 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:310 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:311 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-gaps.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-gaps.guards.ts:430 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:431 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:432 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:433 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:434 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:435 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:436 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:437 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:438 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:439 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:440 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:441 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-payload.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-payload.guards.ts:363 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:364 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:365 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:366 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:367 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:368 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:369 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:370 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:371 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:372 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:373 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:374 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-summary.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-summary.guards.ts:186 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:187 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:188 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:189 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:190 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:191 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:192 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:193 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:194 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:195 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:196 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original.guards.ts:384 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:385 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:386 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:387 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:388 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:389 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:390 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:391 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:392 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:393 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:394 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:395 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:396 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "harness-mcp-isolation.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "host-selector.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "mutation-select.test.ts",
+        "reasons": [
+          "test/unit/mutation-select.guards.ts:36 anchor"
+        ]
+      },
+      {
+        "name": "onboarding-bootstrap.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "private-dex.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "required-question-resume.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "scan-cache.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "security-baseline.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ]
+      },
+      {
+        "name": "security-scan-cli.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ]
+      },
+      {
+        "name": "voice-host.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      }
+    ]
+  }
+}
