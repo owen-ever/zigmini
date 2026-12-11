@@ -1,0 +1,17 @@
+# 고치기 전 코드(origin/dev adbca379)로 한 격리 재현: 바깥 test·omo-check 안의 build.sh mutation
+# 격리 ZGW_HOME(임시 폴더), 가짜 docker, perl alarm 8초 상한, 4초 시점 슬롯 주인 기록
+== outer=test at 4s: slots=.wait-83227.json exclusive-wait test-1 total-1 
+  total-1 owner=83223 cmd=bun <sandbox>/host/heavy-slot.ts run test -- bash <sandbox>/android/build.sh mutation 1
+  test-1 owner=83223 cmd=bun <sandbox>/host/heavy-slot.ts run test -- bash <sandbox>/android/build.sh mutation 1
+  exclusive-wait owner=83227 cmd=bun <sandbox>/host/heavy-sl
+  (8초 상한 SIGALRM으로 바깥 실행 종료)
+  exit=142 calls=info image  out=슬롯 대기: mutation (사용 중: 83223, 83227)|
+  leftover slots after:  procs: 0
+== outer=omo-check at 4s: slots=.wait-83516.json exclusive-wait omo-check-1 total-1 
+  total-1 owner=83512 cmd=bun <sandbox>/host/heavy-slot.ts run omo-check -- bash <sandbox>/android/build.sh mutation
+  omo-check-1 owner=83512 cmd=bun <sandbox>/host/heavy-slot.ts run omo-check -- bash <sandbox>/android/build.sh mutation
+  exclusive-wait owner=83516 cmd=bun <sandbox>/host/heavy-sl
+  (8초 상한 SIGALRM으로 바깥 실행 종료)
+  exit=142 calls=info image  out=슬롯 대기: mutation (사용 중: 83512, 83516)|
+  leftover slots after:  procs: 0
+SANDBOX=<sandbox>
