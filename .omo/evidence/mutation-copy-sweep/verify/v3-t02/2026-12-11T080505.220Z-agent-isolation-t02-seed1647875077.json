@@ -1,0 +1,179 @@
+{
+  "target": "agent isolation todo 2: src/agent/tool-delivery.ts, src/agent/tool-permissions.ts, host/omo-bridge/agent-control.ts (GUARDS); src/hub.ts gate, bind sequence and stale-open re-check (HUB_GUARDS); omo-5.1.79-agent-isolation-t02.patch dispatch.js decisions (ENGINE_GUARDS)",
+  "seed": 1647875077,
+  "counts": {
+    "gateway": {
+      "candidates": 147,
+      "sample": 1
+    },
+    "hub": {
+      "candidates": 11,
+      "sample": 11
+    },
+    "engine": {
+      "candidates": 80,
+      "sample": 1
+    }
+  },
+  "excluded": {},
+  "ms": 4154,
+  "results": [
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return ack;#copy2",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 461,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn ack;",
+      "after": "",
+      "killedBy": "T02 bound activate: activate carries the binding and counts only as an active ACK of the same revision, digest and binding; expose carries the binding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142,
+      "suite": "gateway"
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.byConv.set(session.convId, { session, incarnation, secret: createSecretKey(raw), live, nonces: new Set() });",
+      "file": "src/hub.ts",
+      "line": 5150,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.byConv.set(session.convId, { session, incarnation, secret: createSecretKey(raw), live, nonces: new Set() });",
+      "after": "",
+      "killedBy": "T02 Hub gate: an engine with the boundary opens the session managed and its first policy is this open's rebind with its bind sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 239,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#negation-removal#1#if (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "file": "src/hub.ts",
+      "line": 4554,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "after": "\t\t\tif (!Array.isArray(protocol?.capabilities) || protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "killedBy": "T02 Hub gate: an engine whose capabilities are missing, not a list, or without the managed boundary never opens an agent session: {\"capabilities\":[\"multi_session\"]}",
+      "verdict": "killed",
+      "ms": 229,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#const raw = randomBytes(32), incarnation = randomUUID();",
+      "file": "src/hub.ts",
+      "line": 5149,
+      "operator": "number-shift",
+      "before": "\t\tconst raw = randomBytes(32), incarnation = randomUUID();",
+      "after": "\t\tconst raw = randomBytes(33), incarnation = randomUUID();",
+      "killedBy": "T02 Hub bindings: every bind of this gateway has a larger sequence and a fresh 32-byte secret; only the latest live incarnation of a conversation is current; retire clears it: false == true",
+      "verdict": "killed",
+      "ms": 302,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return { secret: raw.toString(\"hex\"), sequence: ++this.sequence, identity: { ...session, sessionIncarnation: incarnation, gatewayGeneration: this.generation } };",
+      "file": "src/hub.ts",
+      "line": 5151,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { secret: raw.toString(\"hex\"), sequence: ++this.sequence, identity: { ...session, sessionIncarnation: incarnation, gatewayGeneration: this.generation } };",
+      "after": "",
+      "killedBy": "T02 Hub gate: an engine with the boundary opens the session managed and its first policy is this open's rebind with its bind sequence: undefined is not an object (evaluating 'call.params')",
+      "verdict": "killed",
+      "ms": 240,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!agentTools.bindings.isLive(conv.id, issued.identity.sessionIncarnation)) return;",
+      "file": "src/hub.ts",
+      "line": 4926,
+      "operator": "negation-removal",
+      "before": "\t\tif (!agentTools.bindings.isLive(conv.id, issued.identity.sessionIncarnation)) return;",
+      "after": "\t\tif (agentTools.bindings.isLive(conv.id, issued.identity.sessionIncarnation)) return;",
+      "killedBy": "T02 Hub gate: an engine with the boundary opens the session managed and its first policy is this open's rebind with its bind sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 240,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#const bound = boundEngineCommand((type, params) => omo.command(type, { ...params, sessionId }), binding, { rebind: true, sequence: issued.sequence });",
+      "file": "src/hub.ts",
+      "line": 4934,
+      "operator": "boolean-flip",
+      "before": "\t\t\tconst bound = boundEngineCommand((type, params) => omo.command(type, { ...params, sessionId }), binding, { rebind: true, sequence: issued.sequence });",
+      "after": "\t\t\tconst bound = boundEngineCommand((type, params) => omo.command(type, { ...params, sessionId }), binding, { rebind: false, sequence: issued.sequence });",
+      "killedBy": "T02 Hub gate: an engine with the boundary opens the session managed and its first policy is this open's rebind with its bind sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 246,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.emit(conv.id, \"error\", { kind: \"agent-authority\", message: \"agent_authority_unsupported\" });",
+      "file": "src/hub.ts",
+      "line": 4555,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.emit(conv.id, \"error\", { kind: \"agent-authority\", message: \"agent_authority_unsupported\" });",
+      "after": "",
+      "killedBy": "T02 Hub gate: an engine whose capabilities are missing, not a list, or without the managed boundary never opens an agent session: false == true",
+      "verdict": "killed",
+      "ms": 177,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#isLive(convId: string, incarnation: string): boolean { return this.isCurrent(convId, incarnation) && this.byConv.get(convId)!.live(); }",
+      "file": "src/hub.ts",
+      "line": 5156,
+      "operator": "logical-flip",
+      "before": "\tisLive(convId: string, incarnation: string): boolean { return this.isCurrent(convId, incarnation) && this.byConv.get(convId)!.live(); }",
+      "after": "\tisLive(convId: string, incarnation: string): boolean { return this.isCurrent(convId, incarnation) || this.byConv.get(convId)!.live(); }",
+      "killedBy": "T02 Hub stale open: an open whose bind answer arrives after a newer open never pushes its binding and never replaces the newer open's binding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 253,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#isCurrent(convId: string, incarnation: string): boolean { return this.byConv.get(convId)?.incarnation === incarnation; }",
+      "file": "src/hub.ts",
+      "line": 5154,
+      "operator": "equality-flip",
+      "before": "\tisCurrent(convId: string, incarnation: string): boolean { return this.byConv.get(convId)?.incarnation === incarnation; }",
+      "after": "\tisCurrent(convId: string, incarnation: string): boolean { return this.byConv.get(convId)?.incarnation !== incarnation; }",
+      "killedBy": "T02 Hub gate: an engine with the boundary opens the session managed and its first policy is this open's rebind with its bind sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 247,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "file": "src/hub.ts",
+      "line": 4554,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "after": "\t\t\tif (!Array.isArray(protocol?.capabilities) && !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "killedBy": "T02 Hub gate: an engine whose capabilities are missing, not a list, or without the managed boundary never opens an agent session: null",
+      "verdict": "killed",
+      "ms": 179,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "file": "src/hub.ts",
+      "line": 4554,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "after": "\t\t\tif (Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {",
+      "killedBy": "T02 Hub gate: an engine whose capabilities are missing, not a list, or without the managed boundary never opens an agent session: null",
+      "verdict": "killed",
+      "ms": 178,
+      "suite": "hub"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch#equality-flip#0#+    if (state === undefined)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch",
+      "line": 221,
+      "operator": "equality-flip",
+      "before": "+    if (state === undefined)",
+      "after": "+    if (state !== undefined)",
+      "killedBy": "T02 engine activation: only the installed policy's exact binding, revision and digest activates it; an active one is idempotent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 132,
+      "suite": "engine"
+    }
+  ],
+  "survivors": []
+}

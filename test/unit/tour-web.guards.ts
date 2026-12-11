@@ -272,6 +272,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.key(run.next(), " ");
 		deepStrictEqual([run.count(), run.rotated(), run.rotate.hasAttribute("inert"), run.rotate.hasAttribute("data-tour-inert")], ["5/8", 0, false, false]);
 	} },
+	// Work 63902443 (sweep verification run, seed 1411451230): agents opened on the editor are sent back to the list for the
+	// add button; agents opened on the list are left alone.
+	{ name: "the agent step goes back to the agent list when the agents dialog opens on the editor", run: (m) => {
+		const run = runTour(m);
+		run.toStep(6);
+		const body = run.query("#agents-body")!;
+		const lists: string[] = [];
+		const navList = run.query("#agents-nav-list")!;
+		const showList = navList.onclick!;
+		navList.onclick = (event) => { lists.push("list"); return showList.call(navList, event); };
+		run.toggleAgents.onclick = () => { run.agents.hidden = false; body.replaceChildren(run.doc.createElement("form")); };
+		run.key(run.toggleAgents, "Enter");
+		deepStrictEqual([run.count(), run.active(), lists], ["7/8", run.query("#pe-new"), ["list"]]);
+		const plain = runTour(m);
+		plain.toStep(6);
+		const plainList = plain.query("#agents-nav-list")!;
+		const plainShow = plainList.onclick!;
+		const plainLists: string[] = [];
+		plainList.onclick = (event) => { plainLists.push("list"); return plainShow.call(plainList, event); };
+		plain.key(plain.toggleAgents, "Enter");
+		deepStrictEqual([plain.count(), plain.active(), plainLists], ["7/8", plain.query("#pe-new"), []]);
+	} },
 	{ name: "the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, and the settings click ends the tour with the done flag and frees the keys", run: (m) => {
 		const run = runTour(m);
 		run.toStep(5);
