@@ -1,0 +1,21 @@
+{
+  "target": "bug 223 compaction failure log",
+  "seed": 393317746,
+  "candidates": 32,
+  "excluded": {},
+  "ms": 411,
+  "results": [
+    {
+      "id": "src/hub.ts#private-key-block-bypass#0#const withoutPrivateKeys = text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\\s\\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g, \"[redacted]\");",
+      "file": "src/hub.ts",
+      "line": 168,
+      "operator": "private-key-block-bypass",
+      "before": "\tconst withoutPrivateKeys = text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\\s\\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g, \"[redacted]\");",
+      "after": "\tconst withoutPrivateKeys = text;",
+      "killedBy": "private key blocks lose their entire bodies before flattening and truncation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    }
+  ],
+  "survivors": []
+}

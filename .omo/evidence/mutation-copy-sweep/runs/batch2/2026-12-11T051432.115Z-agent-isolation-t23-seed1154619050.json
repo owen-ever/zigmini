@@ -1,0 +1,67 @@
+{
+  "target": "agent isolation todo 23: src/store.ts 294 outcome re-read, final publish authority, Q1 park/resume, Q2 stage continuation; collaboration-admission.ts; hub.ts definite refusals",
+  "seed": 1154619050,
+  "candidates": 237,
+  "excluded": {},
+  "ms": 4544,
+  "results": [
+    {
+      "id": "src/store.ts#statement-deletion#0#this.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);#copy2",
+      "file": "src/store.ts",
+      "line": 2593,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);",
+      "after": "",
+      "killedBy": "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 541
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.wakeCollaborationReplies();#copy2",
+      "file": "src/hub.ts",
+      "line": 852,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.wakeCollaborationReplies();",
+      "after": "",
+      "killedBy": "T23-Q1 the Hub answers a parked deny with no continuation, tells the requester at once, and refuses an outcome of an unknown execution: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 470
+    },
+    {
+      "id": "src/store.ts#boolean-flip#0#this.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);#copy2",
+      "file": "src/store.ts",
+      "line": 2593,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\t\tthis.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);",
+      "after": "\t\t\t\t\t\tthis.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: false, revision: activation.revision + 1 }, activation.revision);",
+      "killedBy": "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 571
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.wakeCollaborationReplies();#copy3",
+      "file": "src/hub.ts",
+      "line": 3288,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.wakeCollaborationReplies();",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 919
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.assertCollaborationStage(stage, gate);#copy2",
+      "file": "src/store.ts",
+      "line": 2645,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.assertCollaborationStage(stage, gate);",
+      "after": "",
+      "killedBy": "T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 810
+    }
+  ],
+  "survivors": [
+    "src/hub.ts#statement-deletion#0#this.wakeCollaborationReplies();#copy3"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+ "seed": 875649130,
+ "results": [
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#this.deps.check(this.deps.knowledge, false);#copy2",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 208,
+   "operator": "statement-deletion",
+   "before": "\t\t\t\tthis.deps.check(this.deps.knowledge, false);",
+   "after": "",
+   "killedBy": null,
+   "verdict": "survived",
+   "ms": 165
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#boolean-flip#0#this.deps.check(this.deps.knowledge, false);#copy2",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 208,
+   "operator": "boolean-flip",
+   "before": "\t\t\t\tthis.deps.check(this.deps.knowledge, false);",
+   "after": "\t\t\t\tthis.deps.check(this.deps.knowledge, true);",
+   "killedBy": "T10 sentinel: every changed target is written inside its own file queue, in path order: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 128
+  }
+ ],
+ "survivors": [
+  "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#this.deps.check(this.deps.knowledge, false);#copy2"
+ ],
+ "equivalent": {
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an object-ending JSON text always starts with {",
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#2#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an array-ending JSON text always starts with ["
+ }
+}

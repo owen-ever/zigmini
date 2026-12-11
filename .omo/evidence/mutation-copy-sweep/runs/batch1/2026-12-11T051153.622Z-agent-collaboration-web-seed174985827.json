@@ -1,0 +1,55 @@
+{
+  "target": "agent-collaboration-292 task 11 web/collaboration.js",
+  "seed": 174985827,
+  "count": 24,
+  "candidates": 249,
+  "excluded": {},
+  "ms": 294,
+  "results": [
+    {
+      "id": "web/collaboration.js#statement-deletion#0#return { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };#copy3",
+      "file": "web/collaboration.js",
+      "line": 124,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };",
+      "after": "",
+      "killedBy": "blocked-waiting-owner-and-delivery-unknown-mark-their-card-or-become-one-notice-line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/collaboration.js#statement-deletion#0#return { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };#copy2",
+      "file": "web/collaboration.js",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };",
+      "after": "",
+      "killedBy": "blocked-waiting-owner-and-delivery-unknown-mark-their-card-or-become-one-notice-line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/collaboration.js#equality-flip#0#return { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };#copy2",
+      "file": "web/collaboration.js",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };",
+      "after": "\t\t\treturn { cards: next, requestId, change: prior.seq !== null ? null : \"updated\", notice: null };",
+      "killedBy": "blocked-waiting-owner-and-delivery-unknown-mark-their-card-or-become-one-notice-line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/collaboration.js#equality-flip#0#return { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };#copy3",
+      "file": "web/collaboration.js",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { cards: next, requestId, change: prior.seq === null ? null : \"updated\", notice: null };",
+      "after": "\t\t\treturn { cards: next, requestId, change: prior.seq !== null ? null : \"updated\", notice: null };",
+      "killedBy": "blocked-waiting-owner-and-delivery-unknown-mark-their-card-or-become-one-notice-line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

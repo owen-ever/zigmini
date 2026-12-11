@@ -364,6 +364,13 @@ const PURE: readonly Guard<Modules>[] = [
 		deepStrictEqual(hs.reap(dir, ALIVE, LONG_AGO + hs.LEFTOVER_MS), [], "a leftover has no owner to report");
 		deepStrictEqual(readdirSync(dir), [], "the leftover or its private copy stayed");
 	}) },
+	// Work 63902443 (bug 607 sweep): only a folder the reader can list can be a leftover; anything else is left alone.
+	{ name: "bug-520-keeps-a-pidless-slot-name-that-is-not-a-folder", run: ({ hs }) => withDir((dir) => {
+		writeFileSync(join(dir, "total-1"), "not a slot\n");
+		utimesSync(join(dir, "total-1"), LONG_AGO / 1000, LONG_AGO / 1000);
+		deepStrictEqual(hs.reap(dir, ALIVE, LONG_AGO + 3_600_000), []);
+		deepStrictEqual(readdirSync(dir), ["total-1"], "a file in the slot folder was reclaimed as a leftover");
+	}) },
 	{ name: "bug-520-keeps-an-empty-pidless-folder-because-a-claim-renames-over-it", run: ({ hs }) => withDir((dir) => {
 		mkdirSync(join(dir, "total-1"));
 		utimesSync(join(dir, "total-1"), LONG_AGO / 1000, LONG_AGO / 1000);

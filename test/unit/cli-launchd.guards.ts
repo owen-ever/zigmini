@@ -61,6 +61,8 @@ export interface FakeOptions {
 	readonly stubbornPids?: boolean;
 	/** Processes that survive SIGKILL too (Todo 52). */
 	readonly unkillable?: boolean;
+	/** Every kickstart fails (work 63902443). */
+	readonly kickstartFails?: boolean;
 }
 
 export function fakeSystem(options: FakeOptions = {}) {
@@ -113,6 +115,7 @@ export function fakeSystem(options: FakeOptions = {}) {
 			}
 			if (args[0] === "kickstart") {
 				if (!loaded.has(label)) return { code: 113, stdout: "", stderr: "Could not find service" };
+				if (options.kickstartFails) return { code: 5, stdout: "", stderr: "Kickstart failed" };
 				const pid = loaded.get(label);
 				if (args.includes("-k") || pid === null) {
 					if (pid != null) alive.delete(pid);
@@ -376,6 +379,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(fake.writes, [BRIDGE_PLIST]);
 		ok(fake.stdout.includes("실행 중: com.zigmini.qa-9.gateway\n"));
 	} },
+	// Work 63902443 (bug 607 sweep): a failed kickstart of a running agent ends start with 1 before the next agent.
+	{ name: "a-second-start-stops-at-a-failed-kickstart-with-exit-1", run: async ({ launchd }) => {
+		const ctx = context();
+		const first = fakeSystem();
+		strictEqual(await launchd.startCommand(first.deps, ctx), 0);
+		const fake = fakeSystem({ files: Object.fromEntries(first.files), loaded: Object.fromEntries(first.loaded), kickstartFails: true });
+		strictEqual(await launchd.startCommand(fake.deps, ctx), 1);
+		deepStrictEqual([fake.calls, fake.healthCalls, fake.stderr],
+			[["print gui/501/com.zigmini.qa-9.bridge", "kickstart gui/501/com.zigmini.qa-9.bridge"], 0, "com.zigmini.qa-9.bridge 시작 실패: Kickstart failed\n"]);
+	} },
 	{ name: "bootstrap-is-retried-up-to-ten-times", run: async ({ launchd }) => {
 		const flaky = fakeSystem({ bootstrapFailures: 9 });
 		strictEqual(await launchd.startCommand(flaky.deps, context()), 0);
@@ -611,6 +624,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const empty = fakeSystem();
 		strictEqual(await launchd.restartCommand(empty.deps, ctx, "gateway"), 1);
 		ok(empty.stderr.includes("zigmini start"));
+		// Work 63902443 (bug 607 sweep): an agent that is not registered stops restart before any launchctl call, and a
+		// plist of another package refuses restart of that agent before any launchctl call too.
+		deepStrictEqual([empty.calls, empty.sleeps], [[], []]);
+		const foreign = fakeSystem({ files: { ...Object.fromEntries(fake.files), [GATEWAY_PLIST]: legacyPlist("/repo") }, loaded: Object.fromEntries(fake.loaded) });
+		strictEqual(await launchd.restartCommand(foreign.deps, ctx, "gateway"), 1);
+		strictEqual(await launchd.restartCommand(foreign.deps, ctx, undefined), 1);
+		deepStrictEqual(foreign.calls, []);
+		ok(foreign.stderr.includes(launchd.LEGACY_REFUSAL) && foreign.stderr.includes(`이 패키지가 만든 plist가 아닙니다: ${GATEWAY_PLIST}`), foreign.stderr);
 		const failing = fakeSystem({ files: { [BRIDGE_PLIST]: launchd.plistXml(launchd.agentSpec(ctx, "bridge", {})) }, bootstrapFailures: 10 });
 		strictEqual(await launchd.restartCommand(failing.deps, ctx, "bridge"), 1);
 		strictEqual(failing.healthCalls, 0);

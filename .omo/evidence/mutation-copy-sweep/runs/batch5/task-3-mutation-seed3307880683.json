@@ -1,0 +1,50 @@
+{
+  "seed": 3307880683,
+  "count": 8,
+  "guardCount": 87,
+  "guardRatio": 1,
+  "candidates": 46,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: options.blocking,#copy3",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "line": 34,
+      "operator": "idle-blocking-forwarding-removal",
+      "before": "+                blocking: options.blocking,",
+      "after": "+                blocking: true,",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 411
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: options.blocking,#copy2",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "line": 27,
+      "operator": "idle-blocking-forwarding-removal",
+      "before": "+                blocking: options.blocking,",
+      "after": "+                blocking: true,",
+      "killedBy": "real producer idle success preserves notice ownership: idle producer must not transmit waiting notices",
+      "verdict": "killed",
+      "ms": 114
+    }
+  ],
+  "survivors": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: options.blocking,#copy3",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "line": 34,
+      "operator": "idle-blocking-forwarding-removal",
+      "before": "+                blocking: options.blocking,",
+      "after": "+                blocking: true,",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 411
+    }
+  ],
+  "equivalentExclusions": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#0#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "reason": "The refused flag remains true. Structured refusal and the refusal-first retry/fallback gates dominate the redundant transient flag on every compaction route."
+    }
+  ]
+}

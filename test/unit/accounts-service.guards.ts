@@ -1153,8 +1153,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(r.logs, ["accounts model handoff deferred: accounts busy (maintenance)"]);
 			r.busy = null;
 			r.svc.resume();
+			// Work 63902443 (bug 607 sweep): the deferred pick is taken by its first run, so a second resume before it ran adds none.
+			r.svc.resume();
 			for (let i = 0; i < 6; i++) await settle();
 			deepStrictEqual(params(r, "extension_request").map((p) => [p.sessionId, p.data]), [["m1", { provider: "zgw-fake-oauth", modelId: "fake-auth-1" }]]);
+			strictEqual(params(r, "list_sessions").length, 1);
 		},
 	},
 	{

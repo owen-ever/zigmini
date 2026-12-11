@@ -55,6 +55,8 @@ export type Scenario = {
 	readonly precomputedEmpty?: boolean;
 	readonly idleApply?: boolean;
 	readonly applyError?: boolean;
+	/** Work 63902443: the context-change hook after an accepted apply throws, so applyCompaction reports a late failure. */
+	readonly contextChangedError?: boolean;
 	readonly summaryProvider?: string;
 	readonly summaryWindow?: number;
 	readonly repeatSummaryAttempts?: number;
@@ -303,7 +305,10 @@ export async function load(_src: string, root: string, baseline = false, patched
 					} },
 				_retryFallback: { isProviderSpent: () => false },
 				settingsManager: { getRetrySettings: () => ({ enabled: false }) }, _summarizationRetryCallbacks: () => ({}),
-				_onCompactionContextChanged: async () => { counts.invalidate++; },
+				_onCompactionContextChanged: async () => {
+					counts.invalidate++;
+					if (scenario.contextChangedError) throw new Error("public-context-change-failure");
+				},
 				_incrementMessageRevision: () => { holder._messageRevision++; },
 				get _compactionAbortController() { return compactionController; },
 				set _compactionAbortController(value: AbortController | undefined) { compactionController = value; },

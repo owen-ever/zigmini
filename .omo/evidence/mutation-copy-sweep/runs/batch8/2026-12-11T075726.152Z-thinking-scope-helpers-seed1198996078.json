@@ -1,0 +1,35 @@
+{
+  "target": "bug 369 level readers (src/thinking-scope.ts)",
+  "seed": 1198996078,
+  "count": 12,
+  "candidates": 23,
+  "excluded": {
+    "src/thinking-scope.ts#statement-deletion#0#if (!path) return null;": "readFileSync on a null or empty path throws, and the catch right below returns null, so the result is null either way."
+  },
+  "ms": 705,
+  "results": [
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/thinking-scope.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/thinking-scope.ts#return-change#0#return null;#copy2",
+      "file": "src/thinking-scope.ts",
+      "line": 61,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 159
+    }
+  ],
+  "survivors": []
+}

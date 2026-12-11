@@ -1,0 +1,25 @@
+{
+  "target": "Todo 7 engine adapter",
+  "seed": 36998662,
+  "count": 16,
+  "candidates": 82,
+  "excluded": {},
+  "ms": 241,
+  "peakRssKb": 48016,
+  "results": [
+    {
+      "id": "src/engine/thread-schema.ts#boolean-flip#0#content = true;#copy2",
+      "file": "src/engine/thread-schema.ts",
+      "line": 27,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcontent = true;",
+      "after": "\t\t\tcontent = false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 65
+    }
+  ],
+  "survivors": [
+    "src/engine/thread-schema.ts#boolean-flip#0#content = true;#copy2"
+  ]
+}

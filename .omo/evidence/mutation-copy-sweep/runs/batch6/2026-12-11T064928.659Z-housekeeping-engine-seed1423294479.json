@@ -1,0 +1,33 @@
+{
+  "target": "housekeeping engine, audit, trash, binding and API (src/housekeeping)",
+  "seed": 1423294479,
+  "count": 20,
+  "candidates": 145,
+  "excluded": {},
+  "ms": 426,
+  "results": [
+    {
+      "id": "src/housekeeping/engine.ts#statement-deletion#0#return result;#copy2",
+      "file": "src/housekeeping/engine.ts",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn result;",
+      "after": "",
+      "killedBy": "a-throwing-find-or-judge-is-isolated-with-one-error-line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/housekeeping/api.ts#statement-deletion#0#return next;#copy2",
+      "file": "src/housekeeping/api.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn next;",
+      "after": "",
+      "killedBy": "serialize-runs-one-at-a-time-and-joins-a-queued-scan-of-the-same-trigger: a queued scan of the same trigger is joined",
+      "verdict": "killed",
+      "ms": 112
+    }
+  ],
+  "survivors": []
+}

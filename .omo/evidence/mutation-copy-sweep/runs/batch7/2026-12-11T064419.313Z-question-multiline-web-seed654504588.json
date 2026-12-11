@@ -1,0 +1,12 @@
+{
+  "target": "question card multi-line answers (web/app.js)",
+  "seed": 654504588,
+  "count": 24,
+  "candidates": 36,
+  "excluded": {
+    "web/app.js#flatten-lines#0#if (!Object.keys(answers).length && !comment.value.trim()) return;": "This line only asks whether the note is blank. Turning each whitespace run into one space before trim() gives an empty string exactly when trim() alone does, so no note can change the result."
+  },
+  "ms": 0,
+  "results": [],
+  "survivors": []
+}

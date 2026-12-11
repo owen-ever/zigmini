@@ -730,7 +730,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const page = listing({ [`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS } }, null);
 		const r = rig(m, {
 			[STATUS]: [answer(status({ [CLAUDE_PROVIDER]: "needs_attention" }))], [LIST]: [answer(page)],
-			[`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/order`]: [answer({ ok: true })],
+			[`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: true }), answer({ ok: true }), answer({ ok: false, error: "engine_error", message: "account_pin: busy" }, 502)],
+			[`POST ${ACCOUNTS_PATH}/order`]: [answer({ ok: true })],
 			[`POST ${ACCOUNTS_PATH}/test`]: [answer({ ok: true, check: { model: "claude-x", outcome: "ok", at: 1 } }), answer({ ok: true, check: { outcome: "failed", reason: "auth_error" } }), answer({ ok: false, error: "test_unsupported" }, 409)],
 			[`POST ${LOGIN}`]: [answer({ login: { provider: CLAUDE_PROVIDER, phase: "starting" } })],
 		});
@@ -748,8 +749,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		]);
 		// Each change reads the list again and leaves no result line.
 		deepStrictEqual([r.calls.filter((call) => call.path === ACCOUNTS_PATH).length, r.body.querySelectorAll('[data-part="note"]')], [5, []]);
+		// Work 63902443 (bug 607 sweep): a refused change shows the gateway's reason as an error line and reads nothing again.
+		await press(on("work", "pin"));
+		deepStrictEqual([r.calls.filter((call) => call.path === ACCOUNTS_PATH).length, one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent,
+			one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').classList.contains("error")], [5, t("accounts.error.engine_error", { message: "account_pin: busy" }), true]);
 		await press(on("work", "test"));
-		deepStrictEqual([r.sent()[4], one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent, one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').classList.contains("error")],
+		deepStrictEqual([r.sent()[5], one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent, one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').classList.contains("error")],
 			[["owner", "POST", `${ACCOUNTS_PATH}/test`, { provider: CLAUDE_PROVIDER, name: "work" }], t("accounts.test.result", { name: "work", outcome: "ok" }), false]);
 		await press(on("default", "test"));
 		strictEqual(one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent, t("accounts.test.result", { name: "default", outcome: "failed · auth_error" }));

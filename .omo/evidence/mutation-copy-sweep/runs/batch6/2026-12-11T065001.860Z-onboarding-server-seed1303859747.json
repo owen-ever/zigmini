@@ -1,0 +1,119 @@
+{
+  "target": "onboarding-server",
+  "seed": 1303859747,
+  "count": 8,
+  "candidates": 195,
+  "excluded": {},
+  "control": {
+    "id": "control-src/cli/onboarding-server.ts",
+    "file": "src/cli/onboarding-server.ts",
+    "line": 244,
+    "operator": "statement-deletion",
+    "before": "\t\t\treturn Response.json(state(), { headers: NO_STORE });",
+    "after": "\t\t\treturn Response.json(state(), { headers: NO_STORE });",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 351
+  },
+  "ms": 2053,
+  "results": [
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#return Response.json(state(), { headers: NO_STORE });#copy3",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 244,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json(state(), { headers: NO_STORE });",
+      "after": "",
+      "killedBy": "the steps run in order: license after consent, install after license, start after install; start finishes with the chosen language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#boolean-flip#0#ended = true;#copy2",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 295,
+      "operator": "boolean-flip",
+      "before": "\t\t\tended = true;",
+      "after": "\t\t\tended = false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 342
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if (denied !== null) return denied;#copy2",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 278,
+      "operator": "statement-deletion",
+      "before": "\t\tif (denied !== null) return denied;",
+      "after": "",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#return-change#0#return null;#copy2",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 198,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "every page and API request needs the cookie, and API requests also need the custom header: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 198,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "every page and API request needs the cookie, and API requests also need the custom header: undefined is not an object (evaluating '(await request(page, \"/api/setup/state\", { host, cookie: client.cookie, \"x-zigmini-setup\": \"1\" })).status')",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_FAILED;#copy2",
+      "file": "src/cli/setup.ts",
+      "line": 386,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "a decline on the page exits 3 and leaves no install home; a refused license exits 1: undefined is not an object (evaluating 'outcome.done.map')",
+      "verdict": "killed",
+      "ms": 294
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#return Response.json(state(), { headers: NO_STORE });#copy2",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 233,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json(state(), { headers: NO_STORE });",
+      "after": "",
+      "killedBy": "a foreign Origin or a cross-site fetch is refused before anything is written; a page load may come from a typed address: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#equality-flip#0#if (denied !== null) return denied;#copy2",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 278,
+      "operator": "equality-flip",
+      "before": "\t\tif (denied !== null) return denied;",
+      "after": "\t\tif (denied === null) return denied;",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    }
+  ],
+  "survivors": [
+    "src/cli/onboarding-server.ts#boolean-flip#0#ended = true;#copy2"
+  ],
+  "watched": [
+    "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403",
+    "every page and API request needs the cookie, and API requests also need the custom header",
+    "a foreign Origin or a cross-site fetch is refused before anything is written; a page load may come from a typed address",
+    "the steps run in order: license after consent, install after license, start after install; start finishes with the chosen language",
+    "a decline on the page exits 3 and leaves no install home; a refused license exits 1"
+  ]
+}

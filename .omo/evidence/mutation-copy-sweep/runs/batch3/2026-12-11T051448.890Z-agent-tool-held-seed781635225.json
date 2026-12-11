@@ -1,0 +1,22 @@
+{
+  "target": "294 D1/D2 session side (host/omo-bridge/agent-aside-tool.ts)",
+  "seed": 781635225,
+  "count": 20,
+  "candidates": 55,
+  "excluded": {},
+  "ms": 682,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#aside-signal-drop#0#result = await deps.scope.run(asideGrantedOperations(policy), () => adapter.invoke(deps.context(), params, signal));",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 73,
+      "operator": "aside-signal-drop",
+      "before": "\t\t\tresult = await deps.scope.run(asideGrantedOperations(policy), () => adapter.invoke(deps.context(), params, signal));",
+      "after": "\t\t\tresult = await deps.scope.run(asideGrantedOperations(policy), () => adapter.invoke(deps.context(), params));",
+      "killedBy": "T20: the zgw_aside executor runs a granted call with this call's abort signal and policy scope; it holds or refuses otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}

@@ -164,6 +164,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([...new Set(checked.filter(entry => entry.startsWith("write:")))], [`write:${join(knowledge, "outputs/a.ts")}`, `write:${join(knowledge, "outputs/b.ts")}`]);
 		strictEqual(checked.includes(`read:${knowledge}`), true);
 	} },
+	// Work 63902443 (bug 607 sweep): the root is asked again after the file queues are taken, so authority over the knowledge
+	// folder that ends while the apply waits for a queue refuses before the first byte.
+	{ name: "T10 sentinel: root authority lost while waiting for the file queues refuses before any write", run: async m => {
+		const root = scratch();
+		const knowledge = join(root, "knowledge"), copy = join(root, "copy");
+		for (const dir of [knowledge, copy, join(knowledge, "outputs")]) mkdirSync(dir);
+		writeFileSync(join(knowledge, "outputs/a.ts"), "original\n");
+		let waited = false;
+		const snapshot = new m.adapters.CodeProject({ knowledge, check: (path) => { if (waited && path === knowledge) throw new Error("revoked"); },
+			queue: async (_path, action) => { waited = true; return action(); } });
+		snapshot.copy(copy);
+		writeFileSync(join(copy, "outputs/a.ts"), "changed\n");
+		await rejects(snapshot.apply(copy, true), /revoked/);
+		strictEqual(readFileSync(join(knowledge, "outputs/a.ts"), "utf8"), "original\n");
+	} },
 	{ name: "T10 sentinel: revoked authority is the refusal even when the copy also gained a file", run: m => world(m, async p => {
 		p.revoke();
 		writeFileSync(join(p.copy, "outputs/new.ts"), "new\n");

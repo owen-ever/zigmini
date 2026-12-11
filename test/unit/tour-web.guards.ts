@@ -260,9 +260,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([enter.down.defaultPrevented, enter.up.defaultPrevented, space.down.defaultPrevented, space.up.defaultPrevented, run.rotated(), run.count()], [true, true, true, true, 0, "4/8"]);
 		strictEqual(run.key(run.rotate, "a").up.defaultPrevented, false);
 		run.rotate.removeAttribute("inert");
+		// Work 63902443 (bug 607 sweep): the tour's keyup and focusin handlers run in the capture phase, so a page handler on
+		// the button that stops the event never gets in before them.
+		const pageSaw: string[] = [];
+		for (const type of ["keyup", "focusin"]) run.rotate.addEventListener(type, (event: { stopPropagation(): void }) => { pageSaw.push(type); event.stopPropagation(); });
 		run.doc.lastFocusOptions = null;
 		run.rotate.focus();
 		deepStrictEqual([run.active(), run.doc.lastFocusOptions], [run.next(), { preventScroll: true }]);
+		const stopped = run.key(run.rotate, " ");
+		deepStrictEqual([stopped.up.defaultPrevented, run.rotated(), pageSaw.includes("keyup")], [true, 0, false]);
 		run.key(run.next(), " ");
 		deepStrictEqual([run.count(), run.rotated(), run.rotate.hasAttribute("inert"), run.rotate.hasAttribute("data-tour-inert")], ["5/8", 0, false, false]);
 	} },

@@ -187,6 +187,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([s.store.getDecision(card.decision.id)!.status, s.store.getDecision(card.decision.id)!.reason], [status, "dialog_receipt"]);
 		}
 	}) },
+	// Work 63902443 (bug 607 sweep): a replacement report is refused the same way for a card already delivered or closed.
+	{ name: "a-replacement-report-does-not-replace-a-card-already-delivered-or-closed", run: (m) => within(m, (s) => {
+		for (const status of ["delivered", "closed"] as const) {
+			const card = rechecked(s);
+			const current = s.store.getDecision(card.decision.id)!;
+			s.store.transitionDecision(current.id, current.revision, { status, reason: "dialog_receipt" });
+			throws(() => s.store.recordWorkUpdate(s.work.id, {
+				sourceKey: crypto.randomUUID(), kind: "question", commandSeq: card.command.seq, summary: "Asked again",
+				details: { replaces_decision_id: card.decision.id, submission_id: card.submissionId,
+					replacement: { method: "select", required: true, payload: { title: "Again", options: ["A", "B"] } } },
+			}), { code: "decision_conflict" });
+			const after = s.store.getDecision(card.decision.id)!;
+			deepStrictEqual([after.status, after.reason, after.supersededBy], [status, "dialog_receipt", null]);
+		}
+	}) },
 	{ name: "bug-401-answer-consumed-is-refused-for-a-main-conversation-card", run: (m) => within(m, (s) => {
 		const mainPath = s.store.getConversation("main")!.threadId!;
 		let decision = s.store.createDecision({
