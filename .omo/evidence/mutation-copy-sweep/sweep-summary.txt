@@ -1,0 +1,379 @@
+# Work 63902443: bug 607 copy-mutant sweep (ZGW_MUTATION_ID='#copy\d+$', every TS mutation file)
+# One heavy mutation slot per batch (bun run heavy mutation --clean-env -- bun run test:mutation <files>), fresh seed per file.
+# A file with no new #copy candidate fails with its own empty-sample error; that is not a survivor.
+
+TOTAL files=355 files_with_copy_candidates=83 copy_candidates=513 distinct_survivors=60 (59 from the result lines of 26 files: work-question-handoff has two literal-swap mutants of one line; +1 accounts-service handoff survivor printed in its own format, see the end). Handled: 54 killed by extended guards, 6 listed as equivalent, 0 product bugs
+
+## batch 1: files=45 exit=1 wall_seconds=16 done=2026-12-11 14:11:54 KST
+access-restart.test.ts seed=706822555 copy_candidates=0 mutants_run=0 survivors=0
+accounts-api.test.ts seed=1662453058 copy_candidates=0 mutants_run=0 survivors=0
+accounts-attention.test.ts seed=513094531 copy_candidates=0 mutants_run=0 survivors=0
+accounts-change-notice.test.ts seed=513094531 copy_candidates=0 mutants_run=0 survivors=0
+accounts-rpc.test.ts seed=508470136 copy_candidates=0 mutants_run=0 survivors=0
+accounts-service.test.ts seed=1780423046 copy_candidates=3 mutants_run=0 survivors=0
+accounts-web.test.ts seed=884104797 copy_candidates=22 mutants_run=22 survivors=2 ["web/accounts.js:373:statement-deletion","web/accounts.js:373:boolean-flip"]
+agent-android.test.ts seed=427251536 copy_candidates=0 mutants_run=0 survivors=0
+agent-api.test.ts seed=41129094 copy_candidates=0 mutants_run=0 survivors=0
+agent-authority-guard.test.ts seed=764521917 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-admission.test.ts seed=4045533398 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-api.test.ts seed=3236044432 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-artifacts.test.ts seed=3236044432 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-baseline.test.ts seed=2953775795 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-cancel.test.ts seed=2953775795 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-copy.test.ts seed=3709889677 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-extension.test.ts seed=1126986548 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-f3.test.ts seed=1126986548 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-f4.test.ts seed=1126986548 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-final-reply.test.ts seed=1126986548 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-fixture.test.ts seed=1126986548 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-gaps-counterexample.test.ts seed=4028354169 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-gaps-engine.test.ts seed=3916430103 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-gaps-http.test.ts seed=1438585681 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-gaps-race.test.ts seed=1374280188 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-gaps-restart.test.ts seed=2802770735 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-hold-web.test.ts seed=1176316882 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-lineage.test.ts seed=3211233540 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-mutable-core.test.ts seed=1656132645 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-notice.test.ts seed=342975562 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-questions.test.ts seed=1720070855 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-read.test.ts seed=2589337306 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-recovery.test.ts seed=157578942 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-results.test.ts seed=3307789927 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-stop.test.ts seed=1378757900 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-store.test.ts seed=174985827 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-terminal.test.ts seed=174985827 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-tool-permission.test.ts seed=174985827 copy_candidates=0 mutants_run=0 survivors=0
+agent-collaboration-web.test.ts seed=174985827 copy_candidates=4 mutants_run=4 survivors=0
+agent-compaction.test.ts seed=486314356 copy_candidates=0 mutants_run=0 survivors=0
+agent-control.test.ts seed=1295307065 copy_candidates=0 mutants_run=0 survivors=0
+agent-definition.test.ts seed=1940559350 copy_candidates=0 mutants_run=0 survivors=0
+agent-draft-reopen.test.ts seed=1518784782 copy_candidates=0 mutants_run=0 survivors=0
+agent-editor-update.test.ts seed=1871956880 copy_candidates=0 mutants_run=0 survivors=0
+agent-files.test.ts seed=1365795342 copy_candidates=0 mutants_run=0 survivors=0
+
+## batch 2: files=45 exit=1 wall_seconds=111 done=2026-12-11 14:14:44 KST
+agent-history.test.ts seed=454267526 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-f1-rows.test.ts seed=1791257909 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t01.test.ts seed=480047540 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t02.test.ts seed=1800834559 copy_candidates=1 mutants_run=1 survivors=0
+agent-isolation-t03.test.ts seed=1745041007 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t04.test.ts seed=427959044 copy_candidates=4 mutants_run=4 survivors=0
+agent-isolation-t05.test.ts seed=1834716613 copy_candidates=2 mutants_run=2 survivors=0
+agent-isolation-t06.test.ts seed=18946132 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t07.test.ts seed=315768488 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t08.test.ts seed=1736848868 copy_candidates=3 mutants_run=3 survivors=0
+agent-isolation-t09.test.ts seed=1828586576 copy_candidates=5 mutants_run=5 survivors=0
+agent-isolation-t10.test.ts seed=875649130 copy_candidates=2 mutants_run=2 survivors=1 ["host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#this.deps.check(this.deps.knowledge, false);#copy2"]
+agent-isolation-t11.test.ts seed=493586487 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t12.test.ts seed=682471702 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t13.test.ts seed=182089814 copy_candidates=3 mutants_run=3 survivors=0
+agent-isolation-t14.test.ts seed=1904400198 copy_candidates=14 mutants_run=14 survivors=1 ["host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch:456:boolean-flip"]
+agent-isolation-t15.test.ts seed=1967017928 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t16.test.ts seed=821805015 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t17.test.ts seed=809949563 copy_candidates=9 mutants_run=9 survivors=0
+agent-isolation-t18.test.ts seed=1856736410 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t19.test.ts seed=1637310925 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t21.test.ts seed=452165145 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t22.test.ts seed=1584262779 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t23.test.ts seed=1154619050 copy_candidates=5 mutants_run=5 survivors=1 ["src/hub.ts:3288:statement-deletion"]
+agent-isolation-t24.test.ts seed=564236908 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t26.test.ts seed=183930418 copy_candidates=0 mutants_run=0 survivors=0
+agent-isolation-t27.test.ts seed=1799353480 copy_candidates=0 mutants_run=0 survivors=0
+agent-list-tool.test.ts seed=927763425 copy_candidates=0 mutants_run=0 survivors=0
+agent-lock-web.test.ts seed=683403649 copy_candidates=0 mutants_run=0 survivors=0
+agent-lock.test.ts seed=160471901 copy_candidates=0 mutants_run=0 survivors=0
+agent-maintenance.test.ts seed=334149222 copy_candidates=0 mutants_run=0 survivors=0
+agent-migration.test.ts seed=1799364520 copy_candidates=0 mutants_run=0 survivors=0
+agent-model-web.test.ts seed=1563633940 copy_candidates=0 mutants_run=0 survivors=0
+agent-name.test.ts seed=1563633940 copy_candidates=0 mutants_run=0 survivors=0
+agent-request-rules.test.ts seed=805109280 copy_candidates=1 mutants_run=1 survivors=0
+agent-rules-ids.test.ts seed=265630647 copy_candidates=4 mutants_run=4 survivors=2 ["src/cli/rules.ts:45:number-shift","src/cli/rules.ts:45:statement-deletion"]
+agent-rules.test.ts seed=758222345 copy_candidates=0 mutants_run=0 survivors=0
+agent-session.test.ts seed=614401551 copy_candidates=1 mutants_run=0 survivors=0
+agent-skill-sdk-readiness.test.ts seed=124443384 copy_candidates=0 mutants_run=0 survivors=0
+agent-store-columns.test.ts seed=2133466198 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-application.test.ts seed=550085952 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-aside.test.ts seed=523806294 copy_candidates=27 mutants_run=47 survivors=9 ["host/omo-bridge/agent-aside.ts:261:aside-script-text","host/omo-bridge/agent-aside.ts:585:statement-deletion","host/omo-bridge/agent-aside.ts:562:statement-deletion","host/omo-bridge/agent-aside.ts:581:statement-deletion","host/omo-bridge/agent-aside.ts:577:statement-deletion","host/omo-bridge/agent-aside.ts:458:statement-deletion","host/omo-bridge/agent-aside.ts:448:statement-deletion","host/omo-bridge/agent-aside.ts:522:statement-deletion","host/omo-bridge/agent-aside.ts:565:statement-deletion"]
+agent-tool-blocked-web.test.ts seed=80723376 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-catalog.test.ts seed=80723376 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-client-origin.test.ts seed=523233383 copy_candidates=0 mutants_run=0 survivors=0
+
+## batch 3: files=45 exit=1 wall_seconds=398 done=2026-12-11 14:21:22 KST
+agent-tool-continuation-action.test.ts seed=173110745 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-copy.test.ts seed=806673104 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-delivery-recovery.test.ts seed=1425189551 copy_candidates=3 mutants_run=3 survivors=0
+agent-tool-edit.test.ts seed=1536769394 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-execution.test.ts seed=913673158 copy_candidates=1 mutants_run=1 survivors=0
+agent-tool-held.test.ts seed=781635225 copy_candidates=0 mutants_run=1 survivors=0
+agent-tool-migration.test.ts seed=1032017550 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-packaging.test.ts seed=1043224834 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-permissions-ledger.test.ts seed=932704994 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-request.test.ts seed=1001150603 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-resume.test.ts seed=945881109 copy_candidates=2 mutants_run=2 survivors=0
+agent-tool-web-names.test.ts seed=1723113937 copy_candidates=0 mutants_run=0 survivors=0
+agent-tool-web.test.ts seed=1229414126 copy_candidates=1 mutants_run=1 survivors=0
+agent-web.test.ts seed=168317410 copy_candidates=12 mutants_run=12 survivors=3 ["web/agents.js:1042:boolean-flip","web/agents.js:1575:statement-deletion","web/agents.js:1507:statement-deletion"]
+android-build-lock-cleanup.test.ts seed=1544958004 copy_candidates=0 mutants_run=0 survivors=0
+android-build-lock.test.ts seed=1122942380 copy_candidates=0 mutants_run=0 survivors=0
+android-docker-preflight.test.ts seed=942237283 copy_candidates=0 mutants_run=0 survivors=0
+android-release-signing.test.ts seed=152994403 copy_candidates=0 mutants_run=0 survivors=0
+app-download-web.test.ts seed=338919303 copy_candidates=0 mutants_run=0 survivors=0
+app-download.test.ts seed=2039181629 copy_candidates=2 mutants_run=2 survivors=0
+attachment-admission.test.ts seed=1157774092 copy_candidates=0 mutants_run=0 survivors=0
+attachment-api-b.test.ts seed=1157774092 copy_candidates=0 mutants_run=0 survivors=0
+attachment-api.test.ts seed=1157774092 copy_candidates=0 mutants_run=0 survivors=0
+attachment-candidate.test.ts seed=1157774092 copy_candidates=0 mutants_run=0 survivors=0
+attachment-compose.test.ts seed=1157774092 copy_candidates=0 mutants_run=0 survivors=0
+attachment-contract.test.ts seed=2052034274 copy_candidates=0 mutants_run=0 survivors=0
+attachment-engine.test.ts seed=2052034274 copy_candidates=0 mutants_run=0 survivors=0
+attachment-lifecycle.test.ts seed=2052034274 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-auth.test.ts seed=2052034274 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-bootstrap.test.ts seed=118153978 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-cli.test.ts seed=773767494 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-coverage.test.ts seed=873226156 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-env.test.ts seed=1581583931 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-evidence.test.ts seed=1366988038 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-host-network.test.ts seed=1494829156 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-relay.test.ts seed=1862308036 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-runtime.test.ts seed=1720724631 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-sdk.test.ts seed=137129151 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-secret.test.ts seed=645144700 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-spawn.test.ts seed=645144700 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-tool-guard.test.ts seed=1853357637 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03-transport.test.ts seed=1853357637 copy_candidates=0 mutants_run=0 survivors=0
+attachment-live-q03.test.ts seed=628821382 copy_candidates=0 mutants_run=0 survivors=0
+attachment-pdf-budget.test.ts seed=3812764447 copy_candidates=0 mutants_run=0 survivors=0
+attachment-protocol.test.ts seed=533352339 copy_candidates=0 mutants_run=0 survivors=0
+
+## batch 4: files=45 exit=1 wall_seconds=274 done=2026-12-11 14:25:56 KST
+attachment-q03-offline-host.test.ts seed=153228637 copy_candidates=0 mutants_run=0 survivors=0
+attachment-q03-ps-broker.test.ts seed=1381235557 copy_candidates=0 mutants_run=0 survivors=0
+attachment-q03-sdk-broker.test.ts seed=1402175996 copy_candidates=0 mutants_run=0 survivors=0
+attachment-q03-sdk-proxy.test.ts seed=1654485598 copy_candidates=0 mutants_run=0 survivors=0
+attachment-read-ocr.test.ts seed=1498399232 copy_candidates=0 mutants_run=0 survivors=0
+attachment-store.test.ts seed=1498399232 copy_candidates=0 mutants_run=0 survivors=0
+blocked-main-question.test.ts seed=1498399232 copy_candidates=0 mutants_run=0 survivors=0
+bridge-ascii-json.test.ts seed=103391812 copy_candidates=0 mutants_run=0 survivors=0
+bridge-plist-sync.test.ts seed=103391812 copy_candidates=0 mutants_run=0 survivors=0
+card-bind-web.test.ts seed=1318011430 copy_candidates=0 mutants_run=0 survivors=0
+chat-labels-web.test.ts seed=895419551 copy_candidates=0 mutants_run=0 survivors=0
+chat-order-web.test.ts seed=1381362998 copy_candidates=0 mutants_run=0 survivors=0
+chat-overflow-web.test.ts seed=1848656180 copy_candidates=0 mutants_run=0 survivors=0
+ci-workflow.test.ts seed=700575396 copy_candidates=0 mutants_run=0 survivors=0
+cli-access.test.ts seed=474915028 copy_candidates=3 mutants_run=3 survivors=0
+cli-doctor.test.ts seed=118971533 copy_candidates=6 mutants_run=6 survivors=0
+cli-launchd.test.ts seed=597595664 copy_candidates=36 mutants_run=36 survivors=5 ["src/cli/launchd.ts:523:number-shift","src/cli/launchd.ts:529:statement-deletion","src/cli/launchd.ts:523:statement-deletion","src/cli/launchd.ts:425:statement-deletion","src/cli/launchd.ts:425:number-shift"]
+cli-migrate.test.ts seed=1105988140 copy_candidates=11 mutants_run=11 survivors=0
+cli-pair.test.ts seed=433055131 copy_candidates=0 mutants_run=0 survivors=0
+cli-setup.test.ts seed=371083494 copy_candidates=6 mutants_run=6 survivors=1 ["src/cli/setup.ts:408:statement-deletion"]
+client-topics.test.ts seed=1838634844 copy_candidates=0 mutants_run=0 survivors=0
+commands-text.test.ts seed=1103438976 copy_candidates=0 mutants_run=0 survivors=0
+compaction-deadlock.test.ts seed=1803548213 copy_candidates=0 mutants_run=3 survivors=0
+compaction-failure-log.test.ts seed=393317746 copy_candidates=0 mutants_run=1 survivors=0
+compaction-live.test.ts seed=418544831 copy_candidates=0 mutants_run=0 survivors=0
+compaction-notices.test.ts seed=418544831 copy_candidates=0 mutants_run=0 survivors=0
+compaction-original-input.test.ts seed=418544831 copy_candidates=0 mutants_run=0 survivors=0
+compile-cache.test.ts seed=418544831 copy_candidates=0 mutants_run=0 survivors=0
+consent.test.ts seed=2077441931 copy_candidates=9 mutants_run=9 survivors=1 ["src/consent/consent.ts#statement-deletion#0#return null;#copy2"]
+contract-engine.test.ts seed=174534019 copy_candidates=8 mutants_run=8 survivors=2 ["test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy3","test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy3"]
+decision-recheck-answer.test.ts seed=762307869 copy_candidates=0 mutants_run=0 survivors=0
+decision-reconcile.test.ts seed=1258438935 copy_candidates=1 mutants_run=1 survivors=1 ["src/store.ts:5143:statement-deletion"]
+deploy-script.test.ts seed=1078428382 copy_candidates=0 mutants_run=0 survivors=0
+device-list-refresh.test.ts seed=1911403992 copy_candidates=0 mutants_run=0 survivors=0
+diagram-web.test.ts seed=2086635901 copy_candidates=0 mutants_run=0 survivors=0
+dialog-reopen.test.ts seed=2086635901 copy_candidates=0 mutants_run=0 survivors=0
+docker-image-check.test.ts seed=2086635901 copy_candidates=0 mutants_run=0 survivors=0
+docker-timeout.test.ts seed=718647928 copy_candidates=0 mutants_run=0 survivors=0
+document-package.test.ts seed=718647928 copy_candidates=1 mutants_run=1 survivors=0
+document-prepare.test.ts seed=1171481912 copy_candidates=0 mutants_run=0 survivors=0
+document-reader.test.ts seed=2997327921 copy_candidates=0 mutants_run=0 survivors=0
+empty-main-model.test.ts seed=none copy_candidates=0 mutants_run=0 survivors=0
+engine-5148-compaction.test.ts seed=none copy_candidates=0 mutants_run=0 survivors=0
+engine-5148-provenance.test.ts seed=none copy_candidates=0 mutants_run=0 survivors=0
+engine-5148-recovery.test.ts seed=none copy_candidates=0 mutants_run=0 survivors=0
+
+## batch 5: files=43 exit=1 wall_seconds=145 done=2026-12-11 14:28:21 KST
+engine-5151-failover.test.ts seed=2017020723 copy_candidates=0 mutants_run=0 survivors=0
+engine-5151-memory-receipts.test.ts seed=2017020723 copy_candidates=0 mutants_run=0 survivors=0
+engine-5151-terra.test.ts seed=909433119 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-account-hold-recheck.test.ts seed=1004485733 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-compile-cache-env.test.ts seed=1004485733 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-failover.test.ts seed=1004485733 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-git-guard-env.test.ts seed=1004485733 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-git-master-original.test.ts seed=1004485733 copy_candidates=0 mutants_run=12 survivors=0
+engine-5179-init-deep-advisor.test.ts seed=1379704223 copy_candidates=0 mutants_run=35 survivors=0
+engine-5179-memory-receipts.test.ts seed=36998662 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-required-question.test.ts seed=36998662 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-restart-contract.test.ts seed=36998662 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-resume-release-barrier.test.ts seed=36998662 copy_candidates=2 mutants_run=0 survivors=0
+engine-5179-session-held-reopen.test.ts seed=36998662 copy_candidates=0 mutants_run=0 survivors=0
+engine-5179-settle-order.test.ts seed=36998662 copy_candidates=0 mutants_run=0 survivors=0
+engine-adapter.test.ts seed=36998662 copy_candidates=1 mutants_run=1 survivors=1 ["src/engine/thread-schema.ts#boolean-flip#0#content = true;#copy2"]
+engine-apply-replace.test.ts seed=726252368 copy_candidates=0 mutants_run=0 survivors=0
+engine-auth-rpc-probe.test.ts seed=726252368 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-intent.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-model.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-original-claude.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-original-fallback.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-original-gaps.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-original-lab.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-original-payload.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-original-summary.test.ts seed=3307880683 copy_candidates=1 mutants_run=1 survivors=0
+engine-compaction-original.test.ts seed=3307880683 copy_candidates=2 mutants_run=2 survivors=0
+engine-compaction-package.test.ts seed=3307880683 copy_candidates=0 mutants_run=0 survivors=0
+engine-compaction-preservation.test.ts seed=3307880683 copy_candidates=2 mutants_run=2 survivors=1 ["host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: options.blocking,#copy3"]
+engine-compaction-refusal.test.ts seed=1806474882 copy_candidates=0 mutants_run=0 survivors=0
+engine-image-replay.test.ts seed=1806474882 copy_candidates=0 mutants_run=0 survivors=0
+engine-install.test.ts seed=1806474882 copy_candidates=2 mutants_run=2 survivors=0
+engine-phantom-attach.test.ts seed=1250096499 copy_candidates=0 mutants_run=0 survivors=0
+engine-question-capability.test.ts seed=1250096499 copy_candidates=1 mutants_run=1 survivors=0
+engine-request-rules.test.ts seed=46331954 copy_candidates=0 mutants_run=0 survivors=0
+engine-revision.test.ts seed=46331954 copy_candidates=0 mutants_run=0 survivors=0
+engine-rpc-socket.test.ts seed=46331954 copy_candidates=0 mutants_run=0 survivors=0
+enroll-web.test.ts seed=46331954 copy_candidates=0 mutants_run=0 survivors=0
+enroll.test.ts seed=1081063230 copy_candidates=5 mutants_run=5 survivors=0
+event-type-index.test.ts seed=1586407195 copy_candidates=0 mutants_run=0 survivors=0
+forced-rotation.test.ts seed=1837834830 copy_candidates=0 mutants_run=0 survivors=0
+formal-verification.test.ts seed=2145129506 copy_candidates=14 mutants_run=14 survivors=0
+frame-socket.test.ts seed=1711355730 copy_candidates=3 mutants_run=3 survivors=0
+
+## batch 6: files=45 exit=1 wall_seconds=370 done=2026-12-11 15:50:02 KST
+freeze-tree.test.ts seed=2578073277 copy_candidates=0 mutants_run=0 survivors=0
+fresh-install-check.test.ts seed=1873053910 copy_candidates=5 mutants_run=5 survivors=0
+fresh-install-page.test.ts seed=72895366 copy_candidates=0 mutants_run=0 survivors=0
+gateway-hosts.test.ts seed=1272675057 copy_candidates=0 mutants_run=0 survivors=0
+gc-web.test.ts seed=1381850881 copy_candidates=0 mutants_run=0 survivors=0
+gc.test.ts seed=1757324176 copy_candidates=0 mutants_run=0 survivors=0
+generation-recovery.test.ts seed=1490376488 copy_candidates=1 mutants_run=1 survivors=0
+generation-snapshot-load.test.ts seed=1313525482 copy_candidates=0 mutants_run=0 survivors=0
+git-guard-allow.test.ts seed=1313525482 copy_candidates=0 mutants_run=0 survivors=0
+git-guard-recheck.test.ts seed=1313525482 copy_candidates=0 mutants_run=0 survivors=0
+git-guard.test.ts seed=1813018941 copy_candidates=7 mutants_run=7 survivors=2 ["src/security/git-guard.ts:65:statement-deletion","src/security/git-guard.ts:716:statement-deletion"]
+harness-mcp-isolation.test.ts seed=1139114534 copy_candidates=0 mutants_run=0 survivors=0
+heavy-slot.test.ts seed=1489855186 copy_candidates=6 mutants_run=6 survivors=2 ["host/heavy-slot.ts:125:boolean-flip","host/heavy-slot.ts:125:statement-deletion"]
+heavy-slots.test.ts seed=790252928 copy_candidates=0 mutants_run=0 survivors=0
+host-selector.test.ts seed=790252928 copy_candidates=0 mutants_run=0 survivors=0
+housekeeping-collectors.test.ts seed=1942777709 copy_candidates=19 mutants_run=19 survivors=0
+housekeeping-engine.test.ts seed=1423294479 copy_candidates=2 mutants_run=2 survivors=0
+hub-collaboration-closed.test.ts seed=2132494653 copy_candidates=0 mutants_run=0 survivors=0
+hub-text.test.ts seed=2132494653 copy_candidates=0 mutants_run=0 survivors=0
+inbox-chat-question.test.ts seed=177333894 copy_candidates=0 mutants_run=0 survivors=0
+isolated-home.test.ts seed=106899304 copy_candidates=0 mutants_run=0 survivors=0
+main-question-guard.test.ts seed=500910088 copy_candidates=0 mutants_run=0 survivors=0
+main-question-release.test.ts seed=1947891250 copy_candidates=0 mutants_run=0 survivors=0
+managed-call.test.ts seed=2048553939 copy_candidates=0 mutants_run=0 survivors=0
+manual-compact.test.ts seed=2048553939 copy_candidates=0 mutants_run=8 survivors=0
+manual-layout.test.ts seed=2110138522 copy_candidates=0 mutants_run=0 survivors=0
+manual.test.ts seed=2110138522 copy_candidates=0 mutants_run=0 survivors=0
+merge-check.test.ts seed=311476449 copy_candidates=1 mutants_run=1 survivors=0
+merge-notice-decision.test.ts seed=356135704 copy_candidates=0 mutants_run=0 survivors=0
+merge-turn.test.ts seed=1453820982 copy_candidates=18 mutants_run=18 survivors=0
+misc-text.test.ts seed=1590508968 copy_candidates=0 mutants_run=0 survivors=0
+mutation-closure.test.ts seed=295625196 copy_candidates=0 mutants_run=0 survivors=0
+mutation-enumerate.test.ts seed=295625196 copy_candidates=0 mutants_run=0 survivors=0
+mutation-runner.test.ts seed=295625196 copy_candidates=0 mutants_run=0 survivors=0
+mutation-safe.test.ts seed=1360429519 copy_candidates=0 mutants_run=0 survivors=0
+mutation-select.test.ts seed=285838244 copy_candidates=13 mutants_run=13 survivors=2 ["scripts/mutation-select.ts:238:statement-deletion","scripts/mutation-select.ts:238:logical-flip"]
+notification-server.test.ts seed=617538211 copy_candidates=0 mutants_run=0 survivors=0
+notification-web.test.ts seed=617538211 copy_candidates=1 mutants_run=1 survivors=0
+omo-check-failure.test.ts seed=164343113 copy_candidates=0 mutants_run=0 survivors=0
+omo-check-output.test.ts seed=362670557 copy_candidates=0 mutants_run=0 survivors=0
+omo-status-notify.test.ts seed=1464381431 copy_candidates=0 mutants_run=0 survivors=0
+onboarding-bootstrap.test.ts seed=1464381431 copy_candidates=0 mutants_run=0 survivors=0
+onboarding-server.test.ts seed=831164670 copy_candidates=8 mutants_run=8 survivors=1 ["src/cli/onboarding-server.ts:295:boolean-flip"]
+overlap-policy.test.ts seed=831164670 copy_candidates=0 mutants_run=0 survivors=0
+rpc-host-gc.test.ts seed=831164670 copy_candidates=2 mutants_run=2 survivors=0
+
+## batch 7: files=44 exit=1 wall_seconds=151 done=2026-12-11 15:52:33 KST
+owned-temp.test.ts seed=294013075 copy_candidates=0 mutants_run=0 survivors=0
+owner-guard.test.ts seed=1900956488 copy_candidates=0 mutants_run=0 survivors=0
+package-shape.test.ts seed=1900956488 copy_candidates=1 mutants_run=1 survivors=0
+pending-main-users.test.ts seed=1035045054 copy_candidates=0 mutants_run=0 survivors=0
+private-dex.test.ts seed=121082402 copy_candidates=0 mutants_run=2 survivors=0
+private-git-scope.test.ts seed=160267588 copy_candidates=0 mutants_run=0 survivors=0
+private-strings.test.ts seed=160267588 copy_candidates=5 mutants_run=24 survivors=0
+profile-icon.test.ts seed=774653503 copy_candidates=0 mutants_run=0 survivors=0
+profile-prompt.test.ts seed=1302255831 copy_candidates=1 mutants_run=1 survivors=0
+profile-text.test.ts seed=1344096823 copy_candidates=0 mutants_run=0 survivors=0
+profile-web.test.ts seed=1122592387 copy_candidates=0 mutants_run=0 survivors=0
+provider-retry.test.ts seed=138281651 copy_candidates=0 mutants_run=0 survivors=0
+question-card-markdown-web.test.ts seed=138281651 copy_candidates=0 mutants_run=0 survivors=0
+question-deadlock.test.ts seed=386878775 copy_candidates=0 mutants_run=0 survivors=0
+question-input-split-web.test.ts seed=1007915280 copy_candidates=4 mutants_run=4 survivors=0
+question-multiline-web.test.ts seed=1194203689 copy_candidates=0 mutants_run=0 survivors=0
+question-rebind.test.ts seed=642501660 copy_candidates=0 mutants_run=0 survivors=0
+reconcile-stall.test.ts seed=762180068 copy_candidates=0 mutants_run=0 survivors=0
+reconcile-store.test.ts seed=1647698359 copy_candidates=0 mutants_run=0 survivors=0
+reconcile-work.test.ts seed=1023503775 copy_candidates=0 mutants_run=0 survivors=0
+release-pack.test.ts seed=539533652 copy_candidates=5 mutants_run=5 survivors=0
+release-publish.test.ts seed=1267637501 copy_candidates=4 mutants_run=4 survivors=0
+replacement-question-ids.test.ts seed=718739230 copy_candidates=0 mutants_run=0 survivors=0
+required-question-resume.test.ts seed=846379661 copy_candidates=0 mutants_run=0 survivors=0
+rotate-main.test.ts seed=522807146 copy_candidates=2 mutants_run=2 survivors=0
+rotation-hold.test.ts seed=180234675 copy_candidates=0 mutants_run=0 survivors=0
+rotation-ownership.test.ts seed=1747553801 copy_candidates=0 mutants_run=0 survivors=0
+rotation-recovery.test.ts seed=1270006278 copy_candidates=0 mutants_run=0 survivors=0
+rotation-retry.test.ts seed=1075326446 copy_candidates=0 mutants_run=0 survivors=0
+runtime-generations.test.ts seed=337684483 copy_candidates=11 mutants_run=11 survivors=0
+runtime-paths.test.ts seed=1330453621 copy_candidates=0 mutants_run=0 survivors=0
+scan-cache.test.ts seed=56412278 copy_candidates=0 mutants_run=0 survivors=0
+scan-memory.test.ts seed=56412278 copy_candidates=0 mutants_run=0 survivors=0
+schema-guard.test.ts seed=56412278 copy_candidates=2 mutants_run=2 survivors=0
+secret-scan.test.ts seed=69532641 copy_candidates=0 mutants_run=0 survivors=0
+security-baseline.test.ts seed=1277900260 copy_candidates=6 mutants_run=23 survivors=0
+security-check.test.ts seed=1185747163 copy_candidates=13 mutants_run=13 survivors=7 ["src/security-check.ts:406:statement-deletion","src/security-check.ts:364:statement-deletion","src/security-check.ts:396:statement-deletion","src/security-check.ts:317:statement-deletion","src/security-check.ts:442:statement-deletion","src/security-check.ts:317:return-change","src/security-check.ts:388:statement-deletion"]
+security-scan-cli.test.ts seed=821121876 copy_candidates=8 mutants_run=34 survivors=0
+security-web.test.ts seed=1324621060 copy_candidates=56 mutants_run=56 survivors=2 ["web/security-inbox.js#equality-flip#0#if (epoch !== generation) return;#copy2","web/security-inbox.js#boolean-flip#0#if (entry && !TERMINAL.has(entry.held.status)) entry.uncertain = true;#copy2"]
+server-text.test.ts seed=1847303453 copy_candidates=0 mutants_run=0 survivors=0
+session-entries.test.ts seed=617915880 copy_candidates=5 mutants_run=5 survivors=0
+settings-i18n-web.test.ts seed=409735909 copy_candidates=2 mutants_run=2 survivors=0
+settings-text.test.ts seed=1171125951 copy_candidates=0 mutants_run=0 survivors=0
+setup-hint.test.ts seed=788587448 copy_candidates=0 mutants_run=0 survivors=0
+
+## batch 8: files=43 exit=1 wall_seconds=3904 done=2026-12-11 16:57:37 KST
+engine-5151-thinking-scope.test.ts seed=1728196602 copy_candidates=0 mutants_run=0 survivors=0
+engine-turn-stats.test.ts seed=1728196602 copy_candidates=0 mutants_run=0 survivors=0
+omo-check-version.test.ts seed=1728196602 copy_candidates=0 mutants_run=0 survivors=0
+setup-wizard.test.ts seed=342307211 copy_candidates=0 mutants_run=0 survivors=0
+shortcuts-web.test.ts seed=1356147710 copy_candidates=0 mutants_run=0 survivors=0
+slash-ime.test.ts seed=1114894170 copy_candidates=2 mutants_run=2 survivors=0
+stale-report.test.ts seed=1501628962 copy_candidates=0 mutants_run=0 survivors=0
+test-split.test.ts seed=1705220675 copy_candidates=0 mutants_run=0 survivors=0
+thinking-scope.test.ts seed=549425509 copy_candidates=4 mutants_run=4 survivors=0
+thread-gateway-schema.test.ts seed=549425509 copy_candidates=2 mutants_run=2 survivors=0
+tooltip-web.test.ts seed=1814716536 copy_candidates=0 mutants_run=0 survivors=0
+tour-web.test.ts seed=877403609 copy_candidates=9 mutants_run=9 survivors=2 ["web/tour.js:461:boolean-flip","web/tour.js:465:boolean-flip"]
+tree-check.test.ts seed=1367720672 copy_candidates=0 mutants_run=0 survivors=0
+turn-stats-extension.test.ts seed=592348085 copy_candidates=3 mutants_run=3 survivors=1 ["host/omo-bridge/turn-stats.ts#finish-deletion#0#finishActive();#copy3"]
+turn-stats-web.test.ts seed=1529767183 copy_candidates=0 mutants_run=0 survivors=0
+turn-stats.test.ts seed=1529767183 copy_candidates=0 mutants_run=0 survivors=0
+ui-language.test.ts seed=1529767183 copy_candidates=0 mutants_run=0 survivors=0
+update-check.test.ts seed=1365381988 copy_candidates=1 mutants_run=1 survivors=0
+update-handoff-health.test.ts seed=2109398585 copy_candidates=0 mutants_run=0 survivors=0
+update-handoff.test.ts seed=1040110653 copy_candidates=1 mutants_run=1 survivors=1 ["src/update/handoff.ts:174:number-shift"]
+update-helper.test.ts seed=1208747100 copy_candidates=9 mutants_run=9 survivors=3 ["src/update/state.ts:126:logical-flip","src/update/state.ts:126:statement-deletion","src/update/state.ts:126:return-change"]
+update-text.test.ts seed=1211214739 copy_candidates=0 mutants_run=0 survivors=0
+update-web.test.ts seed=1231465675 copy_candidates=5 mutants_run=5 survivors=0
+usage-command.test.ts seed=877738236 copy_candidates=0 mutants_run=0 survivors=0
+version.test.ts seed=564465684 copy_candidates=0 mutants_run=0 survivors=0
+voice-host.test.ts seed=1557171838 copy_candidates=0 mutants_run=0 survivors=0
+voice-install.test.ts seed=62662149 copy_candidates=2 mutants_run=2 survivors=1 ["src/voice/install.ts:180:boolean-flip"]
+voice-setting.test.ts seed=1946317334 copy_candidates=12 mutants_run=12 survivors=0
+voice-web.test.ts seed=184979065 copy_candidates=0 mutants_run=0 survivors=0
+web-card-lines.test.ts seed=1413893252 copy_candidates=0 mutants_run=0 survivors=0
+web-i18n-c.test.ts seed=597668917 copy_candidates=2 mutants_run=2 survivors=0
+work-bounds.test.ts seed=308805170 copy_candidates=0 mutants_run=0 survivors=0
+work-broken-card.test.ts seed=1146521355 copy_candidates=0 mutants_run=0 survivors=0
+work-heavy-web.test.ts seed=268599725 copy_candidates=0 mutants_run=0 survivors=0
+work-id-copy-web.test.ts seed=1045717115 copy_candidates=2 mutants_run=2 survivors=0
+work-model.test.ts seed=1928083807 copy_candidates=0 mutants_run=0 survivors=0
+work-notice.test.ts seed=1423168510 copy_candidates=0 mutants_run=0 survivors=0
+work-question-handoff.test.ts seed=1753069857 copy_candidates=6 mutants_run=6 survivors=4 ["src/store.ts:4643:literal-swap","src/store.ts:4643:logical-flip","src/store.ts:4643:statement-deletion","src/store.ts:4643:literal-swap"]
+work-question-release.test.ts seed=1284313148 copy_candidates=0 mutants_run=0 survivors=0
+work-reconnect.test.ts seed=479807584 copy_candidates=0 mutants_run=0 survivors=0
+work-retitle.test.ts seed=479807584 copy_candidates=0 mutants_run=0 survivors=0
+work-watch-compaction-log.test.ts seed=none copy_candidates=0 mutants_run=0 survivors=0
+work-watch-interrupt.test.ts seed=none copy_candidates=0 mutants_run=0 survivors=0
+
+Note: batch 2 was first killed by a session restart (SIGHUP) and rerun; batch 6 first timed out waiting 75 min for the slot behind another work's test:all and was rerun; only the rerun results are listed.
+accounts-service.test.ts batch 1 seed=1780423046: 'MUTANT handoff survived line=518 boolean-flip: this.pickDeferred = true;' (src/accounts/service.ts#boolean-flip#0#this.pickDeferred = false;#copy2)

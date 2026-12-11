@@ -1,0 +1,45 @@
+{
+  "target": "plan todo 27 setup external access (src/cli/access.ts, src/cli/setup.ts access steps)",
+  "seed": 474915028,
+  "slice": null,
+  "count": 20,
+  "candidates": 130,
+  "excluded": {},
+  "ms": 560,
+  "results": [
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };#copy2",
+      "file": "src/cli/access.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "after": "",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#return \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };#copy2",
+      "file": "src/cli/access.ts",
+      "line": 92,
+      "operator": "boolean-flip",
+      "before": "\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "after": "\treturn \"error\" in parsed ? { ok: true, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: false == true",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#1#return \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };#copy2",
+      "file": "src/cli/access.ts",
+      "line": 92,
+      "operator": "boolean-flip",
+      "before": "\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "after": "\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: false, record: { choice, url: parsed.url } };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    }
+  ],
+  "survivors": []
+}

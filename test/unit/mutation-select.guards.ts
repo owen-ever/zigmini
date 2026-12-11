@@ -300,6 +300,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					`${at("src/num.ts")} anchor without a file`]]);
 		}),
 	},
+	// Work 63902443 (bug 607 sweep): only an arrow (`=>`, both tokens) makes a region maker; `||` or `==` before the object does not.
+	{
+		name: "a parenthesised parameter list followed by another operator is no region maker",
+		run: (m) => {
+			const root = mkdtempSync(join(tmpdir(), "zgw-mutation-select-maker-"));
+			try {
+				for (const [path, text] of Object.entries({
+					"src/pk.ts": "export const pk = 1;\n",
+					"test/unit/not-makers.ts": "const pick = (file) || ({ file, anchor: \"pk\" });\nconst near = (file) == ({ file, anchor: \"pk\" });\n"
+						+ "console.log(pick(\"src/pk.ts\"), near(\"src/pk.ts\"));\n",
+				})) {
+					mkdirSync(dirname(join(root, path)), { recursive: true });
+					writeFileSync(join(root, path), text);
+				}
+				const found = m.select.mutationTargets(new m.select.SourceReader(), root, join(root, "test/unit/not-makers.ts"));
+				deepStrictEqual([found.source, found.targets, found.unknown], ["unknown", [], ["test/unit/not-makers.ts:1 file", "test/unit/not-makers.ts:2 file"]]);
+			} finally {
+				rmSync(root, { recursive: true, force: true });
+			}
+		},
+	},
 	{
 		name: "closure-follows-relative-test-modules-only",
 		run: (m) => within(async (rig) => {

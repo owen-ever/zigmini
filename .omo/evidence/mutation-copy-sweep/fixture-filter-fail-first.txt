@@ -1,0 +1,13 @@
+# test/unit/mutation-enumerate.guards.ts ZGW_MUTATION_ID guards against test/fixtures/mutation.ts of HEAD (original) and the changed one (fixed)
+original PASS a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none
+original PASS a line seen again through an overlapping region counts once
+original PASS copies are numbered per file across regions in enumeration order
+original FAIL ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count Expected values to be strictly deep-equal:
+original PASS without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once
+original PASS a repeated line's mutant changes that line only
+fixed PASS a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none
+fixed PASS a line seen again through an overlapping region counts once
+fixed PASS copies are numbered per file across regions in enumeration order
+fixed PASS ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count
+fixed PASS without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once
+fixed PASS a repeated line's mutant changes that line only

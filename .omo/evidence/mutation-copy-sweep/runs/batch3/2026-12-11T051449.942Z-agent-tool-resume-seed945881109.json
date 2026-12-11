@@ -1,0 +1,35 @@
+{
+  "target": "294 item 5 granted operation delivery (src/agent/tool-delivery.ts)",
+  "seed": 945881109,
+  "count": 20,
+  "candidates": 96,
+  "excluded": {
+    "src/agent/tool-permissions.ts#number-shift#0#VALUES (?, ?, ?, 0, ?, ?, 'applied') ON CONFLICT(durable_session_id) DO UPDATE SET agent_id = excluded.agent_id, incarnation = excluded.incarnation,": "write-only column value: executor_generation in agent_tool_session_policy is never read"
+  },
+  "ms": 717,
+  "results": [
+    {
+      "id": "src/agent/tool-delivery.ts#negation-removal#0#if (!usable(view, grant, view.agentId)) continue;#copy2",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\t\tif (!usable(view, grant, view.agentId)) continue;",
+      "after": "\t\tif (usable(view, grant, view.agentId)) continue;",
+      "killedBy": "D1: granted operations list each usable grant's operations by tool name and nothing when blocked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return out;#copy2",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "D1: granted operations list each usable grant's operations by tool name and nothing when blocked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184
+    }
+  ],
+  "survivors": []
+}

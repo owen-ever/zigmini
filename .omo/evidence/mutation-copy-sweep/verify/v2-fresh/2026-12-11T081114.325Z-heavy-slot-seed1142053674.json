@@ -1,0 +1,189 @@
+{
+  "target": "improvement 40 host/heavy-slot.ts",
+  "seed": 1142053674,
+  "count": 16,
+  "candidates": 138,
+  "excluded": {
+    "host/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch (heavy-slot.ts:125): without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false"
+  },
+  "ms": 1572,
+  "results": [
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#if (args[0] !== \"run\") return { error: USAGE };",
+      "file": "host/heavy-slot.ts",
+      "line": 294,
+      "operator": "statement-deletion",
+      "before": "\tif (args[0] !== \"run\") return { error: USAGE };",
+      "after": "",
+      "killedBy": "parses-run-kind-and-command: [\"go\",\"test\",\"--\",\"x\"]",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#held = false;",
+      "file": "host/heavy-slot.ts",
+      "line": 231,
+      "operator": "boolean-flip",
+      "before": "\t\t\theld = false;",
+      "after": "\t\t\theld = true;",
+      "killedBy": "release-removes-only-its-own-slots-once: a second release removed a newer slot",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#const rest = args.slice(clean ? 3 : 2);",
+      "file": "host/heavy-slot.ts",
+      "line": 298,
+      "operator": "number-shift",
+      "before": "\tconst rest = args.slice(clean ? 3 : 2);",
+      "after": "\tconst rest = args.slice(clean ? 4 : 2);",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/heavy-slot.ts#negation-removal#0#return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "file": "host/heavy-slot.ts",
+      "line": 64,
+      "operator": "negation-removal",
+      "before": "\treturn !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "after": "\treturn isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "killedBy": "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#if (slot) return slot;",
+      "file": "host/heavy-slot.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (slot) return slot;",
+      "after": "",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#const wait = /^\\.wait-([1-9]\\d*)\\.(?:json|tmp)$/.exec(name);",
+      "file": "host/heavy-slot.ts",
+      "line": 158,
+      "operator": "number-shift",
+      "before": "\t\tconst wait = /^\\.wait-([1-9]\\d*)\\.(?:json|tmp)$/.exec(name);",
+      "after": "\t\tconst wait = /^\\.wait-([2-9]\\d*)\\.(?:json|tmp)$/.exec(name);",
+      "killedBy": "reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#const name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;",
+      "file": "host/heavy-slot.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tconst name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;",
+      "after": "\tconst name = totals.length !== (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#if (waiter !== null && waiter !== pid) return null;",
+      "file": "host/heavy-slot.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\tif (waiter !== null && waiter !== pid) return null;",
+      "after": "",
+      "killedBy": "a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#1#const wait = /^\\.wait-([1-9]\\d*)\\.(?:json|tmp)$/.exec(name);",
+      "file": "host/heavy-slot.ts",
+      "line": 158,
+      "operator": "number-shift",
+      "before": "\t\tconst wait = /^\\.wait-([1-9]\\d*)\\.(?:json|tmp)$/.exec(name);",
+      "after": "\t\tconst wait = /^\\.wait-([1-10]\\d*)\\.(?:json|tmp)$/.exec(name);",
+      "killedBy": "reaps-dead-wait-markers-but-keeps-live-markers-and-does-not-count-them-as-holders: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#1#const command = rest[0] === \"--\" ? rest.slice(1) : rest;",
+      "file": "host/heavy-slot.ts",
+      "line": 299,
+      "operator": "number-shift",
+      "before": "\tconst command = rest[0] === \"--\" ? rest.slice(1) : rest;",
+      "after": "\tconst command = rest[0] === \"--\" ? rest.slice(2) : rest;",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (owner !== null) reaped.push(owner);",
+      "file": "host/heavy-slot.ts",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (owner !== null) reaped.push(owner);",
+      "after": "\t\t\t\tif (owner === null) reaped.push(owner);",
+      "killedBy": "reclaims-only-slots-whose-owner-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#rmSync(gone, { recursive: true, force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 121,
+      "operator": "boolean-flip",
+      "before": "\trmSync(gone, { recursive: true, force: true });",
+      "after": "\trmSync(gone, { recursive: false, force: true });",
+      "killedBy": "bug-520-release-clears-a-private-folder-left-by-an-earlier-process-with-the-same-pid: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-ts5Mh7/zgw-heavy-slot-5HJZvT/.gone-total-1-1031",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 161,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });",
+      "after": "\t\t\tif (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: false });",
+      "killedBy": "reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-ts5Mh7/zgw-heavy-slot-SrhzTa/.wait-1062.json'",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return;",
+      "file": "host/heavy-slot.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") return;",
+      "killedBy": "reap-tolerates-paths-removed-while-it-checks-owners: ENOENT: no such file or directory, rename '/tmp/zgw-mutant-run-ts5Mh7/zgw-heavy-slot-ZG9V7P/.reap-total-1' -> '/tmp/zgw-mutant-run-ts5Mh7/zgw-heavy-slot-ZG9V7P/.gone-.reap-total-1-24433'",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return Array.from({ length: KIND_CAPS[kind] }, (_, i) => `${kind}-${i + 1}`);",
+      "file": "host/heavy-slot.ts",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\treturn Array.from({ length: KIND_CAPS[kind] }, (_, i) => `${kind}-${i + 1}`);",
+      "after": "",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: undefined is not an object (evaluating 'slotNames(kind).find')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#return false;#copy2",
+      "file": "host/heavy-slot.ts",
+      "line": 140,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "bug-520-keeps-a-pidless-slot-name-that-is-not-a-folder: a file in the slot folder was reclaimed as a leftover",
+      "verdict": "killed",
+      "ms": 102
+    }
+  ],
+  "survivors": []
+}

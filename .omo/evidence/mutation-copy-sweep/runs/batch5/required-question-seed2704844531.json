@@ -1,0 +1,13 @@
+{
+  "seed": 2704844531,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+        requiredListeners.get(sessionId)?.();",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+            requiredListeners.get(sessionId)?.();",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#expire-through-question#0#+        if (kind === \"inactivity\" && hasPendingRequiredQuestion(this.session.sessionId))",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#ignore-session-work#0#+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork || session.agent?.hasQueuedMessages())",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#admit-other-tools#0#+        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#reject-all-question-waits#0#+            return \"question\";"
+  ],
+  "results": [],
+  "survivors": []
+}

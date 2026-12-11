@@ -1,0 +1,242 @@
+{
+  "target": "test/fixtures/mutation.ts enumerateMutants",
+  "seed": 1717895775,
+  "count": 24,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 1699,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return matched === null ? pool.slice(0, count) : pool;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 207,
+      "operator": "statement-deletion",
+      "before": "\treturn matched === null ? pool.slice(0, count) : pool;",
+      "after": "",
+      "killedBy": "ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: undefined is not an object (evaluating 'm.sampleMutants(SAMPLING_CANDIDATES, 11, count).map')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#if (after === before || seen.has(id)) return;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (after === before || seen.has(id)) return;",
+      "after": "\t\t\t\tif (after !== before || seen.has(id)) return;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#if (DELETABLE.test(code) && balanced(code)) add(\"statement-deletion\", 0, \"\");",
+      "file": "test/fixtures/mutation.ts",
+      "line": 156,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (DELETABLE.test(code) && balanced(code)) add(\"statement-deletion\", 0, \"\");",
+      "after": "\t\t\tif (DELETABLE.test(code) || balanced(code)) add(\"statement-deletion\", 0, \"\");",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#return typeof id === \"string\" && matcher.test(id);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 185,
+      "operator": "logical-flip",
+      "before": "\t\treturn typeof id === \"string\" && matcher.test(id);",
+      "after": "\t\treturn typeof id === \"string\" || matcher.test(id);",
+      "killedBy": "ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 206,
+      "operator": "statement-deletion",
+      "before": "\tif (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);",
+      "after": "",
+      "killedBy": "without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#2#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") && code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#const suffix = copy === 0 ? \"\" : `#copy${copy + 1}`;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 142,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst suffix = copy === 0 ? \"\" : `#copy${copy + 1}`;",
+      "after": "\t\t\tconst suffix = copy !== 0 ? \"\" : `#copy${copy + 1}`;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (!pattern) return null;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 181,
+      "operator": "statement-deletion",
+      "before": "\tif (!pattern) return null;",
+      "after": "",
+      "killedBy": "without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!pattern) return null;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 181,
+      "operator": "negation-removal",
+      "before": "\tif (!pattern) return null;",
+      "after": "\tif (pattern) return null;",
+      "killedBy": "ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!sameContent.includes(line)) sameContent.push(line);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 139,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!sameContent.includes(line)) sameContent.push(line);",
+      "after": "\t\t\tif (sameContent.includes(line)) sameContent.push(line);",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return mutants;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "\treturn mutants;",
+      "after": "",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: undefined is not an object (evaluating 'm.enumerateMutants(regions).map')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return typeof id === \"string\" && matcher.test(id);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 185,
+      "operator": "statement-deletion",
+      "before": "\t\treturn typeof id === \"string\" && matcher.test(id);",
+      "after": "",
+      "killedBy": "ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#return matched === null ? pool.slice(0, count) : pool;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 207,
+      "operator": "equality-flip",
+      "before": "\treturn matched === null ? pool.slice(0, count) : pool;",
+      "after": "\treturn matched !== null ? pool.slice(0, count) : pool;",
+      "killedBy": "ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#if (after === before || seen.has(id)) return;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 145,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (after === before || seen.has(id)) return;",
+      "after": "\t\t\t\tif (after === before && seen.has(id)) return;",
+      "killedBy": "a line seen again through an overlapping region counts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (!code && code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#return-change#0#if (!pattern) return null;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 181,
+      "operator": "return-change",
+      "before": "\tif (!pattern) return null;",
+      "after": "\tif (!pattern) return \"context_changed\";",
+      "killedBy": "without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return kept;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 188,
+      "operator": "statement-deletion",
+      "before": "\treturn kept;",
+      "after": "",
+      "killedBy": "ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#1#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (!code || code.startsWith(\"//\") && code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#return typeof id === \"string\" && matcher.test(id);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\t\treturn typeof id === \"string\" && matcher.test(id);",
+      "after": "\t\treturn typeof id !== \"string\" && matcher.test(id);",
+      "killedBy": "ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#if (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 206,
+      "operator": "equality-flip",
+      "before": "\tif (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);",
+      "after": "\tif (slice) return pool.filter((_, index) => index % Number(slice[2]) !== Number(slice[1]) - 1);",
+      "killedBy": "without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

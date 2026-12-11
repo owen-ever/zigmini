@@ -1,0 +1,33 @@
+{
+  "target": "bug 62 host/omo-bridge/rpc-host-gc.ts",
+  "seed": 831164670,
+  "count": 12,
+  "candidates": 64,
+  "excluded": {},
+  "ms": 669,
+  "results": [
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return null;#copy2",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "reads-current-version-link: The \"paths[1]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#return-change#0#return null;#copy2",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 135,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "reads-current-version-link: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

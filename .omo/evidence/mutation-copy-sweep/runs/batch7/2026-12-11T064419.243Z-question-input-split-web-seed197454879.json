@@ -1,0 +1,55 @@
+{
+  "target": "question input split (web/app.js, web/decisions.js)",
+  "seed": 197454879,
+  "count": 24,
+  "candidates": 41,
+  "excluded": {},
+  "ms": 485,
+  "results": [
+    {
+      "id": "web/app.js#drop-lock-update#0#refreshLock();#copy5",
+      "file": "web/app.js",
+      "line": 4274,
+      "operator": "drop-lock-update",
+      "before": "\t\t\trefreshLock();",
+      "after": "",
+      "killedBy": "picking then unpicking a single choice locks only its text field and leaves the note editable: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#drop-lock-update#0#refreshLock();#copy3",
+      "file": "web/app.js",
+      "line": 4257,
+      "operator": "drop-lock-update",
+      "before": "\t\t\t\t\trefreshLock();",
+      "after": "",
+      "killedBy": "picking then unpicking a single choice locks only its text field and leaves the note editable: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#drop-lock-update#0#refreshLock();#copy4",
+      "file": "web/app.js",
+      "line": 4271,
+      "operator": "drop-lock-update",
+      "before": "\t\t\t\trefreshLock();",
+      "after": "",
+      "killedBy": "nonblank text blocks real choice clicks until cleared and whitespace locks nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#drop-lock-update#0#refreshLock();#copy2",
+      "file": "web/app.js",
+      "line": 1070,
+      "operator": "drop-lock-update",
+      "before": "\t\t\trefreshLock();",
+      "after": "",
+      "killedBy": "legacy cards apply the same lock, retain it after card unlock and send the original payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    }
+  ],
+  "survivors": []
+}

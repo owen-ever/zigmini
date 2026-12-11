@@ -32,6 +32,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([host.events, host.notices], [[], []]);
 		},
 	}))),
+	// Work 63902443 (bug 607 sweep): an assistant message still open at agent_end counts up to agent_end in the model time.
+	{ name: "an assistant message still open at agent_end counts up to the end in the model time", run: (modules: Modules) => {
+		const host = modules.create();
+		host.emit("agent_start");
+		const message = assistant();
+		host.emit("message_start", { message }, 100);
+		host.emit("message_update", { message, assistantMessageEvent: { type: "text_delta" } }, 400);
+		host.emit("message_update", { message, assistantMessageEvent: { type: "text_delta" } }, 1000);
+		host.emit("message_end", { message }, 1200);
+		host.emit("message_start", { message: assistant({ timestamp: 456 }) }, 1300);
+		host.emit("agent_end", { messages: [message] }, 2000);
+		deepStrictEqual(host.stats()?.modelDurationMs, 1800);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

@@ -349,6 +349,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		}
 	}) },
+	// Work 63902443 (bug 607 sweep): stop() ends the page like a decline does, so the page shows the end and takes no answer.
+	{ name: "a stopped page reads as stopped, ends with the stopped outcome and refuses a later answer with setup_ended", run: async (m) => withBox(async (box) => {
+		const { page } = bare(m, box);
+		await closing(page, async () => {
+			const client = await openPage(page.url);
+			await page.stop();
+			strictEqual((await page.outcome).kind, "stopped");
+			strictEqual((await json(client.get("/api/setup/state"))).step, "stopped");
+			const late = await client.post("/api/setup/language", { lang: "ko" });
+			deepStrictEqual([late.status, await code(late)], [409, "setup_ended"]);
+		});
+	}) },
 	{ name: "the page server answers only its own routes and methods, checks the language, and tells the install whether the page asked for the license", run: async (m) => withBox(async (box) => {
 		const requests: ServerModule.InstallRequest[] = [];
 		const { page, installSettled } = bare(m, box, { consent: null, licenseNeeded: false, install: async (request) => { requests.push(request); return "9.9.9-zgw"; } });
