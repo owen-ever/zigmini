@@ -96,6 +96,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.test.testCompileCache({ [owner]: "", NODE_COMPILE_CACHE: "" }, make), { dir: "/t/zgw-compile-cache-3", owned: true });
 		deepStrictEqual(m.test.testCompileCache({}, make), { dir: "/t/zgw-compile-cache-4", owned: true });
 	} },
+	{ name: "bug 572: the cache removal is registered with its own time limit, not Bun's 5 s hook default", run: (m) => {
+		strictEqual(m.test.REMOVAL_LIMIT_MS, 120_000);
+		const signals = ["SIGTERM", "SIGINT", "SIGHUP"] as const;
+		const before = new Map(signals.map((signal) => [signal, process.listeners(signal)]));
+		const registered: { cleanup: () => void; limitMs: number }[] = [];
+		const env: Record<string, string | undefined> = {};
+		try {
+			m.test.useTestCompileCache((cleanup, limitMs) => registered.push({ cleanup, limitMs }), env);
+			strictEqual(registered.length, 1);
+			strictEqual(registered[0]!.limitMs, 120_000);
+			const dir = env.NODE_COMPILE_CACHE!;
+			strictEqual(env[m.test.OWNER_ENV], dir);
+			strictEqual(existsSync(dir), true);
+			registered[0]!.cleanup();
+			strictEqual(existsSync(dir), false);
+			// A stop signal after the hook runs the removal again; a folder already gone is no error.
+			registered[0]!.cleanup();
+		} finally {
+			// The guard runs inside a test process: drop the stop-signal handlers this call added, so only the preload's own stay.
+			for (const signal of signals) for (const listener of process.listeners(signal)) if (!before.get(signal)!.includes(listener)) process.removeListener(signal, listener);
+			if (env.NODE_COMPILE_CACHE) rmSync(env.NODE_COMPILE_CACHE, { recursive: true, force: true });
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -107,6 +130,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/compile-cache.ts", anchor: "export async function pruneCompileCache" },
 	{ file: "src/runtime/compile-cache.ts", anchor: "export async function removeFiles" },
 	{ file: "test/fixtures/test-compile-cache.ts", anchor: "export const OWNER_ENV", lines: 1 },
+	{ file: "test/fixtures/test-compile-cache.ts", anchor: "export const REMOVAL_LIMIT_MS", lines: 1 },
+	// The registration only; the stop-signal handlers after it are covered by the SIGTERM test of compile-cache.test.ts.
+	{ file: "test/fixtures/test-compile-cache.ts", anchor: "export function useTestCompileCache", lines: 7 },
 	{ file: "test/fixtures/test-compile-cache.ts", anchor: "export function testCompileCache" },
 ];
 
