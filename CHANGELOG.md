@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Tests (bug 607, work 108606bd): the mutation tool now also mutates a watched line whose text repeats an earlier watched line of the same file; before, only the first such line was ever mutated. The first line keeps its id, so existing EQUIVALENT lists still match; the next ones end in `#copy2`, `#copy3` and so on. Why: lines like `return null;` or a repeated loop head had no mutation guard after their first copy. Effect: about 1,094 candidates in about 130 mutation files are new (estimate), so a later run of such a file can find a guard gap that was hidden. No product change.
 - Release evidence: 2.5.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.4.0-beta to 2.5.0-beta update 10/0). Docs only; no behavior change.
 
 ## 2.5.0-beta - 2026-12-11

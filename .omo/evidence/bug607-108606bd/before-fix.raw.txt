@@ -1,0 +1,41 @@
+# guards of test/unit/mutation-enumerate.guards.ts run against test/fixtures/mutation.ts of origin/dev c1586da49c0d5a562c80fd68f141aaaec4ed8f8a (unfixed)
+(fail) a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none
+  Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+        'equality-flip#0#if (a === b) return null;',
+        3
+      ],
+  ...
+      ],
+  -   [
+(pass) a line seen again through an overlapping region counts once
+(fail) copies are numbered per file across regions in enumeration order
+  Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+        'equality-flip#0#if (a === b) return null;',
+        3
+      ],
+  ...
+      ],
+  -   [
+(fail) a repeated line's mutant changes that line only
+  Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   after: '\tif (a !== b) return null;',
+  -   before: '\tif (a === b) return null;',
+  -   file: 'test/fixtures/mutation-duplicate-lines.txt'
+  - }
+  
+before-fix guards failed=3/4
+EXIT=1

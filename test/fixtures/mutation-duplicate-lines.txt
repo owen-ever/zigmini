@@ -1,0 +1,14 @@
+// Bug 607 fixture for enumerateMutants (test/unit/mutation-enumerate.guards.ts). The guards read it as text; it never runs.
+function first(a, b) {
+	if (a === b) return null;
+	const same = a === b;
+	// if (a === b) return null;
+	 * if (a === b) return null;
+	/* if (a === b) return null; */
+
+	if (a === b) return null;
+	if (a) return f(;
+}
+function second(a, b) {
+	if (a === b) return null;
+}
