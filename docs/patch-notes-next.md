@@ -1800,6 +1800,7 @@
 - **원인(추정):** 두 변이는 Kotlin이 기본 인자용으로 만든 다리 메서드 `manualResultOf$default`에 있습니다. 감시 테스트가 이 다리 메서드를 거치는 호출을 확인하지 않거나, 기본값 표시(마스크) 변이가 결과를 바꾸지 않는 동등 변이일 수 있습니다. 어느 쪽인지 확인하지 않았습니다.
 - **영향:** Android 뮤테이션 전체 실행(`./android/build.sh mutation`)이 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다. 일반 테스트(`./android/build.sh test`)는 통과합니다.
 - **다시 관찰(2026-12-04, 에이전트 격리 작업 8a5b5044 할 일 28):** 같은 `ManualMutationTest`의 `manualResultOf$default` 변이가 시드 `1907890818400124`(`ARETURN#0:returnNull`)와 `1912883953386024`(`IFEQ#0:negate`)에서도 살아남아 `./android/build.sh mutation`이 종료 코드 1로 끝났습니다. 할 일 28 검증자는 Manual.kt와 그 시험을 바꾸지 않은 474dcca5에서 같은 시드로 재현했습니다. 원인은 위와 같이 추정으로 남깁니다(감시 누락인지 동등 변이인지 확인하지 않음). 근거: `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:54`, `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:69`.
+- **다시 관찰(2026-12-12, 작업 c9818246):** `./android/build.sh mutation`(시드 `13318162542937`)에서 `manualResultOf$default@ICONST_4#0:4to3`이 살아남아 종료 코드 1로 끝났습니다. 그 브랜치는 Manual.kt와 그 시험을 바꾸지 않았습니다(`git diff origin/dev...HEAD -- android`에는 계정 파일만 있음). 원인은 위와 같이 추정입니다. 근거: `.omo/evidence/remove-accounts-notice-c9818246/mutation/summary.md`.
 - **담당:** 미배정(발견: 작업 ff65ebf1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
 
