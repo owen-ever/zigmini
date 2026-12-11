@@ -1314,6 +1314,20 @@
 - **담당 / 예정 버전 / 상태:** 작업 78679eeb / 미정 / 수정 완료·배포 대기.
 - **근거:** `host/heavy-slot.ts:25-28,59-61,194-209,247-264,308-318`, `android/build.sh:106-114`, `test/unit/heavy-slot.guards.ts:334`(기준 origin/dev c1586da4). 재현 기록은 저장소에 남기지 않았습니다(임시 폴더는 정리함).
 
+### 609. Claude 계정 하나만 잠깐 막혀도 Claude 전체가 "다시 로그인 필요", 게이트웨이 전체가 "계정 준비 안 됨"으로 판정됨
+
+- **발견:** 2026-12-11 23:22 KST, 운영자가 앱 머리줄에 "다시 로그인 필요: Claude"가 뜬 화면을 보냄. 그때 엔진은 연결됨이고 Claude 모델로 대화가 됐습니다. 조사는 작업 c9818246입니다.
+- **증상(확인됨, 운영 API와 엔진 상태):** 운영 `GET /api/health`의 `accounts`가 `ready: false`, `needsAttention: true`였습니다. 같은 때 운영 엔진에는 Claude 계정이 2개 있었고, 그중 1개만 Claude CLI 인증 실패 판정(`auth_error`, `authVerdict` 있음)으로 23:12~23:27 KST의 15분 시간 제한 막힘 상태였습니다. 다른 1개는 막힘이 없고 확인 결과가 성공이었습니다. 계정 값과 이름은 읽거나 적지 않았습니다(항목 개수, 막힘 이유, 시각만 확인).
+- **원인(확인됨, 코드 흐름):**
+  1. 게이트웨이는 계정 목록에서 한 계정이라도 `needs_sign_in`, `signedOut`, `auth_error`·`disabled` 막힘이면 그 제공자 전체를 `needs_attention`으로 정합니다(`src/accounts/service.ts:104-107`, `:213`). 같은 제공자에 쓸 수 있는 다른 계정이 있어도 같습니다.
+  2. `ready`는 `ok`인 제공자가 하나라도 있을 때만 true입니다(`:216`). Claude만 설정된 설치에서는 Claude가 `needs_attention`이 되는 순간 `ready`가 false가 됩니다. 실제로는 다른 Claude 계정이 대화를 받고 있습니다.
+  3. 엔진의 Claude 경로는 시간 제한이 있는 `auth_error` 막힘을 시간이 지나면 다시 확인합니다(엔진 `credential-accounts.js`의 `storedSlotBlock`). 그래서 이 막힘은 15분 뒤 저절로 풀릴 수 있는데, 화면은 "다시 로그인 필요"로 보여 줍니다.
+- **판정:** 막힌 계정이 하나 있다는 사실은 맞습니다. 하지만 "Claude 다시 로그인 필요"와 "쓸 수 있는 계정 없음(ready false)"은 틀린 판정입니다. 시간 제한 막힘이 다시 확인에서 계속 실패하는지(실제로 다시 로그인이 필요한지)는 확인하지 않았습니다(추정 불가, 운영 인증 상태를 바꾸지 않음).
+- **영향 범위:** 웹 설정 "모델 계정"의 첫 줄, 앱 "모델 계정" 버튼의 설명 줄, `/setup` 단계의 다음 버튼, `GET /api/health`의 `accounts.ready`. 머리줄 고정 줄은 작업 c9818246에서 없앴으므로 대화 화면에는 더 이상 보이지 않습니다.
+- **고치는 방향(제안, 정하지 않음):** 제공자 상태를 "쓸 수 있는 계정이 하나라도 있으면 ok"로 바꾸고, 다시 로그인이 필요한 계정은 계정 줄에만 표시합니다. 시간 제한 막힘(`blockedUntil`이 있는 `auth_error`)은 "다시 로그인 필요"에서 뺄지 함께 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `src/accounts/service.ts:104-107,213,216`, 운영 `GET /api/health` 23:2x KST(`accounts.ready=false`, `needsAttention=true`), 엔진 `core/credential-accounts.js`의 `storedSlotBlock`·`liveBlock`.
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
