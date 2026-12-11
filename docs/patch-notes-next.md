@@ -1338,6 +1338,16 @@
 - **담당 / 예정 버전 / 상태:** 작업 eea553cc / 미정 / 수정 완료·배포 대기.
 - **근거:** 고치기 전 `src/accounts/service.ts:104-107,213,216`, 운영 `GET /api/health` 23:2x KST(`accounts.ready=false`, `needsAttention=true`), 엔진 `core/credential-accounts.js`의 `storedSlotBlock`·`liveBlock`, `credential-pool/auth-reprobe.js`(`AUTH_BLOCK_REPROBE_MS` 15분). 고치기 전 실패·고친 뒤 통과: 단위 시험 "bug 609" 2건(e0e5f94b에서 2건 실패), 실제 엔진 계약 시험 `test/contract/accounts-partial-block.contract.test.ts`(전: Claude `needs_attention`, 후: `ok`·`ready: true`), 웹 설정 화면 전후(`.omo/evidence/bug609-accounts-eea553cc/before.json`·`after.json`).
 
+### 610. `./android/build.sh mutation`이 만드는 변이 기록 파일 이름에 줄바꿈이 들어감(host-path)
+
+- **발견:** 2026-12-12 03:14 KST, 작업 eea553cc(버그 609)의 Android 변이 실행에서 발견했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨):** `.omo/evidence/mutation/`에 `android-host-path-<시각>-seed13276770816210` 뒤에 줄바꿈과 `13276770816210.txt`가 붙은 파일이 생겼습니다. `git status`에는 따옴표로 감싼 이름(`\n` 포함)으로 보입니다. 다른 변이 기록은 이름이 정상입니다.
+- **원인(확인됨, 코드와 기록):** `android/build.sh`의 `mutation` 분기는 기록 파일 이름의 시드를 `sed -n 's/^seed=\([0-9-]*\).*/\1/p'`로 읽습니다(`android/build.sh:255`). 이 명령은 `seed=`로 시작하는 줄을 모두 출력합니다. host-path 변이 기록은 첫 줄(`seed=... candidates=7`)과 마지막 줄(`seed=... survivors=0`)에 같은 시드를 두 번 씁니다. 그래서 두 값이 줄바꿈으로 이어져 파일 이름에 들어갑니다.
+- **영향 범위:** 변이 시험 결과와 제품 동작에는 영향이 없습니다. 줄바꿈이 든 파일 이름은 `git add`의 경로 지정·글로브·보고에서 빠지거나 깨져 증거가 저장소에 남지 않을 수 있습니다. 작업 eea553cc는 그 파일을 정상 이름으로 바꿔 커밋했습니다.
+- **고치는 방향(제안):** 첫 `seed=` 줄만 읽습니다(예: `sed -n '...p' | head -n 1`, 또는 `sed -n '/^seed=/{s/.../\1/p;q;}'`).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `android/build.sh:255`, 기록 `.omo/evidence/mutation/android-host-path-20261212-031431-seed13276770816210.txt`의 1행과 9행(`seed=` 두 줄).
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
