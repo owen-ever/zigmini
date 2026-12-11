@@ -1,0 +1,10 @@
+{
+  "target": "F4-B3 missing_sdk readiness: skill-requirements.ts SDK roots and tools, agent-control.ts state/warning/prompt, hub.ts agentWarningNotice and its event, web/agents.js can't-run line and notice text",
+  "seed": 124443384,
+  "candidates": 46,
+  "sample": 0,
+  "excluded": {},
+  "ms": 0,
+  "results": [],
+  "survivors": []
+}

@@ -1,0 +1,33 @@
+{
+  "target": "improvement 76 web/workid.js",
+  "seed": 1045717115,
+  "count": 12,
+  "candidates": 25,
+  "excluded": {},
+  "ms": 161,
+  "results": [
+    {
+      "id": "web/workid.js#statement-deletion#0#return false;#copy2",
+      "file": "web/workid.js",
+      "line": 64,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "the-legacy-copy-takes-over-and-reports-honestly: reject/throw",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/workid.js#boolean-flip#0#return false;#copy2",
+      "file": "web/workid.js",
+      "line": 64,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "the-legacy-copy-takes-over-and-reports-honestly: reject/throw",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

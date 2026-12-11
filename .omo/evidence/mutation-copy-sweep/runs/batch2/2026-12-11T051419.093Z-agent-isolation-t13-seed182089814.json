@@ -1,0 +1,53 @@
+{
+  "target": "agent isolation todo 13: omo-5.1.79-agent-isolation-t13.patch dispatch.js owner registry, handle ownership, restore, rpc target and watch path decisions, terminal context.js handle check and kill-bash.js kill all (ENGINE_GUARDS)",
+  "seed": 182089814,
+  "counts": {
+    "engine": {
+      "candidates": 38,
+      "sample": 3
+    }
+  },
+  "excluded": {
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#boolean-flip#0#+        signal?.addEventListener(\"abort\", onAbort, { once: true });": "An AbortSignal dispatches its abort event at most once (it never leaves the aborted state), and done() removes the listener first when the owner arrives, so once: true and once: false call onAbort the same number of times for every input."
+  },
+  "ms": 1395,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (owner === undefined)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "+    if (owner === undefined)",
+      "after": "+    if (owner !== undefined)",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: false == true",
+      "verdict": "killed",
+      "ms": 224,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (agentExecOwner(session) === undefined)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "+    if (agentExecOwner(session) === undefined)",
+      "after": "+    if (agentExecOwner(session) !== undefined)",
+      "killedBy": "T13 engine: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (agentExecOwner(session) === undefined)#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "+    if (agentExecOwner(session) === undefined)",
+      "after": "+    if (agentExecOwner(session) !== undefined)",
+      "killedBy": "T13 engine: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 222,
+      "suite": "engine"
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,66 @@
+{
+  "target": "agent isolation todo 9: omo-5.1.79-agent-isolation-t09.patch provider request check (dispatch.js), builtin request hooks, image bypass and owner-routed saving",
+  "seed": 1828586576,
+  "suite": "engine",
+  "candidates": 157,
+  "excluded": {},
+  "ms": 17287,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#0#+        const data = !field.enumerable || !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 203,
+      "operator": "negation-removal",
+      "before": "+        const data = !field.enumerable || !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);",
+      "after": "+        const data = field.enumerable || !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:claude-sdk-controls:cwd",
+      "verdict": "killed",
+      "ms": 2538
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#1#+        const data = !field.enumerable || !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 203,
+      "operator": "negation-removal",
+      "before": "+        const data = !field.enumerable || !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);",
+      "after": "+        const data = !field.enumerable || (\"value\" in field) ? UNSTABLE : controlData(field.value, copies);",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:claude-sdk-controls:cwd",
+      "verdict": "killed",
+      "ms": 2652
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#0#+    if (!externalAuthorities.has(session))#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 227,
+      "operator": "negation-removal",
+      "before": "+    if (!externalAuthorities.has(session))",
+      "after": "+    if (externalAuthorities.has(session))",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: undefined == true",
+      "verdict": "killed",
+      "ms": 2523
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        const data = !field.enumerable || !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 203,
+      "operator": "logical-flip",
+      "before": "+        const data = !field.enumerable || !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);",
+      "after": "+        const data = !field.enumerable && !(\"value\" in field) ? UNSTABLE : controlData(field.value, copies);",
+      "killedBy": "T09 E3 a governed Claude SDK query keeps every permission control the engine built; a hook may change only tool names, prompt and reasoning: tools",
+      "verdict": "killed",
+      "ms": 2803
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+        if (data === UNSTABLE)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 204,
+      "operator": "equality-flip",
+      "before": "+        if (data === UNSTABLE)",
+      "after": "+        if (data !== UNSTABLE)",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:claude-sdk-controls:cwd",
+      "verdict": "killed",
+      "ms": 2562
+    }
+  ],
+  "survivors": []
+}

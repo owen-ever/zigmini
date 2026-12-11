@@ -1,0 +1,117 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 1208747100,
+  "count": 20,
+  "candidates": 351,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });": "Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result"
+  },
+  "ms": 1544,
+  "results": [
+    {
+      "id": "src/update/state.ts#equality-flip#1#if (typeof value !== \"object\" || value === null) return null;#copy2",
+      "file": "src/update/state.ts",
+      "line": 126,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "\tif (typeof value !== \"object\" || value !== null) return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };#copy2",
+      "file": "src/update/request.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\tif (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "after": "\tif (deps.kind === \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/update/state.ts#logical-flip#0#if (typeof value !== \"object\" || value === null) return null;#copy2",
+      "file": "src/update/state.ts",
+      "line": 126,
+      "operator": "logical-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "\tif (typeof value !== \"object\" && value === null) return null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 150
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#return target;#copy2",
+      "file": "src/update/target.ts",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\treturn target;",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: undefined is not an object (evaluating 'remote.version')",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };#copy2",
+      "file": "src/update/request.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\tif (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "after": "",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/update/state.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null) return null;#copy2",
+      "file": "src/update/state.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 151
+    },
+    {
+      "id": "src/update/state.ts#return-change#0#if (typeof value !== \"object\" || value === null) return null;#copy2",
+      "file": "src/update/state.ts",
+      "line": 126,
+      "operator": "return-change",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "\tif (typeof value !== \"object\" || value === null) return \"context_changed\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 150
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#0#if (typeof value !== \"object\" || value === null) return null;#copy2",
+      "file": "src/update/state.ts",
+      "line": 126,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "\tif (typeof value === \"object\" || value === null) return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#return done;#copy2",
+      "file": "src/update/helper.ts",
+      "line": 257,
+      "operator": "statement-deletion",
+      "before": "\t\treturn done;",
+      "after": "",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    }
+  ],
+  "survivors": [
+    "src/update/state.ts#logical-flip#0#if (typeof value !== \"object\" || value === null) return null;#copy2",
+    "src/update/state.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null) return null;#copy2",
+    "src/update/state.ts#return-change#0#if (typeof value !== \"object\" || value === null) return null;#copy2"
+  ]
+}

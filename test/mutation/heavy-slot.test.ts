@@ -12,7 +12,11 @@ import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/heavy-slot.guards.t
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts") };
 
 // Bug 520 replaced the four race-only `force: true` removals with discard(), whose final removal has no force flag.
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// Work 63902443 (bug 607 sweep).
+	"host/heavy-slot.ts#statement-deletion#0#return false;#copy2":
+		"isLeftover's catch (heavy-slot.ts:125): without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+};
 
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));

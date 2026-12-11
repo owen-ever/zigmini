@@ -1,0 +1,21 @@
+{
+  "seed": 805109280,
+  "candidates": 61,
+  "results": [
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#return payload;#copy2",
+      "file": "src/agent-request-rules.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn payload;",
+      "after": "",
+      "killedBy": "auxiliary and unclassified requests preserve the original payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": [],
+  "excluded": {
+    "src/agent-request-rules.ts#statement-deletion#0#return payload;": "The final Claude case return falls through to the default branch, which returns the same payload without side effects."
+  }
+}

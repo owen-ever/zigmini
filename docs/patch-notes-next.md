@@ -1296,7 +1296,7 @@
 - **원인(확인됨):** `enumerateMutants`(`test/fixtures/mutation.ts:121-148`)는 id를 `파일#연산자#줄 안 순번#다듬은 줄 내용`으로 만들고(`:132`), 이미 본 id는 건너뜁니다(`:133`). id에 줄 위치가 없어서 같은 내용의 다른 줄이 같은 id가 됩니다. id를 내용으로 정한 이유는 줄 번호가 바뀌어도 EQUIVALENT 목록의 id가 맞게 하려는 것으로 보입니다(추정).
 - **영향 범위:** 시험 환경만입니다. `return null;`, `continue;`, 같은 반복문 머리처럼 자주 나오는 줄은 둘째 줄부터 뮤테이션 감시가 없습니다. EQUIVALENT에 적은 id도 첫 줄만 뺍니다. 제품 동작에는 영향이 없습니다.
 - **수정(작업 108606bd):** `enumerateMutants`가 파일마다 같은 내용 줄의 줄 번호를 나열 순서대로 기억합니다. 처음 나온 줄은 지금과 같은 id를 쓰고(기존 EQUIVALENT 목록이 그대로 맞음), 다음 줄부터 id 끝에 `#copy2`, `#copy3`…을 붙입니다. 겹친 영역이 같은 줄을 다시 보면 같은 번호라 한 번만 셉니다. 고치기 전 실패·고친 뒤 통과는 `test/unit/mutation-enumerate.test.ts`(고치기 전 4건 중 3건 실패)로 확인했고, 이 코드는 `test/mutation/mutation-enumerate.test.ts`가 감시합니다.
-- **남은 일(후속):** 고친 뒤 다른 뮤테이션 시험 약 130개 파일에 그동안 변이되지 않던 후보가 약 1,094개 새로 생깁니다(추정치, 기본 연산자와 중괄호 영역 기준). 이 후보를 각 시험의 감시가 잡는지는 아직 확인하지 않았습니다. 그 파일을 다음에 돌리는 작업에서 살아남은 변이가 나올 수 있습니다. 근거: `.omo/evidence/bug607-108606bd/exposure-other-suites.txt`.
+- **남은 일(후속, 작업 63902443에서 처리):** 고친 뒤 새로 생긴 후보(`#copy<n>`)만 골라 TS 뮤테이션 시험 355개 파일을 모두 돌렸습니다. 새 후보는 83개 파일에 513개였습니다(추정치 1,094개는 `lines` 영역을 중괄호 영역으로 세어 많았음). 60개가 살아남았고, 54개는 감시를 보강해 잡았고(원래 감시에서 살아남고 보강 감시에서 잡힘을 각각 확인), 6개는 동작이 같은 변이로 근거와 함께 제외 목록에 넣었습니다. 제품 버그는 없었습니다. 근거: `.omo/evidence/mutation-copy-sweep/`(sweep-summary.txt, fail-before-pass-after.txt, verify/). 남은 일: 없음.
 - **담당 / 예정 버전 / 상태:** 작업 108606bd / 미정 / 수정 완료·배포 대기.
 - **근거:** `test/fixtures/mutation.ts:121-148`(고치기 전), `.omo/evidence/merge-check-mutation-85c771dd/mutation-select/exhaustive-runs.txt`, `.omo/evidence/bug607-108606bd/`.
 

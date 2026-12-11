@@ -1,0 +1,33 @@
+{
+  "target": "plan Todo 20 src/app-download.ts, src/cli/pair.ts (APK)",
+  "seed": 2039181629,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {},
+  "ms": 242,
+  "results": [
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 404 });#copy2",
+      "file": "src/app-download.ts",
+      "line": 147,
+      "operator": "statement-deletion",
+      "before": "\tif (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 404 });",
+      "after": "",
+      "killedBy": "a valid download is the shipped file with the APK type, the versioned file name, its length and no caching; HEAD has headers only: Expected file path string or file descriptor",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 404 });#copy2",
+      "file": "src/app-download.ts",
+      "line": 147,
+      "operator": "number-shift",
+      "before": "\tif (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 404 });",
+      "after": "\tif (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 405 });",
+      "killedBy": "a valid download is the shipped file with the APK type, the versioned file name, its length and no caching; HEAD has headers only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

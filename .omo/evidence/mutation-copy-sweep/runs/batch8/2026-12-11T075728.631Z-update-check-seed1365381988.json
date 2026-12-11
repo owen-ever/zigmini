@@ -1,0 +1,26 @@
+{
+  "target": "plan Todo 22 new version check (src/update/check.ts, src/cli/doctor.ts updateItem)",
+  "seed": 1365381988,
+  "count": 16,
+  "candidates": 134,
+  "excluded": {
+    "src/update/check.ts#relational-flip#0#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i <= 3 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#number-shift#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i < 4 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#relational-flip#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": ">= is reached only after !== proved the two numbers differ, where >= and > give the same answer"
+  },
+  "ms": 316,
+  "results": [
+    {
+      "id": "src/update/check.ts#statement-deletion#0#this.cancelRetry();#copy2",
+      "file": "src/update/check.ts",
+      "line": 211,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.cancelRetry();",
+      "after": "",
+      "killedBy": "a-failed-lookup-after-start-retries-once-in-5-minutes-and-a-success-ends-the-retry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    }
+  ],
+  "survivors": []
+}

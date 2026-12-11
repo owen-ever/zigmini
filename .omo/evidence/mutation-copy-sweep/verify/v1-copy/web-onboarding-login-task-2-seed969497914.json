@@ -1,0 +1,51 @@
+{
+  "suite": "test/mutation/accounts-service.test.ts",
+  "seed": 969497914,
+  "excluded": {},
+  "survivors": [],
+  "regions": {
+    "restart": {
+      "candidates": 11,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#this.deps.settings.delete(LOGIN_SETTING);#copy2",
+          "file": "src/accounts/service.ts",
+          "line": 554,
+          "operator": "statement-deletion",
+          "before": "\t\t\tthis.deps.settings.delete(LOGIN_SETTING);",
+          "after": "",
+          "killedBy": "restart: a disconnect mid-login interrupts it and keeps the record; ready reopens the same path, cancels and reconciles: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 54
+        }
+      ]
+    },
+    "handoff": {
+      "candidates": 42,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#this.pickDeferred = true;#copy2",
+          "file": "src/accounts/service.ts",
+          "line": 459,
+          "operator": "boolean-flip",
+          "before": "\t\t\t\tthis.pickDeferred = true;",
+          "after": "\t\t\t\tthis.pickDeferred = false;",
+          "killedBy": "handoff: a pick deferred under a login runs when that login ends by cancel, failure or deadline; answers and cancel reach its session: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#this.pickDeferred = false;#copy2",
+          "file": "src/accounts/service.ts",
+          "line": 518,
+          "operator": "boolean-flip",
+          "before": "\t\tthis.pickDeferred = false;",
+          "after": "\t\tthis.pickDeferred = true;",
+          "killedBy": "handoff: an account change during a hold sends nothing and opens no accounts session; resume after the hold gives the model: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        }
+      ]
+    }
+  }
+}

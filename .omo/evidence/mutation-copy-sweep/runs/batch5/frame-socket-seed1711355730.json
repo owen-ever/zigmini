@@ -1,0 +1,42 @@
+{
+  "target": "src/omo/frame-socket.ts",
+  "seed": 1711355730,
+  "candidates": 205,
+  "results": [
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#if (this.readyState === 0) {#copy2",
+      "file": "src/omo/frame-socket.ts",
+      "line": 177,
+      "operator": "number-shift",
+      "before": "\t\tif (this.readyState === 0) {",
+      "after": "\t\tif (this.readyState === 1) {",
+      "killedBy": "a-bun-websocket-server-receives-headers-and-echoes-large-and-small-text-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 323
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#let at = 0;#copy2",
+      "file": "src/omo/frame-socket.ts",
+      "line": 285,
+      "operator": "number-shift",
+      "before": "\t\tlet at = 0;",
+      "after": "\t\tlet at = 1;",
+      "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/omo/frame-socket.ts#equality-flip#0#if (this.readyState === 0) {#copy2",
+      "file": "src/omo/frame-socket.ts",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.readyState === 0) {",
+      "after": "\t\tif (this.readyState !== 0) {",
+      "killedBy": "a-bun-websocket-server-receives-headers-and-echoes-large-and-small-text-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 335
+    }
+  ],
+  "survivors": [],
+  "excluded": []
+}
