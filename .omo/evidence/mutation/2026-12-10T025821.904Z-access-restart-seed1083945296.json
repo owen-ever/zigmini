@@ -1,0 +1,235 @@
+{
+  "target": "web onboarding todo 12 app port restart (src/cli/access.ts handleAccessApi, src/cli/launchd.ts restarter)",
+  "seed": 1083945296,
+  "slice": null,
+  "count": 20,
+  "candidates": 63,
+  "excluded": {},
+  "ms": 2854,
+  "results": [
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return Response.json({ error: \"config_env\", message: (error as ConfigEnvError).message }, { status: 500 });",
+      "file": "src/cli/access.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json({ error: \"config_env\", message: (error as ConfigEnvError).message }, { status: 500 });",
+      "after": "",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 594,
+      "operator": "number-shift",
+      "before": "\t\treturn 1;",
+      "after": "\t\treturn 2;",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (typeof config === \"number\") return config;",
+      "file": "src/cli/launchd.ts",
+      "line": 584,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof config === \"number\") return config;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 91
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (req.method === \"GET\") {",
+      "file": "src/cli/access.ts",
+      "line": 194,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") {",
+      "after": "\tif (req.method !== \"GET\") {",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (!resolved.ok) return Response.json({ error: \"unresolved\", message: resolved.message }, { status: 422 });",
+      "file": "src/cli/access.ts",
+      "line": 215,
+      "operator": "statement-deletion",
+      "before": "\tif (!resolved.ok) return Response.json({ error: \"unresolved\", message: resolved.message }, { status: 422 });",
+      "after": "",
+      "killedBy": "with the app port on a choice is saved with 200 (a domain only after its ping), config.env is not written and nothing restarts: undefined is not an object (evaluating 'resolved.record.choice')",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#return Response.json({ access: saved === \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "file": "src/cli/access.ts",
+      "line": 196,
+      "operator": "equality-flip",
+      "before": "\t\treturn Response.json({ access: saved === \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "after": "\t\treturn Response.json({ access: saved !== \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (ownership(deps.readAgent(gateway), ctx, \"gateway\") !== \"ours\") {",
+      "file": "src/cli/launchd.ts",
+      "line": 572,
+      "operator": "equality-flip",
+      "before": "\tif (ownership(deps.readAgent(gateway), ctx, \"gateway\") !== \"ours\") {",
+      "after": "\tif (ownership(deps.readAgent(gateway), ctx, \"gateway\") === \"ours\") {",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#return Response.json({ access: saved === \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "file": "src/cli/access.ts",
+      "line": 196,
+      "operator": "equality-flip",
+      "before": "\t\treturn Response.json({ access: saved === \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "after": "\t\treturn Response.json({ access: saved === \"invalid\" ? null : saved, invalid: saved !== \"invalid\", appPort: deps.appPort });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return (error as ConfigEnvError).message;",
+      "file": "src/cli/launchd.ts",
+      "line": 549,
+      "operator": "statement-deletion",
+      "before": "\t\treturn (error as ConfigEnvError).message;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/access.ts#relational-flip#0#const running = deps.appPort > 0;",
+      "file": "src/cli/access.ts",
+      "line": 202,
+      "operator": "relational-flip",
+      "before": "\tconst running = deps.appPort > 0;",
+      "after": "\tconst running = deps.appPort >= 0;",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "file": "src/cli/access.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (running) return Response.json({ access: resolved.record });",
+      "file": "src/cli/access.ts",
+      "line": 223,
+      "operator": "statement-deletion",
+      "before": "\tif (running) return Response.json({ access: resolved.record });",
+      "after": "",
+      "killedBy": "with the app port on a choice is saved with 200 (a domain only after its ping), config.env is not written and nothing restarts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "file": "src/cli/launchd.ts",
+      "line": 559,
+      "operator": "number-shift",
+      "before": "\treturn booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "after": "\treturn booted.code === 1 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (refused.length > 0) return refuse(deps, refused);",
+      "file": "src/cli/launchd.ts",
+      "line": 586,
+      "operator": "number-shift",
+      "before": "\tif (refused.length > 0) return refuse(deps, refused);",
+      "after": "\tif (refused.length > 1) return refuse(deps, refused);",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (booted.code !== 0) {",
+      "file": "src/cli/launchd.ts",
+      "line": 592,
+      "operator": "equality-flip",
+      "before": "\tif (booted.code !== 0) {",
+      "after": "\tif (booted.code === 0) {",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: com.zigmini.qa-9.gateway 재시작 실패: ",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "file": "src/cli/access.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\treturn Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "after": "",
+      "killedBy": "the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "file": "src/cli/access.ts",
+      "line": 122,
+      "operator": "number-shift",
+      "before": "\treturn Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "after": "\treturn Number.isInteger(port) && port >= 2 && port <= 65535 ? port : fallback;",
+      "killedBy": "the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 198,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: PUT",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 198,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 406 });",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: PUT",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 198,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    }
+  ],
+  "survivors": [
+    "src/cli/launchd.ts#statement-deletion#0#if (typeof config === \"number\") return config;",
+    "src/cli/launchd.ts#statement-deletion#0#return (error as ConfigEnvError).message;"
+  ]
+}

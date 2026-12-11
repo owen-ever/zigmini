@@ -1,0 +1,155 @@
+{
+  "target": "owner-guard-web",
+  "seed": 2094200698,
+  "count": 12,
+  "candidates": 12,
+  "excluded": {},
+  "control": {
+    "id": "web/app.js#equality-flip#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+    "file": "web/app.js",
+    "line": 5171,
+    "operator": "equality-flip",
+    "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+    "after": "\tif (retried || res.status === 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 1
+  },
+  "ms": 1,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5171,
+      "operator": "equality-flip",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status === 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#status-shift#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5171,
+      "operator": "status-shift",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status !== 409 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#async function macOwnerFetch(send, retried = false) {",
+      "file": "web/app.js",
+      "line": 5168,
+      "operator": "boolean-flip",
+      "before": "async function macOwnerFetch(send, retried = false) {",
+      "after": "async function macOwnerFetch(send, retried = true) {",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#logical-flip#1#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5171,
+      "operator": "logical-flip",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status !== 403 && !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#owner-spread-removal#0#const res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "file": "web/app.js",
+      "line": 5180,
+      "operator": "owner-spread-removal",
+      "before": "\tconst res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "after": "\tconst res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#owner-spread-removal#0#const res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner }, body: JSON.stringify(payload) }));",
+      "file": "web/app.js",
+      "line": 5293,
+      "operator": "owner-spread-removal",
+      "before": "\t\tconst res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner }, body: JSON.stringify(payload) }));",
+      "after": "\t\tconst res = await macOwnerFetch((owner) => fetch(\"/api/access\", { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(payload) }));",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5171,
+      "operator": "negation-removal",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried || res.status !== 403 || clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#return macOwnerFetch(send, true);",
+      "file": "web/app.js",
+      "line": 5173,
+      "operator": "boolean-flip",
+      "before": "\treturn macOwnerFetch(send, true);",
+      "after": "\treturn macOwnerFetch(send, false);",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5171,
+      "operator": "logical-flip",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "\tif (retried && res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "file": "web/app.js",
+      "line": 5171,
+      "operator": "statement-deletion",
+      "before": "\tif (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+      "after": "",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return macOwnerFetch(send, true);",
+      "file": "web/app.js",
+      "line": 5173,
+      "operator": "statement-deletion",
+      "before": "\treturn macOwnerFetch(send, true);",
+      "after": "",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    },
+    {
+      "id": "web/app.js#owner-spread-removal#0#const sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "file": "web/app.js",
+      "line": 5190,
+      "operator": "owner-spread-removal",
+      "before": "\t\t\tconst sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\", ...owner },",
+      "after": "\t\t\tconst sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: \"POST\", headers: { \"content-type\": \"application/json\" },",
+      "killedBy": "probe",
+      "verdict": "killed",
+      "ms": 1
+    }
+  ],
+  "survivors": [],
+  "watched": []
+}

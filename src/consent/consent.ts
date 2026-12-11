@@ -148,8 +148,9 @@ export function consentState(record: ConsentRecord | null, notice: PermissionNot
 	return record.noticeVersion === notice.version ? { kind: "valid", record } : { kind: "stale", record };
 }
 
+/** Web onboarding todo 6: `zigmini setup` now opens the setup page in the Mac's browser; `zigmini consent` stays the terminal way. */
 export function gateMessage(version: number): string {
-	return `권한 동의가 없습니다(안내문 버전 ${version}). 맥 터미널에서 \`zigmini consent\`를 실행하세요`;
+	return `권한 동의가 없습니다(안내문 버전 ${version}). 맥 터미널에서 \`zigmini setup\`(브라우저 설치 화면이 열립니다) 또는 \`zigmini consent\`를 실행하세요`;
 }
 
 /**
@@ -192,6 +193,13 @@ export interface ConsentContext {
 	readonly now: () => Date;
 }
 
+/** Writes the consent record for the current notice: the same bytes from `zigmini consent`, terminal setup and the setup page. */
+export function acceptConsent(ctx: ConsentContext): ConsentRecord {
+	const record = newRecord(ctx.notice(), ctx.zigminiVersion, ctx.now());
+	writeConsent(ctx.home, record);
+	return record;
+}
+
 /**
  * The setup step: a valid record for the current notice is kept without asking; otherwise the notice is shown and a
  * yes writes the record. Returns false on a decline, before anything was written.
@@ -206,7 +214,7 @@ export async function ensureConsent(ctx: ConsentContext, io: ConsentIo): Promise
 	}
 	if (state.kind === "stale") io.out(`권한 안내문이 바뀌었습니다(동의한 버전 ${state.record.noticeVersion}, 지금 버전 ${notice.version}). 다시 동의해야 합니다.\n`);
 	if (!await askConsent(notice, io)) return false;
-	writeConsent(ctx.home, newRecord(notice, ctx.zigminiVersion, ctx.now()));
+	acceptConsent(ctx);
 	io.out(`권한 동의를 기록했습니다: ${join(ctx.home, CONSENT_FILE)}\n`);
 	return true;
 }
@@ -219,7 +227,7 @@ export async function consentCommand(ctx: ConsentContext, io: ConsentIo, stop: (
 	}
 	const notice = ctx.notice();
 	if (await askConsent(notice, io)) {
-		writeConsent(ctx.home, newRecord(notice, ctx.zigminiVersion, ctx.now()));
+		acceptConsent(ctx);
 		io.out(`권한 동의를 기록했습니다(안내문 버전 ${notice.version}). \`zigmini start\`로 시작하세요.\n`);
 		return 0;
 	}

@@ -291,6 +291,17 @@ class AppActions(
     /** Bug 259: one formal tool's Install button. */
     val installFormal: (String) -> Unit = {},
     val reloadSecuritySettings: () -> Unit = {},
+    /** Plan web-onboarding-login todo 9: the model accounts screen and this phone's sign-in (ui/AccountsSettings.kt). */
+    val openAccounts: () -> Unit = {},
+    val closeAccounts: () -> Unit = {},
+    val reloadAccounts: () -> Unit = {},
+    /** Starts a sign-in for a provider; the second value names an existing account to sign in again, null adds one. */
+    val startAccountLogin: (String, String?) -> Unit = { _, _ -> },
+    val openAccountLoginPage: () -> Unit = {},
+    val answerAccountLogin: (String) -> Unit = {},
+    val cancelAccountLogin: () -> Unit = {},
+    /** Sends a provider's API key to the gateway; the app keeps none of it. */
+    val saveAccountKey: (String, String) -> Unit = { _, _ -> },
     /** 294: a tool card's grant from every page of its agent's grant list (decision id, proposal); null hides access management. */
     val toolGrant: (suspend (String, ToolGrantProposal) -> ToolGrantLookup)? = null,
     /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */
@@ -357,6 +368,10 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
                 Text(BuildConfig.VERSION_CODE.toString(), color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("app-version-code"))
             }
         }
+    } else if (state.accounts.open) {
+        // Over the chat (opened from the header notice) or over the connection screen (opened from its entry): closing shows what is below.
+        BackHandler { actions.closeAccounts() }
+        AccountsPanel(state, actions)
     } else if (state.gatewaysOpen && state.allowedValues.open) {
         BackHandler { actions.closeAllowedValues() }
         SecurityAllowedPanel(state.allowedValues, state.connection == GatewaySocket.State.OPEN, actions, state.securityBaseline)
@@ -545,6 +560,11 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             NotificationSettingsControl(state, actions.setNotificationMode, actions.reloadNotifications)
             Spacer(Modifier.height(16.dp))
             PillButton(sx("screens.pair.manual"), Zig.accent, modifier = Modifier.fillMaxWidth().testTag("gateways-manual")) { actions.openManual(manualLang) }
+            // An older gateway has no accounts routes (404): the entry is then left out.
+            if (state.accounts.supported) {
+                Spacer(Modifier.height(16.dp))
+                AccountsEntry(state.accounts, actions.openAccounts)
+            }
             Spacer(Modifier.height(16.dp))
             SecuritySettingsSection(state, actions)
             Spacer(Modifier.height(16.dp))
@@ -879,6 +899,7 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         voice = if (state.voiceAvailable) { { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } } } else null,
     )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
+    AccountsNoticeBar(state.accounts, actions.openAccounts)
 }
 
 /**
@@ -1006,7 +1027,7 @@ private fun CountBadge(count: Int) {
     }
 }
 
-private val PROVIDER_LABELS = mapOf("anthropic-subscription" to "Claude", "chatgpt-subscription" to "GPT")
+internal val PROVIDER_LABELS = mapOf("anthropic-subscription" to "Claude", "chatgpt-subscription" to "GPT")
 
 /** The omo model in use; tapping lists what omo offers, grouped by provider, and switches on pick. */
 @Composable

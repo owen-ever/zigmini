@@ -1,0 +1,31 @@
+== at
+2026-12-10T23:20:59+0900
+== ~/.zigmini names
+access.json			git-guard			run
+agents				heavy-slots			secrets
+attachments			language			sessions
+cache				logs				update
+config.env			migrate-result.json		update-beta17
+consent.json			migrate-state.json		update-beta17-result.json
+data				omo				voice
+formal-tools			qa
+generations			rules.md
+== ~/Library/LaunchAgents
+at.studio.AsideUpdater.wake.plist		com.zigmini.bridge-b.plist
+at.studio.asidekeystone.agent.plist		com.zigmini.gateway.plist
+at.studio.asidekeystone.xpcservice.plist	com.zigmini.omo-check.plist
+com.google.GoogleUpdater.wake.plist		com.zigmini.updater.plist
+com.google.keystone.agent.plist			homebrew.mxcl.cloudflared.plist
+com.google.keystone.xpcservice.plist
+== launchctl qa labels
+com.zigmini.bridge-b
+com.zigmini.gateway
+com.zigmini.updater
+== auth.json mtime
+1796892503 Dec 10 17:48:23 2026
+== df
+/dev/disk3s5   482797652 361101488  86019608    81% 13048918 860196080    1%   /System/Volumes/Data
+== fseventsd
+21488  12400   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+== prod health
+200

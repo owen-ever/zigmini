@@ -48,6 +48,8 @@ import {
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { mountAccounts, mountAccountsHead } from "./accounts.js";
+import { mountNotion, mountSetup } from "./onboarding.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
@@ -483,7 +485,6 @@ applyAgentIcon();
 fetch("/api/health")
 	.then((res) => (res.ok ? res.json() : null))
 	.then((health) => {
-		$("login-notice").hidden = health?.providers !== 0;
 		$("schema-notice").hidden = health?.omo !== "schema_too_new";
 		$("schema-notice").textContent = health?.schemaGuard ?? "";
 	})
@@ -693,6 +694,16 @@ function systemLine(text, error = false) {
 	const div = document.createElement("div");
 	div.className = `system${error ? " error" : ""}`;
 	div.textContent = text;
+	out(div);
+}
+
+/** Web onboarding todo 7: an error line that a new sign-in fixes carries the button to Settings > Model accounts. */
+function signInLine(text) {
+	const div = make("div", "system error", text);
+	const button = make("button", "text-btn", t("accounts.chat.relogin"));
+	button.type = "button";
+	button.onclick = () => openAccounts();
+	div.append(" ", button);
 	out(div);
 }
 
@@ -1474,7 +1485,9 @@ function renderEvent(e, fromHistory = false) {
 			renderCollaborationEvent(e, fromHistory);
 			break;
 		case "error":
-			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : lockedErrorLine(e.data, t) ?? t("chat.error", { message: e.data.message }), true);
+			// The hub marks an error that a new sign-in fixes with the action "login" (src/hub.ts turnError and a failed compaction).
+			if (e.data?.action === "login") signInLine(t("chat.error", { message: e.data.message }));
+			else systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : lockedErrorLine(e.data, t) ?? t("chat.error", { message: e.data.message }), true);
 			break;
 		case "notice":
 			// The C-4 collaboration fallback repeats a message this page already draws as its card.
@@ -2305,7 +2318,10 @@ function connect() {
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
-		onServerEvent(JSON.parse(m.data), generation, statusGeneration);
+		const e = JSON.parse(m.data);
+		// Web onboarding todo 7: the header's sign-in notice follows the gateway's events (web/accounts.js picks the ones it needs).
+		void accountsHead.event(e);
+		onServerEvent(e, generation, statusGeneration);
 	};
 	ws.onclose = () => {
 		if (ws !== state.ws) return;
@@ -5146,12 +5162,23 @@ function askUpdate(message, { text = null, input = false, go, onGo }) {
 	updateFlow.onGo = onGo;
 }
 
+// Plan web-onboarding-login todo 3: the update consent, the schema confirmation and the access form are Mac-only on the server
+// (src/owner-guard.ts); they carry this page's owner proof (ensureAgentToolClient). A refusal for an expired session changed
+// nothing on the server, so it is sent once more with a new session.
+async function macOwnerFetch(send, retried = false) {
+	const client = await ensureAgentToolClient();
+	const res = await send(client ? ownerHeaders(client) : {});
+	if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;
+	agentToolClient = null;
+	return macOwnerFetch(send, true);
+}
+
 async function requestUpdate() {
 	$("update-ask").hidden = true;
 	if (updateFlow.latest === null) return;
 	const version = updateFlow.latest;
-	const res = await fetch(UPDATE_PATH, { method: "POST", headers: { "content-type": "application/json" },
-		body: JSON.stringify({ version, force: updateFlow.force, confirmSchema: updateFlow.confirmSchema }) }).catch(() => null);
+	const res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: "POST", headers: { "content-type": "application/json", ...owner },
+		body: JSON.stringify({ version, force: updateFlow.force, confirmSchema: updateFlow.confirmSchema }) })).catch(() => null);
 	const step = updateStep(res?.status ?? 0, res === null ? null : await res.json().catch(() => null));
 	if (step.kind === "started") {
 		updateFlow.force = false;
@@ -5160,8 +5187,8 @@ async function requestUpdate() {
 	} else if (step.kind === "consent") {
 		askUpdate(step.message, { text: step.notice.text, input: true, go: t("settings.update.consentGo"), onGo: async () => {
 			const answer = $("update-ask-input").value;
-			const sent = await fetch(UPDATE_CONSENT_PATH, { method: "POST", headers: { "content-type": "application/json" },
-				body: JSON.stringify({ version, noticeVersion: step.notice.version, answer }) }).catch(() => null);
+			const sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: "POST", headers: { "content-type": "application/json", ...owner },
+				body: JSON.stringify({ version, noticeVersion: step.notice.version, answer }) })).catch(() => null);
 			const body = sent === null ? null : await sent.json().catch(() => null);
 			if (sent?.status === 200) return requestUpdate();
 			$("update-ask-message").textContent = body?.message ?? t("settings.update.consentFailed");
@@ -5201,8 +5228,8 @@ const enrollment = createEnrollment({
 	render: renderEnrollment,
 });
 
-// 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address; turning the
-// app port on stays with `zigmini setup --access`, so the form is disabled while the port is off.
+// 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address. Web onboarding
+// todo 12: while the app port is off, a choice turns it on; the server answers 202 {restarting:true} and restarts the gateway alone.
 const accessEls = { current: $("access-current"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), message: $("access-message"), body: null };
 const ACCESS_CHOICES = ["lan", "tailscale", "domain"];
 
@@ -5219,7 +5246,6 @@ function renderAccess(body) {
 	accessEls.current.textContent = off
 		? t("settings.access.portOff")
 		: body.access ? t("settings.access.current", { choice, url: body.access.url }) : body.invalid ? t("settings.access.invalid") : t("settings.access.unset");
-	for (const el of [accessEls.choice, accessEls.domain, accessEls.save]) el.disabled = off;
 	if (body.access) accessEls.choice.value = body.access.choice;
 	accessEls.domain.hidden = accessEls.choice.value !== "domain";
 }
@@ -5236,6 +5262,27 @@ async function loadAccess() {
 	renderAccess(body);
 }
 
+// The 60 s the plan allows the restart, checked once a second. The old process can still answer at first, so the wait ends
+// only when /api/health answers and /api/access shows the app port on.
+const ACCESS_RESTART_MS = 60_000;
+const ACCESS_POLL_MS = 1_000;
+
+async function waitAppPortOn() {
+	const end = Date.now() + ACCESS_RESTART_MS;
+	while (Date.now() < end) {
+		await new Promise((resolve) => setTimeout(resolve, ACCESS_POLL_MS));
+		const signal = AbortSignal.timeout(Math.max(1, end - Date.now()));
+		const health = await fetch("/api/health", { cache: "no-store", signal }).catch(() => null);
+		if (!health?.ok) continue;
+		const body = await fetch("/api/access", { cache: "no-store", signal }).then((res) => res.json()).catch(() => null);
+		if (body?.appPort > 0) {
+			renderAccess(body);
+			return true;
+		}
+	}
+	return false;
+}
+
 accessEls.choice.onchange = () => { accessEls.domain.hidden = accessEls.choice.value !== "domain"; };
 accessEls.form.onsubmit = async (ev) => {
 	ev.preventDefault();
@@ -5243,14 +5290,20 @@ accessEls.form.onsubmit = async (ev) => {
 	accessEls.save.disabled = true;
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
-		const res = await fetch("/api/access", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+		const res = await macOwnerFetch((owner) => fetch("/api/access", { method: "POST", headers: { "content-type": "application/json", ...owner }, body: JSON.stringify(payload) }));
 		const body = await res.json();
 		if (!res.ok) {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
 			return;
 		}
+		if (res.status === 202 && body.restarting === true) {
+			showAccessMessage(t("settings.access.restarting"), false);
+			if (!(await waitAppPortOn())) {
+				showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
+				return;
+			}
+		} else await loadAccess();
 		showAccessMessage(t("settings.access.changed"), false);
-		await loadAccess();
 		void enrollment.renew();
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
@@ -5258,6 +5311,28 @@ accessEls.form.onsubmit = async (ev) => {
 		accessEls.save.disabled = false;
 	}
 };
+
+// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section, the header's sign-in notice, the Notion
+// field and the setup steps of /setup. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
+// binds them to the page. The accounts and Notion routes are Mac-only on the server (src/owner-guard.ts), so each request
+// carries this page's owner proof; the status every caller may read goes through the plain fetch.
+const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
+const accountsHead = mountAccountsHead({ notice: $("accounts-attention"), button: $("accounts-open"), fetch: (path, init) => fetch(path, init), open: () => openAccounts() });
+const accountsPanel = mountAccounts({
+	document, body: $("accounts-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init),
+	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
+	onStatus: (status) => {
+		accountsHead.status(status);
+		setup.status(status);
+	},
+});
+const notionToken = mountNotion({ status: $("notion-status"), form: $("notion-form"), input: $("notion-token"), save: $("notion-save"), message: $("notion-message"), request: accountsRequest });
+const setup = mountSetup({
+	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
+	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
+	section: (id) => $(id), enroll: $("enroll"), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
+});
+void accountsHead.refresh();
 
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
 const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
@@ -5473,6 +5548,8 @@ function openSettings() {
 	void enrollment.start();
 	showAccessMessage("", false);
 	void loadAccess();
+	void accountsPanel.start();
+	void notionToken.start();
 	void appDownload.start();
 	gcEls.message.textContent = "";
 	gcEls.auditList.hidden = true;
@@ -5490,6 +5567,16 @@ function closeSettings() {
 	const back = settings.returnFocus;
 	settings.returnFocus = null;
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : settings.toggle).focus();
+	// At /setup the dialog is the setup itself: closing it leaves setup (web/onboarding.js).
+	setup.closed();
+}
+
+/** The header's sign-in button, the re-login notice's button and a sign-in error line: the settings at the accounts section. */
+function openAccounts() {
+	openSettings();
+	const section = $("accounts");
+	section.scrollIntoView({ block: "start" });
+	section.focus({ preventScroll: true });
 }
 
 settings.el.addEventListener("keydown", (ev) => {
@@ -8174,6 +8261,9 @@ $("tour-replay").onclick = () => {
 	closeSettings();
 	tour.start();
 };
-if (autoStartWanted(localStorage)) tour.start();
+// Web onboarding todo 7: at /setup the setup steps take the page. The tour would cover them, so it starts on the normal page,
+// which setup loads when it ends.
+if (setup.active) setup.start();
+else if (autoStartWanted(localStorage)) tour.start();
 
 connect();

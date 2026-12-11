@@ -1,0 +1,174 @@
+Follow-up 20 (work 8bd0f0d8): contract regressions of gate 2, cause and fix
+Branch feat/web-onboarding-login-8bd0f0d8-t20, base c614d5d1. origin/dev = merge base = 6a154108.
+Logs (outside the repository): ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t20/
+
+STATUS: DONE. C1 and C2 were fixed in b0e278f7 (sections 2-5). C3 is fixed under operator decision R (main command_seq 55,
+card "C3 결정", 2026-12-11); sections 8-12. Section 6 keeps the question as it was asked.
+
+1. FAIL-BEFORE (step 1), the six files in one heavy test slot per tree
+   Command: bun run heavy test --clean-env -- bun test ./test/contract/{agent-api,agent-session,agent-collaboration-fixture,
+            agent-goal-wake,maintenance-guard,turn-stats-live-boundary}.contract.test.ts
+   - Reference tree ~/Developer/zgw-wt/web-onboarding-login-8bd0f0d8-devref (detached origin/dev 6a154108):
+     58 pass, 0 fail, exit 0 (log t20/devref.log, 406.53s).
+   - Lane tree at c614d5d1: 44 pass, 14 fail, exit 1 (log t20/lane-before.log, 435.41s).
+     Failing: agent-api x5 (open/close_session counts 2 instead of 1), agent-session x6 (first open_session is
+     run/accounts; counts +1/+2), agent-collaboration-fixture T1 (first open_session is run/accounts),
+     maintenance-guard (guard:409 native_owner_unverified), turn-stats-live-boundary (probe ownership event timeout).
+     agent-goal-wake T066 PASSES in this run; it fails only in the shared test:all run (C2).
+   So the regressions come from this branch, not from origin/dev.
+
+2. CAUSES (step 2)
+   C3 (confirmed, code flow + logs): src/hub.ts onOmoStatus("ready") calls refreshAttention() (hub.ts:1797), which calls
+      AccountsService.status() (src/accounts/service.ts status -> use -> session -> open), which sends open_session for
+      <home>/run/accounts and close_session after the read. src/main.ts wires it (hub.attachAccounts(accounts), main.ts:428).
+      /api/health also reads the same way when its cache is stale (src/accounts/api.ts health -> fresh -> service.status).
+      - agent-api / agent-session / collaboration T1: the gate log shows the extra open_session with
+        cwd .../run/accounts (gate2/test-all.log lines 9105, 9819, 9904); the tests count every open_session/close_session.
+      - maintenance-guard: the test's native fixture (test/fixtures/maintenance-native.ts) answers close_session without
+        removing the row, so any session the gateway opens on its own stays "open". Temporary instrumentation (removed;
+        trace t20/maint-debug-trace.log): OPEN_DONE, CLOSE, CLOSE_ANSWER {}, QUIESCE, then nativeMaintenanceBlocker found
+        {path: .../run/accounts/session.jsonl, kind: interactive, ctx: {}, attachments: 1, status: open} ->
+        native_owner_unverified (src/maintenance.ts:185-191). Cause: the open itself, not the close timing.
+      - turn-stats-live-boundary (estimated): the probe extension (test/fixtures/turn-stats-live-provider.ts:65-79)
+        registers its provider per session runtime; with the accounts session opened first at engine ready, the probe's
+        zgw.tps_probe_stream event is not tagged with the main session. Not proven by instrumentation.
+      The engine needs a session for every auth read (confirmed in the contract engine source,
+      modes/rpc/session-router-routing.js: a command without sessionId answers missing_session_id;
+      connection-handler.js:1968-2043 reads session.modelRegistry). There is no session-free read path without an engine patch.
+   C2 (confirmed, stack + code flow): the T066 "Cannot use a closed database" stack is expire -> finish -> store.deleteSetting
+      (service.ts expire/finish). test/contract/accounts-service.contract.test.ts "gateway restart mid-prompt" replaced its
+      service while a login was at a prompt; its link handler does not pass the link status to the service (unlike
+      src/main.ts onStatus -> accounts.onStatus), so the old login kept its real 15-minute deadline timer. In the shared
+      contract run that timer fired about 15 minutes later during agent-goal-wake T066 and wrote to the closed store; the
+      unhandled t17_timeout followed from the aborted test. In the isolated six-file run T066 passes (section 1).
+   C1 (confirmed, failing guard): AccountsService.quiesce() -> close() returned at once when the session was still opening
+      (sessionId null, open in flight), and nothing stopped a read from opening the session while busy, so a session could
+      open under a maintenance hold, an update or a handoff (the rule written in giveModels and resume()).
+
+3. FIXES COMMITTED
+   C1 src/accounts/service.ts: close() first waits for an open in flight; open() refuses with 409 accounts_busy while
+      busy() names maintenance, an update or a handoff.
+      Test-first: new guard "attach: a quiesce while the session is still opening closes it once open; while busy no read
+      opens it (follow-up 20)" in test/unit/accounts-service.guards.ts.
+      Fail-before (t20/hold-guard-before.log): 40 pass, 1 fail, AssertionError "true !== false" (quiesce resolved while
+      the open was still in flight). Pass-after: 41 pass, 0 fail (t20/unit-rename.log).
+   C2 test/contract/accounts-service.contract.test.ts: the restart case gives the replaced service the link-down status as
+      src/main.ts does and asserts its login ended interrupted/engine_disconnected (finish() stops the deadline timer).
+
+4. PASS-AFTER (one heavy test slot, script t20/verify-commit.sh, log t20/commit-scope.log)
+   bunx tsc --noEmit: exit 0
+   bun test ./test/unit/accounts-{api,attention,service,web}.test.ts: 101 pass, 0 fail
+   bun test ./test/contract/accounts-{api,attention-gateway,attention,model-handoff,rpc,service}.contract.test.ts:
+     30 pass, 0 fail
+   Six files with C1 (run t20/after-partial.log, before the C2 assertion was narrowed to toMatchObject): still
+     44 pass, 14 fail - the same 13 C3 failures plus the C2 assertion I first wrote too narrow (the view also keeps
+     url/progress); T066 passes. C3 remains open (section D).
+
+5. MUTATION (bun run heavy mutation --clean-env -- bun run test:mutation accounts-service)
+   First run seed 888927322: 239 mutants, 5 survivors. Cause: I had added a separate "hold" region covering the whole
+     open()/close() bodies, so each guard set saw mutants it does not test. Record kept outside the repo:
+     t20/web-onboarding-login-task-2-seed888927322.json. Fix: the new guard joined the "attach" group, region removed.
+   Second run, fresh seed 745056501: 228 mutants, 0 survivors (t20/mutation-service2.log; record
+     .omo/evidence/mutation/web-onboarding-login-task-2-seed745056501.json). The new lines were sampled and killed:
+     line 567 statement-deletion and equality-flip of the busy check, line 568 boolean-flip.
+   New test cases: 1 unit guard. It runs inside the existing attach sentinel; no new sentinel test case was added.
+
+6. DECISION NEEDED FOR C3 (question candidate for main)
+   The six failing contracts require that the gateway opens no engine session nobody asked for. Two of this branch's own
+   tests require the opposite:
+   - test/contract/accounts-attention-gateway.contract.test.ts test 1: the notice must appear after engine ready while no
+     session is open and no client asks for anything; this needs an open_session (C3 engine fact).
+   - test/unit/accounts-api.guards.ts case "status: health is fast and cached; a stale status is re-read once ...":
+     /api/health must start a status read, which opens the session.
+   Recommended (R): background reads (hub at engine ready, auth_accounts_changed, sign-in turn errors; /api/health) never
+     open the accounts session: they read on the accounts session only when a user operation has it open, else on an
+     already open gateway session (main/work/agent), else keep the last known status. Explicit reads stay as they are:
+     GET /api/accounts/status (the web header reads it on page load and at every omo.status ready,
+     web/accounts.js:224-231; the app reads it too) and every user operation, which also re-reads status before closing.
+     Needed test changes (approval asked): attention-gateway test 1 reads GET /api/accounts/status after the hello
+     snapshot as web/accounts.js does; the accounts-api health case expects no read from /api/health.
+   Alternative (A): keep the engine-ready open and change the counting in agent-api x5, agent-session x6 and collaboration
+     T1 to skip the run/accounts session; maintenance-guard and turn-stats would still fail and need more changes.
+
+7. ISOLATION AND CLEANUP
+   ~/.zigmini names before = after (t20/before-receipts.txt, t20/after-receipts.txt); ~/.omo/agent/auth.json mtime
+   1796915806 before and after; ~/Library/LaunchAgents names unchanged. Production was not called. All tests ran in heavy
+   slots with isolated temp homes made by the test harnesses. Temporary debug lines were removed (git diff of
+   src/maintenance.ts empty; no appendFileSync left in src/accounts/service.ts); /tmp/zgw-t20-maint-debug.log was moved
+   to t20/maint-debug-trace.log. After the runs only the production bridge (~/.zigmini/generations/...) and the
+   production gateway (global zigmini) were running; nothing I started was left.
+   Resources: free disk 79.7 GiB at start, 80.0 GiB at the end; fseventsd RSS 2.7-13 MB; load average under 6.
+
+8. C3 FAIL-BEFORE ON THE CURRENT TREE (21abe8e2, before any change)
+   Command: bun run heavy test --clean-env -- bash t20/c3-six.sh (the six contract files in one bun test run)
+   Result: 44 pass, 14 fail, exit 1, 416.73s (log t20/c3-before.log). The same 14 tests fail as on c614d5d1 (t20/lane-before.log):
+   agent-api x5, agent-session x6, agent-collaboration-fixture T1, maintenance-guard, turn-stats-live-boundary.
+   src/accounts, src/hub.ts, src/main.ts and the four test files changed below are identical on b0e278f7 and 21abe8e2
+   (git diff --stat b0e278f7 21abe8e2 on those paths is empty), so every fail-before below holds for b0e278f7 too.
+
+9. C3 TEST CHANGES (approved contract change under decision R, not a weakening) AND FAIL-BEFORE
+   Command: bun run heavy test --clean-env -- bash t20/c3-tests-before.sh, source unchanged (log t20/c3-tests-before.log).
+   a) test/contract/accounts-attention-gateway.contract.test.ts test 1 (contract change): engine ready alone opens no accounts
+      session, and the first explicit GET /api/accounts/status (what web/accounts.js does at state.snapshot and omo.status
+      ready) puts the seeded Claude slot on the notice exactly once (notices == [[CLAUDE]]). The open is observed through the
+      folder <home>/run/accounts, which src/accounts/service.ts open() makes right before open_session; the test also asserts
+      the folder exists after the explicit read, so the check cannot pass vacuously.
+      Fail-before: "expect(existsSync(accountsDir)).toBe(false)" received true (line 135). Test 2 (key set) is unchanged.
+   b) test/unit/accounts-api.guards.ts case "status: health is fast and cached ..." (contract change), renamed "status: health
+      answers the last known status and never starts a read; ...": /api/health starts no read when the status is stale and the
+      engine is ready; only GET /api/accounts/status reads, once while stale; a failed explicit read is logged once and keeps the
+      last known status. The rig is unchanged.
+      Fail-before: AssertionError "a stale status with the engine ready starts no read from health" (statusReads 1, expected 0).
+   New guards (new behavior):
+   c) accounts-api.guards "status: a status read elsewhere ... is what health answers next" - fail-before: r.api.note is not a function.
+   d) accounts-attention.guards "a status the gateway read explicitly is published once ..." - fail-before:
+      t.hub.showAccountsStatus is not a function.
+   e) accounts-attention.guards "a background read that finds no open accounts session keeps the notice ..." - passed before:
+      the old hub threw on null.providers and kept the notice through its catch. It pins the behavior for the new null branch
+      (its equality-flip mutant is killed, section 11).
+   f) accounts-service.guards "status: a background read never opens the session; ..." - fail-before: r.svc.statusIfOpen is not a
+      function.
+   Totals before: unit 67 pass / 4 fail, contract 1 pass / 1 fail.
+
+10. C3 CAUSE AND CHANGE
+   Cause (confirmed, section 2): the hub's background reads (engine ready, auth_accounts_changed, sign-in turn errors, compaction
+   sign-in failures) and the /api/health stale re-read called AccountsService.status(), which opens <home>/run/accounts.
+   Change (product code):
+   - src/accounts/service.ts: status() hands every read to a new onStatus listener. New statusIfOpen(): reads only when an
+     operation or a login already holds the accounts session (sessionId set), else answers null without any RPC.
+   - src/hub.ts: AccountsStatusSource.status() may answer null (nothing to read on), and the notice then stays. The publishing code moved
+     into publishAttention(). New showAccountsStatus(status) publishes an explicitly read status on the same serialized chain,
+     after reads already started. Hub.onAccountsChanged() is removed (its only caller was src/main.ts).
+   - src/accounts/api.ts: health() answers the last known status and never reads. New note(status) takes any status read
+     elsewhere. The log dependency now records a failed explicit read once (before, only the background health read logged).
+   - src/main.ts: the hub's source is accounts.statusIfOpen() (background); onStatus feeds accountsApi.note and
+     hub.showAccountsStatus; onAccountsChanged (a user's account change) reads accounts.status() explicitly, which may open the
+     session as a user operation, so a key set through POST /api/accounts/key still updates the notice without an engine event.
+   Explicit reads are unchanged: GET /api/accounts/status and every user operation may open the session.
+
+11. C3 PASS-AFTER
+   One slot: bun run heavy test --clean-env -- bash t20/c3-verify.sh (log t20/c3-verify.log, exit 0, final tree):
+   bunx tsc --noEmit exit 0; bun test ./test/unit/accounts-*.test.ts 105 pass 0 fail; bun test
+   ./test/contract/accounts-*.contract.test.ts 30 pass 0 fail; the six contract files 58 pass 0 fail (385.33s).
+   Earlier runs kept: t20/pre-format-c3-verify.log (same counts, exit 0, before showAccountsStatus became one line) and
+   t20/c3-verify-tsc-fail.log (all tests passed, tsc failed: the log dependency missing in src/main.ts; fixed).
+   Mutation (bun run heavy mutation --clean-env -- env ZGW_MUTATION_TOTAL_S=21600 bun run test:mutation --base HEAD; log
+   t20/c3-mutation.log): the selection took the 56 files that watch the 8 changed files (51 watch src/hub.ts), anchors checked 3135,
+   missing 0. 55 passed, 0 survivors. accounts-attention failed with accounts_attention_mutation_candidates_missing for the new
+   region showAccountsStatus: no operator of test/fixtures/mutation.ts applies to its single assignment statement (DELETABLE
+   excludes "this." statements that contain "="). That is a limit of the tool, not an equivalent mutant. The region was removed,
+   and the published logic stays covered by the publishAttention region. Re-run with a fresh seed: bun run heavy mutation --clean-env -- bun run
+   test:mutation accounts-attention, seed 1306669224, 12/12 killed, 0 survivors (log t20/c3-mutation2.log).
+   Records kept here: web-onboarding-login-task-2-seed2053779837.json (service, 217 mutants, 0 survivors; new lines 190, 191,
+   200 killed), task-4-seed1577385955 (api, 132 mutants, 0 survivors; lines 213 and 235 killed), task-7-seed1121766461 (web,
+   64/64), task-16-seed1482065661 (change notice, 18/18), task-8-seed1306669224 (attention). The other runs' records are kept
+   outside the repository in t20/c3-mutation-records/.
+
+12. C3 ISOLATION, RESOURCES AND CLEANUP
+   ~/.zigmini names, ~/.omo/agent/auth.json mtime (1796915806) and ~/Library/LaunchAgents names are equal before and after
+   (t20/c3-before-receipts.txt, t20/c3-after-receipts.txt). The production gateway was not called. Every gateway, bridge and engine
+   in the tests came from the test harnesses with isolated temp homes and stopped with them. After the runs only the production
+   bridge, engine and gateway processes were running; ~/.zigmini/heavy-slots was empty. One selection record that a
+   --list run wrote into .omo/evidence/mutation was removed. Docker was not touched.
+   Resources: free disk 85.9 GiB at the start and at the end; fseventsd RSS 9-14 MB, short CPU rises up to 134% at slot ends
+   that dropped to under 1% within seconds (t20/c3-fsevents-*.txt, *.res-before/after); load average under 5.

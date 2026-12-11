@@ -375,7 +375,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "export function verifyHashes" },
 	{ file: "src/engine/install.ts", anchor: "if (!manifest) throw", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (!manifest.files.some", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "if (accepted.license ===", lines: 1 },
+	// Todo 6 moved the receipt check `if (accepted.license === LICENSE && accepted.sha256 === hash) return;` into engineLicenseAccepted;
+	// these two lines are its condition and its early return (plan follow-up 19).
+	{ file: "src/engine/install.ts", anchor: "return accepted.license === LICENSE", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "if (engineLicenseAccepted(home)) return;", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (options.engineOnly)", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (!options.acceptLicense", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (!match || match[1] !== version)", lines: 1 },

@@ -1,0 +1,32 @@
+{
+  "target": "web onboarding todo 5 auth_rpc install probe: login-cancel",
+  "seed": 1654136563,
+  "count": 8,
+  "candidates": 2,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#login-cancel-drop#0#await command(\"login_cancel\", { sessionId, provider: \"zgw-probe-none\" });",
+      "file": "src/engine/install.ts",
+      "line": 240,
+      "operator": "login-cancel-drop",
+      "before": "\t\tawait command(\"login_cancel\", { sessionId, provider: \"zgw-probe-none\" });",
+      "after": "\t\tvoid 0;",
+      "killedBy": "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/engine/install.ts#probe-provider-change#0#await command(\"login_cancel\", { sessionId, provider: \"zgw-probe-none\" });",
+      "file": "src/engine/install.ts",
+      "line": 240,
+      "operator": "probe-provider-change",
+      "before": "\t\tawait command(\"login_cancel\", { sessionId, provider: \"zgw-probe-none\" });",
+      "after": "\t\tawait command(\"login_cancel\", { sessionId, provider: \"anthropic-subscription\" });",
+      "killedBy": "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": []
+}

@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
+import { type ConfigEnvError, parseConfigEnv } from "./launchd.ts";
 import { type Language, message, resolveLanguage } from "./messages.ts";
 
 /**
@@ -115,6 +116,12 @@ export function appPortEnv(appPort: number): Record<string, string> {
 	return { ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: "0.0.0.0" };
 }
 
+/** The app port to turn on: ZGW_LAN_PORT in config.env when it names a port, else the install default. Throws ConfigEnvError for a broken file. */
+export function configuredAppPort(configText: string | null, fallback: number): number {
+	const port = Number(parseConfigEnv(configText ?? "").ZGW_LAN_PORT ?? Number.NaN);
+	return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;
+}
+
 export function proxyGuide(url: string, appPort: number, lang: Language = "ko"): string {
 	return [
 		message(lang, "proxyIntro"),
@@ -166,14 +173,21 @@ export function foreignOrigin(headers: Headers, webPort: number): boolean {
 export interface AccessApiDeps extends ResolveDeps {
 	readonly home: string;
 	readonly webPort: number;
+	/** The app port this gateway listens on; 0 or less while it is off. */
 	readonly appPort: number;
+	/** The port setup would turn on (the install's ZGW_LAN_PORT default), used when config.env names none. */
+	readonly defaultAppPort: number;
 	readonly ping: (url: string) => Promise<PingResult>;
+	/** Restarts only the gateway so it reads the app port from config.env; resolves to an error text, or null once the job runs. */
+	readonly restart: () => Promise<string | null>;
 }
 
 /**
- * `/api/access` on the web port (127.0.0.1): GET shows the saved choice, POST picks again. The server is already up,
- * so a domain is checked right away and saved only when the ping passes. Turning the app port on needs a restart with
- * the launchd environment, so that stays with `zigmini setup --access`.
+ * `/api/access` on the web port (127.0.0.1): GET shows the saved choice, POST picks again. While the app port is on, a
+ * domain is checked right away and saved only when the ping passes. Web onboarding todo 12 (improvement 170): while the
+ * app port is off, POST writes the app port into config.env (the keys setup writes), saves the choice on that port,
+ * answers 202 {restarting:true} and restarts only the gateway; the bridge and its OMO work keep running. A domain is then
+ * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
  */
 export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promise<Response> {
 	const lang = resolveLanguage(deps.home, process.env);
@@ -183,22 +197,37 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promis
 	}
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
-	if (deps.appPort <= 0) {
-		return Response.json({ error: "app_port_off", message: message(lang, "appOff") }, { status: 409 });
-	}
 	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown } | null;
 	if (!isAccessChoice(body?.choice)) return Response.json({ error: "bad_choice", message: message(lang, "apiChoice", { choices: ACCESS_CHOICES.join(", ") }) }, { status: 400 });
+	const running = deps.appPort > 0;
+	const configFile = join(deps.home, "config.env");
+	const configText = existsSync(configFile) ? readFileSync(configFile, "utf8") : "";
+	let appPort = deps.appPort;
+	if (!running) {
+		try {
+			appPort = configuredAppPort(configText, deps.defaultAppPort);
+		} catch (error) {
+			return Response.json({ error: "config_env", message: (error as ConfigEnvError).message }, { status: 500 });
+		}
+	}
 	const domain = typeof body.domain === "string" ? body.domain : undefined;
-	const resolved = resolveAccess(body.choice, domain, deps.appPort, deps, lang);
+	const resolved = resolveAccess(body.choice, domain, appPort, deps, lang);
 	if (!resolved.ok) return Response.json({ error: "unresolved", message: resolved.message }, { status: 422 });
-	if (resolved.record.choice === "domain") {
+	if (running && resolved.record.choice === "domain") {
 		const result = await deps.ping(resolved.record.url);
 		if (!result.ok) {
-			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, deps.appPort, lang) }) }, { status: 502 });
+			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, appPort, lang) }) }, { status: 502 });
 		}
 	}
 	writeAccess(deps.home, resolved.record);
-	return Response.json({ access: resolved.record });
+	if (running) return Response.json({ access: resolved.record });
+	// Loaded on use: setup.ts imports this module, so a static import would be a cycle.
+	const { mergeConfigEnv } = await import("./setup.ts");
+	writeFileSync(configFile, mergeConfigEnv(configText, appPortEnv(appPort)), { mode: 0o600 });
+	chmodSync(configFile, 0o600);
+	const failed = await deps.restart();
+	if (failed !== null) return Response.json({ error: "restart_failed", message: message(lang, "appRestartFailed", { detail: failed }) }, { status: 500 });
+	return Response.json({ access: resolved.record, restarting: true }, { status: 202 });
 }
 
 /**

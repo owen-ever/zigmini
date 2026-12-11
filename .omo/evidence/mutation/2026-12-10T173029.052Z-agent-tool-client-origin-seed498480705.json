@@ -1,0 +1,189 @@
+{
+  "target": "294 D8 web caller origin check (src/agent/tool-permissions.ts AgentToolClients.webRefusal)",
+  "seed": 498480705,
+  "count": 16,
+  "candidates": 16,
+  "excluded": {
+    "src/agent/tool-permissions.ts#statement-deletion#0#return null;": "the only caller tests `if (denied)`; deleting the final `return null` returns undefined, which is falsy the same way"
+  },
+  "ms": 2023,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1466,
+      "operator": "negation-removal",
+      "before": "\t\tif (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "after": "\t\tif (origin === null ? req.method !== \"GET\" : this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (req.headers.get(AGENT_TOOL_CLIENT_HEADER) !== \"1\") return refuse(\"custom_header_required\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1467,
+      "operator": "equality-flip",
+      "before": "\t\tif (req.headers.get(AGENT_TOOL_CLIENT_HEADER) !== \"1\") return refuse(\"custom_header_required\", 403);",
+      "after": "\t\tif (req.headers.get(AGENT_TOOL_CLIENT_HEADER) === \"1\") return refuse(\"custom_header_required\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#if (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1466,
+      "operator": "equality-flip",
+      "before": "\t\tif (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "after": "\t\tif (origin === null ? req.method === \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: expected the owner principal",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1464,
+      "operator": "statement-deletion",
+      "before": "\t\tif (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "after": "",
+      "killedBy": "a GET marked cross-site or same-site by Sec-Fetch-Site is refused: cross-site",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1466,
+      "operator": "equality-flip",
+      "before": "\t\tif (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "after": "\t\tif (origin !== null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (!ctx.trusted || ctx.device) return refuse(\"forbidden\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1458,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!ctx.trusted || ctx.device) return refuse(\"forbidden\", 403);",
+      "after": "",
+      "killedBy": "a web request that carries a device context is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (!ctx.trusted || ctx.device) return refuse(\"forbidden\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1458,
+      "operator": "logical-flip",
+      "before": "\t\tif (!ctx.trusted || ctx.device) return refuse(\"forbidden\", 403);",
+      "after": "\t\tif (!ctx.trusted && ctx.device) return refuse(\"forbidden\", 403);",
+      "killedBy": "a web request that carries a device context is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!hostAllowed(req.headers.get(\"host\"), this.hosts)) return refuse(\"forbidden_host\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1459,
+      "operator": "negation-removal",
+      "before": "\t\tif (!hostAllowed(req.headers.get(\"host\"), this.hosts)) return refuse(\"forbidden_host\", 403);",
+      "after": "\t\tif (hostAllowed(req.headers.get(\"host\"), this.hosts)) return refuse(\"forbidden_host\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (req.headers.get(AGENT_TOOL_CLIENT_HEADER) !== \"1\") return refuse(\"custom_header_required\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1467,
+      "operator": "statement-deletion",
+      "before": "\t\tif (req.headers.get(AGENT_TOOL_CLIENT_HEADER) !== \"1\") return refuse(\"custom_header_required\", 403);",
+      "after": "",
+      "killedBy": "a GET without Origin and without the custom header is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#if (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1464,
+      "operator": "equality-flip",
+      "before": "\t\tif (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "after": "\t\tif (site !== null && site === \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "killedBy": "a GET without Origin and Sec-Fetch-Site same-origin is the owner: expected the owner principal",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1466,
+      "operator": "statement-deletion",
+      "before": "\t\tif (origin === null ? req.method !== \"GET\" : !this.deps.webOrigins.includes(origin)) return refuse(\"forbidden_origin\", 403);",
+      "after": "",
+      "killedBy": "a GET with a wrong Origin is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (!hostAllowed(req.headers.get(\"host\"), this.hosts)) return refuse(\"forbidden_host\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1459,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!hostAllowed(req.headers.get(\"host\"), this.hosts)) return refuse(\"forbidden_host\", 403);",
+      "after": "",
+      "killedBy": "a GET without Origin from another Host is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1464,
+      "operator": "logical-flip",
+      "before": "\t\tif (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "after": "\t\tif (site !== null || site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1464,
+      "operator": "equality-flip",
+      "before": "\t\tif (site !== null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "after": "\t\tif (site === null && site !== \"same-origin\") return refuse(\"forbidden_origin\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!ctx.trusted || ctx.device) return refuse(\"forbidden\", 403);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1458,
+      "operator": "negation-removal",
+      "before": "\t\tif (!ctx.trusted || ctx.device) return refuse(\"forbidden\", 403);",
+      "after": "\t\tif (ctx.trusted || ctx.device) return refuse(\"forbidden\", 403);",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#return-change#0#return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1468,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "a GET without Origin but with cookie, Host, custom header and page nonce is the owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    }
+  ],
+  "survivors": []
+}

@@ -140,7 +140,9 @@ function writeModifiedNotice(candidate: string, manifest: PatchManifest): void {
 	writeFileSync(join(candidate, "ZIGMINI-MODIFIED.md"), `# this copy is modified by zigmini\n\n${manifest.files.map((file) => `- ${file.path}`).join("\n")}\n\n## ${LICENSE}\n\n${license}\n## MIT License, bundled Senpi components\n\n${bundled}`);
 }
 
-async function command(args: string[], cwd: string, signal = AbortSignal.timeout(120_000)): Promise<string> {
+async function command(args: string[], cwd: string, abort?: AbortSignal): Promise<string> {
+	const timeout = AbortSignal.timeout(120_000);
+	const signal = abort === undefined ? timeout : AbortSignal.any([abort, timeout]);
 	const proc = Bun.spawn(args, { cwd, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", signal });
 	const [out, , code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
 	if (code !== 0) throw new Error(`engine_command_failed:${code}`);
@@ -148,7 +150,7 @@ async function command(args: string[], cwd: string, signal = AbortSignal.timeout
 }
 
 /** Bun does not need npm or lifecycle scripts. The launcher prepares its own engine at runtime. */
-export async function installStock(version: string, omoDir: string, registry = process.env.ZIGMINI_REGISTRY_URL ?? "https://registry.npmjs.org"): Promise<{ omo: string; senpi: string }> {
+export async function installStock(version: string, omoDir: string, registry = process.env.ZIGMINI_REGISTRY_URL ?? "https://registry.npmjs.org", signal?: AbortSignal): Promise<{ omo: string; senpi: string }> {
 	engineVersion(version);
 	mkdirSync(omoDir, { recursive: true });
 	const stock = join(omoDir, version);
@@ -157,7 +159,7 @@ export async function installStock(version: string, omoDir: string, registry = p
 		const partial = mkdtempSync(join(omoDir, `.${version}-install-`));
 		try {
 			writeFileSync(join(partial, "package.json"), '{"private":true}\n');
-			await command([process.execPath, "add", "--cwd", partial, "--exact", "--ignore-scripts", "--registry", registry, `omo-ai@${version}`], partial);
+			await command([process.execPath, "add", "--cwd", partial, "--exact", "--ignore-scripts", "--registry", registry, `omo-ai@${version}`], partial, signal);
 			if (!existsSync(join(partial, entry))) throw new Error("engine_entry_missing");
 			relocateSymlinks(partial, partial);
 			renameSync(partial, stock);
@@ -165,10 +167,20 @@ export async function installStock(version: string, omoDir: string, registry = p
 			rmSync(partial, { recursive: true, force: true });
 		}
 	}
-	const out = await command([process.execPath, join(stock, entry), "--version"], stock);
+	const out = await command([process.execPath, join(stock, entry), "--version"], stock, signal);
 	const match = /^omo\s+(\S+)\s+\(engine:\s*senpi\s+([^\s)]+)\)\s*$/.exec(out.trim());
 	if (!match || match[1] !== version) throw new Error("engine_version_mismatch");
 	return { omo: version, senpi: match[2]! };
+}
+
+export const ENGINE_LICENSE_PATH = new URL("./omo-ai-LICENSE.md", import.meta.url).pathname;
+
+/** Web onboarding todo 6: whether <home>/omo/LICENSE-ACCEPTED.json accepts the shipped license text, so setup can skip its license step. */
+export function engineLicenseAccepted(home: string): boolean {
+	const receipt = join(home, "omo/LICENSE-ACCEPTED.json");
+	if (!existsSync(receipt)) return false;
+	const accepted = JSON.parse(readFileSync(receipt, "utf8"));
+	return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());
 }
 
 export async function acceptEngineLicense(home: string, _candidate: string, options: {
@@ -176,24 +188,31 @@ export async function acceptEngineLicense(home: string, _candidate: string, opti
 	readonly engineOnly?: boolean;
 	readonly confirmLicense?: (summary: string, path: string) => Promise<boolean>;
 }): Promise<void> {
-	const licensePath = new URL("./omo-ai-LICENSE.md", import.meta.url).pathname;
+	const licensePath = ENGINE_LICENSE_PATH;
 	const hash = sha(readEngineLicense());
 	const receipt = join(home, "omo/LICENSE-ACCEPTED.json");
-	if (existsSync(receipt)) {
-		const accepted = JSON.parse(readFileSync(receipt, "utf8"));
-		if (accepted.license === LICENSE && accepted.sha256 === hash) return;
-	}
+	if (engineLicenseAccepted(home)) return;
 	if (options.engineOnly) throw new Error("엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요");
 	const summary = `${LICENSE}: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: ${licensePath}`;
 	if (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error("engine_license_declined");
 	writeFileSync(receipt, `${JSON.stringify({ license: LICENSE, sha256: hash, acceptedAt: new Date().toISOString() }, null, 2)}\n`, { mode: 0o600 });
 }
 
-async function bounded<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+/** The promise, its deadline, or the abort of `signal` (a stopped setup), whichever settles first. */
+export async function bounded<T>(promise: Promise<T>, timeoutMs: number, signal?: AbortSignal): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	const stopped = Promise.withResolvers<never>();
+	const onAbort = () => stopped.reject(signal?.reason);
+	signal?.addEventListener("abort", onAbort);
 	try {
-		return await Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("engine_smoke_timeout")), timeoutMs); })]);
-	} finally { clearTimeout(timer); }
+		if (signal?.aborted) onAbort();
+		return await Promise.race([promise, stopped.promise, new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(new Error("engine_smoke_timeout")), timeoutMs);
+		})]);
+	} finally {
+		clearTimeout(timer);
+		signal?.removeEventListener("abort", onAbort);
+	}
 }
 
 export const ENGINE_CAPABILITY_MISSING = "engine_capability_missing";
@@ -232,6 +251,14 @@ const CAPABILITY_PROBES: Readonly<Record<string, (command: EngineCommand, sessio
 			await command("close_session", { sessionId });
 		}
 	},
+	// Web onboarding todo 5: the gateway signs model accounts in over the engine's auth RPC on its own session. The probe lists the
+	// providers and cancels a login that never started (a no-op that still needs the command); it never sends login_start.
+	async auth_rpc(command, sessionId) {
+		const listed = await command("get_auth_providers", { sessionId }) as { readonly providers?: unknown } | null | undefined;
+		if (!Array.isArray(listed?.providers)) return false;
+		await command("login_cancel", { sessionId, provider: "zgw-probe-none" });
+		return true;
+	},
 };
 
 /** Refuses the candidate unless every required capability passes its probe; a failed command is a missing capability. */
@@ -257,7 +284,9 @@ export function pinCapabilities(pin: { readonly capabilities?: unknown }): reado
 }
 
 /** A private socket host, relayed to OmoClient, exercises the real protocol without any model calls. */
-export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[] } = {}): Promise<void> {
+export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[]; readonly signal?: AbortSignal } = {}): Promise<void> {
+	options.signal?.throwIfAborted();
+	const { signal } = options;
 	const scratch = mkdtempSync(join(home, "omo/.smoke-"));
 	const socket = join(scratch, "rpc.sock");
 	const timeout = options.timeoutMs ?? 30_000;
@@ -280,12 +309,15 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 	};
 	const drained = Promise.all([drain(proc.stdout), drain(proc.stderr)]);
 	void proc.exited.then((code) => ready.reject(new Error(`engine_smoke_exit:${code}`)));
+	// A stopped setup (todo 6, SIGINT) ends the smoke engine at once; the finally below removes the scratch folder.
+	const stop = () => { if (proc.exitCode === null) proc.kill("SIGTERM"); };
+	signal?.addEventListener("abort", stop, { once: true });
 	let server: ReturnType<typeof Bun.serve> | undefined;
 	let client: OmoClient | undefined;
 	const sockets = new Set<Socket>();
 	const handshake = Promise.withResolvers<void>();
 	try {
-		await bounded(ready.promise, timeout);
+		await bounded(ready.promise, timeout, signal);
 		server = Bun.serve({
 			hostname: "127.0.0.1", port: options.port ?? 0,
 			fetch: (req, srv) => srv.upgrade(req, { data: { queue: [], closed: false } }) ? undefined : new Response("", { status: 400 }),
@@ -338,14 +370,15 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 			},
 		});
 		client.start();
-		await bounded(handshake.promise, timeout);
-		const opened = await bounded(client.command<{ sessionId: string }>("open_session", { cwd: scratch }), timeout);
-		const tools = await bounded(client.command<string[]>("extension_request", { sessionId: opened.sessionId, name: "zigmini.install.probe" }), timeout);
+		await bounded(handshake.promise, timeout, signal);
+		const opened = await bounded(client.command<{ sessionId: string }>("open_session", { cwd: scratch }), timeout, signal);
+		const tools = await bounded(client.command<string[]>("extension_request", { sessionId: opened.sessionId, name: "zigmini.install.probe" }), timeout, signal);
 		if (!tools.includes("zigmini_install_probe")) throw new Error("engine_smoke_extension_missing");
 		const live = client;
-		await bounded(proveCapabilities((type, params) => live.command(type, params), opened.sessionId, candidate, options.capabilities ?? [], scratch), timeout);
-		await bounded(client.command("close_session", { sessionId: opened.sessionId }), timeout);
+		await bounded(proveCapabilities((type, params) => live.command(type, params), opened.sessionId, candidate, options.capabilities ?? [], scratch), timeout, signal);
+		await bounded(client.command("close_session", { sessionId: opened.sessionId }), timeout, signal);
 	} finally {
+		signal?.removeEventListener("abort", stop);
 		client?.stop();
 		for (const upstream of sockets) upstream.destroy();
 		await server?.stop(true);
@@ -373,6 +406,10 @@ export function assertStoreCompatible(agentDir: string, candidate: string): void
 
 export const ENGINE_SCHEMA_INCOMPATIBLE = "engine_schema_incompatible";
 
+/** Web onboarding todo 6: the install steps the setup page shows, in order. */
+export const ENGINE_PHASES = ["download", "license", "check", "ready"] as const;
+export type EnginePhase = (typeof ENGINE_PHASES)[number];
+
 export async function installEngine(options: {
 	readonly home: string;
 	/** The agent folder the bridge uses; when set, a candidate that cannot read its store is never selected. */
@@ -384,7 +421,12 @@ export async function installEngine(options: {
 	readonly engineOnly?: boolean;
 	readonly confirmLicense?: (summary: string, path: string) => Promise<boolean>;
 	readonly smoke?: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[] };
+	/** Called as each step of ENGINE_PHASES starts (the setup page's progress). */
+	readonly onPhase?: (phase: EnginePhase) => void;
+	/** Stops the install (setup interrupted); `current` never moves after an abort. */
+	readonly signal?: AbortSignal;
 }): Promise<string> {
+	const { signal } = options;
 	const pin: { readonly omo: string; readonly threadSchema?: number; readonly capabilities?: unknown } = JSON.parse(readFileSync(new URL("./compat.json", import.meta.url), "utf8"));
 	const version = options.version ?? pin.omo;
 	// The pinned build must prove the pin's capabilities before `current` moves; running engines are never stopped here.
@@ -394,12 +436,19 @@ export async function installEngine(options: {
 		if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);
 	}
 	const omoDir = join(resolve(options.home), "omo");
-	await installStock(version, omoDir, options.registry);
+	signal?.throwIfAborted();
+	options.onPhase?.("download");
+	await installStock(version, omoDir, options.registry, signal);
+	signal?.throwIfAborted();
 	const target = buildPatched(version, omoDir, options.patchDir);
 	const candidate = join(omoDir, target);
 	if (options.agentDir !== undefined) assertStoreCompatible(options.agentDir, candidate);
+	options.onPhase?.("license");
 	await acceptEngineLicense(options.home, candidate, options);
-	await smokeEngine(options.home, candidate, { ...options.smoke, capabilities });
+	signal?.throwIfAborted();
+	options.onPhase?.("check");
+	await smokeEngine(options.home, candidate, { ...options.smoke, capabilities, signal });
+	signal?.throwIfAborted();
 	candidateExecutable(candidate);
 	const current = join(omoDir, "current");
 	if (existsSync(current) && !lstatSync(current).isSymbolicLink()) throw new Error("engine_current_not_symlink");
@@ -408,5 +457,6 @@ export async function installEngine(options: {
 		symlinkSync(target, link);
 		renameSync(link, current);
 	} finally { rmSync(link, { force: true }); }
+	options.onPhase?.("ready");
 	return target;
 }

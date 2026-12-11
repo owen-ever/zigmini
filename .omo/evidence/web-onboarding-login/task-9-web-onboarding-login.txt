@@ -1,0 +1,271 @@
+Todo 9 evidence: model accounts and phone-safe sign-in in the Android app
+
+Plan: .omo/plans/web-onboarding-login.md todo 9. Branch feat/web-onboarding-login-8bd0f0d8-t9, base 063e79a1 (unit branch with todos
+1-6, 8, 14, 15 and origin/dev 643d66d4). Only android/ files and evidence changed. No adb action, no install on a phone, no real
+provider sign-in, no paid model call. The shapes and method ids come from task-1, task-4 and task-8 evidence and from
+src/accounts/api.ts, src/accounts/service.ts and src/protocol.ts on the base. Times below are +0900 on 2026-12-10.
+
+WHAT WAS BUILT
+
+- android/core/src/main/kotlin/dev/zigmini/core/strings/AccountsStrings.kt (new): the English and Korean texts of the feature
+  (53 keys). The limits of D6, each shown as a visible help line:
+    accounts.help.manage                     "Remove, order and pin are on the Mac"
+    accounts.error.key_needs_secure_link     "API keys need Tailscale or an https address; enter it on the Mac on a home Wi-Fi link"
+    accounts.error.mac_only_method           "This method needs the Mac"
+    accounts.error.device_code_unsupported   "Device code sign-in is planned"
+  The three limits that are also gateway refusal codes use one text for the help line and for the refusal. Header texts:
+  accounts.notice.signIn "Sign in to a model account", accounts.notice.attention "Sign in again: {names}", button
+  accounts.notice.open "Sign in". A refusal code shows its own line (accounts.error.<code>); an unknown code shows
+  accounts.error.other with the code.
+- android/app/src/main/kotlin/dev/zigmini/app/ui/AccountsSettings.kt (new, 785 lines):
+  - Rules as plain functions (the mutation targets): accountsListingOf, accountProviderOf, accountEntryOf, accountLoginOf,
+    accountPromptOf, accountsStatusOf and accountsAttentionOf read the gateway JSON (a malformed row is dropped, only JSON true
+    sets a flag, only an https address is kept as the sign-in page); accountNeedsSignIn repeats the gateway rule (signIn
+    "needs_sign_in", signedOut, or blocked with reason auth_error or disabled); accountOffer decides what one provider row
+    offers on the phone; accountsNoticeKind picks the one header notice; accountLoginRunning, accountLoginStep and
+    accountLoginAfter drive the sign-in panel; accountProviderState gives the status chip; accountErrorKey maps a code to its
+    text.
+  - Gateway calls (GatewayApi extensions; every call carries the device credential headers the other app calls use):
+    GET api/app/accounts (404 -> null), GET api/accounts/status (404 -> null), POST api/app/accounts/login {provider, slotId?},
+    GET api/app/accounts/login, POST api/app/accounts/login/answer {dialogId, value}, POST api/app/accounts/login/cancel,
+    POST api/app/accounts/key {provider, key} -> keyHint. A refusal becomes GatewayException(status, error code).
+  - AccountsEntry: the "Model accounts" pill of the connection screen, test tag settings-accounts.
+  - AccountsNoticeBar: one row under the chat header with a "Sign in" button. Tag accounts-attention for the gateway's re-login
+    notice, tag accounts-sign-in-banner for ready:false; text tag accounts-notice-text, button tag accounts-notice-open.
+  - AccountsPanel (tag accounts-screen): title, Close, the manage help line, then
+    - one card per provider the phone can sign in to (an oauth row with phoneSignIn): name, status chip (Signed in, Needs
+      sign-in, Not signed in), one row per account with "Sign in again", and "Add account" or "Sign in";
+    - the running sign-in inside its card: the numbered help of the provider (Claude: copy the code the page shows; ChatGPT:
+      copy the address the browser stops on), "Open the sign-in page" (openInBrowser), then the paste field with Send and
+      Cancel sign-in. An ended sign-in shows "Signed in." or its reason. A step the phone cannot answer (a prompt that is
+      neither input nor editor) shows "This method needs the Mac" and no field;
+    - "Other providers (N)", closed at first: API key rows with "Enter key" or "Replace key" and a masked field only when the
+      gateway says keyAllowed, else the key help line and no field; oauth rows without phoneSignIn with "This method needs the
+      Mac"; device-code-only rows with "Device code sign-in is planned";
+    - status lines: not connected, reading, "the engine cannot sign in from the app", a failed read with "Read again", a
+      refusal.
+- android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt: UiState.accounts (AccountsState). loadAccounts() reads the listing and
+  then the status: on every socket open, when the engine becomes ready, when the attention notice changed (event
+  accounts.attention or accountsAttention of state.snapshot), after this phone's sign-in ended or its key was saved, after a
+  finished turn while the gateway was not ready, when the screen opens and from "Read again". A 404 listing resets the state
+  to "not supported", so nothing is shown. While this phone's sign-in runs the app asks GET api/app/accounts/login every second
+  (the gateway never publishes sign-in steps as events) and stops with it. One accounts request of this phone runs at a time.
+  A gateway switch cancels the reads and drops the state. A closed socket clears the attention notice (the next snapshot
+  carries the current one). Opening a notification closes the screen.
+- android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt: AppActions gained the eight account actions; ChatSurface shows
+  AccountsPanel while accounts.open (the back key closes it); the connection screen shows AccountsEntry after the manual button
+  only when accounts.supported; ChatHeader ends with AccountsNoticeBar; PROVIDER_LABELS became internal (the notice uses the
+  same short provider names as the model picker).
+- android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt: wires the eight actions to the model.
+- android/DESIGN.md: the "Accounts notice" and "Model accounts screen" component entries.
+
+DECISIONS WHERE THE PLAN LEFT ROOM
+
+- The settings entry sits on the connection screen (the app's settings surface, between the manual and the security settings)
+  and opens a full screen. The header notice button opens the same screen.
+- One header notice at a time: the re-login notice wins over the sign-in banner. The banner needs a known ready:false of an
+  engine that can sign in; status unsupported:true shows no banner and the screen says the engine cannot sign in from the app.
+- Sending is never blocked: the notice is its own row and the composer does not read the accounts state.
+- An ended sign-in is shown only when this app saw it running. The phone's own cancel shows nothing. A running sign-in the
+  gateway no longer knows is shown as interrupted (gateway restarted).
+- A key or a pasted value is held in a plain `remember` of its field (not saveable), is cleared when Send or Save key is
+  pressed and travels only in the POST body. UiState keeps only the provider id of a saved key (for the "saved" line) and the
+  gateway's hint from the listing.
+- No event tells a phone that the Mac signed in meanwhile, so ready is re-read at the points listed under AppModel.kt.
+
+TESTS (56 new test cases; per-class counts from the result files of run3 and the test sources)
+
+  AccountsApiTest 6            GatewayApi extensions against the fake gateway: routes, bodies, credential, refusals, 404
+  AccountsModelTest 17         AppModel with test hooks, plus one production-path test (real GatewayApi and the fake gateway)
+  AccountsScreenTest 11        Compose under Robolectric at 390dp: tags, texts, steps, screenshots
+  AccountsNarrowScreenTest 1   320dp with text scale 1.5: every control stays inside the screen
+  AccountsFlowTest 4           MainActivity + AppModel + fake gateway, end to end
+  AccountsGuardTest 14         the 13 mutation watch guards on the shipped rules, plus 1 control (unmutated class loaded apart)
+  AccountsStringsTest 2        every key has English and Korean with the same placeholders; every explained code has its line
+  AccountsMutationTest 1       the mutation run (only under ./android/build.sh mutation)
+
+The fake gateway (AccountsFakeGateway.kt) is an OkHttp interceptor at https://gateway.example.com with the gateway's own answers
+and refusal codes; nothing leaves the test process. Its providers: Claude and ChatGPT (oauth, phoneSignIn), "Fake OAuth" (oauth
+without a phone method), GitHub Copilot (device code only), "Fake Key" and xAI (api_key).
+
+Acceptance items of the task and the tests that assert them:
+  1. 404 from the fake gateway -> no settings-accounts tag:
+     AccountsFlowTest.anOlderGatewayShowsNoAccountsEntryAndNoBanner, AccountsModelTest.anOlderGatewayHidesAccountsAndIsNotAskedForItsStatus,
+     AccountsApiTest.anOlderGatewayWithoutTheRoutesAnswersNothingInsteadOfAnError
+  2. with the endpoint the tag exists: AccountsScreenTest.theConnectionScreenListsModelAccountsOnlyWhenTheGatewayHasThem,
+     AccountsFlowTest.aKeyTypedOnASecureLinkIsSentOnceAndKeptNowhere (opens the screen through the entry)
+  3. phone-safe rendering per provider: AccountsScreenTest.theScreenOffersOnlyPhoneSafeMethodsAndExplainsEveryLimit,
+     AccountsScreenTest.theSignInPanelFollowsTheStepsAndNeverKeepsWhatWasPasted, AccountsGuardTest.aProviderOffersOnlyWhatThePhoneCanFinish
+  4. key field hidden with the help line on a plain Wi-Fi link:
+     AccountsScreenTest.aKeyFieldShowsOnlyOnASecureLinkAndAPlainWifiLinkSaysWhy, AccountsModelTest.aRejectedKeyAndAPlainWifiLinkSayWhyAndKeepNothing
+  5. ready:false shows the banner, ready:true hides it, sending stays open:
+     AccountsScreenTest.aGatewayThatIsNotReadyShowsTheSignInBannerAndSendingStaysOpen,
+     AccountsModelTest.aGatewayWithoutAUsableAccountShowsTheBannerUntilItIsReadyAndSendingStaysOpen,
+     AccountsGuardTest.attentionWinsAndTheBannerNeedsAKnownNotReadyOfACapableEngine
+  6. the attention event shows the header notice whose button opens the accounts screen:
+     AccountsFlowTest.theAttentionEventShowsTheHeaderNoticeWhoseButtonOpensTheAccountsScreen,
+     AccountsModelTest.theAttentionNoticeFollowsTheEventAndTheSnapshotAndGoesWithTheConnection,
+     AccountsScreenTest.anAccountThatMustSignInAgainShowsItsNoticeAheadOfTheBanner
+  7. a provider without a phone-safe method renders "This method needs the Mac":
+     AccountsScreenTest.theScreenOffersOnlyPhoneSafeMethodsAndExplainsEveryLimit, AccountsScreenTest.anEndedOrMacOnlySignInSaysSoWithoutAPasteField
+
+All heavy commands ran as `bash ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t9/run.sh <label> <kind> <command>`, which measures,
+then runs `bun run heavy <kind> --clean-env -- <command>` in the lane worktree and writes <label>.log and <label>.exit next to it.
+
+FAIL-BEFORE (run1-fail-before, 12:33-12:35, tests only, no production change)
+
+  bun run heavy android --clean-env -- ./android/build.sh app-test 'dev.zigmini.app.Accounts*': exit 1.
+  "> Task :app:compileDebugUnitTestKotlin FAILED", "BUILD FAILED in 2m 43s", 490 compiler errors in six of the seven new test
+  files:
+    394 Unresolved reference '<name>'            (first lines: AccountsApiTest.kt:3:27 'AccountEntry', :4:27 'AccountsStatus',
+                                                  :5:27 'accountLogin', :6:27 'accountsStatus', :7:27 'answerAccountLogin')
+     70 Cannot infer type for a type or value parameter
+     17 No parameter with name '<name>' found   (the AppModel test hooks and AppActions that did not exist yet)
+      3 Unresolved reference, receiver type mismatch
+      6 follow-on errors of a missing type: AccountsGuardTest.kt:241 (List of "ERROR CLASS: Symbol not found for
+        AccountAttention"), :421 three times and :422 (destructuring the missing AccountsStrings), AccountsModelTest.kt:301
+        (a suspend call inside a hook parameter that did not exist yet). These four lines are the same in the final tree.
+  Log: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t9/run1-fail-before.log
+
+RUNS BETWEEN (kept as records in ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t9/)
+
+  run2-accounts (12:46-12:50, same command, with the production code): compiled; 55 tests, 3 failed. All three were mistakes
+    in the tests, the expected values did not change:
+    - AccountsFlowTest.aKeyTypedOnASecureLinkIsSentOnceAndKeptNowhere and .theBannerLeadsToTheScreenWhereAClaudeSignInEndsWithThePastedCode:
+      "No compose hierarchies found". The helper that reads the saved instance state left the activity stopped. It now goes
+      pause, stop, saveInstanceState, restart, resume.
+    - AccountsScreenTest.theConnectionScreenListsModelAccountsOnlyWhenTheGatewayHasThem: the order check compared clipped bounds
+      of rows below the fold of the scrolling connection screen (zero height there). It now compares the unclipped layout
+      bounds with the same assertion (manual above the entry, entry above the security settings).
+  After looking at the run2 screenshots three refinements went in before run3: the state text "Needs sign-in" instead of a
+    third "Sign in again" on the same card, Send and Cancel sign-in in one wrapping row, and an open/closed glyph on "Other
+    providers (N)" with expand and collapse semantics for TalkBack.
+  run3-accounts (12:54-12:58, same command): exit 0, BUILD SUCCESSFUL in 3m 29s. Result files: AccountsApiTest 6, AccountsFlowTest 4,
+    AccountsGuardTest 14, AccountsModelTest 17, AccountsNarrowScreenTest 1, AccountsScreenTest 11, AccountsStringsTest 2;
+    55 tests, 0 failures, 0 errors, 0 skipped.
+  mut-all-1 (12:58-13:18, development check with every mutant, record kept outside the default folder and copied in afterwards):
+    `bun run heavy mutation --clean-env -- env ZGW_MUTANTS=all ZGW_MUTATION_EVIDENCE_DIR=<lane folder>/mutation-all
+    ./android/build.sh mutation fresh dev.zigmini.app.AccountsMutationTest`: exit 0, seed 4763869437331, 196 mutants, 37 excluded,
+    159 run, 159 killed, 0 survivors. Most of the 20 minutes was the wait for the mutation slot (117 wait lines; Gradle 24 s).
+  run4-full (13:19-14:02): `./android/build.sh test`: exit 1 without running Gradle. The command waited 43 minutes for the android
+    slot held by another work (256 wait lines), and when it got the slot Docker Desktop was no longer running ("Docker가 꺼져
+    있거나 연결할 수 없습니다"). Who stopped Docker is not known. Docker was started again with the Finder command the task allows.
+
+PASS-AFTER (final tree)
+
+  run5-full (14:02-14:06): bun run heavy android --clean-env -- ./android/build.sh test: exit 0, "BUILD SUCCESSFUL in 3m 5s".
+    Tasks :core:test, :app:testDebugUnitTest and :app:assembleDebug ran (log lines 54, 50, 483). Result files read right after
+    the run: app 103 classes, 704 tests, 0 failures, 0 errors, 10 skipped; core 29 classes, 203 tests, 0 failures, 0 errors,
+    1 skipped. No new class has a skipped test (run3). The later mutation run replaced the app result files, so these counts
+    are from the reading at 14:05.
+    Log: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t9/run5-full.log
+  No source file changed after run3 started (newest source time 12:54:30, run3 start 12:54:42), so run3, run5 and both mutation
+    runs used the tree that is committed.
+
+MUTATION (local only, never in ./android/build.sh test or CI)
+
+  Tool: the app module's CodeMutator (bytecode mutation of the compiled class, as the other Android mutation tests use).
+  Targets: the 19 rule functions of AccountsSettingsKt (jsonText, jsonFlag, displayName, httpsAddress, accountNeedsSignIn,
+  accountEntryOf, accountProviderOf, accountPromptOf, accountLoginOf, accountsListingOf, accountsStatusOf, accountsAttentionOf,
+  accountOffer, accountsNoticeKind, accountLoginRunning, accountLoginStep, accountLoginAfter, accountProviderState,
+  accountErrorKey). Operators: negate a conditional jump (IFEQ, IFNE, IFNULL, IFNONNULL), return null instead of the object,
+  constant 0 -> 1, 0 -> -1, 1 -> 0, 1 -> 2. Each mutant class is loaded apart and the 13 guards run on it; a guard failure or
+  error kills it. Limits: 40 mutants per run (ZGW_MUTANTS=all lifts it), 5 seconds per mutant. A fresh seed per run is printed
+  and replays with ZGW_MUTATION_SEED.
+
+  Watch share: 13 guard tests of 56 new test cases = 23.2% (rule: 20% or more).
+
+  Official run mut-fresh (14:06-14:14): bun run heavy mutation --clean-env -- ./android/build.sh mutation fresh
+    dev.zigmini.app.AccountsMutationTest ("fresh" is not a number, so the script draws a new seed): exit 0 (43 wait lines for
+    the slot, then Gradle 22 s).
+    seed=692475552146 mutants=196 excluded=37 candidates=159 chosen=40, killed=40, survivors=0.
+    Record: .omo/evidence/mutation/android-accounts-20261210-141422-seed692475552146.txt
+  Every-mutant run on the same tree: seed 4763869437331, 159 of 159 killed (92 negate, 35 return null, 32 constant), by
+    AssertionError 128, NullPointerException 26, ComparisonFailure 3, ClassCastException 1, NoSuchElementException 1.
+    Record: .omo/evidence/mutation/android-accounts-all-20261210-131853-seed4763869437331.txt
+  Excluded as equivalent (37, the same in both runs, each printed with its reason in the records): 33 "return null" mutants
+    of a return that already returns null, and 4 constant 1 -> 2 mutants whose only reader tests the value against zero (IFEQ
+    or IFNE), so 1 and 2 take the same branch. The exclusions are derived from the compiled class on every run by the shared
+    helpers (nullReturns, zeroTestedSites, illTypedBooleanArguments; the third found no site here). Nothing is excluded by
+    name, so no stored entry can go stale.
+  Control: AccountsGuardTest.theUnmutatedClassLoadedApartPassesEveryGuard loads the unmutated class the same way and passes,
+    and the mutation run does the same before its first mutant, so a kill comes from the mutation and not from the loader.
+  Not mutated: the AppModel account functions and the composables. Ordinary tests cover them.
+
+SECRETS (the plan's fake key and fake code, ACCOUNTS_FAKE_KEY and ACCOUNTS_FAKE_CODE in AccountsFakeGateway.kt)
+
+  Tests (green in run3 and run5):
+  - placesHoldingSecret() looks for the value in UiState, in the app preferences, in every file of the app data folder and in
+    the Android log. AccountsModelTest (code, key, rejected key, production path) and AccountsFlowTest expect an empty list
+    after a submit.
+  - AccountsFlowTest reads the saved instance state while the value is typed: it holds the chat draft "draft-control" (the
+    control that the dump is readable) and does not hold the key or the code.
+  - The fake gateway saw the code only in the body of one POST /api/app/accounts/login/answer and the key only in the body of
+    one POST /api/app/accounts/key; neither is ever in an address (AccountsApiTest, AccountsModelTest, AccountsFlowTest).
+  - After the submit no node of the screen shows the value (AccountsScreenTest, AccountsFlowTest).
+  Search after the last run for both literal values: 0 files among the 7 run logs of the lane and measure.log, 0 in the test
+  result and report files then present, 0 in the mutation records, 0 under android/app/src/main and android/core/src/main. The only file holding them
+  is the test source AccountsFakeGateway.kt. The log lines the app writes on a failed sign-in read name only the exception
+  class (AppModel.kt watchAccountLogin, openAccountLoginPage).
+
+SCREEN QA (Robolectric native rendering; no device)
+
+  13 screenshots from run5, looked at one by one: ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t9/screens-final/
+    accounts-entry-390 (connection screen with the entry), accounts-banner-390, accounts-attention-390, accounts-screen-390,
+    accounts-other-390, accounts-key-390, accounts-plain-wifi-390, accounts-paste-390, accounts-failed-390, accounts-errors-390,
+    accounts-korean-390, accounts-attention-large-text-320, accounts-paste-large-text-320 (320dp, text scale 1.5).
+  Seen: tokens of android/DESIGN.md (card, warn chip, outline tag, accent and neutral pills), no overlap, no clipped control,
+  Send and Cancel sign-in side by side also at 320dp with large text, the masked key field, the Korean lines.
+  The run2 and run3 sets are kept beside it (screens-run2, screens-run3).
+  Observation, not checked against a render of the base: at 320dp with text scale 1.5 the composer placeholder wraps to two
+  lines. The composer code is not part of this change.
+
+ADVERSARIAL CHECKS (each is a test)
+
+  - Hostile or broken gateway JSON: malformed rows are dropped, the string "true" is not a flag, a sign-in page that is not
+    https is never handed to the browser (the six reading guards of AccountsGuardTest: account rows, provider rows, listing,
+    sign-in view, status, attention; AccountsApiTest.aRefusedOrMalformedReadIsAnErrorWithTheGatewayCode).
+  - A second request while one is in flight is not sent (AccountsModelTest.oneAccountsRequestRunsAtATime).
+  - A wrong code ends the sign-in with the gateway's reason and a second try works
+    (AccountsModelTest.aWrongCodeEndsTheSignInWithTheGatewaysReasonAndASecondTryWorks).
+  - A key sent over a plain link is refused by the gateway even if the app asked; the reason shows and nothing is kept
+    (AccountsModelTest.aRejectedKeyAndAPlainWifiLinkSayWhyAndKeepNothing).
+  - An old ended sign-in does not come back after an app restart, a running one does
+    (AccountsModelTest.aSignInStillRunningOnTheGatewayComesBackAfterAnAppRestartAndAnOldEndDoesNot).
+  - A gateway switch drops the accounts state and stops the polling (AccountsModelTest.aGatewaySwitchDropsTheAccountsStateAndItsPolling).
+  - A busy gateway (409 accounts_busy) keeps what was known (AccountsModelTest.aBusyGatewayKeepsWhatWasKnownAndSaysTryAgain).
+  - An engine without account support shows no banner and offers no sign-in
+    (AccountsModelTest.anEngineWithoutAccountSupportShowsNoBannerAndSaysSo, AccountsScreenTest.anEngineWithoutAccountSupportSaysSoAndOffersNoSignIn).
+  - Saved instance state, preferences, files and the log are searched for the typed secret (see SECRETS).
+  - A narrow phone with large text keeps every control inside the screen (AccountsNarrowScreenTest).
+
+ISOLATION, MEASUREMENTS AND CLEANUP RECEIPTS
+
+  Production home and accounts: `ls -A ~/.zigmini` names at 11:49 and at 14:20: the same 25 names. `stat -f %m
+  ~/.omo/agent/auth.json`: 1796857652 before and after. ~/Library/LaunchAgents zigmini entries: the same 4 before and after
+  (bridge-b, gateway, omo-check, updater). Production calls: one GET http://127.0.0.1:8700/api/health (200), and the read-only
+  baseline revision read that `zigmini scan` makes before the commit. Nothing else.
+  The tests ran inside the Android toolchain container; the app tests use Robolectric's own app data folder there.
+  Before and after each heavy command (measure.log, 7 commands): free disk 103,561,784 to 105,645,712 KB (limit to start:
+  29,360,128 KB), fseventsd RSS 4,832 to 10,544 KB (limit 1,048,576 KB), fseventsd CPU at most 2.2%, 1-minute load at most 6.80.
+  At 14:20: no process of this lane (ps for the lane folder, the worktree and Gradle: none), ~/.zigmini/heavy-slots empty,
+  no /tmp/zigmini-android-gradle.lock, no container of this lane (one container that is not from this lane was running),
+  free disk 103,678,732 KB, fseventsd RSS 8,272 KB.
+  Removed: a folder of screenshot copies that an early command put in the worktree by mistake (moved to the lane folder).
+  Kept: the lane folder ~/Documents/zigmini-output/tmp/wol-8bd0f0d8/t9/ (logs, exit files, measure.log, baseline, screenshots)
+  and the build output folders of the worktree (ignored by Git).
+  Docker Desktop was not running at the start. This lane started it twice with the Finder command of the task (before run1
+  and after run4). It is left running: other lanes' Android runs need it, a container that is not from this lane runs in it,
+  and the task gives only a start command.
+
+LIMITS AND FOLLOW-UPS
+
+- The gateway publishes accounts.attention only after something calls hub.attachAccounts (src/hub.ts:769). On base 063e79a1
+  nothing in src/ calls it (grep), which is the follow-up task-8 evidence left for the owner of src/main.ts. Until that line
+  exists a real gateway shows the phone only the ready:false banner (GET /api/accounts/status); the app side of the notice
+  is tested with the event and with the snapshot field.
+- The banner follows the last read. When the Mac signs in while the phone is idle, the banner stays until the next read
+  (socket open, engine ready, a finished turn, opening the screen).
+- No device check: the screens were looked at as Robolectric renders only. No adb action and no install, as the task says.
+- This session had no apply_patch tool and no Kotlin language server: files were written with the session's write and edit
+  tools, and compile checks ran only through the Gradle build in the toolchain container.

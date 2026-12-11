@@ -128,7 +128,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
 ## Todos
 > Implementation + Test = ONE todo. Never separate.
 <!-- APPEND TASK BATCHES BELOW THIS LINE WITH edit/apply_patch - never rewrite the headers above. -->
-- [ ] 1. Prove engine auth RPC behavior with fake providers and record the method facts
+- [x] 1. Prove engine auth RPC behavior with fake providers and record the method facts
   Recommended task executor category: deep-low - reads engine code and settles facts by running the isolated harness.
   What to do / Must NOT do:
   - Add `test/fixtures/fake-oauth-provider.ts`, an engine extension loaded through the harness `extensions` option (`test/contract/harness.ts:80,207-224`; precedent of an extension OAuth provider: engine `core/extensions/builtin/cursor-cli-oauth/oauth-login.js:137`). It registers `zgw-fake-oauth` whose login (a) emits an auth URL `https://example.com/fake-login?state=<n>`, (b) one progress line, (c) a `select` prompt with `browser` and `manual`, (d) for `manual` an `input` prompt for a pasted code, (e) a name prompt on re-login shaped like Claude's (engine `anthropic-subscription/oauth-login.js:41-57`), (f) supports `slotId` re-login like ChatGPT (`connection-handler.js:964-994`), and (g) stores a credential only when the pasted code equals `zgw-test-code-55aa`. Add `zgw-fake-key` whose verification accepts only `zgw-test-secret-7f3a91`. Harness option `fakeAuth: true` loads it and starts with no usable provider at all (no `FAKE_PROVIDER` key either; write empty providers and auth as the existing `q03` branch does, `test/contract/harness.ts:228`); both `zgw-fake-*` providers serve the fake model that answers chat turns once signed in; and drops provider credential environment variables from the bridge environment (`test/contract/harness.ts:105-110`, `test/fixtures/production-env.ts:7-12`). If an extension cannot emit these shapes, build the same behavior as a harness-only engine fixture and record why.
@@ -144,7 +144,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - fake OAuth login completes, an already-open main session answers with the newly keyed fake provider; failure - pasted code `wrong` yields `auth_login_end success:false` and no credential; cancel mid-dialog releases the dialog and the bridge reports zero retained dialogs. Evidence `.omo/evidence/web-onboarding-login/task-1-web-onboarding-login.md`.
   Commit: Y | test(accounts): prove engine auth RPC through the bridge with fake providers
 
-- [ ] 2. Add the gateway accounts service on a dedicated engine session
+- [x] 2. Add the gateway accounts service on a dedicated engine session
   Recommended task executor category: unspecified-high - multi-file server feature with a state machine.
   What to do / Must NOT do:
   - New `src/accounts/service.ts` (+ `src/accounts/types.ts`): `AccountsService` with `providers()`, `accounts(provider)`, `status()`, `startLogin(provider, {slotId?, surface: "mac"|"device", deviceId?})`, `view(surface, deviceId?)`, `answer(dialogId, value|{cancelled:true})`, `cancelLogin()`, `setApiKey(provider, key, region?)` (`verify_api_key` then `login_api_key`; returns only `keyHint`), `logout`, `pin`, `remove`, `reset`, `order`, `test` (Claude CLI accounts only, G24), and `onEvent(frame): boolean` consuming the accounts session's frames (`auth_login_*`, its `extension_ui_request`, account change events from todo 1).
@@ -165,7 +165,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - fake OAuth login reaches `done`, accounts list shows it; the starting surface switches provider and the first login is cancelled; failure - a login from another surface while one runs -> 409, non-https URL `failed/unsafe_url`, fake clock past 15 minutes -> `failed/deadline` and `login_cancel` sent, gateway restart mid-prompt -> `interrupted` then a fresh login works. Evidence `.omo/evidence/web-onboarding-login/task-2-web-onboarding-login.md`.
   Commit: Y | feat(accounts): drive engine login and accounts from a dedicated session
 
-- [ ] 3. Add the Mac-only rule on top of the existing owner guard
+- [x] 3. Add the Mac-only rule on top of the existing owner guard
   Recommended task executor category: deep-low - security boundary added at the route layer without moving existing guard code.
   What to do / Must NOT do:
   - Keep the owner checks where they are (`src/agent/tool-permissions.ts:1457-1521`, private `webRefusal` and `AgentToolClients.principal`; `src/attachments/api.ts:20-94` untouched) so their mutation anchors (`test/unit/agent-tool-client-origin.guards.ts:13`) stay valid. Add one public method `AgentToolClients.ownerRefusal(req, context)` that returns the existing `webRefusal` result or the `principal` failure, without changing either.
@@ -180,7 +180,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - curl `POST /api/update/consent` with `Host: 127.0.0.1:<port>` and no browser headers on an isolated gateway is accepted; real browser (Aside -> bsk -> headless Chrome) on `http://127.0.0.1:<port>` submits the update consent card and the access form successfully; on an isolated gateway with a stub update source that needs a schema confirmation, the Mac web schema "Continue" request is not refused by `macOnly` (status is not 403 `mac_only`) and the update proceeds to `started`; failure - same requests with `Host: front.example.net` and `Origin: https://front.example.net` -> 403 `mac_only` (`front.example.net` stands for the Tailscale Serve name). Evidence `.omo/evidence/web-onboarding-login/task-3-web-onboarding-login.txt`.
   Commit: Y | feat(security): add the Mac-only rule for consent and access writes
 
-- [ ] 4. Add accounts routes for the Mac web, approved phones and remote status
+- [x] 4. Add accounts routes for the Mac web, approved phones and remote status
   Recommended task executor category: unspecified-high - route layer over the service with three caller classes.
   What to do / Must NOT do:
   - New `src/accounts/api.ts`, routed from `routeApi` (`src/main.ts:1038`):
@@ -198,7 +198,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - curl Mac full login; phone manual login; on two `zgw-fake-oauth` accounts run pin, order, reset and remove, re-reading `GET /api/accounts` after each and checking the change; `test` on a non-Claude account answers 409 `test_unsupported`; failure - front host POST `/api/accounts/login` -> 403, phone DELETE-style `remove` -> 404 (no route), device-code-only provider -> 409 `device_code_unsupported`. Evidence `.omo/evidence/web-onboarding-login/task-4-web-onboarding-login.txt`.
   Commit: Y | feat(accounts): add account routes for Mac web, phone app and status
 
-- [ ] 5. Add the auth_rpc engine capability probe
+- [x] 5. Add the auth_rpc engine capability probe
   Recommended task executor category: quick - one probe following the existing pattern.
   What to do / Must NOT do:
   - Add `"auth_rpc"` to `capabilities` in `src/engine/compat.json` and a probe in `CAPABILITY_PROBES` (`src/engine/install.ts:204-250`): `get_auth_providers` on the smoke session returns an array `providers`; `login_cancel {provider: "zgw-probe-none"}` succeeds (`connection-handler.js:1958-1961`). Never call `login_start`.
@@ -210,7 +210,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - `smokeEngine` against the pinned engine in an isolated home passes with `auth_rpc`; failure - fake command without `providers` -> `engine_capability_missing:auth_rpc`. Evidence `.omo/evidence/web-onboarding-login/task-5-web-onboarding-login.txt`.
   Commit: Y | feat(engine): require the auth RPC capability at install
 
-- [ ] 6. Replace the interactive terminal wizard with a browser bootstrap page
+- [x] 6. Replace the interactive terminal wizard with a browser bootstrap page
   Recommended task executor category: deep-low - CLI flow, consent and install sequencing.
   What to do / Must NOT do:
   - Interactive `zigmini setup` (no `--non-interactive`, no `--engine-only`): after the platform check (`src/cli/setup.ts:319-323`), if consent is valid, the license receipt exists and the engine is installed, skip the page and go to the gateway `/setup`. Otherwise start `src/cli/onboarding-server.ts`: `Bun.serve` on `127.0.0.1` port 0 (never the web port), one setup at a time via a pid lock in the OS temp dir (the home is off limits before consent, G1/G2), a random one-time token in the opened URL exchanged for an HttpOnly SameSite=Strict cookie named `zgw_setup` (different from the gateway's), every request checked with exact loopback Host, Origin, Sec-Fetch-Site and a custom header (owner-guard helpers from todo 3). Print the URL; run macOS `open <url>` unless `--no-open` (new flag) or `open` fails; when `SSH_CONNECTION` is set or `open` fails also print `ssh -L <port>:127.0.0.1:<port>` and the `--non-interactive` alternative (G5).
@@ -230,7 +230,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - isolated home, `zigmini setup --no-open`, drive the page by curl (language, `동의`, license, stub install, start) -> `/api/health` omo ready; failure - missing token -> 403, Host `example.com` -> 403, decline -> exit 3 and no home. Evidence `.omo/evidence/web-onboarding-login/task-6-web-onboarding-login.txt`.
   Commit: Y | feat(setup): finish setup in a browser page instead of terminal prompts
 
-- [ ] 7. Build the web onboarding steps and the model accounts screen
+- [x] 7. Build the web onboarding steps and the model accounts screen
   Recommended task executor category: visual-engineering - web UI in the existing settings patterns.
   What to do / Must NOT do:
   - `/setup` route (`src/main.ts`) serves the web app in onboarding mode with steps: "Model accounts" (at least one usable account or an explicit "Skip for now"), "Notion" (optional; Mac-only write-only `PUT /api/settings/notion-token` writing `<home>/secrets/notion-token` 0600 via `src/runtime/paths.ts:126-127`; GET returns only `{set: boolean}`), "Phone and external access" (the existing `#enroll` / `#access-form` section, now able to turn the app port on via todo 12, then the QR), "Done".
@@ -247,7 +247,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - isolated gateway with `fakeAuth`; browser (Aside -> bsk -> headless Chrome) completes fake OAuth (manual code) and fake key from `/setup`, sets a sentinel Notion token (status shows set, value never shown), removes one account through the confirmation that names the shared-folder effect, then a chat turn is answered; before any account the header shows the sign-in button that opens `#accounts`; with a fake provider needing attention the header shows the `accounts.attention` notice and its re-login button opens `#accounts`; failure - page opened with a front Host shows status only and no sign-in buttons; wrong key shows the error and the field is empty. Evidence `.omo/evidence/web-onboarding-login/task-7-web-onboarding-login/` (screenshots without secrets).
   Commit: Y | feat(web): onboarding steps and model accounts settings
 
-- [ ] 8. Turn sign-in problems into one re-login notice
+- [x] 8. Turn sign-in problems into one re-login notice
   Recommended task executor category: unspecified-high - hub error mapping and protocol event.
   What to do / Must NOT do:
   - Adopt improvement 423 candidates 2 and 3 (G22): `src/hub.ts` re-reads `AccountsService.status()` at every engine-ready transition and every account change event, and publishes `accounts.attention {providers:[{id,name,state}]}` (new type in `src/protocol.ts`) once; repeats update the same notice; one push to the app; automatic turns are not held.
@@ -258,10 +258,10 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Parallelization: Wave 3 | Blocked by: 2 | Blocks: 7, 9
   References: `src/hub.ts:123-124,154-168`; `src/protocol.ts`; engine `anthropic-subscription/sign-in-again.js:3-58`, `core/credential-accounts.js:24-31,83`; `docs/patch-notes-next.md:2775` (improvement 423).
   Acceptance criteria: unit tests: exact engine error text -> guidance + one notice; two failed turns -> exactly one notice event; status ok -> notice cleared; seeded isolated auth.json with a `claude-cli` slot `default` carrying `signInRequired` -> status marks it `needs_attention` at start; mutation sentinels >= 20%.
-  QA scenarios: happy - contract harness with a fake provider needing attention publishes the notice at engine ready; failure - an unrelated provider error publishes nothing. Evidence `.omo/evidence/web-onboarding-login/task-8-web-onboarding-login.txt`.
+  QA scenarios: happy - contract harness with a fake provider needing attention publishes the notice when a screen reads the status after engine ready (`GET /api/accounts/status`), and engine ready alone opens no accounts session (changed by operator decision C3 option R, main command_seq 55, 2026-12-11: background reads never open the accounts session); failure - an unrelated provider error publishes nothing. Evidence `.omo/evidence/web-onboarding-login/task-8-web-onboarding-login.txt`.
   Commit: Y | feat(accounts): notify when a model account needs to sign in again
 
-- [ ] 9. Add account state and phone-safe sign-in to the Android app
+- [x] 9. Add account state and phone-safe sign-in to the Android app
   Recommended task executor category: visual-engineering - Compose screens in existing settings.
   What to do / Must NOT do:
   - New `ui/AccountsSettings.kt` wired in `ui/Screens.kt:544-549` next to notification and security settings, test tag `settings-accounts`: list from `GET /api/app/accounts`; per provider only phone-safe methods (Claude copy-code: open the sign-in URL with `openInBrowser` `AppModel.kt:2567`, then a paste field; ChatGPT: open the sign-in URL, then paste the address the browser ends on; API key field only when the gateway allows it). Every limit has a visible help line or tooltip (D6): "Remove, order and pin are on the Mac", "API keys need Tailscale or an https address; enter it on the Mac on a home Wi-Fi link", "This method needs the Mac", "Device code sign-in is planned".
@@ -276,7 +276,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - unit test drives the copy-code view and key submit against a fake server; an `accounts.attention` event shows the chat header notice whose button opens the accounts screen; failure - provider without a phone-safe method renders "This method needs the Mac"; `lan` access hides the key field and shows the help line; a fake gateway answering 404 for `/api/app/accounts` shows no `settings-accounts` section. Evidence `.omo/evidence/web-onboarding-login/task-9-web-onboarding-login.txt`.
   Commit: Y | feat(android): show model accounts and phone-safe sign-in
 
-- [ ] 10. Update user and operator documents in both languages
+- [x] 10. Update user and operator documents in both languages
   Recommended task executor category: writing - bilingual docs.
   What to do / Must NOT do:
   - Each with its `.ko.md` in the same commit: `README.md:16,19,26,34,114-158,181,192,286,348-354` (one command, the browser page, steps, automation flags, remove global `omo` steps, terminal login as alternative); `docs/operator.md:247,336,705,717` (accounts routes, Mac-only rule, front host status-only, `zigmini consent`/`--non-interactive` alternatives, remote web can no longer answer update consent); `docs/manual.md:638,651` ("Model accounts", re-login notice, phone limits); `docs/second-mac-check.md:164-198,281` (new install check); `android/README.md:5,11,124` (app accounts screen). `src/cli/messages.ts:11` if it names terminal login. English docs use English UI labels only; Korean docs Korean labels.
@@ -288,7 +288,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - todo 11 follows the README steps in its isolated run; failure - reading finds a leftover `bun add -g omo-ai` step or a terminal `/login` instruction presented as the main path -> fix before commit. Evidence `.omo/evidence/web-onboarding-login/task-10-web-onboarding-login.txt`.
   Commit: Y | docs: web onboarding and model accounts
 
-- [ ] 11. Extend the fresh-install release check and run the end-to-end onboarding QA
+- [x] 11. Extend the fresh-install release check and run the end-to-end onboarding QA
   Recommended task executor category: unspecified-high - isolated install harness and browser QA.
   What to do / Must NOT do:
   - `scripts/fresh-install-check.ts`: keep the stdin path (`:849-881`) unchanged and add a page path beside it, using an isolated agent folder without the pre-written `fake` key (`:387-389`) and loading `test/fixtures/fake-oauth-provider.ts` through that folder's `settings.json` `extensions`, so `/api/health` `accounts.ready` is false until sign-in: `zigmini setup --no-open`, read the printed URL, drive consent decline (exit 3, no home), then agree, license, install, start, gateway `/setup`; sign in `zgw-fake-key` through `/api/accounts/key`; assert `/api/health` `accounts.ready`. `--release-gate` runs both paths.
@@ -301,7 +301,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - full install to the first answered chat through the page; failure - decline leaves no home and exit 3. Evidence `.omo/evidence/web-onboarding-login/task-11-web-onboarding-login/`.
   Commit: Y | test(release): drive fresh install through the web onboarding
 
-- [ ] 12. Let the web turn on the app port when external access is chosen
+- [x] 12. Let the web turn on the app port when external access is chosen
   Recommended task executor category: unspecified-high - launchd restart path shared with the updater pattern.
   What to do / Must NOT do:
   - `POST /api/access` (now `macOnly`, todo 3) when the app port is off: write the app-port keys into `config.env` (same keys `appPortEnv` writes, `src/cli/access.ts:114-120`, `src/cli/setup.ts:376`), save the choice, answer 202 `{restarting:true}`, then restart only the gateway through a detached one-shot launchd job like the updater (`src/cli/launchd.ts:524-545` `launchUpdater` pattern); the job rewrites the gateway plist first, because `ZGW_LAN_PORT` lives in its `EnvironmentVariables` (`src/cli/launchd.ts:161,217`), then boots it out and in. The bridge keeps running (its pid file unchanged); running OMO work is not interrupted.
@@ -328,12 +328,54 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - each method reaches `done` and a chat turn uses that model; failure - a method fails -> engine error text (no secrets) recorded and a new fix todo appended. Evidence `.omo/evidence/web-onboarding-login/task-13-web-onboarding-login.md`.
   Commit: Y | test(accounts): record operator real-account checks
 
+- [x] 14. Follow-up from todo 1 (main decision, work command_seq 17): first usable account reaches already-open sessions, and the accounts session never blocks maintenance
+  Recommended task executor category: unspecified-high - done in the todo 2 lane (same files).
+  What to do / Must NOT do:
+  - Fact 4 (first-key case FAIL, `task-1-web-onboarding-login.md` "Fact 4"): when the first usable account appears, send the engine's existing `set_model` only to open main and work sessions whose model is unknown; sessions with a model are untouched; no engine patch, no session reopen (option A, main decision).
+  - Fact 1d (FAIL): an open accounts session makes `nativeMaintenanceBlocker` (`src/maintenance.ts:185-191`) answer `native_owner_unverified`; close the accounts session when no login runs and before maintenance and update.
+  Acceptance criteria: contract test fails before (first account, next turn refused "No API key found for the selected model.") and passes after for a main and a work session; a session with a model keeps it; maintenance is not blocked after a finished or cancelled login.
+  Parallelization: Wave 2 (inside todo 2) | Blocked by: 1 | Blocks: 4, 8
+
+- [x] 15. Follow-up from the todo 2 verifier (v2c-1): run a deferred model pick when a maintenance hold or an update ends without an engine restart
+  Recommended task executor category: unspecified-high - done in the todo 4 lane (it owns `src/main.ts` in wave 3).
+  What to do / Must NOT do:
+  - `quiesce()` closes the accounts session without running a deferred pick and relies on engine ready or a later release. The omo-check accept path (`host/omo-check/check.ts:140-145`) and an update that rolls back without restarting (`src/update/helper.ts:47` NOT_RESTARTED) end without an engine ready status, so main and work sessions without a model wait for the next accounts call.
+  - Run the deferred pick when the maintenance hold is released and when an update or generation handoff ends without a restart; keep the rule that the accounts session is never reopened during a hold.
+  Acceptance criteria: a guard that fails before and passes after: key set during a running login, quiesce for maintenance, hold released without an engine restart -> the main session gets exactly one pick; mutation sentinel; no pick while the hold is active.
+  Parallelization: Wave 3 (inside todo 4) | Blocked by: 2 | Blocks: -
+
+- [x] 16. Follow-up from the todo 8 verifier: wire the attention notice into the running gateway and re-read it after the gateway's own account changes
+  Recommended task executor category: unspecified-high - done in the todo 12 lane (it owns `src/main.ts` in wave 4).
+  What to do / Must NOT do:
+  - Nothing calls `hub.attachAccounts(accounts)` in `src/main.ts` (near the AccountsService construction), so the production gateway never publishes `accounts.attention` (IS-6). Wire it before the engine link starts.
+  - The engine's `auth_accounts_changed` after a gateway key set reached the link about 60 s late (todo 8 evidence `run3-contract.log` ATTN_TRACE; cause not proven). Find the cause from code flow; if the gateway's own account writes do not reach the hub promptly, re-read the attention state from the service's change hook as well, at the cause, without a timer.
+  Acceptance criteria: an integrated contract on the real `src/main.ts` path (isolated gateway with `fakeAuth`) that fails before and passes after: a fake provider needing attention publishes one `accounts.attention` when a screen reads the status after engine ready (engine ready alone opens no accounts session; operator decision C3 option R, main command_seq 55), and a key set through `POST /api/accounts/key` updates the notice without waiting for a late engine event; mutation sentinel.
+  Parallelization: Wave 4 (inside todo 12) | Blocked by: 2, 4, 8 | Blocks: 7, 9
+
+- [x] 17. Follow-up from the todo 12 verifier: the web access change must not make a later `zigmini start` restart the bridge
+  Recommended task executor category: unspecified-high - launchd service environment and plist comparison.
+  What to do / Must NOT do:
+  - After the web writes the app-port keys into `config.env`, `serviceEnvironment` merges them into every service env (`src/cli/launchd.ts:162`), so the bridge plist content differs; the next `zigmini start` sees `changed=true` (`:414`) and boots the bridge out and in (`:425`), which stops running OMO work at a later user command. Find the right fix at the cause (for example the gateway restart job also writes the bridge plist without reloading it, or the LAN keys stay out of the bridge environment if the bridge never reads them) and keep the todo 12 rule that the web restart never restarts the bridge.
+  - `restartNoAgent` puts the full plist path with the home folder into the 500 `restart_failed` message (`src/cli/launchd.ts:573`, `src/cli/messages.ts:82`): show it with `~` or the label only.
+  - `test/contract/accounts-attention-gateway.contract.test.ts:122` asserts `notices.length <= 1`: assert the exact delivery (one `accounts.attention` event, or the documented snapshot path) so a missing notice fails.
+  Acceptance criteria: a guard that fails before and passes after: web access change, then `zigmini start` in an isolated install -> bridge pid unchanged and no bootout of the bridge label; message guard for `~`; tightened contract fails when the notice is missing; mutation sentinel.
+  Parallelization: Wave 5 (parallel to todo 7; disjoint files) | Blocked by: 12 | Blocks: 11
+
+- [x] 18. Follow-up from the todo 7 verifier: remove the unused i18n key `head.loginNotice` from `web/i18n/main.js` (its only user `#login-notice` was removed by todo 7)
+  Recommended task executor category: unspecified-high - done in the todo 11 lane.
+  Acceptance criteria: no reference to the key remains (grep), settings-i18n-web and web i18n tests stay green.
+  Parallelization: Wave 6 (inside todo 11) | Blocked by: 7 | Blocks: -
+
+- [x] 19. Follow-up from the pre-dev-merge gate mutation run: the owner-guard survivor (deletion of `return false;` in `proxied`, dead code removed) and the engine-install license mutation region re-anchored after todo 6 (commits 180aa232, ac6f45ba; verifier confirmed).
+
+- [x] 20. Follow-up from the pre-dev-merge contract gate: the accounts session must not change the agent, maintenance and probe contracts of origin/dev. C1 closes an opening accounts session before a maintenance hold, C2 ends a replaced test service's login, C3 (operator decision option R, main command_seq 55) keeps background status reads (engine ready, auth_accounts_changed, sign-in error turn, /api/health) from opening the accounts session; explicit reads and user operations still open it (commits b0e278f7, 4e764b52; six origin/dev contract files 44/14 before, 58/0 after, unchanged; verifier confirmed).
+
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [ ] F1. Plan compliance audit
-- [ ] F2. Code quality review
-- [ ] F3. Real manual QA
-- [ ] F4. Ideal-state fidelity
+- [x] F1. Plan compliance audit
+- [x] F2. Code quality review
+- [x] F3. Real manual QA
+- [x] F4. Ideal-state fidelity
 
 ## Commit strategy
 - One unit branch from latest `dev` (`feat/web-onboarding-login-<id>`), one commit per todo as listed, author and committer owen-ever, no Co-authored-by trailers. Sub-task worktrees do not edit `CHANGELOG.md` or `docs/patch-notes-next.md`; the orchestrator writes the CHANGELOG `## Unreleased` line and moves the patch-note item status.
@@ -349,7 +391,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
 | IS-3 | 3, 6 | todo 3 happy (browser consent card and access form on loopback) and failure (front host 403 incl. confirmSchema), todo 6 happy (consent record equal) | `task-3-...txt`, `task-6-...txt` |
 | IS-4 | 1, 2, 4, 7 | todo 7 happy (fake OAuth + key from /setup) | `task-7-web-onboarding-login/` |
 | IS-5 | 4, 7, 9 | todo 7 happy (sign-in button before any account, chat answered); todo 9 acceptance (`ready:false` banner) | `task-7-web-onboarding-login/`, `task-9-...txt` |
-| IS-6 | 2, 8, 7, 9 | todo 8 happy (one notice at engine ready); todo 7 happy (web header notice + re-login button); todo 9 happy (app header notice) | `task-8-...txt`, `task-7-web-onboarding-login/`, `task-9-...txt` |
+| IS-6 | 2, 8, 7, 9 | todo 8 happy (one notice when a screen reads the status after engine ready, or when a key is set; C3 option R); todo 7 happy (web header notice + re-login button); todo 9 happy (app header notice) | `task-8-...txt`, `task-7-web-onboarding-login/`, `task-9-...txt` |
 | IS-7 | 2, 4, 7 | todo 4 happy (login, pin, order, reset, remove, test refusal); todo 7 happy (remove confirmation with shared-folder warning) | `task-4-...txt` |
 | IS-8 | 2, 3, 4, 7, 9 | todo 2 guard (secret sentinels absent, `accounts_change` log line without secrets) + todo 4 table | `task-2-...md`, `task-4-...txt` |
 | IS-9 | 12, 7 | todo 12 happy (browser: enabled form, lan, restart, QR) | `task-12-...txt` |

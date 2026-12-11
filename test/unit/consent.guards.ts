@@ -105,7 +105,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the start gate refuses an npm install without a valid record and never reads the notice for a checkout", run: ({ consent }) => withRoot((root) => {
 		const home = join(root, "home");
 		strictEqual(consent.startRefusal(home, "checkout", neverNotice), null);
-		const message = "권한 동의가 없습니다(안내문 버전 2). 맥 터미널에서 `zigmini consent`를 실행하세요";
+		const message = "권한 동의가 없습니다(안내문 버전 2). 맥 터미널에서 `zigmini setup`(브라우저 설치 화면이 열립니다) 또는 `zigmini consent`를 실행하세요";
 		strictEqual(consent.gateMessage(2), message);
 		strictEqual(consent.startRefusal(home, "npm", () => NOTICE), message);
 		consent.writeConsent(home, OLD);
@@ -295,6 +295,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/consent/consent.ts", anchor: "export function cliGate(" },
 	{ file: "src/consent/consent.ts", anchor: "export function consentSummary(" },
 	{ file: "src/consent/consent.ts", anchor: "export async function askConsent(" },
+	{ file: "src/consent/consent.ts", anchor: "export function gateMessage(" },
+	{ file: "src/consent/consent.ts", anchor: "export function acceptConsent(" },
 	{ file: "src/consent/consent.ts", anchor: "export async function ensureConsent(" },
 	{ file: "src/consent/consent.ts", anchor: "export async function consentCommand(" },
 	{ file: "src/cli/setup.ts", anchor: "const consent = { home: paths.home", lines: 5 },

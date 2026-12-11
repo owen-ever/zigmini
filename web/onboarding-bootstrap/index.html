@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zigmini setup</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+	<h1 id="title">zigmini setup</h1>
+	<ol id="steps"></ol>
+
+	<section id="step-language" hidden>
+		<h2 data-t="language.title"></h2>
+		<div class="row">
+			<button type="button" data-lang="en">English</button>
+			<button type="button" data-lang="ko">한국어</button>
+		</div>
+	</section>
+
+	<section id="step-consent" hidden>
+		<h2 data-t="consent.title"></h2>
+		<pre id="notice"></pre>
+		<label for="consent-answer" data-t="consent.label"></label>
+		<input id="consent-answer" autocomplete="off" spellcheck="false">
+		<div class="row">
+			<button type="button" id="consent-agree" disabled data-t="consent.agree"></button>
+			<button type="button" id="consent-decline" class="quiet" data-t="consent.decline"></button>
+		</div>
+	</section>
+
+	<section id="step-license" hidden>
+		<h2 data-t="license.title"></h2>
+		<p id="license-summary"></p>
+		<p><a href="/license" target="_blank" rel="noopener" data-t="license.full"></a></p>
+		<div class="row">
+			<button type="button" id="license-accept" data-t="license.accept"></button>
+			<button type="button" id="license-decline" class="quiet" data-t="license.decline"></button>
+		</div>
+	</section>
+
+	<section id="step-install" hidden>
+		<h2 data-t="install.title"></h2>
+		<p data-t="install.body"></p>
+		<ol id="phases"></ol>
+		<p id="install-error" class="error" hidden></p>
+		<button type="button" id="install-go" data-t="install.go"></button>
+	</section>
+
+	<section id="step-start" hidden>
+		<h2 data-t="start.title"></h2>
+		<p data-t="start.body"></p>
+		<button type="button" id="start-go" data-t="start.go"></button>
+		<p id="start-wait" hidden data-t="start.wait"></p>
+		<p id="start-error" class="error" hidden></p>
+	</section>
+
+	<section id="step-end" hidden>
+		<h2 id="end-title"></h2>
+		<p id="end-body"></p>
+	</section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

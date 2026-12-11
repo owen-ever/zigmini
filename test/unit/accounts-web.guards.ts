@@ -1,0 +1,926 @@
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { ACCOUNTS_PATH, ACCOUNTS_STATUS_PATH } from "../../src/accounts/api.ts";
+import { CHATGPT_LOGIN_METHODS, CHATGPT_PROVIDER, CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_PROVIDER, PRIMARY_PROVIDERS } from "../../src/accounts/engine-methods.ts";
+import type * as AccountsWeb from "../../web/accounts.js";
+import type * as WebI18n from "../../web/i18n.js";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { FakeDocument, type FakeEvent, type FakeNode } from "./agent-tool-web.guards.ts";
+
+// Web onboarding todo 7: mutation guard tests for the "Model accounts" settings section and the header notice
+// (web/accounts.js). They take the modules as a parameter so the mutation run can execute them against a mutated copy.
+// The page talks to a scripted gateway: each `METHOD path` has a queue of answers, the last one repeats, and a path
+// without a queue fails like a lost connection. Expected texts are read from the dictionary, never written out here.
+
+export interface Modules {
+	readonly accounts: typeof AccountsWeb;
+	readonly i18n: typeof WebI18n;
+	/** The text of web/accounts.js. */
+	readonly source: string;
+}
+
+const ROOT = join(import.meta.dir, "../..");
+const OAUTH = "zgw-fake-oauth";
+const KEY = "zgw-fake-key";
+const XAI = "xai";
+/** The fixture stand-ins for a pasted code and an API key; neither may stay anywhere in the page. */
+const CODE = "zgw-test-code-55aa";
+const SECRET = "zgw-test-secret-7f3a91";
+const NAMES: Readonly<Record<string, string>> = {
+	[CLAUDE_PROVIDER]: "Anthropic Subscription (Claude Pro/Max)", [CHATGPT_PROVIDER]: "ChatGPT Subscription", [OAUTH]: "ZGW fake OAuth", [KEY]: "ZGW fake key", [XAI]: "xAI",
+};
+
+type Account = AccountsWeb.AccountEntry;
+type Provider = AccountsWeb.ProviderEntry;
+type Login = AccountsWeb.LoginEntry;
+
+function provider(id: string, authType: string, patch: Partial<Provider> = {}): Provider {
+	return { id, name: NAMES[id] ?? id, authType, configured: false, deviceCodeOnly: false, accounts: [], ...patch };
+}
+
+/** The engine's listing order is kept on purpose out of the page's order: Claude and ChatGPT come third and fourth. */
+function listing(patch: Readonly<Record<string, Partial<Provider>>> = {}, login: Login | null = null): AccountsWeb.Listing {
+	const rows = [
+		provider(KEY, "api_key"), provider(CHATGPT_PROVIDER, "oauth"), provider(XAI, "oauth", { deviceCodeOnly: true }), provider(XAI, "api_key", { deviceCodeOnly: true }),
+		provider(CLAUDE_PROVIDER, "oauth"), provider(OAUTH, "oauth"),
+	];
+	return { providers: rows.map((row) => ({ ...row, ...(patch[`${row.id}/${row.authType}`] ?? {}) })), login };
+}
+
+function status(states: Readonly<Record<string, AccountsWeb.ProviderState>> = {}, unsupported = false): AccountsWeb.StatusBody {
+	return {
+		ready: Object.values(states).includes("ok"), unsupported,
+		providers: [CLAUDE_PROVIDER, CHATGPT_PROVIDER, KEY, XAI, OAUTH].map((id) => ({ id, name: NAMES[id]!, state: states[id] ?? "none" })),
+	};
+}
+
+interface Answer { readonly status: number; readonly body: unknown }
+interface Call { readonly via: "owner" | "plain"; readonly method: string; readonly path: string; readonly body: Record<string, unknown> | null; readonly typed: readonly string[] }
+interface Timer { readonly run: () => unknown; readonly ms: number; cancelled: boolean; fired: boolean }
+
+const answer = (body: unknown, code = 200): Answer => ({ status: code, body });
+const STATUS = `GET ${ACCOUNTS_STATUS_PATH}`;
+const LIST = `GET ${ACCOUNTS_PATH}`;
+const LOGIN = `${ACCOUNTS_PATH}/login`;
+
+function rig(m: Modules, script: Record<string, Answer[]>) {
+	const document = new FakeDocument();
+	const body = document.createElement("div");
+	document.body.append(body);
+	const calls: Call[] = [];
+	const timers: Timer[] = [];
+	const statuses: unknown[] = [];
+	const via = (kind: Call["via"]) => async (path: string, init: { method?: string; body?: string } = {}) => {
+		const method = init.method ?? "GET";
+		calls.push({ via: kind, method, path, body: init.body === undefined ? null : JSON.parse(init.body) as Record<string, unknown>, typed: body.querySelectorAll("input").map((input) => input.value) });
+		// No guard sends this many requests: a page that reads in a loop fails here at once instead of running into a time limit.
+		if (calls.length > 300) throw new Error("request loop");
+		const queue = script[`${method} ${path}`];
+		if (queue === undefined) throw new TypeError(`connection lost: ${method} ${path}`);
+		const next = queue.length > 1 ? queue.shift()! : queue[0]!;
+		return Response.json(next.body, { status: next.status });
+	};
+	const controller = m.accounts.mountAccounts({
+		document, body, request: via("owner"), fetch: via("plain"),
+		setTimeout: (run, ms) => {
+			const timer: Timer = { run: () => { timer.fired = true; return run(); }, ms, cancelled: false, fired: false };
+			timers.push(timer);
+			return timer;
+		},
+		clearTimeout: (timer) => { (timer as Timer).cancelled = true; },
+		onStatus: (read) => { statuses.push(read); },
+	});
+	const sent = () => calls.filter((call) => call.method !== "GET").map((call) => [call.via, call.method, call.path, call.body]);
+	/** The timers still waiting: neither cancelled nor run. */
+	const live = () => timers.filter((timer) => !timer.cancelled && !timer.fired);
+	return { document, body, calls, timers, statuses, controller, script, sent, live };
+}
+
+function one(root: FakeNode, selector: string): FakeNode {
+	const node = root.querySelector(selector);
+	if (node === null) throw new Error(`missing ${selector}`);
+	return node;
+}
+
+const row = (root: FakeNode, id: string) => one(root, `[data-provider="${id}"]`);
+const account = (root: FakeNode, id: string, name: string) => one(row(root, id), `[data-account="${name}"]`);
+const actions = (root: FakeNode) => root.querySelectorAll("[data-action]").map((node) => node.getAttribute("data-action"));
+const event = (target: FakeNode, type = "click"): FakeEvent => ({ type, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } });
+
+/** A press on an enabled control, waited to its end; a disabled control takes none, like the browser. */
+async function press(node: FakeNode): Promise<void> {
+	if (node.disabled) return;
+	await node.onclick?.call(node, event(node));
+}
+
+async function submit(form: FakeNode): Promise<FakeEvent> {
+	const sent = event(form, "submit");
+	const handler = (form as unknown as { onsubmit?: (ev: FakeEvent) => unknown }).onsubmit;
+	if (typeof handler !== "function") throw new Error("form has no submit handler");
+	await handler.call(form, sent);
+	return sent;
+}
+
+/** Every string a node of the page holds outside a typed field: texts, attributes and data values. */
+function held(root: FakeNode): string[] {
+	const out: string[] = [];
+	const walk = (node: FakeNode) => {
+		out.push(node.text, node.className, node.title, node.placeholder, ...node.attrs.values(), ...Object.values(node.dataset));
+		for (const child of node.children) walk(child);
+	};
+	walk(root);
+	return out;
+}
+
+const SELECT: Login = { provider: OAUTH, phase: "prompt", url: "https://example.com/fake-login?state=1", progress: "Waiting for the fake sign-in to finish",
+	prompt: { dialogId: "d-select", method: "select", title: "Select ZGW fake login method:", options: ["Browser login (default)", "Paste code login (headless)"], secret: false } };
+const PASTE: Login = { provider: OAUTH, phase: "prompt", url: SELECT.url, progress: SELECT.progress,
+	prompt: { dialogId: "d-paste", method: "input", title: "Paste the code shown after you sign in:", secret: true } };
+const WAITING: Login = { provider: OAUTH, phase: "url", url: SELECT.url, progress: SELECT.progress };
+const DONE: Login = { provider: OAUTH, phase: "done", url: SELECT.url, progress: SELECT.progress };
+const CLAUDE_ACCOUNTS: readonly Account[] = [
+	{ name: "default", pinned: true, store: "claude-cli", signIn: "needs_sign_in" }, { name: "work", pinned: false, store: "claude-cli", signIn: "signed_in" },
+	{ name: "env-1", pinned: false, source: "env" }, { name: "held", pinned: false, blocked: true, blockedReason: "auth_error" }, { name: "spare", pinned: false, unused: true },
+];
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "constants-the-engine-facts-and-paths-the-page-repeats-equal-the-gateways", run: ({ accounts: m }) => {
+		deepStrictEqual([m.CLAUDE_PROVIDER, m.CHATGPT_PROVIDER, [...m.PRIMARY_PROVIDERS]], [CLAUDE_PROVIDER, CHATGPT_PROVIDER, [...PRIMARY_PROVIDERS]]);
+		strictEqual(m.DEVICE_CODE_LABEL, CHATGPT_LOGIN_METHODS.deviceCode.label);
+		strictEqual(m.ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX);
+		deepStrictEqual([m.ACCOUNTS_PATH, m.ACCOUNTS_STATUS_PATH], [ACCOUNTS_PATH, ACCOUNTS_STATUS_PATH]);
+		// Once a second: the plan's bounded poll of the access restart uses the same step (web/app.js ACCESS_POLL_MS).
+		strictEqual(m.LOGIN_POLL_MS, 1000);
+	} },
+	{ name: "rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order", run: ({ accounts: m }) => {
+		const rows = m.providerRows(listing({
+			[`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" },
+		}), status({ [CLAUDE_PROVIDER]: "needs_attention", [KEY]: "ok" }));
+		deepStrictEqual(rows.map((entry) => entry.id), [KEY, CHATGPT_PROVIDER, XAI, CLAUDE_PROVIDER, OAUTH]);
+		const groups = m.providerGroups(rows);
+		deepStrictEqual([groups.primary.map((entry) => entry.id), groups.other.map((entry) => entry.id)], [[CLAUDE_PROVIDER, CHATGPT_PROVIDER], [KEY, XAI, OAUTH]]);
+		const by = (id: string) => rows.find((entry) => entry.id === id)!;
+		deepStrictEqual(by(CLAUDE_PROVIDER), { id: CLAUDE_PROVIDER, name: NAMES[CLAUDE_PROVIDER], primary: true, signIn: true, key: false, keyHint: null, configured: true,
+			deviceCodeOnly: false, state: "needs_attention", accounts: CLAUDE_ACCOUNTS });
+		deepStrictEqual(by(KEY), { id: KEY, name: NAMES[KEY], primary: false, signIn: false, key: true, keyHint: "3a91", configured: true, deviceCodeOnly: false, state: "ok", accounts: [] });
+		// A provider the engine lists once per sign-in kind is one row that offers both.
+		deepStrictEqual([by(XAI).signIn, by(XAI).key, by(XAI).deviceCodeOnly, by(XAI).configured, by(XAI).state], [true, true, true, false, "none"]);
+		// Only the listed primary shows: a gateway that lists ChatGPT alone has no Claude row.
+		const alone = m.providerGroups(m.providerRows({ providers: [provider(CHATGPT_PROVIDER, "oauth")], login: null }, status()));
+		deepStrictEqual([alone.primary.map((entry) => entry.id), alone.other], [[CHATGPT_PROVIDER], []]);
+		// Without a status read a configured provider counts as signed in and any other as not.
+		deepStrictEqual(m.providerRows(listing({ [`${OAUTH}/oauth`]: { configured: true } }), null).map((entry) => entry.state), ["none", "none", "none", "none", "ok"]);
+		deepStrictEqual(m.providerRows(null, status()), []);
+	} },
+	{ name: "rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account", run: ({ accounts: m }) => {
+		const claude = m.providerRows(listing({ [`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS } }), status())[3]!;
+		deepStrictEqual(m.accountRows(claude), [
+			{ name: "default", pinned: true, readOnly: false, needsSignIn: true, blocked: null, unused: false, canTest: true, canUp: false, canDown: true },
+			{ name: "work", pinned: false, readOnly: false, needsSignIn: false, blocked: null, unused: false, canTest: true, canUp: true, canDown: true },
+			{ name: "env-1", pinned: false, readOnly: true, needsSignIn: false, blocked: null, unused: false, canTest: false, canUp: false, canDown: false },
+			{ name: "held", pinned: false, readOnly: false, needsSignIn: false, blocked: "auth_error", unused: false, canTest: false, canUp: true, canDown: true },
+			{ name: "spare", pinned: false, readOnly: false, needsSignIn: false, blocked: null, unused: true, canTest: false, canUp: true, canDown: false },
+		]);
+		// The same accounts under another provider: the engine tests Claude CLI logins only.
+		const other = m.providerRows({ providers: [provider(CHATGPT_PROVIDER, "oauth", { configured: true, accounts: CLAUDE_ACCOUNTS })], login: null }, status())[0]!;
+		deepStrictEqual(m.accountRows(other).map((entry) => entry.canTest), [false, false, false, false, false]);
+		// A signed-out login reads as needing a sign-in; a block without a reason still shows as blocked.
+		const odd = m.providerRows({ providers: [provider(OAUTH, "oauth", { accounts: [{ name: "a", pinned: false, signedOut: true }, { name: "b", pinned: false, blocked: true }] })], login: null }, null)[0]!;
+		deepStrictEqual(m.accountRows(odd).map((entry) => [entry.needsSignIn, entry.blocked]), [[true, null], [false, ""]]);
+		// Moving swaps two stored accounts; the environment account is no part of the order the gateway takes.
+		deepStrictEqual(m.movedNames(claude, "work", -1), ["work", "default", "held", "spare"]);
+		deepStrictEqual(m.movedNames(claude, "work", 1), ["default", "held", "work", "spare"]);
+		deepStrictEqual(m.movedNames(claude, "held", 1), ["default", "work", "spare", "held"]);
+	} },
+	{ name: "rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider", run: ({ accounts: m }) => {
+		const two = [{ name: "default", pinned: false }, { name: "login-2", pinned: false }];
+		const rows = (patch: Readonly<Record<string, Partial<Provider>>>, states: Readonly<Record<string, AccountsWeb.ProviderState>>) => m.providerRows(listing(patch), status(states));
+		const single = rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!] } }, { [OAUTH]: "ok" });
+		strictEqual(m.lastUsable(single, OAUTH, "default"), true);
+		strictEqual(m.lastUsable(single, OAUTH, "other"), false);
+		strictEqual(m.lastUsable(single, KEY, "default"), false);
+		strictEqual(m.lastUsable(rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: two } }, { [OAUTH]: "ok" }), OAUTH, "default"), false);
+		// A login the engine never uses does not count: removing the other one leaves nothing usable.
+		strictEqual(m.lastUsable(rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!, { name: "spare", pinned: false, unused: true }] } }, { [OAUTH]: "ok" }), OAUTH, "default"), true);
+		const both = rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } }, { [OAUTH]: "ok", [KEY]: "ok" });
+		strictEqual(m.lastUsable(both, OAUTH, "default"), false);
+		// A provider that must sign in again answers no turn, so the key is the last usable one; a key has no account name.
+		const key = rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } }, { [OAUTH]: "needs_attention", [KEY]: "ok" });
+		strictEqual(m.lastUsable(key, KEY, null), true);
+		strictEqual(m.lastUsable(key, OAUTH, "default"), false);
+		strictEqual(m.lastUsable(rows({}, {}), OAUTH, "default"), false);
+	} },
+	{ name: "login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option", run: ({ accounts: m, i18n }) => {
+		strictEqual(m.loginPanel(null), null);
+		for (const [phase, running] of [["starting", true], ["url", true], ["prompt", true], ["done", false], ["failed", false], ["interrupted", false]] as const) {
+			strictEqual(m.loginRunning({ provider: OAUTH, phase }), running, phase);
+			strictEqual(m.loginPanel({ provider: OAUTH, phase })!.running, running, phase);
+		}
+		deepStrictEqual([m.loginRunning(null), m.loginRunning(undefined)], [false, false]);
+		const select = m.loginPanel(SELECT)!;
+		deepStrictEqual([select.provider, select.phase, select.link, select.progress, select.error], [OAUTH, "prompt", SELECT.url, SELECT.progress, false]);
+		deepStrictEqual(select.prompt, { dialogId: "d-select", kind: "select", title: "Select ZGW fake login method:", message: null, placeholder: null, helper: null, masked: true,
+			options: [{ label: "Browser login (default)", terminalOnly: false }, { label: "Paste code login (headless)", terminalOnly: false }] });
+		// A sign-in address that is not https is never a link (the gateway ends such a login; the page does not rely on it).
+		for (const url of ["http://example.com/x", "javascript:alert(1)", "//example.com/x", ""]) strictEqual(m.loginPanel({ ...WAITING, url })!.link, null, url);
+		strictEqual(m.loginPanel({ provider: OAUTH, phase: "starting" })!.link, null);
+		deepStrictEqual([m.loginPanel(WAITING)!.prompt, m.loginPanel(WAITING)!.progress], [null, SELECT.progress]);
+		strictEqual(m.loginPanel({ provider: OAUTH, phase: "starting" })!.progress, null);
+		const prompt = (login: Login) => m.loginPanel(login)!.prompt!;
+		const typed = prompt({ ...PASTE, prompt: { ...PASTE.prompt!, message: "second line", placeholder: "code" } });
+		deepStrictEqual([typed.kind, typed.message, typed.placeholder, typed.options, typed.helper], ["input", "second line", "code", [], null]);
+		strictEqual(prompt({ ...PASTE, prompt: { ...PASTE.prompt!, method: "editor" } }).kind, "input");
+		strictEqual(prompt({ ...PASTE, prompt: { ...PASTE.prompt!, method: "confirm" } }).kind, "other");
+		// Plan D5: only the ChatGPT device-code method is the terminal's; the same label of another provider is not.
+		const methods = { ...SELECT.prompt!, options: [CHATGPT_LOGIN_METHODS.browser.label, CHATGPT_LOGIN_METHODS.deviceCode.label] };
+		deepStrictEqual(prompt({ ...SELECT, provider: CHATGPT_PROVIDER, prompt: methods }).options.map((option) => option.terminalOnly), [false, true]);
+		deepStrictEqual(prompt({ ...SELECT, prompt: methods }).options.map((option) => option.terminalOnly), [false, false]);
+		deepStrictEqual([m.terminalOnlyOption(CHATGPT_PROVIDER, m.DEVICE_CODE_LABEL), m.terminalOnlyOption(CLAUDE_PROVIDER, m.DEVICE_CODE_LABEL), m.terminalOnlyOption(CHATGPT_PROVIDER, "Browser login (default)")], [true, false, false]);
+		// Helper lines exist for the two primary providers only, one per kind of prompt, each with its own text in both languages.
+		const helpers = [
+			prompt({ ...SELECT, provider: CLAUDE_PROVIDER }).helper, prompt({ ...PASTE, provider: CLAUDE_PROVIDER }).helper,
+			prompt({ ...PASTE, provider: CLAUDE_PROVIDER, prompt: { ...PASTE.prompt!, title: `${CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX}default; press Enter to add account-2)` } }).helper,
+			prompt({ ...SELECT, provider: CHATGPT_PROVIDER }).helper, prompt({ ...PASTE, provider: CHATGPT_PROVIDER }).helper,
+		];
+		deepStrictEqual(helpers, ["accounts.helper.claude.select", "accounts.helper.claude.paste", "accounts.helper.claude.name", "accounts.helper.chatgpt.select", "accounts.helper.chatgpt.paste"]);
+		// The name prompt is Claude's: the same title under ChatGPT is an ordinary typed prompt.
+		strictEqual(prompt({ ...PASTE, provider: CHATGPT_PROVIDER, prompt: { ...PASTE.prompt!, title: `${CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX}default)` } }).helper, "accounts.helper.chatgpt.paste");
+		// What is typed stays hidden (a code or a key) except that name: Claude's code prompt, and the same title under another provider, stay hidden.
+		const naming = { ...PASTE.prompt!, title: `${CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX}default; press Enter to add account-2)` };
+		deepStrictEqual([prompt(PASTE).masked, prompt({ ...PASTE, provider: CLAUDE_PROVIDER }).masked, prompt({ ...PASTE, provider: CLAUDE_PROVIDER, prompt: naming }).masked,
+			prompt({ ...PASTE, provider: CHATGPT_PROVIDER, prompt: naming }).masked, prompt({ ...PASTE, prompt: naming }).masked], [true, true, false, true, true]);
+		for (const key of helpers) {
+			const texts = (["en", "ko"] as const).map((lang) => { i18n.setLanguage(lang, null); return i18n.t(key!); });
+			i18n.setLanguage("en", null);
+			ok(texts.every((text) => text !== key && text.trim() !== ""), key!);
+			notStrictEqual(texts[0], texts[1], key!);
+		}
+	} },
+	{ name: "login-every-end-has-its-own-line-and-a-failure-carries-the-engines-message", run: ({ accounts: m, i18n: { t } }) => {
+		const line = (login: Login) => m.loginPanel(login)!.line;
+		strictEqual(line({ provider: OAUTH, phase: "starting" }), t("accounts.login.starting"));
+		strictEqual(line(WAITING), t("accounts.login.url"));
+		strictEqual(line(SELECT), t("accounts.login.prompt"));
+		deepStrictEqual([line(DONE), m.loginPanel(DONE)!.error], [t("accounts.login.done"), false]);
+		for (const code of ["unsafe_url", "deadline", "cancelled", "engine_error"]) {
+			const failed = m.loginPanel({ provider: OAUTH, phase: "failed", error: code })!;
+			deepStrictEqual([failed.line, failed.error], [t(`accounts.login.failed.${code}`), true], code);
+		}
+		// The engine's own failure text is shown after the page's line; without one the line stands alone.
+		strictEqual(line({ provider: OAUTH, phase: "failed", error: "login_failed", message: "The pasted code was not accepted" }), `${t("accounts.login.failed.login_failed")} The pasted code was not accepted`);
+		strictEqual(line({ provider: OAUTH, phase: "failed", error: "login_failed" }), t("accounts.login.failed.login_failed"));
+		// A code this page does not know is shown as the code, never as a missing dictionary key.
+		strictEqual(line({ provider: OAUTH, phase: "failed", error: "new_engine_code" }), t("accounts.login.failed.other", { code: "new_engine_code" }));
+		for (const reason of ["gateway_restarted", "engine_disconnected", "update"]) {
+			const stopped = m.loginPanel({ provider: OAUTH, phase: "interrupted", error: reason })!;
+			deepStrictEqual([stopped.line, stopped.error], [t("accounts.login.interrupted"), true], reason);
+		}
+		const lines = [line({ provider: OAUTH, phase: "starting" }), line(WAITING), line(SELECT), line(DONE), line({ provider: OAUTH, phase: "failed", error: "deadline" }), line({ provider: OAUTH, phase: "interrupted" })];
+		strictEqual(new Set(lines).size, lines.length);
+	} },
+	{ name: "errors-a-refusal-reads-as-its-own-line-and-the-gateways-sentence-is-kept-where-it-wrote-one", run: ({ accounts: m, i18n: { t } }) => {
+		strictEqual(m.failureLine(0, null), t("accounts.error.network"));
+		for (const code of ["accounts_busy", "login_in_progress", "prompt_gone", "invalid_answer", "key_rejected", "test_unsupported", "engine_not_ready"]) {
+			// The message of these is a field name or a reason word, not a sentence for the user.
+			strictEqual(m.failureLine(409, { ok: false, error: code, message: "maintenance" }), t(`accounts.error.${code}`), code);
+		}
+		strictEqual(m.failureLine(502, { ok: false, error: "engine_error", message: "account_reset: Provider account not found." }), t("accounts.error.engine_error", { message: "account_reset: Provider account not found." }));
+		strictEqual(m.failureLine(502, { ok: false, error: "engine_error" }), t("accounts.error.engine_error", { message: "" }));
+		// The gateway's own bilingual refusals (Mac only, device code, phone link) are shown as written.
+		strictEqual(m.failureLine(409, { ok: false, error: "device_code_unsupported", message: "This sign-in needs a device code" }), "This sign-in needs a device code");
+		strictEqual(m.failureLine(403, { ok: false, code: "mac_only", error: "forbidden_origin", message: "Only on the Mac" }), "Only on the Mac");
+		for (const body of [null, {}, { error: 5 }, { error: "new_code" }, { error: "new_code", message: "" }, { message: 7 }]) strictEqual(m.failureLine(500, body), t("accounts.error.http", { status: 500 }), JSON.stringify(body));
+		strictEqual(m.failureLine(404, "plain"), t("accounts.error.http", { status: 404 }));
+	} },
+	{ name: "head-the-view-is-the-sign-in-button-without-an-account-the-notice-when-one-must-sign-in-again-and-nothing-otherwise", run: ({ accounts: m, i18n: { t } }) => {
+		deepStrictEqual(m.headView(null, []), { shown: false, notice: null, label: "" });
+		deepStrictEqual(m.headView(status({ [OAUTH]: "ok" }), []), { shown: false, notice: null, label: "" });
+		deepStrictEqual(m.headView(status(), []), { shown: true, notice: null, label: t("accounts.head.signIn") });
+		// An engine without the sign-in commands still leads to the section, which explains the terminal way.
+		deepStrictEqual(m.headView(status({}, true), []), { shown: true, notice: null, label: t("accounts.head.signIn") });
+		const attention = [{ id: CLAUDE_PROVIDER, name: NAMES[CLAUDE_PROVIDER]! }, { id: KEY, name: NAMES[KEY]! }];
+		const notice = { shown: true, notice: t("accounts.head.attention", { names: `${NAMES[CLAUDE_PROVIDER]}, ${NAMES[KEY]}` }), label: t("accounts.head.relogin") };
+		// The notice wins over the plain sign-in button, with or without another usable account, and before any status read.
+		deepStrictEqual(m.headView(status({ [OAUTH]: "ok" }), attention), notice);
+		deepStrictEqual(m.headView(status(), attention), notice);
+		deepStrictEqual(m.headView(null, attention), notice);
+		ok(notice.notice.includes(NAMES[CLAUDE_PROVIDER]!) && notice.notice.includes(NAMES[KEY]!));
+		notStrictEqual(t("accounts.head.relogin"), t("accounts.head.signIn"));
+	} },
+	{ name: "head-the-button-opens-the-section-and-status-reads-events-and-language-redraw-it", run: async ({ accounts: m, i18n }) => {
+		const document = new FakeDocument();
+		const notice = document.createElement("span");
+		const button = document.createElement("button");
+		const answers: (Answer | null)[] = [];
+		const reads: string[] = [];
+		let opened = 0;
+		const head = m.mountAccountsHead({ notice, button, open: () => { opened += 1; }, fetch: async (path) => {
+			reads.push(path);
+			const next = answers.shift();
+			if (!next) throw new TypeError("connection lost");
+			return Response.json(next.body, { status: next.status });
+		} });
+		const shown = () => [notice.hidden, notice.textContent, button.hidden, button.textContent];
+		// Before any read nothing shows.
+		deepStrictEqual(shown(), [true, "", true, ""]);
+		await press(button);
+		strictEqual(opened, 1);
+		answers.push(answer(status()));
+		await head.refresh();
+		deepStrictEqual([reads, shown()], [[ACCOUNTS_STATUS_PATH], [true, "", false, i18n.t("accounts.head.signIn")]]);
+		// A read that fails (engine not ready, busy, connection lost) keeps what is shown.
+		answers.push(answer({ ok: false, error: "engine_not_ready" }, 503), answer({ ok: false, error: "accounts_busy" }, 409), null);
+		await head.refresh();
+		await head.refresh();
+		await head.refresh();
+		deepStrictEqual([reads.length, shown()], [4, [true, "", false, i18n.t("accounts.head.signIn")]]);
+		// The section hands in a status it read itself: a provider that must sign in again becomes the notice.
+		head.status(status({ [OAUTH]: "ok", [CLAUDE_PROVIDER]: "needs_attention" }));
+		const again = i18n.t("accounts.head.attention", { names: NAMES[CLAUDE_PROVIDER]! });
+		deepStrictEqual([reads.length, shown()], [4, [false, again, false, i18n.t("accounts.head.relogin")]]);
+		head.status(status({ [OAUTH]: "ok" }));
+		deepStrictEqual(shown(), [true, "", true, ""]);
+		// The accounts.attention event replaces the notice at once and reads the status again for the ready flag.
+		answers.push(answer(status({ [OAUTH]: "ok", [KEY]: "needs_attention" })));
+		const settled = head.event({ type: "accounts.attention", data: { providers: [{ id: KEY, name: NAMES[KEY]!, state: "needs_attention" }] } });
+		deepStrictEqual(shown(), [false, i18n.t("accounts.head.attention", { names: NAMES[KEY]! }), false, i18n.t("accounts.head.relogin")]);
+		await settled;
+		deepStrictEqual([reads.length, shown()[1]], [5, i18n.t("accounts.head.attention", { names: NAMES[KEY]! })]);
+		// An empty event clears it; the failed read after it keeps that.
+		answers.push(null);
+		await head.event({ type: "accounts.attention", data: { providers: [] } });
+		deepStrictEqual([reads.length, shown()], [6, [true, "", true, ""]]);
+		// The snapshot of a new connection carries the current notice and reads the status; engine ready reads it too.
+		answers.push(null);
+		await head.event({ type: "state.snapshot", data: { omo: "connecting", accountsAttention: { providers: [{ id: CLAUDE_PROVIDER, name: NAMES[CLAUDE_PROVIDER]!, state: "needs_attention" }] } } });
+		deepStrictEqual([reads.length, shown()[1]], [7, again]);
+		answers.push(answer(status()));
+		await head.event({ type: "omo.status", data: { status: "ready" } });
+		deepStrictEqual([reads.length, shown()], [8, [true, "", false, i18n.t("accounts.head.signIn")]]);
+		// Any other event, and an engine status that is not ready, reads nothing.
+		for (const other of [{ type: "omo.status", data: { status: "connecting" } }, { type: "turn.completed", data: {} }, { type: "message.final", data: { text: "x" } }]) await head.event(other);
+		strictEqual(reads.length, 8);
+		// A snapshot without the field (nothing to show yet) still reads the status.
+		answers.push(answer(status({ [OAUTH]: "ok" })));
+		await head.event({ type: "state.snapshot", data: { omo: "ready" } });
+		deepStrictEqual([reads.length, shown()], [9, [true, "", true, ""]]);
+		// A language change redraws the texts.
+		head.status(status());
+		i18n.setLanguage("ko", null);
+		try {
+			deepStrictEqual(shown(), [true, "", false, i18n.t("accounts.head.signIn")]);
+			notStrictEqual(button.textContent, "accounts.head.signIn");
+		} finally {
+			i18n.setLanguage("en", null);
+		}
+		strictEqual(button.textContent, i18n.t("accounts.head.signIn"));
+	} },
+	{ name: "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other", run: async (m) => {
+		const { t } = m.i18n;
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())] });
+		await r.controller.start();
+		// The status is open to every caller; the listing is the Mac's and goes out with the owner proof.
+		deepStrictEqual(r.calls.map((call) => [call.via, call.method, call.path]), [["plain", "GET", ACCOUNTS_STATUS_PATH], ["owner", "GET", ACCOUNTS_PATH]]);
+		deepStrictEqual(r.statuses, [status()]);
+		const primary = one(r.body, '[data-part="primary"]');
+		deepStrictEqual(primary.children.map((item) => [item.getAttribute("data-provider"), item.getAttribute("data-state"), actions(item)]),
+			[[CLAUDE_PROVIDER, "none", ["sign-in"]], [CHATGPT_PROVIDER, "none", ["sign-in"]]]);
+		for (const item of primary.children) {
+			const signIn = one(item, '[data-action="sign-in"]');
+			deepStrictEqual([signIn.tagName, signIn.type, signIn.disabled, signIn.textContent, signIn.classList.contains("text-btn")], ["button", "button", false, t("accounts.signIn"), true]);
+			deepStrictEqual([one(item, ".device-name").textContent, one(item, ".device-sub").textContent], [NAMES[item.getAttribute("data-provider")!], t("accounts.state.none")]);
+		}
+		const other = one(r.body, '[data-part="other"]');
+		deepStrictEqual([other.tagName, one(other, "summary").textContent], ["details", t("accounts.other", { count: 3 })]);
+		deepStrictEqual(other.querySelectorAll("[data-provider]").map((item) => [item.getAttribute("data-provider"), actions(item)]),
+			[[KEY, ["key"]], [XAI, ["terminal-only", "key"]], [OAUTH, ["sign-in"]]]);
+		strictEqual(one(row(r.body, KEY), '[data-action="key"]').textContent, t("accounts.key.enter"));
+		deepStrictEqual([one(r.body, '[data-part="summary"]').textContent, one(r.body, '[data-part="summary"]').getAttribute("role")], [t("accounts.summary.none"), "status"]);
+		strictEqual(one(r.body, '[data-part="intro"]').textContent, t("accounts.intro"));
+		deepStrictEqual([r.live(), r.sent()], [[], []]);
+		// No field, no login panel, no confirmation and no note before the user asks for one.
+		deepStrictEqual(r.body.querySelectorAll('input, [data-part="login"], [data-part="confirm"], [data-part="note"]'), []);
+	} },
+	{ name: "panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request", run: async (m) => {
+		const { t } = m.i18n;
+		const page = listing({
+			[`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" },
+			[`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] },
+		});
+		const r = rig(m, { [STATUS]: [answer(status({ [CLAUDE_PROVIDER]: "needs_attention", [KEY]: "ok", [OAUTH]: "ok" }))], [LIST]: [answer(page)] });
+		await r.controller.start();
+		strictEqual(one(r.body, '[data-part="summary"]').textContent, t("accounts.summary.attention"));
+		const claude = row(r.body, CLAUDE_PROVIDER);
+		deepStrictEqual([claude.getAttribute("data-state"), one(claude, ".account-head .device-sub").textContent, one(claude, '[data-action="sign-in"]').textContent],
+			["needs_attention", t("accounts.state.needs_attention"), t("accounts.addAccount")]);
+		deepStrictEqual(claude.querySelectorAll("[data-account]").map((item) => [item.getAttribute("data-account"), one(item, ".device-sub").textContent, actions(item)]), [
+			["default", `${t("accounts.account.pinned")} · ${t("accounts.account.needsSignIn")}`, ["relogin", "test", "pin", "down", "remove"]],
+			["work", t("accounts.state.ok"), ["relogin", "test", "pin", "up", "down", "remove"]],
+			["env-1", t("accounts.account.env"), []],
+			["held", t("accounts.account.blocked", { reason: "auth_error" }), ["relogin", "pin", "up", "down", "remove"]],
+			["spare", t("accounts.account.unused"), ["relogin", "up", "remove"]],
+		]);
+		const test = one(account(r.body, CLAUDE_PROVIDER, "work"), '[data-action="test"]');
+		// Plan G24: the button's own label says what a press costs (the dictionary text of accounts.test).
+		strictEqual(test.textContent, t("accounts.test"));
+		deepStrictEqual([one(account(r.body, CLAUDE_PROVIDER, "default"), '[data-action="pin"]').getAttribute("aria-pressed"), one(account(r.body, CLAUDE_PROVIDER, "default"), '[data-action="pin"]').textContent],
+			["true", t("accounts.unpin")]);
+		deepStrictEqual([one(account(r.body, CLAUDE_PROVIDER, "work"), '[data-action="pin"]').getAttribute("aria-pressed"), one(account(r.body, CLAUDE_PROVIDER, "work"), '[data-action="pin"]').textContent],
+			["false", t("accounts.pin")]);
+		for (const [action, key] of [["up", "accounts.up"], ["down", "accounts.down"]] as const) strictEqual(one(account(r.body, CLAUDE_PROVIDER, "work"), `[data-action="${action}"]`).getAttribute("aria-label"), t(key));
+		// No Test anywhere else; one account is enough for the start button to read "Add an account".
+		deepStrictEqual([actions(row(r.body, OAUTH)), one(row(r.body, OAUTH), '[data-action="sign-in"]').textContent], [["sign-in", "relogin", "pin", "remove"], t("accounts.addAccount")]);
+		// A stored key shows its hint and can be replaced or removed.
+		const key = row(r.body, KEY);
+		deepStrictEqual([one(key, ".device-sub").textContent, actions(key), one(key, '[data-action="key"]').textContent],
+			[`${t("accounts.state.ok")} · ${t("accounts.key.hint", { hint: "3a91" })}`, ["key", "remove-key"], t("accounts.key.replace")]);
+		strictEqual(one(r.body, '[data-part="summary"]').textContent === t("accounts.summary.ready"), false);
+		const ready = rig(m, { [STATUS]: [answer(status({ [OAUTH]: "ok" }))], [LIST]: [answer(page)] });
+		await ready.controller.start();
+		strictEqual(one(ready.body, '[data-part="summary"]').textContent, t("accounts.summary.ready"));
+	} },
+	{ name: "panel-a-device-code-provider-and-a-device-code-option-are-disabled-as-terminal-only-with-a-tooltip-naming-omo-and-login", run: async (m) => {
+		const { t } = m.i18n;
+		const methods: Login = { provider: CHATGPT_PROVIDER, phase: "prompt", prompt: { dialogId: "d-methods", method: "select", title: "Select login method:", secret: false,
+			options: [CHATGPT_LOGIN_METHODS.browser.label, CHATGPT_LOGIN_METHODS.deviceCode.label] } };
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())], [`POST ${LOGIN}`]: [answer({ login: methods })], [`POST ${LOGIN}/answer`]: [answer({ login: { provider: CHATGPT_PROVIDER, phase: "starting" } })] });
+		await r.controller.start();
+		const xai = row(r.body, XAI);
+		const off = one(xai, '[data-action="terminal-only"]');
+		deepStrictEqual([off.tagName, off.disabled, off.textContent], ["button", true, t("accounts.terminalOnly")]);
+		const tip = one(xai, ".info-tip");
+		deepStrictEqual([tip.tagName, tip.type, tip.getAttribute("data-tip-keep"), tip.getAttribute("data-tip"), tip.getAttribute("aria-label"), tip.textContent],
+			["button", "button", "", t("accounts.terminalOnly.tip"), t("accounts.details"), "i"]);
+		// The disabled control and its icon are one group, so a narrow row wraps them together and the icon never lands beside another button.
+		deepStrictEqual([off.parentNode === tip.parentNode, off.parentNode!.className, off.parentNode!.children.length], [true, "account-off", 2]);
+		// The tooltip names the terminal way with its two commands, in both languages.
+		for (const lang of ["en", "ko"] as const) {
+			m.i18n.setLanguage(lang, null);
+			ok(m.i18n.t("accounts.terminalOnly.tip").includes("omo") && m.i18n.t("accounts.terminalOnly.tip").includes("/login"), lang);
+		}
+		m.i18n.setLanguage("en", null);
+		await press(off);
+		deepStrictEqual(r.sent(), []);
+		// Its API key stays usable: only the device-code sign-in is the terminal's.
+		strictEqual(one(xai, '[data-action="key"]').disabled, false);
+		// The same rule inside a login: the ChatGPT device-code method is shown, disabled, with the same tooltip.
+		await press(one(row(r.body, CHATGPT_PROVIDER), '[data-action="sign-in"]'));
+		const panel = one(row(r.body, CHATGPT_PROVIDER), '[data-part="login"]');
+		const options = panel.querySelectorAll("[data-option]");
+		deepStrictEqual(options.map((option) => [option.getAttribute("data-option"), option.disabled, option.textContent]), [
+			[CHATGPT_LOGIN_METHODS.browser.label, false, CHATGPT_LOGIN_METHODS.browser.label],
+			[CHATGPT_LOGIN_METHODS.deviceCode.label, true, `${CHATGPT_LOGIN_METHODS.deviceCode.label} · ${t("accounts.terminalOnly")}`],
+		]);
+		deepStrictEqual(panel.querySelectorAll(".info-tip").map((node) => [node.getAttribute("data-tip-keep"), node.getAttribute("data-tip")]), [["", t("accounts.terminalOnly.tip")]]);
+		deepStrictEqual([options[0]!.parentNode!.className, options[1]!.parentNode!.className, options[1]!.parentNode!.querySelectorAll(".info-tip").length], ["update-buttons", "account-off", 1]);
+		await press(options[1]!);
+		deepStrictEqual(r.sent(), [["owner", "POST", LOGIN, { provider: CHATGPT_PROVIDER }]]);
+		await press(options[0]!);
+		deepStrictEqual(r.sent()[1], ["owner", "POST", `${LOGIN}/answer`, { dialogId: "d-methods", value: CHATGPT_LOGIN_METHODS.browser.label }]);
+	} },
+	{ name: "panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed", run: async (m) => {
+		const { t } = m.i18n;
+		const signedIn = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] } }, DONE);
+		const r = rig(m, {
+			[STATUS]: [answer(status()), answer(status({ [OAUTH]: "ok" }))], [LIST]: [answer(listing()), answer(signedIn)],
+			[`POST ${LOGIN}`]: [answer({ login: SELECT })], [`POST ${LOGIN}/answer`]: [answer({ login: WAITING })], [`GET ${LOGIN}`]: [answer({ login: WAITING }), answer({ login: PASTE }), answer({ login: DONE })],
+		});
+		await r.controller.start();
+		await press(one(row(r.body, OAUTH), '[data-action="sign-in"]'));
+		deepStrictEqual(r.sent(), [["owner", "POST", LOGIN, { provider: OAUTH }]]);
+		const panel = one(row(r.body, OAUTH), '[data-part="login"]');
+		const link = one(panel, '[data-part="login-link"]');
+		deepStrictEqual([link.tagName, link.getAttribute("href"), link.textContent, link.getAttribute("target"), link.getAttribute("rel"), link.hidden], ["a", SELECT.url, SELECT.url, "_blank", "noopener noreferrer", false]);
+		deepStrictEqual([one(panel, '[data-part="login-progress"]').textContent, one(panel, '[data-part="prompt-title"]').textContent], [SELECT.progress, "Select ZGW fake login method:"]);
+		// A provider outside Claude and ChatGPT gets the prompt alone: no helper line, and no second line the engine did not send.
+		deepStrictEqual(panel.querySelectorAll('[data-part="prompt-helper"], [data-part="prompt-message"]'), []);
+		// One poll is scheduled, a second from now; a running login offers no second sign-in on its own provider.
+		deepStrictEqual(r.live().map((timer) => timer.ms), [m.accounts.LOGIN_POLL_MS]);
+		strictEqual(one(row(r.body, OAUTH), '[data-action="sign-in"]').disabled, true);
+		await press(panel.querySelectorAll("[data-option]").find((option) => option.getAttribute("data-option") === "Paste code login (headless)")!);
+		deepStrictEqual(r.sent()[1], ["owner", "POST", `${LOGIN}/answer`, { dialogId: "d-select", value: "Paste code login (headless)" }]);
+		deepStrictEqual([panel.querySelectorAll("[data-option]"), one(panel, '[data-part="login-line"]').textContent, r.live().length], [[], t("accounts.login.url"), 1]);
+		// Poll 1: still waiting. Poll 2: the paste prompt. Each poll is one owner read and schedules the next one.
+		await r.live()[0]!.run();
+		deepStrictEqual([r.calls.at(-1)!.via, r.calls.at(-1)!.method, r.calls.at(-1)!.path, r.live().length, r.timers.length], ["owner", "GET", LOGIN, 1, 2]);
+		await r.live()[0]!.run();
+		const field = one(panel, "input");
+		deepStrictEqual([field.type, field.getAttribute("autocomplete"), field.spellcheck, field.value, one(panel, '[data-part="prompt-title"]').textContent],
+			["password", "off", false, "", "Paste the code shown after you sign in:"]);
+		const send = one(panel, '[data-part="prompt-form"] button');
+		deepStrictEqual([send.type, send.disabled, send.getAttribute("data-action"), send.textContent, field.getAttribute("aria-label")],
+			["submit", false, "answer", t("accounts.login.submit"), "Paste the code shown after you sign in:"]);
+		field.value = CODE;
+		const sent = await submit(one(panel, '[data-part="prompt-form"]'));
+		strictEqual(sent.defaultPrevented, true);
+		const posted = r.calls.filter((call) => call.method === "POST").at(-1)!;
+		// The field is empty before the request leaves the page, and the code is in the request body only.
+		deepStrictEqual([posted.path, posted.body, posted.typed], [`${LOGIN}/answer`, { dialogId: "d-paste", value: CODE }, [""]]);
+		ok(held(r.document.body).every((text) => !text.includes(CODE)), "the pasted code stays in the page");
+		await r.live()[0]!.run();
+		// Done: the list is read again (status and listing), the account shows, the result is one line, nothing polls.
+		deepStrictEqual(r.calls.slice(-2).map((call) => [call.via, call.path]), [["plain", ACCOUNTS_STATUS_PATH], ["owner", ACCOUNTS_PATH]]);
+		deepStrictEqual([r.live(), r.body.querySelectorAll('[data-part="login"]'), r.statuses.length], [[], [], 2]);
+		const note = one(row(r.body, OAUTH), '[data-part="note"]');
+		deepStrictEqual([note.textContent, note.classList.contains("error"), note.getAttribute("role")], [t("accounts.login.done"), false, "status"]);
+		deepStrictEqual(row(r.body, OAUTH).querySelectorAll("[data-account]").map((item) => item.getAttribute("data-account")), ["default"]);
+		strictEqual(one(row(r.body, OAUTH), '[data-action="sign-in"]').disabled, false);
+	} },
+	{ name: "panel-what-the-user-types-survives-a-poll-and-a-new-prompt-gets-an-empty-field", run: async (m) => {
+		const typing: Login = { ...PASTE, progress: "Still waiting" };
+		const next: Login = { ...PASTE, prompt: { ...PASTE.prompt!, dialogId: "d-name", title: "Name for this account" } };
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, PASTE))], [`GET ${LOGIN}`]: [answer({ login: typing }), answer({ login: PASTE }), answer({ login: next })] });
+		// The settings are opened while a login this surface started is waiting for its code.
+		await r.controller.start();
+		const panel = one(row(r.body, OAUTH), '[data-part="login"]');
+		const field = one(panel, "input");
+		const intro = one(r.body, '[data-part="intro"]');
+		field.value = "zgw-te";
+		await r.live()[0]!.run();
+		deepStrictEqual([one(panel, "input") === field, field.value, one(panel, '[data-part="login-progress"]').textContent], [true, "zgw-te", "Still waiting"]);
+		// A poll changes the sign-in's own nodes only: a redraw of the section would take the focus out of the field.
+		strictEqual(one(r.body, '[data-part="intro"]') === intro, true);
+		await r.live()[0]!.run();
+		deepStrictEqual([one(panel, "input") === field, field.value, one(panel, '[data-part="login-progress"]').textContent], [true, "zgw-te", SELECT.progress]);
+		// Reading the whole list again (another action finished) keeps the same panel and field, and the field gets its focus back.
+		r.document.activeElement = field;
+		await r.controller.reload();
+		deepStrictEqual([one(row(r.body, OAUTH), '[data-part="login"]') === panel, one(panel, "input") === field, field.value, field.focused], [true, true, "zgw-te", true]);
+		notStrictEqual(one(r.body, '[data-part="intro"]'), intro);
+		r.document.activeElement = null;
+		await r.live()[0]!.run();
+		const fresh = one(panel, "input");
+		deepStrictEqual([fresh === field, fresh.value, one(panel, '[data-part="prompt-title"]').textContent], [false, "", "Name for this account"]);
+	} },
+	{ name: "panel-a-prompt-shows-the-engines-text-verbatim-with-a-helper-line-for-claude-and-chatgpt-only", run: async (m) => {
+		const { t } = m.i18n;
+		const ask: Login = { provider: CLAUDE_PROVIDER, phase: "prompt", prompt: { dialogId: "d-1", method: "input", title: "Paste the authorization code:", message: "It is shown after you sign in.", placeholder: "code#state", secret: true } };
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, ask))], [`POST ${LOGIN}/answer`]: [answer({ login: { provider: CLAUDE_PROVIDER, phase: "starting" } })] });
+		await r.controller.start();
+		const panel = one(row(r.body, CLAUDE_PROVIDER), '[data-part="login"]');
+		deepStrictEqual([one(panel, '[data-part="prompt-title"]').textContent, one(panel, '[data-part="prompt-message"]').textContent, one(panel, '[data-part="prompt-helper"]').textContent, one(panel, "input").placeholder],
+			["Paste the authorization code:", "It is shown after you sign in.", t("accounts.helper.claude.paste"), "code#state"]);
+		// A link that is not there is not drawn as an empty link, and an empty answer may be sent (a name prompt takes Enter).
+		deepStrictEqual([one(panel, '[data-part="login-link"]').hidden, one(panel, '[data-part="login-progress"]').hidden], [true, true]);
+		await submit(one(panel, '[data-part="prompt-form"]'));
+		deepStrictEqual(r.sent(), [["owner", "POST", `${LOGIN}/answer`, { dialogId: "d-1", value: "" }]]);
+		// The name of another Claude account is read while it is typed, and is emptied at submit like every answer.
+		const naming: Login = { provider: CLAUDE_PROVIDER, phase: "prompt", prompt: { dialogId: "d-3", method: "input", title: `${CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX}default; press Enter to add account-2)`, placeholder: "account-2", secret: true } };
+		const named = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, naming))], [`POST ${LOGIN}/answer`]: [answer({ login: { provider: CLAUDE_PROVIDER, phase: "starting" } })] });
+		await named.controller.start();
+		const nameForm = one(row(named.body, CLAUDE_PROVIDER), '[data-part="prompt-form"]');
+		const nameField = one(nameForm, "input");
+		deepStrictEqual([nameField.type, nameField.getAttribute("autocomplete"), nameField.placeholder, one(row(named.body, CLAUDE_PROVIDER), '[data-part="prompt-helper"]').textContent],
+			["text", "off", "account-2", t("accounts.helper.claude.name")]);
+		nameField.value = "work";
+		await submit(nameForm);
+		const namePosted = named.calls.filter((call) => call.method === "POST").at(-1)!;
+		deepStrictEqual([namePosted.body, namePosted.typed], [{ dialogId: "d-3", value: "work" }, [""]]);
+		// A prompt kind this page cannot answer shows its text and leaves only Cancel.
+		const odd: Login = { provider: OAUTH, phase: "prompt", prompt: { dialogId: "d-2", method: "confirm", title: "Continue?", secret: false } };
+		const other = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, odd))] });
+		await other.controller.start();
+		const shown = one(row(other.body, OAUTH), '[data-part="login"]');
+		deepStrictEqual([one(shown, '[data-part="prompt-title"]').textContent, one(shown, '[data-part="prompt-unsupported"]').textContent, shown.querySelectorAll("input, [data-option]"), actions(shown)],
+			["Continue?", t("accounts.login.unsupportedPrompt"), [], ["cancel-login"]]);
+	} },
+	{ name: "panel-cancel-ends-the-login-and-a-refused-start-or-a-failed-end-reads-as-an-error-line", run: async (m) => {
+		const { t } = m.i18n;
+		const cancelled: Login = { provider: OAUTH, phase: "failed", error: "cancelled" };
+		const r = rig(m, {
+			[STATUS]: [answer(status())], [LIST]: [answer(listing({}, WAITING)), answer(listing({}, cancelled))],
+			[`POST ${LOGIN}/cancel`]: [answer({ login: WAITING })], [`GET ${LOGIN}`]: [answer({ login: cancelled })],
+			[`POST ${LOGIN}`]: [answer({ ok: false, error: "login_in_progress" }, 409), answer({ ok: false, error: "device_code_unsupported", message: "Needs a device code" }, 409)],
+		});
+		await r.controller.start();
+		const cancel = one(row(r.body, OAUTH), '[data-action="cancel-login"]');
+		strictEqual(cancel.textContent, t("accounts.login.cancel"));
+		await press(cancel);
+		// The engine ends the login a moment later: the page keeps polling until the view says so.
+		deepStrictEqual([r.sent(), r.live().length, r.body.querySelectorAll('[data-part="login"]').length], [[["owner", "POST", `${LOGIN}/cancel`, null]], 1, 1]);
+		await r.live()[0]!.run();
+		const note = one(row(r.body, OAUTH), '[data-part="note"]');
+		deepStrictEqual([note.textContent, note.classList.contains("error"), r.live(), r.body.querySelectorAll('[data-part="login"]')], [t("accounts.login.failed.cancelled"), true, [], []]);
+		// A start the gateway refuses (another surface is signing in; a device-code method) shows why and polls nothing.
+		await press(one(row(r.body, CHATGPT_PROVIDER), '[data-action="sign-in"]'));
+		deepStrictEqual([one(row(r.body, CHATGPT_PROVIDER), '[data-part="note"]').textContent, one(row(r.body, CHATGPT_PROVIDER), '[data-part="note"]').classList.contains("error"), r.live()],
+			[t("accounts.error.login_in_progress"), true, []]);
+		await press(one(row(r.body, CLAUDE_PROVIDER), '[data-action="sign-in"]'));
+		strictEqual(one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent, "Needs a device code");
+		// The earlier note of another provider stays; one provider's note is replaced by its next one.
+		strictEqual(one(row(r.body, OAUTH), '[data-part="note"]').textContent, t("accounts.login.failed.cancelled"));
+		// An end that arrives in the answer to a press, while a poll still waits: that poll is cancelled, not left to run.
+		const quick = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, WAITING)), answer(listing({}, cancelled))], [`POST ${LOGIN}/cancel`]: [answer({ login: cancelled })] });
+		await quick.controller.start();
+		strictEqual(quick.live().length, 1);
+		await press(one(row(quick.body, OAUTH), '[data-action="cancel-login"]'));
+		deepStrictEqual([quick.live(), quick.timers.map((timer) => timer.cancelled), one(row(quick.body, OAUTH), '[data-part="note"]').textContent, quick.body.querySelectorAll('[data-part="login"]')],
+			[[], [true], t("accounts.login.failed.cancelled"), []]);
+	} },
+	{ name: "panel-a-login-that-ended-before-this-page-watched-it-shows-nothing-and-a-running-one-keeps-exactly-one-poll", run: async (m) => {
+		const stale = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, { provider: OAUTH, phase: "failed", error: "deadline" }))] });
+		await stale.controller.start();
+		deepStrictEqual([stale.body.querySelectorAll('[data-part="login"], [data-part="note"]'), stale.live(), one(row(stale.body, OAUTH), '[data-action="sign-in"]').disabled], [[], [], false]);
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, WAITING))], [`GET ${LOGIN}`]: [answer({ ok: false, error: "accounts_busy" }, 409), answer({ login: null })] });
+		await r.controller.start();
+		strictEqual(r.live().length, 1);
+		// The poll follows the login, not the dialog: closing and opening the settings (a new start) reads the list again and
+		// leaves the one waiting poll alone, so the header learns the end of a browser sign-in with the settings closed.
+		await r.controller.start();
+		deepStrictEqual([r.live().length, r.timers.length, r.timers[0]!.cancelled], [1, 1, false]);
+		// A poll the gateway refuses is tried again.
+		await r.live()[0]!.run();
+		deepStrictEqual([r.live().length, r.body.querySelectorAll('[data-part="login"]').length], [1, 1]);
+		// The view is gone (the gateway restarted without a record): the panel closes without a result line.
+		await r.live()[0]!.run();
+		deepStrictEqual([r.live(), r.body.querySelectorAll('[data-part="login"], [data-part="note"]')], [[], []]);
+	} },
+	{ name: "panel-an-api-key-goes-through-a-password-field-that-is-emptied-at-submit-and-a-rejected-key-shows-the-error", run: async (m) => {
+		const { t } = m.i18n;
+		const saved = listing({ [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
+		const r = rig(m, {
+			[STATUS]: [answer(status()), answer(status({ [KEY]: "ok" }))], [LIST]: [answer(listing()), answer(saved)],
+			[`POST ${ACCOUNTS_PATH}/key`]: [answer({ ok: false, error: "key_rejected" }, 400), answer({ ok: true, keyHint: "3a91" })],
+		});
+		await r.controller.start();
+		await press(one(row(r.body, KEY), '[data-action="key"]'));
+		const form = one(row(r.body, KEY), '[data-part="key-form"]');
+		const field = one(form, "input");
+		deepStrictEqual([field.type, field.getAttribute("autocomplete"), field.spellcheck, field.getAttribute("aria-label"), actions(form)],
+			["password", "off", false, t("accounts.key.label", { name: NAMES[KEY]! }), ["save-key", "close-key"]]);
+		deepStrictEqual([one(form, '[data-action="save-key"]').type, one(form, '[data-action="save-key"]').textContent, one(form, '[data-action="close-key"]').type], ["submit", t("accounts.key.save"), "button"]);
+		// An empty field sends nothing.
+		field.value = "   ";
+		await submit(form);
+		deepStrictEqual([r.sent(), field.value], [[], ""]);
+		field.value = "wrong-key";
+		strictEqual((await submit(form)).defaultPrevented, true);
+		deepStrictEqual([r.sent(), r.calls.at(-1)!.typed], [[["owner", "POST", `${ACCOUNTS_PATH}/key`, { provider: KEY, key: "wrong-key" }]], [""]]);
+		const note = one(row(r.body, KEY), '[data-part="note"]');
+		// Wrong key: the error shows, the field is empty, the form stays for the next try and nothing was read again.
+		deepStrictEqual([note.textContent, note.classList.contains("error"), one(row(r.body, KEY), "input") === field, field.value, r.calls.filter((call) => call.path === ACCOUNTS_PATH).length],
+			[t("accounts.error.key_rejected"), true, true, "", 1]);
+		field.value = `  ${SECRET} `;
+		await submit(form);
+		deepStrictEqual([r.sent()[1], r.calls.filter((call) => call.method === "POST").at(-1)!.typed], [["owner", "POST", `${ACCOUNTS_PATH}/key`, { provider: KEY, key: SECRET }], [""]]);
+		const done = one(row(r.body, KEY), '[data-part="note"]');
+		deepStrictEqual([done.textContent, done.classList.contains("error"), row(r.body, KEY).querySelectorAll("input, form"), r.statuses.length], [t("accounts.key.saved", { hint: "3a91" }), false, [], 2]);
+		ok(held(r.document.body).every((text) => !text.includes(SECRET) && !text.includes("wrong-key")), "a key stays in the page");
+		// Cancel closes the form without a request; opening it again gives an empty field.
+		await press(one(row(r.body, KEY), '[data-action="key"]'));
+		one(row(r.body, KEY), "input").value = "half";
+		await press(one(row(r.body, KEY), '[data-action="close-key"]'));
+		deepStrictEqual([row(r.body, KEY).querySelectorAll("input, form"), r.sent().length], [[], 2]);
+		await press(one(row(r.body, KEY), '[data-action="key"]'));
+		strictEqual(one(row(r.body, KEY), "input").value, "");
+	} },
+	{ name: "panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes", run: async (m) => {
+		const { t } = m.i18n;
+		const two = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }, { name: "login-2", pinned: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
+		const single = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] } });
+		const r = rig(m, {
+			[STATUS]: [answer(status({ [OAUTH]: "ok", [KEY]: "ok" })), answer(status({ [OAUTH]: "ok" })), answer(status({ [OAUTH]: "ok" })), answer(status())],
+			[LIST]: [answer(two), answer(listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }, { name: "login-2", pinned: false }] } })), answer(single), answer(listing())],
+			[`POST ${ACCOUNTS_PATH}/logout`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/remove`]: [answer({ ok: true }), answer({ ok: false, error: "engine_error", message: "account_remove: busy" }, 502), answer({ ok: true })],
+		});
+		await r.controller.start();
+		// The stored key first: its confirmation names the shared folder and carries no last-account warning (the OAuth accounts remain).
+		await press(one(row(r.body, KEY), '[data-action="remove-key"]'));
+		const confirm = () => one(r.body, '[data-part="confirm"]');
+		deepStrictEqual([r.sent(), confirm().classList.contains("inbox-dismiss"), one(confirm(), ".inbox-dismiss-text").textContent, actions(confirm())],
+			[[], true, t("accounts.remove.shared"), ["confirm-remove", "keep"]]);
+		deepStrictEqual([one(confirm(), '[data-action="confirm-remove"]').classList.contains("danger"), one(confirm(), '[data-action="confirm-remove"]').textContent, one(confirm(), '[data-action="keep"]').textContent, one(confirm(), '[data-action="keep"]').focused],
+			[true, t("accounts.remove.confirm"), t("accounts.keep"), true]);
+		// The key's confirmation sits right under the provider's own line.
+		strictEqual(row(r.body, KEY).children.indexOf(confirm()), 1);
+		await press(one(confirm(), '[data-action="keep"]'));
+		deepStrictEqual([r.sent(), r.body.querySelectorAll('[data-part="confirm"]')], [[], []]);
+		await press(one(row(r.body, KEY), '[data-action="remove-key"]'));
+		await press(one(confirm(), '[data-action="confirm-remove"]'));
+		deepStrictEqual(r.sent(), [["owner", "POST", `${ACCOUNTS_PATH}/logout`, { provider: KEY }]]);
+		deepStrictEqual([one(row(r.body, KEY), '[data-part="note"]').textContent, one(row(r.body, KEY), '[data-part="note"]').classList.contains("error"), r.body.querySelectorAll('[data-part="confirm"]'), actions(row(r.body, KEY))],
+			[t("accounts.key.removed"), false, [], ["key"]]);
+		// One of two accounts: asked under that provider, no warning; only one confirmation is open at a time.
+		await press(one(account(r.body, OAUTH, "login-2"), '[data-action="remove"]'));
+		await press(one(account(r.body, OAUTH, "default"), '[data-action="remove"]'));
+		strictEqual(r.body.querySelectorAll('[data-part="confirm"]').length, 1);
+		// The confirmation sits right under the account it removes (here the first of two), so it cannot be read as the other account's.
+		const under = (name: string) => row(r.body, OAUTH).children.indexOf(confirm()) - row(r.body, OAUTH).children.indexOf(account(r.body, OAUTH, name));
+		deepStrictEqual([under("default"), under("login-2")], [1, -1]);
+		await press(one(account(r.body, OAUTH, "login-2"), '[data-action="remove"]'));
+		deepStrictEqual([under("default"), under("login-2"), r.body.querySelectorAll('[data-part="confirm"]').length], [2, 1, 1]);
+		deepStrictEqual([one(row(r.body, OAUTH), '[data-part="confirm"] .inbox-dismiss-text').textContent, r.sent().length], [t("accounts.remove.shared"), 1]);
+		await press(one(confirm(), '[data-action="confirm-remove"]'));
+		deepStrictEqual(r.sent()[1], ["owner", "POST", `${ACCOUNTS_PATH}/remove`, { provider: OAUTH, name: "login-2" }]);
+		deepStrictEqual([one(row(r.body, OAUTH), '[data-part="note"]').textContent, one(row(r.body, OAUTH), '[data-part="note"]').classList.contains("error")], [t("accounts.removed", { name: "login-2" }), false]);
+		// The last usable account: the warning is added, and a refusal by the engine keeps the account and shows why.
+		await press(one(account(r.body, OAUTH, "default"), '[data-action="remove"]'));
+		strictEqual(one(confirm(), ".inbox-dismiss-text").textContent, `${t("accounts.remove.shared")} ${t("accounts.remove.last")}`);
+		await press(one(confirm(), '[data-action="confirm-remove"]'));
+		deepStrictEqual([one(row(r.body, OAUTH), '[data-part="note"]').textContent, one(row(r.body, OAUTH), '[data-part="note"]').classList.contains("error"), row(r.body, OAUTH).querySelectorAll("[data-account]").length],
+			[t("accounts.error.engine_error", { message: "account_remove: busy" }), true, 1]);
+		await press(one(account(r.body, OAUTH, "default"), '[data-action="remove"]'));
+		await press(one(confirm(), '[data-action="confirm-remove"]'));
+		deepStrictEqual([r.sent()[3], row(r.body, OAUTH).querySelectorAll("[data-account]"), one(r.body, '[data-part="summary"]').textContent, r.statuses.at(-1)],
+			[["owner", "POST", `${ACCOUNTS_PATH}/remove`, { provider: OAUTH, name: "default" }], [], t("accounts.summary.none"), status()]);
+	} },
+	{ name: "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests", run: async (m) => {
+		const { t } = m.i18n;
+		const page = listing({ [`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS } }, null);
+		const r = rig(m, {
+			[STATUS]: [answer(status({ [CLAUDE_PROVIDER]: "needs_attention" }))], [LIST]: [answer(page)],
+			[`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/order`]: [answer({ ok: true })],
+			[`POST ${ACCOUNTS_PATH}/test`]: [answer({ ok: true, check: { model: "claude-x", outcome: "ok", at: 1 } }), answer({ ok: true, check: { outcome: "failed", reason: "auth_error" } }), answer({ ok: false, error: "test_unsupported" }, 409)],
+			[`POST ${LOGIN}`]: [answer({ login: { provider: CLAUDE_PROVIDER, phase: "starting" } })],
+		});
+		await r.controller.start();
+		const on = (name: string, action: string) => one(account(r.body, CLAUDE_PROVIDER, name), `[data-action="${action}"]`);
+		await press(on("work", "pin"));
+		await press(on("default", "pin"));
+		await press(on("work", "up"));
+		await press(on("work", "down"));
+		deepStrictEqual(r.sent(), [
+			["owner", "POST", `${ACCOUNTS_PATH}/pin`, { provider: CLAUDE_PROVIDER, name: "work" }],
+			["owner", "POST", `${ACCOUNTS_PATH}/pin`, { provider: CLAUDE_PROVIDER, name: null }],
+			["owner", "POST", `${ACCOUNTS_PATH}/order`, { provider: CLAUDE_PROVIDER, names: ["work", "default", "held", "spare"] }],
+			["owner", "POST", `${ACCOUNTS_PATH}/order`, { provider: CLAUDE_PROVIDER, names: ["default", "held", "work", "spare"] }],
+		]);
+		// Each change reads the list again and leaves no result line.
+		deepStrictEqual([r.calls.filter((call) => call.path === ACCOUNTS_PATH).length, r.body.querySelectorAll('[data-part="note"]')], [5, []]);
+		await press(on("work", "test"));
+		deepStrictEqual([r.sent()[4], one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent, one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').classList.contains("error")],
+			[["owner", "POST", `${ACCOUNTS_PATH}/test`, { provider: CLAUDE_PROVIDER, name: "work" }], t("accounts.test.result", { name: "work", outcome: "ok" }), false]);
+		await press(on("default", "test"));
+		strictEqual(one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent, t("accounts.test.result", { name: "default", outcome: "failed · auth_error" }));
+		await press(on("default", "test"));
+		deepStrictEqual([one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').textContent, one(row(r.body, CLAUDE_PROVIDER), '[data-part="note"]').classList.contains("error")], [t("accounts.error.test_unsupported"), true]);
+		// Sign in again is a login of that account (the gateway then answers the engine's name prompt itself).
+		await press(on("default", "relogin"));
+		deepStrictEqual([r.sent().at(-1), on("default", "relogin").textContent], [["owner", "POST", LOGIN, { provider: CLAUDE_PROVIDER, slotId: "default" }], t("accounts.relogin")]);
+		strictEqual(r.live().length, 1);
+	} },
+	{ name: "panel-the-control-that-had-the-focus-gets-it-back-after-its-request", run: async (m) => {
+		const page = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }, { name: "login-2", pinned: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
+		const r = rig(m, { [STATUS]: [answer(status({ [OAUTH]: "ok" }))], [LIST]: [answer(page)], [`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/key`]: [answer({ ok: false, error: "key_rejected" }, 400)] });
+		await r.controller.start();
+		// The request switches every control off and the list is drawn again: the pin button of the same account is a new node.
+		const pin = one(account(r.body, OAUTH, "login-2"), '[data-action="pin"]');
+		r.document.activeElement = pin;
+		await press(pin);
+		const focused = () => r.body.querySelectorAll("[data-action]").filter((node) => node.focused).map((node) => [node.closest("[data-provider]")?.getAttribute("data-provider"), node.closest("[data-account]")?.getAttribute("data-account") ?? null, node.getAttribute("data-action")]);
+		deepStrictEqual([one(account(r.body, OAUTH, "login-2"), '[data-action="pin"]') === pin, focused()], [false, [[OAUTH, "login-2", "pin"]]]);
+		// A control of the provider itself (no account), found by provider and action.
+		await press(one(row(r.body, KEY), '[data-action="key"]'));
+		const save = one(row(r.body, KEY), '[data-action="save-key"]');
+		one(row(r.body, KEY), "input").value = "wrong-key";
+		r.document.activeElement = save;
+		for (const node of r.body.querySelectorAll("[data-action]")) node.focused = false;
+		await submit(one(row(r.body, KEY), '[data-part="key-form"]'));
+		deepStrictEqual(focused(), [[KEY, null, "save-key"]]);
+		// Without a focused control of the section (the focus is elsewhere, or nowhere) nothing is focused.
+		for (const elsewhere of [null, r.document.body]) {
+			for (const node of r.body.querySelectorAll("[data-action]")) node.focused = false;
+			r.document.activeElement = elsewhere;
+			await press(one(account(r.body, OAUTH, "default"), '[data-action="pin"]'));
+			deepStrictEqual(focused(), []);
+		}
+	} },
+	{ name: "panel-a-second-press-while-a-request-runs-sends-nothing", run: async (m) => {
+		const gate = Promise.withResolvers<void>();
+		const document = new FakeDocument();
+		const body = document.createElement("div");
+		const posts: string[] = [];
+		const controller = m.accounts.mountAccounts({
+			document, body, fetch: async () => Response.json(status()), setTimeout: () => 0, clearTimeout: () => {}, onStatus: () => {},
+			request: async (path, init) => {
+				if (init?.method !== "POST") return Response.json(listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] } }));
+				posts.push(path);
+				await gate.promise;
+				return Response.json({ ok: true });
+			},
+		});
+		await controller.start();
+		const pin = one(account(body, OAUTH, "default"), '[data-action="pin"]');
+		const first = press(pin);
+		// While the first request is out every control of the section is off, and a press that still arrives is dropped.
+		ok(body.querySelectorAll("[data-action]").every((node) => node.disabled), "a control stays on while a request runs");
+		const late = [pin.onclick?.call(pin, event(pin)), one(row(body, CLAUDE_PROVIDER), '[data-action="sign-in"]').onclick?.call(pin, event(pin))];
+		gate.resolve();
+		await first;
+		await Promise.all(late);
+		deepStrictEqual(posts, [`${ACCOUNTS_PATH}/pin`]);
+		strictEqual(one(account(body, OAUTH, "default"), '[data-action="pin"]').disabled, false);
+	} },
+	{ name: "panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control", run: async (m) => {
+		const { t } = m.i18n;
+		const refusal = answer({ ok: false, code: "mac_only", error: "mac_only", message: "Only on the Mac" }, 403);
+		const r = rig(m, { [STATUS]: [answer(status({ [CLAUDE_PROVIDER]: "ok", [KEY]: "needs_attention" }))], [LIST]: [refusal] });
+		await r.controller.start();
+		const line = one(r.body, '[data-part="front-host"]');
+		strictEqual(line.text.startsWith(t("accounts.frontHost")), true);
+		const tip = one(line, ".info-tip");
+		deepStrictEqual([tip.getAttribute("data-tip-keep"), tip.getAttribute("data-tip"), tip.getAttribute("aria-label")], ["", t("accounts.frontHost.tip"), t("accounts.details")]);
+		// Status only: the two primary providers and every provider with an account, each as a name and a state word.
+		deepStrictEqual(one(r.body, '[data-part="status-list"]').children.map((item) => [item.getAttribute("data-provider"), item.getAttribute("data-state"), one(item, ".device-name").textContent, one(item, ".device-sub").textContent]), [
+			[CLAUDE_PROVIDER, "ok", NAMES[CLAUDE_PROVIDER], t("accounts.state.ok")], [CHATGPT_PROVIDER, "none", NAMES[CHATGPT_PROVIDER], t("accounts.state.none")],
+			[KEY, "needs_attention", NAMES[KEY], t("accounts.state.needs_attention")],
+		]);
+		// Nothing to press and nothing to type; the status still reaches the header and the setup steps.
+		deepStrictEqual([r.body.querySelectorAll("[data-action], input, form, a, details"), r.statuses.length, r.calls.length, r.live()], [[], 1, 2, []]);
+		notStrictEqual(t("accounts.frontHost"), t("accounts.frontHost.tip"));
+		// A 403 that is not the Mac-only rule is a failed read, not the front-host view.
+		const other = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer({ ok: false, error: "forbidden" }, 403)] });
+		await other.controller.start();
+		deepStrictEqual([other.body.querySelectorAll('[data-part="front-host"]'), one(other.body, '[data-part="failure"]').textContent], [[], t("accounts.error.http", { status: 403 })]);
+	} },
+	{ name: "panel-an-engine-without-the-sign-in-commands-explains-it-and-shows-the-terminal-hint", run: async (m) => {
+		const { t } = m.i18n;
+		const r = rig(m, { [STATUS]: [answer(status({}, true))], [LIST]: [answer({ ok: false, error: "engine_error", message: "Unknown command" }, 502)] });
+		await r.controller.start();
+		deepStrictEqual([one(r.body, '[data-part="unsupported"]').textContent, one(r.body, '[data-part="terminal-hint"]').textContent], [t("accounts.unsupported"), t("accounts.unsupported.hint")]);
+		for (const lang of ["en", "ko"] as const) {
+			m.i18n.setLanguage(lang, null);
+			ok(m.i18n.t("accounts.unsupported.hint").includes("omo") && m.i18n.t("accounts.unsupported.hint").includes("/login"), lang);
+		}
+		m.i18n.setLanguage("en", null);
+		deepStrictEqual([r.body.querySelectorAll('[data-action], input, [data-part="failure"], [data-part="primary"]'), r.statuses], [[], [status({}, true)]]);
+	} },
+	{ name: "panel-a-refused-or-lost-read-shows-its-reason-and-retry-reads-again", run: async (m) => {
+		const { t } = m.i18n;
+		const r = rig(m, {
+			[STATUS]: [answer({ ok: false, error: "engine_not_ready" }, 503), answer(status()), answer(status())],
+			[LIST]: [answer(listing()), answer({ ok: false, error: "accounts_busy", message: "update" }, 409), answer(listing())],
+		});
+		const started = r.controller.start();
+		// Until the first answer the section says it is reading.
+		deepStrictEqual([one(r.body, '[data-part="loading"]').textContent, r.body.children.length], [t("accounts.loading"), 1]);
+		await started;
+		// No status: the section cannot judge anything, so nothing reaches the header or the setup steps.
+		deepStrictEqual([one(r.body, '[data-part="failure"]').textContent, one(r.body, '[data-part="failure"]').classList.contains("error"), actions(r.body), r.statuses], [t("accounts.error.engine_not_ready"), true, ["retry"], []]);
+		strictEqual(one(r.body, '[data-action="retry"]').textContent, t("accounts.retry"));
+		await press(one(r.body, '[data-action="retry"]'));
+		deepStrictEqual([one(r.body, '[data-part="failure"]').textContent, r.statuses.length], [t("accounts.error.accounts_busy"), 1]);
+		await press(one(r.body, '[data-action="retry"]'));
+		deepStrictEqual([r.body.querySelectorAll('[data-part="failure"]'), one(r.body, '[data-part="primary"]').children.length], [[], 2]);
+		// A lost connection (no answer at all) reads the same way.
+		const lost = rig(m, {});
+		await lost.controller.start();
+		deepStrictEqual([one(lost.body, '[data-part="failure"]').textContent, actions(lost.body)], [t("accounts.error.network"), ["retry"]]);
+	} },
+	{ name: "panel-other-stays-open-across-redraws-and-a-language-change-redraws-the-section", run: async (m) => {
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())] });
+		await r.controller.start();
+		const other = one(r.body, '[data-part="other"]');
+		(other as unknown as { open: boolean }).open = true;
+		await r.controller.reload();
+		deepStrictEqual([one(r.body, '[data-part="other"]') === other, (other as unknown as { open: boolean }).open, other.querySelectorAll("[data-provider]").length], [true, true, 3]);
+		const english = one(r.body, '[data-part="summary"]').textContent;
+		m.i18n.setLanguage("ko", null);
+		try {
+			deepStrictEqual([one(r.body, '[data-part="summary"]').textContent, one(row(r.body, OAUTH), '[data-action="sign-in"]').textContent], [m.i18n.t("accounts.summary.none"), m.i18n.t("accounts.signIn")]);
+			notStrictEqual(one(r.body, '[data-part="summary"]').textContent, english);
+		} finally {
+			m.i18n.setLanguage("en", null);
+		}
+		// A section that was never opened draws nothing on a language change.
+		const idle = rig(m, {});
+		m.i18n.setLanguage("ko", null);
+		m.i18n.setLanguage("en", null);
+		deepStrictEqual([idle.body.children, idle.calls], [[], []]);
+	} },
+	{ name: "source-the-module-keeps-nothing-in-storage-writes-no-markup-and-logs-nothing", run: ({ source }) => {
+		for (const banned of ["localStorage", "sessionStorage", "indexedDB", "document.cookie", "innerHTML", "outerHTML", "insertAdjacentHTML", "console."]) ok(!source.includes(banned), banned);
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/accounts.js", anchor: "export const LOGIN_POLL_MS", lines: 1 },
+	{ file: "web/accounts.js", anchor: "export async function ask(" },
+	{ file: "web/accounts.js", anchor: "export function loginRunning(" },
+	{ file: "web/accounts.js", anchor: "export function terminalOnlyOption(" },
+	{ file: "web/accounts.js", anchor: "export function providerRows(" },
+	{ file: "web/accounts.js", anchor: "export function providerGroups(" },
+	{ file: "web/accounts.js", anchor: "function storedNames(" },
+	{ file: "web/accounts.js", anchor: "function needsSignIn(" },
+	{ file: "web/accounts.js", anchor: "export function accountRows(" },
+	{ file: "web/accounts.js", anchor: "export function movedNames(" },
+	{ file: "web/accounts.js", anchor: "export function lastUsable(" },
+	{ file: "web/accounts.js", anchor: "function namePrompt(" },
+	{ file: "web/accounts.js", anchor: "function helperKey(" },
+	{ file: "web/accounts.js", anchor: "function loginLine(" },
+	{ file: "web/accounts.js", anchor: "export function loginPanel(" },
+	{ file: "web/accounts.js", anchor: "export function failureLine(" },
+	{ file: "web/accounts.js", anchor: "export function headView(" },
+	{ file: "web/accounts.js", anchor: "export function mountAccountsHead(" },
+	{ file: "web/accounts.js", anchor: "export function mountAccounts(" },
+];
+
+/** web/accounts.js with the i18n runtime of a mutant tree the suite prepared (`<root>/accounts.js`), else the repository's. */
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	const web = existsSync(join(root, "accounts.js")) ? root : join(ROOT, "web");
+	const i18n: typeof WebI18n = await import(join(web, "i18n.js"));
+	const accounts: typeof AccountsWeb = await import(join(web, "accounts.js"));
+	i18n.setLanguage("en", null);
+	return { accounts, i18n, source: readFileSync(join(web, "accounts.js"), "utf8") };
+};

@@ -1,0 +1,78 @@
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as server from "../../src/cli/onboarding-server.ts";
+import * as setup from "../../src/cli/setup.ts";
+import * as consent from "../../src/consent/consent.ts";
+import * as install from "../../src/engine/install.ts";
+import * as messages from "../../src/cli/messages.ts";
+import * as doctor from "../../src/cli/doctor.ts";
+import * as launchd from "../../src/cli/launchd.ts";
+import { GUARDS } from "./onboarding-server.guards.ts";
+import { MAC_PRELOAD, macToolsDir } from "./mac-platform.ts";
+
+const modules = { server, setup, consent, install, messages, doctor, launchd };
+const ROOT = join(import.meta.dir, "../..");
+
+for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules), 30_000);
+
+const macTools = macToolsDir();
+afterAll(() => rmSync(macTools, { recursive: true, force: true }));
+
+/** Reads the stream until `pattern` matches and returns the match; the rest of the stream keeps being read into `seen`. */
+async function untilLine(stream: ReadableStream<Uint8Array>, pattern: RegExp, seen: { text: string }): Promise<RegExpExecArray> {
+	const decoder = new TextDecoder();
+	const reader = stream.getReader();
+	for (;;) {
+		const match = pattern.exec(seen.text);
+		if (match !== null) {
+			void (async () => { for (;;) { const { done, value } = await reader.read(); if (done) return; seen.text += decoder.decode(value, { stream: true }); } })();
+			return match;
+		}
+		const { done, value } = await reader.read();
+		if (done) throw new Error(`stream_ended_before:${pattern}`);
+		seen.text += decoder.decode(value, { stream: true });
+	}
+}
+
+// Todo 6 (G4) on the real CLI: Ctrl+C sends SIGINT to the setup process itself, which starts with the default SIGINT disposition (spawned
+// here from Bun, not as a background job of a non-interactive shell, which would ignore SIGINT). The engine download is stalled on a
+// registry that never answers, so the abort has to end a running `bun add`.
+test("SIGINT during a stalled engine download ends setup with 130, removes .smoke-* and *-install-*, and releases the lock", async () => {
+	const root = mkdtempSync(join(tmpdir(), "zgw-setup-sigint-"));
+	const requested = Promise.withResolvers<void>();
+	const registry = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => { requested.resolve(); return new Promise<Response>(() => {}); } });
+	for (const dir of ["user", "tmp", "agent"]) mkdirSync(join(root, dir));
+	const home = join(root, "home");
+	const env = {
+		PATH: `${macTools}:${process.env.PATH ?? "/usr/bin:/bin"}`, HOME: join(root, "user"), TMPDIR: `${join(root, "tmp")}/`, LANG: "en_US.UTF-8",
+		ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-wol6.unit", ZGW_PORT: "18961", ZGW_LAN_PORT: "18962", ZGW_OMO_PORT: "18963",
+		ZGW_STT_PORT: "18964", ZGW_TTS_PORT: "18965", ZIGMINI_REGISTRY_URL: `http://127.0.0.1:${registry.port}`, ZGW_HEAVY_SLOTS: "off",
+	};
+	const proc = Bun.spawn([process.execPath, "--preload", MAC_PRELOAD, join(ROOT, "src/cli/main.ts"), "setup", "--no-open", "--accept-license", "--lang", "en",
+		"--agent-dir", join(root, "agent")], { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	try {
+		const stderr = new Response(proc.stderr).text();
+		const [url] = await untilLine(proc.stdout, /http:\/\/127\.0\.0\.1:\d+\/start\?token=[0-9a-f]+/, { text: "" });
+		const exchanged = await fetch(url, { redirect: "manual" });
+		const headers = { cookie: exchanged.headers.get("set-cookie")!.split(";")[0]!, "x-zigmini-setup": "1", "content-type": "application/json" };
+		const origin = new URL(url).origin;
+		const post = (path: string, body: unknown) => fetch(`${origin}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+		expect(((await (await post("/api/setup/language", { lang: "en" })).json()) as { step: string }).step).toBe("install");
+		expect((await post("/api/setup/install", {})).status).toBe(202);
+		await requested.promise;
+		expect(readdirSync(join(home, "omo")).some((name) => name.includes("-install-"))).toBe(true);
+		proc.kill("SIGINT");
+		expect(await proc.exited).toBe(130);
+		expect(readdirSync(join(home, "omo")).filter((name) => name.startsWith(".smoke-") || name.includes("-install-"))).toEqual([]);
+		expect(readdirSync(join(root, "tmp")).filter((name) => name.startsWith("zigmini-setup-"))).toEqual([]);
+		expect(await stderr).toContain(messages.message("en", "pageStopped", { steps: messages.message("en", "stepNone") }));
+		expect(await fetch(url).then(() => "open", () => "closed")).toBe("closed");
+	} finally {
+		if (proc.exitCode === null) proc.kill("SIGKILL");
+		await proc.exited;
+		await registry.stop(true);
+		rmSync(root, { recursive: true, force: true });
+	}
+}, 60_000);

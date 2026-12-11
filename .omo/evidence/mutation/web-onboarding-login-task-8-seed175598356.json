@@ -1,0 +1,130 @@
+{
+  "seed": 175598356,
+  "candidates": 11,
+  "excluded": {},
+  "ms": 2940,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.omoStatus === \"ready\") this.refreshAttention();",
+      "file": "src/hub.ts",
+      "line": 771,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.omoStatus === \"ready\") this.refreshAttention();",
+      "after": "\t\tif (this.omoStatus !== \"ready\") this.refreshAttention();",
+      "killedBy": "two failed turns publish exactly one notice: the ready read plus one read per failed turn",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const providers = status.providers.filter((provider) => provider.state === \"needs_attention\")",
+      "file": "src/hub.ts",
+      "line": 798,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst providers = status.providers.filter((provider) => provider.state === \"needs_attention\")",
+      "after": "\t\t\tconst providers = status.providers.filter((provider) => provider.state !== \"needs_attention\")",
+      "killedBy": "the engine sign-in turn error shows gateway guidance and one notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.emit(\"*\", ACCOUNTS_ATTENTION, this.attention);",
+      "file": "src/hub.ts",
+      "line": 802,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.emit(\"*\", ACCOUNTS_ATTENTION, this.attention);",
+      "after": "",
+      "killedBy": "the engine sign-in turn error shows gateway guidance and one notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 172
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (accounts === null) return;",
+      "file": "src/hub.ts",
+      "line": 796,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (accounts === null) return;",
+      "after": "\t\t\tif (accounts !== null) return;",
+      "killedBy": "the engine sign-in turn error shows gateway guidance and one notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.refreshAttention();",
+      "file": "src/hub.ts",
+      "line": 3237,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refreshAttention();",
+      "after": "",
+      "killedBy": "the engine sign-in turn error shows gateway guidance and one notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);",
+      "file": "src/hub.ts",
+      "line": 3236,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);",
+      "after": "",
+      "killedBy": "an unrelated provider error keeps its text and publishes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return { kind: \"sign-in-required\", action: \"login\", message: say(HUB_TEXT.signInAgain) };",
+      "file": "src/hub.ts",
+      "line": 3238,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { kind: \"sign-in-required\", action: \"login\", message: say(HUB_TEXT.signInAgain) };",
+      "after": "",
+      "killedBy": "the engine sign-in turn error shows gateway guidance and one notice: NOT NULL constraint failed: events.data",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);",
+      "file": "src/hub.ts",
+      "line": 3236,
+      "operator": "negation-removal",
+      "before": "\t\tif (!message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);",
+      "after": "\t\tif (message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);",
+      "killedBy": "the engine sign-in turn error shows gateway guidance and one notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (status === \"ready\") this.refreshAttention();",
+      "file": "src/hub.ts",
+      "line": 1797,
+      "operator": "equality-flip",
+      "before": "\t\tif (status === \"ready\") this.refreshAttention();",
+      "after": "\t\tif (status !== \"ready\") this.refreshAttention();",
+      "killedBy": "two failed turns publish exactly one notice: the ready read plus one read per failed turn",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (event.type === \"auth_accounts_changed\") this.refreshAttention();",
+      "file": "src/hub.ts",
+      "line": 3531,
+      "operator": "equality-flip",
+      "before": "\t\tif (event.type === \"auth_accounts_changed\") this.refreshAttention();",
+      "after": "\t\tif (event.type !== \"auth_accounts_changed\") this.refreshAttention();",
+      "killedBy": "two failed turns publish exactly one notice: the ready read plus one read per failed turn",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (recovery.action === \"login\") this.refreshAttention();",
+      "file": "src/hub.ts",
+      "line": 3706,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (recovery.action === \"login\") this.refreshAttention();",
+      "after": "\t\t\t\t\t\tif (recovery.action !== \"login\") this.refreshAttention();",
+      "killedBy": "a compaction sign-in failure re-reads the status; a quota failure does not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 216
+    }
+  ],
+  "survivors": []
+}
