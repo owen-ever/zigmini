@@ -1,0 +1,17 @@
+== Case 1: A=63902443, B=c9818246
+1. A announce(ready)+claim, claim first: {"claim":{"granted":false,"reason":"ahead","position":2,"judgedPhase":"final_test","waiting":true,"ahead":["B(final_test)"],"notices":[]},"announce":{"phase":"ready","waiting":true,"notices":["upcoming:A->B"]}}
+   order: ["A(ready,waiting)","B(final_test)"]
+2. B announce(ready) then claim: {"announce":{"phase":"ready","notices":["upcoming:B->A"]},"claim":{"granted":false,"reason":"ahead","position":2,"judgedPhase":"ready","waiting":true,"ahead":["A(ready)"],"notices":[]}}
+   order: ["A(ready,waiting)","B(ready,waiting)"]
+   notices to A so far (only 'upcoming' tells A that B merges soon): ["upcoming:B->A"]
+3. B claims again: {"granted":false,"reason":"ahead","position":2,"judgedPhase":"ready","waiting":true,"ahead":["A(ready)"],"notices":[]}
+   DEADLOCK: A waits for a B merge notice, B waits for A; no turn_free or merged notice was sent: true
+4. A claims again (main's nudge): {"granted":true,"reason":"granted","position":1,"judgedPhase":"merging","waiting":false,"ahead":[],"notices":[]}
+== Control: A sends announce(ready) first, then claim
+A ready then claim: {"announce":{"phase":"ready","notices":["upcoming:A->B"]},"claim":{"granted":true,"reason":"granted","position":1,"judgedPhase":"merging","waiting":false,"ahead":[],"notices":[]}}
+== Case 2: C=c9818246, E=eea553cc
+1. C announce(ready)+claim, claim first: {"claim":{"granted":false,"reason":"ahead","position":2,"judgedPhase":"final_test","waiting":true,"ahead":["E(final_test)"],"notices":[]},"announce":{"phase":"ready","waiting":true,"notices":["upcoming:C->E"]}}
+   order: ["C(ready,waiting)","E(final_test)"]
+   C is now first, waiting=true, and no notice goes to C until E merges, withdraws or ends true
+2. If E passes its final test (ready, then claim): {"announce":{"phase":"ready","notices":["upcoming:E->C"]},"claim":{"granted":false,"reason":"ahead","position":2,"judgedPhase":"ready","waiting":true,"ahead":["C(ready)"],"notices":[]}}
+   order: ["C(ready,waiting)","E(ready,waiting)"]
