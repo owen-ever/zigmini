@@ -324,9 +324,13 @@ internal fun accountLoginAfter(current: AccountLogin?, incoming: AccountLogin?):
  */
 internal fun accountProviderState(provider: AccountProvider): AccountProviderState {
     if (!provider.configured) return AccountProviderState.NONE
-    if (provider.accounts.none { it.needsSignIn }) return AccountProviderState.OK
-    if (provider.accounts.any { it.serves }) return AccountProviderState.OK
-    return AccountProviderState.ATTENTION
+    for (account in provider.accounts) {
+        if (account.serves) return AccountProviderState.OK
+    }
+    for (account in provider.accounts) {
+        if (account.needsSignIn) return AccountProviderState.ATTENTION
+    }
+    return AccountProviderState.OK
 }
 
 internal fun accountErrorKey(code: String?): String {

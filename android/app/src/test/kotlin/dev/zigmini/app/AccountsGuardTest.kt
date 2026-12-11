@@ -386,10 +386,18 @@ private fun isAccountMethod(name: String) = name in ACCOUNT_METHODS
 /**
  * Mutants left out of the run, each derived from the compiled class with its reason: a `return null` that already returns
  * null, a non-zero constant whose only reader tests it against zero, and a boolean argument pushed out of the 0/1 range
- * (ill-typed bytecode whose outcome depends on where the JVM narrows it). Nothing is excluded by name.
+ * (ill-typed bytecode whose outcome depends on where the JVM narrows it). Two sites of the `joinToString$default` call in
+ * `accountsNoticeText` (mask 30) are excluded by name, as in EnrollmentGuardTest: the `limit` placeholder (`iconst_0`),
+ * whose mask bit makes the default replace it, and the mask flip 30 to 31, which only adds the separator bit, and the
+ * default separator is the same ", " (bug 609 work, seeds 13532030128660 and 18195675990493, every candidate run).
+ * A recompile that moves either site shows up as a new survivor in the run log.
  */
 internal val ACCOUNTS_EQUIVALENT: Map<Regex, String> by lazy {
-    nullReturns(ACCOUNTS_TARGET, ::isAccountMethod) + zeroTestedSites(ACCOUNTS_TARGET, ::isAccountMethod) +
+    mapOf(
+        Regex("accountsNoticeText@ICONST_0#1:.*") to "the joinToString limit placeholder, never read (its mask bit selects the default)",
+        Regex(Regex.escape("accountsNoticeText@BIPUSH#0:30to31")) to "the joinToString mask gains only the separator bit; the default separator equals the passed \", \"",
+    ) +
+        nullReturns(ACCOUNTS_TARGET, ::isAccountMethod) + zeroTestedSites(ACCOUNTS_TARGET, ::isAccountMethod) +
         illTypedBooleanArguments(ACCOUNTS_TARGET, ::isAccountMethod)
 }
 
