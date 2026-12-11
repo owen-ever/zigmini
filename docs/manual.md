@@ -354,7 +354,7 @@ zigmini answers with the model accounts you sign in to here. The accounts are st
 - A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the README's Install section shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
-The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
+The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
 
 #### Notion
 
