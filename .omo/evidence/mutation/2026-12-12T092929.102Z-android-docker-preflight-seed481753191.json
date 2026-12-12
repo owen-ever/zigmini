@@ -1,0 +1,101 @@
+{
+  "target": "bug 568 android/build.sh docker checks",
+  "seed": 481753191,
+  "count": 10,
+  "candidates": 11,
+  "excluded": {},
+  "ms": 1547,
+  "results": [
+    {
+      "id": "inspect-change#0#docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 104,
+      "operator": "inspect-change",
+      "before": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "after": "docker image ls \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "killedBy": "a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"
+    },
+    {
+      "id": "or-to-and#0#docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 104,
+      "operator": "or-to-and",
+      "before": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "after": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 && { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "killedBy": "a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"
+    },
+    {
+      "id": "exit-change#0#docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 104,
+      "operator": "exit-change",
+      "before": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "after": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 0; }",
+      "killedBy": "a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"
+    },
+    {
+      "id": "line-deletion#0#docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 103,
+      "operator": "line-deletion",
+      "before": "docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "after": ":",
+      "killedBy": "an unreachable docker daemon is reported as such, not as a missing image: exit code: expected 1, got 0"
+    },
+    {
+      "id": "or-to-and#0#docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 103,
+      "operator": "or-to-and",
+      "before": "docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "after": "docker info >/dev/null 2>&1 && { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "killedBy": "an unreachable docker daemon is reported as such, not as a missing image: exit code: expected 1, got 0"
+    },
+    {
+      "id": "daemon-probe-change#0#docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 103,
+      "operator": "daemon-probe-change",
+      "before": "docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "after": "docker ps >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "killedBy": "an unreachable docker daemon is reported as such, not as a missing image: exit code: expected 1, got 0"
+    },
+    {
+      "id": "stderr-drop#0#docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 103,
+      "operator": "stderr-drop",
+      "before": "docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "after": "docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\"; exit 1; }",
+      "killedBy": "an unreachable docker daemon is reported as such, not as a missing image: daemon message in \"\": expected true, got false"
+    },
+    {
+      "id": "line-deletion#0#docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 104,
+      "operator": "line-deletion",
+      "before": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "after": ":",
+      "killedBy": "a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"
+    },
+    {
+      "id": "stderr-drop#0#docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 104,
+      "operator": "stderr-drop",
+      "before": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }",
+      "after": "docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\"; exit 1; }",
+      "killedBy": "a reachable daemon without the toolchain image points to setup.sh: image message in \"\": expected true, got false"
+    },
+    {
+      "id": "exit-change#0#docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 103,
+      "operator": "exit-change",
+      "before": "docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }",
+      "after": "docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 0; }",
+      "killedBy": "an unreachable docker daemon is reported as such, not as a missing image: exit code: expected 1, got 0"
+    }
+  ],
+  "survivors": []
+}

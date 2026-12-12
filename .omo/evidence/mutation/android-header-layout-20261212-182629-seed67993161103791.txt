@@ -1,0 +1,18 @@
+seed=67993161103791 mutants=16 excluded=2 chosen=14
+excluded headerLeadMaxWidth@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-ScreensKt$headerLeadMaxWidth$1, never read
+excluded headerLeadMaxWidth@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-ScreensKt$headerLeadMaxWidth$1, never read
+headerLeadMaxWidth@ISUB#0:toIADD killed: width=296 inbox=40 voice=null gap=0 model=48 expected:<208> but was:<288>
+headerLeadMaxWidth@IFEQ#0:negate killed: width=296 inbox=40 voice=null gap=0 model=48 expected:<208> but was:<256>
+headerLeadMaxWidth@IFNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Number.intValue()" because "voice" is null
+headerLeadMaxWidth@ISUB#3:toIADD killed: width=296 inbox=40 voice=null gap=0 model=48 expected:<208> but was:<304>
+headerLeadMaxWidth@ICONST_0#2:0to-1 killed: absent model reserves neither width nor gap expected:<48> but was:<49>
+headerLeadMaxWidth@ICONST_0#3:0to-1 killed: width=296 inbox=100 voice=40 gap=21 model=96 expected:<0> but was:<-1>
+headerLeadMaxWidth@ISUB#1:toIADD killed: width=296 inbox=40 voice=40 gap=0 model=48 expected:<168> but was:<248>
+headerLeadMaxWidth@ICONST_0#2:0to1 killed: absent model reserves neither width nor gap expected:<48> but was:<47>
+headerLeadMaxWidth@ISUB#2:toIADD killed: width=296 inbox=40 voice=null gap=8 model=48 expected:<192> but was:<208>
+headerLeadMaxWidth@ICONST_0#3:0to1 killed: width=296 inbox=100 voice=40 gap=21 model=96 expected:<0> but was:<1>
+headerLeadMaxWidth@ICONST_0#1:0to-1 killed: width=296 inbox=40 voice=null gap=0 model=48 expected:<208> but was:<209>
+headerLeadMaxWidth@IADD#1:toISUB killed: width=296 inbox=40 voice=null gap=8 model=48 expected:<192> but was:<208>
+headerLeadMaxWidth@ICONST_0#1:0to1 killed: width=296 inbox=40 voice=null gap=0 model=48 expected:<208> but was:<207>
+headerLeadMaxWidth@IADD#0:toISUB killed: width=296 inbox=40 voice=40 gap=8 model=48 expected:<144> but was:<160>
+survivors=0

@@ -1,0 +1,16 @@
+seed=68000516092836 candidates=22 chosen=12 excluded=2 timeoutSeconds=120
+questionInputLock@ICONST_1#0:1to2 EXCLUDED: boolean picked stays true (only tested against zero)
+questionInputLock@ICONST_1#1:1to2 EXCLUDED: non-zero 1 and 2 take the same IFNE branch
+questionInputLock@ICONST_1#2:1to0 killed: AssertionError
+questionInputLock@ICONST_0#3:0to-1 killed: AssertionError
+questionInputLock@ICONST_0#0:0to1 killed: AssertionError
+questionInputLock@ICONST_0#2:0to1 killed: AssertionError
+questionInputLock@ICONST_0#1:0to1 killed: AssertionError
+questionInputLock@ICONST_0#4:0to1 killed: AssertionError
+questionInputLock@ARETURN#0:returnNull killed: null result
+questionInputLock@ICONST_1#1:1to0 killed: AssertionError
+questionInputLock@ICONST_0#1:0to-1 killed: AssertionError
+questionInputLock@ICONST_1#0:1to0 killed: AssertionError
+questionInputLock@ICONST_1#2:1to2 killed: AssertionError
+questionInputLock@IFEQ#0:negate killed: AssertionError
+killed=12 survived=0

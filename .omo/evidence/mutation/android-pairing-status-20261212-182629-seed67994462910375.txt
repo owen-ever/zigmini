@@ -1,0 +1,16 @@
+seed=67994462910375 mutants=32 excluded=3 chosen=12
+excluded pairingStatusOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$pairingStatusOf$json$1, never read
+excluded pairingStatusOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$pairingStatusOf$json$1, never read
+excluded pairingStatusOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+clearsCredential@ICONST_0#0:0to1 killed: AssertionError: none without a credential has nothing to clear
+pairingStatusOf@SIPUSH#1:300to301 killed: AssertionError: 300 is not 2xx: HTTP 300 '{"state":"none"}' must throw, not become a pairing answer
+pairingStatusOf@SIPUSH#1:300to299 killed: GatewayException: gateway 299: http_299
+clearsCredential@IFEQ#1:negate killed: AssertionError: none with a credential clears
+pairingStatusOf@IFNULL#1:negate killed: GatewayException: gateway 200: malformed_pairing_status
+pairingStatusOf@IF_ICMPGT#0:negate killed: GatewayException: gateway 200: http_200
+pairingStatusOf@IFNULL#2:negate killed: GatewayException: gateway 200: malformed_pairing_status
+pairingStatusOf@IFEQ#1:negate killed: GatewayException: gateway 200: malformed_pairing_status
+pairingStatusOf@ICONST_1#0:1to0 killed: GatewayException: gateway 200: http_200
+pairingStatusOf@IFNULL#0:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ProtocolKt.str, parameter <this>
+pairingStatusOf@ICONST_0#1:0to1 killed: ComparisonFailure: JSON 502 keeps the error expected:<[bad_gateway]> but was:<[malformed_pairing_status]>
+pairingStatusOf@IFNE#1:negate killed: GatewayException: gateway 200: malformed_pairing_status
