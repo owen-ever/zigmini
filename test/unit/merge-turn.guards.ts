@@ -13,7 +13,7 @@ export interface Modules {
 export const MUTATION_REGIONS = [
 	{ file: "src/merge/notice.ts", anchor: "export function isMergeNotice" },
 	...["export function outranks", "export function claimDecision", "export function mergeOrder", "function fileList", "export function noticeText",
-		"export function noticePayload", "private prune", "private wake", "private others", "private async group", "announce(workId", "claim(workId",
+		"export function noticePayload", "private prune", "private wake", "private upcoming", "private others", "private async group", "announce(workId", "claim(workId",
 		"release(workId", "withdraw(workId", "workEnded()", "status()"].map((anchor) => ({ file: "src/merge/queue.ts", anchor })),
 ];
 
@@ -116,16 +116,96 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { q } = rig(m, { a: CODE, b: CODE, c: CODE });
 		await q.announce("A", { ...at("/r/a"), branch: "a", phase: "final_test" });
 		await q.announce("B", { ...at("/r/b"), branch: "b", phase: "final_test" });
-		const later = await q.claim("B", at("/r/b"));
+		await q.announce("C", { ...at("/r/c"), branch: "c", phase: "preparing" });
+		const later = await q.claim("C", at("/r/c"));
 		strictEqual(later.reason, "ahead");
-		deepStrictEqual(later.ahead.map((entry) => entry.workId), ["A"]);
-		await q.announce("C", { ...at("/r/c"), branch: "c", phase: "ready" });
-		const a = await q.claim("A", at("/r/a"));
-		strictEqual(a.reason, "ahead");
-		deepStrictEqual(a.ahead.map((entry) => entry.workId), ["C"]);
-		const b = await q.claim("B", at("/r/b"));
-		deepStrictEqual(b.ahead.map((entry) => entry.workId), ["C", "A"]);
-		strictEqual((await q.claim("C", at("/r/c"))).reason, "granted");
+		deepStrictEqual(later.ahead.map((entry) => entry.workId), ["A", "B"]);
+		await q.announce("B", { ...at("/r/b"), branch: "b", phase: "ready" });
+		deepStrictEqual((await q.claim("C", at("/r/c"))).ahead.map((entry) => entry.workId), ["B", "A"]);
+		strictEqual((await q.claim("B", at("/r/b"))).reason, "granted");
+	} },
+	{ name: "bug 611 case 1: announce(ready) and claim of one response give the same grant in either order", run: async (m) => {
+		for (const claimFirst of [true, false]) {
+			const { q } = rig(m, { a: CODE, b: CODE });
+			await q.announce("B", { ...at("/r/b"), branch: "b", phase: "final_test" });
+			await q.announce("A", { ...at("/r/a"), branch: "a", phase: "final_test" });
+			// One response with both calls: the queue runs them in the order they arrive, and the record shows both orders.
+			const ready = () => q.announce("A", { ...at("/r/a"), branch: "a", phase: "ready" });
+			const claim = () => q.claim("A", at("/r/a"));
+			let pending: [ReturnType<typeof claim>, ReturnType<typeof ready>];
+			if (claimFirst) {
+				const c = claim();
+				pending = [c, ready()];
+			} else {
+				const a = ready();
+				pending = [claim(), a];
+			}
+			const [granted, a] = await Promise.all(pending);
+			strictEqual(granted.granted, true, `claim first: ${claimFirst}`);
+			strictEqual(granted.reason, "granted");
+			strictEqual(granted.entry.phase, "merging");
+			strictEqual(granted.entry.before, "ready");
+			strictEqual(granted.entry.waiting, false);
+			strictEqual(a.entry.waiting, false);
+			strictEqual((await q.status()).groups[0]?.holder, "A");
+			strictEqual((await q.claim("B", at("/r/b"))).reason, "holder_busy");
+			deepStrictEqual(to((await q.release("A", { ...at("/r/a"), outcome: "merged" })).notices).sort(), ["merged>B", "turn_free>B"]);
+		}
+	} },
+	{ name: "bug 611 case 2: a claim made in final_test counts as ready and tells the others it will merge", run: async (m) => {
+		// A stands for work eea553cc (final test since 00:14), B for c9818246 (final test since 03:19, passed at 04:37).
+		const { q } = rig(m, { c: CODE, e: CODE });
+		await q.announce("A", { ...at("/r/e"), branch: "e", phase: "final_test" });
+		await q.announce("B", { ...at("/r/c"), branch: "c", phase: "final_test" });
+		const c = await q.claim("B", at("/r/c"));
+		strictEqual(c.granted, true);
+		strictEqual(c.entry.before, "ready");
+		deepStrictEqual(to(c.notices), ["upcoming>A"]);
+		const late = await q.announce("B", { ...at("/r/c"), branch: "c", phase: "ready" });
+		strictEqual(late.entry.phase, "merging");
+		deepStrictEqual(late.notices, []);
+		await q.release("B", { ...at("/r/c"), outcome: "aborted" });
+		const { groups } = await q.status();
+		deepStrictEqual(groups[0]?.order.map((entry) => `${entry.workId}:${entry.phase}`), ["B:ready", "A:final_test"]);
+	} },
+	{ name: "bug 611: a waiting work that a claim would now grant gets one turn_free when another claim is refused", run: async (m) => {
+		const { q, stored } = rig(m, { a: CODE, b: CODE });
+		// The stuck line an older gateway left (case 1 at 03:17): A ready and waiting first, B ready; no holder.
+		const entry = (workId: string, branch: string, phaseAt: string, waiting: boolean) => ({ workId, title: `work ${workId}`, repo: "/r/.git",
+			target: "dev", branch, phase: "ready", before: "ready", testedSha: null, files: CODE, docsOnly: false,
+			announcedAt: "2026-11-18T00:00:00.000Z", phaseAt, noticeSent: true, waiting });
+		stored.value = JSON.stringify([entry("A", "a", "2026-11-18T01:00:00.000Z", true), entry("B", "b", "2026-11-18T02:00:00.000Z", false)]);
+		const refused = await q.claim("B", at("/r/b"));
+		strictEqual(refused.reason, "ahead");
+		deepStrictEqual(to(refused.notices), ["turn_free>A"]);
+		deepStrictEqual(refused.notices[0]?.from, { workId: "B", title: "work B", branch: "b" });
+		const saved = JSON.parse(stored.value ?? "[]") as { workId: string; waiting: boolean }[];
+		deepStrictEqual(saved.map((e) => `${e.workId}:${e.waiting}`).sort(), ["A:false", "B:true"]);
+		deepStrictEqual((await q.claim("B", at("/r/b"))).notices, []);
+		strictEqual((await q.claim("A", at("/r/a"))).reason, "granted");
+	} },
+	{ name: "bug 611: a refused work that its own announce moves to the front is woken once", run: async (m) => {
+		const { q } = rig(m, { a: CODE, b: CODE });
+		await q.announce("B", { ...at("/r/b"), branch: "b", phase: "final_test" });
+		await q.announce("A", { ...at("/r/a"), branch: "a", phase: "preparing" });
+		strictEqual((await q.claim("A", at("/r/a"))).reason, "ahead");
+		deepStrictEqual(to((await q.announce("A", { ...at("/r/a"), branch: "a", phase: "final_test" })).notices), ["upcoming>B"]);
+		const ready = await q.announce("A", { ...at("/r/a"), branch: "a", phase: "ready" });
+		deepStrictEqual(to(ready.notices).sort(), ["turn_free>A", "upcoming>B"]);
+		strictEqual(ready.entry.waiting, false);
+		deepStrictEqual((await q.announce("A", { ...at("/r/a"), branch: "a", phase: "ready" })).notices, []);
+	} },
+	{ name: "bug 611: a freed turn wakes only the waiting works a claim would grant; the next ones wait for their own turn_free", run: async (m) => {
+		const { q } = rig(m, { a: CODE, b: CODE, c: CODE });
+		await q.announce("A", { ...at("/r/a"), branch: "a", phase: "ready" });
+		await q.announce("B", { ...at("/r/b"), branch: "b", phase: "ready" });
+		await q.announce("C", { ...at("/r/c"), branch: "c", phase: "preparing" });
+		await q.claim("A", at("/r/a"));
+		strictEqual((await q.claim("B", at("/r/b"))).reason, "holder_busy");
+		strictEqual((await q.claim("C", at("/r/c"))).reason, "holder_busy");
+		deepStrictEqual(to((await q.release("A", { ...at("/r/a"), outcome: "merged" })).notices).sort(), ["merged>B", "merged>C", "turn_free>B"]);
+		strictEqual((await q.claim("B", at("/r/b"))).reason, "granted");
+		deepStrictEqual(to((await q.release("B", { ...at("/r/b"), outcome: "merged" })).notices).sort(), ["merged>C", "turn_free>C"]);
 	} },
 	{ name: "two preparing works: the first claimer gets the turn", run: async (m) => {
 		const { q } = rig(m, { a: CODE, b: CODE });
@@ -171,7 +251,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await q.announce("A", { ...at("/r/a"), branch: "a", phase: "preparing" });
 		await rejects(q.release("A", { ...at("/r/a"), outcome: "merged" }), { code: "merge_turn_not_held" });
 		await q.claim("A", at("/r/a"));
-		await rejects(q.announce("A", { ...at("/r/a"), branch: "a", phase: "ready" }), { code: "merge_turn_held" });
+		await rejects(q.announce("A", { ...at("/r/a"), branch: "a", phase: "final_test" }), { code: "merge_turn_held" });
 		await rejects(q.announce("B", { ...at("/r/b"), branch: "b", phase: "merging" as "ready" }), { code: "invalid_merge_phase" });
 		await rejects(q.announce("B", { ...at("/r/b"), branch: " ", phase: "ready" }), { code: "invalid_merge_branch" });
 		await rejects(q.claim("A", { repo: "/r/a", target: " " }), { code: "invalid_merge_target" });
