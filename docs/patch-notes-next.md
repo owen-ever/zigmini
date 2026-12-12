@@ -310,6 +310,7 @@
 | 607 | [변이 후보 id에 줄 위치가 없어 한 파일 안의 같은 내용 줄은 첫 줄만 변이됨](#607-변이-후보-id에-줄-위치가-없어-한-파일-안의-같은-내용-줄은-첫-줄만-변이됨) | 수정 완료·배포 대기 | 미정 | 작업 108606bd |
 | 610 | [`./android/build.sh mutation`이 만드는 변이 기록 파일 이름에 줄바꿈이 들어감(host-path)](#610-androidbuildsh-mutation이-만드는-변이-기록-파일-이름에-줄바꿈이-들어감host-path) | 수정 완료·배포 대기 | 미정 | 작업 87ebaa3a |
 | 611 | [머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림](#611-머지-차례에서-claim이-옛-단계로-거절되고-맨-앞이-된-작업을-깨우는-알림이-없어-작업이-서로-기다림) | 수정 완료·배포 대기 | 미정 | 작업 1da7cc76 |
+| 612 | [Android 답변 통계 변이 시험에서 `turnStatsDescription` 변이 1개가 살아남음](#612-android-답변-통계-변이-시험에서-turnstatsdescription-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1445,6 +1446,16 @@
   - 호환: 저장 형식(설정 `merge.queue`)은 그대로입니다. 옛 게이트웨이가 남긴 멈춘 줄은 그 줄의 다음 변경 때 풀립니다.
 - **담당 / 예정 버전 / 상태:** 작업 1da7cc76 / 미정 / 수정 완료·배포 대기.
 - **근거:** `src/merge/queue.ts:18,90-98,156-161,181-195,222-227,249-251,272,284,126-134`, `src/work.ts:736-777`, `host/omo-bridge/task-control.ts:107-111`, `assets/agent/gateway-rules.md:61`(기준 origin/dev 44bb2487. 운영 2.5.0-beta 설치본의 `src/merge/queue.ts`도 같은 내용임을 비교로 확인). 세션 기록 줄 번호는 위 시각표에 적었습니다.
+
+### 612. Android 답변 통계 변이 시험에서 `turnStatsDescription` 변이 1개가 살아남음
+
+- **발견:** 2026-12-12 18:26 KST, 작업 87ebaa3a(버그 610)의 `./android/build.sh mutation` 실행에서 발견했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨):** `TurnStatsMutationTest`(시드 `68004143135921`)에서 `turnStatsDescription@ICONST_0#7:0to1`이 살아남아 Android 변이 실행이 종료 코드 1로 끝납니다. 같은 시드로 이 시험만 다시 돌려도(19:46 KST) 같은 변이가 살아남습니다. 이 변이는 후보 약 145개 중 16개를 고를 때만 나오므로, 시드에 따라 통과하기도 합니다.
+- **원인(추정, 미확인):** `ICONST_0#7`은 `turnStatsDescription`(`android/core/src/main/kotlin/dev/zigmini/core/TurnStats.kt:81-87`) 안의 여덟 번째 상수 0입니다. 기본 인자 호출(`joinToString(", ")`)의 안 쓰는 자리에 넘기는 0이면 동등 변이이고, 그렇지 않으면 `TurnStatsGuardTest`가 확인하지 않는 동작입니다. 바이트코드를 보고 어느 쪽인지 정해야 합니다. 버그 266(Manual의 `$default` 변이)과 비슷한 유형일 수 있습니다.
+- **영향 범위:** 제품 동작에는 영향이 없습니다. `./android/build.sh test`는 통과합니다. 이 변이를 고르는 시드에서는 Android 변이 전체 실행이 실패합니다.
+- **고치는 방향(제안):** 동등 변이이면 어떤 입력으로도 차이가 안 나는 근거를 붙여 제외 목록에 넣습니다. 아니면 그 동작을 확인하는 감시를 `TurnStatsGuardTest`에 더합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/mutation/android-turn-stats-20261212-182629-seed68004143135921.txt`, `android-turn-stats-20261212-194604-seed68004143135921.txt`(다시 실행). 이 작업은 `TurnStats.kt`와 그 시험을 바꾸지 않았습니다(`git diff 34fc8dac 4c9b78dc -- android`).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 

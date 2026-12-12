@@ -1,0 +1,84 @@
+seed=67981164380869 mutants=217 excluded=42 candidates=175 chosen=40
+excluded jsonText@ARETURN#0:returnNull: this return already returns null
+excluded jsonText@ARETURN#1:returnNull: this return already returns null
+excluded displayName@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded httpsAddress@ARETURN#0:returnNull: this return already returns null
+excluded httpsAddress@ARETURN#1:returnNull: this return already returns null
+excluded accountEntryOf@ARETURN#0:returnNull: this return already returns null
+excluded accountEntryOf@ARETURN#1:returnNull: this return already returns null
+excluded accountEntryOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded accountEntryOf@ARETURN#2:returnNull: this return already returns null
+excluded accountEntryOf@ICONST_1#1:1to2: ill-typed (mutator rule): a boolean argument of AccountEntry.<init> cannot be 2
+excluded accountEntryOf@ICONST_0#1:0to-1: ill-typed (mutator rule): a boolean argument of AccountEntry.<init> cannot be -1
+excluded accountProviderOf@ARETURN#0:returnNull: this return already returns null
+excluded accountProviderOf@ARETURN#1:returnNull: this return already returns null
+excluded accountProviderOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded accountProviderOf@ARETURN#2:returnNull: this return already returns null
+excluded accountProviderOf@ARETURN#3:returnNull: this return already returns null
+excluded accountPromptOf@ARETURN#0:returnNull: this return already returns null
+excluded accountPromptOf@ARETURN#1:returnNull: this return already returns null
+excluded accountPromptOf@ARETURN#2:returnNull: this return already returns null
+excluded accountLoginOf@ARETURN#0:returnNull: this return already returns null
+excluded accountLoginOf@ARETURN#1:returnNull: this return already returns null
+excluded accountLoginOf@ARETURN#2:returnNull: this return already returns null
+excluded accountsListingOf@ARETURN#0:returnNull: this return already returns null
+excluded accountsListingOf@ARETURN#1:returnNull: this return already returns null
+excluded accountsStatusOf@ARETURN#0:returnNull: this return already returns null
+excluded accountsStatusOf@ARETURN#1:returnNull: this return already returns null
+excluded accountsStatusOf@ARETURN#2:returnNull: this return already returns null
+excluded accountsStatusOf@ARETURN#3:returnNull: this return already returns null
+excluded accountsAttentionOf@ARETURN#0:returnNull: this return already returns null
+excluded accountsAttentionOf@ARETURN#1:returnNull: this return already returns null
+excluded accountsAttentionOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded accountsNoticeKind@ARETURN#1:returnNull: this return already returns null
+excluded accountsNoticeKind@ARETURN#2:returnNull: this return already returns null
+excluded accountsNoticeKind@ARETURN#3:returnNull: this return already returns null
+excluded accountLoginAfter@ARETURN#0:returnNull: this return already returns null
+excluded accountLoginAfter@ARETURN#1:returnNull: this return already returns null
+excluded accountLoginAfter@ARETURN#4:returnNull: this return already returns null
+excluded accountLoginAfter@ARETURN#5:returnNull: this return already returns null
+excluded accountLoginAfter@ARETURN#6:returnNull: this return already returns null
+excluded accountsNoticeText@ICONST_0#1:0to1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded accountsNoticeText@ICONST_0#1:0to-1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded accountsNoticeText@BIPUSH#0:30to31: the joinToString mask gains only the separator bit; the default separator equals the passed ", "
+accountPromptOf@IFNONNULL#2:negate killed: AssertionError: expected:<AccountLogin(provider=p, phase=prompt, url=https://example.com/sign-in?state=1, progress=waiting, prompt=AccountPrompt(dialogId=d1, method=input, title=Paste the code, message=m, placeholder=code), error=e, message=why)> but was:<AccountLogin(provider=p, phase=prompt, url=https://example.com/sign-in?state=1, progress=waiting, prompt=null, error=e, message=why)>
+accountProviderOf@IFNULL#0:negate killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<[]>
+displayName@ARETURN#0:returnNull killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.app.ui.AccountProvider.<init>, parameter name
+accountsStatusOf@IFNONNULL#1:negate killed: AssertionError: expected:<AccountsStatus(ready=true, unsupported=false)> but was:<null>
+accountLoginAfter@IFEQ#0:negate killed: AssertionError: a running sign-in is always shown (starting) expected:<AccountLogin(provider=q, phase=starting, url=null, progress=null, prompt=null, error=null, message=null)> but was:<null>
+accountLoginAfter@IFNONNULL#2:negate killed: NullPointerException: Cannot invoke "dev.zigmini.app.ui.AccountLogin.getProvider()" because "current" is null
+jsonText@IFNE#0:negate killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<null>
+accountsNoticeText@ICONST_1#0:1to0 killed: ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+accountsNoticeText@ICONST_0#0:0to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+accountProviderOf@IFNULL#1:negate killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<[]>
+accountLoginStep@ARETURN#5:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.AccountLoginStep
+accountsNoticeKind@IFNONNULL#0:negate killed: AssertionError: ready=false engineUnsupported=false expected:<SIGN_IN> but was:<null>
+accountsStatusOf@IFEQ#1:negate killed: AssertionError: expected:<AccountsStatus(ready=true, unsupported=false)> but was:<null>
+accountsStatusOf@IFEQ#2:negate killed: AssertionError: expected:<AccountsStatus(ready=true, unsupported=false)> but was:<null>
+accountsAttentionOf@IFNONNULL#3:negate killed: AssertionError: expected:<[AccountAttention(id=claude, name=Claude), AccountAttention(id=gpt, name=gpt)]> but was:<[]>
+accountsAttentionOf@ICONST_1#0:1to0 killed: AssertionError: expected:<[AccountAttention(id=keep, name=keep)]> but was:<[AccountAttention(id=, name=), AccountAttention(id=keep, name=keep)]>
+accountsListingOf@IFEQ#0:negate killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<null>
+accountsNoticeKind@IFEQ#1:negate killed: AssertionError: ready=true engineUnsupported=false expected:<null> but was:<SIGN_IN>
+accountOffer@IFEQ#2:negate killed: AssertionError: oauth phoneSignIn=true deviceCodeOnly=true keyAllowed=true expected:<DEVICE_CODE_PLANNED> but was:<SIGN_IN>
+accountsAttentionOf@IFNONNULL#2:negate killed: AssertionError: expected:<[AccountAttention(id=claude, name=Claude), AccountAttention(id=gpt, name=gpt)]> but was:<[]>
+accountOffer@IFEQ#3:negate killed: AssertionError: oauth phoneSignIn=true deviceCodeOnly=false keyAllowed=true expected:<SIGN_IN> but was:<MAC_ONLY>
+accountsListingOf@IFEQ#2:negate killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<null>
+accountLoginStep@ARETURN#4:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.AccountLoginStep
+accountsAttentionOf@IFEQ#1:negate killed: AssertionError: expected:<[AccountAttention(id=claude, name=Claude), AccountAttention(id=gpt, name=gpt)]> but was:<null>
+accountProviderOf@IFEQ#0:negate killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<null>
+accountProviderState@IFEQ#1:negate killed: AssertionError: expected:<ATTENTION> but was:<OK>
+accountProviderState@IFEQ#3:negate killed: AssertionError: nobody to sign in again expected:<OK> but was:<ATTENTION>
+jsonFlag@ICONST_0#1:0to1 killed: AssertionError: {"name":"a","signedOut":"true"} expected:<[AccountEntry(name=a, needsSignIn=false, serves=true)]> but was:<[AccountEntry(name=a, needsSignIn=true, serves=false)]>
+accountProviderOf@IFEQ#1:negate killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<null>
+displayName@ICONST_1#0:1to0 killed: ComparisonFailure: name="" falls back to the id expected:<[p]> but was:<[]>
+accountProviderState@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.AccountProviderState
+accountNeedsSignIn@ICONST_1#0:1to0 killed: AssertionError: {"name":"a","signIn":"needs_sign_in"} expected:<[AccountEntry(name=a, needsSignIn=true, serves=false)]> but was:<[AccountEntry(name=a, needsSignIn=false, serves=true)]>
+accountNeedsSignIn@ICONST_1#2:1to2 killed: AssertionError: {"name":"a","blocked":true,"blockedReason":"auth_error"} expected:<[AccountEntry(name=a, needsSignIn=true, serves=false)]> but was:<[AccountEntry(name=a, needsSignIn=false, serves=false)]>
+accountProviderOf@ARETURN#4:returnNull killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<null>
+accountOffer@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.AccountOffer
+displayName@IFEQ#0:negate killed: AssertionError: expected:<AccountProvider(id=claude, name=Claude, authType=oauth, configured=true, keyHint=null, deviceCodeOnly=false, phoneSignIn=true, accounts=[AccountEntry(name=default, needsSignIn=false, serves=true)])> but was:<AccountProvider(id=claude, name=claude, authType=oauth, configured=true, keyHint=null, deviceCodeOnly=false, phoneSignIn=true, accounts=[AccountEntry(name=default, needsSignIn=false, serves=true)])>
+accountsAttentionOf@ARETURN#2:returnNull killed: AssertionError: expected:<[AccountAttention(id=claude, name=Claude), AccountAttention(id=gpt, name=gpt)]> but was:<null>
+accountsStatusOf@IFNONNULL#0:negate killed: AssertionError: expected:<AccountsStatus(ready=true, unsupported=false)> but was:<null>
+accountEntryOf@ICONST_0#0:0to-1 killed: AssertionError: expected:<[AccountEntry(name=default, needsSignIn=false, serves=true)]> but was:<[]>
+jsonFlag@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonPrimitive.isString()" because "value" is null
+survivors=0
