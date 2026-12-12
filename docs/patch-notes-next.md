@@ -308,6 +308,7 @@
 | 590 | [참고: getAllTools가 없을 때의 isEvalOnlyRouting(restoreAs 경로 검사는 중복이 아니어서 감시를 붙임)](#590-참고-getalltools가-없을-때의-isevalonlyroutingrestoreas-경로-검사는-중복이-아니어서-감시를-붙임) | 미착수 | 미정 | 미배정 |
 | 593 | [일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김](#593-일부-뮤테이션-시험이-증거-폴더-설정을-무시하고-저장소-안에-파일을-남김) | 미착수 | 미정 | 미배정 |
 | 607 | [변이 후보 id에 줄 위치가 없어 한 파일 안의 같은 내용 줄은 첫 줄만 변이됨](#607-변이-후보-id에-줄-위치가-없어-한-파일-안의-같은-내용-줄은-첫-줄만-변이됨) | 수정 완료·배포 대기 | 미정 | 작업 108606bd |
+| 610 | [`./android/build.sh mutation`이 만드는 변이 기록 파일 이름에 줄바꿈이 들어감(host-path)](#610-androidbuildsh-mutation이-만드는-변이-기록-파일-이름에-줄바꿈이-들어감host-path) | 수정 완료·배포 대기 | 미정 | 작업 87ebaa3a |
 | 611 | [머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림](#611-머지-차례에서-claim이-옛-단계로-거절되고-맨-앞이-된-작업을-깨우는-알림이-없어-작업이-서로-기다림) | 수정 완료·배포 대기 | 미정 | 작업 1da7cc76 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -1367,8 +1368,9 @@
 - **증상(확인됨):** `.omo/evidence/mutation/`에 `android-host-path-<시각>-seed13276770816210` 뒤에 줄바꿈과 `13276770816210.txt`가 붙은 파일이 생겼습니다. `git status`에는 따옴표로 감싼 이름(`\n` 포함)으로 보입니다. 다른 변이 기록은 이름이 정상입니다.
 - **원인(확인됨, 코드와 기록):** `android/build.sh`의 `mutation` 분기는 기록 파일 이름의 시드를 `sed -n 's/^seed=\([0-9-]*\).*/\1/p'`로 읽습니다(`android/build.sh:255`). 이 명령은 `seed=`로 시작하는 줄을 모두 출력합니다. host-path 변이 기록은 첫 줄(`seed=... candidates=7`)과 마지막 줄(`seed=... survivors=0`)에 같은 시드를 두 번 씁니다. 그래서 두 값이 줄바꿈으로 이어져 파일 이름에 들어갑니다.
 - **영향 범위:** 변이 시험 결과와 제품 동작에는 영향이 없습니다. 줄바꿈이 든 파일 이름은 `git add`의 경로 지정·글로브·보고에서 빠지거나 깨져 증거가 저장소에 남지 않을 수 있습니다. 작업 eea553cc는 그 파일을 정상 이름으로 바꿔 커밋했습니다.
-- **고치는 방향(제안):** 첫 `seed=` 줄만 읽습니다(예: `sed -n '...p' | head -n 1`, 또는 `sed -n '/^seed=/{s/.../\1/p;q;}'`).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **왜 seed 줄이 2개였나(확인됨, 코드):** Android 변이 기록에는 `seed=` 줄이 하나라는 약속이 있습니다(`AgentToolPermissionMutationTest.kt`의 주석 "build.sh reads the seed from the one line starting with `seed=`"). `HostPathMutationTest.kt`(커밋 09213f7a)는 끝 요약 줄을 `seed=<시드> survivors=<수>`로 써서 이 약속을 어겼습니다. 두 값은 같은 시드라 변이 결과는 맞습니다. 약속은 주석에만 있었고 `build.sh`는 줄 수를 확인하지 않았습니다. 그래서 어긴 기록이 오류 없이 이름이 깨진 파일이 됐습니다. 2026-11-11의 agent-tool-permissions 기록 3개에도 `seed=` 줄이 2개 있습니다(`.omo/evidence/mutation/android-agent-tool-permissions-20261111-*`). 그 파일 이름은 정상인데, 그 작업이 이름을 고친 것으로 추정합니다.
+- **수정(작업 87ebaa3a):** 두 곳을 고쳤습니다. 1) `HostPathMutationTest.kt`의 끝 요약 줄은 `survivors=<수>`만 씁니다(시드는 첫 줄과 실패 메시지에 그대로 있음). 2) `android/build.sh`의 `mutation` 분기는 기록마다 `seed=<숫자>` 줄이 정확히 하나인지 확인합니다. 없거나 둘 이상이면 그 기록을 복사하지 않고, 기록 경로를 알리고, 종료 코드를 1로 합니다(Gradle이 이미 실패했으면 그 코드를 유지). 다른 정상 기록은 그대로 복사합니다. 첫 줄만 읽는 방법은 쓰지 않았습니다. 그 방법은 약속을 어긴 기록을 계속 조용히 받아들이기 때문입니다. 고치기 전 실패·고친 뒤 통과는 `test/unit/android-mutation-evidence.test.ts`(고치기 전 4건 중 3건 실패, 줄바꿈 이름 재현)로 확인했고, 이 코드는 `test/mutation/android-mutation-evidence.test.ts`가 감시합니다. 다른 Android 변이 기록 전부가 약속을 지키는지는 실제 `./android/build.sh mutation` 실행이 확인합니다(증거 `.omo/evidence/bug610/`).
+- **담당 / 예정 버전 / 상태:** 작업 87ebaa3a / 미정 / 수정 완료·배포 대기.
 - **근거:** `android/build.sh:255`, 기록 `.omo/evidence/mutation/android-host-path-20261212-031431-seed13276770816210.txt`의 1행과 9행(`seed=` 두 줄).
 
 ### 611. 머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림
