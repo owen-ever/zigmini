@@ -53,7 +53,8 @@ class HostPathMutationTest {
             if (error == null) survivors += mutant.id
             log.append("${mutant.id} ${if (error == null) "SURVIVED" else "killed:${error.javaClass.simpleName}"}\n")
         }
-        log.append("seed=$seed survivors=${survivors.size}\n")
+        // build.sh reads the seed from the one line starting with `seed=` (bug 610), so the summary line carries no seed.
+        log.append("survivors=${survivors.size}\n")
         print(log)
         File("build/mutation").apply { mkdirs() }.resolve("host-path.txt").writeText(log.toString())
         assertTrue("seed=$seed survivors=$survivors", survivors.isEmpty())

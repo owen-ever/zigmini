@@ -252,7 +252,14 @@ mutation)
 	run gradle --console=plain :app:testDebugUnitTest -PzgwMutation --rerun ${3:+--tests "$3"} || status=$?
 	for log in "$logs"/*.txt; do
 		[ -f "$log" ] || continue
+		# 버그 610: 시드는 증거 파일 이름에 들어갑니다. 그래서 기록마다 `seed=<시드>` 줄은 하나여야 합니다.
+		# 줄이 없거나 둘 이상이면(이름에 줄바꿈이 들어감) 복사하지 않고 실패로 알립니다. 기록은 $logs에 남습니다.
 		seed="$(sed -n 's/^seed=\([0-9-]*\).*/\1/p' "$log")"
+		if [[ ! "$seed" =~ ^-?[0-9]+$ ]]; then
+			echo "변이 기록 $log 에 seed= 줄이 하나가 아닙니다(버그 610). 증거로 복사하지 않습니다." >&2
+			[ "$status" -ne 0 ] || status=1
+			continue
+		fi
 		out="$evidence/android-$(basename "$log" .txt)-$(date +%Y%m%d-%H%M%S)-seed$seed.txt"
 		cp "$log" "$out"
 		echo "변이 테스트 기록: $out"

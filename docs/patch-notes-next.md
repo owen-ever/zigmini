@@ -308,7 +308,8 @@
 | 590 | [참고: getAllTools가 없을 때의 isEvalOnlyRouting(restoreAs 경로 검사는 중복이 아니어서 감시를 붙임)](#590-참고-getalltools가-없을-때의-isevalonlyroutingrestoreas-경로-검사는-중복이-아니어서-감시를-붙임) | 미착수 | 미정 | 미배정 |
 | 593 | [일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김](#593-일부-뮤테이션-시험이-증거-폴더-설정을-무시하고-저장소-안에-파일을-남김) | 미착수 | 미정 | 미배정 |
 | 607 | [변이 후보 id에 줄 위치가 없어 한 파일 안의 같은 내용 줄은 첫 줄만 변이됨](#607-변이-후보-id에-줄-위치가-없어-한-파일-안의-같은-내용-줄은-첫-줄만-변이됨) | 수정 완료·배포 대기 | 미정 | 작업 108606bd |
-| 611 | [머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림](#611-머지-차례에서-claim이-옛-단계로-거절되고-맨-앞이-된-작업을-깨우는-알림이-없어-작업이-서로-기다림) | 미착수 | 미정 | 미배정 |
+| 610 | [`./android/build.sh mutation`이 만드는 변이 기록 파일 이름에 줄바꿈이 들어감(host-path)](#610-androidbuildsh-mutation이-만드는-변이-기록-파일-이름에-줄바꿈이-들어감host-path) | 수정 완료·배포 대기 | 미정 | 작업 87ebaa3a |
+| 611 | [머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림](#611-머지-차례에서-claim이-옛-단계로-거절되고-맨-앞이-된-작업을-깨우는-알림이-없어-작업이-서로-기다림) | 수정 완료·배포 대기 | 미정 | 작업 1da7cc76 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1367,8 +1368,9 @@
 - **증상(확인됨):** `.omo/evidence/mutation/`에 `android-host-path-<시각>-seed13276770816210` 뒤에 줄바꿈과 `13276770816210.txt`가 붙은 파일이 생겼습니다. `git status`에는 따옴표로 감싼 이름(`\n` 포함)으로 보입니다. 다른 변이 기록은 이름이 정상입니다.
 - **원인(확인됨, 코드와 기록):** `android/build.sh`의 `mutation` 분기는 기록 파일 이름의 시드를 `sed -n 's/^seed=\([0-9-]*\).*/\1/p'`로 읽습니다(`android/build.sh:255`). 이 명령은 `seed=`로 시작하는 줄을 모두 출력합니다. host-path 변이 기록은 첫 줄(`seed=... candidates=7`)과 마지막 줄(`seed=... survivors=0`)에 같은 시드를 두 번 씁니다. 그래서 두 값이 줄바꿈으로 이어져 파일 이름에 들어갑니다.
 - **영향 범위:** 변이 시험 결과와 제품 동작에는 영향이 없습니다. 줄바꿈이 든 파일 이름은 `git add`의 경로 지정·글로브·보고에서 빠지거나 깨져 증거가 저장소에 남지 않을 수 있습니다. 작업 eea553cc는 그 파일을 정상 이름으로 바꿔 커밋했습니다.
-- **고치는 방향(제안):** 첫 `seed=` 줄만 읽습니다(예: `sed -n '...p' | head -n 1`, 또는 `sed -n '/^seed=/{s/.../\1/p;q;}'`).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **왜 seed 줄이 2개였나(확인됨, 코드):** Android 변이 기록에는 `seed=` 줄이 하나라는 약속이 있습니다(`AgentToolPermissionMutationTest.kt`의 주석 "build.sh reads the seed from the one line starting with `seed=`"). `HostPathMutationTest.kt`(커밋 09213f7a)는 끝 요약 줄을 `seed=<시드> survivors=<수>`로 써서 이 약속을 어겼습니다. 두 값은 같은 시드라 변이 결과는 맞습니다. 약속은 주석에만 있었고 `build.sh`는 줄 수를 확인하지 않았습니다. 그래서 어긴 기록이 오류 없이 이름이 깨진 파일이 됐습니다. 2026-11-11의 agent-tool-permissions 기록 3개에도 `seed=` 줄이 2개 있습니다(`.omo/evidence/mutation/android-agent-tool-permissions-20261111-*`). 그 파일 이름은 정상인데, 그 작업이 이름을 고친 것으로 추정합니다.
+- **수정(작업 87ebaa3a):** 두 곳을 고쳤습니다. 1) `HostPathMutationTest.kt`의 끝 요약 줄은 `survivors=<수>`만 씁니다(시드는 첫 줄과 실패 메시지에 그대로 있음). 2) `android/build.sh`의 `mutation` 분기는 기록마다 `seed=<숫자>` 줄이 정확히 하나인지 확인합니다. 없거나 둘 이상이면 그 기록을 복사하지 않고, 기록 경로를 알리고, 종료 코드를 1로 합니다(Gradle이 이미 실패했으면 그 코드를 유지). 다른 정상 기록은 그대로 복사합니다. 첫 줄만 읽는 방법은 쓰지 않았습니다. 그 방법은 약속을 어긴 기록을 계속 조용히 받아들이기 때문입니다. 고치기 전 실패·고친 뒤 통과는 `test/unit/android-mutation-evidence.test.ts`(고치기 전 4건 중 3건 실패, 줄바꿈 이름 재현)로 확인했고, 이 코드는 `test/mutation/android-mutation-evidence.test.ts`가 감시합니다. 다른 Android 변이 기록 전부가 약속을 지키는지는 실제 `./android/build.sh mutation` 실행이 확인합니다(증거 `.omo/evidence/bug610/`).
+- **담당 / 예정 버전 / 상태:** 작업 87ebaa3a / 미정 / 수정 완료·배포 대기.
 - **근거:** `android/build.sh:255`, 기록 `.omo/evidence/mutation/android-host-path-20261212-031431-seed13276770816210.txt`의 1행과 9행(`seed=` 두 줄).
 
 ### 611. 머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림
@@ -1435,7 +1437,13 @@
   2. 도구 설명과 공통 규칙 20번(원인 1, 3): announce(ready)를 끝낸 뒤 claim을 부르라고 씁니다. 다시 claim하게 하는 알림이 무엇인지(turn_free)와 upcoming 예고의 뜻을 문구로 맞춥니다.
   3. 선택: claim이 단계(ready, tested_sha)를 함께 받아 한 번에 처리하게 해서 순서 경쟁을 없앱니다. 1을 하면 꼭 필요하지는 않습니다.
   - 고칠 때는 위 재현 순서를 단위 시험으로 만들어 고치기 전에 실패하는지 먼저 확인합니다. `test/mutation/merge-turn.test.ts`가 감시하는 영역에 새 알림 조건을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정(작업 1da7cc76):**
+  - 원인 2: 머지 줄이 바뀔 때마다(announce, claim, release, withdraw, 끝난 작업 정리) 게이트웨이가 같은 줄의 기다리는 작업을 봅니다. 지금 claim하면 승인될 작업에 turn_free를 한 번 보내고 waiting을 지웁니다. 그 작업의 claim이 다시 거절되기 전에는 같은 알림을 다시 보내지 않습니다(`src/merge/queue.ts`의 `wake`). 전에는 줄에서 빠지는 작업만 기다리는 작업 전부를 깨웠습니다.
+  - 원인 1: final_test에서 부른 claim을 ready로 봅니다. 작업은 최종 시험을 통과한 뒤에만 claim하고(공통 규칙 20번), 한 응답의 두 호출이 어느 순서로 올지는 게이트웨이가 정할 수 없기 때문입니다. 그래서 두 순서의 결과가 같습니다. 이렇게 차례를 받은 뒤 늦게 온 announce(ready)는 `merge_turn_held`로 거절하지 않고 그대로 둡니다. preparing에서 부른 claim은 바꾸지 않습니다. 최종 시험을 건너뛴 코드 머지가 다른 작업의 시험을 앞질러 무효로 만들면 안 되기 때문입니다.
+  - 원인 3: 도구 설명(`host/omo-bridge/task-control.ts`), upcoming·turn_free 예고 문구, 공통 규칙 20번, 운영 문서(영·한) "머지 차례와 머지 예고"에 "다시 claim하라는 신호는 turn_free 하나"라고 썼습니다.
+  - 검증: 두 사례와 옛 게이트웨이가 남긴 멈춘 줄을 시험 5개로 만들었습니다(`test/unit/merge-turn.guards.ts`, 모두 뮤테이션 감시). 고치기 전 5개 실패, 고친 뒤 26개 모두 통과(`.omo/evidence/bug611-fix-1da7cc76/`).
+  - 호환: 저장 형식(설정 `merge.queue`)은 그대로입니다. 옛 게이트웨이가 남긴 멈춘 줄은 그 줄의 다음 변경 때 풀립니다.
+- **담당 / 예정 버전 / 상태:** 작업 1da7cc76 / 미정 / 수정 완료·배포 대기.
 - **근거:** `src/merge/queue.ts:18,90-98,156-161,181-195,222-227,249-251,272,284,126-134`, `src/work.ts:736-777`, `host/omo-bridge/task-control.ts:107-111`, `assets/agent/gateway-rules.md:61`(기준 origin/dev 44bb2487. 운영 2.5.0-beta 설치본의 `src/merge/queue.ts`도 같은 내용임을 비교로 확인). 세션 기록 줄 번호는 위 시각표에 적었습니다.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)

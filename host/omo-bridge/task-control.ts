@@ -106,7 +106,9 @@ function mainDecisionEntry(entries: Entry[], details: unknown): Params {
 
 const MERGE_DESCRIPTION = "Take your turn to merge into a shared target branch (default dev) of a repository (default your cwd), one work at a time. " +
 	"announce registers your branch: phase preparing when you start it, final_test with tested_sha when your final test starts, ready when it passed. " +
-	"claim right before merging returns granted or the works ahead of you; when refused, wait for a merge notice and claim again. " +
+	"claim right before merging, after your final test passed (a claim made in final_test counts as ready), returns granted or the works ahead of you. " +
+	"When refused, do not merge and do not poll: the gateway sends you a turn_free merge notice when a claim would be granted; claim again then. " +
+	"upcoming and merged notices are not a signal to claim. " +
 	"release after the merge and push (outcome merged with merged_sha, or aborted); withdraw drops your entry; status shows the order. " +
 	"Other works get informational merge notices; they need no report.";
 
