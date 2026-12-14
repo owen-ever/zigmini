@@ -130,6 +130,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		// Bug 615: the context check exempts a released work question next to a blocked one; neither becomes stale.
+		name: "a released work question stays answerable after a newer instruction, like a blocked one",
+		run: (m) => withSetup(m, (t) => {
+			const asked = t.ask();
+			t.service.releaseWorkWait(asked.id);
+			t.instruct("make the card smaller");
+			strictEqual(t.store.decisionContextReason(t.store.getDecision(asked.id)!), null);
+			match(t.service.get(asked.id), { status: "pending", reason: "instruction_released" });
+		}),
+	},
+	{
 		name: "owner and ended-work checks still win over the blocked work question exemption",
 		run: (m) => withSetup(m, (t) => {
 			const asked = t.ask();

@@ -28,7 +28,7 @@ test("request rules guards kill a fresh bounded sample of executable patch mutat
 		console.log(`MUTANT ${JSON.stringify(result)}`);
 	}
 	const survivors = results.filter((result) => result.killedBy === null);
-	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../fixtures/engine/request-rules/evidence");
+	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, `seed${seed}.json`), `${JSON.stringify({ seed, count, candidates: candidates.length, results, survivors }, null, 2)}\n`);
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);

@@ -1002,7 +1002,7 @@
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사(`security-scan-cli`)입니다. 제품 동작에는 영향이 없습니다. 감시 시험의 빈틈입니다.
 - **관련:** 버그 341(`renamed` 초기값), 버그 352(`settled` 반환값)는 이 표의 두 줄과 같습니다.
 - **새 사례(작업 f5819095, 2026-12-14 KST):** 작업 7cfa8c56의 전체 뮤테이션 실행(origin/dev `33a58ef6`, `bun run test:mutation --all`, 2026-12-13 23:47~12-14 00:52 KST)에서 `security-scan-cli`가 시드 `1361590222`로 32개 중 31개만 잡아 실패했습니다. 살아남은 변이는 위 표의 `--out` 파일 `mode: 0o600` → `0o644` 변이입니다(지금 `src/cli/scan.ts:407`). 같은 시드로 이 파일만 다시 돌려도(12-14 01:18 KST, 소유 worktree `33a58ef6`) 같은 변이가 살아남습니다(확인됨). 감시 시험이 `--out` 파일의 권한을 확인하지 않는다는 같은 원인이므로 새 번호를 만들지 않았습니다. 근거: 실행 출력 `~/Documents/zigmini-output/fseventsd-investigation-20261210/experiments/exp3-mutation-all.out` 9180~9241행, 다시 실행 기록 `~/Documents/zigmini-output/mutation-all-failures-f5819095/logs/security-scan-cli.txt`와 `evidence-seeded/`의 결과 파일.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 69251d04(발견: 작업 255bdded) / 미정 / 일부 수정·배포 대기. 작업 69251d04가 `--out` 파일 권한 변이(시드 `1361590222`)만 고쳤습니다: `security-scan-cli-report.guards.ts`의 `out-writes-the-entire-report-instead-of-stdout`가 이제 보고 파일 권한 `0600`을 확인합니다. 같은 시드로 고치기 전 31/32, 고친 뒤 32/32입니다(`.omo/evidence/mutation-473-616-69251d04/`). 위 표의 나머지 16개는 미착수입니다.
 - **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
 
 ### 507. 별도 프로세스 하위 작업 세션에 Git 보안검사 1겹(게이트웨이 확장)이 없음
@@ -1486,7 +1486,7 @@
 - **원인(확인됨, 코드 흐름):** `acceptConsent`(`src/consent/consent.ts:197-201`)는 동의 기록을 쓰고 그 기록을 돌려줍니다. 부르는 곳 3곳(`src/consent/consent.ts:217`, `:230`, `src/cli/onboarding-server.ts:230`)은 모두 돌려준 값을 쓰지 않습니다. 그래서 `return record;`를 지워도 제품 동작은 같고, 감시 시험(`test/unit/consent.guards.ts`)도 돌려준 값을 보지 않습니다. 이 함수는 웹 설치 화면 커밋 `0445ef49`(2026-12-10)에서 생겼고, 감시 영역 `export function acceptConsent(`(`test/unit/consent.guards.ts`의 `MUTATION_REGIONS`)에 들어 있습니다.
 - **영향 범위:** 시험 환경만입니다. 제품 동작에는 영향이 없습니다. `src/consent/`를 바꾼 작업의 dev 머지 전 뮤테이션 검사와 전체 실행이 시드에 따라 실패합니다.
 - **고치는 방향(제안, 정하지 않음):** 1) 돌려준 값을 쓰는 곳이 없으므로 `acceptConsent`가 값을 돌려주지 않게(`void`) 바꿉니다. 쓰지 않는 반환이 없어지고 이 변이 후보도 없어집니다. 2) 반환을 남겨야 하면, 어떤 호출로도 차이가 안 나는 근거를 붙여 `consent.test.ts`의 EQUIVALENT에 넣습니다. 권장은 1입니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 69251d04 / 미정 / 수정 완료·배포 대기. 방향 1로 고쳤습니다: `acceptConsent`가 값을 돌려주지 않습니다(`void`). 같은 시드로 고치기 전 15/16, 고친 뒤 16/16입니다(후보 99개 → 98개).
 - **근거:** 위 파일:줄. 실행 출력 `~/Documents/zigmini-output/fseventsd-investigation-20261210/experiments/exp3-mutation-all.out` 4626~4671행. 다시 실행 기록 `~/Documents/zigmini-output/mutation-all-failures-f5819095/logs/consent.txt`, 결과 파일 `evidence-seeded/2026-12-13T161751.725Z-consent-seed1421751757.json`.
 
 ### 614. decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음
@@ -1497,7 +1497,7 @@
 - **원인(추정):** 바꾼 `"pending"`이 결과를 바꾸지 않는 이유는 `pending` 답에 제출 id가 없기 때문으로 보입니다. 모든 경로는 확인하지 않았습니다.
 - **영향 범위:** 시험 환경만입니다. 제품 동작에는 영향이 없습니다. `src/store.ts`·`src/decisions.ts`를 바꾼 작업의 뮤테이션 검사가 시드에 따라 실패합니다.
 - **고치는 방향(제안):** `decision-recheck-answer` 감시에 "main 답이 `receipt_unknown`으로 `needs_review`가 된 뒤, 그 답 명령의 수신이 들어오면 `delivered`가 된다" 시험을 더합니다. 이 시험이 변이를 잡는지는 시험을 쓴 뒤 확인합니다(지금은 추정).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 69251d04 / 미정 / 수정 완료·배포 대기. 감시 시험 `main's receipt of the stored answer after its receipt went unknown marks the answer delivered`를 더했습니다(main 답이 `receipt_unknown`으로 `needs_review`가 된 뒤 원래 답 명령의 수신이 오면 `delivered`). 같은 시드로 고치기 전 15/16, 고친 뒤 16/16입니다.
 - **근거:** 위 파일:줄. 실행 출력 `exp3-mutation-all.out`(버그 613과 같은 파일) 4710~4755행. 다시 실행 기록 `~/Documents/zigmini-output/mutation-all-failures-f5819095/logs/decision-recheck-answer.txt`, 결과 파일 `evidence-seeded/2026-12-13T161756.895Z-decision-recheck-answer-seed2016534399.json`.
 
 ### 615. question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음
@@ -1511,7 +1511,7 @@
   4. 이 두 번째 `||`는 버그 591 커밋 `e2ccad82`(2026-12-09)가 `|| gitGuardCard(decision)`을 더하면서 생긴 새 변이 후보입니다. 후보 52개 중 12개를 고르므로 이 변이를 고르는 시드에서만 실패합니다.
 - **영향 범위:** 시험 환경만입니다. 제품 동작에는 영향이 없습니다. `src/store.ts`를 바꾼 작업의 뮤테이션 검사가 시드에 따라 실패합니다.
 - **고치는 방향(제안):** `question-deadlock` 감시에 물러난 작업 질문과 작업의 git 가드 카드 사례(새 지시가 와도 맥락 변경이 아님)를 더합니다. 다른 두 감시 파일의 같은 사례를 가져와 쓸 수 있습니다. 감시 영역을 줄이는 방법은 감시 대상을 줄이는 것이므로 쓰지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 69251d04 / 미정 / 수정 완료·배포 대기. 위 제안대로 감시 영역은 줄이지 않고 사례를 더했습니다: `a released work question stays answerable after a newer instruction, like a blocked one`. 감시 영역을 줄이면 이 줄의 `blockedQuestion` 조건(이 감시의 대상)도 빠지기 때문입니다. git 가드 카드 사례는 `git-guard-recheck` 감시가 맡습니다. 같은 시드로 고치기 전 11/12, 고친 뒤 12/12입니다.
 - **근거:** 위 파일:줄. 실행 출력 `exp3-mutation-all.out` 8365~8406행. 다시 실행 기록 `~/Documents/zigmini-output/mutation-all-failures-f5819095/logs/question-deadlock.txt`, `logs/replay-store4320-other-guards.txt`(다른 두 감시 파일로 다시 실행), 결과 파일 `evidence-seeded/2026-12-13T161759.919Z-question-deadlock-seed2010836041.json`, `evidence-replay/`.
 
 ### 616. engine-request-rules·engine-turn-stats 변이 시험이 증거 폴더를 지정하지 않으면 시험 입력 폴더에 결과 파일을 씀
@@ -1522,7 +1522,7 @@
 - **버그 593과의 관계(확인됨, 코드):** 버그 593의 시험(`attachment-candidate.test.ts:9`, `docker-timeout.test.ts:10`, `device-list-refresh.test.ts:33`)은 설정을 아예 읽지 않습니다. 이 두 시험은 설정을 읽고, 설정을 주면 지킵니다. 그래서 같은 원인이 아니고, 593을 고친 뒤 빠진 곳도 아닙니다(593은 아직 미착수). 작업 7cfa8c56의 실행 명령에는 `ZGW_MUTATION_EVIDENCE_DIR`이 없었으므로 "설정을 무시했다"는 처음 추정은 이 두 파일에 맞지 않습니다.
 - **영향 범위:** 시험 환경만입니다. 제품 동작에는 영향이 없습니다.
 - **고치는 방향(제안, 정하지 않음):** 두 시험의 기본 위치를 다른 시험처럼 `.omo/evidence` 아래로 바꿉니다. 이미 커밋한 결과 파일과 `verification.json`의 참조(`"evidence": "seed179190319.json"`)는 그대로 둘지 함께 옮길지 정해야 합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 69251d04 / 미정 / 수정 완료·배포 대기. 두 시험의 기본 위치를 다른 시험과 같은 `.omo/evidence/mutation`으로 바꿨습니다. 이미 커밋한 `test/fixtures/engine/*/evidence/` 파일과 `verification.json` 참조는 옮기지 않았습니다. 설정 없이 돌리면 고치기 전에는 `test/fixtures` 아래에 새 파일 2개가 생기고, 고친 뒤에는 생기지 않습니다(결과 파일은 `.omo/evidence/mutation`에 생김).
 - **근거:** 위 파일:줄. 재현 기록 `~/Documents/zigmini-output/mutation-all-failures-f5819095/logs/engine-evidence-noenv.txt`, `logs/engine-evidence-envset.txt`(실행 전후 `git status`). 재현으로 생긴 파일 2개는 작업 트리 밖 같은 폴더의 `repro-in-repo-files/`로 옮겨 보관했습니다.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)

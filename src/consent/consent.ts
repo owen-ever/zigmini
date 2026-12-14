@@ -194,10 +194,8 @@ export interface ConsentContext {
 }
 
 /** Writes the consent record for the current notice: the same bytes from `zigmini consent`, terminal setup and the setup page. */
-export function acceptConsent(ctx: ConsentContext): ConsentRecord {
-	const record = newRecord(ctx.notice(), ctx.zigminiVersion, ctx.now());
-	writeConsent(ctx.home, record);
-	return record;
+export function acceptConsent(ctx: ConsentContext): void {
+	writeConsent(ctx.home, newRecord(ctx.notice(), ctx.zigminiVersion, ctx.now()));
 }
 
 /**
