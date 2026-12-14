@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard } from "../fixtures/mutation.ts";
@@ -162,6 +162,8 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 				const printed: string[] = [];
 				scan.reportScan(COMPLETE, input, reportResult(), (text) => { printed.push(text); });
 				strictEqual(readFileSync(input.out, "utf8"), scan.renderScanReport(COMPLETE, input, reportResult()));
+				// Bug 473: the report names finding locations, so only the owner may read it.
+				strictEqual(statSync(input.out).mode & 0o777, 0o600);
 				deepStrictEqual(printed, []);
 			}
 		} finally { rmSync(dir, { recursive: true, force: true }); }
