@@ -1,0 +1,277 @@
+{
+  "target": "test/fixtures/contract-engine.ts, scripts/test-split.ts",
+  "seed": 913496690,
+  "count": 24,
+  "candidates": 116,
+  "excluded": {
+    "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(lock, { force: true });": "acquireEngineLock has just read this stale lock, so only another process taking it over between that read and this line can remove it first; one process cannot order that (bug 449)"
+  },
+  "ms": 33036,
+  "results": [
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#const linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 339,
+      "operator": "boolean-flip",
+      "before": "\tconst linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "after": "\tconst linked = lstatSync(dir, { throwIfNoEntry: true })?.isSymbolicLink() === true;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-H8k5Dc/zgw-contract-engine-cache-c3DcQN/5.0.0-gone'",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return platform === \"darwin\" ? darwin() : temp();",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\treturn platform === \"darwin\" ? darwin() : temp();",
+      "after": "",
+      "killedBy": "bug 449: the default cache root is the macOS user cache folder, elsewhere the OS temp dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#const linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 339,
+      "operator": "equality-flip",
+      "before": "\tconst linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "after": "\tconst linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() !== true;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-H8k5Dc/zgw-contract-engine-cache-SwRprn/5.0.0-gone'",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return base;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\treturn base;",
+      "after": "",
+      "killedBy": "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (lstatSync(join(root, name)).isSymbolicLink() && !name.includes(\".link-\")) keys.add(name);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 324,
+      "operator": "logical-flip",
+      "before": "\t\tif (lstatSync(join(root, name)).isSymbolicLink() && !name.includes(\".link-\")) keys.add(name);",
+      "after": "\t\tif (lstatSync(join(root, name)).isSymbolicLink() || !name.includes(\".link-\")) keys.add(name);",
+      "killedBy": "bug 449: pruning drops a cache unused for 3 days unless its lock is held: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\t\tif (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "after": "\t\tif (inCandidate === undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "killedBy": "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name: Missing expected exception: a candidate whose original is not the base's patched",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#return builder !== undefined && processAlive(Number(readFileSync(join(generation, BUILDER), \"utf8\")));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 310,
+      "operator": "logical-flip",
+      "before": "\treturn builder !== undefined && processAlive(Number(readFileSync(join(generation, BUILDER), \"utf8\")));",
+      "after": "\treturn builder !== undefined || processAlive(Number(readFileSync(join(generation, BUILDER), \"utf8\")));",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-H8k5Dc/zgw-contract-engine-cache-TB49uE/1.0.0-k.gen-f/builder'",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 178,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-H8k5Dc/zgw-contract-engine-cache-IBJLMt/1.0.0-k/last-used'",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return dir;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\treturn dir;",
+      "after": "",
+      "killedBy": "bug 449: the macOS user cache folder comes from getconf, and a failed or empty answer is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (lstatSync(join(dir, \"omo\", path), { throwIfNoEntry: false })?.isFile() !== true) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 181,
+      "operator": "statement-deletion",
+      "before": "\t\tif (lstatSync(join(dir, \"omo\", path), { throwIfNoEntry: false })?.isFile() !== true) return false;",
+      "after": "",
+      "killedBy": "bug 449: a cache that lost any file, as the OS temp cleaner deletes them, is not ready: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#return platform === \"darwin\" ? darwin() : temp();",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\treturn platform === \"darwin\" ? darwin() : temp();",
+      "after": "\treturn platform !== \"darwin\" ? darwin() : temp();",
+      "killedBy": "bug 449: the default cache root is the macOS user cache folder, elsewhere the OS temp dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy4",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 217,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10055
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#const target = inputs.manifestText === null ? inputs.version",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\tconst target = inputs.manifestText === null ? inputs.version",
+      "after": "\tconst target = inputs.manifestText !== null ? inputs.version",
+      "killedBy": "uses the built patched or stock engine of the cache: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (base.upstream?.omo !== version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 27,
+      "operator": "logical-flip",
+      "before": "\tif (base.upstream?.omo !== version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "after": "\tif (base.upstream?.omo !== version && manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "killedBy": "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return { version, manifestText: existsSync(manifest) ? readFileSync(manifest, \"utf8\") : null };",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\treturn { version, manifestText: existsSync(manifest) ? readFileSync(manifest, \"utf8\") : null };",
+      "after": "",
+      "killedBy": "reads the compat version and its manifest text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return now - Math.max(...[LAST_USED, RETIRED, INVENTORY].map((name) => statSync(join(folder, name), { throwIfNoEntry: false })?.mtimeMs ?? 0));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 305,
+      "operator": "boolean-flip",
+      "before": "\treturn now - Math.max(...[LAST_USED, RETIRED, INVENTORY].map((name) => statSync(join(folder, name), { throwIfNoEntry: false })?.mtimeMs ?? 0));",
+      "after": "\treturn now - Math.max(...[LAST_USED, RETIRED, INVENTORY].map((name) => statSync(join(folder, name), { throwIfNoEntry: true })?.mtimeMs ?? 0));",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, stat '/tmp/zgw-mutant-run-H8k5Dc/zgw-contract-engine-cache-mPnWwX/1.0.0-k/retired'",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 156,
+      "operator": "boolean-flip",
+      "before": "\t\tfor (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {",
+      "after": "\t\tfor (const entry of readdirSync(join(root, relative), { withFileTypes: false })) {",
+      "killedBy": "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too: The \"paths[1]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 245,
+      "operator": "statement-deletion",
+      "before": "\t\tif (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#const key = inputs.manifestText === null ? \"stock\" : new Bun.CryptoHasher(\"sha256\").update(inputs.manifestText).digest(\"hex\").slice(0, 16);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\tconst key = inputs.manifestText === null ? \"stock\" : new Bun.CryptoHasher(\"sha256\").update(inputs.manifestText).digest(\"hex\").slice(0, 16);",
+      "after": "\tconst key = inputs.manifestText !== null ? \"stock\" : new Bun.CryptoHasher(\"sha256\").update(inputs.manifestText).digest(\"hex\").slice(0, 16);",
+      "killedBy": "keys the cache by version and manifest hash under the default root: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (lockOwnerAlive(lock)) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 233,
+      "operator": "boolean-flip",
+      "before": "\t\tif (lockOwnerAlive(lock)) return false;",
+      "after": "\t\tif (lockOwnerAlive(lock)) return true;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10034
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 343,
+      "operator": "negation-removal",
+      "before": "\t\tif (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "after": "\t\tif (name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "killedBy": "bug 449: pruning drops a cache unused for 3 days unless its lock is held: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-H8k5Dc/zgw-contract-engine-cache-1atThp/2.0.0-old'",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\t\tif (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "after": "",
+      "killedBy": "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name: Missing expected exception: a candidate whose original is not the base's patched",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#return-change#0#if (manifest === null) return null;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 23,
+      "operator": "return-change",
+      "before": "\tif (manifest === null) return null;",
+      "after": "\tif (manifest === null) return \"context_changed\";",
+      "killedBy": "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy3",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 209,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "bug 449: a lock that exists but cannot be read for ENOENT counts as held and is left in place: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    }
+  ],
+  "survivors": []
+}

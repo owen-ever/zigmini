@@ -295,7 +295,7 @@
 | 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 | 570 | [init-deep 계약 시험이 그냥 `bun test`에서 실패하면 가짜 모델·브리지·엔진 프로세스를 남김](#570-init-deep-계약-시험이-그냥-bun-test에서-실패하면-가짜-모델브리지엔진-프로세스를-남김) | 미착수 | 미정 | 미배정 |
 | 571 | [무거운 명령 자리를 기다리던 명령을 멈추면 `.wait-<pid>.json` 대기 기록이 남음](#571-무거운-명령-자리를-기다리던-명령을-멈추면-wait-pidjson-대기-기록이-남음) | 미착수 | 미정 | 미배정 |
-| 572 | [공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음](#572-공용-계약-시험-묶음이-끝날-때-preload-전역-afterall이-bun-기본-훅-한도-5초를-넘겨-이름-없는-실패가-남음) | 미착수 | 미정 | 미배정 |
+| 572 | [공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음](#572-공용-계약-시험-묶음이-끝날-때-preload-전역-afterall이-bun-기본-훅-한도-5초를-넘겨-이름-없는-실패가-남음) | 수정 완료·배포 대기 | 미정 | 작업 91abfe67 |
 | 574 | [agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름](#574-agent-tool-registry-계약-시험이-정책-게이트-시험을-깨뜨린-것과-같은-방법으로-엔진을-고름) | 미착수 | 미정 | 미배정 |
 | 576 | [에이전트 대화에 시작 알림 skill_unavailable:<스킬>이 잘못 나옴](#576-에이전트-대화에-시작-알림-skill_unavailable스킬이-잘못-나옴) | 미착수 | 미정 | 미배정 |
 | 577 | [세션이 열리기 전에는 편집기가 스킬의 missing_sdk 상태를 모름](#577-세션이-열리기-전에는-편집기가-스킬의-missing_sdk-상태를-모름) | 미착수 | 미정 | 미배정 |
@@ -307,7 +307,14 @@
 | 589 | [협업 사본 연결(Store 대기열, Hub 호출)을 단위·뮤테이션 시험이 잡지 못함](#589-협업-사본-연결store-대기열-hub-호출을-단위뮤테이션-시험이-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 590 | [참고: getAllTools가 없을 때의 isEvalOnlyRouting(restoreAs 경로 검사는 중복이 아니어서 감시를 붙임)](#590-참고-getalltools가-없을-때의-isevalonlyroutingrestoreas-경로-검사는-중복이-아니어서-감시를-붙임) | 미착수 | 미정 | 미배정 |
 | 593 | [일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김](#593-일부-뮤테이션-시험이-증거-폴더-설정을-무시하고-저장소-안에-파일을-남김) | 미착수 | 미정 | 미배정 |
-| 607 | [변이 후보 id에 줄 위치가 없어 한 파일 안의 같은 내용 줄은 첫 줄만 변이됨](#607-변이-후보-id에-줄-위치가-없어-한-파일-안의-같은-내용-줄은-첫-줄만-변이됨) | 미착수 | 미정 | 미배정 |
+| 607 | [변이 후보 id에 줄 위치가 없어 한 파일 안의 같은 내용 줄은 첫 줄만 변이됨](#607-변이-후보-id에-줄-위치가-없어-한-파일-안의-같은-내용-줄은-첫-줄만-변이됨) | 수정 완료·배포 대기 | 미정 | 작업 108606bd |
+| 610 | [`./android/build.sh mutation`이 만드는 변이 기록 파일 이름에 줄바꿈이 들어감(host-path)](#610-androidbuildsh-mutation이-만드는-변이-기록-파일-이름에-줄바꿈이-들어감host-path) | 수정 완료·배포 대기 | 미정 | 작업 87ebaa3a |
+| 611 | [머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림](#611-머지-차례에서-claim이-옛-단계로-거절되고-맨-앞이-된-작업을-깨우는-알림이-없어-작업이-서로-기다림) | 수정 완료·배포 대기 | 미정 | 작업 1da7cc76 |
+| 612 | [Android 답변 통계 변이 시험에서 `turnStatsDescription` 변이 1개가 살아남음](#612-android-답변-통계-변이-시험에서-turnstatsdescription-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
+| 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
+| 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
+| 616 | [engine-request-rules·engine-turn-stats 변이 시험이 증거 폴더를 지정하지 않으면 시험 입력 폴더에 결과 파일을 씀](#616-engine-request-rulesengine-turn-stats-변이-시험이-증거-폴더를-지정하지-않으면-시험-입력-폴더에-결과-파일을-씀) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -994,7 +1001,8 @@
 - **이 작업에서 고친 것(origin/dev의 27개 중 10개):** 감시 시험 3개를 더했습니다(`scan-cache-record-follows-baseline-revision-and-allow`, `revision-classifier-rejects-non-record-bodies-without-throwing`, `guard-scopes-refuse-history-options`). `revision-probe.ts`의 `active()` 마지막 `return false;` 삭제는 동등 변이로 적었습니다. 모든 호출자가 `active()`를 조건으로만 읽어 `undefined`도 거짓과 같기 때문입니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사(`security-scan-cli`)입니다. 제품 동작에는 영향이 없습니다. 감시 시험의 빈틈입니다.
 - **관련:** 버그 341(`renamed` 초기값), 버그 352(`settled` 반환값)는 이 표의 두 줄과 같습니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
+- **새 사례(작업 f5819095, 2026-12-14 KST):** 작업 7cfa8c56의 전체 뮤테이션 실행(origin/dev `33a58ef6`, `bun run test:mutation --all`, 2026-12-13 23:47~12-14 00:52 KST)에서 `security-scan-cli`가 시드 `1361590222`로 32개 중 31개만 잡아 실패했습니다. 살아남은 변이는 위 표의 `--out` 파일 `mode: 0o600` → `0o644` 변이입니다(지금 `src/cli/scan.ts:407`). 같은 시드로 이 파일만 다시 돌려도(12-14 01:18 KST, 소유 worktree `33a58ef6`) 같은 변이가 살아남습니다(확인됨). 감시 시험이 `--out` 파일의 권한을 확인하지 않는다는 같은 원인이므로 새 번호를 만들지 않았습니다. 근거: 실행 출력 `~/Documents/zigmini-output/fseventsd-investigation-20261210/experiments/exp3-mutation-all.out` 9180~9241행, 다시 실행 기록 `~/Documents/zigmini-output/mutation-all-failures-f5819095/logs/security-scan-cli.txt`와 `evidence-seeded/`의 결과 파일.
+- **담당 / 예정 버전 / 상태:** 작업 69251d04(발견: 작업 255bdded) / 미정 / 일부 수정(`--out` 권한 1개는 2.5.1-beta로 배포), 나머지 미착수. 작업 69251d04가 `--out` 파일 권한 변이(시드 `1361590222`)만 고쳤습니다: `security-scan-cli-report.guards.ts`의 `out-writes-the-entire-report-instead-of-stdout`가 이제 보고 파일 권한 `0600`을 확인합니다. 같은 시드로 고치기 전 31/32, 고친 뒤 32/32입니다(`.omo/evidence/mutation-473-616-69251d04/`). 위 표의 나머지 16개는 미착수입니다.
 - **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
 
 ### 507. 별도 프로세스 하위 작업 세션에 Git 보안검사 1겹(게이트웨이 확장)이 없음
@@ -1111,15 +1119,6 @@
 - **관련 항목:** 개선 596(자리 배정 순서). 대기 기록으로 줄 순서를 정하면, 남은 기록이 줄 맨 앞을 막을 수 있습니다. 그래서 596을 설계할 때 함께 봅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-30/verify-attempt-1.json`(findings V8), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(attempt 2), `host/heavy-slot.ts`.
-
-### 572. 공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음
-
-- **발견:** 2026-12-07 KST, 에이전트 격리 작업 8a5b5044 할 일 30의 `test:all` 게이트 5b. 운영자는 아직 모릅니다.
-- **증상(확인됨, 시험 기록):** 공용 계약 실행의 마지막 파일(`work-stop-evidence`) 뒤에 `(fail) (unnamed) [5649 ms] a beforeEach/afterEach hook timed out`이 나왔습니다. 그 파일은 혼자 6/0으로 통과하고, 같은 파일 순서인 게이트 8에서는 다시 나오지 않았습니다.
-- **원인(일부 확인):** 확인됨(게이트 기록 순서): 실패한 훅은 그 파일의 훅(한도 240초)이 아니라 `test/preload.ts`의 전역 afterAll입니다. 추정(확인 안 됨): 버그 451의 `useTestCompileCache`가 실행의 컴파일 캐시 폴더를 동기 `rmSync`로 지우는 시간이 그 실행의 엔진 자식 수만큼 늘어 Bun 기본 훅 한도 5초를 넘었습니다. 할 일 20의 빈 Tailscale 폴더 삭제일 가능성도 남아 있습니다(작음).
-- **영향 범위:** 시험만입니다. 부하가 큰 `test:all`이 시험 실패 없이도 실패로 끝날 수 있습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-30/F.md`("Open: `(unnamed)` hook timeout"), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(gate 5b), `runs/testall-gate5b.json`(작업 루트 `.t30-root`, 저장소 밖).
 
 ### 574. agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름
 
@@ -1260,13 +1259,51 @@
   - 측정 주의: 이 맥은 스왑을 약 5.7GB 써서 fseventsd 페이지가 압축·스왑됩니다. RSS는 사용량을 낮게 보일 수 있어 footprint(top MEM, root 없이 읽힘)를 함께 봤습니다.
   - 실행하지 못함: Android 시험 빌드(Docker 꺼짐, 종료 코드 1), omo-check와 격리 게이트웨이 QA(계약 시험에 같은 종류의 엔진 설치·임시 홈이 있어 따로 돌리지 않음).
 - **지그미니가 주는 부하(확인됨):** 계약 시험 단계는 1분에 폴더 단위 이벤트 20만~56만 건을 만듭니다. 이 중 상위는 계약 엔진 캐시(`/private/var/folders/…/C/zgw-contract-engine`)와 시험 임시 홈의 엔진 설치입니다. fseventsd 클라이언트 등록(fsevent_add_client)은 하루 약 28,000건이고, 시험이 띄우는 senpi·bun·claude 프로세스가 합니다. 다른 맥북보다 이 맥의 이벤트가 훨씬 많은 이유는 이것으로 봅니다(추정, 다른 맥북은 측정하지 않음).
+- **증가 때 돈 작업(2026-12-10, 세션 기록에 남은 fseventsd 측정값 407개와 무거운 명령 3,358건을 맞춤):**
+  | 구간(KST) | fseventsd 메모리 | 그때 돈 작업 |
+  |---|---|---|
+  | 11-30 13:12~14:22 | 1.73GB → 3.73GB | 배포 작업의 전체 뮤테이션, `test:all`, Android 빌드 |
+  | 12-10 06:02~07:24 | 141MB → 548MB | 버그 597 작업의 뮤테이션(변이 200개) 2회, `test:all` |
+  | 12-10 07:24~08:19(늘지 않음) | 548MB → 550MB | 타입 검사·단위 시험·QA만. 뮤테이션은 차례 대기 |
+  | 12-10 08:19~08:59 | 550MB → 914MB | 작업 8bd0f0d8의 뮤테이션, 계약 시험 |
+  - 확인됨(기록): 기록이 있는 증가 구간에는 모두 뮤테이션이 돌았고, 뮤테이션이 없던 구간에서는 늘지 않았습니다. 08:19~08:59의 1분 기록에서는 뮤테이션 컴파일 캐시(`/private/tmp/zgw-mutant-run-*/zgw-compile-cache-*`)나 계약 시험 임시 홈이 이벤트 상위인 분에만 1분 16~32MB씩 늘었습니다.
+- **실제 작업에서 증가를 잡음(2026-12-11, 확인됨: 10초 기록):** 초기화 뒤 같은 fseventsd(pid 21488, 실행 1일 13시간)가 22:38~22:41 KST에 실제 사용량 15MB → 221MB로 늘었고, 끝난 뒤에도 줄지 않았습니다. 그때 무거운 명령 슬롯의 작업은 버그 572 재현 시험(`fill.test.ts`, 작업 57ee4796) 하나였습니다. 이 시험은 `bun test`(`test/preload.ts`가 만든 컴파일 캐시 폴더) 안의 한 폴더에 15,010바이트 파일 130,000개를 쓰고, 시험 뒤 폴더를 지웁니다. 두 번 돌았고 두 번 모두 늘었습니다. 바로 앞에 돈 계약 시험(1분 이벤트 17만~46만 건)에서는 늘지 않았습니다. Docker는 꺼져 있었습니다.
+- **대조 실험(2026-12-12 06:02~06:30 KST, 운영자 허가, 재현 안 됨):** 같은 fseventsd에서 파일 130,000개를 쓰고 지우는 일을 조건만 바꿔 돌렸습니다. 실험마다 무거운 명령 슬롯을 단독으로 잡았고, Docker는 모두 켜져 있었습니다.
+  | 실험 | 폴더 | 파일 크기 | 파일 단위 기록 도구 | 시작 → 끝(최대) 실제 사용량 | 늘어난 양 |
+  |---|---|---|---|---|---|
+  | b-off | 1,000개에 나눔 | 15KB | 끔 | 231,424 → 231,424KB (232,448) | 0 |
+  | c-off | 한 폴더 | 1바이트 | 끔 | 231,424 → 236,544KB | +5MB |
+  | a-off | 한 폴더 | 15KB | 끔 | 239,616 → 253,952KB | +14MB(끝난 3분 뒤부터 3분 동안 천천히) |
+  | b-on | 1,000개에 나눔 | 15KB | 켬 | 253,952 → 232,448KB (254,976) | -21MB |
+  | c-on | 한 폴더 | 1바이트 | 켬 | 231,424 → 231,424KB | 0 |
+  | a-on | 한 폴더 | 15KB | 켬 | 231,424 → 231,424KB | 0 |
+  - 확인됨: 이 조건(시작 231MB, Docker 켬)에서는 12-11 재현과 같은 모양(한 폴더, 15KB, 13만 개)도 200MB 증가를 다시 만들지 않습니다. 폴더 수, 파일 크기, 파일 단위 기록 도구 켬·끔 중 어느 것도 큰 차이를 만들지 않았습니다.
+  - 12-11 증가와 다른 조건(대조로 확인 못 함): 시작 메모리(15MB 대 231MB), Docker(꺼짐 대 켬), 실행 방식(`bun test` + preload 대 bun 스크립트). 특히 한 번 커진 fseventsd는 같은 부하로 더 늘지 않을 수 있습니다(추정: 시스템 로그 "event table has grown too large"처럼 내부 표가 한 번 커지면 그대로 씀). 이 차이를 지우려면 fseventsd 초기화(sudo)나 Docker 끄기가 필요해서 이 작업이 하지 않았습니다.
+  - 그래서 원인은 아직 '확인됨'이 아닙니다. 계약 시험·뮤테이션의 컴파일 캐시 쓰기는 가장 유력한 후보입니다(추정).
+- **초기화 뒤 실제 작업 실험(2026-12-13 22:19 ~ 12-14 01:08 KST, 운영자 허가, 재현 안 됨):** 운영자가 22:18쯤 `sudo killall fseventsd`로 다시 초기화했습니다(새 pid 88464, 시작 실제 사용량 약 4MB). 흉내 낸 채우기 부하가 아니라, 증가 구간에 실제로 돈 작업을 하나씩 돌렸습니다. 모든 실험은 최신 origin/dev(33a58ef6) worktree, 무거운 명령 슬롯 단독, Docker 켬(12-10 증가 때와 같음), 같은 시간 다른 작업 없음(슬롯 기록)입니다. 실험마다 10초 기록과 파일 단위 경로 기록을 남겼습니다.
+  | 실험 | 시각(KST) | 내용 | 실제 사용량 시작 → 끝(최대) | 끝난 5분 뒤 |
+  |---|---|---|---|---|
+  | 1 | 12-13 22:19~22:20 | 뮤테이션 `work-broken-card`(변이 75개, 19초) | 3,968 → 4,272KB (4,288) | 4,272KB |
+  | 2 | 22:24~23:41 | `test:all`(실패 0) | 4,128 → 4,448KB (6,160) | 4,432KB |
+  | 3 | 23:47~00:52 | 전체 뮤테이션 `test:mutation --all`(파일 356개, 65분) | 4,464 → 4,704KB (6,032) | 4,576KB |
+  | 4 | 00:58~01:00 | 작업 8bd0f0d8이 12-10에 돌린 뮤테이션(`accounts-service` 232개, `onboarding-server` 24개) | 4,608 → 4,832KB (5,408) | 4,720KB |
+  | 5 | 01:05~01:08 | `./android/build.sh test`(Docker 컨테이너, 바인드 마운트) | 4,736 → 4,624KB (4,768) | 4,688KB |
+  - 확인됨: 초기화한 새 fseventsd(실행 3시간 안)에서는 이 실제 작업 5종을 한 번씩 돌려도 메모리가 늘지 않았습니다. 3시간 동안 시작보다 10MB 넘게 오른 순간이 없습니다. 2번의 이벤트 상위는 계약 엔진 캐시 320만 건, 계약 시험 임시 홈 gateway 폴더 각 13만~18만 건, 시험 컴파일 캐시 15만 건이었습니다.
+  - 확인됨: 인자 없는 `bun run test:mutation`은 버그 599 뒤로 origin/dev와 비교해 바뀐 파일만 돌립니다(이번에는 1개). 11-30 증가 때의 전체 뮤테이션과 같은 범위로 돌리려고 3번은 `--all`로 돌렸습니다.
+  - 판정: '작업 하나를 한 번 돌리면 커진다'는 설명은 맞지 않습니다. 원인은 모름입니다.
+  - 남은 후보(추정, 미확인):
+    1. 실행 시간과 누적: 지금까지 커진 때의 fseventsd는 모두 2일 17시간 넘게 떠 있었습니다(11-30 2일 17시간, 12-10 2일 20~22시간). 며칠 동안의 감시 등록(하루 약 1만~2만 건)과 이벤트가 쌓여야 커질 수 있습니다.
+    2. 초기화 전에만 있던 클라이언트: 초기화하면 오래 떠 있던 프로세스(운영 게이트웨이·브리지·엔진, Aside 등)의 감시가 끊깁니다. 그 클라이언트가 다시 붙은 뒤에만 커질 수 있습니다.
+    3. 여러 작업의 동시 실행: 이번 실험은 모두 단독이었습니다. 12-10 06:02~07:24에는 뮤테이션 2회와 `test:all`이 이어서, 11-30에는 뮤테이션·`test:all`·Android 빌드가 겹쳐 돌았습니다.
+  - 다음: 새 실험을 만들지 않고 이 fseventsd(pid 88464)를 12-24 08:19 KST까지 기록기로 지켜봅니다. 커지기 시작하면 그 시각의 작업(겹침 포함)과 그 앞의 클라이언트 등록을 맞춥니다.
 - **영향 범위:** 이 맥의 개발 환경(fseventsd 메모리·CPU, 스왑)입니다. 게이트웨이·앱의 제품 동작에는 영향이 없습니다. 시험 속도와 맥 전체 반응에는 영향이 있습니다.
 - **고치는 방향 후보(정하지 않음):**
-  - 먼저 원인을 찾습니다. 이 작업의 기록기가 12-13 08:19 KST까지 fseventsd footprint, 클라이언트 등록, 경로별 이벤트, 슬롯 사용을 1분마다 기록합니다. 다시 커지기 시작하면 그 시각의 클라이언트·부하와 맞춰 봅니다.
+  - 원인 확정: 12-24까지의 관찰로 다시 커지는 시각을 잡고, 그때의 작업·클라이언트 등록과 맞춥니다(위 '남은 후보'). 단독 작업 한 번으로는 재현되지 않았습니다(2026-12-13 실험).
+  - 이 작업의 기록기가 12-24 08:19 KST까지 fseventsd 실제 사용량, 클라이언트 등록, 경로별 이벤트, 슬롯 사용을 기록하고, 뮤테이션·시험·Android 빌드가 돌 때와 10분에 100MB 넘게 늘 때 10초 기록을 남깁니다.
   - 시험 임시 폴더(`/tmp/zgw-test-*`, `/tmp/zgw-mutant-run-*`, 계약 엔진 캐시)를 FSEvents 기록을 끈 별도 볼륨(예: 램 디스크)으로 옮깁니다.
   - 남은 fs.watch 정리는 이번 기록에서 근거가 없습니다(멈춘 클라이언트로도 늘지 않음).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 기록과 도구는 저장소 밖 `~/Documents/zigmini-output/fseventsd-investigation-20261210/`에 있습니다. `raw/sysmon.jsonl`(1분 fseventsd·부하·슬롯), `raw/fsevents.jsonl`(1분 경로별 이벤트), `raw/clients.jsonl`(클라이언트 등록), `raw/resets.jsonl`(초기화), `experiments/*.json`(실험별 측정), `history/`(시스템 로그, 무거운 명령 이력). 기록기 자신도 fseventsd 클라이언트입니다. 처음 파일 단위로 띄웠을 때 자기 큐가 넘쳐(userDropped 40) 폴더 단위로 바꿨고, 기록기를 끈 30초 동안에도 메모리가 늘어(637MB → 682MB) 증가가 기록기 때문이 아님을 확인했습니다.
+- **근거:** 기록과 도구는 저장소 밖 `~/Documents/zigmini-output/fseventsd-investigation-20261210/`에 있습니다. `raw/sysmon.jsonl`(1분 fseventsd·부하·슬롯), `raw/fsevents.jsonl`(1분 경로별 이벤트), `raw/clients.jsonl`(클라이언트 등록), `raw/resets.jsonl`(초기화), `experiments/*.json`(실험별 측정, 대조 실험은 `experiments/ctrl-*.json`), `history/`(시스템 로그, 무거운 명령 이력, 세션 기록의 fseventsd 측정값 `fseventsd-readings.jsonl`), `summary/growth-jobs.md`(증가 때 돈 작업 표), `raw/detail/20261211-213313-job/`(12-11 증가의 10초 기록), `raw/alerts.jsonl`(경보). 기록기 자신도 fseventsd 클라이언트입니다. 처음 파일 단위로 띄웠을 때 자기 큐가 넘쳐(userDropped 40) 폴더 단위로 바꿨고, 기록기를 끈 30초 동안에도 메모리가 늘어(637MB → 682MB) 증가가 기록기 때문이 아님을 확인했습니다.
 
 ### 593. 일부 뮤테이션 시험이 증거 폴더 설정을 무시하고 저장소 안에 파일을 남김
 
@@ -1279,36 +1316,17 @@
 - **영향 범위:** 시험 환경만입니다. 제품 동작에는 영향이 없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-gate2/records.jsonl`(gate run 2·3). 남은 파일은 작업 트리 밖 `~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/final-gate2-logs/`의 `in-repo-writes/`로 옮겨 보관했습니다.
+- **코드 확인과 관련 항목(작업 f5819095, 2026-12-14 KST):** 위 원인 추정 중 증거 위치 부분은 코드로 확인했습니다. `test/mutation/attachment-candidate.test.ts:9`, `docker-timeout.test.ts:10`, `device-list-refresh.test.ts:33`은 증거 폴더를 고정 경로로 정하고 `ZGW_MUTATION_EVIDENCE_DIR`을 읽지 않습니다. `voice-host`의 사본 정리 부분은 확인하지 않았습니다. 설정은 읽지만 설정이 없을 때 시험 입력 폴더(`test/fixtures/engine/…/evidence`)에 쓰는 시험 2개는 원인이 달라 버그 616에 따로 적었습니다.
 
-### 607. 변이 후보 id에 줄 위치가 없어 한 파일 안의 같은 내용 줄은 첫 줄만 변이됨
+### 612. Android 답변 통계 변이 시험에서 `turnStatsDescription` 변이 1개가 살아남음
 
-- **발견:** 2026-12-11 KST, 작업 85c771dd가 `scripts/mutation-select.ts`의 전수 변이 실행 결과를 맞춰 보다가 찾았습니다. 운영자는 아직 모릅니다.
-- **증상(확인됨, 코드 흐름과 후보 목록):** 감시 영역 안에 내용이 같은 줄이 둘 이상 있으면 첫 줄만 변이 후보가 됩니다. 나머지 줄은 어느 시드로도 변이되지 않습니다. 예: `scripts/mutation-select.ts`의 `for (let i = 0; i < tokens.length; i++) {`는 260줄(`regionObjects`)과 300줄(`moduleInfo`)에 있고, 두 함수 모두 감시 영역입니다. 후보 목록에는 260줄만 있습니다.
-- **원인(확인됨):** `enumerateMutants`(`test/fixtures/mutation.ts:121-148`)는 id를 `파일#연산자#줄 안 순번#다듬은 줄 내용`으로 만들고(`:132`), 이미 본 id는 건너뜁니다(`:133`). id에 줄 위치가 없어서 같은 내용의 다른 줄이 같은 id가 됩니다. id를 내용으로 정한 이유는 줄 번호가 바뀌어도 EQUIVALENT 목록의 id가 맞게 하려는 것으로 보입니다(추정).
-- **영향 범위:** 시험 환경만입니다. `return null;`, `continue;`, 같은 반복문 머리처럼 자주 나오는 줄은 둘째 줄부터 뮤테이션 감시가 없습니다. EQUIVALENT에 적은 id도 첫 줄만 뺍니다. 제품 동작에는 영향이 없습니다.
-- **고치는 방향(제안):** id에 "파일 안에서 몇 번째 같은 내용 줄인지"를 더합니다. 첫 줄의 id는 지금과 같게 두면 기존 EQUIVALENT 목록이 그대로 맞습니다. 겹친 영역이 같은 줄(같은 줄 번호)을 두 번 볼 때는 지금처럼 한 번만 셉니다. 고치면 숨어 있던 후보가 늘어나므로 감시 테스트가 그 줄도 잡는지 함께 확인합니다.
+- **발견:** 2026-12-12 18:26 KST, 작업 87ebaa3a(버그 610)의 `./android/build.sh mutation` 실행에서 발견했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨):** `TurnStatsMutationTest`(시드 `68004143135921`)에서 `turnStatsDescription@ICONST_0#7:0to1`이 살아남아 Android 변이 실행이 종료 코드 1로 끝납니다. 같은 시드로 이 시험만 다시 돌려도(19:46 KST) 같은 변이가 살아남습니다. 이 변이는 후보 약 145개 중 16개를 고를 때만 나오므로, 시드에 따라 통과하기도 합니다.
+- **원인(추정, 미확인):** `ICONST_0#7`은 `turnStatsDescription`(`android/core/src/main/kotlin/dev/zigmini/core/TurnStats.kt:81-87`) 안의 여덟 번째 상수 0입니다. 기본 인자 호출(`joinToString(", ")`)의 안 쓰는 자리에 넘기는 0이면 동등 변이이고, 그렇지 않으면 `TurnStatsGuardTest`가 확인하지 않는 동작입니다. 바이트코드를 보고 어느 쪽인지 정해야 합니다. 버그 266(Manual의 `$default` 변이)과 비슷한 유형일 수 있습니다.
+- **영향 범위:** 제품 동작에는 영향이 없습니다. `./android/build.sh test`는 통과합니다. 이 변이를 고르는 시드에서는 Android 변이 전체 실행이 실패합니다.
+- **고치는 방향(제안):** 동등 변이이면 어떤 입력으로도 차이가 안 나는 근거를 붙여 제외 목록에 넣습니다. 아니면 그 동작을 확인하는 감시를 `TurnStatsGuardTest`에 더합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `test/fixtures/mutation.ts:121-148`, `.omo/evidence/merge-check-mutation-85c771dd/mutation-select/exhaustive-runs.txt`.
-
-### 608. 무거운 명령 슬롯 android(또는 test·omo-check) 안에서 `./android/build.sh mutation`을 돌리면 자기 슬롯을 기다리며 멈춤
-
-- **발견:** 2026-12-11 KST, 작업 8bd0f0d8(개선 594)의 1차 최종 시험. 원인 조사와 기록은 작업 1ace7e08입니다. 운영자는 아직 모릅니다.
-- **증상(확인됨, 재현):** `bun run heavy android --clean-env -- ./android/build.sh mutation ...`이 Gradle을 띄우지 않고 "슬롯 대기: mutation"만 내며 멈춥니다. 8bd0f0d8에서는 종료 코드 143으로 끝났습니다.
-- **원인(확인됨, 코드 흐름과 재현):**
-  1. 바깥 `heavy android`가 total 1자리와 android 슬롯을 잡고, 자식 환경에 `ZGW_HEAVY_SLOT=android`를 넣습니다(`host/heavy-slot.ts:308-311`). `--clean-env`도 이 값을 남깁니다(`cleanEnv` 뒤에 더함, `:308`).
-  2. `android/build.sh mutation`은 종류를 mutation으로 정합니다(`android/build.sh:108-109`). `ZGW_HEAVY_SLOT`(android)이 mutation과 다르므로 `heavy-slot.ts run mutation`으로 자신을 다시 실행합니다(`:112-113`). 같은 종류일 때만 바깥 슬롯을 다시 씁니다.
-  3. 안쪽 실행의 `needsSlot`은 true입니다(`host/heavy-slot.ts:59-61`). 바깥 종류(android)가 같은 종류도 아니고 단독 종류도 아니기 때문입니다.
-  4. mutation은 단독 종류라 total 2자리를 모두 잡아야 합니다(`:196-203`). total 1자리는 바깥 프로세스(안쪽의 부모)가 쥐고 있고, 부모는 안쪽이 끝나기를 기다립니다. 부모가 살아 있으므로 회수(`reap`)도 하지 않습니다. 그래서 대기(`:247-264`)가 끝나지 않습니다.
-  - 재현(격리 `ZIGMINI_HOME`, 가짜 `docker`, 8초 상한): 4초 시점에 `total-1`·`android-1`의 주인은 바깥 heavy-slot(pid A), `exclusive-wait`와 `.wait-*.json`의 주인은 그 자식인 안쪽 `heavy-slot.ts run mutation -- bash android/build.sh mutation 1`(부모 pid A)이었습니다. 출력은 "슬롯 대기: mutation (사용 중: A, 안쪽 pid)" 하나였고, 상한에서 SIGALRM(142)으로 끝났습니다. 끝난 뒤 슬롯 폴더와 프로세스는 남지 않았습니다.
-  - 종료 코드 143은 바깥 heavy-slot이 SIGTERM을 받아 `process.exit(143)`으로 끝난 값으로 봅니다(`:318`). 누가 SIGTERM을 보냈는지는 확인하지 않았습니다(추정: 그 작업의 시간 상한이나 정지).
-- **버그 461 처리와 갈라지는 곳(확인됨, 코드):** 461은 "mutation 안에서 다른 종류" 방향만 다룹니다. `needsSlot`은 바깥이 단독 종류(mutation)면 안쪽 Android 빌드에 슬롯을 요구하지 않습니다(`host/heavy-slot.ts:60`, 감시 `test/unit/heavy-slot.guards.ts:334`). 반대 방향인 "단독이 아닌 슬롯 안에서 단독 종류"는 처리가 없어서, 안쪽이 바깥이 쥔 자리를 영원히 기다립니다. `android/build.sh:107`의 주석 "The outer slot is reused"도 같은 종류일 때만 맞습니다.
-- **올바른 사용법(확인됨, 같은 재현 환경):** `bun run heavy mutation -- ./android/build.sh mutation 1`과 `./android/build.sh mutation 1`(build.sh가 스스로 mutation 슬롯을 잡음)은 둘 다 바로 Gradle 단계(가짜 `docker run`)까지 가서 종료 코드 0으로 끝났습니다. `bun run test:mutation`(`scripts/mutation-run.ts`)은 스스로 슬롯을 잡지 않아 이 문제가 없습니다(확인됨, 코드 검색).
-- **영향 범위:**
-  - 확인됨(코드): 안쪽이 기다리는 동안 공용 슬롯 폴더(`~/.zigmini/heavy-slots`)의 `exclusive-wait`를 쥡니다. 그래서 이 맥의 다른 작업도 새 무거운 명령을 시작하지 못합니다(`host/heavy-slot.ts:194-195`). 멈춘 실행을 끝내야 풀립니다.
-  - 바깥이 test·omo-check여도 같습니다(같은 `needsSlot` 경로, 추정: 재현은 android만 함). 제품 동작에는 영향이 없습니다.
-- **고치는 방향(제안, 정하지 않음):** `runHeavy`가 단독이 아닌 슬롯 안에서 단독 종류를 요청받으면 기다리지 않고, 바깥 종류와 올바른 명령을 알려 준 뒤 바로 실패하게 합니다. 바깥 자리를 물려받아 total 1자리만 더 잡는 방식은 461의 단독 실행 보장을 깨므로 권하지 않습니다. 고치기 전에 실패하는 감시 시험을 더합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `host/heavy-slot.ts:25-28,59-61,194-209,247-264,308-318`, `android/build.sh:106-114`, `test/unit/heavy-slot.guards.ts:334`(기준 origin/dev c1586da4). 재현 기록은 저장소에 남기지 않았습니다(임시 폴더는 정리함).
+- **근거:** `.omo/evidence/mutation/android-turn-stats-20261212-182629-seed68004143135921.txt`, `android-turn-stats-20261212-194604-seed68004143135921.txt`(다시 실행). 이 작업은 `TurnStats.kt`와 그 시험을 바꾸지 않았습니다(`git diff 34fc8dac 4c9b78dc -- android`).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
@@ -1774,6 +1792,7 @@
 - **원인(추정):** 두 변이는 Kotlin이 기본 인자용으로 만든 다리 메서드 `manualResultOf$default`에 있습니다. 감시 테스트가 이 다리 메서드를 거치는 호출을 확인하지 않거나, 기본값 표시(마스크) 변이가 결과를 바꾸지 않는 동등 변이일 수 있습니다. 어느 쪽인지 확인하지 않았습니다.
 - **영향:** Android 뮤테이션 전체 실행(`./android/build.sh mutation`)이 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다. 일반 테스트(`./android/build.sh test`)는 통과합니다.
 - **다시 관찰(2026-12-04, 에이전트 격리 작업 8a5b5044 할 일 28):** 같은 `ManualMutationTest`의 `manualResultOf$default` 변이가 시드 `1907890818400124`(`ARETURN#0:returnNull`)와 `1912883953386024`(`IFEQ#0:negate`)에서도 살아남아 `./android/build.sh mutation`이 종료 코드 1로 끝났습니다. 할 일 28 검증자는 Manual.kt와 그 시험을 바꾸지 않은 474dcca5에서 같은 시드로 재현했습니다. 원인은 위와 같이 추정으로 남깁니다(감시 누락인지 동등 변이인지 확인하지 않음). 근거: `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:54`, `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:69`.
+- **다시 관찰(2026-12-12, 작업 c9818246):** `./android/build.sh mutation`(시드 `13318162542937`)에서 `manualResultOf$default@ICONST_4#0:4to3`이 살아남아 종료 코드 1로 끝났습니다. 그 브랜치는 Manual.kt와 그 시험을 바꾸지 않았습니다(`git diff origin/dev...HEAD -- android`에는 계정 파일만 있음). 원인은 위와 같이 추정입니다. 근거: `.omo/evidence/remove-accounts-notice-c9818246/mutation/summary.md`.
 - **담당:** 미배정(발견: 작업 ff65ebf1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
 

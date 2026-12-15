@@ -1,0 +1,62 @@
+{
+  "target": "scripts/release-publish.ts",
+  "seed": 1267637501,
+  "candidates": 118,
+  "excluded": {
+    "scripts/release-publish.ts#number-shift#3#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";": "changes only the digits in the human-readable usage message; the regex and the returned error kind stay the same",
+    "scripts/release-publish.ts#number-shift#2#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";": "changes only the digits in the human-readable usage message; the regex and the returned error kind stay the same",
+    "scripts/release-publish.ts#number-shift#0#out(`release-publish: 발행 메타데이터 검사 통과(로컬 캡처, 위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball)`);": "changes only a digit in the human-readable success line; no machine reads it",
+    "scripts/release-publish.ts#number-shift#0#writeFileSync(join(evidenceDir, \"publish.json\"), tildeHome(`${JSON.stringify(report, null, 2)}\\n`));": "changes only the JSON indentation of publish.json; the parsed evidence is the same",
+    "scripts/release-publish.ts#number-shift#0#writeFileSync(join(evidenceDir, \"verify.json\"), tildeHome(`${JSON.stringify({ package: PACKAGE_NAME, version, createdAt: deps.now().toISOString(), tarballSha256, registry: check }, null, 2)}\\n`));": "bug 444: changes only the JSON indentation of verify.json; the parsed evidence is the same",
+    "scripts/release-publish.ts#boolean-flip#1#rmSync(scratch, { recursive: true, force: true });": "scratch is made by mkdtempSync just before and always exists, so force has no effect",
+    "scripts/release-publish.ts#number-shift#0#if (Array.isArray(value)) value.forEach((item, index) => leaves.push(...stringLeaves(item, `${path}[${index}]`, depth + 1)));": "depth is only compared with 0 (account fields at the top); depth + 2 is still above 0 for every nested value",
+    "scripts/release-publish.ts#number-shift#0#leaves.push({ path: `${path}.${key}`, text: key }, ...stringLeaves(item, `${path}.${key}`, depth + 1));": "depth is only compared with 0 (account fields at the top); depth + 2 is still above 0 for every nested value"
+  },
+  "results": [
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#return problems;#copy2",
+      "file": "scripts/release-publish.ts",
+      "line": 145,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#return 0;#copy2",
+      "file": "scripts/release-publish.ts",
+      "line": 249,
+      "operator": "number-shift",
+      "before": "\t\t\treturn 0;",
+      "after": "\t\t\treturn 1;",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "scripts/release-publish.ts#boolean-flip#0#mkdirSync(evidenceDir, { recursive: true });#copy2",
+      "file": "scripts/release-publish.ts",
+      "line": 265,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(evidenceDir, { recursive: true });",
+      "after": "\t\tmkdirSync(evidenceDir, { recursive: false });",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-WggpGM/zgw-release-publish-guard-LPbtLy/.omo/evidence/release/9.9.9-beta.1'",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#return 0;#copy2",
+      "file": "scripts/release-publish.ts",
+      "line": 249,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn 0;",
+      "after": "",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: a check-only run never starts the install gate",
+      "verdict": "killed",
+      "ms": 86
+    }
+  ],
+  "survivors": []
+}

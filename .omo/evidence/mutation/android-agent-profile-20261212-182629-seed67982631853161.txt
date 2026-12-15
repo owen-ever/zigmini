@@ -1,0 +1,28 @@
+seed=67982631853161 mutants=51 excluded=7 candidates=44 skip=0 chosen=20
+excluded mergeProfile@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-AgentProfileKt$mergeProfile$1, never read
+excluded mergeProfile@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-AgentProfileKt$mergeProfile$1, never read
+excluded mergeProfile@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeIf-AgentProfileKt$mergeProfile$2, never read
+excluded mergeProfile@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeIf-AgentProfileKt$mergeProfile$2, never read
+excluded cleanName@ARETURN#0:returnNull: this return already returns null
+excluded avatarLetter@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded profileIconPath@ARETURN#0:returnNull: this return already returns null
+avatarLetter@ICONST_1#1:1to2 killed: ComparisonFailure: expected:<재[]> but was:<재[노]>
+mergeProfile$name@IFEQ#2:negate killed: AssertionError: expected:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=abc_-9)> but was:<AgentProfile(nickname=null, agentName=null, agentIcon=abc_-9)>
+mergeProfile@IFNONNULL#0:negate killed: AssertionError: expected:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=abc_-9)> but was:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=null)>
+avatarLetter@ICONST_0#1:0to1 killed: ComparisonFailure: expected:<[재]> but was:<[]>
+avatarLetter@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+mergeProfile@IFNULL#2:negate killed: AssertionError: expected:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=abc_-9)> but was:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=null)>
+mergeProfile@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.AgentProfile
+mergeProfile$name@IFEQ#0:negate killed: AssertionError: expected:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=abc_-9)> but was:<AgentProfile(nickname=null, agentName=null, agentIcon=abc_-9)>
+userDisplayName@IFNONNULL#0:negate killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+avatarLetter@ICONST_0#0:0to1 killed: ComparisonFailure: expected:<[재]> but was:<[]>
+mergeProfile$name@IFEQ#1:negate killed: AssertionError: expected:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=abc_-9)> but was:<AgentProfile(nickname=null, agentName=null, agentIcon=abc_-9)>
+mergeProfile@IFNULL#1:negate killed: AssertionError: expected:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=abc_-9)> but was:<AgentProfile(nickname=재노스, agentName=바리, agentIcon=null)>
+avatarLetter@ICONST_1#0:1to0 killed: IndexOutOfBoundsException: null
+avatarLetter@ICONST_0#1:0to-1 killed: StringIndexOutOfBoundsException: begin -1, end 1, length 3
+avatarLetter@ICONST_0#0:0to-1 killed: ComparisonFailure: expected:<[재]> but was:<[]>
+avatarLetter@ICONST_0#2:0to1 killed: ComparisonFailure: expected:<재[]> but was:<재[노]>
+avatarLetter@ICONST_1#1:1to0 killed: ComparisonFailure: expected:<[재]> but was:<[]>
+connectionTitle@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+connectionTitle@ICONST_1#0:1to0 killed: ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+connectionTitle@ICONST_1#0:1to2 killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local4>" is null

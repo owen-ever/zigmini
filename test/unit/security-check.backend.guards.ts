@@ -261,6 +261,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "unknown-held-identity-does-not-claim-or-dispatch", run: (m) => fixture(m, async ({ guard, store }) => {
 		strictEqual(await guard.resolve("missing", intent(true), APPROVER), null);
+		// Work 63902443 (bug 607 sweep): an unknown id has no detail either.
+		strictEqual(guard.detail("missing"), null);
 		throws(() => store.claimSecurityHold("missing", intent(true)), { code: "held_conflict" });
 		deepStrictEqual(store.securityHolds(), []);
 		deepStrictEqual(store.securityAllowedValues(), { revision: 0, values: [] });
@@ -269,10 +271,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const message = store.appendEvent("fixture", "message.user", { text: "fixture" });
 		const input = store.appendEvent("fixture", "main.input", { origin: "user", input_ref: { message_seq: message.seq }, session_path: "fixture-session", handoff: null });
 		const held = hold(SAMPLES.ip, async (receipt) => { receipt({ kind: "message", conv: "fixture", messageSeq: message.seq }); });
-		await guard.resolve(held.id, intent(false), APPROVER);
+		const request = intent(false);
+		await guard.resolve(held.id, request, APPROVER);
 		guard.stop();
 		store.ackMainInput(input);
 		strictEqual(store.securityHold(held.id)?.state.status, "processing");
+		// Work 63902443 (bug 607 sweep): a repeated answer reconciles the stored receipts first, so it reports the delivery.
+		strictEqual((await guard.resolve(held.id, request, APPROVER))?.status, "sent");
 	}) },
 	{ name: "definite-dispatch-failure-is-not-uncertain-delivery", run: (m) => fixture(m, async ({ guard, hold, terminal }) => {
 		const held = hold(SAMPLES.ip, async () => { throw new m.allow.SecurityRuntimeError("dispatch_failed"); });
@@ -303,6 +308,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deadline = setTimeout(() => reject(new Error("receipt_failure_signal_missing")), 1000);
 			})]);
 			await rejects(bounded, { code: "state_persist_failed" });
+			// Work 63902443 (bug 607 sweep): the released waiter is dropped too, as on every other end of a legacy wait.
+			strictEqual(guard["waiters"].size, 0);
 			store.updateSecurityHold = update;
 			await rejects(guard.resolve(held.id, request, APPROVER), { code: "state_persist_failed" });
 		} finally {
@@ -427,6 +434,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await resolved;
 			strictEqual(guard["waiters"].size, 0);
 		} finally { release.resolve(); }
+	}) },
+	// Work 63902443 (bug 607 sweep): a dispatch that cannot record its own failure still releases and drops the legacy waiter.
+	{ name: "a-dispatch-whose-failure-cannot-be-stored-releases-its-waiter", run: (m) => fixture(m, async ({ store, guard, hold }) => {
+		const update = store.updateSecurityHold.bind(store);
+		const held = hold(SAMPLES.ip, async () => { throw new Error("synthetic-dispatch-unknown"); });
+		store.updateSecurityHold = (id, change, receipt, request) => {
+			if (change.status === "unconfirmed") throw new Error("synthetic-store-unavailable");
+			return update(id, change, receipt, request);
+		};
+		try {
+			await rejects(guard.resolve(held.id, { send: true, remember: false, expectedRevision: null, submissionId: null }, APPROVER), { code: "state_persist_failed" });
+			strictEqual(guard["waiters"].size, 0);
+		} finally { store.updateSecurityHold = update; }
+	}) },
+	// Work 63902443 (bug 607 sweep): the claim and the dispatch reservation each publish the hold's new state.
+	{ name: "a-claim-and-its-reservation-are-each-published", run: (m) => fixture(m, async ({ store }) => {
+		const states: Check.HeldState[] = [];
+		const guard = new m.check.MessageGuard(m.check.defaultChecker(), null, () => {}, { store, state: (state) => { states.push(state); } });
+		try {
+			const dropped = guard.hold("fixture", "message", guard.check([SAMPLES.ip])!, async () => {});
+			await guard.resolve(dropped.id, intent(false, false), APPROVER);
+			const kept = guard.hold("fixture", "message", guard.check([SAMPLES.email])!, async () => {});
+			await guard.resolve(kept.id, intent(true), APPROVER);
+			deepStrictEqual(states.map((state) => [state.id === dropped.id ? "dropped" : "kept", state.status, state.revision, state.remembered]), [
+				["dropped", "pending", 1, false], ["dropped", "cancelled", 2, false],
+				["kept", "pending", 1, false], ["kept", "processing", 2, false], ["kept", "processing", 3, true],
+			]);
+		} finally { guard.stop(); }
 	}) },
 	{ name: "dispatch-reservation-requires-a-claimed-unreserved-hold", run: (m) => fixture(m, async ({ store, hold }) => {
 		const held = hold();

@@ -1,0 +1,121 @@
+{
+  "target": "test/fixtures/mutation.ts enumerateMutants",
+  "seed": 110063896,
+  "count": 24,
+  "candidates": 10,
+  "excluded": {},
+  "ms": 912,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#2#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") && code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return mutants;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "\treturn mutants;",
+      "after": "",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: undefined is not an object (evaluating 'm.enumerateMutants(regions).map')",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#1#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (!code || code.startsWith(\"//\") && code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (!code && code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#if (DELETABLE.test(code) && balanced(code)) add(\"statement-deletion\", 0, \"\");",
+      "file": "test/fixtures/mutation.ts",
+      "line": 156,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (DELETABLE.test(code) && balanced(code)) add(\"statement-deletion\", 0, \"\");",
+      "after": "\t\t\tif (DELETABLE.test(code) || balanced(code)) add(\"statement-deletion\", 0, \"\");",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 137,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "after": "\t\t\tif (code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!sameContent.includes(line)) sameContent.push(line);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 139,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!sameContent.includes(line)) sameContent.push(line);",
+      "after": "\t\t\tif (sameContent.includes(line)) sameContent.push(line);",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#if (after === before || seen.has(id)) return;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (after === before || seen.has(id)) return;",
+      "after": "\t\t\t\tif (after !== before || seen.has(id)) return;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#if (after === before || seen.has(id)) return;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 145,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (after === before || seen.has(id)) return;",
+      "after": "\t\t\t\tif (after === before && seen.has(id)) return;",
+      "killedBy": "a line seen again through an overlapping region counts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#const suffix = copy === 0 ? \"\" : `#copy${copy + 1}`;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 142,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst suffix = copy === 0 ? \"\" : `#copy${copy + 1}`;",
+      "after": "\t\t\tconst suffix = copy !== 0 ? \"\" : `#copy${copy + 1}`;",
+      "killedBy": "a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}

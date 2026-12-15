@@ -370,6 +370,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		try { m.engine.acquireEngineLock(lock); } catch (error) { code = String((error as NodeJS.ErrnoException).code); }
 		strictEqual(code, "EISDIR");
 	}) },
+	// Work 63902443 (bug 607 sweep): a lock that is there for link() but gone for the read (its owner just freed it) counts
+	// as held, so this try gives up and the wait loop tries again. A dangling symlink is such a lock in one process.
+	{ name: "bug 449: a lock that exists but cannot be read for ENOENT counts as held and is left in place", run: (m) => withCache((c) => {
+		const lock = join(c.root, "k.lock");
+		symlinkSync(join(c.root, "gone"), lock);
+		strictEqual(m.engine.acquireEngineLock(lock), false);
+		strictEqual(lstatSync(lock).isSymbolicLink(), true);
+		deepStrictEqual(readdirSync(c.root), ["k.lock"]);
+	}) },
 	{ name: "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest", run: (m) => withCache(async (c) => {
 		await m.engine.ensureContractEngine(c.dir, "1.0.0", null, c.build);
 		const [current] = generations(c);

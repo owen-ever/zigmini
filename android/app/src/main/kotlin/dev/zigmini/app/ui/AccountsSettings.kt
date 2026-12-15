@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -80,7 +77,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 const val APP_ACCOUNTS_PATH = "api/app/accounts"
 const val ACCOUNTS_STATUS_PATH = "api/accounts/status"
 
-data class AccountEntry(val name: String, val needsSignIn: Boolean)
+/** [serves]: the engine can route a request to the account now (src/accounts/service.ts accountServes). */
+data class AccountEntry(val name: String, val needsSignIn: Boolean, val serves: Boolean)
 
 /** One provider row of the listing: the gateway sends one row per auth type, so an id can appear as `oauth` and as `api_key`. */
 data class AccountProvider(
@@ -178,7 +176,8 @@ internal fun accountEntryOf(json: JsonElement): AccountEntry? {
     val obj = json as? JsonObject ?: return null
     val name = jsonText(obj, "name") ?: return null
     if (name.isEmpty()) return null
-    return AccountEntry(name, accountNeedsSignIn(obj))
+    val needsSignIn = accountNeedsSignIn(obj)
+    return AccountEntry(name, needsSignIn, !needsSignIn && !jsonFlag(obj, "blocked") && !jsonFlag(obj, "unused"))
 }
 
 internal fun accountProviderOf(json: JsonElement): AccountProvider? {
@@ -267,8 +266,9 @@ internal fun accountOffer(authType: String, phoneSignIn: Boolean, deviceCodeOnly
 }
 
 /**
- * The one notice of the chat header (IS-5, IS-6): an account that must sign in again comes first; "sign in to a model
- * account" shows only for a known "not ready" of an engine that can sign in.
+ * The one notice of the "Model accounts" entry in settings (IS-5, IS-6): an account that must sign in again comes first;
+ * "sign in to a model account" shows only for a known "not ready" of an engine that can sign in. The chat header shows no
+ * notice: a fixed row there took screen space while chat still worked (work c9818246).
  */
 internal fun accountsNoticeKind(ready: Boolean?, engineUnsupported: Boolean, attention: List<AccountAttention>): AccountsNoticeKind? {
     if (!attention.isEmpty()) return AccountsNoticeKind.ATTENTION
@@ -318,9 +318,15 @@ internal fun accountLoginAfter(current: AccountLogin?, incoming: AccountLogin?):
     return incoming
 }
 
-/** The gateway's own status rule (src/accounts/service.ts status): not configured is "none" whatever its accounts say. */
+/**
+ * The gateway's own status rule (src/accounts/service.ts needsAttention): not configured is "none" whatever its accounts say.
+ * Bug 609: one account that must sign in again beside one that serves keeps the provider "ok"; only that account's row shows it.
+ */
 internal fun accountProviderState(provider: AccountProvider): AccountProviderState {
     if (!provider.configured) return AccountProviderState.NONE
+    for (account in provider.accounts) {
+        if (account.serves) return AccountProviderState.OK
+    }
     for (account in provider.accounts) {
         if (account.needsSignIn) return AccountProviderState.ATTENTION
     }
@@ -417,28 +423,6 @@ internal fun AccountsEntry(accounts: AccountsState, open: () -> Unit) {
         description = notice?.let { accountsNoticeText(it, accounts.attention, LocalUiLanguage.current) },
         onClick = open,
     )
-}
-
-@Composable
-internal fun AccountsNoticeBar(accounts: AccountsState, open: () -> Unit) {
-    val kind = accountsNoticeKind(accounts.ready, accounts.engineUnsupported, accounts.attention) ?: return
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Zig.card)
-            .testTag(if (kind == AccountsNoticeKind.ATTENTION) "accounts-attention" else "accounts-sign-in-banner"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(Zig.warn))
-        Text(
-            accountsNoticeText(kind, accounts.attention, LocalUiLanguage.current), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }
-                .testTag("accounts-notice-text"),
-        )
-        PillButton(
-            tr(AccountsStrings, "accounts.notice.open"), Zig.accent,
-            modifier = Modifier.padding(end = 12.dp).testTag("accounts-notice-open"), onClick = open,
-        )
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
 @Composable

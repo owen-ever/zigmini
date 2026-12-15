@@ -1,0 +1,100 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-slot.test.ts:
+(pass) heavy slot: publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot [5.66ms]
+(pass) heavy slot: cleans-the-wait-record-and-exclusive-lock-when-sleep-throws [2.38ms]
+(pass) heavy slot: reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile [0.39ms]
+(pass) heavy slot: acquire-tolerates-its-wait-record-removed-by-someone-else [4.50ms]
+(pass) heavy slot: a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter [1.05ms]
+(pass) heavy slot: reaps-dead-wait-markers-but-keeps-live-markers-and-does-not-count-them-as-holders [1.12ms]
+(pass) heavy slot: liveness-check-sends-no-signal [5.52ms]
+(pass) heavy slot: total-cap-makes-the-third-request-wait [4.21ms]
+(pass) heavy slot: mutation-runs-alone-on-every-total-slot [4.16ms]
+(pass) heavy slot: a-waiting-mutation-holds-back-new-commands [4.76ms]
+(pass) heavy slot: a-dead-mutation-waiter-blocks-nothing [1.48ms]
+(pass) heavy slot: each-kind-keeps-its-own-cap [3.81ms]
+(pass) heavy slot: reclaims-only-slots-whose-owner-is-gone [5.11ms]
+(pass) heavy slot: a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not [1.32ms]
+(pass) heavy slot: bypass-only-for-slots-off-or-ci-true [0.03ms]
+(pass) heavy slot: parses-run-kind-and-command [0.08ms]
+(pass) heavy slot: waits-with-a-notice-every-10-seconds [16.61ms]
+(pass) heavy slot: release-removes-only-its-own-slots-once [1.60ms]
+(pass) heavy slot: claim-is-exclusive-and-leaves-no-temp [0.81ms]
+(pass) heavy slot: holders-ignore-temp-and-bad-pid-files [1.65ms]
+(pass) heavy slot: slot-dir-follows-the-runtime-home [0.03ms]
+(pass) heavy slot: needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind [0.03ms]
+335 | 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "toString" }, "android"), true);
+336 | 		strictEqual(hs.isExclusive("mutation"), true);
+337 | 		strictEqual(hs.isExclusive("test"), false);
+338 | 	} },
+339 | 	{ name: "bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused", run: ({ hs }) => {
+340 | 		for (const outer of ["android", "test", "omo-check"] as const) strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer, outer);
+                                                                                      ^
+TypeError: hs.nestedExclusive is not a function. (In 'hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation")', 'hs.nestedExclusive' is undefined)
+      at run (~/Developer/zgw-wt/fix-bug608-nested-slot-78679eeb/test/unit/heavy-slot.guards.ts:340:81)
+(fail) heavy slot: bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused [0.20ms]
+(pass) heavy slot: reap-tolerates-paths-removed-while-it-checks-owners [1.23ms]
+(pass) heavy slot: bug-520-a-waiting-mutation-reclaims-a-slot-folder-left-without-its-pid [2.45ms]
+(pass) heavy slot: bug-520-reclaims-a-leftover-only-after-it-stayed-unchanged-for-leftover-ms [0.80ms]
+(pass) heavy slot: bug-520-keeps-an-empty-pidless-folder-because-a-claim-renames-over-it [1.03ms]
+(pass) heavy slot: bug-520-a-private-folder-of-a-dead-releaser-is-reclaimed-and-a-live-one-is-kept [1.63ms]
+(pass) heavy slot: bug-520-release-clears-a-private-folder-left-by-an-earlier-process-with-the-same-pid [1.04ms]
+(pass) heavy slot: bug-520-reap-keeps-a-slot-claimed-again-between-its-check-and-its-guard [0.70ms]
+(pass) heavy slot: exit-status-keeps-codes-and-signals [0.02ms]
+(pass) heavy slot: runs-the-command-inside-a-slot-and-keeps-its-exit-code [7.29ms]
+(pass) heavy slot: runHeavy records the invocation environment and injected start time before spawning [6.45ms]
+(pass) heavy slot: bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment [13.15ms]
+(pass) heavy slot: bypass-runs-without-touching-the-slot-dir [9.80ms]
+491 | 			held(slots, `${outer}-1`, 1081);
+492 | 			const notices: string[] = [];
+493 | 			const code = await hs.runHeavy("mutation", command, {
+494 | 				env: { PATH: process.env.PATH, ZGW_HEAVY_SLOT: outer }, dir: slots, pid: 1082, alive: ALIVE, now: () => 0,
+495 | 				notice: (line) => notices.push(line),
+496 | 				sleep: async () => { throw new Error(`bug 608: mutation waited inside the ${outer} slot that its own caller holds`); },
+                                         ^
+error: bug 608: mutation waited inside the android slot that its own caller holds
+      at sleep (~/Developer/zgw-wt/fix-bug608-nested-slot-78679eeb/test/unit/heavy-slot.guards.ts:496:36)
+      at acquire (~/Developer/zgw-wt/fix-bug608-nested-slot-78679eeb/host/heavy-slot.ts:264:10)
+      at runHeavy (~/Developer/zgw-wt/fix-bug608-nested-slot-78679eeb/host/heavy-slot.ts:311:21)
+      at <anonymous> (~/Developer/zgw-wt/fix-bug608-nested-slot-78679eeb/test/unit/heavy-slot.guards.ts:493:26)
+(fail) heavy slot: bug-608-runHeavy-refuses-an-exclusive-kind-inside-another-slot-without-waiting [2.07ms]
+(pass) heavy slot: sigterm-and-sigint-release-the-slot [28.49ms]
+(pass) CLI: with two test slots held, a third run waits, names the holders, and starts after one ends [560.67ms]
+(pass) CLI: an unknown kind or a missing command exits 2 without running anything [17.96ms]
+(pass) android/build.sh test runs Gradle inside the android slot and releases it [404.53ms]
+120 | 	for (const outer of ["android", "test", "omo-check"]) {
+121 | 		const s = buildSandbox();
+122 | 		try {
+123 | 			const r = s.spawn(["bun", s.heavy, "run", outer, "--", "bash", s.build, "mutation", "1"]);
+124 | 			const err = r.stderr.toString();
+125 | 			expect({ outer, code: r.exitCode, waited: err.includes("슬롯 대기") }).toEqual({ outer, code: 2, waited: false });
+                                                                            ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "code": 2,
++   "code": 143,
+    "outer": "android",
+-   "waited": false,
++   "waited": true,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zgw-wt/fix-bug608-nested-slot-78679eeb/test/unit/heavy-slot.test.ts:125:71)
+(fail) bug 608: build.sh mutation inside an android, test or omo-check slot exits 2 at once and names the command to run instead [20016.05ms]
+(pass) bug 608: heavy mutation -- build.sh mutation and build.sh mutation alone run Gradle in the mutation slot; bug 461: build.sh test inside it takes no slot [284.04ms]
+(pass) check.ts and android/build.sh take their slots in the same folder for the same environment [258.74ms]
+(pass) check.ts takes no omo-check slot inside one (bun run heavy omo-check -- ./check-omo.sh does not deadlock) [25.55ms]
+(pass) android/build.sh with ZGW_HEAVY_SLOTS=off or CI=true takes no slot [165.49ms]
+
+3 tests failed:
+(fail) heavy slot: bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused [0.20ms]
+(fail) heavy slot: bug-608-runHeavy-refuses-an-exclusive-kind-inside-another-slot-without-waiting [2.07ms]
+(fail) bug 608: build.sh mutation inside an android, test or omo-check slot exits 2 at once and names the command to run instead [20016.05ms]
+
+ 42 pass
+ 3 fail
+ 47 expect() calls
+Ran 45 tests across 1 file. [21.90s]

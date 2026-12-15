@@ -1,0 +1,58 @@
+{
+  "target": "npm-distribution Todo 28 scripts/release-pack.ts",
+  "seed": 539533652,
+  "count": 20,
+  "candidates": 102,
+  "excluded": {
+    "scripts/release-pack.ts#equality-flip#0#privateList: source.kind === \"legacy-list\" ? source.path : null,": "Bug 299: deps.scan always passes baselineSource, so runScan loads the private set from it (scripts/secret-scan.ts:252); privateList only fills report.privateStrings.list, and scan() returns only counts.total and counts.failing, so no caller can observe it"
+  },
+  "ms": 7751,
+  "results": [
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#return problems;#copy3",
+      "file": "scripts/release-pack.ts",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "the tarball checks report size over the limit, forbidden files and a missing or different APK: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (run.code !== 0) return null;#copy2",
+      "file": "scripts/release-pack.ts",
+      "line": 150,
+      "operator": "equality-flip",
+      "before": "\t\tif (run.code !== 0) return null;",
+      "after": "\t\tif (run.code === 0) return null;",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: 기록 .omo/evidence/release/1.2.3-beta.4/pack.json (tarball을 지웠습니다)"
+    },
+    {
+      "id": "scripts/release-pack.ts#return-change#0#if (run.code !== 0) return null;#copy2",
+      "file": "scripts/release-pack.ts",
+      "line": 150,
+      "operator": "return-change",
+      "before": "\t\tif (run.code !== 0) return null;",
+      "after": "\t\tif (run.code !== 0) return \"context_changed\";",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (run.code !== 0) return null;#copy2",
+      "file": "scripts/release-pack.ts",
+      "line": 150,
+      "operator": "statement-deletion",
+      "before": "\t\tif (run.code !== 0) return null;",
+      "after": "",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-wXQrse/zgw-release-pack-Q9skd3/package/assets/android/none.apk'"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#return problems;#copy2",
+      "file": "scripts/release-pack.ts",
+      "line": 111,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "release preflight uses baseline source without real npm calls: Spread syntax requires ...iterable not be null or undefined"
+    }
+  ],
+  "survivors": []
+}

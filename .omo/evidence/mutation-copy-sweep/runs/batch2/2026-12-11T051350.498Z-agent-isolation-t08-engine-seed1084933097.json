@@ -1,0 +1,44 @@
+{
+  "target": "agent isolation todo 8: omo-5.1.79-agent-isolation-t08.patch authority resources (dispatch.js), network fence (webfetch fetcher.js), webfetch/web_search/MCP resource wiring",
+  "seed": 1084933097,
+  "suite": "engine",
+  "candidates": 129,
+  "excluded": {},
+  "ms": 20895,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+            if (agent !== undefined)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 584,
+      "operator": "equality-flip",
+      "before": "+            if (agent !== undefined)",
+      "after": "+            if (agent === undefined)",
+      "killedBy": "QA-T08-H/F web_search governed: provider sends go through the fence; a provider redirect to the gateway is refused; ungoverned search is unchanged: undefined is not an object (evaluating 'guard.toolName')",
+      "verdict": "killed",
+      "ms": 5010
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#boolean-flip#0#+        return true;#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 248,
+      "operator": "boolean-flip",
+      "before": "+        return true;",
+      "after": "+        return false;",
+      "killedBy": "QA-T08 address classifier: loopback, private, link-local, shared, mapped and reserved addresses are protected; public ones are not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 5280
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#boolean-flip#0#+        return true;#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 241,
+      "operator": "boolean-flip",
+      "before": "+        return true;",
+      "after": "+        return false;",
+      "killedBy": "QA-T08 address classifier: loopback, private, link-local, shared, mapped and reserved addresses are protected; public ones are not: 2001[:]db8[:][:]1",
+      "verdict": "killed",
+      "ms": 5298
+    }
+  ],
+  "survivors": []
+}

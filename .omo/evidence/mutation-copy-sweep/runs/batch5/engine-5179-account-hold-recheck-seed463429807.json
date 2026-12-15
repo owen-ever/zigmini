@@ -1,0 +1,29 @@
+{
+  "seed": 463429807,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#equality-flip#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#equality-flip#1#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#original-input-ignored#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#person-turn-ignored#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#every-input-rechecks#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#and-for-or#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#original-input-inverted#0#+    return attributionOf(options) === \"user\" || options?.originalInput !== undefined;",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                    rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                    rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                    if (rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                    if (rechecksHeldAccount(options))",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#logical-flip#1#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#1#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)",
+    "host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-negated#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)"
+  ],
+  "results": [],
+  "survivors": []
+}

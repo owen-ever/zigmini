@@ -58,6 +58,6 @@ zigmini 패키지 공통 에이전트 규칙입니다. 게이트웨이 브리지
    - 입증한 것만 "확인됨"으로 보고합니다.
 20. <!--id:9d27c4--> 같은 저장소의 같은 대상 브랜치(보통 dev)로 머지하는 작업 세션은 게이트웨이의 머지 차례(도구 `zgw_merge`)를 씁니다. 목적은 다른 작업의 머지 때문에 전체 시험을 다시 돌리는 낭비를 없애는 것입니다.
    - 단위 브랜치를 만들면 `announce`(phase `preparing`)로 등록합니다. 최종 시험을 시작할 때 `announce`(phase `final_test`, `tested_sha`는 시험하는 커밋), 통과하면 `announce`(phase `ready`)를 부릅니다.
-   - 머지 바로 전에 `claim`을 부릅니다. 거절되면 머지하지 않고 머지 예고를 기다린 뒤 다시 `claim`을 부릅니다. 머지와 push가 끝나면 `release`(outcome `merged`, `merged_sha`)를, 그만두면 `release`(outcome `aborted`)나 `withdraw`를 부릅니다.
+   - 머지 바로 전에 `claim`을 부릅니다. 최종 시험 중(`final_test`)에 부른 `claim`은 시험을 통과한 것(`ready`)으로 봅니다. 거절되면 머지하지 않고 기다립니다. 게이트웨이는 다시 `claim`하면 승인될 때 "차례 비었음"(`turn_free`) 예고를 보냅니다. 이 예고를 받으면 다시 `claim`을 부릅니다. "곧 머지"(`upcoming`)와 "머지 완료"(`merged`) 예고는 다시 `claim`하라는 신호가 아닙니다. 머지와 push가 끝나면 `release`(outcome `merged`, `merged_sha`)를, 그만두면 `release`(outcome `aborted`)나 `withdraw`를 부릅니다.
    - 머지 예고(보고가 필요 없는 정보 명령)를 받았을 때 아직 최종 시험 전이면, 예고에 적힌 브랜치를 먼저 합친 뒤 최종 시험을 한 번만 돌립니다. 이미 최종 시험 중이면 그대로 계속합니다.
    - 대상 브랜치가 시험 뒤에 움직였으면 `zigmini merge-check --tested <시험한 커밋> --target origin/<대상>`(예: `--target origin/dev`)으로 판정합니다. 공유 저장소의 로컬 `dev`는 갱신되지 않아 오래됐을 수 있으므로 원격 브랜치와 비교합니다. 종료 코드 0(같음·문서나 버전 값만 바뀜)이면 시험을 다시 돌리지 않습니다. 1이면 전체 시험을 다시 돌리고(Android 쪽이 바뀌었으면 Android 시험 포함), 뮤테이션은 대상 코드를 찾는지만 확인합니다. 문서만 바뀐 경우에도 머지 전 보안검사 규칙(10번)은 그대로 따릅니다.

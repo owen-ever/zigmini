@@ -1,0 +1,13 @@
+{
+  "target": "bugs 465 and 334: work card state line and work-started line",
+  "seed": 1413893252,
+  "count": 16,
+  "candidates": 23,
+  "excluded": {
+    "web/i18n.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;": "가 is the only code point the two compare differently, and (0xac00 - 0xac00) % 28 === 0 picks 가 just like the non-Hangul branch",
+    "web/workstatus.js#relational-flip#0#if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };": "at units === STATE_LINE.units the next line computes size Math.floor(100) / 10 === 10 and returns the same { text, size: 10, full: true }"
+  },
+  "ms": 0,
+  "results": [],
+  "survivors": []
+}

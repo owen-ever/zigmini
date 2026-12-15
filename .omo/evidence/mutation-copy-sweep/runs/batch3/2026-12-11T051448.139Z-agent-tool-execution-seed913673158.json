@@ -1,0 +1,22 @@
+{
+  "target": "agent tool execution (host/omo-bridge/agent-execution.ts)",
+  "seed": 913673158,
+  "count": 20,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 229,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (error) throw error;#copy2",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error) throw error;",
+      "after": "",
+      "killedBy": "only granted files are copied into the work root: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

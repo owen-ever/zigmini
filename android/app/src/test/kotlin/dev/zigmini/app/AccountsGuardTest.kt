@@ -21,9 +21,11 @@ import dev.zigmini.app.ui.accountProviderState
 import dev.zigmini.app.ui.accountsAttentionOf
 import dev.zigmini.app.ui.accountsListingOf
 import dev.zigmini.app.ui.accountsNoticeKind
+import dev.zigmini.app.ui.accountsNoticeText
 import dev.zigmini.app.ui.accountsStatusOf
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.strings.AccountsStrings
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
@@ -41,6 +43,7 @@ internal class AccountRules(
     val login: (JsonElement?) -> AccountLogin?,
     val offer: (String, Boolean, Boolean, Boolean) -> AccountOffer,
     val notice: (Boolean?, Boolean, List<AccountAttention>) -> AccountsNoticeKind?,
+    val noticeText: (AccountsNoticeKind, List<AccountAttention>, UiLanguage) -> String,
     val running: (AccountLogin?) -> Boolean,
     val step: (AccountLogin) -> AccountLoginStep,
     val after: (AccountLogin?, AccountLogin?) -> AccountLogin?,
@@ -50,7 +53,7 @@ internal class AccountRules(
 
 internal val shippedAccounts = AccountRules(
     ::accountsListingOf, ::accountsStatusOf, ::accountsAttentionOf, ::accountLoginOf, ::accountOffer, ::accountsNoticeKind,
-    ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
+    ::accountsNoticeText, ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
 )
 
 private fun json(text: String): JsonElement = GatewayJson.parseToJsonElement(text)
@@ -62,33 +65,39 @@ private val BARE = AccountProvider("p", "p", "oauth", false, null, false, false,
 
 internal fun guardAccountRows(rule: AccountRules) {
     fun accounts(rows: String) = providerRow("""{"id":"p","name":"P","authType":"oauth","configured":true,"accounts":[$rows]}""", rule)?.accounts
-    assertEquals(listOf(AccountEntry("default", false)), accounts("""{"name":"default","pinned":false}"""))
+    assertEquals(listOf(AccountEntry("default", false, true)), accounts("""{"name":"default","pinned":false}"""))
     val mustSignInAgain = listOf(
         """{"name":"a","signIn":"needs_sign_in"}""", """{"name":"a","signedOut":true}""",
         """{"name":"a","blocked":true,"blockedReason":"auth_error"}""", """{"name":"a","blocked":true,"blockedReason":"disabled"}""",
     )
-    for (row in mustSignInAgain) assertEquals(row, listOf(AccountEntry("a", true)), accounts(row))
-    val fine = listOf(
+    for (row in mustSignInAgain) assertEquals(row, listOf(AccountEntry("a", true, false)), accounts(row))
+    val serving = listOf(
         """{"name":"a","signIn":"signed_in"}""", """{"name":"a","signIn":true}""", """{"name":"a","signedOut":false}""",
         """{"name":"a","signedOut":"true"}""", """{"name":"a","signedOut":1}""", """{"name":"a","signedOut":null}""",
-        """{"name":"a","signedOut":[true]}""", """{"name":"a","blocked":true}""", """{"name":"a","blocked":true,"blockedReason":"rate_limit"}""",
-        """{"name":"a","blocked":true,"blockedReason":7}""", """{"name":"a","blocked":false,"blockedReason":"auth_error"}""",
+        """{"name":"a","signedOut":[true]}""", """{"name":"a","blocked":false,"blockedReason":"auth_error"}""",
         """{"name":"a","blocked":"true","blockedReason":"disabled"}""", """{"name":"a","blockedReason":"disabled"}""",
+        """{"name":"a","unused":false}""", """{"name":"a","unused":"true"}""",
     )
-    for (row in fine) assertEquals(row, listOf(AccountEntry("a", false)), accounts(row))
+    for (row in serving) assertEquals(row, listOf(AccountEntry("a", false, true)), accounts(row))
+    // Bug 609: blocked for a reason the user cannot fix, or of the other credential kind: no sign-in needed, but no request either.
+    val waiting = listOf(
+        """{"name":"a","blocked":true}""", """{"name":"a","blocked":true,"blockedReason":"rate_limit"}""",
+        """{"name":"a","blocked":true,"blockedReason":7}""", """{"name":"a","unused":true}""",
+    )
+    for (row in waiting) assertEquals(row, listOf(AccountEntry("a", false, false)), accounts(row))
     assertEquals(
-        "rows without a usable name are dropped", listOf(AccountEntry("b", false)),
+        "rows without a usable name are dropped", listOf(AccountEntry("b", false, true)),
         accounts("""{"pinned":true},{"name":""},{"name":5},{"name":null},"x",[1],null,{"name":"b"}"""),
     )
     assertEquals(
-        listOf(AccountEntry("a", true), AccountEntry("b", false), AccountEntry("c", true)),
+        listOf(AccountEntry("a", true, false), AccountEntry("b", false, true), AccountEntry("c", true, false)),
         accounts("""{"name":"a","signedOut":true},{"name":"b"},{"name":"c","signIn":"needs_sign_in"}"""),
     )
 }
 
 internal fun guardProviderRows(rule: AccountRules) {
     assertEquals(
-        AccountProvider("claude", "Claude", "oauth", true, null, false, true, listOf(AccountEntry("default", false))),
+        AccountProvider("claude", "Claude", "oauth", true, null, false, true, listOf(AccountEntry("default", false, true))),
         providerRow("""{"id":"claude","name":"Claude","authType":"oauth","configured":true,"deviceCodeOnly":false,"phoneSignIn":true,"accounts":[{"name":"default"}]}""", rule),
     )
     assertEquals(
@@ -242,6 +251,22 @@ internal fun guardNotice(rule: AccountRules) {
     }
 }
 
+/** Work c9818246: the text the "Model accounts" entry shows, now the app's only accounts notice. */
+internal fun guardNoticeText(rule: AccountRules) {
+    val two = listOf(AccountAttention(CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)"), AccountAttention("zgw-fake-oauth", "Fake OAuth"))
+    for (lang in UiLanguage.entries) {
+        assertEquals("$lang", I18n.t(AccountsStrings, "accounts.notice.signIn", lang), rule.noticeText(AccountsNoticeKind.SIGN_IN, two, lang))
+        assertEquals(
+            "$lang", I18n.t(AccountsStrings, "accounts.notice.attention", lang, "names" to "Claude, Fake OAuth"),
+            rule.noticeText(AccountsNoticeKind.ATTENTION, two, lang),
+        )
+    }
+    assertEquals(
+        I18n.t(AccountsStrings, "accounts.notice.attention", UiLanguage.EN, "names" to "Fake OAuth"),
+        rule.noticeText(AccountsNoticeKind.ATTENTION, two.drop(1), UiLanguage.EN),
+    )
+}
+
 private fun loginAt(provider: String, phase: String, error: String? = null) = AccountLogin(provider, phase, null, null, null, error, null)
 
 internal fun guardLoginRunning(rule: AccountRules) {
@@ -297,15 +322,24 @@ internal fun guardLoginAfter(rule: AccountRules) {
 }
 
 internal fun guardProviderState(rule: AccountRules) {
-    fun provider(configured: Boolean, vararg needsSignIn: Boolean) =
-        AccountProvider("p", "P", "oauth", configured, null, false, true, needsSignIn.mapIndexed { index, needs -> AccountEntry("a$index", needs) })
+    val serves = AccountEntry("s", false, true)
+    val needs = AccountEntry("n", true, false)
+    val waits = AccountEntry("w", false, false)
+    fun provider(configured: Boolean, vararg accounts: AccountEntry) =
+        AccountProvider("p", "P", "oauth", configured, null, false, true, accounts.toList())
     assertEquals(AccountProviderState.NONE, rule.state(provider(false)))
-    assertEquals("the gateway counts accounts only for a configured provider", AccountProviderState.NONE, rule.state(provider(false, true)))
+    assertEquals("the gateway counts accounts only for a configured provider", AccountProviderState.NONE, rule.state(provider(false, needs)))
     assertEquals(AccountProviderState.OK, rule.state(provider(true)))
-    assertEquals(AccountProviderState.OK, rule.state(provider(true, false, false)))
-    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, true)))
-    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, false, true)))
-    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, true, false)))
+    assertEquals(AccountProviderState.OK, rule.state(provider(true, serves, serves)))
+    assertEquals("nobody to sign in again", AccountProviderState.OK, rule.state(provider(true, waits, waits)))
+    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, needs)))
+    assertEquals(AccountProviderState.ATTENTION, rule.state(provider(true, needs, needs)))
+    assertEquals("no other account can serve now", AccountProviderState.ATTENTION, rule.state(provider(true, waits, needs)))
+    assertEquals("no other account can serve now", AccountProviderState.ATTENTION, rule.state(provider(true, needs, waits)))
+    // Bug 609: one account that serves keeps the provider usable, whatever order the gateway lists them in.
+    assertEquals(AccountProviderState.OK, rule.state(provider(true, serves, needs)))
+    assertEquals(AccountProviderState.OK, rule.state(provider(true, needs, serves)))
+    assertEquals(AccountProviderState.OK, rule.state(provider(true, needs, waits, serves)))
 }
 
 internal val ACCOUNT_ERROR_CODES = listOf(
@@ -331,6 +365,7 @@ internal fun guardAccounts(rule: AccountRules) {
     guardAttention(rule)
     guardOffer(rule)
     guardNotice(rule)
+    guardNoticeText(rule)
     guardLoginRunning(rule)
     guardLoginStep(rule)
     guardLoginAfter(rule)
@@ -342,7 +377,7 @@ internal const val ACCOUNTS_TARGET = "dev.zigmini.app.ui.AccountsSettingsKt"
 
 internal val ACCOUNT_METHODS = setOf(
     "jsonText", "jsonFlag", "displayName", "httpsAddress", "accountEntryOf", "accountNeedsSignIn", "accountProviderOf", "accountPromptOf", "accountLoginOf",
-    "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountLoginRunning",
+    "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountsNoticeText", "accountLoginRunning",
     "accountLoginStep", "accountLoginAfter", "accountProviderState", "accountErrorKey",
 )
 
@@ -351,10 +386,18 @@ private fun isAccountMethod(name: String) = name in ACCOUNT_METHODS
 /**
  * Mutants left out of the run, each derived from the compiled class with its reason: a `return null` that already returns
  * null, a non-zero constant whose only reader tests it against zero, and a boolean argument pushed out of the 0/1 range
- * (ill-typed bytecode whose outcome depends on where the JVM narrows it). Nothing is excluded by name.
+ * (ill-typed bytecode whose outcome depends on where the JVM narrows it). Two sites of the `joinToString$default` call in
+ * `accountsNoticeText` (mask 30) are excluded by name, as in EnrollmentGuardTest: the `limit` placeholder (`iconst_0`),
+ * whose mask bit makes the default replace it, and the mask flip 30 to 31, which only adds the separator bit, and the
+ * default separator is the same ", " (bug 609 work, seeds 13532030128660 and 18195675990493, every candidate run).
+ * A recompile that moves either site shows up as a new survivor in the run log.
  */
 internal val ACCOUNTS_EQUIVALENT: Map<Regex, String> by lazy {
-    nullReturns(ACCOUNTS_TARGET, ::isAccountMethod) + zeroTestedSites(ACCOUNTS_TARGET, ::isAccountMethod) +
+    mapOf(
+        Regex("accountsNoticeText@ICONST_0#1:.*") to "the joinToString limit placeholder, never read (its mask bit selects the default)",
+        Regex(Regex.escape("accountsNoticeText@BIPUSH#0:30to31")) to "the joinToString mask gains only the separator bit; the default separator equals the passed \", \"",
+    ) +
+        nullReturns(ACCOUNTS_TARGET, ::isAccountMethod) + zeroTestedSites(ACCOUNTS_TARGET, ::isAccountMethod) +
         illTypedBooleanArguments(ACCOUNTS_TARGET, ::isAccountMethod)
 }
 
@@ -374,6 +417,7 @@ internal object AccountsMutator : CodeMutator(ACCOUNTS_TARGET, ::isAccountMethod
             { data -> call("accountLoginOf", data) as AccountLogin? },
             { authType, phoneSignIn, deviceCodeOnly, keyAllowed -> call("accountOffer", authType, phoneSignIn, deviceCodeOnly, keyAllowed) as AccountOffer },
             { ready, engineUnsupported, attention -> call("accountsNoticeKind", ready, engineUnsupported, attention) as AccountsNoticeKind? },
+            { kind, attention, lang -> call("accountsNoticeText", kind, attention, lang) as String },
             { login -> call("accountLoginRunning", login) as Boolean },
             { login -> call("accountLoginStep", login) as AccountLoginStep },
             { current, incoming -> call("accountLoginAfter", current, incoming) as AccountLogin? },
@@ -399,6 +443,8 @@ class AccountsGuardTest {
     @Test fun aProviderOffersOnlyWhatThePhoneCanFinish() = guardOffer(shippedAccounts)
 
     @Test fun attentionWinsAndTheBannerNeedsAKnownNotReadyOfACapableEngine() = guardNotice(shippedAccounts)
+
+    @Test fun theEntryNoticeNamesKnownProvidersByTheirShortLabel() = guardNoticeText(shippedAccounts)
 
     @Test fun onlyStartingUrlAndPromptAreARunningSignIn() = guardLoginRunning(shippedAccounts)
 

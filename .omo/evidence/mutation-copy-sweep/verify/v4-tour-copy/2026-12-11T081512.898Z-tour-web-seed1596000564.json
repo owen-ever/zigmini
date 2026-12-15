@@ -1,0 +1,110 @@
+{
+  "target": "agent-ux todo 23 web/tour.js first-run tour",
+  "seed": 1596000564,
+  "count": 16,
+  "candidates": 184,
+  "excluded": {},
+  "ms": 886,
+  "results": [
+    {
+      "id": "web/tour.js#negation-removal#0#if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;#copy2",
+      "file": "web/tour.js",
+      "line": 463,
+      "operator": "negation-removal",
+      "before": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "after": "\t\tif (state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#}, true);#copy2",
+      "file": "web/tour.js",
+      "line": 461,
+      "operator": "boolean-flip",
+      "before": "\t}, true);",
+      "after": "\t}, false);",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/tour.js#negation-removal#2#if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;#copy2",
+      "file": "web/tour.js",
+      "line": 463,
+      "operator": "negation-removal",
+      "before": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "after": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || event.target.closest(step.target)) return;",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#}, true);#copy3",
+      "file": "web/tour.js",
+      "line": 465,
+      "operator": "boolean-flip",
+      "before": "\t}, true);",
+      "after": "\t}, false);",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/tour.js#negation-removal#1#if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;#copy2",
+      "file": "web/tour.js",
+      "line": 463,
+      "operator": "negation-removal",
+      "before": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "after": "\t\tif (!state || mode !== \"next\" || (event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;#copy2",
+      "file": "web/tour.js",
+      "line": 463,
+      "operator": "equality-flip",
+      "before": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "after": "\t\tif (!state || mode === \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;#copy2",
+      "file": "web/tour.js",
+      "line": 463,
+      "operator": "logical-flip",
+      "before": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "after": "\t\tif (!state && mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/tour.js#logical-flip#2#if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;#copy2",
+      "file": "web/tour.js",
+      "line": 463,
+      "operator": "logical-flip",
+      "before": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "after": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) && !event.target.closest(step.target)) return;",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/tour.js#logical-flip#1#if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;#copy2",
+      "file": "web/tour.js",
+      "line": 463,
+      "operator": "logical-flip",
+      "before": "\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "after": "\t\tif (!state || mode !== \"next\" && !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

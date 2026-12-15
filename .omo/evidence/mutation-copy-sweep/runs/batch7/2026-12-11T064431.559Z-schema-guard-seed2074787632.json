@@ -1,0 +1,39 @@
+{
+  "target": "plan Todo 12 shared schema guard (src/engine/schema-guard.ts, src/cli/launchd.ts start path)",
+  "seed": 2074787632,
+  "count": 16,
+  "candidates": 126,
+  "excluded": {
+    "src/engine/schema-guard.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreA = \"\", preA] = a.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreB = \"\", preB] = b.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#statement-deletion#0#if (preA === undefined) return 1;": "without it a release still returns 1: preB is then a string and undefined < string is false",
+    "src/engine/schema-guard.ts#relational-flip#0#return preA < preB ? -1 : 1;": "equal prereleases already returned 0 above, so < and <= agree on every value that reaches this line"
+  },
+  "ms": 441,
+  "results": [
+    {
+      "id": "src/engine/schema-guard.ts#return-change#0#return null;#copy2",
+      "file": "src/engine/schema-guard.ts",
+      "line": 199,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "only a well-formed too_new record is read back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/engine/schema-guard.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "only a well-formed too_new record is read back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    }
+  ],
+  "survivors": []
+}

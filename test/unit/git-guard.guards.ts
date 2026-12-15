@@ -108,6 +108,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"x = \"a\" / \"/\"; // core.hooksPath",
 			"const s = 'abc\n// core.hooksPath",
 			"}\n// core.hooksPath",
+			// Work 63902443 (bug 607 sweep): an unclosed template keeps its place in the cell, so its read-only text stays harmless.
+			"const s = `cat " + state + "/x.json ${y",
 		];
 		for (const cell of cells) strictEqual(guard.evalBypassReason(cell, DIRS, HOME), null, cell);
 		for (const cell of ["# reads core.hooksPath\nimport subprocess\nsubprocess.run(['git', 'status'])", "x = 7 // 2  # GIT_CONFIG_COUNT",

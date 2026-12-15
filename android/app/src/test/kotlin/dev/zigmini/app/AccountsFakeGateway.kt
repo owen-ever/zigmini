@@ -213,7 +213,9 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
 
     private fun status(): JsonObject {
         val rows = if (engineUnsupported) emptyList() else providers.distinctBy { it.id }
-        fun state(row: AccountsFakeProvider) = if (!row.configured) "none" else if (row.needsSignInByAccount.values.any { it }) "needs_attention" else "ok"
+        // The gateway's rule (src/accounts/service.ts needsAttention): every fake account that does not need the user serves.
+        fun state(row: AccountsFakeProvider) =
+            if (!row.configured) "none" else if (row.needsSignInByAccount.values.any { it } && row.needsSignInByAccount.values.none { !it }) "needs_attention" else "ok"
         return buildJsonObject {
             put("ready", rows.any { state(it) == "ok" })
             put("unsupported", engineUnsupported)

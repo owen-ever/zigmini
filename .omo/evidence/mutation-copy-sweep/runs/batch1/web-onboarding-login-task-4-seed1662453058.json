@@ -1,0 +1,7 @@
+{
+  "suite": "test/mutation/accounts-api.test.ts",
+  "seed": 1662453058,
+  "excluded": {},
+  "survivors": [],
+  "regions": {}
+}

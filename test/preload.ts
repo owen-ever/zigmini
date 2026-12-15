@@ -15,6 +15,7 @@ for (const key of PRODUCTION_INSTALL_ENV) delete process.env[key];
 // refuses here, so a test can never fill the operator's Trash. Tests remove their own temp folders (owned-temp.ts).
 process.env.ZGW_TRASH_BIN = join(import.meta.dir, "fixtures/refuse-real-trash.sh");
 // Bug 451: the children of this test process write Bun's compile cache into a folder removed after its last test.
+// Bug 572: the removal hook gets its own time limit (REMOVAL_LIMIT_MS); a preload hook otherwise has Bun's 5 s default.
 useTestCompileCache(afterAll);
 // Todo 20 (verifier V3-1): the product's Tailscale lookup stays inside ZGW_TAILSCALE_ROOT; this empty folder gives it nothing, so no test
 // runs this Mac's real tailscale CLI. guardSpawn hands it to every child, whatever env the test builds; a nested test run keeps its parent's.

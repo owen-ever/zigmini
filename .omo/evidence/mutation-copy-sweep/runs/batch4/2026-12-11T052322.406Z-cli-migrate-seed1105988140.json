@@ -1,0 +1,133 @@
+{
+  "target": "plan todo 30 zigmini migrate (src/cli/migrate.ts)",
+  "seed": 1105988140,
+  "slice": null,
+  "count": 20,
+  "candidates": 223,
+  "excluded": {},
+  "ms": 34191,
+  "results": [
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (deps.clock() + pollMs > deadline) return false;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 411,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.clock() + pollMs > deadline) return false;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30049
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 435,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: 이전을 이미 한 번 실행했습니다. 다시 하려면 결과를 확인하고 상태 파일을 옮기세요 (undefined): /tmp/zgw-mutant-run-DMC951/zgw-cli-migrate-Gm5ZTc/new-home/migrate-state.json, /tmp/zgw-mutant-run-DMC951/zgw-cli-migrate-Gm5ZTc/new-home/migrate-result.json",
+      "verdict": "killed",
+      "ms": 305
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return EXIT_FAILED;#copy5",
+      "file": "src/cli/migrate.ts",
+      "line": 472,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "bug 102: every migrate-run exit unregisters the one-shot job and a finished run does not run again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 503
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#0#return 0;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 391,
+      "operator": "number-shift",
+      "before": "\treturn 0;",
+      "after": "\treturn 1;",
+      "killedBy": "migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return EXIT_FAILED;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 337,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "a different old engine needs --accept-license and then the installer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/cli/migrate.ts#boolean-flip#0#if (deps.clock() + pollMs > deadline) return false;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 411,
+      "operator": "boolean-flip",
+      "before": "\t\tif (deps.clock() + pollMs > deadline) return false;",
+      "after": "\t\tif (deps.clock() + pollMs > deadline) return true;",
+      "killedBy": "a failed step after the stop rolls back to the old install: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 428
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return EXIT_FAILED;#copy3",
+      "file": "src/cli/migrate.ts",
+      "line": 388,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "a different old engine needs --accept-license and then the installer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/cli/migrate.ts#return-change#0#return null;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 435,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: 이전을 이미 한 번 실행했습니다. 다시 하려면 결과를 확인하고 상태 파일을 옮기세요 (context_changed): /tmp/zgw-mutant-run-DMC951/zgw-cli-migrate-SCpJi1/new-home/migrate-state.json, /tmp/zgw-mutant-run-DMC951/zgw-cli-migrate-SCpJi1/new-home/migrate-result.json",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return 0;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 391,
+      "operator": "statement-deletion",
+      "before": "\treturn 0;",
+      "after": "",
+      "killedBy": "migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return EXIT_FAILED;#copy4",
+      "file": "src/cli/migrate.ts",
+      "line": 467,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "an unfinished state file blocks a second migrate-run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "src/cli/migrate.ts#relational-flip#0#if (deps.clock() + pollMs > deadline) return false;#copy2",
+      "file": "src/cli/migrate.ts",
+      "line": 411,
+      "operator": "relational-flip",
+      "before": "\t\tif (deps.clock() + pollMs > deadline) return false;",
+      "after": "\t\tif (deps.clock() + pollMs >= deadline) return false;",
+      "killedBy": "a failed step after the stop rolls back to the old install: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 464
+    }
+  ],
+  "survivors": []
+}

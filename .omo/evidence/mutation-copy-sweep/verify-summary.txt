@@ -1,0 +1,102 @@
+# Work 63902443 verification runs after the guard changes (merged tree with origin/dev e0e5f94b). One heavy mutation slot per job.
+
+## v1-copy: MUTATION_RUN files=28 passed=24 failed=4 timedOut=0 notRun=0 seconds=112
+accounts-service.test.ts seed=969497914 mutants_run=0 pass/fail=2/17 survivors=0 (failed tests are empty-sample errors of regions without a #copy candidate)
+accounts-web.test.ts seed=1580447491 mutants_run=22 pass/fail=2/1 survivors=0 (failed tests are empty-sample errors of regions without a #copy candidate)
+agent-isolation-t10.test.ts seed=837631554 mutants_run=2 pass/fail=1/0 survivors=0
+agent-isolation-t14.test.ts seed=1737979876 mutants_run=14 pass/fail=1/0 survivors=0
+agent-isolation-t23.test.ts seed=137304289 mutants_run=5 pass/fail=1/0 survivors=0
+agent-rules-ids.test.ts seed=1340331492 mutants_run=4 pass/fail=1/0 survivors=0
+agent-tool-aside.test.ts seed=677541253 mutants_run=45 pass/fail=1/0 survivors=0
+agent-web.test.ts seed=333521478 mutants_run=12 pass/fail=1/1 survivors=0 (failed tests are empty-sample errors of regions without a #copy candidate)
+cli-launchd.test.ts seed=1330817976 mutants_run=36 pass/fail=1/0 survivors=0
+cli-setup.test.ts seed=115953785 mutants_run=6 pass/fail=1/0 survivors=0
+consent.test.ts seed=1003373658 mutants_run=8 pass/fail=1/0 survivors=0
+contract-engine.test.ts seed=1632959525 mutants_run=8 pass/fail=1/0 survivors=0
+decision-reconcile.test.ts seed=593690671 mutants_run=1 pass/fail=1/0 survivors=0
+engine-adapter.test.ts seed=1340232513 mutants_run=1 pass/fail=1/0 survivors=0
+engine-compaction-preservation.test.ts seed=3482418008 mutants_run=2 pass/fail=1/0 survivors=0
+git-guard.test.ts seed=190885334 mutants_run=6 pass/fail=1/0 survivors=0
+heavy-slot.test.ts seed=1685371136 mutants_run=5 pass/fail=1/0 survivors=0
+mutation-enumerate.test.ts seed=1435294418 mutants_run=0 pass/fail=0/1 survivors=0 (failed tests are empty-sample errors of regions without a #copy candidate)
+mutation-select.test.ts seed=1435294418 mutants_run=13 pass/fail=1/0 survivors=0
+onboarding-server.test.ts seed=838246080 mutants_run=8 pass/fail=1/0 survivors=0
+security-check.test.ts seed=838246080 mutants_run=13 pass/fail=1/0 survivors=0
+security-web.test.ts seed=203409218 mutants_run=56 pass/fail=1/0 survivors=0
+tour-web.test.ts seed=1031356940 mutants_run=9 pass/fail=1/0 survivors=0
+turn-stats-extension.test.ts seed=731178426 mutants_run=3 pass/fail=1/0 survivors=0
+update-handoff.test.ts seed=1951904915 mutants_run=1 pass/fail=1/0 survivors=0
+update-helper.test.ts seed=1331062332 mutants_run=9 pass/fail=1/0 survivors=0
+voice-install.test.ts seed=900578865 mutants_run=1 pass/fail=1/0 survivors=0
+work-question-handoff.test.ts seed=1087427852 mutants_run=6 pass/fail=1/0 survivors=0
+survivors: none
+
+## v3-t02: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=4
+agent-isolation-t02.test.ts seed=1647875077 mutants_run=13 pass/fail=1/0 survivors=0
+survivors: none
+
+## v3-barrier: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1
+engine-5179-resume-release-barrier.test.ts seed=1505043953 mutants_run=3 pass/fail=3/0 survivors=0
+survivors: none
+
+## v3-session: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=17
+agent-session.test.ts seed=1856428956 mutants_run=20 pass/fail=3/0 survivors=0
+survivors: none
+
+## v2-fresh: MUTATION_RUN files=44 passed=43 failed=1 timedOut=0 notRun=0 seconds=518
+access-restart.test.ts seed=1336054684 mutants_run=20 pass/fail=1/0 survivors=0
+accounts-api.test.ts seed=183914172 mutants_run=0 pass/fail=9/0 survivors=0
+accounts-change-notice.test.ts seed=2097129010 mutants_run=18 pass/fail=1/0 survivors=0
+accounts-service.test.ts seed=1578286442 mutants_run=0 pass/fail=19/0 survivors=0
+accounts-web.test.ts seed=1085671330 mutants_run=64 pass/fail=3/0 survivors=0
+agent-collaboration-hold-web.test.ts seed=1006533858 mutants_run=24 pass/fail=1/0 survivors=0
+agent-isolation-t10.test.ts seed=1853887478 mutants_run=24 pass/fail=1/0 survivors=0
+agent-isolation-t14.test.ts seed=1347320923 mutants_run=24 pass/fail=1/0 survivors=0
+agent-isolation-t18.test.ts seed=838312551 mutants_run=36 pass/fail=1/0 survivors=0
+agent-isolation-t23.test.ts seed=1645555873 mutants_run=16 pass/fail=1/0 survivors=0
+agent-rules-ids.test.ts seed=545456568 mutants_run=20 pass/fail=1/0 survivors=0
+agent-tool-aside.test.ts seed=281884616 mutants_run=40 pass/fail=1/0 survivors=0
+agent-web.test.ts seed=1541271361 mutants_run=36 pass/fail=2/0 survivors=0
+bridge-plist-sync.test.ts seed=1611238428 mutants_run=17 pass/fail=1/0 survivors=0
+cli-access.test.ts seed=228801168 mutants_run=20 pass/fail=1/0 survivors=0
+cli-doctor.test.ts seed=1862659118 mutants_run=20 pass/fail=1/0 survivors=0
+cli-launchd.test.ts seed=50634634 mutants_run=20 pass/fail=1/0 survivors=0
+cli-setup.test.ts seed=419767367 mutants_run=20 pass/fail=1/0 survivors=0
+consent.test.ts seed=948154386 mutants_run=16 pass/fail=1/0 survivors=0
+contract-engine.test.ts seed=913496690 mutants_run=24 pass/fail=1/0 survivors=0
+decision-reconcile.test.ts seed=1635536264 mutants_run=16 pass/fail=1/0 survivors=0
+engine-5148-compaction.test.ts seed=205660276 mutants_run=2 pass/fail=1/0 survivors=0
+engine-5148-recovery.test.ts seed=633357074 mutants_run=10 pass/fail=1/0 survivors=0
+engine-adapter.test.ts seed=1783942516 mutants_run=16 pass/fail=1/0 survivors=0
+engine-compaction-preservation.test.ts seed=4110829510 mutants_run=8 pass/fail=1/0 survivors=0
+engine-install.test.ts seed=281719396 mutants_run=16 pass/fail=1/0 survivors=0
+event-type-index.test.ts seed=317010062 mutants_run=5 pass/fail=1/0 survivors=0
+git-guard.test.ts seed=1380586613 mutants_run=10 pass/fail=1/0 survivors=0
+heavy-slot.test.ts seed=1142053674 mutants_run=16 pass/fail=1/0 survivors=0
+mutation-enumerate.test.ts seed=1717895775 mutants_run=21 pass/fail=1/0 survivors=0
+mutation-select.test.ts seed=2008032148 mutants_run=16 pass/fail=1/0 survivors=0
+onboarding-server.test.ts seed=2025575365 mutants_run=24 pass/fail=1/0 survivors=0
+schema-guard.test.ts seed=2025575365 mutants_run=16 pass/fail=1/0 survivors=0
+security-check.test.ts seed=1740916370 mutants_run=16 pass/fail=1/0 survivors=0
+security-web.test.ts seed=1326552476 mutants_run=24 pass/fail=1/0 survivors=0
+settings-text.test.ts seed=1077045499 mutants_run=8 pass/fail=1/0 survivors=0
+setup-wizard.test.ts seed=820404451 mutants_run=24 pass/fail=1/0 survivors=0
+thread-gateway-schema.test.ts seed=695175364 mutants_run=12 pass/fail=1/0 survivors=0
+tour-web.test.ts seed=1411451230 mutants_run=16 pass/fail=0/1 survivors=1
+turn-stats-extension.test.ts seed=1986018109 mutants_run=16 pass/fail=1/0 survivors=0
+update-handoff.test.ts seed=698624217 mutants_run=24 pass/fail=1/0 survivors=0
+update-helper.test.ts seed=712139769 mutants_run=20 pass/fail=1/0 survivors=0
+voice-install.test.ts seed=1404643484 mutants_run=16 pass/fail=1/0 survivors=0
+work-question-handoff.test.ts seed=346142757 mutants_run=16 pass/fail=1/0 survivors=0
+survivors: tour-web.test.ts:web/tour.js:258:negation-removal
+
+## v4-tour: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1
+tour-web.test.ts seed=644013452 mutants_run=16 pass/fail=1/0 survivors=0
+survivors: none
+
+## v4-tour-copy: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1
+tour-web.test.ts seed=1596000564 mutants_run=9 pass/fail=1/0 survivors=0
+survivors: none
+
+v2-fresh found one survivor that is not a #copy mutant: web/tour.js:258 negation-removal (seed 1411451230). A guard was added (fail-before-pass-after.txt); v4-tour reran tour-web with a fresh seed: 16/16 killed, and v4-tour-copy killed every #copy mutant.
+Anchor check after the changes: bun scripts/mutation-run.ts --list -> MUTATION_ANCHORS checked=3142 missing=0 unchecked=44 (exit 0).

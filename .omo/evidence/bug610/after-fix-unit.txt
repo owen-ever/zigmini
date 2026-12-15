@@ -1,0 +1,12 @@
+# bug 610: test/unit/android-mutation-evidence.test.ts after the fix, clean env
+bun test v1.4.2 (744846f84)
+
+test/unit/android-mutation-evidence.test.ts:
+(pass) bug 610: a log with one seed line is copied as android-<name>-<time>-seed<seed>.txt [97.02ms]
+(pass) bug 610: a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break [84.81ms]
+(pass) bug 610: a log without a seed line is refused, not copied as ...-seed.txt [86.26ms]
+(pass) bug 610: a refused log leaves the valid log beside it copied and keeps a failed Gradle exit code [94.77ms]
+
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [381.00ms]

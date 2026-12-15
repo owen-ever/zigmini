@@ -101,6 +101,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(cli.unknownRuleIds(home, `${pkg}.missing`), []);
 		deepStrictEqual(cli.unknownRuleIds(join(home, "none"), pkg), []);
 	}) },
+	// Work 63902443 (bug 607 sweep): a missing package file ends with exit 2 and one error line, for both forms.
+	{ name: "cli-without-a-package-file-exits-2-with-one-error-and-no-output", run: ({ cli }) => withHome(({ home, pkg }) => {
+		for (const argv of [[], ["check"]]) {
+			const c = capture();
+			strictEqual(cli.rulesCommand(argv, { home, lang: "en", packageFile: `${pkg}.missing`, ...c.deps }), 2);
+			deepStrictEqual([c.out, c.err.length], [[], 1]);
+		}
+	}) },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

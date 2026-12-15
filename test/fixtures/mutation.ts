@@ -117,10 +117,17 @@ export const NUMBER_SHIFT: MutationOperator = {
 	name: "number-shift", pattern: /(?<![\w.])\d+(?![\w.])/g, replace: (m) => String(Number(m) + 1),
 };
 
-/** Every mutant of the regions, in a stable order. */
+/**
+ * Every mutant of the regions, in a stable order.
+ * Bug 607: a mutant id names the line by its content, so EQUIVALENT lists survive line moves. Lines of one file with the
+ * same content are told apart by their copy number in enumeration order: the first keeps the plain id (existing
+ * EQUIVALENT ids stay valid), the next ones end in "#copy<n>". The same line reached again through an overlapping region
+ * keeps its copy number, so it is listed once.
+ */
 export function enumerateMutants(regions: readonly MutationRegion[], extra: readonly MutationOperator[] = []): Mutant[] {
 	const mutants: Mutant[] = [];
 	const seen = new Set<string>();
+	const copies = new Map<string, number[]>();
 	for (const { file, anchor, lines: span } of regions) {
 		const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
 		const [start, end] = region(lines, anchor, span);
@@ -128,8 +135,13 @@ export function enumerateMutants(regions: readonly MutationRegion[], extra: read
 			const before = lines[line]!;
 			const code = before.trim();
 			if (!code || code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")) continue;
+			const sameContent = copies.get(`${file}#${code}`) ?? [];
+			if (!sameContent.includes(line)) sameContent.push(line);
+			copies.set(`${file}#${code}`, sameContent);
+			const copy = sameContent.indexOf(line);
+			const suffix = copy === 0 ? "" : `#copy${copy + 1}`;
 			const add = (operator: string, occurrence: number, after: string) => {
-				const id = `${file}#${operator}#${occurrence}#${code}`;
+				const id = `${file}#${operator}#${occurrence}#${code}${suffix}`;
 				if (after === before || seen.has(id)) return;
 				seen.add(id);
 				mutants.push({ id, file, line: line + 1, operator, before, after });
@@ -159,20 +171,40 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
+ * Work 63902443: ZGW_MUTATION_ID=<regex> keeps only the candidates whose id matches it; sampleMutants then returns every
+ * match (in seeded order) instead of `count` of them. A run can so replay one mutant by its id, or run one group in every
+ * suite: the bug 607 sweep ran all new "#copy<n>" mutants with ZGW_MUTATION_ID='#copy\d+$'. A candidate without a
+ * string id never matches. Unset, the result is null and every candidate stays.
+ */
+function matchingId<T>(candidates: readonly T[]): T[] | null {
+	const pattern = process.env.ZGW_MUTATION_ID;
+	if (!pattern) return null;
+	const matcher = new RegExp(pattern);
+	const kept = candidates.filter((candidate) => {
+		const id = (candidate as { readonly id?: unknown }).id;
+		return typeof id === "string" && matcher.test(id);
+	});
+	console.log(`MUTATION_ID_FILTER pattern=${pattern} kept=${kept.length} of=${candidates.length}`);
+	return kept;
+}
+
+/**
  * A seeded, bounded sample; the order of `candidates` and the seed fully determine it. ZGW_MUTATION_SLICE=k/n instead
  * returns the k-th of n slices of the whole seeded shuffle and ignores `count`: with one seed, slices 1..n of a suite
  * cover every candidate exactly once, each in its own process (each mutant's module copy stays in memory).
+ * ZGW_MUTATION_ID (matchingId) first narrows the candidates and lifts `count`.
  */
 export function sampleMutants<T = Mutant>(candidates: readonly T[], seed: number, count: number): T[] {
 	const random = mulberry32(seed);
-	const pool = [...candidates];
+	const matched = matchingId(candidates);
+	const pool = [...(matched ?? candidates)];
 	for (let i = pool.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
 		[pool[i], pool[j]] = [pool[j]!, pool[i]!];
 	}
 	const slice = /^(\d+)\/(\d+)$/.exec(process.env.ZGW_MUTATION_SLICE ?? "");
 	if (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);
-	return pool.slice(0, count);
+	return matched === null ? pool.slice(0, count) : pool;
 }
 
 export const MUTANT_TIMEOUT_MS = 10_000;

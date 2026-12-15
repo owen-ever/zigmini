@@ -1,0 +1,56 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-enumerate.test.ts:
+(pass) bug 607 mutant candidate guard: a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none [0.35ms]
+(pass) bug 607 mutant candidate guard: a line seen again through an overlapping region counts once [0.11ms]
+(pass) bug 607 mutant candidate guard: copies are numbered per file across regions in enumeration order [0.20ms]
+(pass) bug 607 mutant candidate guard: a repeated line's mutant changes that line only [0.10ms]
+
+test/unit/agent-isolation-t26.test.ts:
+(pass) T26 guard: the owner pre-grant list is the seven agent tools plus thread_close and thread_archive, each with a plain label [0.09ms]
+(pass) T26 guard: the owner key of a thread tool is its engine name key with the one catalog operation; tools outside the list have none [0.09ms]
+(pass) T26 guard: the contract marks exactly the nine tools owner-grantable and the catalog state follows it [0.23ms]
+(pass) T26 guard: the owner adds thread_close and thread_archive; the grants reach the engine policy; js_kernel_guard and computer are refused [16.04ms]
+(pass) T26 guard: 51 grants: the 51st is on the second page and its revoke works; a cursor of an older revision or another agent is refused [44.90ms]
+(pass) T26 guard: revoke-all blocks an agent with no grant and with only a pending card; a card answered after it grants nothing [11.23ms]
+(pass) T26 guard: the / menu skills of an applied report are the ready and missing_resource ones, for every skill state (attempt 3, F2) [0.11ms]
+(pass) T26 web guard: a saved grant is allowed only on the applied ACK; pending, no session and unknown each show their own state [0.23ms]
+(pass) T26 web guard: the application line names the ACK state with its revisions; a page without one says it cannot be checked [0.10ms]
+(pass) T26 web guard: every page is collected at one policy revision; a moved revision is stale and another agent's page is foreign [0.09ms]
+(pass) T26 web guard: revoke-all needs open access only: an empty list and a pending-only list can block; blocked or unknown cannot [0.03ms]
+(pass) T26 web guard: the tool access of a page: active grants hold a tool, suspended or revoked ones do not; the legacy baseline is kept apart [0.07ms]
+(pass) T26 web guard: the can/cannot box takes the tool lines from the permission list; the definition's web switch grants nothing [1.44ms]
+(pass) T26 web guard: a grant counts as usable only when the sessions applied it: applying, saved-only and refused grants wait (attempt 2, N3) [0.11ms]
+(pass) T26 web guard: the search mark of a granted tool is the state of its grant row, never a fixed allowed (attempt 2, N2) [0.07ms]
+(pass) T26 web guard: a fresh policy (revision 0) says nothing is saved yet instead of a saved revision (attempt 2, V2) [0.02ms]
+(pass) T26 web guard: the skills line shows saved vs applied skills from GET /api/agents/:id/runtime and never claims an unapplied skill is in the / menu (attempt 2, N1) [0.26ms]
+(pass) T26 web guard: F4-B3 a skill the session reports missing_sdk is said to be unable to run for an agent, never left waiting for a next session; its warning notice reads in plain words [0.28ms]
+(pass) T26 web guard: the visible skills line itself says whether the skills are saved, waiting for a session, loading, unconfirmed or in the / menu; the tooltip is not needed (F3-N8) [0.24ms]
+(pass) T26 web guard: a new agent's tool access has a saved agent's shape and the box draws for it (attempt 3, F1) [0.07ms]
+(pass) T26 mutation regions: every region yields at least one mutant [2.06ms]
+
+test/unit/mutation-closure.test.ts:
+(pass) bug 308 mutant copy closure guard: follows relative imports of a copied file transitively, sorted [1.20ms]
+(pass) bug 308 mutant copy closure guard: a file imported by two copied files is added once [0.69ms]
+(pass) bug 308 mutant copy closure guard: an existing file above the root is never added [0.58ms]
+(pass) bug 308 mutant copy closure guard: walks copied folders, reaches outside them and keeps json without reading it [1.24ms]
+(pass) bug 308 mutant copy closure guard: skips node_modules, files already copied, missing targets and paths outside the root [0.99ms]
+(pass) bug 308 mutant copy closure guard: todo 30: adds the files a module reads next to itself, by join(import.meta.dir) or new URL, never other strings [0.93ms]
+(pass) bug 308 mutant copy closure guard: returns nothing for a copy list without sources [0.43ms]
+
+test/unit/mutation-safe.test.ts:
+(pass) bug 137: the supervisor never removes a cleanup path outside a zgw-mutant-* temp dir, not even the command itself [71.34ms]
+(pass) bug 137: removeTemp removes a zgw-mutant-* temp dir and refuses any other path before touching it [0.97ms]
+(pass) bug 136: no mutation region of the runner suites covers code that sends a signal [0.77ms]
+(pass) bug 136: the tree of a direct child holds only its descendants; launchd, self, ancestors and outside processes never join [0.13ms]
+(pass) bug 136: a root that is pid 1, self, an ancestor, an outside process or not a direct child is refused [0.08ms]
+(pass) bug 136: a group signal is refused for a group that holds launchd, self or an ancestor [0.10ms]
+(pass) bug 136: killTree with a fake signal function signals only the direct child's tree and groups [0.28ms]
+(pass) bug 136: killTree ends a real child tree and leaves a decoy outside the tree running [54.60ms]
+(pass) bug 133: reapTree ends an own-group orphan that names a zgw-mutant-* temp dir and refuses any other dir [58.96ms]
+
+ 41 pass
+ 0 fail
+ 41 expect() calls
+Ran 41 tests across 4 files. [305.00ms]
+EXIT=0

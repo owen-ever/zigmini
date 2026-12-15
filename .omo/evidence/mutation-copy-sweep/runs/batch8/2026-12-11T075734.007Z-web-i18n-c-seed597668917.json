@@ -1,0 +1,33 @@
+{
+  "target": "English/Korean text of the web modules commands, wake, lastsent, workid, voice",
+  "seed": 597668917,
+  "count": 16,
+  "candidates": 55,
+  "excluded": {},
+  "ms": 236,
+  "results": [
+    {
+      "id": "web/lastsent.js#statement-deletion#0#if (!rec) return \"\";#copy2",
+      "file": "web/lastsent.js",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\tif (!rec) return \"\";",
+      "after": "",
+      "killedBy": "last-sent-strip-follows-the-ui-language: null is not an object (evaluating 'rec.images')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/lastsent.js#negation-removal#0#if (!rec) return \"\";#copy2",
+      "file": "web/lastsent.js",
+      "line": 36,
+      "operator": "negation-removal",
+      "before": "\tif (!rec) return \"\";",
+      "after": "\tif (rec) return \"\";",
+      "killedBy": "last-sent-strip-follows-the-ui-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

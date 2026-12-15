@@ -460,6 +460,20 @@ export const Q1_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(w.store.eventsAfter(owner, 0).filter(e => e.type === "action.resolved" && typeof e.data === "object" && e.data !== null &&
 			"decisionId" in e.data && e.data.decisionId === card.decisionId).length, 1);
 	}) },
+	// Work 63902443 (bug 607 sweep): an agent's Stop wakes the requesters itself, also when it ends nothing, so a final reply
+	// that waited while the Hub was not ready is taken at that Stop.
+	{ name: "T23-A3 F11 an agent's Stop on a ready Hub takes a final reply queued while the Hub was not ready", run: m => withWorld(m, async (w) => {
+		w.card();
+		w.settle();
+		strictEqual(w.store.endHeldOnOwnerStop("target"), 1);
+		// The Store's collaboration flush (one microtask later) wakes a Hub that is not ready: the reply stays queued.
+		await new Promise<void>((resolve) => queueMicrotask(resolve));
+		strictEqual(w.store.finalRepliesQueued(), true);
+		// The engine-less Hub is marked ready so the requester's wake runs its whole path (its dispatch then fails for lack of an engine).
+		(w.hub as unknown as { omoStatus: string }).omoStatus = "ready";
+		await w.hub.interrupt("target");
+		strictEqual(w.store.finalRepliesQueued(), false);
+	}) },
 	{ name: "T23-A3 F11 a refusal that queues a result-less final reply is signalled to the Hub until the reply is taken", run: m => withWorld(m, async (w) => {
 		w.card();
 		w.settle();

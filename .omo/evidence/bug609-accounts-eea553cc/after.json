@@ -1,0 +1,74 @@
+{
+  "label": "after",
+  "status": {
+    "http": 200,
+    "ready": true,
+    "claude": "ok"
+  },
+  "health": {
+    "ready": true,
+    "needsAttention": false
+  },
+  "replExit": 0,
+  "settings": {
+    "summary": "A model account is ready.",
+    "providers": [
+      "ok: Anthropic Subscription (Claude Pro/Max)Signed inAdd an accou",
+      "none: ChatGPT Subscription (Plus/Pro)Not signed inSign inEnter API",
+      "none: Cursor (Pro/Ultra/Teams)Not signed inSign in",
+      "none: Cursor CLI (OAuth)Not signed inSign inEnter API key",
+      "none: DevinNot signed inSign in",
+      "none: GitHub CopilotNot signed inTerminal only (planned)i",
+      "none: Kimi Code (subscription)Not signed inTerminal only (planned)",
+      "none: Meta (Muse subscription)Not signed inTerminal only (planned)",
+      "none: OpenRouter OAuthNot signed inSign inEnter API key",
+      "none: RadiusNot signed inSign in",
+      "none: xAI (Grok/X subscription)Not signed inTerminal only (planned",
+      "none: ZGW Fake OAuthNot signed inSign in",
+      "none: Alibaba Token PlanNot signed inEnter API key",
+      "none: Amazon BedrockNot signed inEnter API key",
+      "none: Ant LingNot signed inEnter API key",
+      "none: AnthropicNot signed inEnter API key",
+      "none: Azure OpenAINot signed inEnter API key",
+      "none: CerebrasNot signed inEnter API key",
+      "none: Cloudflare AI GatewayNot signed inEnter API key",
+      "none: Cloudflare Workers AINot signed inEnter API key",
+      "none: DeepSeekNot signed inEnter API key",
+      "none: FireworksNot signed inEnter API key",
+      "none: GoogleNot signed inEnter API key",
+      "none: Google Vertex AINot signed inEnter API key",
+      "none: GroqNot signed inEnter API key",
+      "none: Hugging FaceNot signed inEnter API key",
+      "none: MiniMaxNot signed inEnter API key",
+      "none: MiniMax CNNot signed inEnter API key",
+      "none: Moonshot AINot signed inEnter API key",
+      "none: Moonshot AI CNNot signed inEnter API key",
+      "none: NVIDIANot signed inEnter API key",
+      "none: OpenAINot signed inEnter API key",
+      "none: OpenCode GoNot signed inEnter API key",
+      "none: OpenCode ZenNot signed inEnter API key",
+      "none: OpenGatewayNot signed inEnter API key",
+      "none: TogetherNot signed inEnter API key",
+      "none: Venice AINot signed inEnter API key",
+      "none: Vercel AI GatewayNot signed inEnter API key",
+      "none: Vertex AI Model GardenNot signed inEnter API key",
+      "none: XiaomiNot signed inEnter API key",
+      "none: Xiaomi Token Plan AMSNot signed inEnter API key",
+      "none: Xiaomi Token Plan CNNot signed inEnter API key",
+      "none: Xiaomi Token Plan SGPNot signed inEnter API key",
+      "none: Z.AINot signed inEnter API key",
+      "none: Z.AI Coding CNNot signed inEnter API key",
+      "none: zgw-fake-keyNot signed inEnter API key"
+    ],
+    "accounts": [
+      "blocked: Blocked (auth_error)",
+      "serving: Signed in"
+    ]
+  },
+  "shots": [
+    "after-settings.png",
+    "after-accounts.png"
+  ],
+  "tabs_left": 0,
+  "cleaned": true
+}

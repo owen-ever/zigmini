@@ -23,16 +23,13 @@ test("the injected x64 platform prints the refusal and exit code 2", async () =>
 	});
 });
 
-// Web onboarding todo 7 replaced the text notice that followed `providers` of /api/health (it counted signed-out entries, plan
-// GAP-3) with a button and a notice that follow the accounts status; test/unit/accounts-web.test.ts guards that behavior.
-test("the web page starts without a sign-in notice: its header button and notice stay hidden until the accounts status shows them", () => {
+// Web onboarding todo 7 removed the text notice that followed `providers` of /api/health (it counted signed-out entries, plan
+// GAP-3); work c9818246 removed the header notice that replaced it. test/unit/accounts-web.test.ts guards the header.
+test("the web page starts without a sign-in notice in its header", () => {
 	const html = readFileSync(join(ROOT, "web/index.html"), "utf8");
 	const app = readFileSync(join(ROOT, "web/app.js"), "utf8");
-	expect(html).toMatch(/<button[^>]* id="accounts-open"[^>]* hidden><\/button>/);
-	expect(html).toMatch(/id="accounts-attention"[^>]* hidden>/);
-	expect(html).not.toContain('id="login-notice"');
+	for (const id of ["accounts-open", "accounts-attention", "login-notice"]) expect(html).not.toContain(`id="${id}"`);
 	expect(app).not.toContain("health?.providers");
-	expect(app).toContain('mountAccountsHead({ notice: $("accounts-attention"), button: $("accounts-open")');
 });
 
 test("setup writes nothing to the user's shared agent folder or auth.json", async () => {

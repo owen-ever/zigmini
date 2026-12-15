@@ -1,0 +1,66 @@
+{
+  "target": "bug 573 paged session reads (session-entries, stall record reader, WorkRouter report/evidence/main/stall reads)",
+  "seed": 242157927,
+  "count": 20,
+  "candidates": 107,
+  "excluded": {},
+  "ms": 1348,
+  "results": [
+    {
+      "id": "src/omo/session-entries.ts#statement-deletion#0#if (!live()) return null;#copy2",
+      "file": "src/omo/session-entries.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!live()) return null;",
+      "after": "",
+      "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: a read that is no longer live stops",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!entryNotFound(error)) throw error;#copy2",
+      "file": "src/work.ts",
+      "line": 1029,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!entryNotFound(error)) throw error;",
+      "after": "\t\t\t\tif (entryNotFound(error)) throw error;",
+      "killedBy": "router-a-report-after-a-history-over-the-bound-is-accepted-on-every-cursor-path: get_entries: Entry not found: lost",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!entryNotFound(error)) throw error;#copy2",
+      "file": "src/work.ts",
+      "line": 1029,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!entryNotFound(error)) throw error;",
+      "after": "",
+      "killedBy": "router-a-refused-cursor-read-is-not-taken-for-a-lost-cursor: Missing expected rejection: the report check passes the refusal on",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/omo/session-entries.ts#return-change#0#if (!live()) return null;#copy2",
+      "file": "src/omo/session-entries.ts",
+      "line": 50,
+      "operator": "return-change",
+      "before": "\t\tif (!live()) return null;",
+      "after": "\t\tif (!live()) return \"context_changed\";",
+      "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: a read that is no longer live stops",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/omo/session-entries.ts#negation-removal#0#if (!live()) return null;#copy2",
+      "file": "src/omo/session-entries.ts",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "\t\tif (!live()) return null;",
+      "after": "\t\tif (live()) return null;",
+      "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    }
+  ],
+  "survivors": []
+}

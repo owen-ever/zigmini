@@ -12,7 +12,7 @@ import kotlin.random.Random
 /**
  * Local mutation run of the phone accounts rules (./android/build.sh mutation, never part of the normal test run or CI).
  * Each run draws a fresh seed (ZGW_MUTATION_SEED replays one), picks [MUTANTS] bytecode mutants of the `AccountsSettingsKt`
- * rules (ZGW_MUTANTS=all runs every one) and runs the thirteen guards of [AccountsGuardTest] on each. A surviving mutant
+ * rules (ZGW_MUTANTS=all runs every one) and runs the fourteen guards of [AccountsGuardTest] on each. A surviving mutant
  * fails the run. Log: build/mutation/accounts.txt.
  */
 class AccountsMutationTest {

@@ -1,7 +1,7 @@
 package dev.zigmini.core.strings
 
 /**
- * The app's model accounts screen, its entry on the connection screen and the chat header notice (app ui/AccountsSettings.kt):
+ * The app's model accounts screen and its entry on the connection screen with the entry's notice (app ui/AccountsSettings.kt):
  * key to (English, Korean). `accounts.error.<code>` explains a gateway refusal or a failed sign-in by its code
  * (gateway src/accounts/api.ts and service.ts). The three phone limits of plan web-onboarding-login D6 are such codes, so
  * each limit has one text, shown as a help line before the user tries and as the reason when the gateway refuses.
@@ -24,7 +24,6 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
 
     "accounts.notice.signIn" to ("Sign in to a model account" to "모델 계정에 로그인하세요"),
     "accounts.notice.attention" to ("Sign in again: {names}" to "다시 로그인 필요: {names}"),
-    "accounts.notice.open" to ("Sign in" to "로그인"),
 
     "accounts.state.ok" to ("Signed in" to "로그인됨"),
     "accounts.state.attention" to ("Needs sign-in" to "다시 로그인 필요"),

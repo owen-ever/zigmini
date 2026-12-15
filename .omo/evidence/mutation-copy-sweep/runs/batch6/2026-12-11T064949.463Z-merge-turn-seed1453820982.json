@@ -1,0 +1,211 @@
+{
+  "target": "work 3680071a src/merge/queue.ts src/merge/notice.ts",
+  "seed": 1453820982,
+  "count": 40,
+  "candidates": 141,
+  "excluded": {
+    "src/merge/queue.ts#relational-flip#0#if (rank(other) !== rank(me)) return rank(other) > rank(me);": "The comparison runs only when the two ranks differ, and for two different numbers >= and > give the same result."
+  },
+  "ms": 1708,
+  "results": [
+    {
+      "id": "src/merge/queue.ts#statement-deletion#0#this.save(entries);#copy2",
+      "file": "src/merge/queue.ts",
+      "line": 253,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.save(entries);",
+      "after": "",
+      "killedBy": "today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#0#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy4",
+      "file": "src/merge/queue.ts",
+      "line": 283,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId !== workId && entry.repo === repo && entry.target === target);",
+      "killedBy": "withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#0#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy2",
+      "file": "src/merge/queue.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId !== workId && entry.repo === repo && entry.target === target);",
+      "killedBy": "today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#1#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy2",
+      "file": "src/merge/queue.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo !== repo && entry.target === target);",
+      "killedBy": "today's case: a preparing code merge waits while another work runs its final test: merge_not_announced",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/merge/queue.ts#logical-flip#1#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy3",
+      "file": "src/merge/queue.ts",
+      "line": 264,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo || entry.target === target);",
+      "killedBy": "a merged release removes the holder, tells the others the merge with its commit, and wakes the waiting work: merge_turn_not_held",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/merge/queue.ts#statement-deletion#0#this.save(entries);#copy4",
+      "file": "src/merge/queue.ts",
+      "line": 285,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.save(entries);",
+      "after": "",
+      "killedBy": "withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#2#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy2",
+      "file": "src/merge/queue.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target !== target);",
+      "killedBy": "today's case: a preparing code merge waits while another work runs its final test: merge_not_announced",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/merge/queue.ts#logical-flip#0#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy2",
+      "file": "src/merge/queue.ts",
+      "line": 239,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId || entry.repo === repo && entry.target === target);",
+      "killedBy": "today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#1#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy4",
+      "file": "src/merge/queue.ts",
+      "line": 283,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo !== repo && entry.target === target);",
+      "killedBy": "withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/merge/queue.ts#logical-flip#1#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy4",
+      "file": "src/merge/queue.ts",
+      "line": 283,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo || entry.target === target);",
+      "killedBy": "withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#0#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy3",
+      "file": "src/merge/queue.ts",
+      "line": 264,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId !== workId && entry.repo === repo && entry.target === target);",
+      "killedBy": "a merged release removes the holder, tells the others the merge with its commit, and wakes the waiting work: merge_turn_not_held",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/merge/queue.ts#logical-flip#1#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy2",
+      "file": "src/merge/queue.ts",
+      "line": 239,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo || entry.target === target);",
+      "killedBy": "today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#2#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy4",
+      "file": "src/merge/queue.ts",
+      "line": 283,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target !== target);",
+      "killedBy": "withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/merge/queue.ts#logical-flip#0#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy3",
+      "file": "src/merge/queue.ts",
+      "line": 264,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId || entry.repo === repo && entry.target === target);",
+      "killedBy": "a merged release removes the holder, tells the others the merge with its commit, and wakes the waiting work: merge_turn_not_held",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/merge/queue.ts#logical-flip#0#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy4",
+      "file": "src/merge/queue.ts",
+      "line": 283,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId || entry.repo === repo && entry.target === target);",
+      "killedBy": "withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/merge/queue.ts#statement-deletion#0#this.save(entries);#copy3",
+      "file": "src/merge/queue.ts",
+      "line": 273,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.save(entries);",
+      "after": "",
+      "killedBy": "a merged release removes the holder, tells the others the merge with its commit, and wakes the waiting work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#2#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy3",
+      "file": "src/merge/queue.ts",
+      "line": 264,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target !== target);",
+      "killedBy": "a merged release removes the holder, tells the others the merge with its commit, and wakes the waiting work: merge_turn_not_held",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/merge/queue.ts#equality-flip#1#const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);#copy3",
+      "file": "src/merge/queue.ts",
+      "line": 264,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);",
+      "after": "\t\t\tconst old = entries.find((entry) => entry.workId === workId && entry.repo !== repo && entry.target === target);",
+      "killedBy": "a merged release removes the holder, tells the others the merge with its commit, and wakes the waiting work: merge_turn_not_held",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

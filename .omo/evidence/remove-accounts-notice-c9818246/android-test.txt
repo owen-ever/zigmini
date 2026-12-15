@@ -1,0 +1,19 @@
+./android/build.sh test via bun run heavy android --clean-env (Docker 29.2.0 on, turned on by main, command 2)
+BUILD SUCCESSFUL in 5m 38s, exit 0
+
+<testsuite name="dev.zigmini.app.AccountsApiTest" tests="6" skipped="0" failures="0" errors="0"
+<testsuite name="dev.zigmini.app.AccountsFlowTest" tests="4" skipped="0" failures="0" errors="0"
+<testsuite name="dev.zigmini.app.AccountsGuardTest" tests="15" skipped="0" failures="0" errors="0"
+<testsuite name="dev.zigmini.app.AccountsModelTest" tests="17" skipped="0" failures="0" errors="0"
+<testsuite name="dev.zigmini.app.AccountsNarrowScreenTest" tests="1" skipped="0" failures="0" errors="0"
+<testsuite name="dev.zigmini.app.AccountsScreenTest" tests="11" skipped="0" failures="0" errors="0"
+<testsuite name="dev.zigmini.app.AccountsStringsTest" tests="2" skipped="0" failures="0" errors="0"
+testcase name="theAttentionEventNamesTheProviderOnTheSettingsEntryAndNeverInTheChat"
+testcase name="theSettingsEntryLeadsToTheScreenWhereAClaudeSignInEndsWithThePastedCode"
+testcase name="anOlderGatewayShowsNoAccountsEntry"
+testcase name="theEntryNoticeNamesKnownProvidersByTheirShortLabel"
+testcase name="aNarrowPhoneWithLargeTextKeepsEveryControlInsideTheScreen"
+testcase name="theModelAccountsEntryCarriesTheNoticeWithAnAccountThatMustSignInAgainFirst"
+testcase name="koreanShowsTheKoreanHelpAndNotice"
+testcase name="theChatHeaderShowsNoAccountsNoticeAndSendingStaysOpen"
+ 103 failures="0"

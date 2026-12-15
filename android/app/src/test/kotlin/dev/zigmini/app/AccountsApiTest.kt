@@ -55,7 +55,7 @@ class AccountsApiTest {
         fake.signedIn(CLAUDE_ACCOUNTS)
         val listing = api.appAccounts(fake.auth)
         assertEquals(listOf(CLAUDE_ACCOUNTS, CHATGPT_ACCOUNTS, "zgw-fake-oauth", "github-copilot", "zgw-fake-key", "xai"), listing?.providers?.map { it.id })
-        assertEquals(listOf(AccountEntry("default", false)), listing?.providers?.first()?.accounts)
+        assertEquals(listOf(AccountEntry("default", false, true)), listing?.providers?.first()?.accounts)
         assertEquals(true, listing?.keyAllowed)
         assertNull(listing?.login)
         assertEquals(AccountsStatus(ready = true, unsupported = false), api.accountsStatus(fake.auth))

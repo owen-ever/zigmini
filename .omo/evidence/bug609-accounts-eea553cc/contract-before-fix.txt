@@ -1,0 +1,25 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/accounts-partial-block.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/accounts-partial-block.contract.test.ts:
+82 | 		{ providers?: { id: string; authType: string; accounts: { name: string; blocked?: boolean; blockedReason?: string }[] }[] };
+83 | 	const rows = listing.providers?.find((provider) => provider.id === CLAUDE && provider.authType === "oauth")?.accounts ?? [];
+84 | 	expect(rows.map((row) => [row.name, row.blocked === true, row.blockedReason ?? null]), gatewayLog.split("\n").filter((line) => /accounts/.test(line)).slice(-8).join(" | "))
+85 | 		.toEqual([["blocked", true, "auth_error"], ["serving", false, null]]);
+86 | 	const status = await (await fetch(`http://127.0.0.1:${webPort}/api/accounts/status`)).json() as { ready?: boolean; providers?: { id: string; state: string }[] };
+87 | 	expect(status.providers?.find((provider) => provider.id === CLAUDE)?.state).toBe("ok");
+                                                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "ok"
+Received: "needs_attention"
+
+      at <anonymous> (~/Developer/zgw-wt/bug609-before-eea553cc/test/contract/accounts-partial-block.contract.test.ts:87:78)
+(fail) one blocked Claude account beside a serving one keeps Claude ok and the gateway ready; the block shows on its own row [1678.42ms]
+
+ 0 pass
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [6.66s]
+error: script "heavy" exited with code 1
+EXIT=1

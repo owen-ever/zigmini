@@ -1,0 +1,38 @@
+{
+  "seed": 3482418008,
+  "count": 8,
+  "guardCount": 88,
+  "guardRatio": 1,
+  "candidates": 46,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: options.blocking,#copy2",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "line": 27,
+      "operator": "idle-blocking-forwarding-removal",
+      "before": "+                blocking: options.blocking,",
+      "after": "+                blocking: true,",
+      "killedBy": "real producer idle success preserves notice ownership: idle producer must not transmit waiting notices",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: options.blocking,#copy3",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "line": 34,
+      "operator": "idle-blocking-forwarding-removal",
+      "before": "+                blocking: options.blocking,",
+      "after": "+                blocking: true,",
+      "killedBy": "an idle apply that fails after it was applied ends with a non-blocking failure frame: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 394
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#0#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "reason": "The refused flag remains true. Structured refusal and the refusal-first retry/fallback gates dominate the redundant transient flag on every compaction route."
+    }
+  ]
+}

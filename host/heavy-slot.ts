@@ -26,6 +26,10 @@
  * control must finish within a tenth of the mutant limit, and another work's test run on the same Mac stretched that wall
  * time past the limit. While it waits it holds EXCLUSIVE_WAIT, which stops new commands from starting, so a stream of
  * test runs cannot keep it out. Heavy commands it starts itself (an Android build in a guard) run inside it without a slot.
+ * The other way round cannot work (bug 608): inside a slot of another kind (`heavy android -- ./android/build.sh mutation`)
+ * the outer command holds one total slot until this one ends, so the mutation run would wait for ever and hold
+ * EXCLUSIVE_WAIT against every other work on the Mac. runHeavy refuses it at once and names the command to run instead.
+ * Taking over the outer total slot is not done: the outer command would then run beside the mutation run.
  *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
@@ -58,6 +62,17 @@ export function isExclusive(kind: string): boolean {
 
 export function needsSlot(env: Env, kind: Kind): boolean {
 	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? "");
+}
+
+/** Bug 608: the kind of the slot the caller is inside when `kind` is exclusive and still needs its own slots; null otherwise. */
+export function nestedExclusive(env: Env, kind: Kind): Kind | null {
+	const outer = env.ZGW_HEAVY_SLOT ?? "";
+	return needsSlot(env, kind) && isExclusive(kind) && isKind(outer) ? outer : null;
+}
+
+export function nestedLine(outer: Kind, kind: Kind, command: readonly string[]): string {
+	return `${outer} 슬롯 안에서는 ${kind} 슬롯을 기다리지 않고 멈춥니다(버그 608). ${kind}는 total 자리를 모두 잡아야 하는데, 바깥 ${outer} 실행이 한 자리를 쥐고 이 명령이 끝나기를 기다립니다. `
+		+ `바깥 슬롯 없이 다시 실행하세요: bun run heavy ${kind} -- ${command.join(" ")}`;
 }
 
 /** The minimal environment of bug 97: CLEAN_KEYS as the caller has them, and LANG=en_US.UTF-8. */
@@ -306,6 +321,11 @@ export interface RunOptions extends WaitOptions {
 export async function runHeavy(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
 	const env = options.env ?? process.env;
 	const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
+	const outer = nestedExclusive(env, kind);
+	if (outer !== null) {
+		(options.notice ?? ((line: string) => console.error(line)))(nestedLine(outer, kind, command));
+		return 2;
+	}
 	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
 	const info = slotInfo(kind, command, env, new Date((options.now ?? Date.now)()));
 	const slot = await acquire(options.dir ?? slotDir(env), kind, options, info);

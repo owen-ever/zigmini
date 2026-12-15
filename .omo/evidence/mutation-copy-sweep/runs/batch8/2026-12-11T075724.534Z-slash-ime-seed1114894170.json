@@ -1,0 +1,33 @@
+{
+  "target": "slash menu IME-commit guard (web/slash.js, web/app.js)",
+  "seed": 1114894170,
+  "count": 12,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 316,
+  "results": [
+    {
+      "id": "web/slash.js#boolean-flip#0#committed = false;#copy2",
+      "file": "web/slash.js",
+      "line": 97,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcommitted = false;",
+      "after": "\t\t\tcommitted = true;",
+      "killedBy": "B04 regression: a plain message's committing Enter still sends; a typed or pasted slash query picks with Enter, Tab and a pointer; arrows, Escape and Shift+Enter keep their meaning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/slash.js#statement-drop#0#committed = false;#copy2",
+      "file": "web/slash.js",
+      "line": 97,
+      "operator": "statement-drop",
+      "before": "\t\t\tcommitted = false;",
+      "after": "",
+      "killedBy": "B05 release: a pointer in the input, the next distinct key, blur and a new composition release the guard; a non-letter keyup releases it and a rolled-over letter keyup does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,104 @@
+{
+  "target": "test/fixtures/contract-engine.ts, scripts/test-split.ts",
+  "seed": 174534019,
+  "count": 24,
+  "candidates": 116,
+  "excluded": {
+    "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(lock, { force: true });": "acquireEngineLock has just read this stale lock, so only another process taking it over between that read and this line can remove it first; one process cannot order that (bug 449)"
+  },
+  "ms": 40994,
+  "results": [
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return false;#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 189,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 197,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10032
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy4",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 217,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10051
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy3",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 209,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 132
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return false;#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 189,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy4",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 217,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10039
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 197,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10032
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy3",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 209,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 134
+    }
+  ],
+  "survivors": [
+    "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy3",
+    "test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy3"
+  ]
+}

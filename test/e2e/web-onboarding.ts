@@ -154,7 +154,7 @@ const startStep = `
 		await page.waitForTimeout(500);
 	}
 	await visible("#settings.onboarding", 20000);
-	const setup = await ev("({ count: document.getElementById('setup-count').textContent, next: document.getElementById('setup-next').disabled, button: document.getElementById('accounts-open').textContent })");
+	const setup = await ev("({ count: document.getElementById('setup-count').textContent, next: document.getElementById('setup-next').disabled })");
 	check("Start moves the page on to the gateway /setup at step 1 of 4 with Next off until an account is ready", setup.count === "Step 1 of 4" && setup.next, setup);
 	await shot("06-gateway-setup-step1");
 `;

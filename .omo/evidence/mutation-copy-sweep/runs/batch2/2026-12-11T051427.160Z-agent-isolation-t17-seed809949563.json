@@ -1,0 +1,123 @@
+{
+  "target": "agent isolation todo 17: omo-5.1.79-agent-isolation-t17.patch dispatch.js agentGoverned, agentWakeStopped, agentWakeReleaseNeeded, agentWakeAdmission, agentBlockerKey, agentGoalBlockedTurns, agentGoalBlockedRefusal, agentOwnerInput; direct-input-lifecycle.js owner release wiring (input and command); runner.js originalOrigin event field; agent-session.js command_input event (ENGINE_GUARDS)",
+  "seed": 809949563,
+  "counts": {
+    "engine": {
+      "candidates": 57,
+      "sample": 9
+    }
+  },
+  "excluded": {},
+  "ms": 3057,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#equality-flip#0#+        if (entry?.type !== \"custom\")#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 142,
+      "operator": "equality-flip",
+      "before": "+        if (entry?.type !== \"custom\")",
+      "after": "+        if (entry?.type === \"custom\")",
+      "killedBy": "T17 engine: goal turns count distinct turns of the same goal and blocker back to the user's release, the current turn included: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 229,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#boolean-flip#0#+            return true;#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 85,
+      "operator": "boolean-flip",
+      "before": "+            return true;",
+      "after": "+            return false;",
+      "killedBy": "T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 227,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#equality-flip#0#+        if (entry.customType === AGENT_WAKE_RELEASE_ENTRY)#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "+        if (entry.customType === AGENT_WAKE_RELEASE_ENTRY)",
+      "after": "+        if (entry.customType !== AGENT_WAKE_RELEASE_ENTRY)",
+      "killedBy": "T17 engine: goal turns count distinct turns of the same goal and blocker back to the user's release, the current turn included: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 228,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#relational-flip#0#+    for (let index = entries.length - 1; index >= 0; index--) {#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 78,
+      "operator": "relational-flip",
+      "before": "+    for (let index = entries.length - 1; index >= 0; index--) {",
+      "after": "+    for (let index = entries.length - 1; index > 0; index--) {",
+      "killedBy": "T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 228,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#equality-flip#0#+        if (entry?.type !== \"custom\")#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "+        if (entry?.type !== \"custom\")",
+      "after": "+        if (entry?.type === \"custom\")",
+      "killedBy": "T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 227,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#equality-flip#0#+        if (entry.customType === AGENT_WAKE_RELEASE_ENTRY)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "+        if (entry.customType === AGENT_WAKE_RELEASE_ENTRY)",
+      "after": "+        if (entry.customType !== AGENT_WAKE_RELEASE_ENTRY)",
+      "killedBy": "T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 229,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#relational-flip#0#+    for (let index = entries.length - 1; index >= 0; index--) {#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 140,
+      "operator": "relational-flip",
+      "before": "+    for (let index = entries.length - 1; index >= 0; index--) {",
+      "after": "+    for (let index = entries.length - 1; index > 0; index--) {",
+      "killedBy": "T17 engine: goal turns count distinct turns of the same goal and blocker back to the user's release, the current turn included: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 236,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#boolean-flip#0#+    return false;#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 87,
+      "operator": "boolean-flip",
+      "before": "+    return false;",
+      "after": "+    return true;",
+      "killedBy": "T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 230,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch#boolean-flip#0#+            return false;#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch",
+      "line": 83,
+      "operator": "boolean-flip",
+      "before": "+            return false;",
+      "after": "+            return true;",
+      "killedBy": "T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 228,
+      "suite": "engine"
+    }
+  ],
+  "survivors": []
+}

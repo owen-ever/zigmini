@@ -1,0 +1,92 @@
+// Bug 611 reproduction: the real MergeQueue class (src/merge/queue.ts) with in-memory deps.
+// Usage: bun repro.ts <worktree root>. No gateway, no store, no home folder is used.
+const root = process.argv[2];
+if (!root) throw new Error("usage: bun repro.ts <worktree root>");
+const { MergeQueue } = await import(`${root}/src/merge/queue.ts`);
+
+type Notice = { to: string; kind: string; from: { workId: string } };
+
+function makeQueue() {
+	let stored: string | null = null;
+	let tick = 0;
+	const queue = new MergeQueue({
+		load: () => stored,
+		save: (value: string) => { stored = value; },
+		now: () => new Date(Date.UTC(2026, 11, 11, 14, 0, tick++)).toISOString(),
+		repoOf: async (path: string) => path,
+		branchChanges: async () => ({ files: ["src/x.ts"], code: ["src/x.ts"] }),
+		active: () => true,
+		title: (id: string) => id,
+	});
+	return queue;
+}
+
+const G = { repo: "/repo", target: "dev" };
+const log = (label: string, value: unknown) => console.log(`${label} ${JSON.stringify(value)}`);
+const short = (n: Notice[]) => n.map((x) => `${x.kind}:${x.from.workId}->${x.to}`);
+const view = (c: any) => ({ granted: c.granted, reason: c.reason, position: c.position, judgedPhase: c.entry.phase,
+	waiting: c.entry.waiting, ahead: c.ahead.map((e: any) => `${e.workId}(${e.phase})`), notices: short(c.notices) });
+const order = async (q: any) => (await q.status()).groups[0].order.map((e: any) => `${e.workId}(${e.phase}${e.waiting ? ",waiting" : ""})`);
+
+async function announce(q: any, id: string, phase: string) {
+	const out = await q.announce(id, { ...G, branch: `b-${id}`, phase });
+	return short(out.notices);
+}
+
+/** The work sends announce(ready) and claim in one message; the claim reaches the queue first. */
+async function readyAndClaimClaimFirst(q: any, id: string) {
+	const claim = q.claim(id, G);
+	const ann = q.announce(id, { ...G, branch: `b-${id}`, phase: "ready" });
+	const [c, a] = await Promise.all([claim, ann]);
+	return { claim: view(c), announce: { phase: a.entry.phase, waiting: a.entry.waiting, notices: short(a.notices) } };
+}
+
+/** The same two calls, announce first (the order the rule means). */
+async function readyThenClaim(q: any, id: string) {
+	const a = await q.announce(id, { ...G, branch: `b-${id}`, phase: "ready" });
+	const c = await q.claim(id, G);
+	return { announce: { phase: a.entry.phase, notices: short(a.notices) }, claim: view(c) };
+}
+
+console.log("== Case 1: A=63902443, B=c9818246");
+{
+	const q = makeQueue();
+	await announce(q, "B", "final_test"); // 14:40 in the record
+	await announce(q, "A", "final_test"); // 15:06 in the record
+	const a1 = await readyAndClaimClaimFirst(q, "A");
+	log("1. A announce(ready)+claim, claim first:", a1);
+	log("   order:", await order(q));
+	// In the record B's announce was handled before its claim at 18:17.
+	const b1 = await readyThenClaim(q, "B");
+	log("2. B announce(ready) then claim:", b1);
+	log("   order:", await order(q));
+	const allNoticesToA = [...a1.announce.notices, ...a1.claim.notices, ...b1.announce.notices, ...b1.claim.notices].filter((n) => n.endsWith("->A"));
+	log("   notices to A so far (only 'upcoming' tells A that B merges soon):", allNoticesToA);
+	const b2 = await q.claim("B", G);
+	log("3. B claims again:", view(b2));
+	log("   DEADLOCK: A waits for a B merge notice, B waits for A; no turn_free or merged notice was sent:", true);
+	const a2 = await q.claim("A", G);
+	log("4. A claims again (main's nudge):", view(a2));
+}
+
+console.log("== Control: A sends announce(ready) first, then claim");
+{
+	const q = makeQueue();
+	await announce(q, "B", "final_test");
+	await announce(q, "A", "final_test");
+	log("A ready then claim:", await readyThenClaim(q, "A"));
+}
+
+console.log("== Case 2: C=c9818246, E=eea553cc");
+{
+	const q = makeQueue();
+	await announce(q, "E", "final_test"); // 15:14 in the record
+	await announce(q, "C", "final_test"); // 18:19 in the record
+	const c1 = await readyAndClaimClaimFirst(q, "C");
+	log("1. C announce(ready)+claim, claim first:", c1);
+	log("   order:", await order(q));
+	log("   C is now first, waiting=true, and no notice goes to C until E merges, withdraws or ends", true);
+	const e1 = await readyThenClaim(q, "E");
+	log("2. If E passes its final test (ready, then claim):", e1);
+	log("   order:", await order(q));
+}

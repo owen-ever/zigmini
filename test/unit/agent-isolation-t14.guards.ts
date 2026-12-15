@@ -350,6 +350,9 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await files({ operation: "read", canonicalPath: "/x/a", toolName: "read" }), { allow: false, reason: "agent_path_outside_knowledge" });
 		const own = e.agentInheritedFilesystemPolicy(child, async () => ({ allow: false, reason: "own_rule" }))!;
 		deepStrictEqual(await own({ operation: "read", canonicalPath: "/k/a", toolName: "read" }), { allow: false, reason: "own_rule" });
+		// Work 63902443 (bug 607 sweep): a parent file rule that throws is a refusal for the child, never an allow.
+		e.bindAgentFilesystemPolicy(parent, async () => { throw new Error("policy_broken"); });
+		deepStrictEqual(await files({ operation: "read", canonicalPath: "/k/a", toolName: "read" }), { allow: false, reason: "agent_parent_path_policy_unavailable" });
 		deepStrictEqual(e.agentAllowedModels(child), [MODEL, fallback]);
 		e.assertAgentProviderModel(child, fallback);
 		throws(() => e.assertAgentProviderModel(child, { provider: "anthropic", id: "fixture" }), /agent_child_model_outside_parent/);

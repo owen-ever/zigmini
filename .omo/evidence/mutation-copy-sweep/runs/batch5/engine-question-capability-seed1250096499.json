@@ -1,0 +1,19 @@
+{
+  "seed": 1250096499,
+  "count": 10,
+  "candidates": 14,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+                return true;#copy2",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 51,
+      "operator": "boolean-flip",
+      "before": "+                return true;",
+      "after": "+                return false;",
+      "killedBy": "with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    }
+  ],
+  "survivors": []
+}

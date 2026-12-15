@@ -1,0 +1,32 @@
+{
+  "target": "engine installer",
+  "seed": 1806474882,
+  "count": 16,
+  "candidates": 63,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);#copy2",
+      "file": "src/engine/install.ts",
+      "line": 404,
+      "operator": "equality-flip",
+      "before": "\tif (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "after": "\tif (found === null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "killedBy": "a-candidate-that-cannot-read-the-agent-store-is-refused-before-license-smoke-or-link: The input did not match the regular expression /engine_schema_incompatible:store=10,supported=7$/. Input:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);#copy2",
+      "file": "src/engine/install.ts",
+      "line": 404,
+      "operator": "statement-deletion",
+      "before": "\tif (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "after": "",
+      "killedBy": "a-candidate-that-cannot-read-the-agent-store-is-refused-before-license-smoke-or-link: The input did not match the regular expression /engine_schema_incompatible:store=10,supported=7$/. Input:",
+      "verdict": "killed",
+      "ms": 236
+    }
+  ],
+  "survivors": []
+}

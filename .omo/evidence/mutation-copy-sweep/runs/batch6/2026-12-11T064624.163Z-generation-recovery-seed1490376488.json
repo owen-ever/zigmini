@@ -1,0 +1,22 @@
+{
+  "target": "bug 345 (src/omo/generations.ts handoff gap, src/hub.ts recover)",
+  "seed": 1490376488,
+  "count": 20,
+  "candidates": 41,
+  "excluded": {},
+  "ms": 400,
+  "results": [
+    {
+      "id": "src/omo/generations.ts#boolean-flip#0#gen.refused = false;#copy2",
+      "file": "src/omo/generations.ts",
+      "line": 348,
+      "operator": "boolean-flip",
+      "before": "\t\tgen.refused = false;",
+      "after": "\t\tgen.refused = true;",
+      "killedBy": "bug345-a-refused-generation-that-comes-back-reports-released-so-recovery-runs-again: a return without a refusal reports nothing",
+      "verdict": "killed",
+      "ms": 154
+    }
+  ],
+  "survivors": []
+}

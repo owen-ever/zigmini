@@ -1,0 +1,78 @@
+{
+  "target": "plan todo 11 zigmini doctor (src/cli/doctor.ts)",
+  "seed": 118971533,
+  "slice": null,
+  "count": 20,
+  "candidates": 157,
+  "excluded": {},
+  "ms": 1052,
+  "results": [
+    {
+      "id": "src/cli/doctor.ts#boolean-flip#0#acted = true;#copy2",
+      "file": "src/cli/doctor.ts",
+      "line": 265,
+      "operator": "boolean-flip",
+      "before": "\t\tacted = true;",
+      "after": "\t\tacted = false;",
+      "killedBy": "bug-513-stale-slots-warn-and-fix-clears-them-unless-an-update-runs: 슬롯 정리: a",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return false;#copy3",
+      "file": "src/cli/doctor.ts",
+      "line": 247,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "fix-reports-a-failed-launchctl-call-and-skips-the-ready-wait: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/doctor.ts#boolean-flip#0#return false;#copy3",
+      "file": "src/cli/doctor.ts",
+      "line": 247,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "fix-reports-a-failed-launchctl-call-and-skips-the-ready-wait: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return false;#copy2",
+      "file": "src/cli/doctor.ts",
+      "line": 243,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "fix-leaves-a-foreign-plist-and-a-missing-plist-alone-and-still-exits-1: undefined is not an object (evaluating 'result.code')",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/doctor.ts#number-shift#0#const label = serviceLabels(deps, ctx, name)[0]!;#copy2",
+      "file": "src/cli/doctor.ts",
+      "line": 232,
+      "operator": "number-shift",
+      "before": "\tconst label = serviceLabels(deps, ctx, name)[0]!;",
+      "after": "\tconst label = serviceLabels(deps, ctx, name)[1]!;",
+      "killedBy": "fix-boots-an-unregistered-bridge-from-its-plist-and-never-touches-the-gateway: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/doctor.ts#boolean-flip#0#return false;#copy2",
+      "file": "src/cli/doctor.ts",
+      "line": 243,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "fix-leaves-a-foreign-plist-and-a-missing-plist-alone-and-still-exits-1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    }
+  ],
+  "survivors": []
+}

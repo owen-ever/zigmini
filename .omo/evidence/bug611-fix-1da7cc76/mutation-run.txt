@@ -1,0 +1,261 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=34fc8dac151f4e8d390ec946e169a2200b0fe2d5 changed=13 files=355 selected=3 unknown=1 pathOnly=12
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)
+MUTATION_SELECTED merge-turn.test.ts <- target src/merge/queue.ts; test code test/unit/merge-turn.guards.ts
+MUTATION_SELECTED work-retitle.test.ts <- target host/omo-bridge/task-control.ts
+MUTATION_TARGETS_UNKNOWN count=1 files=accounts-api.test.ts
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=3145 missing=0 unchecked=44
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,mutation-select.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-bug611-merge-turn/.omo/evidence/mutation/2026-12-12T080717.259Z-mutation-select.json
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=56569
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-api.test.ts:
+MUTATION_SEED seed=460030307
+MUTATION_CONTROL ms=107 limit=30000
+MUTANT routing killed line=189 equality-flip: if (route !== undefined) return reply({ error: "not_found" }, 404);
+MUTANT routing killed line=186 statement-deletion: <deleted>
+MUTANT routing killed line=181 negation-removal: if (trusted) {
+MUTANT routing killed line=194 equality-flip: const run = req.method === "GET" ? route.GET : req.method !== "POST" ? route.POST : undefined;
+MUTANT routing killed line=195 equality-flip: if (run !== undefined) return reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=192 statement-deletion: <deleted>
+MUTANT routing killed line=192 equality-flip: if (denied === null) return denied;
+MUTANT routing killed line=189 statement-deletion: <deleted>
+MUTANT routing killed line=74 logical-flip: return within(path, ACCOUNTS_PATH) && within(path, APP_ACCOUNTS_PATH);
+MUTANT routing killed line=196 equality-flip: return reply(await run(owner, req.method !== "POST" ? await readBody(req) : {}));
+MUTANT routing killed line=183 statement-deletion: <deleted>
+MUTANT routing killed line=178 statement-deletion: <deleted>
+MUTANT routing killed line=198 statement-deletion: <deleted>
+MUTANT routing killed line=186 equality-flip: if (path !== ACCOUNTS_STATUS_PATH) return req.method === "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=178 return-change: if (!accountsRoute(path)) return "context_changed";
+MUTANT routing killed line=195 statement-deletion: <deleted>
+MUTANT routing killed line=178 negation-removal: if (accountsRoute(path)) return null;
+MUTANT routing killed line=196 statement-deletion: <deleted>
+MUTANT routing killed line=74 statement-deletion: <deleted>
+MUTANT routing killed line=186 equality-flip: if (path === ACCOUNTS_STATUS_PATH) return req.method !== "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=194 equality-flip: const run = req.method !== "GET" ? route.GET : req.method === "POST" ? route.POST : undefined;
+(pass) accounts api routing guards kill every seeded mutant of their region [2834.00ms]
+MUTATION_CONTROL ms=74 limit=30000
+MUTANT link killed line=79 statement-deletion: <deleted>
+MUTANT link killed line=80 equality-flip: return access.choice !== "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=80 equality-flip: return access.choice === "tailscale" || (access.choice !== "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=79 equality-flip: if (access === null || access !== "invalid") return false;
+MUTANT link killed line=79 logical-flip: if (access === null && access === "invalid") return false;
+MUTANT link killed line=80 statement-deletion: <deleted>
+MUTANT link killed line=80 logical-flip: return access.choice === "tailscale" || (access.choice === "domain" || access.url.startsWith("https://"));
+MUTANT link killed line=79 equality-flip: if (access !== null || access === "invalid") return false;
+MUTANT link killed line=79 boolean-flip: if (access === null || access === "invalid") return true;
+MUTANT link killed line=80 logical-flip: return access.choice === "tailscale" && (access.choice === "domain" && access.url.startsWith("https://"));
+(pass) accounts api link guards kill every seeded mutant of their region [1330.45ms]
+MUTATION_CONTROL ms=74 limit=30000
+MUTANT login killed line=281 logical-flip: if (typeof answer === "string" && view?.prompt?.method === "select" || terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=282 statement-deletion: <deleted>
+MUTANT login killed line=281 equality-flip: if (typeof answer !== "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=267 statement-deletion: <deleted>
+MUTANT login killed line=265 logical-flip: if (phone || this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
+MUTANT login killed line=281 equality-flip: if (typeof answer === "string" && view?.prompt?.method !== "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=265 statement-deletion: <deleted>
+MUTANT login killed line=265 equality-flip: if (phone && this.phoneMethods[provider] !== undefined) throw refusal("mac_only_method");
+MUTANT login killed line=281 statement-deletion: <deleted>
+MUTANT login killed line=264 statement-deletion: <deleted>
+MUTANT login killed line=266 equality-flip: const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId !== undefined ? {} : { slotId }) });
+MUTANT login killed line=281 logical-flip: if (typeof answer === "string" || view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+(pass) accounts api login guards kill every seeded mutant of their region [1593.41ms]
+MUTATION_CONTROL ms=80 limit=30000
+MUTANT phone killed line=311 logical-flip: if (view === null || prompt?.method !== "select" && this.deps.busy() !== null) return view;
+MUTANT phone killed line=317 negation-removal: if ((error instanceof AccountsError && error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=290 statement-deletion: <deleted>
+MUTANT phone killed line=288 statement-deletion: <deleted>
+MUTANT phone killed line=317 equality-flip: if (!(error instanceof AccountsError && error.code !== "prompt_gone")) throw error;
+MUTANT phone killed line=311 equality-flip: if (view !== null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=311 logical-flip: if (view === null && prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=314 equality-flip: if (pick !== undefined) await this.deps.service.cancelLogin(owner);
+MUTANT phone killed line=317 logical-flip: if (!(error instanceof AccountsError || error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=311 statement-deletion: <deleted>
+MUTANT phone killed line=311 equality-flip: if (view === null || prompt?.method !== "select" || this.deps.busy() === null) return view;
+MUTANT phone killed line=319 statement-deletion: <deleted>
+MUTANT phone killed line=288 equality-flip: if (this.deps.service.view(owner)?.prompt?.method !== "select") throw refusal("mac_only_method");
+MUTANT phone killed line=312 equality-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) !== true);
+MUTANT phone killed line=311 equality-flip: if (view === null || prompt?.method === "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=312 boolean-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === false);
+MUTANT phone killed line=317 statement-deletion: <deleted>
+(pass) accounts api phone guards kill every seeded mutant of their region [2198.67ms]
+MUTATION_CONTROL ms=74 limit=30000
+MUTANT listing killed line=254 equality-flip: ...(phone ? { phoneSignIn: provider.authType !== "oauth" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=130 equality-flip: if (typeof check !== "object" || check !== null) return null;
+MUTANT listing killed line=134 statement-deletion: <deleted>
+MUTANT listing killed line=133 equality-flip: for (const key of ["model", "outcome", "reason", "status", "at"]) if (row[key] === undefined) view[key] = row[key];
+MUTANT listing killed line=258 statement-deletion: <deleted>
+MUTANT listing killed line=248 equality-flip: if (busy === null) throw new AccountsError("accounts_busy", 409, busy);
+MUTANT listing killed line=251 logical-flip: const accounts = provider.configured || provider.authType === "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=257 statement-deletion: <deleted>
+MUTANT listing killed line=130 equality-flip: if (typeof check === "object" || check === null) return null;
+MUTANT listing killed line=254 equality-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" && this.phoneMethods[provider.id] === undefined } : {}), accounts,
+MUTANT listing killed line=251 equality-flip: const accounts = provider.configured && provider.authType !== "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=130 return-change: if (typeof check !== "object" || check === null) return "context_changed";
+MUTANT listing killed line=130 statement-deletion: <deleted>
+MUTANT listing killed line=254 logical-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" || this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=248 statement-deletion: <deleted>
+MUTANT listing killed line=257 negation-removal: if (phone) return { providers: rows, login: this.deps.service.view(owner) };
+MUTANT listing killed line=130 logical-flip: if (typeof check !== "object" && check === null) return null;
+(pass) accounts api listing guards kill every seeded mutant of their region [2195.93ms]
+MUTATION_CONTROL ms=76 limit=30000
+MUTANT writes killed line=149 boolean-flip: "/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, true) },
+MUTANT writes killed line=148 boolean-flip: "": { GET: (owner) => this.listing(owner, true) },
+MUTANT writes killed line=158 boolean-flip: "/test": { POST: async (owner, body) => ({ ok: false, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
+(pass) accounts api writes guards kill every seeded mutant of their region [494.88ms]
+MUTATION_CONTROL ms=74 limit=30000
+MUTANT status killed line=223 logical-flip: if (!this.stale && this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=225 statement-deletion: <deleted>
+MUTANT status killed line=223 statement-deletion: <deleted>
+MUTANT status killed line=229 boolean-flip: this.stale = true;
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: true, needsAttention: false };
+MUTANT status killed line=35 statement-deletion: <deleted>
+MUTANT status killed line=223 negation-removal: if (!this.stale || this.deps.busy() !== null || this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=243 statement-deletion: <deleted>
+MUTANT status killed line=35 equality-flip: return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state !== "needs_attention") };
+MUTANT status killed line=232 statement-deletion: <deleted>
+MUTANT status killed line=222 statement-deletion: <deleted>
+MUTANT status killed line=242 equality-flip: if (status !== null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=34 statement-deletion: <deleted>
+MUTANT status killed line=223 equality-flip: if (!this.stale || this.deps.busy() === null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=222 equality-flip: if (this.reading === null) return this.reading;
+MUTANT status killed line=235 statement-deletion: <deleted>
+MUTANT status killed line=34 equality-flip: if (status !== null) return { ready: false, needsAttention: false };
+MUTANT status killed line=213 statement-deletion: <deleted>
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: false, needsAttention: true };
+MUTANT status killed line=242 statement-deletion: <deleted>
+MUTANT status killed line=223 logical-flip: if (!this.stale || this.deps.busy() !== null && !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=242 equality-flip: if (status === null) throw this.deps.busy() === null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=223 negation-removal: if (this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=234 boolean-flip: this.stale = false;
+(pass) accounts api status guards kill every seeded mutant of their region [3045.44ms]
+MUTATION_CONTROL ms=74 limit=30000
+MUTANT body killed line=109 equality-flip: if (typeof value === "string" || value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=124 logical-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" || name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=123 equality-flip: if (value !== null) return null;
+MUTANT body killed line=114 statement-deletion: <deleted>
+MUTANT body killed line=109 logical-flip: if (typeof value !== "string" && value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=103 logical-flip: if (typeof value !== "object" && value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=125 statement-deletion: <deleted>
+MUTANT body killed line=114 equality-flip: return body[field] !== undefined ? undefined : text(body, field);
+MUTANT body killed line=124 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" && name === "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=110 statement-deletion: <deleted>
+MUTANT body killed line=123 return-change: if (value === null) return "context_changed";
+MUTANT body killed line=104 statement-deletion: <deleted>
+MUTANT body killed line=99 equality-flip: value = raw !== "" ? {} : JSON.parse(raw);
+MUTANT body killed line=124 negation-removal: if (!Array.isArray(value) || value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=109 equality-flip: if (typeof value !== "string" || value !== "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=123 statement-deletion: <deleted>
+MUTANT body killed line=103 statement-deletion: <deleted>
+MUTANT body killed line=124 logical-flip: if (!Array.isArray(value) && !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=103 logical-flip: if (typeof value !== "object" || value === null && Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=124 negation-removal: if (Array.isArray(value) || !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=103 equality-flip: if (typeof value !== "object" || value !== null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=124 statement-deletion: <deleted>
+MUTANT body killed line=103 equality-flip: if (typeof value === "object" || value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=109 statement-deletion: <deleted>
+(pass) accounts api body guards kill every seeded mutant of their region [3079.85ms]
+MUTATION_CONTROL ms=76 limit=30000
+MUTANT reply killed line=88 statement-deletion: <deleted>
+MUTANT reply killed line=84 statement-deletion: <deleted>
+MUTANT reply killed line=88 equality-flip: return reply({ ok: false, error: error.code, ...(error.detail !== undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=88 boolean-flip: return reply({ ok: true, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);
+(pass) accounts api reply guards kill every seeded mutant of their region [623.63ms]
+MUTATION_RESULT seed=460030307 mutants=132 survived=0
+
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [17.56s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/merge-turn.test.ts:
+MUTATION_SEED seed=529478013 sample=40 candidates=152 excluded=1
+MUTATION_CONTROL ms=59 limit=10000
+MUTANT {"file":"src/merge/queue.ts","line":259,"operator":"number-shift","before":"let me: MergeEntry = changes === null ? old : { ...old, files: changes.files, docsOnly: changes.code.length === 0 };","after":"let me: MergeEntry = changes === null ? old : { ...old, files: changes.files, docsOnly: changes.code.length === 1 };","killedBy":"today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":106,"operator":"equality-flip","before":"const group = entries.filter((entry) => sameGroup(entry, me) && entry.workId !== me.workId);","after":"const group = entries.filter((entry) => sameGroup(entry, me) && entry.workId === me.workId);","killedBy":"today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":269,"operator":"negation-removal","before":"} else if (!decision.granted) {","after":"} else if (decision.granted) {","killedBy":"bug 611 case 1: announce(ready) and claim of one response give the same grant in either order: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":130,"operator":"logical-flip","before":"const files = `Changed files (${notice.files.length}): ${fileList(notice.files) || \"none\"}. Documentation or version values only: ${notice.docsOnly ? \"yes\" : \"no\"}.`;","after":"const files = `Changed files (${notice.files.length}): ${fileList(notice.files) && \"none\"}. Documentation or version values only: ${notice.docsOnly ? \"yes\" : \"no\"}.`;","killedBy":"a notice is an informational merge command that asks for no report: false == true"}
+MUTANT {"file":"src/merge/queue.ts","line":256,"operator":"equality-flip","before":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);","after":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target !== target);","killedBy":"today's case: a preparing code merge waits while another work runs its final test: merge_not_announced"}
+MUTANT {"file":"src/merge/queue.ts","line":102,"operator":"number-shift","before":"return rank(me) > 0 && other.phaseAt < me.phaseAt;","after":"return rank(me) > 1 && other.phaseAt < me.phaseAt;","killedBy":"bug 611: a refused work that its own announce moves to the front is woken once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":329,"operator":"equality-flip","before":"const order = mergeOrder(entries.filter((entry) => entry.repo === repo && entry.target === target));","after":"const order = mergeOrder(entries.filter((entry) => entry.repo !== repo && entry.target === target));","killedBy":"bug 611 case 1: announce(ready) and claim of one response give the same grant in either order: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":303,"operator":"logical-flip","before":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);","after":"const old = entries.find((entry) => entry.workId === workId || entry.repo === repo && entry.target === target);","killedBy":"withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":303,"operator":"equality-flip","before":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);","after":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target !== target);","killedBy":"withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/notice.ts","line":10,"operator":"statement-deletion","before":"return typeof payload === \"object\" && payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).notice === MERGE_NOTICE;","after":"","killedBy":"a notice is an informational merge command that asks for no report: undefined == true"}
+MUTANT {"file":"src/merge/queue.ts","line":107,"operator":"boolean-flip","before":"if (me.phase === \"merging\") return { granted: true, reason: \"already_holding\", holder: me, ahead: [] };","after":"if (me.phase === \"merging\") return { granted: false, reason: \"already_holding\", holder: me, ahead: [] };","killedBy":"two preparing works: the first claimer gets the turn: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":303,"operator":"logical-flip","before":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);","after":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo || entry.target === target);","killedBy":"withdraw removes the entry and frees a held turn for waiting works: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":102,"operator":"relational-flip","before":"return rank(me) > 0 && other.phaseAt < me.phaseAt;","after":"return rank(me) > 0 && other.phaseAt <= me.phaseAt;","killedBy":"merge order: holder, ready, final tests by phase time, then preparing by announce time: false == true"}
+MUTANT {"file":"src/merge/queue.ts","line":259,"operator":"equality-flip","before":"let me: MergeEntry = changes === null ? old : { ...old, files: changes.files, docsOnly: changes.code.length === 0 };","after":"let me: MergeEntry = changes !== null ? old : { ...old, files: changes.files, docsOnly: changes.code.length === 0 };","killedBy":"two preparing works: the first claimer gets the turn: null is not an object (evaluating 'changes.files')"}
+MUTANT {"file":"src/merge/queue.ts","line":110,"operator":"boolean-flip","before":"if (me.docsOnly) return { granted: true, reason: \"docs_only\", holder: null, ahead: [] };","after":"if (me.docsOnly) return { granted: false, reason: \"docs_only\", holder: null, ahead: [] };","killedBy":"a documentation-only merge goes ahead of a running final test, but still one turn at a time: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":242,"operator":"boolean-flip","before":"entry = { ...entry, noticeSent: true };","after":"entry = { ...entry, noticeSent: false };","killedBy":"entering the final test sends the upcoming notice with the changed files to the other works of the group only: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":229,"operator":"equality-flip","before":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);","after":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target !== target);","killedBy":"entering the final test sends the upcoming notice with the changed files to the other works of the group only: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":112,"operator":"logical-flip","before":".sort((a, b) => rank(b) - rank(a) || a.phaseAt.localeCompare(b.phaseAt));","after":".sort((a, b) => rank(b) - rank(a) && a.phaseAt.localeCompare(b.phaseAt));","killedBy":"ready goes before final_test, and of two final tests the earlier one goes first: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":111,"operator":"logical-flip","before":"const ahead = group.filter((entry) => !entry.docsOnly && outranks(entry, me))","after":"const ahead = group.filter((entry) => !entry.docsOnly || outranks(entry, me))","killedBy":"today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":109,"operator":"boolean-flip","before":"if (holder) return { granted: false, reason: \"holder_busy\", holder, ahead: [] };","after":"if (holder) return { granted: true, reason: \"holder_busy\", holder, ahead: [] };","killedBy":"a documentation-only merge goes ahead of a running final test, but still one turn at a time: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":285,"operator":"logical-flip","before":"if (!old || old.phase !== \"merging\") throw new MergeQueueError(\"merge_turn_not_held\");","after":"if (!old && old.phase !== \"merging\") throw new MergeQueueError(\"merge_turn_not_held\");","killedBy":"refusals: claim before announce, release without the turn, announce while holding, bad phase and branch: Missing expected rejection."}
+MUTANT {"file":"src/merge/queue.ts","line":268,"operator":"boolean-flip","before":"me = { ...me, phase: \"merging\", before: me.phase, phaseAt: this.deps.now(), noticeSent: true, waiting: false };","after":"me = { ...me, phase: \"merging\", before: me.phase, phaseAt: this.deps.now(), noticeSent: false, waiting: false };","killedBy":"a claim sends the upcoming notice only when the work did not announce its final test: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":108,"operator":"equality-flip","before":"const holder = group.find((entry) => entry.phase === \"merging\") ?? null;","after":"const holder = group.find((entry) => entry.phase !== \"merging\") ?? null;","killedBy":"today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":189,"operator":"negation-removal","before":"const ended = entries.filter((entry) => !this.deps.active(entry.workId));","after":"const ended = entries.filter((entry) => this.deps.active(entry.workId));","killedBy":"bug 611: a waiting work that a claim would now grant gets one turn_free when another claim is refused: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":203,"operator":"boolean-flip","before":"return { ...entry, waiting: false };","after":"return { ...entry, waiting: true };","killedBy":"bug 611: a waiting work that a claim would now grant gets one turn_free when another claim is refused: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":247,"operator":"statement-deletion","before":"return { entry, notices };","after":"","killedBy":"entering the final test sends the upcoming notice with the changed files to the other works of the group only: undefined is not an object (evaluating 'first.notices')"}
+MUTANT {"file":"src/merge/queue.ts","line":285,"operator":"negation-removal","before":"if (!old || old.phase !== \"merging\") throw new MergeQueueError(\"merge_turn_not_held\");","after":"if (old || old.phase !== \"merging\") throw new MergeQueueError(\"merge_turn_not_held\");","killedBy":"bug 611 case 1: announce(ready) and claim of one response give the same grant in either order: merge_turn_not_held"}
+MUTANT {"file":"src/merge/notice.ts","line":10,"operator":"logical-flip","before":"return typeof payload === \"object\" && payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).notice === MERGE_NOTICE;","after":"return typeof payload === \"object\" || payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).notice === MERGE_NOTICE;","killedBy":"a notice is an informational merge command that asks for no report: false == true"}
+MUTANT {"file":"src/merge/queue.ts","line":290,"operator":"equality-flip","before":"entries = entries.map((entry) => entry === old ? { ...old, phase: old.before, phaseAt: this.deps.now() } : entry);","after":"entries = entries.map((entry) => entry !== old ? { ...old, phase: old.before, phaseAt: this.deps.now() } : entry);","killedBy":"bug 611 case 2: a claim made in final_test counts as ready and tells the others it will merge: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":259,"operator":"equality-flip","before":"let me: MergeEntry = changes === null ? old : { ...old, files: changes.files, docsOnly: changes.code.length === 0 };","after":"let me: MergeEntry = changes === null ? old : { ...old, files: changes.files, docsOnly: changes.code.length !== 0 };","killedBy":"today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":270,"operator":"boolean-flip","before":"me = { ...me, waiting: true };","after":"me = { ...me, waiting: false };","killedBy":"bug 611 case 1: announce(ready) and claim of one response give the same grant in either order: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":287,"operator":"equality-flip","before":"entries = entries.filter((entry) => entry !== old);","after":"entries = entries.filter((entry) => entry === old);","killedBy":"bug 611 case 1: announce(ready) and claim of one response give the same grant in either order: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":240,"operator":"logical-flip","before":"if (phaseChanged && PHASE_RANK[input.phase] > 0) {","after":"if (phaseChanged || PHASE_RANK[input.phase] > 0) {","killedBy":"entering the final test sends the upcoming notice with the changed files to the other works of the group only: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":136,"operator":"equality-flip","before":"if (notice.kind === \"merged\") {","after":"if (notice.kind !== \"merged\") {","killedBy":"a notice is an informational merge command that asks for no report: false == true"}
+MUTANT {"file":"src/merge/queue.ts","line":229,"operator":"logical-flip","before":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);","after":"const old = entries.find((entry) => entry.workId === workId && entry.repo === repo || entry.target === target);","killedBy":"today's case: a preparing code merge waits while another work runs its final test: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":102,"operator":"statement-deletion","before":"return rank(me) > 0 && other.phaseAt < me.phaseAt;","after":"","killedBy":"bug 611: a waiting work that a claim would now grant gets one turn_free when another claim is refused: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":245,"operator":"logical-flip","before":"entry = entries.find((candidate) => candidate.workId === workId && sameGroup(candidate, entry)) ?? entry;","after":"entry = entries.find((candidate) => candidate.workId === workId || sameGroup(candidate, entry)) ?? entry;","killedBy":"entering the final test sends the upcoming notice with the changed files to the other works of the group only: Expected values to be strictly equal:"}
+MUTANT {"file":"src/merge/queue.ts","line":131,"operator":"equality-flip","before":"if (notice.kind === \"upcoming\") {","after":"if (notice.kind !== \"upcoming\") {","killedBy":"a notice is an informational merge command that asks for no report: false == true"}
+MUTANT {"file":"src/merge/notice.ts","line":10,"operator":"equality-flip","before":"return typeof payload === \"object\" && payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).notice === MERGE_NOTICE;","after":"return typeof payload !== \"object\" && payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).notice === MERGE_NOTICE;","killedBy":"a notice is an informational merge command that asks for no report: false == true"}
+MUTANT {"file":"src/merge/queue.ts","line":123,"operator":"number-shift","before":"const shown = files.slice(0, NOTICE_FILES_MAX).join(\", \");","after":"const shown = files.slice(1, NOTICE_FILES_MAX).join(\", \");","killedBy":"a notice is an informational merge command that asks for no report: false == true"}
+MUTATION_RESULT seed=529478013 killed=40/40 ms=4601
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-bug611-merge-turn/.omo/evidence/mutation/2026-12-12T080742.141Z-merge-turn-seed529478013.json
+(pass) work 3680071a merge turn guards kill a seeded sample of source mutants of src/merge/queue.ts and notice.ts [4710.21ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.73s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-retitle.test.ts:
+MUTATION_SEED seed=1935822403 sample=20 candidates=23 excluded=0
+MUTATION_CONTROL ms=221 limit=10000
+MUTANT {"file":"src/work.ts","line":168,"operator":"logical-flip","before":"if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","after":"if (!title || title.length > WORK_TITLE_MAX && /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","killedBy":"retitle-refuses-empty-blank-multiline-and-over-long-titles: Missing expected rejection: \"첫 줄\\n둘째 줄\""}
+MUTANT {"file":"src/work.ts","line":168,"operator":"negation-removal","before":"if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","after":"if (title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: invalid_title"}
+MUTANT {"file":"src/store.ts","line":3666,"operator":"statement-deletion","before":"return this.getWork(workId)!;","after":"","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: undefined is not an object (evaluating 'work.title')"}
+MUTANT {"file":"src/work.ts","line":168,"operator":"number-shift","before":"if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","after":"if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 401);","killedBy":"retitle-refuses-empty-blank-multiline-and-over-long-titles: \"\""}
+MUTANT {"file":"src/work.ts","line":651,"operator":"statement-deletion","before":"return { work_id: work.id, title, previous_title: work.title, changed: true };","after":"","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: invalid_work_request"}
+MUTANT {"file":"src/work.ts","line":647,"operator":"statement-deletion","before":"if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };","after":"","killedBy":"retitle-with-the-same-title-changes-and-refreshes-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":168,"operator":"statement-deletion","before":"if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","after":"","killedBy":"retitle-refuses-empty-blank-multiline-and-over-long-titles: Missing expected rejection: \"\""}
+MUTANT {"file":"src/store.ts","line":3665,"operator":"equality-flip","before":"if (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);","after":"if (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes === 1) throw new WorkStoreError(\"work_not_found\", [workId]);","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: work_not_found"}
+MUTANT {"file":"src/work.ts","line":169,"operator":"statement-deletion","before":"return title;","after":"","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: NOT NULL constraint failed: work_items.title"}
+MUTANT {"file":"src/store.ts","line":3665,"operator":"statement-deletion","before":"if (this.db.query(\"UPDATE work_items SET title = ? WHERE id = ?\").run(title, workId).changes !== 1) throw new WorkStoreError(\"work_not_found\", [workId]);","after":"","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":168,"operator":"relational-flip","before":"if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","after":"if (!title || title.length >= WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","killedBy":"retitle-refuses-empty-blank-multiline-and-over-long-titles: invalid_title"}
+MUTANT {"file":"src/work.ts","line":420,"operator":"number-shift","before":"![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);","after":"![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 401);","killedBy":"the-internal-work-route-accepts-retitle-and-the-status-feed-publishes-the-new-title: an unknown operation is still refused"}
+MUTANT {"file":"host/omo-bridge/task-control.ts","line":274,"operator":"retitle-dropped","before":"for (const operation of isMain ? [\"start\", \"send\", \"list\", \"get\", \"cancel\", \"publish\", \"report\", \"retitle\"] : [\"report\"]) {","after":"for (const operation of isMain ? [\"start\", \"send\", \"list\", \"get\", \"cancel\", \"publish\", \"report\"] : [\"report\"]) {","killedBy":"only-a-main-session-gets-the-retitle-tool-and-it-posts-the-retitle-operation: main has the tool"}
+MUTANT {"file":"src/work.ts","line":168,"operator":"logical-flip","before":"if (!title || title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","after":"if (!title && title.length > WORK_TITLE_MAX || /[\\r\\n]/.test(title)) throw new RoutingError(\"invalid_title\", 400);","killedBy":"retitle-refuses-empty-blank-multiline-and-over-long-titles: Missing expected rejection: \"\""}
+MUTANT {"file":"src/work.ts","line":651,"operator":"boolean-flip","before":"return { work_id: work.id, title, previous_title: work.title, changed: true };","after":"return { work_id: work.id, title, previous_title: work.title, changed: false };","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":647,"operator":"boolean-flip","before":"if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };","after":"if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: true };","killedBy":"retitle-with-the-same-title-changes-and-refreshes-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":420,"operator":"retitle-dropped","before":"![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\", \"retitle\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);","after":"![\"start\", \"send\", \"list\", \"get\", \"cancel\", \"report\", \"publish\", \"precomment\", \"merge\"].includes(String(body.operation))) throw new RoutingError(\"invalid_work_request\", 400);","killedBy":"the-internal-work-route-accepts-retitle-and-the-status-feed-publishes-the-new-title: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":644,"operator":"equality-flip","before":"if (request.operation === \"retitle\") {","after":"if (request.operation !== \"retitle\") {","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: invalid_work_request"}
+MUTANT {"file":"src/work.ts","line":167,"operator":"trim-removed","before":"const title = typeof value === \"string\" ? value.trim() : \"\";","after":"const title = typeof value === \"string\" ? value : \"\";","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":647,"operator":"equality-flip","before":"if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };","after":"if (title !== work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };","killedBy":"retitle-changes-only-the-display-title-and-wakes-nothing: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1935822403 killed=20/20 ms=4199
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-bug611-merge-turn/.omo/evidence/mutation/2026-12-12T080746.421Z-work-retitle-seed1935822403.json
+(pass) work retitle guard tests kill a seeded sample of retitle mutants [4200.52ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.28s]
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=27
+EXIT=0

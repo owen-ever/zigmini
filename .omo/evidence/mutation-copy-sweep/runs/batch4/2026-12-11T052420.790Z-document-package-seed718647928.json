@@ -1,0 +1,21 @@
+{
+  "target": "scripts/package-shape.ts",
+  "seed": 718647928,
+  "count": 15,
+  "candidates": 79,
+  "excluded": {},
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return problems;#copy2",
+      "file": "scripts/package-shape.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "good helpers pass the whole probe: undefined is not an object (evaluating 'problems.length')",
+      "verdict": "killed",
+      "ms": 170
+    }
+  ],
+  "survivors": []
+}

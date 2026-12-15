@@ -225,6 +225,8 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(f.registry(), null);
 		strictEqual(f.calls.includes("drain a"), false);
 		deepStrictEqual(f.registries.at(-2)?.slots.map((r) => [r.slot, r.state]), [["a", "active"], ["b", "starting"]]);
+		// Work 63902443 (bug 607 sweep): the reverted registry keeps the registry schema, as every other write does.
+		strictEqual(f.registries.at(-2)?.schema, 1);
 		ok(f.now() - 1_000_000 >= m.handoff.RELOAD_WAIT_MS);
 		const late = fake(m, { reloadFailures: 3 });
 		strictEqual(await m.handoff.runHandoff(late.deps), "promoted");

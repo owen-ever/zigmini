@@ -1,0 +1,24 @@
+{
+  "target": "Todo 26 voice on demand (src/voice/install.ts, src/voice/agents.ts, voice parts of launchd, voice-setting, voice-api, doctor)",
+  "seed": 900578865,
+  "count": 16,
+  "candidates": 123,
+  "excluded": {
+    "src/voice/install.ts#boolean-flip#1#rmSync(layout.download, { recursive: true, force: true });#copy2": "the last rmSync of installUv (install.ts:180) runs only after existsSync(unpacked) passed (install.ts:176), and unpacked is a path under layout.download; renameSync then moves only that descendant out, so layout.download always exists here and force (which only matters for a missing path) changes nothing"
+  },
+  "ms": 416,
+  "results": [
+    {
+      "id": "src/voice/install.ts#boolean-flip#0#rmSync(layout.download, { recursive: true, force: true });#copy2",
+      "file": "src/voice/install.ts",
+      "line": 180,
+      "operator": "boolean-flip",
+      "before": "\trmSync(layout.download, { recursive: true, force: true });",
+      "after": "\trmSync(layout.download, { recursive: false, force: true });",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-Shggux/zgw-voice-install-efda5m/home/voice/.download",
+      "verdict": "killed",
+      "ms": 114
+    }
+  ],
+  "survivors": []
+}

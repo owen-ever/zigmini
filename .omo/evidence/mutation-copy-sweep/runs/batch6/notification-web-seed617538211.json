@@ -1,0 +1,22 @@
+{
+  "target": "web/notifications.js",
+  "seed": 617538211,
+  "count": 24,
+  "candidates": 56,
+  "excluded": {},
+  "ms": 145,
+  "results": [
+    {
+      "id": "web/notifications.js#equality-flip#0#if (connection !== epoch) return;#copy2",
+      "file": "web/notifications.js",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (connection !== epoch) return;",
+      "after": "\t\t\t\tif (connection === epoch) return;",
+      "killedBy": "put-sends-json-and-never-optimistically-confirms: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

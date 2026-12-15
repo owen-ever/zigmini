@@ -156,7 +156,7 @@ class AccountsModelTest {
         pollOnce()
 
         assertEquals("done", model.accounts.login?.phase)
-        assertEquals(listOf(AccountEntry("default", false)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("default", false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(true, model.accounts.ready)
         assertNull(notice(model))
         assertEquals("the code went out once, in the answer", listOf("POST /api/app/accounts/login/answer"), fake.seen.filter { ACCOUNTS_FAKE_CODE in it.body }.map { it.route })
@@ -212,11 +212,11 @@ class AccountsModelTest {
     fun signingInAgainNamesTheAccountSoTheGatewayReplacesIt() {
         fake.signedIn(CLAUDE_ACCOUNTS, "work", needsSignIn = true)
         val model = connected()
-        assertEquals(listOf(AccountEntry("work", true)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("work", true, false)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(false, model.accounts.ready)
         signInWithCode(model, CLAUDE_ACCOUNTS, "work", ACCOUNTS_FAKE_CODE)
         assertTrue(fake.seen.first { it.route == "POST /api/app/accounts/login" }.body.contains("\"slotId\":\"work\""))
-        assertEquals(listOf(AccountEntry("work", false)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("work", false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(true, model.accounts.ready)
     }
 

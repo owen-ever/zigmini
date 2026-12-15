@@ -1,0 +1,187 @@
+{
+  "target": "improvement 40 host/heavy-slot.ts",
+  "seed": 1699542562,
+  "count": 16,
+  "candidates": 139,
+  "excluded": {},
+  "ms": 1735,
+  "results": [
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return needsSlot(env, kind) && isExclusive(kind) && isKind(outer) ? outer : null;",
+      "file": "host/heavy-slot.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\treturn needsSlot(env, kind) && isExclusive(kind) && isKind(outer) ? outer : null;",
+      "after": "",
+      "killedBy": "bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused: android",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);",
+      "file": "host/heavy-slot.ts",
+      "line": 175,
+      "operator": "equality-flip",
+      "before": "\t\tif (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);",
+      "after": "\t\tif (guardOwner === null && !alive(guardOwner)) discard(dir, guard, process.pid);",
+      "killedBy": "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#if (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || \"(없음)\"}\\n${USAGE}` };",
+      "file": "host/heavy-slot.ts",
+      "line": 296,
+      "operator": "statement-deletion",
+      "before": "\tif (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || \"(없음)\"}\\n${USAGE}` };",
+      "after": "",
+      "killedBy": "parses-run-kind-and-command: [\"run\",\"total\",\"--\",\"x\"]",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (code !== null) return code;",
+      "file": "host/heavy-slot.ts",
+      "line": 305,
+      "operator": "equality-flip",
+      "before": "\tif (code !== null) return code;",
+      "after": "\tif (code === null) return code;",
+      "killedBy": "exit-status-keeps-codes-and-signals: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "host/heavy-slot.ts#logical-flip#0#if (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);",
+      "file": "host/heavy-slot.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\t\tif (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);",
+      "after": "\t\tif (guardOwner !== null || !alive(guardOwner)) discard(dir, guard, process.pid);",
+      "killedBy": "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#const name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;",
+      "file": "host/heavy-slot.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tconst name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;",
+      "after": "\tconst name = totals.length !== (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#return { ...clean, LANG: \"en_US.UTF-8\" };",
+      "file": "host/heavy-slot.ts",
+      "line": 82,
+      "operator": "number-shift",
+      "before": "\treturn { ...clean, LANG: \"en_US.UTF-8\" };",
+      "after": "\treturn { ...clean, LANG: \"en_US.UTF-9\" };",
+      "killedBy": "bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "host/heavy-slot.ts#logical-flip#0#if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 161,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });",
+      "after": "\t\t\tif (Number.isSafeInteger(pid) || !alive(pid)) rmSync(join(dir, name), { force: true });",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-BOd9mz/zgw-heavy-slot-34cnb6/.wait-942.json'",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return null;",
+      "file": "host/heavy-slot.ts",
+      "line": 223,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: The \"paths[1]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/heavy-slot.ts#logical-flip#0#if (totals.length > 0 && !exclusive) break;",
+      "file": "host/heavy-slot.ts",
+      "line": 216,
+      "operator": "logical-flip",
+      "before": "\t\tif (totals.length > 0 && !exclusive) break;",
+      "after": "\t\tif (totals.length > 0 || !exclusive) break;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return true;",
+      "file": "host/heavy-slot.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn true;",
+      "after": "",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (outer !== null) {",
+      "file": "host/heavy-slot.ts",
+      "line": 325,
+      "operator": "equality-flip",
+      "before": "\tif (outer !== null) {",
+      "after": "\tif (outer === null) {",
+      "killedBy": "runs-the-command-inside-a-slot-and-keeps-its-exit-code: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (name === undefined) {",
+      "file": "host/heavy-slot.ts",
+      "line": 219,
+      "operator": "equality-flip",
+      "before": "\tif (name === undefined) {",
+      "after": "\tif (name !== undefined) {",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#rmSync(marker, { force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 284,
+      "operator": "boolean-flip",
+      "before": "\t\t\trmSync(marker, { force: true });",
+      "after": "\t\t\trmSync(marker, { force: false });",
+      "killedBy": "acquire-tolerates-its-wait-record-removed-by-someone-else: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-BOd9mz/zgw-heavy-slot-yCjcH6/.wait-1073.json'",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#1#if (ownerOf(path) === owner && (owner !== null || isLeftover(path, now))) {",
+      "file": "host/heavy-slot.ts",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ownerOf(path) === owner && (owner !== null || isLeftover(path, now))) {",
+      "after": "\t\t\tif (ownerOf(path) === owner && (owner === null || isLeftover(path, now))) {",
+      "killedBy": "a-dead-mutation-waiter-blocks-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (waiter !== null && waiter !== pid) return null;",
+      "file": "host/heavy-slot.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\tif (waiter !== null && waiter !== pid) return null;",
+      "after": "\tif (waiter === null && waiter !== pid) return null;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,33 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 549425509,
+  "count": 12,
+  "candidates": 52,
+  "excluded": {},
+  "ms": 292,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { lines, warn };#copy2",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\treturn { lines, warn };",
+      "after": "",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: undefined is not an object (evaluating 'newer.warn')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#boolean-flip#0#warn = true;#copy2",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 98,
+      "operator": "boolean-flip",
+      "before": "\t\twarn = true;",
+      "after": "\t\twarn = false;",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    }
+  ],
+  "survivors": []
+}

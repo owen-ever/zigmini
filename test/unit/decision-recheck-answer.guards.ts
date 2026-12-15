@@ -259,6 +259,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}, { receiptTimeoutMs: 0 }),
 	},
 	{
+		name: "main's receipt of the stored answer after its receipt went unknown marks the answer delivered",
+		run: (m) => withSetup(m, (t) => {
+			const asked = t.ask(t.mainOwner);
+			t.request(t.answerAway(asked), { mode: "recheck" });
+			match(t.service.get(asked.id), { status: "needs_review", reason: "receipt_unknown", answerRoute: "follow_up_command" });
+			strictEqual(t.mainInputs.length, 1);
+			t.store.reconcileMainDecisionHistory("main", MAIN_PATH, [(t.mainInputs[0]!.data as { text: string }).text]);
+			t.service.refresh();
+			match(t.store.getDecision(asked.id), { status: "delivered", reason: "command_receipt" });
+		}, { receiptTimeoutMs: 0 }),
+	},
+	{
 		name: "main's receipt of a later recheck does not count as the receipt of the stored answer",
 		run: (m) => withSetup(m, (t) => {
 			const asked = t.ask(t.mainOwner);

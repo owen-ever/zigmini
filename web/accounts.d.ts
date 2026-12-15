@@ -107,11 +107,6 @@ export interface LoginPanel {
 	readonly line: string;
 	readonly error: boolean;
 }
-export interface HeadView {
-	readonly shown: boolean;
-	readonly notice: string | null;
-	readonly label: string;
-}
 
 export interface RequestInitLike { method?: string; headers?: Record<string, string>; body?: string; cache?: string }
 export interface ResponseLike { readonly status: number; json(): Promise<unknown> }
@@ -128,29 +123,6 @@ export function movedNames(provider: ProviderRow, name: string, delta: -1 | 1): 
 export function lastUsable(rows: readonly ProviderRow[], provider: string, name: string | null): boolean;
 export function loginPanel(login: LoginEntry | null): LoginPanel | null;
 export function failureLine(status: number, body: unknown): string;
-export function headView(status: StatusBody | null, attention: readonly { readonly name: string }[]): HeadView;
-
-/** The DOM members the header notice uses; an HTMLElement fits. */
-export interface HeadElement {
-	hidden: boolean;
-	textContent: string | null;
-	onclick: ((event: never) => unknown) | null;
-}
-export interface AccountsHeadDeps {
-	readonly notice: HeadElement;
-	readonly button: HeadElement;
-	/** The plain fetch: the status route is open to every caller. */
-	readonly fetch: Send;
-	/** Opens the settings at the accounts section. */
-	readonly open: () => void;
-}
-export interface AccountsHead {
-	refresh(): Promise<void>;
-	status(read: StatusBody): void;
-	/** Every gateway event; resolves after the status read the event caused, if any. */
-	event(event: { readonly type: string; readonly data?: unknown }): Promise<void>;
-}
-export function mountAccountsHead(deps: AccountsHeadDeps): AccountsHead;
 
 /** The DOM members the section uses; an HTMLElement fits. */
 export interface AccountsElement<Self> {

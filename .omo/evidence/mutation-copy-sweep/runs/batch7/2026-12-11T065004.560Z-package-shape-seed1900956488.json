@@ -1,0 +1,22 @@
+{
+  "target": "npm-distribution Todo 4 scripts/package-shape.ts and bin/zigmini",
+  "seed": 1900956488,
+  "count": 20,
+  "candidates": 48,
+  "excluded": {},
+  "ms": 1053,
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return problems;#copy2",
+      "file": "scripts/package-shape.ts",
+      "line": 253,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

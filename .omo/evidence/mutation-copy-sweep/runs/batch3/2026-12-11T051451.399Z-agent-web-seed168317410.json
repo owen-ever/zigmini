@@ -1,0 +1,147 @@
+{
+  "target": "agent-sessions todo 10 web/agents.js + src/hub.ts allowedAgentCommands",
+  "seed": 168317410,
+  "count": 24,
+  "candidates": 643,
+  "excluded": {},
+  "ms": 1093,
+  "results": [
+    {
+      "id": "web/agents.js#equality-flip#0#icon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),#copy2",
+      "file": "web/agents.js",
+      "line": 1452,
+      "operator": "equality-flip",
+      "before": "\t\ticon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),",
+      "after": "\t\ticon: typeof agent?.icon !== \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),",
+      "killedBy": "header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (handle !== null) clearTimer(handle);#copy2",
+      "file": "web/agents.js",
+      "line": 1053,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (handle !== null) clearTimer(handle);",
+      "after": "\t\t\tif (handle === null) clearTimer(handle);",
+      "killedBy": "preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits: undefined is not an object (evaluating 'timers[handle].cleared = !0')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#const agent = agents.find((p) => p.id === conv.agentId) ?? null;#copy2",
+      "file": "web/agents.js",
+      "line": 1447,
+      "operator": "equality-flip",
+      "before": "\tconst agent = agents.find((p) => p.id === conv.agentId) ?? null;",
+      "after": "\tconst agent = agents.find((p) => p.id !== conv.agentId) ?? null;",
+      "killedBy": "header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#queued = false;#copy3",
+      "file": "web/agents.js",
+      "line": 1056,
+      "operator": "boolean-flip",
+      "before": "\t\t\tqueued = false;",
+      "after": "\t\t\tqueued = true;",
+      "killedBy": "preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#return true;#copy2",
+      "file": "web/agents.js",
+      "line": 1411,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#icon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),#copy2",
+      "file": "web/agents.js",
+      "line": 1452,
+      "operator": "logical-flip",
+      "before": "\t\ticon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),",
+      "after": "\t\ticon: typeof agent?.icon === \"string\" || agent.icon.trim() ? agent.icon.trim() : agentInitial(name),",
+      "killedBy": "header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main: null is not an object (evaluating 'agent.icon.trim')",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#queued = false;#copy2",
+      "file": "web/agents.js",
+      "line": 1042,
+      "operator": "boolean-flip",
+      "before": "\t\t\tqueued = false;",
+      "after": "\t\t\tqueued = true;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 90
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (!Array.isArray(entries)) return [];#copy3",
+      "file": "web/agents.js",
+      "line": 1575,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(entries)) return [];",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 86
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#return true;#copy2",
+      "file": "web/agents.js",
+      "line": 1411,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (!Array.isArray(entries)) return [];#copy2",
+      "file": "web/agents.js",
+      "line": 1507,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(entries)) return [];",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 90
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!Array.isArray(entries)) return [];#copy2",
+      "file": "web/agents.js",
+      "line": 1507,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(entries)) return [];",
+      "after": "\tif (Array.isArray(entries)) return [];",
+      "killedBy": "file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#if (!Array.isArray(entries)) return [];#copy3",
+      "file": "web/agents.js",
+      "line": 1575,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(entries)) return [];",
+      "after": "\tif (Array.isArray(entries)) return [];",
+      "killedBy": "memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": [
+    "web/agents.js#boolean-flip#0#queued = false;#copy2",
+    "web/agents.js#statement-deletion#0#if (!Array.isArray(entries)) return [];#copy3",
+    "web/agents.js#statement-deletion#0#if (!Array.isArray(entries)) return [];#copy2"
+  ]
+}

@@ -1,0 +1,6 @@
+seed=13317043417937 group=http-decisions mutants=21 excluded=1 chosen=4
+excluded gatewayHttpFailure@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+gatewayHttpFailure@SIPUSH#3:300to299 killed: HTTP 299 expected:<InvalidReply> but was:<Http(status=299)>
+gatewayHttpFailure@IF_ICMPGE#0:negate killed: HTTP 200 expected:<InvalidReply> but was:<Http(status=200)>
+gatewayHttpFailure@IF_ICMPGT#0:boundary killed: HTTP 200 expected:<InvalidReply> but was:<Http(status=200)>
+gatewayHttpFailure@SIPUSH#0:401to402 killed: HTTP 401 expected:<Rejected> but was:<Http(status=401)>

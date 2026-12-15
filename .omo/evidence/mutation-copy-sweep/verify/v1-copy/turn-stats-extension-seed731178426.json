@@ -1,0 +1,45 @@
+{
+  "seed": 731178426,
+  "count": 16,
+  "sourceSha256": "e0ec3e9947c7b26fabcfea92135a8a929b08bba3628f571002d88ac5223743c8",
+  "candidates": 85,
+  "excluded": {
+    "host/omo-bridge/turn-stats.ts#relational-flip#0#if (elapsed > 0) run.assistantMs += elapsed;": "elapsed >= 0 only adds an elapsed of exactly 0, and adding 0 leaves assistantMs unchanged; negative and NaN still stay out."
+  },
+  "results": [
+    {
+      "id": "host/omo-bridge/turn-stats.ts#finish-deletion#0#finishActive();#copy3",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 123,
+      "operator": "finish-deletion",
+      "before": "\t\tfinishActive();",
+      "after": "\t\t",
+      "killedBy": "an assistant message still open at agent_end counts up to the end in the model time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#fresh-state-deletion#0#stream = newStream();#copy2",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 120,
+      "operator": "fresh-state-deletion",
+      "before": "\t\tstream = newStream();",
+      "after": "\t\t",
+      "killedBy": "a message_end without its message_start never reuses an earlier stream window: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#finish-deletion#0#finishActive();#copy2",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 110,
+      "operator": "finish-deletion",
+      "before": "\t\tfinishActive();",
+      "after": "\t\t",
+      "killedBy": "tool loops sum assistant clocks and usage without tool wall time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

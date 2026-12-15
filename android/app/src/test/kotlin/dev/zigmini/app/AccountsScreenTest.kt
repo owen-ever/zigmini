@@ -18,6 +18,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -58,7 +60,7 @@ import java.io.File
 
 private val CLAUDE_ROW = AccountProvider(
     CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)", "oauth", true, null, false, true,
-    listOf(AccountEntry("default", false), AccountEntry("work", true)),
+    listOf(AccountEntry("default", false, true), AccountEntry("work", true, false)),
 )
 private val CHATGPT_ROW = AccountProvider(CHATGPT_ACCOUNTS, "ChatGPT Subscription (Plus/Pro)", "oauth", false, null, false, true, emptyList())
 private val MAC_ONLY_ROW = AccountProvider("zgw-fake-oauth", "Fake OAuth", "oauth", false, null, false, false, emptyList())
@@ -67,7 +69,7 @@ private val KEY_ROW = AccountProvider("zgw-fake-key", "Fake Key", "api_key", fal
 private val SAVED_KEY_ROW = AccountProvider("xai", "xAI", "api_key", true, "3a91", true, false, emptyList())
 private const val SIGN_IN_PAGE = "https://example.com/sign-in?state=1"
 
-/** The accounts screen, its entry on the connection screen and the chat header notice, drawn from a given state at one screen width. */
+/** The accounts screen and its entry on the connection screen, drawn from a given state at one screen width. */
 abstract class AccountsScreenCase {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     protected abstract val width: Int
@@ -163,43 +165,42 @@ class AccountsScreenTest : AccountsScreenCase() {
         assertCalls("open")
     }
 
+    /** Work c9818246: the chat and the work status view carry no accounts row; a not-ready gateway still sends. */
     @Test
-    fun aGatewayThatIsNotReadyShowsTheSignInBannerAndSendingStaysOpen() {
-        show(state(AccountsState(supported = true, ready = false)))
-        rule.onNodeWithTag("accounts-sign-in-banner").assertIsDisplayed()
-        rule.onNodeWithTag("accounts-attention").assertDoesNotExist()
-        rule.onNodeWithTag("accounts-notice-text").assertTextEquals(text("accounts.notice.signIn"))
+    fun theChatHeaderShowsNoAccountsNoticeAndSendingStaysOpen() {
+        val attention = listOf(AccountAttention(CLAUDE_ACCOUNTS, CLAUDE_ROW.name))
+        val notices = listOf(
+            AccountsState(supported = true, ready = false) to text("accounts.notice.signIn"),
+            AccountsState(supported = true, ready = false, attention = attention) to accountsNoticeText(AccountsNoticeKind.ATTENTION, attention, UiLanguage.EN),
+        )
+        for ((accounts, notice) in notices) {
+            show(state(accounts))
+            rule.onNodeWithTag("input").assertIsDisplayed()
+            rule.onAllNodes(hasText(notice, substring = true), useUnmergedTree = true).assertCountEquals(0)
+            show(state(accounts).copy(statusOpen = true))
+            rule.onAllNodes(hasText(notice, substring = true), useUnmergedTree = true).assertCountEquals(0)
+        }
+        show(state(notices.last().first))
         rule.onNodeWithTag("input").performTextInput("still works")
         rule.onNodeWithTag("send").assertIsEnabled().performClick()
-        rule.onNodeWithTag("accounts-notice-open").assertTextEquals(text("accounts.notice.open")).performClick()
-        assertCalls("send:still works", "open")
-        shoot("banner")
-
-        show(state(AccountsState(supported = true, ready = true)))
-        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
-        rule.onNodeWithTag("accounts-notice-open").assertDoesNotExist()
-        show(state(AccountsState(supported = true, ready = false, engineUnsupported = true)))
-        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
-        show(state(AccountsState()))
-        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
+        assertCalls("send:still works")
+        shoot("no-header-notice")
     }
 
     @Test
-    fun anAccountThatMustSignInAgainShowsItsNoticeAheadOfTheBanner() {
+    fun theModelAccountsEntryCarriesTheNoticeWithAnAccountThatMustSignInAgainFirst() {
         val attention = listOf(AccountAttention(CLAUDE_ACCOUNTS, CLAUDE_ROW.name), AccountAttention("zgw-fake-oauth", "Fake OAuth"))
-        val accounts = AccountsState(supported = true, ready = false, attention = attention)
-        show(state(accounts))
-        rule.onNodeWithTag("accounts-attention").assertIsDisplayed()
-        rule.onNodeWithTag("accounts-sign-in-banner").assertDoesNotExist()
         val notice = accountsNoticeText(AccountsNoticeKind.ATTENTION, attention, UiLanguage.EN)
         assertTrue("the notice names the providers, the known ones by their short label", "Claude, Fake OAuth" in notice)
-        rule.onNodeWithTag("accounts-notice-text").assertTextEquals(notice)
-        rule.onNodeWithTag("accounts-notice-open").performClick()
-        assertCalls("open")
-        shoot("attention")
+        show(state(AccountsState(supported = true, ready = false, attention = attention), gatewaysOpen = true))
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(notice, substring = true))
+        shoot("entry-attention")
 
-        show(state(accounts).copy(statusOpen = true))
-        rule.onNodeWithTag("accounts-attention").assertIsDisplayed()
+        show(state(AccountsState(supported = true, ready = false), gatewaysOpen = true))
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(text("accounts.notice.signIn"), substring = true))
+        show(state(AccountsState(supported = true, ready = true), gatewaysOpen = true))
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assertTextEquals(text("accounts.title")).performClick()
+        assertCalls("open")
     }
 
     @Test
@@ -207,9 +208,12 @@ class AccountsScreenTest : AccountsScreenCase() {
         show(state(screen()))
         rule.onNodeWithTag("accounts-screen").assertIsDisplayed()
         rule.onNodeWithTag("accounts-help-manage").assertTextEquals(text("accounts.help.manage"))
-        rule.onNodeWithTag("account-state-$CLAUDE_ACCOUNTS").assertTextEquals(text("accounts.state.attention"))
+        // Bug 609: "work" must sign in again but "default" serves, so Claude stays usable and only the "work" row says so.
+        rule.onNodeWithTag("account-state-$CLAUDE_ACCOUNTS").assertTextEquals(text("accounts.state.ok"))
         rule.onNodeWithTag("account-state-$CHATGPT_ACCOUNTS").assertTextEquals(text("accounts.state.none"))
         rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-default").performScrollTo().assertIsDisplayed()
+        rule.onNode(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-default")) and hasText(text("accounts.state.ok"))).assertExists()
+        rule.onNode(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-work")) and hasText(text("accounts.state.attention"))).assertExists()
         rule.onNodeWithTag("account-again-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.signInAgain")).performClick()
         rule.onNodeWithTag("account-sign-in-$CLAUDE_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.addAccount")).performClick()
         rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.signIn")).performClick()
@@ -350,8 +354,8 @@ class AccountsScreenTest : AccountsScreenCase() {
         rule.onNodeWithTag("account-help-github-copilot").performScrollTo().assertTextEquals(text("accounts.error.device_code_unsupported", UiLanguage.KO))
         shoot("korean")
 
-        show(state(AccountsState(supported = true, ready = false), lang = UiLanguage.KO))
-        rule.onNodeWithTag("accounts-notice-text").assertTextEquals(text("accounts.notice.signIn", UiLanguage.KO))
+        show(state(AccountsState(supported = true, ready = false), lang = UiLanguage.KO, gatewaysOpen = true))
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(text("accounts.notice.signIn", UiLanguage.KO), substring = true))
     }
 
     @Test
@@ -373,7 +377,7 @@ class AccountsNarrowScreenTest : AccountsScreenCase() {
     fun aNarrowPhoneWithLargeTextKeepsEveryControlInsideTheScreen() {
         val attention = listOf(AccountAttention(CLAUDE_ACCOUNTS, CLAUDE_ROW.name))
         show(state(AccountsState(supported = true, ready = false, attention = attention)), fontScale = 1.5f)
-        for (tag in listOf("accounts-attention", "accounts-notice-text", "accounts-notice-open", "inbox-open", "connection-status")) {
+        for (tag in listOf("inbox-open", "connection-status")) {
             val bounds = rule.onNodeWithTag(tag).assertIsDisplayed().getBoundsInRoot()
             assertTrue("$tag stays inside the screen: $bounds", bounds.left >= 0.dp && bounds.right <= width.dp)
         }

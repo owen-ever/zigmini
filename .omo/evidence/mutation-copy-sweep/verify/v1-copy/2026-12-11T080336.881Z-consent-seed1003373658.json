@@ -1,0 +1,100 @@
+{
+  "target": "consent gate",
+  "seed": 1003373658,
+  "count": 16,
+  "candidates": 99,
+  "excluded": {
+    "src/consent/consent.ts#statement-deletion#0#return null;#copy2": "readRecord's catch return (consent.ts:77): without it `text` stays undefined and parseRecord(undefined) runs JSON.parse(undefined), which throws a SyntaxError that parseRecord's own catch turns into null, the same result for every read error."
+  },
+  "results": [
+    {
+      "id": "src/consent/consent.ts#return-change#0#return null;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 77,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#return true;#copy3",
+      "file": "src/consent/consent.ts",
+      "line": 213,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return true;#copy4",
+      "file": "src/consent/consent.ts",
+      "line": 219,
+      "operator": "statement-deletion",
+      "before": "\treturn true;",
+      "after": "",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return true;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\treturn true;",
+      "after": "",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#mkdirSync(home, { recursive: true });#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 116,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(home, { recursive: true });",
+      "after": "\tmkdirSync(home, { recursive: false });",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-VwtjoN/zgw-consent-oAO8WY/home'",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#return true;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 143,
+      "operator": "boolean-flip",
+      "before": "\treturn true;",
+      "after": "\treturn false;",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#return true;#copy4",
+      "file": "src/consent/consent.ts",
+      "line": 219,
+      "operator": "boolean-flip",
+      "before": "\treturn true;",
+      "after": "\treturn false;",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return true;#copy3",
+      "file": "src/consent/consent.ts",
+      "line": 213,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    }
+  ],
+  "survivors": []
+}

@@ -250,6 +250,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.reconcileDecisionReceipts();
 		deepStrictEqual([t.store.getDecision(conv.id)?.status, t.store.getDecision(conv.id)?.bindingState], ["delivered", "closed"]);
 	}) },
+	// Work 63902443 (bug 607 sweep): the same report also delivers a resumed answer whose follow-up command was accepted.
+	{ name: "a work report reconciles accepted answer-command receipts of that work only", run: (m) => withWorld(m, (t) => {
+		const a = t.work("A"), b = t.work("B");
+		const resumedA = t.resumed("a-resume", a), resumedB = t.resumed("b-resume", b);
+		resumedA.accept();
+		resumedB.accept();
+		const report = (work: WorkItem, key: string) => t.store.recordWorkUpdate(work.id,
+			{ sourceKey: key, kind: "progress", commandSeq: t.store.getWork(work.id)!.latestCommandSeq, summary: key, details: null });
+		report(a, "a-progress");
+		deepStrictEqual([t.store.getDecision(resumedA.asked.id)?.status, t.store.getDecision(resumedA.asked.id)?.reason], ["delivered", "command_receipt"]);
+		strictEqual(t.store.getDecision(resumedB.asked.id)?.status, "submitted");
+	}) },
 	{ name: "the store-wide reconcile delivers every due receipt once and leaves the rest untouched", run: (m) => withWorld(m, (t) => {
 		const { c } = scenario(t);
 		const before = Object.fromEntries(t.store.allDecisions().map((d) => [t.label(d.id), d.revision]));

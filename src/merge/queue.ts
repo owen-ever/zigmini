@@ -7,6 +7,11 @@
  * decision 2026-12-11). Other registered works get notices with the branch and its changed files, so they merge it
  * before their one final test.
  * Entries leave only by release, withdraw or the end of their work; there is no time-based removal.
+ * Bug 611: a refused claim waits for one signal, the turn_free notice. Every change of a group (announce, claim, release,
+ * withdraw, the end of a work) sends it to each waiting entry that a claim would now grant, so a refused work that ends
+ * up first is never left waiting. A claim means "my final test passed, merge now" (common rule 20), so a claim made in
+ * final_test counts as ready: the engine may deliver the announce(ready) and the claim of one response in either order,
+ * and both orders give the same decision.
  */
 import { gitLines } from "./classify.ts";
 import { MERGE_NOTICE } from "./notice.ts";
@@ -125,13 +130,15 @@ export function noticeText(notice: MergeNotice, display: (path: string) => strin
 	const files = `Changed files (${notice.files.length}): ${fileList(notice.files) || "none"}. Documentation or version values only: ${notice.docsOnly ? "yes" : "no"}.`;
 	if (notice.kind === "upcoming") {
 		return `${head} ${who} It will merge soon. ${files} If your final test has not started, merge ${notice.from.branch} into your branch first and run the final test once. ` +
-			"If your final test is already running, keep it running; the merge turn keeps a work in its final test ahead of a later code merge. See the order with zgw_merge action status.";
+			"If your final test is already running, keep it running; the merge turn keeps a work in its final test ahead of a later code merge. See the order with zgw_merge action status. " +
+			"This notice is not a signal to claim: if your claim was refused, the gateway sends you a turn-free notice when a claim would be granted.";
 	}
 	if (notice.kind === "merged") {
 		return `${head} ${who} It merged into ${notice.target}${notice.mergedSha ? ` at ${notice.mergedSha}` : ""}. ${files} ` +
 			`Before your merge, run zigmini merge-check --tested <the commit you tested> --target ${notice.target.startsWith("origin/") ? "" : "origin/"}${notice.target}: exit 0 means no new test run is needed (the security check rule still applies).`;
 	}
-	return `${head} The merge turn for ${notice.target} of ${display(notice.repo)} changed after work "${notice.from.title}" left it. If you are ready to merge, call zgw_merge action claim again.`;
+	return `${head} The merge turn for ${notice.target} of ${display(notice.repo)} changed (last change by work "${notice.from.title}"), and your refused claim would be granted now. ` +
+		"If you are ready to merge, call zgw_merge action claim again now; no other notice will follow for this turn.";
 }
 
 export function noticePayload(notice: MergeNotice, display?: (path: string) => string): Record<string, unknown> {
@@ -185,13 +192,20 @@ export class MergeQueue {
 		return kept;
 	}
 
-	/** turn_free notices to the waiting entries of `gone`'s group; their waiting flag is cleared until they claim again. */
-	private wake(entries: MergeEntry[], gone: MergeEntry, notices: MergeNotice[]): MergeEntry[] {
+	/**
+	 * Bug 611: after `cause` changed its group, a turn_free notice to each waiting entry of that group that a claim would now
+	 * grant. Its waiting flag is cleared, so it gets one notice until a claim of it is refused again.
+	 */
+	private wake(entries: MergeEntry[], cause: MergeEntry, notices: MergeNotice[]): MergeEntry[] {
 		return entries.map((entry) => {
-			if (!sameGroup(entry, gone) || entry.workId === gone.workId || !entry.waiting) return entry;
-			notices.push(this.notice("turn_free", gone, entry.workId));
+			if (!entry.waiting || !sameGroup(entry, cause) || !claimDecision(entries, entry).granted) return entry;
+			notices.push(this.notice("turn_free", cause, entry.workId));
 			return { ...entry, waiting: false };
 		});
+	}
+
+	private upcoming(entries: readonly MergeEntry[], entry: MergeEntry, notices: MergeNotice[]): void {
+		for (const other of this.others(entries, entry)) notices.push(this.notice("upcoming", entry, other.workId));
 	}
 
 	private others(entries: readonly MergeEntry[], me: MergeEntry): MergeEntry[] {
@@ -213,6 +227,8 @@ export class MergeQueue {
 			let entries = this.prune(this.entries(), notices);
 			const now = this.deps.now();
 			const old = entries.find((entry) => entry.workId === workId && entry.repo === repo && entry.target === target);
+			// Bug 611: a claim that arrived first already counted the work as ready and gave it the turn; this ready adds nothing.
+			if (old?.phase === "merging" && input.phase === "ready" && old.before === "ready") return { entry: old, notices };
 			if (old?.phase === "merging") throw new MergeQueueError("merge_turn_held");
 			const phaseChanged = old?.phase !== input.phase;
 			let entry: MergeEntry = {
@@ -222,10 +238,11 @@ export class MergeQueue {
 				noticeSent: old?.noticeSent ?? false, waiting: old?.waiting ?? false,
 			};
 			if (phaseChanged && PHASE_RANK[input.phase] > 0) {
-				for (const other of this.others(entries, entry)) notices.push(this.notice("upcoming", entry, other.workId));
+				this.upcoming(entries, entry, notices);
 				entry = { ...entry, noticeSent: true };
 			}
-			entries = [...entries.filter((candidate) => candidate !== old), entry];
+			entries = this.wake([...entries.filter((candidate) => candidate !== old), entry], entry, notices);
+			entry = entries.find((candidate) => candidate.workId === workId && sameGroup(candidate, entry)) ?? entry;
 			this.save(entries);
 			return { entry, notices };
 		});
@@ -240,16 +257,19 @@ export class MergeQueue {
 			if (!old) throw new MergeQueueError("merge_not_announced");
 			const changes = old.phase === "merging" ? null : await this.deps.branchChanges(repo, target, old.branch);
 			let me: MergeEntry = changes === null ? old : { ...old, files: changes.files, docsOnly: changes.code.length === 0 };
+			if (me.phase === "final_test") {
+				// Bug 611: the claim says the final test passed, as announce(ready) does, whichever of the two arrives first.
+				me = { ...me, phase: "ready", before: "ready", phaseAt: this.deps.now(), noticeSent: true };
+				this.upcoming(entries, me, notices);
+			}
 			const decision = claimDecision(entries, me);
 			if (decision.granted && me.phase !== "merging") {
-				if (!me.noticeSent) {
-					for (const other of this.others(entries, me)) notices.push(this.notice("upcoming", me, other.workId));
-				}
+				if (!me.noticeSent) this.upcoming(entries, me, notices);
 				me = { ...me, phase: "merging", before: me.phase, phaseAt: this.deps.now(), noticeSent: true, waiting: false };
 			} else if (!decision.granted) {
 				me = { ...me, waiting: true };
 			}
-			entries = entries.map((entry) => entry === old ? me : entry);
+			entries = this.wake(entries.map((entry) => entry === old ? me : entry), me, notices);
 			this.save(entries);
 			const order = mergeOrder(entries.filter((entry) => sameGroup(entry, me)));
 			return { ...decision, entry: me, position: order.findIndex((entry) => entry.workId === workId) + 1, notices };

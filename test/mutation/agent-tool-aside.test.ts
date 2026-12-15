@@ -42,6 +42,11 @@ const SCRIPT_REGION = { file: ADAPTER, anchor: "const PRELUDE = `", lines: adapt
 const EQUIVALENT: Record<string, string> = {
 	"host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);":
 		"verify(): the first-branch delete runs only after registry.suspend(target); resolve() then refuses every later call with target_suspended before the snapshot map is read, and no API returns a suspended target to active, so the stale entry is unreachable.",
+	// Work 63902443 (bug 607 sweep): the same delete after the same suspend in verify()'s second branch and in stillConfirmed().
+	"host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);#copy2":
+		"verify() (agent-aside.ts:448): runs only after registry.suspend(target) on the line before; resolve() refuses every later call of that handle with target_suspended before act() reads the snapshot map, and only add() makes a target active (aside-targets.ts:205), so the entry is unreachable.",
+	"host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);#copy4":
+		"stillConfirmed() (agent-aside.ts:458): runs only after registry.suspend(target) on the line before; as for verify(), a suspended handle never reaches act() again, so the entry is unreachable.",
 	"host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!line) return { out: \"aside_output_invalid\", session };":
 		"execWith(): without the early return, line.slice() on undefined throws inside the following try, whose catch returns the same aside_output_invalid with the same session.",
 };

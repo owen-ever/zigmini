@@ -1,0 +1,29 @@
+{
+  "target": "work 3680071a src/merge/classify.ts src/cli/merge-check.ts",
+  "seed": 311476449,
+  "count": 32,
+  "candidates": 90,
+  "excluded": {
+    "src/merge/classify.ts#statement-deletion#0#if (value === null || typeof value !== \"object\" || Array.isArray(value)) return null;": "withoutVersion runs only when every changed line is a `\"version\": \"...\"` line, and valid JSON with such a line is an object or an array (null, a string or a number is one line, which would then be the changed line). For an array the mutant drops only a missing top-level version, so both sides keep the changed nested version, differ, and versionOnly is false as with null.",
+    "src/merge/classify.ts#logical-flip#0#if (value === null || typeof value !== \"object\" || Array.isArray(value)) return null;": "withoutVersion runs only when every changed line is a `\"version\": \"...\"` line, and valid JSON with such a line is an object or an array (null, a string or a number is one line, which would then be the changed line). For an array the mutant drops only a missing top-level version, so both sides keep the changed nested version, differ, and versionOnly is false as with null.",
+    "src/merge/classify.ts#logical-flip#1#if (value === null || typeof value !== \"object\" || Array.isArray(value)) return null;": "withoutVersion runs only when every changed line is a `\"version\": \"...\"` line, and valid JSON with such a line is an object or an array (null, a string or a number is one line, which would then be the changed line). For an array the mutant drops only a missing top-level version, so both sides keep the changed nested version, differ, and versionOnly is false as with null.",
+    "src/merge/classify.ts#statement-deletion#0#return null;": "in the JSON.parse catch: value stays undefined, and the next line returns null for it",
+    "src/merge/classify.ts#statement-deletion#0#if (result.code !== 0) return null;": "git diff -U0 between two tree-ishes fails only when one is missing; then blob() is null for it too and versionOnly returns false before it reads the lines. A failed diff prints no hunk, so the lines are [] and versionOnly is false as well.",
+    "src/merge/classify.ts#return-change#0#if (result.code !== 0) return null;": "git diff -U0 between two tree-ishes fails only when one is missing; then blob() is null for it too and versionOnly returns false before it reads the lines."
+  },
+  "ms": 15344,
+  "results": [
+    {
+      "id": "src/cli/merge-check.ts#statement-deletion#0#return MERGE_CHECK_EXIT.error;#copy2",
+      "file": "src/cli/merge-check.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\t\treturn MERGE_CHECK_EXIT.error;",
+      "after": "",
+      "killedBy": "runMergeCheck returns 2 on usage and git errors: undefined is not an object (evaluating 'result.verdict')",
+      "verdict": "killed",
+      "ms": 7661
+    }
+  ],
+  "survivors": []
+}

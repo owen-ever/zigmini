@@ -413,6 +413,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await old;
 		strictEqual(f.controller.view("hold-1").status, "cancelled");
 	} },
+	// Work 63902443 (bug 607 sweep): a detail read lost in transport leaves a pending hold uncertain; one from before a reconnect does not.
+	{ name: "transport-loss-of-a-current-detail-read-marks-a-pending-hold-uncertain-and-an-old-one-does-not", run: async (m) => {
+		const current = await fixture(m);
+		const next = current.next();
+		const checking = current.controller.detail("hold-1");
+		(await next).reject();
+		await checking;
+		strictEqual(current.controller.view("hold-1").status, "unconfirmed");
+		const old = await fixture(m);
+		const first = old.next();
+		const stale = old.controller.detail("hold-1");
+		const request = await first;
+		old.controller.disconnect();
+		const list = old.next();
+		const connected = old.controller.connect();
+		(await list).resolve({ held: [held()] });
+		await connected;
+		request.reject();
+		await stale;
+		strictEqual(old.controller.view("hold-1").status, "pending");
+	} },
 	{ name: "hidden-terminal-survives-reconnect-and-new-events-survive-snapshot", run: async (m) => {
 		const f = await fixture(m);
 		f.controller.merge(held({ revision: 3, status: "failed", remembered: true }));

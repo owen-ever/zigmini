@@ -99,6 +99,8 @@ export const GUARDS: readonly Guard<Schema>[] = [
 			strictEqual(m.supportedSchema(makeOmo(dir, "spaced", "let Le=[ ];if(t>Le.length)throw new Ne(t,Le.length)")), 0);
 			strictEqual(m.countElements("[a]", 0), 1);
 			strictEqual(m.countElements("x[ \"a\" , b ]", 1), 2);
+			// Work 63902443 (bug 607 sweep): an element that is only an empty bracket pair still counts.
+			strictEqual(m.countElements("[[], {}, ()]", 0), 3);
 		}),
 	},
 	{

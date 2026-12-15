@@ -6,7 +6,12 @@ import { MUTATION_REGIONS } from "../unit/consent.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/consent.guards.ts") };
 
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// Work 63902443 (bug 607 sweep).
+	"src/consent/consent.ts#statement-deletion#0#return null;#copy2":
+		"readRecord's catch return (consent.ts:77): without it `text` stays undefined and parseRecord(undefined) runs JSON.parse(undefined), " +
+		"which throws a SyntaxError that parseRecord's own catch turns into null, the same result for every read error.",
+};
 
 test("consent guards kill a fresh seeded sample of code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

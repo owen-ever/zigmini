@@ -1,0 +1,143 @@
+{
+  "target": "improvement 71 voice setting (src/voice-setting.ts, src/voice-api.ts)",
+  "seed": 1946317334,
+  "count": 16,
+  "candidates": 81,
+  "excluded": {},
+  "ms": 1372,
+  "results": [
+    {
+      "id": "src/voice-api.ts#number-shift#0#return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });#copy3",
+      "file": "src/voice-api.ts",
+      "line": 107,
+      "operator": "number-shift",
+      "before": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "after": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/transcribe",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/voice-api.ts#negation-removal#0#if (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 88,
+      "operator": "negation-removal",
+      "before": "\t\tif (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "after": "\t\tif (text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "killedBy": "voice-on-keeps-every-response-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#if (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 88,
+      "operator": "number-shift",
+      "before": "\t\tif (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "after": "\t\tif (!text) return Response.json({ error: \"text_missing\" }, { status: 401 });",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/tts {\"text\":\"  \"}",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });#copy4",
+      "file": "src/voice-api.ts",
+      "line": 118,
+      "operator": "number-shift",
+      "before": "\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "after": "\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/voice",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/tts {\"text\":\"  \"}",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#if (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 113,
+      "operator": "number-shift",
+      "before": "\tif (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "after": "\tif (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 401 });",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/voice",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 93,
+      "operator": "number-shift",
+      "before": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "after": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/tts",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 113,
+      "operator": "statement-deletion",
+      "before": "\tif (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/voice",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: Body already used",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/voice-api.ts#negation-removal#0#if (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });#copy2",
+      "file": "src/voice-api.ts",
+      "line": 113,
+      "operator": "negation-removal",
+      "before": "\tif (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "after": "\tif ((audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "killedBy": "voice-on-keeps-every-response-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });#copy4",
+      "file": "src/voice-api.ts",
+      "line": 118,
+      "operator": "statement-deletion",
+      "before": "\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: undefined is not an object (evaluating 'response.status')",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });#copy3",
+      "file": "src/voice-api.ts",
+      "line": 107,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: Body already used",
+      "verdict": "killed",
+      "ms": 57
+    }
+  ],
+  "survivors": []
+}

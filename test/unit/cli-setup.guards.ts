@@ -352,6 +352,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(join(box.home, "config.env"), "utf8"), "not a line\n");
 			strictEqual(box.calls.start, 0);
 		});
+		// Work 63902443 (bug 607 sweep): with --agent-dir the engine step does not read config.env, so the bad line is
+		// found after the engine: setup reports it by line number, exits 1 and leaves the file and the services alone.
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			writeFileSync(join(box.home, "config.env"), "not a line\n");
+			strictEqual(await setup.runSetup({ ...BASE, agentDir: box.agent }, box.deps), 1);
+			ok(box.err.length === 1 && /config\.env.*1/.test(box.err[0]!), box.err.join(""));
+			strictEqual(readFileSync(join(box.home, "config.env"), "utf8"), "not a line\n");
+			strictEqual(box.calls.start, 0);
+		});
 		await withSandbox({ startCode: 1 }, async (box) => {
 			strictEqual(await setup.runSetup(BASE, box.deps), 1);
 			strictEqual(box.calls.start, 1);

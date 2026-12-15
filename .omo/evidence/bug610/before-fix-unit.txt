@@ -1,0 +1,41 @@
+# bug 610: test/unit/android-mutation-evidence.test.ts on android/build.sh before the fix (origin/dev 34fc8dac), clean env
+
+test/unit/android-mutation-evidence.test.ts:
+(pass) bug 610: a log with one seed line is copied as android-<name>-<time>-seed<seed>.txt [507.39ms]
+30 | 	readonly stderr: string;
+31 | 	readonly evidence: ReadonlyMap<string, string>;
+32 | }
+33 | 
+34 | function expectEqual(actual: unknown, expected: unknown, what: string) {
+35 | 	if (actual !== expected) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                                         ^
+error: exit code: expected 1, got 0
+      at expectEqual (~/Developer/zgw-wt/fix-bug610-87ebaa3a/test/unit/android-mutation-evidence.guards.ts:35:37)
+      at <anonymous> (~/Developer/zgw-wt/fix-bug610-87ebaa3a/test/unit/android-mutation-evidence.guards.ts:81:4)
+(fail) bug 610: a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break [89.26ms]
+30 | 	readonly stderr: string;
+31 | 	readonly evidence: ReadonlyMap<string, string>;
+32 | }
+33 | 
+34 | function expectEqual(actual: unknown, expected: unknown, what: string) {
+35 | 	if (actual !== expected) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                                         ^
+error: exit code: expected 1, got 0
+      at expectEqual (~/Developer/zgw-wt/fix-bug610-87ebaa3a/test/unit/android-mutation-evidence.guards.ts:35:37)
+      at <anonymous> (~/Developer/zgw-wt/fix-bug610-87ebaa3a/test/unit/android-mutation-evidence.guards.ts:90:4)
+(fail) bug 610: a log without a seed line is refused, not copied as ...-seed.txt [91.85ms]
+30 | 	readonly stderr: string;
+31 | 	readonly evidence: ReadonlyMap<string, string>;
+32 | }
+33 | 
+34 | function expectEqual(actual: unknown, expected: unknown, what: string) {
+35 | 	if (actual !== expected) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                                         ^
+error: evidence files ["android-accounts-20261212-170343-seed42.txt","android-host-path-20261212-170343-seed13276770816210\n13276770816210.txt"]: expected 1, got 2
+      at expectEqual (~/Developer/zgw-wt/fix-bug610-87ebaa3a/test/unit/android-mutation-evidence.guards.ts:35:37)
+      at <anonymous> (~/Developer/zgw-wt/fix-bug610-87ebaa3a/test/unit/android-mutation-evidence.guards.ts:101:4)
+(fail) bug 610: a refused log leaves the valid log beside it copied and keeps a failed Gradle exit code [100.65ms]
+
+ 1 pass
+ 3 fail
+Ran 4 tests across 1 file. [824.00ms]

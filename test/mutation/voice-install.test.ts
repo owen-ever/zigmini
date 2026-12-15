@@ -9,7 +9,12 @@ import { MUTATION_REGIONS } from "../unit/voice-install.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/voice-install.guards.ts"), timeoutMs: 30_000 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// Work 63902443 (bug 607 sweep).
+	"src/voice/install.ts#boolean-flip#1#rmSync(layout.download, { recursive: true, force: true });#copy2":
+		"the last rmSync of installUv (install.ts:180) runs only after existsSync(unpacked) passed (install.ts:176), and unpacked is a path under " +
+		"layout.download; renameSync then moves only that descendant out, so layout.download always exists here and force (which only matters for a missing path) changes nothing",
+};
 
 /** Moves a quoted "major.minor" pin such as VOICE_PYTHON ("3.12" -> "3.13"); NUMBER_SHIFT skips digits next to a dot. */
 const VERSION_SHIFT: MutationOperator = {

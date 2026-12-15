@@ -1,0 +1,97 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 1813018941,
+  "count": 10,
+  "candidates": 372,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
+    "src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);": "readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
+    "src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];": "claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499"
+  },
+  "ms": 2082,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/security/git-guard.ts",
+      "line": 761,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return null;#copy3",
+      "file": "src/security/git-guard.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 311
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return out;#copy2",
+      "file": "src/security/git-guard.ts",
+      "line": 391,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#catch { return false; }#copy2",
+      "file": "src/security/git-guard.ts",
+      "line": 224,
+      "operator": "boolean-flip",
+      "before": "\t\tcatch { return false; }",
+      "after": "\t\tcatch { return true; }",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: false == true",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "src/security/git-guard.ts#return-change#0#return null;#copy3",
+      "file": "src/security/git-guard.ts",
+      "line": 65,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return code.length;#copy2",
+      "file": "src/security/git-guard.ts",
+      "line": 716,
+      "operator": "statement-deletion",
+      "before": "\t\treturn code.length;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 314
+    },
+    {
+      "id": "src/security/git-guard.ts#return-change#0#return null;#copy2",
+      "file": "src/security/git-guard.ts",
+      "line": 761,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": [
+    "src/security/git-guard.ts#statement-deletion#0#return null;#copy3",
+    "src/security/git-guard.ts#statement-deletion#0#return code.length;#copy2"
+  ]
+}

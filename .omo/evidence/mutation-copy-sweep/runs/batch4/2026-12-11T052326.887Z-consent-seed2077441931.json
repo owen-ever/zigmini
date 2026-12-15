@@ -1,0 +1,111 @@
+{
+  "target": "consent gate",
+  "seed": 2077441931,
+  "count": 16,
+  "candidates": 100,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return true;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\treturn true;",
+      "after": "",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return true;#copy3",
+      "file": "src/consent/consent.ts",
+      "line": 213,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#return true;#copy3",
+      "file": "src/consent/consent.ts",
+      "line": 213,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#return true;#copy4",
+      "file": "src/consent/consent.ts",
+      "line": 219,
+      "operator": "boolean-flip",
+      "before": "\treturn true;",
+      "after": "\treturn false;",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return true;#copy4",
+      "file": "src/consent/consent.ts",
+      "line": 219,
+      "operator": "statement-deletion",
+      "before": "\treturn true;",
+      "after": "",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/consent/consent.ts#return-change#0#return null;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 77,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 96
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#mkdirSync(home, { recursive: true });#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 116,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(home, { recursive: true });",
+      "after": "\tmkdirSync(home, { recursive: false });",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-4FTA4n/zgw-consent-K9LsYV/home'",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#return true;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 143,
+      "operator": "boolean-flip",
+      "before": "\treturn true;",
+      "after": "\treturn false;",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    }
+  ],
+  "survivors": [
+    "src/consent/consent.ts#statement-deletion#0#return null;#copy2"
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "target": "agent isolation todo 14: omo-5.1.79-agent-isolation-t14.patch dispatch.js lineage registry, inherited authority, executor and owner, child model fence, inherited file policy and skill refusal (ENGINE_GUARDS)",
+  "seed": 1737979876,
+  "counts": {
+    "engine": {
+      "candidates": 172,
+      "sample": 14
+    }
+  },
+  "excluded": {},
+  "ms": 4410,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (link !== undefined) {#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 607,
+      "operator": "equality-flip",
+      "before": "+    if (link !== undefined) {",
+      "after": "+    if (link === undefined) {",
+      "killedBy": "T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 225,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#negation-removal#0#+    if (parent === undefined || !externalAuthorities.has(parent))#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 351,
+      "operator": "negation-removal",
+      "before": "+    if (parent === undefined || !externalAuthorities.has(parent))",
+      "after": "+    if (parent === undefined || externalAuthorities.has(parent))",
+      "killedBy": "T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start: agent_child_parent_unconfirmed",
+      "verdict": "killed",
+      "ms": 219,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (link !== undefined)#copy4",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 276,
+      "operator": "equality-flip",
+      "before": "+    if (link !== undefined)",
+      "after": "+    if (link === undefined)",
+      "killedBy": "T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start: agent_child_authority_unconfirmed",
+      "verdict": "killed",
+      "ms": 221,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+            return decision.action === \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 415,
+      "operator": "equality-flip",
+      "before": "+            return decision.action === \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;",
+      "after": "+            return decision.action !== \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;",
+      "killedBy": "T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 223,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+            return decision.action === \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 505,
+      "operator": "equality-flip",
+      "before": "+            return decision.action === \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;",
+      "after": "+            return decision.action !== \"hold\" ? { action: \"deny\", reason: `agent_child_no_grant:${decision.reason ?? \"hold\"}` } : decision;",
+      "killedBy": "T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 221,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (link !== undefined)#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 672,
+      "operator": "equality-flip",
+      "before": "+    if (link !== undefined)",
+      "after": "+    if (link === undefined)",
+      "killedBy": "T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command: undefined is not an object (evaluating 'link.snapshot')",
+      "verdict": "killed",
+      "ms": 218,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (link !== undefined)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 188,
+      "operator": "equality-flip",
+      "before": "+    if (link !== undefined)",
+      "after": "+    if (link === undefined)",
+      "killedBy": "T14 engine: a child sends only to its root parent's model and allowed fallbacks; other sessions are not fenced by it: undefined is not an object (evaluating 'link.snapshot')",
+      "verdict": "killed",
+      "ms": 216,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#boolean-flip#0#+        return { allow: false, reason: \"agent_parent_path_policy_unavailable\" };#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 456,
+      "operator": "boolean-flip",
+      "before": "+        return { allow: false, reason: \"agent_parent_path_policy_unavailable\" };",
+      "after": "+        return { allow: true, reason: \"agent_parent_path_policy_unavailable\" };",
+      "killedBy": "T14 transfer: the child's launches, file rule, models, owner and skills are the parent's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 223,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#logical-flip#0#+    if (parent === undefined || !externalAuthorities.has(parent))#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 351,
+      "operator": "logical-flip",
+      "before": "+    if (parent === undefined || !externalAuthorities.has(parent))",
+      "after": "+    if (parent === undefined && !externalAuthorities.has(parent))",
+      "killedBy": "T14 transfer: the parent's end stops the child; an invalid, foreign, reused or unconfirmed transfer never opens one: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 274,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#boolean-flip#0#+        return false;#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 137,
+      "operator": "boolean-flip",
+      "before": "+        return false;",
+      "after": "+        return true;",
+      "killedBy": "T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 216,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#negation-removal#0#+            if (!parent)#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 120,
+      "operator": "negation-removal",
+      "before": "+            if (!parent)",
+      "after": "+            if (parent)",
+      "killedBy": "T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 218,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#boolean-flip#0#+        return false;#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 145,
+      "operator": "boolean-flip",
+      "before": "+        return false;",
+      "after": "+        return true;",
+      "killedBy": "T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 216,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (link !== undefined) {#copy3",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 629,
+      "operator": "equality-flip",
+      "before": "+    if (link !== undefined) {",
+      "after": "+    if (link === undefined) {",
+      "killedBy": "T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 226,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch#equality-flip#0#+    if (parent === undefined || !externalAuthorities.has(parent))#copy2",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch",
+      "line": 351,
+      "operator": "equality-flip",
+      "before": "+    if (parent === undefined || !externalAuthorities.has(parent))",
+      "after": "+    if (parent !== undefined || !externalAuthorities.has(parent))",
+      "killedBy": "T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start: agent_child_parent_unconfirmed",
+      "verdict": "killed",
+      "ms": 217,
+      "suite": "engine"
+    }
+  ],
+  "survivors": []
+}

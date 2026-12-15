@@ -1,0 +1,7 @@
+{
+  "suite": "test/mutation/accounts-rpc.test.ts",
+  "seed": 508470136,
+  "excluded": {},
+  "survivors": [],
+  "regions": {}
+}

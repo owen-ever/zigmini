@@ -48,7 +48,7 @@ import {
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
-import { mountAccounts, mountAccountsHead } from "./accounts.js";
+import { mountAccounts } from "./accounts.js";
 import { mountNotion, mountSetup } from "./onboarding.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
@@ -2319,8 +2319,6 @@ function connect() {
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
 		const e = JSON.parse(m.data);
-		// Web onboarding todo 7: the header's sign-in notice follows the gateway's events (web/accounts.js picks the ones it needs).
-		void accountsHead.event(e);
 		onServerEvent(e, generation, statusGeneration);
 	};
 	ws.onclose = () => {
@@ -5312,19 +5310,16 @@ accessEls.form.onsubmit = async (ev) => {
 	}
 };
 
-// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section, the header's sign-in notice, the Notion
-// field and the setup steps of /setup. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
+// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section, the Notion field and the setup steps of
+// /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
+// the section's summary line says when an account must sign in again. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
 // binds them to the page. The accounts and Notion routes are Mac-only on the server (src/owner-guard.ts), so each request
 // carries this page's owner proof; the status every caller may read goes through the plain fetch.
 const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
-const accountsHead = mountAccountsHead({ notice: $("accounts-attention"), button: $("accounts-open"), fetch: (path, init) => fetch(path, init), open: () => openAccounts() });
 const accountsPanel = mountAccounts({
 	document, body: $("accounts-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init),
 	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
-	onStatus: (status) => {
-		accountsHead.status(status);
-		setup.status(status);
-	},
+	onStatus: (status) => setup.status(status),
 });
 const notionToken = mountNotion({ status: $("notion-status"), form: $("notion-form"), input: $("notion-token"), save: $("notion-save"), message: $("notion-message"), request: accountsRequest });
 const setup = mountSetup({
@@ -5332,7 +5327,6 @@ const setup = mountSetup({
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
 	section: (id) => $(id), enroll: $("enroll"), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
 });
-void accountsHead.refresh();
 
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
 const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
@@ -5571,7 +5565,7 @@ function closeSettings() {
 	setup.closed();
 }
 
-/** The header's sign-in button, the re-login notice's button and a sign-in error line: the settings at the accounts section. */
+/** A sign-in error line: the settings at the accounts section. */
 function openAccounts() {
 	openSettings();
 	const section = $("accounts");

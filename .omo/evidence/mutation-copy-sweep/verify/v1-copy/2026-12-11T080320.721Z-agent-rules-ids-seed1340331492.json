@@ -1,0 +1,55 @@
+{
+  "target": "common rule ids (src/agent-rules.ts, src/cli/rules.ts)",
+  "seed": 1340331492,
+  "count": 20,
+  "candidates": 63,
+  "excluded": {},
+  "ms": 506,
+  "results": [
+    {
+      "id": "src/cli/rules.ts#number-shift#0#return 2;#copy2",
+      "file": "src/cli/rules.ts",
+      "line": 45,
+      "operator": "number-shift",
+      "before": "\t\treturn 2;",
+      "after": "\t\treturn 3;",
+      "killedBy": "cli-without-a-package-file-exits-2-with-one-error-and-no-output: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/cli/rules.ts#statement-deletion#0#return 0;#copy2",
+      "file": "src/cli/rules.ts",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: null is not an object (evaluating 'raw.split')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/cli/rules.ts#number-shift#0#return 0;#copy2",
+      "file": "src/cli/rules.ts",
+      "line": 54,
+      "operator": "number-shift",
+      "before": "\t\treturn 0;",
+      "after": "\t\treturn 1;",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/cli/rules.ts#statement-deletion#0#return 2;#copy2",
+      "file": "src/cli/rules.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 2;",
+      "after": "",
+      "killedBy": "cli-without-a-package-file-exits-2-with-one-error-and-no-output: null is not an object (evaluating 'raw.split')",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}

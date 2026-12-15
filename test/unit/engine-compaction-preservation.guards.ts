@@ -175,6 +175,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(result.accepted, true);
 		deepStrictEqual([result.counts.remote, result.counts.text], [0, 1]);
 	} },
+	// Work 63902443 (bug 607 sweep): applyCompaction's own failure frame (an error after the apply) keeps the idle flag too.
+	{ name: "an idle apply that fails after it was applied ends with a non-blocking failure frame", run: async (modules) => {
+		const result = await modules.run({ idleApply: true, contextChangedError: true });
+		const frames = result.events.filter((event) => event.type === "compaction_start" || event.type === "compaction_end");
+		deepStrictEqual(frames.map((frame) => [frame.type, frame.blocking, frame.result === undefined]),
+			[["compaction_start", false, true], ["compaction_end", false, false], ["compaction_end", false, true]]);
+	} },
 	{ name: "failed idle warm summary is inherited without a second dispatch", run: async (modules) => preserved(await modules.run({ warm: true, providerFailure: "quota" }), "quota") },
 	{ name: "blocking failure cannot resume queued work", run: async (modules) => preserved(await modules.run({ blocking: true, providerFailure: "quota" }), "quota") },
 	{ name: "blocking inherits failed idle warm work without a second dispatch", run: async (modules) => preserved(await modules.run({ warm: true, blocking: true, providerFailure: "quota" }), "quota") },

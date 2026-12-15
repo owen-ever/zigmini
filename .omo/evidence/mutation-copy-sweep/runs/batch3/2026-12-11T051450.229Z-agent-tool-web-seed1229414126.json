@@ -1,0 +1,22 @@
+{
+  "target": "294 item 9 web/decisions.js tool grant card + web/agents.js tool permission editor",
+  "seed": 1229414126,
+  "count": 24,
+  "candidates": 243,
+  "excluded": {},
+  "ms": 141,
+  "results": [
+    {
+      "id": "web/agents.js#boolean-flip#0#widened = true;#copy2",
+      "file": "web/agents.js",
+      "line": 1838,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\twidened = true;",
+      "after": "\t\t\t\twidened = false;",
+      "killedBy": "an-edit-is-classified-as-unchanged-narrowing-or-widening-with-the-exact-differences: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    }
+  ],
+  "survivors": []
+}

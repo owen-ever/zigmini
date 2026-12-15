@@ -1,0 +1,41 @@
+START 2026-12-11T14:12:48+0900
+/dev/disk3s5   482797652 364679564  84537812    82% 12928268 845378120    2%   /System/Volumes/Data
+ 12544 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation heavy-slot.test.ts
+$ bun scripts/mutation-run.ts heavy-slot.test.ts
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=88037
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/heavy-slot.test.ts:
+MUTATION_SEED seed=1699542562 sample=16 candidates=139 excluded=0
+MUTATION_CONTROL ms=225 limit=10000
+MUTANT {"file":"host/heavy-slot.ts","line":70,"operator":"statement-deletion","before":"return needsSlot(env, kind) && isExclusive(kind) && isKind(outer) ? outer : null;","after":"","killedBy":"bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused: android"}
+MUTANT {"file":"host/heavy-slot.ts","line":175,"operator":"equality-flip","before":"if (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);","after":"if (guardOwner === null && !alive(guardOwner)) discard(dir, guard, process.pid);","killedBy":"a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/heavy-slot.ts","line":296,"operator":"statement-deletion","before":"if (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || \"(없음)\"}\\n${USAGE}` };","after":"","killedBy":"parses-run-kind-and-command: [\"run\",\"total\",\"--\",\"x\"]"}
+MUTANT {"file":"host/heavy-slot.ts","line":305,"operator":"equality-flip","before":"if (code !== null) return code;","after":"if (code === null) return code;","killedBy":"exit-status-keeps-codes-and-signals: Expected values to be strictly equal:"}
+MUTANT {"file":"host/heavy-slot.ts","line":175,"operator":"logical-flip","before":"if (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);","after":"if (guardOwner !== null || !alive(guardOwner)) discard(dir, guard, process.pid);","killedBy":"a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/heavy-slot.ts","line":218,"operator":"equality-flip","before":"const name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;","after":"const name = totals.length !== (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true"}
+MUTANT {"file":"host/heavy-slot.ts","line":82,"operator":"number-shift","before":"return { ...clean, LANG: \"en_US.UTF-8\" };","after":"return { ...clean, LANG: \"en_US.UTF-9\" };","killedBy":"bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/heavy-slot.ts","line":161,"operator":"logical-flip","before":"if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });","after":"if (Number.isSafeInteger(pid) || !alive(pid)) rmSync(join(dir, name), { force: true });","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-BOd9mz/zgw-heavy-slot-34cnb6/.wait-942.json'"}
+MUTANT {"file":"host/heavy-slot.ts","line":223,"operator":"statement-deletion","before":"return null;","after":"","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: The \"paths[1]\" property must be of type string, got undefined"}
+MUTANT {"file":"host/heavy-slot.ts","line":216,"operator":"logical-flip","before":"if (totals.length > 0 && !exclusive) break;","after":"if (totals.length > 0 || !exclusive) break;","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Expected values to be strictly equal:"}
+MUTANT {"file":"host/heavy-slot.ts","line":106,"operator":"statement-deletion","before":"return true;","after":"","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true"}
+MUTANT {"file":"host/heavy-slot.ts","line":325,"operator":"equality-flip","before":"if (outer !== null) {","after":"if (outer === null) {","killedBy":"runs-the-command-inside-a-slot-and-keeps-its-exit-code: Expected values to be strictly equal:"}
+MUTANT {"file":"host/heavy-slot.ts","line":219,"operator":"equality-flip","before":"if (name === undefined) {","after":"if (name !== undefined) {","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true"}
+MUTANT {"file":"host/heavy-slot.ts","line":284,"operator":"boolean-flip","before":"rmSync(marker, { force: true });","after":"rmSync(marker, { force: false });","killedBy":"acquire-tolerates-its-wait-record-removed-by-someone-else: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-BOd9mz/zgw-heavy-slot-yCjcH6/.wait-1073.json'"}
+MUTANT {"file":"host/heavy-slot.ts","line":178,"operator":"equality-flip","before":"if (ownerOf(path) === owner && (owner !== null || isLeftover(path, now))) {","after":"if (ownerOf(path) === owner && (owner === null || isLeftover(path, now))) {","killedBy":"a-dead-mutation-waiter-blocks-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/heavy-slot.ts","line":210,"operator":"equality-flip","before":"if (waiter !== null && waiter !== pid) return null;","after":"if (waiter === null && waiter !== pid) return null;","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true"}
+MUTATION_RESULT seed=1699542562 killed=16/16 ms=1735
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-bug608-nested-slot-78679eeb/.omo/evidence/mutation/2026-12-11T051252.400Z-heavy-slot-seed1699542562.json
+(pass) improvement 40 guard tests kill a seeded sample of code mutants of heavy-slot.ts [1736.99ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.76s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+END 2026-12-11T14:12:52+0900
+/dev/disk3s5   482797652 364680872  84536504    82% 12928293 845365040    2%   /System/Volumes/Data
+ 12656 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+MUT_DONE exit=0

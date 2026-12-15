@@ -35,18 +35,14 @@ test("the settings have the Model accounts section after Update and before Devic
 	expect(app).toContain('from "./accounts.js"');
 });
 
-test("the header has a hidden button and a hidden notice instead of the text notice, and app.js binds them to the accounts status, not to /api/health", () => {
-	expect(html).toMatch(/<span class="login-notice" id="accounts-attention" role="status" hidden><\/span>/);
-	expect(html).toMatch(/<button type="button" class="update-notice accounts-open" id="accounts-open" hidden><\/button>/);
-	expect(html).not.toContain('id="login-notice"');
-	expect(html).not.toContain("head.loginNotice");
+// Work c9818246: the chat header carries no sign-in notice or button; the settings section's summary line says when an
+// account must sign in again.
+test("the chat header has no sign-in notice or button, and nothing in app.js mounts one", () => {
+	const head = html.slice(html.indexOf('<header class="chat-head">'), html.indexOf("</header>", html.indexOf('<header class="chat-head">')));
+	expect(head).toContain('id="schema-notice"');
+	for (const id of ["accounts-attention", "accounts-open", "login-notice"]) expect(head).not.toContain(`id="${id}"`);
+	expect(app).not.toContain("mountAccountsHead");
 	expect(app).not.toContain("health?.providers");
-	expect(app).toContain('const accountsHead = mountAccountsHead({ notice: $("accounts-attention"), button: $("accounts-open"), fetch: (path, init) => fetch(path, init), open: () => openAccounts() });');
-	// The first read happens at page load; later ones follow the gateway's events (the header controller decides which).
-	expect(app).toContain("void accountsHead.refresh();");
-	const onmessage = app.slice(app.indexOf("ws.onmessage = (m) => {"), app.indexOf("ws.onclose ="));
-	expect(onmessage).toContain("void accountsHead.event(e);");
-	expect(onmessage).toContain("onServerEvent(e, generation, statusGeneration);");
 });
 
 test("app.js sends every accounts request with the owner proof and reads the section when the settings open", () => {

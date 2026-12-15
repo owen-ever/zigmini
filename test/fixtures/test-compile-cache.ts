@@ -16,19 +16,28 @@ const STOP_SIGNALS = ["SIGTERM", "SIGINT", "SIGHUP"] as const;
 
 export const OWNER_ENV = "ZGW_TEST_COMPILE_CACHE";
 
+/**
+ * Bug 572: the time limit of the removal hook. Bun gives a hook registered in the preload its default limit of 5 s; a
+ * file's setDefaultTimeout does not reach it. A shared contract run leaves about 49,000 entries (about 700 MiB, roughly
+ * 4,000 per engine clone), and removing them took 3.9 to 5.6 s, so the run failed with "(unnamed) a beforeEach/afterEach
+ * hook timed out" after all its tests passed. The removal is synchronous, so the limit cannot stop it; it only reports a
+ * removal slower than this, which would mean the cache has grown many times over.
+ */
+export const REMOVAL_LIMIT_MS = 120 * 1000;
+
 export function testCompileCache(env: Env, makeTemp: () => string): { readonly dir: string; readonly owned: boolean } {
 	const parent = env[OWNER_ENV];
 	if (parent !== undefined && parent !== "" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };
 	return { dir: makeTemp(), owned: true };
 }
 
-export function useTestCompileCache(atEnd: (cleanup: () => void) => void, env: Record<string, string | undefined> = process.env): void {
+export function useTestCompileCache(atEnd: (cleanup: () => void, limitMs: number) => void, env: Record<string, string | undefined> = process.env): void {
 	const cache = testCompileCache(env, () => mkdtempSync(join(tmpdir(), "zgw-compile-cache-")));
 	env.NODE_COMPILE_CACHE = cache.dir;
 	env[OWNER_ENV] = cache.dir;
 	if (!cache.owned) return;
 	const remove = () => rmSync(cache.dir, { recursive: true, force: true });
-	atEnd(remove);
+	atEnd(remove, REMOVAL_LIMIT_MS);
 	for (const signal of STOP_SIGNALS) {
 		process.once(signal, () => {
 			remove();

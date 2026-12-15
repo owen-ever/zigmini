@@ -1,0 +1,132 @@
+{
+  "target": "improvement 77 (src/runtime/slots.ts, src/runtime/generations.ts, src/omo/generations.ts)",
+  "seed": 787563197,
+  "count": 24,
+  "candidates": 208,
+  "excluded": {},
+  "ms": 1242,
+  "results": [
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.checkReady();#copy2",
+      "file": "src/omo/generations.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.checkReady();",
+      "after": "",
+      "killedBy": "removing-an-unsettled-generation-releases-the-held-ready-and-promote-reports-ready-when-the-old-active-is-down: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/runtime/slots.ts#logical-flip#0#if (typeof raw !== \"object\" || raw === null) return null;#copy2",
+      "file": "src/runtime/slots.ts",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "\tif (typeof raw !== \"object\" && raw === null) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null is not an object (evaluating 'r.schema')",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (slot === this.active) return;#copy2",
+      "file": "src/omo/generations.ts",
+      "line": 346,
+      "operator": "equality-flip",
+      "before": "\t\tif (slot === this.active) return;",
+      "after": "\t\tif (slot !== this.active) return;",
+      "killedBy": "a-relisted-old-generation-parks-only-the-sessions-it-no-longer-has: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (status === \"ready\") {#copy2",
+      "file": "src/omo/generations.ts",
+      "line": 391,
+      "operator": "equality-flip",
+      "before": "\t\tif (status === \"ready\") {",
+      "after": "\t\tif (status !== \"ready\") {",
+      "killedBy": "ready-waits-until-the-other-generation-listed-its-sessions-or-failed-to-connect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#1#if (typeof raw !== \"object\" || raw === null) return null;#copy2",
+      "file": "src/runtime/slots.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "\tif (typeof raw !== \"object\" || raw !== null) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/runtime/slots.ts#statement-deletion#0#if (typeof raw !== \"object\" || raw === null) return null;#copy2",
+      "file": "src/runtime/slots.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null is not an object (evaluating 'r.schema')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#if (typeof raw !== \"object\" || raw === null) return null;#copy2",
+      "file": "src/runtime/slots.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "\tif (typeof raw === \"object\" || raw === null) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.release(gen, \"session_closed\", \"generation_ended\");#copy2",
+      "file": "src/omo/generations.ts",
+      "line": 404,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.release(gen, \"session_closed\", \"generation_ended\");",
+      "after": "",
+      "killedBy": "an-old-generation-whose-omo-exited-releases-its-sessions-but-a-running-one-keeps-them: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/runtime/slots.ts#return-change#0#if (typeof raw !== \"object\" || raw === null) return null;#copy2",
+      "file": "src/runtime/slots.ts",
+      "line": 48,
+      "operator": "return-change",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "\tif (typeof raw !== \"object\" || raw === null) return \"context_changed\";",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.checkReady();#copy3",
+      "file": "src/omo/generations.ts",
+      "line": 384,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.checkReady();",
+      "after": "",
+      "killedBy": "one-generation-forwards-ready-at-once-and-sends-everything-to-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/omo/generations.ts#boolean-flip#0#this.readyPending = true;#copy2",
+      "file": "src/omo/generations.ts",
+      "line": 382,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tthis.readyPending = true;",
+      "after": "\t\t\t\tthis.readyPending = false;",
+      "killedBy": "one-generation-forwards-ready-at-once-and-sends-everything-to-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

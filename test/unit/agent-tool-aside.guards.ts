@@ -1058,6 +1058,54 @@ function T20_GUARDS(): Guard<Modules>[] {
 				for (const proc of s.fake.processes) proc.kill();
 			}
 		} },
+		// Work 63902443 (bug 607 sweep): screenshot, navigate and open repeat the checks of read, act and list_tabs line by line.
+		{ name: "T20-F: a screenshot of a tab that moved to a credential page reads no page; a move during it or a CLI failure publishes no image", run: async (m) => {
+			const { s, target } = withTab(m, linkTab([{ tag: "button", name: "Go" }]));
+			s.fake.inject = { beforeScript: (body) => { if (body === "screenshot") (s.fake.tabs.get("T1") as FakeTab).url = "https://site.example/login"; } };
+			deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "screenshot", targetHandle: target.handle }), { ok: false, refused: "protected_target", targetHandle: target.handle });
+			deepStrictEqual([s.fake.touched, target.state], [[], "suspended"]);
+			const moved = withTab(m, linkTab([{ tag: "button", name: "Go" }]));
+			moved.s.fake.midway = () => { (moved.s.fake.tabs.get("T1") as FakeTab).url = "https://evil.example/"; };
+			deepStrictEqual(await moved.s.adapter.invoke(moved.s.ctx, { operation: "screenshot", targetHandle: moved.target.handle }),
+				{ ok: false, refused: "origin_changed", targetHandle: moved.target.handle });
+			const broken = withTab(m, linkTab([{ tag: "button", name: "Go" }]));
+			broken.s.fake.stdoutOverride = "secret stack trace";
+			deepStrictEqual(await broken.s.adapter.invoke(broken.s.ctx, { operation: "screenshot", targetHandle: broken.target.handle }),
+				{ ok: false, refused: "aside_output_invalid", targetHandle: broken.target.handle });
+			strictEqual(broken.target.state, "active");
+		} },
+		{ name: "T20-M: a navigate CLI failure keeps the tab; a landing on a protected page suspends it even when the close fails; a navigation makes old refs stale", run: async (m) => {
+			const owned = async () => {
+				const s = setup(m, { grants: CONTROL });
+				const opened = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }) as Res;
+				const target = s.registry.ownedActive("a1")[0];
+				ok(target);
+				return { s, handle: String(opened.targetHandle), target };
+			};
+			const failed = await owned();
+			failed.s.fake.stdoutOverride = "secret stack trace";
+			deepStrictEqual(await failed.s.adapter.invoke(failed.s.ctx, { operation: "navigate_owned", targetHandle: failed.handle, url: "https://example.com/b" }),
+				{ ok: false, refused: "aside_output_invalid", targetHandle: failed.handle });
+			strictEqual(failed.target.state, "active");
+			const landed = await owned();
+			const pre = { targetId: landed.target.targetId, url: "https://example.com/a" };
+			landed.s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}${JSON.stringify({ pre, post: { targetId: landed.target.targetId, url: "https://example.com/login" } })}`;
+			deepStrictEqual(await landed.s.adapter.invoke(landed.s.ctx, { operation: "navigate_owned", targetHandle: landed.handle, url: "https://example.com/b" }),
+				{ ok: false, refused: "protected_target", targetHandle: landed.handle });
+			deepStrictEqual([landed.target.state, landed.s.registry.receipts.map((r) => [r.reason, r.outcome])], ["suspended", [["navigated_to_protected", "close_failed"]]]);
+			const stale = await owned();
+			(stale.s.fake.tabs.get(stale.target.targetId) as FakeTab).items = [{ ref: "e0", tag: "button", role: "", name: "Go" }];
+			const rev = await readRev(stale.s, stale.handle);
+			ok((await stale.s.adapter.invoke(stale.s.ctx, { operation: "navigate_owned", targetHandle: stale.handle, url: "https://example.com/b" }) as Res).ok);
+			deepStrictEqual(await stale.s.adapter.invoke(stale.s.ctx, { operation: "click", targetHandle: stale.handle, snapshotRevision: rev, ref: "e0" }),
+				{ ok: false, refused: "stale_ref", targetHandle: stale.handle });
+			deepStrictEqual([stale.s.fake.actions, stale.s.fake.calls.map((call) => call.body)], [[], ["open_owned", "read", "navigate_owned"]]);
+		} },
+		{ name: "T20-F: open_owned without a confirmed account is refused before any script", run: async (m) => {
+			const s = setup(m, { grants: CONTROL, account: () => null });
+			deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }), { ok: false, refused: "target_identity_unclear" });
+			deepStrictEqual([s.fake.calls.length, s.fake.processes.length], [0, 0]);
+		} },
 	];
 }
 

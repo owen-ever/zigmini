@@ -1,0 +1,34 @@
+{
+  "seed": 718647928,
+  "results": [
+    {
+      "before": "catch { return null; }",
+      "after": "catch { stat = { isFile: () => true, mode: 0o755 }; }",
+      "killedBy": [
+        "absent-accepted"
+      ]
+    },
+    {
+      "before": "!stat.isFile() || ",
+      "after": "",
+      "killedBy": [
+        "link-accepted"
+      ]
+    },
+    {
+      "before": "(stat.mode & 0o111) === 0",
+      "after": "false",
+      "killedBy": [
+        "plain-accepted"
+      ]
+    },
+    {
+      "before": ".digest(\"hex\") !== options.expectedSha256",
+      "after": ".digest(\"hex\") === \"\"",
+      "killedBy": [
+        "hash-accepted"
+      ]
+    }
+  ],
+  "survivors": []
+}

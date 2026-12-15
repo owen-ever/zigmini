@@ -1,0 +1,22 @@
+{
+  "target": "bug 113 decision reconcile on OMO status change (src/work.ts onStatus, src/store.ts receipt reconcile)",
+  "seed": 593690671,
+  "count": 16,
+  "candidates": 19,
+  "excluded": {},
+  "ms": 540,
+  "results": [
+    {
+      "id": "src/store.ts#statement-deletion#0#this.reconcileWorkCommandReceipts(workId);#copy2",
+      "file": "src/store.ts",
+      "line": 5143,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.reconcileWorkCommandReceipts(workId);",
+      "after": "",
+      "killedBy": "a work report reconciles accepted answer-command receipts of that work only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 217
+    }
+  ],
+  "survivors": []
+}

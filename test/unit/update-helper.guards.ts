@@ -551,6 +551,8 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		for (const bad of [null, 5, { ...state, phase: "x" }, { ...state, id: 1 }, { ...state, from: 1 }, { ...state, to: 1 }, { ...state, at: null }]) strictEqual(m.state.parseState(bad), null, JSON.stringify(bad));
 		strictEqual(m.state.parseRequest({ ...request(), noticeChanged: "no" }), null);
 		strictEqual(m.state.parseRequest({ ...request(), backup: 1 }), null);
+		// Work 63902443 (bug 607 sweep): a request file that holds no object reads as no request.
+		for (const value of [null, "request", 7]) strictEqual(m.state.parseRequest(value), null);
 		deepStrictEqual(m.state.parseRequest(request()), request());
 	} },
 	{ name: "the-watcher-publishes-each-phase-once-and-a-recent-result-once", run: (m) => {

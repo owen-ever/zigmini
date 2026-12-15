@@ -1,0 +1,34 @@
+seed=67994327473917 limit=12 perMutantTimeoutSeconds=2
+excluded notificationModeOf@ARETURN#0:returnNull: existing literal null return remains null
+excluded notificationModeOf@ARETURN#1:returnNull: existing literal null return remains null
+excluded notificationModeOf@ARETURN#2:returnNull: existing literal null return remains null
+excluded notificationModeOf@ARETURN#3:returnNull: existing literal null return remains null
+excluded notificationModeOf@ARETURN#4:returnNull: existing literal null return remains null
+excluded replyNotification@ARETURN#0:returnNull: existing literal null return remains null
+excluded replyNotification@ARETURN#1:returnNull: existing literal null return remains null
+excluded replyNotification@ARETURN#2:returnNull: existing literal null return remains null
+excluded replyNotification@ARETURN#3:returnNull: existing literal null return remains null
+excluded replyNotification@ARETURN#4:returnNull: existing literal null return remains null
+excluded replyNotification@ARETURN#5:returnNull: existing literal null return remains null
+excluded replyNotification@ARETURN#6:returnNull: existing literal null return remains null
+excluded replyNotificationAck@ICONST_0#0:0to1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded replyNotificationAck@ICONST_0#0:0to-1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded replyNotificationAck@ICONST_0#1:0to1: dead store to the inline marker $i$a$-buildJsonObject-ReplyNotificationsKt$replyNotificationAck$1, never read
+excluded replyNotificationAck@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-buildJsonObject-ReplyNotificationsKt$replyNotificationAck$1, never read
+excluded replyNotificationAck@ICONST_0#2:0to1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded replyNotificationAck@ICONST_0#2:0to-1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded replyNotificationAck@ICONST_0#3:0to1: dead store to the inline marker $i$a$-buildJsonObject-ReplyNotificationsKt$replyNotificationAck$1$1, never read
+excluded replyNotificationAck@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-buildJsonObject-ReplyNotificationsKt$replyNotificationAck$1$1, never read
+candidates=19 chosen=12
+notificationModeOf@IFNONNULL#0:negate killed: AssertionError
+notificationModeOf@IFEQ#1:negate killed: AssertionError
+notificationModeOf@IFEQ#2:negate killed: AssertionError
+replyNotification@IFNONNULL#5:negate killed: AssertionError
+notificationModeOf@IFNE#0:negate killed: AssertionError
+replyNotification@IFNONNULL#4:negate killed: AssertionError
+replyNotification@IFNONNULL#2:negate killed: AssertionError
+replyNotification@IFEQ#0:negate killed: AssertionError
+replyNotification@IFNE#0:negate killed: AssertionError
+notificationModeOf@IFEQ#3:negate killed: AssertionError
+notificationModeOf@IFNONNULL#1:negate killed: AssertionError
+replyNotificationAck@ARETURN#0:returnNull killed: NullPointerException

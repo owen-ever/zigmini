@@ -101,9 +101,26 @@ function httpsUrl(value: unknown): string | null {
 }
 
 /** Plan G21, all providers: an account the user has to sign in again (engine core/credential-accounts.js:24-31,83). */
+function accountNeedsUser(account: Row): boolean {
+	return account.signIn === "needs_sign_in" || account.signedOut === true ||
+		(account.blocked === true && (account.blockedReason === "auth_error" || account.blockedReason === "disabled"));
+}
+
+/**
+ * An account the engine can route a request to now: no block of any reason, signed in, and of the provider's own credential kind
+ * (engine credential-accounts.js accountCanServe; `unused` is a slot of the other kind the pool never picks).
+ */
+function accountServes(account: Row): boolean {
+	return account.blocked !== true && account.signedOut !== true && account.signIn !== "needs_sign_in" && account.unused !== true;
+}
+
+/**
+ * Bug 609: a provider needs the user only when one of its accounts must sign in again and no other account can serve. One account
+ * sitting out the engine's 15-minute auth re-probe beside a serving one is not a provider-wide re-login: the other account keeps the
+ * chat going, and the blocked account shows its block on its own row of the settings.
+ */
 export function needsAttention(accounts: readonly Row[]): boolean {
-	return accounts.some((account) => account.signIn === "needs_sign_in" || account.signedOut === true ||
-		(account.blocked === true && (account.blockedReason === "auth_error" || account.blockedReason === "disabled")));
+	return accounts.some(accountNeedsUser) && !accounts.some(accountServes);
 }
 
 /** The listing fields a surface may show; e-mail, organization, display name and check messages stay in the engine. */
@@ -184,7 +201,7 @@ export class AccountsService {
 		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map(accountView));
 	}
 
-	/** Plan G32: ready when one provider is configured and none of its accounts needs the user. Opens the session when needed. */
+	/** Plan G32: ready when one provider is configured and does not need the user (needsAttention). Opens the session when needed. */
 	async status(): Promise<AccountsStatus> {
 		const status = await this.readStatus();
 		this.deps.onStatus?.(status);

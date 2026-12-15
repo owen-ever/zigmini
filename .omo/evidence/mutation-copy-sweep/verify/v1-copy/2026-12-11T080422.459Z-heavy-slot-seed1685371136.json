@@ -1,0 +1,68 @@
+{
+  "target": "improvement 40 host/heavy-slot.ts",
+  "seed": 1685371136,
+  "count": 16,
+  "candidates": 138,
+  "excluded": {
+    "host/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch (heavy-slot.ts:125): without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false"
+  },
+  "ms": 599,
+  "results": [
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#return false;#copy2",
+      "file": "host/heavy-slot.ts",
+      "line": 140,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "bug-520-keeps-a-pidless-slot-name-that-is-not-a-folder: a file in the slot folder was reclaimed as a leftover",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#rmSync(temp, { recursive: true, force: true });#copy2",
+      "file": "host/heavy-slot.ts",
+      "line": 111,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(temp, { recursive: true, force: true });",
+      "after": "\t\trmSync(temp, { recursive: false, force: true });",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-I3JLhs/zgw-heavy-slot-WSD8Kr/.claim-total-1-942",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return reaped;#copy2",
+      "file": "host/heavy-slot.ts",
+      "line": 186,
+      "operator": "statement-deletion",
+      "before": "\treturn reaped;",
+      "after": "",
+      "killedBy": "reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#mkdirSync(dir, { recursive: true });#copy2",
+      "file": "host/heavy-slot.ts",
+      "line": 264,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tmkdirSync(dir, { recursive: true });",
+      "after": "\t\t\t\tmkdirSync(dir, { recursive: false });",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-I3JLhs/zgw-heavy-slot-q5nO6p'",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#1#rmSync(temp, { recursive: true, force: true });#copy2",
+      "file": "host/heavy-slot.ts",
+      "line": 111,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(temp, { recursive: true, force: true });",
+      "after": "\t\trmSync(temp, { recursive: true, force: false });",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-I3JLhs/zgw-heavy-slot-grjcAX/.claim-total-1-941'",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": []
+}

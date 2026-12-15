@@ -1,0 +1,33 @@
+{
+  "target": "improvement 162 zigmini rotate-main (src/cli/rotate-main.ts)",
+  "seed": 101034318,
+  "count": 20,
+  "candidates": 135,
+  "excluded": {},
+  "ms": 314,
+  "results": [
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (waited.kind !== \"ready\") return stopped(deps, waited, options.waitMs);#copy2",
+      "file": "src/cli/rotate-main.ts",
+      "line": 237,
+      "operator": "statement-deletion",
+      "before": "\tif (waited.kind !== \"ready\") return stopped(deps, waited, options.waitMs);",
+      "after": "",
+      "killedBy": "restart-checks-before-stop-leave-the-gateway-alone: undefined is not an object (evaluating 'waited.health.active')",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (waited.kind !== \"ready\") return stopped(deps, waited, options.waitMs);#copy2",
+      "file": "src/cli/rotate-main.ts",
+      "line": 237,
+      "operator": "equality-flip",
+      "before": "\tif (waited.kind !== \"ready\") return stopped(deps, waited, options.waitMs);",
+      "after": "\tif (waited.kind === \"ready\") return stopped(deps, waited, options.waitMs);",
+      "killedBy": "restart-runs-every-step-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    }
+  ],
+  "survivors": []
+}
