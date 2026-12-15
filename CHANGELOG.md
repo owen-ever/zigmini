@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 2.5.2-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.5.1-beta to 2.5.2-beta update 10/0). Docs only; no behavior change.
+
 ## 2.5.2-beta - 2026-12-15
 
 Regular release, Android versionCode 54, engine `5.1.79-zgw.18` (unchanged). PATCH by semantic versioning: the bundle (origin/dev 9797a395) changes only the agent rules text, with no new feature and no code change. Users see the main and work sessions follow common rule 16 (split work into phases and run independent sub-tasks in parallel with mass-ulw) more often, because it now goes into every request, and request rule 4 asks for needed context and a title or meaning next to every number or ID instead of short sentences with word limits. See the [release notes](docs/releases/2.5.2-beta.md) or the [Korean release notes](docs/releases/2.5.2-beta.ko.md).
