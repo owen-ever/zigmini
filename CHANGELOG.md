@@ -4,6 +4,21 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 2.5.2-beta - 2026-12-15
+
+Regular release, Android versionCode 54, engine `5.1.79-zgw.18` (unchanged). PATCH by semantic versioning: the bundle (origin/dev 9797a395) changes only the agent rules text, with no new feature and no code change. Users see the main and work sessions follow common rule 16 (split work into phases and run independent sub-tasks in parallel with mass-ulw) more often, because it now goes into every request, and request rule 4 asks for needed context and a title or meaning next to every number or ID instead of short sentences with word limits. See the [release notes](docs/releases/2.5.2-beta.md) or the [Korean release notes](docs/releases/2.5.2-beta.ko.md).
+
+**Operator changes:** none to do. The new rules apply from the first new main or work session after the update; sessions that are already open keep the old rules. The update keeps engine `5.1.79-zgw.18`.
+
+**Compatibility:** no data migration and no flag change. Common rule 16 keeps its number and id `0e5fa9` with a one-line pointer, so references such as "common rule 20" stay valid. An install's own rules file (`~/.zigmini/rules.md`) is not touched.
+
+**Verification:** the rule change had passed only `zigmini scan`, and `zigmini merge-check --tested aab1356b --target origin/dev` judged the two rule files code (exit 1), so work fa2415fc ran `test:all` at origin/dev 9797a395 (exit 0, no failure; 2026-12-15 16:45 to 18:02 KST). `bun run test:mutation --list --base db12590f` found no mutation file that watches the two rule files and checked 3,145 anchor lines with 0 missing (`.omo/evidence/mutation/2026-12-15T090315.301Z-mutation-select.json`). The Android tests passed at 4c9b78dc (work 87ebaa3a); `android/` has changed only in version values since. The release commit changes only version values and documentation and runs `zigmini scan`. The release pack checks and the pre-publish install and update check run at publish.
+
+**Known issues:** the 16 survivors of bug 473, bug 612 (one Android answer statistics mutant survives), bug 606 (`test:all` from a work session without `--clean-env` fails one unit test) and bug 598 (fseventsd memory growth on this Mac, cause unknown) stay open; see [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
+
+- Agent rules (work a2ebd645): common rule 16 (split work into phases and run independent sub-tasks in parallel with mass-ulw) moves word for word to the end of the request rules (`assets/agent/gateway-request-rules.md`); its place in `assets/agent/gateway-rules.md` keeps number 16 and id `0e5fa9` with a one-line pointer, so references such as "common rule 20" stay valid. Request rule 4 drops the sentence "keep sentences short" with its word limits (20 words for procedures, 25 for descriptions) and adds sentences that keep needed context, write for a reader who has not seen the earlier conversation, and always give a title or meaning next to a number or ID. Why: sessions in other installs did not follow rule 16; the common rules go in once at session start, but the request rules go into every request. Effect: the main and work sessions of every install, from the first new session after the deploy and update. Rules text only; no code change.
+- Release evidence: 2.5.1-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.5.0-beta to 2.5.1-beta update 10/0). Docs only; no behavior change.
+
 ## 2.5.1-beta - 2026-12-15
 
 Regular release, Android versionCode 53, engine `5.1.79-zgw.18` (unchanged). PATCH by semantic versioning: the bundle (origin/dev d1e6353e) has fixes and one removal, no new feature. Users see two changes: the web and Android chat header no longer show the fixed sign-in row (work c9818246), and one blocked model account beside a working one no longer marks the whole provider "needs a new sign-in" or the gateway not ready (bug 609). The merge turn now wakes a waiting work that a claim would grant (bug 611). The rest changes developer tools and tests (bugs 572, 607, 608, 610, 613-616, part of 473) and documentation.
