@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 2.5.1-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.5.0-beta to 2.5.1-beta update 10/0). Docs only; no behavior change.
+
 ## 2.5.1-beta - 2026-12-15
 
 Regular release, Android versionCode 53, engine `5.1.79-zgw.18` (unchanged). PATCH by semantic versioning: the bundle (origin/dev d1e6353e) has fixes and one removal, no new feature. Users see two changes: the web and Android chat header no longer show the fixed sign-in row (work c9818246), and one blocked model account beside a working one no longer marks the whole provider "needs a new sign-in" or the gateway not ready (bug 609). The merge turn now wakes a waiting work that a claim would grant (bug 611). The rest changes developer tools and tests (bugs 572, 607, 608, 610, 613-616, part of 473) and documentation.
