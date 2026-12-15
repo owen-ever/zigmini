@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Agent rules (work a2ebd645): common rule 16 (split work into phases and run independent sub-tasks in parallel with mass-ulw) moves word for word to the end of the request rules (`assets/agent/gateway-request-rules.md`); its place in `assets/agent/gateway-rules.md` keeps number 16 and id `0e5fa9` with a one-line pointer, so references such as "common rule 20" stay valid. Request rule 4 drops the sentence "keep sentences short" with its word limits (20 words for procedures, 25 for descriptions) and adds sentences that keep needed context, write for a reader who has not seen the earlier conversation, and always give a title or meaning next to a number or ID. Why: sessions in other installs did not follow rule 16; the common rules go in once at session start, but the request rules go into every request. Effect: the main and work sessions of every install, from the first new session after the deploy and update. Rules text only; no code change.
 - Release evidence: 2.5.1-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.5.0-beta to 2.5.1-beta update 10/0). Docs only; no behavior change.
 
 ## 2.5.1-beta - 2026-12-15
