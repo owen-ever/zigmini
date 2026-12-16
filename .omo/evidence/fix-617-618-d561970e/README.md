@@ -48,4 +48,33 @@
 | ChatGPT 새 로그인, Continue with ChatGPT | `https://auth.openai.com/api/accounts/authorize`, `ext_agent_host_id` 있음 |
 | 취소 | phase `failed`, error `cancelled` |
 
+격리 게이트웨이는 22:50 KST에 껌습니다(운영자가 실제 계정 확인을 지금 할 수 없음, main 지시 command_seq 3). 다시 띄우는 방법은 `isolated-relaunch.md`입니다.
+
 첫 실행은 격리 실행 스크립트의 PATH에 `node`가 없어 엔진이 시작하지 못했습니다(엔진 실행 파일이 `#!/usr/bin/env node`). 스크립트의 PATH만 고쳐 다시 띄웠습니다. 제품 코드와 관계없습니다.
+
+## 전체 시험(test:all)
+
+모두 `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all`입니다.
+
+| 커밋 | 기준 | 결과 |
+| --- | --- | --- |
+| `94982010` | origin/dev `848aef12` | 종료 1. 단위 6818 통과, 1 실패(`357 compaction package: current candidate and runtime share exact patch bindings`). 계약 단계는 돌지 않음(`runs/test-all-94982010-unit-fail.txt`) |
+| `18794ac6` | origin/dev `848aef12` | 종료 0. 단위 6819 통과·0 실패, 계약 601(건너뜀 1)·0 실패, 따로 도는 파일 모두 통과, 작업 폴더 변화 없음 |
+| `c891c135` | origin/dev `82a81e16`을 합친 트리 | 종료 0. 단위·계약 모두 실패 없음, 작업 폴더 변화 없음(2026-12-17 02:4x~03:58 KST) |
+
+실패 1건의 원인(확인됨): 19판이 매니페스트 끝에 `modes/rpc/login-prompts.js` 항목을 더했는데, `test/unit/engine-compaction-original-package.guards.ts`의 뒤쪽 파일 목록에 이 파일이 없어 체인 구간이 한 칸 밀렸습니다. 목록 끝에 이 파일을 넣었고, 고정 체인 해시는 그대로 두고 8/8 통과했습니다(`runs/package-guard-after-fix.raw.txt`).
+
+`c891c135` 시험 도중 origin/dev가 `f284a90f`(작업 d682191c, 계정 고정)로 움직였습니다. `zigmini merge-check --tested c891c135 --target origin/dev`는 종료 3(CHANGELOG.md 충돌)입니다. dev 머지 때 최신 origin/dev를 합치고 충돌을 푼 뒤 최종 시험을 다시 돌려야 합니다.
+
+## 새 시드 뮤테이션 (dev 머지 전 규칙)
+
+`bun run test:mutation --base 82a81e16`(무거운 명령 mutation 슬롯, 트리 `c891c135`): 바뀐 파일을 감시하는 4개 파일, 기준 줄 3,149개 누락 0. 4개 모두 통과, 살아남은 변이 없음(`runs/mutation-fresh-seed.raw.txt`).
+
+| 파일 | 시드 | 결과 |
+| --- | --- | --- |
+| `accounts-api.test.ts` | 227662190 | 변이 132개, 살아남음 0 |
+| `attachment-engine.test.ts` | 3874679310, 780638153 | 모두 잡음 |
+| `engine-5179-rpc-login.test.ts` | 418779145 | 4/4 잡음 |
+| `required-question-resume.test.ts` | 1674492254 | 15/15 잡음 |
+
+새 시험 사례는 계약 5, 단위 6, 뮤테이션 감시 1파일(실행마다 감시 4개)입니다. 뮤테이션 감시는 15개 중 4개(27%)입니다.
