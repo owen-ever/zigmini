@@ -16,3 +16,16 @@ All of them write the same stored value. The gateway calls the engine RPC `accou
 - `fail-first-gateway.md`: the new gateway guards fail on origin/dev 848aef12 and pass on this branch.
 - `isolated-gateway-pin.md`: a real isolated gateway and engine; the phone's pin and unpin change the engine's stored pin.
 - Screen captures (Robolectric, 390 dp; `AccountsScreenTest.everyAccountShowsItsPinAndPinsOrUnpinsFromThePhone`): `accounts-pin-before-390.png`, `accounts-pin-after-390.png`, `accounts-pin-korean-390.png`. The repository keeps PNG files under `.omo` out of git (`.gitignore` `.omo/**/*.png`), so they are kept in the main checkout at `~/Developer/zigmini-gateway/.omo/evidence/account-pin-d682191c/screens/`. `./android/build.sh screens` makes them again in `android/app/build/screenshots/`.
+
+## Final gates (merged tree with origin/dev 82a81e16)
+
+| Gate | Commit | Command | Result |
+| --- | --- | --- | --- |
+| test:all | 379e4eb8 | `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all` | exit 0; unit 419 shared + 5 alone, contract 150 shared + 3 alone, failed=none; tree clean; 7628 pass, 0 fail |
+| test:all (first round) | 2ee4f3f0 | same | exit 0; same counts |
+| Android | 2ee4f3f0 | `bun run heavy android --clean-env -- ./android/build.sh test` | BUILD SUCCESSFUL; 912 tests, 0 failed, 11 skipped; debug APK built. 379e4eb8 changes no Android file. |
+| Gateway mutation | 379e4eb8 | `bun run heavy mutation --clean-env -- bun run test:mutation` | seed 1442141257, 133 mutants, 0 survived; `pinRoute` `return OK;` deletion killed (`mutation/web-onboarding-login-task-4-seed1442141257.json`) |
+| Gateway mutation (first round) | 2ee4f3f0 | same | seed 73703817, 132 mutants, 0 survived; it showed the one-line `pinRoute` gave no mutant, fixed in 5ff12e2c |
+| Android mutation | 2ee4f3f0 | `bun run heavy mutation --clean-env -- ./android/build.sh mutation '' dev.zigmini.app.AccountsMutationTest` | seed 438643923377465, 40 of 186 candidates, 40 killed, 0 survived; `accountCanPin` and `accountPinName` mutants killed |
+
+New tests: gateway guard `writes: a phone pins and unpins ...` (mutation group `writes`), contract phone pin/unpin with the engine store check, Android `guardPinName` and the pin cases of `guardAccountRows` (both run by `AccountsMutationTest`), `AccountsApiTest` pin test, `AccountsModelTest` pin test, `AccountsScreenTest` pin screen test. Mutation-watched: 3 of 7 (43%).
