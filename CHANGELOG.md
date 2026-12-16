@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Agent writing rules: the per-request rules (`assets/agent/gateway-request-rules.md`, item 4) now say to keep sentences short (25 words for procedures and descriptions, counted in English), to split long sentences instead of shortening them, and never to leave out explanations. The base rules (`assets/agent/gateway-rules.md`, rule 17 item 4) raise the procedure limit from 20 to 25 words. Why: a bare "keep sentences short" rule led agents to drop explanations to make sentences shorter. Effect: applies to the main and work sessions of every installation, in new sessions after a deploy and update. No migration needed.
 - Release evidence: 2.5.2-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.5.1-beta to 2.5.2-beta update 10/0). Docs only; no behavior change.
 
 ## 2.5.2-beta - 2026-12-15
