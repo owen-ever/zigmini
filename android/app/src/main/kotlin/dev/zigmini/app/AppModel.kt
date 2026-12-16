@@ -95,6 +95,7 @@ import dev.zigmini.app.ui.accountsStatus
 import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
+import dev.zigmini.app.ui.pinAccount
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.app.ui.ENGINE_CHECK_PATH
@@ -421,6 +422,7 @@ internal data class AppModelTestHooks(
     val answerAccountLogin: suspend (String, String) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
     val cancelAccountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
     val saveAccountKey: suspend (String, String) -> String? = { _, _ -> error("accounts are not configured") },
+    val pinAccount: suspend (String, String?) -> Unit = { _, _ -> error("accounts are not configured") },
     val openUrl: (String) -> Unit = {},
 )
 
@@ -2478,11 +2480,12 @@ class AppModel internal constructor(
 
     private fun updateAccounts(change: (AccountsState) -> AccountsState) = _ui.update { it.copy(accounts = change(it.accounts)) }
 
+    /** Work d682191c: the gateway's reason (for `engine_error` the engine's own words) goes with the code's line. */
     private fun accountFailure(e: Exception): String =
-        if (e is GatewayException) accountErrorText(e.error, null, _ui.value.uiLanguage) else describe(e)
+        if (e is GatewayException) accountErrorText(e.error, e.detail, _ui.value.uiLanguage) else describe(e)
 
     private fun accountsReadFailure(e: Exception): String =
-        if (e is GatewayException) accountErrorText(e.error, null, _ui.value.uiLanguage)
+        if (e is GatewayException) accountErrorText(e.error, e.detail, _ui.value.uiLanguage)
         else I18n.t(AccountsStrings, "accounts.failed.read", _ui.value.uiLanguage, "detail" to describe(e))
 
     fun openAccounts() {
@@ -2579,7 +2582,7 @@ class AppModel internal constructor(
         if (after?.phase == "done" && before?.phase != "done") loadAccounts()
     }
 
-    /** One request of this phone at a time: a sign-in start, an answer, a cancel or a key. A refusal leaves its reason, never what was sent. */
+    /** One request of this phone at a time: a sign-in start, an answer, a cancel, a key or a pin. A refusal leaves its reason, never what was sent. */
     private fun accountRequest(call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, then: () -> Unit) {
         val state = _ui.value
         if (state.connection != GatewaySocket.State.OPEN || state.accounts.busy) return
@@ -2648,6 +2651,13 @@ class AppModel internal constructor(
     fun saveAccountKey(provider: String, key: String) = accountRequest({ auth ->
         if (testHooks != null) testHooks.saveAccountKey(provider, key) else remote { saveAccountKey(provider, key, auth) }
         val change: (AccountsState) -> AccountsState = { it.copy(savedKey = provider) }
+        change
+    }) { loadAccounts() }
+
+    /** Work d682191c: [name] pins that account; null clears the provider's pin. The listing is read again to show the engine's pin. */
+    fun pinAccount(provider: String, name: String?) = accountRequest({ auth ->
+        if (testHooks != null) testHooks.pinAccount(provider, name) else remote { pinAccount(provider, name, auth) }
+        val change: (AccountsState) -> AccountsState = { it }
         change
     }) { loadAccounts() }
 

@@ -7,6 +7,7 @@ import dev.zigmini.app.ui.accountsStatus
 import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
+import dev.zigmini.app.ui.pinAccount
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.core.DecisionsPage
@@ -59,11 +60,14 @@ internal class AccountsFakeProvider(
     val phoneSignIn: Boolean = false,
 ) {
     val needsSignInByAccount = linkedMapOf<String, Boolean>()
+    /** The engine's stored pin of this provider (work d682191c). */
+    var pinned: String? = null
 }
 
 /**
  * The phone side of the gateway's accounts routes (src/accounts/api.ts) for app tests: `GET /api/app/accounts`,
- * `GET /api/accounts/status`, the sign-in routes under `/api/app/accounts/login` and `POST /api/app/accounts/key`, with the
+ * `GET /api/accounts/status`, the sign-in routes under `/api/app/accounts/login`, `POST /api/app/accounts/key` and
+ * `POST /api/app/accounts/pin` (an unknown account fails with the engine's reason, as the engine's account_pin does), with the
  * gateway's own answers, refusal codes and timing (a sign-in step shows only on a later read). An OkHttp interceptor
  * answers every request, so nothing leaves the process. [credential] is the device credential every accounts request
  * must carry; null means a request must carry none (an AppModel under test hooks has no credential).
@@ -137,6 +141,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
             answerAccountLogin = { dialogId, value -> api.answerAccountLogin(dialogId, value, auth) },
             cancelAccountLogin = { api.cancelAccountLogin(auth) },
             saveAccountKey = { provider, key -> api.saveAccountKey(provider, key, auth) },
+            pinAccount = { provider, name -> api.pinAccount(provider, name, auth) },
             openUrl = openUrl,
         )
     }
@@ -177,6 +182,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
                 respond(request, 200, loginBody())
             }
             "POST /api/app/accounts/key" -> key(request, field("provider"), field("key"))
+            "POST /api/app/accounts/pin" -> pin(request, field("provider"), json["name"])
             else -> respond(request, 404, """{"error":"not_found"}""")
         }
     }
@@ -185,8 +191,8 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(status).message("fixture")
             .body(body.toResponseBody("application/json".toMediaType())).build()
 
-    private fun refuse(request: Request, status: Int, error: String): Response =
-        respond(request, status, buildJsonObject { put("ok", false); put("error", error); put("message", "fixture $error") }.toString())
+    private fun refuse(request: Request, status: Int, error: String, message: String = "fixture $error"): Response =
+        respond(request, status, buildJsonObject { put("ok", false); put("error", error); put("message", message) }.toString())
 
     private fun listing(): JsonObject = buildJsonObject {
         put("providers", buildJsonArray {
@@ -201,7 +207,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
                 put("accounts", buildJsonArray {
                     for ((account, needsSignIn) in row.needsSignInByAccount) add(buildJsonObject {
                         put("name", account)
-                        put("pinned", false)
+                        put("pinned", row.pinned == account)
                         if (needsSignIn) put("signIn", "needs_sign_in")
                     })
                 })
@@ -331,6 +337,17 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
         current.error = "cancelled"
         current.dialog = null
         current.onNextRead = null
+    }
+
+    /** The gateway's checks (src/accounts/api.ts pinRoute), then the engine's (core/credential-accounts.js pinCredentialAccount). */
+    private fun pin(request: Request, provider: String?, name: JsonElement?): Response {
+        val row = providers.firstOrNull { it.id == provider && it.authType == "oauth" }
+        val wanted = (name as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotEmpty() }?.content
+        if (row == null || (name !is JsonNull && wanted == null)) return refuse(request, 400, "invalid_request")
+        if (busy) return refuse(request, 409, "accounts_busy")
+        if (wanted != null && wanted !in row.needsSignInByAccount) return refuse(request, 502, "engine_error", "account_pin: Provider account not found: $wanted")
+        row.pinned = wanted
+        return respond(request, 200, """{"ok":true}""")
     }
 
     private fun key(request: Request, provider: String?, key: String?): Response {

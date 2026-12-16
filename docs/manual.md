@@ -636,9 +636,19 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 Open "Model accounts" on the connection screen. It shows the same accounts as the web, with **Read again** and **Close**. When no account is signed in, the "Model accounts" button says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
-On the phone you can view the accounts, sign in, sign in again and cancel your own sign-in. Claude signs in by copy code: open the sign-in page, then paste the code it shows. ChatGPT signs in by pasting the address the browser ends on. The limits are shown as help lines on the screen:
+On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, and pin or unpin an account. Claude signs in by copy code: open the sign-in page, then paste the code it shows. ChatGPT signs in by pasting the address the browser ends on.
 
-- **Remove, order and pin are on the Mac**.
+Pin an account to make the engine use it first:
+
+1. Find the account's row. Accounts of other providers are under **Other providers**.
+2. Tap **Pin**. The row shows **Pinned**, and the button changes to **Unpin**.
+3. To let the engine choose again, tap **Unpin**.
+
+Each provider has at most one pinned account, so pinning one account unpins the other. The pin is the same one the web and the terminal (`/claude-account pin`, `/gpt-account pin`, `/account <provider> pin`) set. An account that an environment variable defines has no pin button. If the engine refuses, the screen shows the engine's reason. For Claude and Cursor, a pinned account named in the engine settings wins over this pin.
+
+The limits are shown as help lines on the screen:
+
+- **Remove and order are on the Mac**.
 - API keys are accepted only when the phone connects through Tailscale or an https address. On a home Wi-Fi link, enter the key on the Mac.
 - Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
 

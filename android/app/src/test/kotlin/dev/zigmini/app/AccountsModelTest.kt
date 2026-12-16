@@ -156,7 +156,7 @@ class AccountsModelTest {
         pollOnce()
 
         assertEquals("done", model.accounts.login?.phase)
-        assertEquals(listOf(AccountEntry("default", false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("default", false, true, false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(true, model.accounts.ready)
         assertNull(notice(model))
         assertEquals("the code went out once, in the answer", listOf("POST /api/app/accounts/login/answer"), fake.seen.filter { ACCOUNTS_FAKE_CODE in it.body }.map { it.route })
@@ -212,12 +212,42 @@ class AccountsModelTest {
     fun signingInAgainNamesTheAccountSoTheGatewayReplacesIt() {
         fake.signedIn(CLAUDE_ACCOUNTS, "work", needsSignIn = true)
         val model = connected()
-        assertEquals(listOf(AccountEntry("work", true, false)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("work", true, false, false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(false, model.accounts.ready)
         signInWithCode(model, CLAUDE_ACCOUNTS, "work", ACCOUNTS_FAKE_CODE)
         assertTrue(fake.seen.first { it.route == "POST /api/app/accounts/login" }.body.contains("\"slotId\":\"work\""))
-        assertEquals(listOf(AccountEntry("work", false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("work", false, true, false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(true, model.accounts.ready)
+    }
+
+    /** Work d682191c: pin and unpin go to the gateway, the listing is read again, and a refusal shows the engine's reason. */
+    @Test
+    fun aPinAndAnUnpinReReadTheListingAndARefusalShowsTheEnginesReason() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "default")
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        val model = connected()
+        val reads = fake.count("GET /api/app/accounts")
+        model.pinAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        assertEquals(listOf("default" to false, "work" to true), accountsOf(model, CLAUDE_ACCOUNTS)?.map { it.name to it.pinned })
+        assertEquals(reads + 1, fake.count("GET /api/app/accounts"))
+        assertNull(model.accounts.error)
+        assertFalse(model.accounts.busy)
+        model.pinAccount(CLAUDE_ACCOUNTS, null)
+        drain()
+        assertEquals(listOf(false, false), accountsOf(model, CLAUDE_ACCOUNTS)?.map { it.pinned })
+        assertEquals(
+            listOf("""{"provider":"anthropic-subscription","name":"work"}""", """{"provider":"anthropic-subscription","name":null}"""),
+            fake.seen.filter { it.route == "POST /api/app/accounts/pin" }.map { it.body },
+        )
+
+        model.pinAccount(CLAUDE_ACCOUNTS, "nobody")
+        drain()
+        val reason = accountErrorText("engine_error", "account_pin: Provider account not found: nobody", UiLanguage.EN)
+        assertEquals(reason, model.accounts.error)
+        assertTrue(reason, "Provider account not found: nobody" in reason)
+        assertFalse(model.accounts.busy)
+        assertEquals("a refused pin reads nothing again", reads + 2, fake.count("GET /api/app/accounts"))
     }
 
     @Test

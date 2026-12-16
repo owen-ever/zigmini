@@ -24,7 +24,8 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
-class GatewayException(val status: Int, val error: String) : IOException("gateway $status: $error")
+/** [detail]: the reason the gateway sent with the refusal, when it sent one (the accounts routes' `message`). */
+class GatewayException(val status: Int, val error: String, val detail: String? = null) : IOException("gateway $status: $error")
 
 private val JSON_TYPE = "application/json".toMediaType()
 

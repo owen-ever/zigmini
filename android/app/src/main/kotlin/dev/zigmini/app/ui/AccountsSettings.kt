@@ -64,9 +64,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Plan web-onboarding-login todo 9 (improvement 594): model account state and sign-in on the phone. The gateway owns
  * every value and every limit (src/accounts/api.ts): the app lists `GET /api/app/accounts`, reads the ready state from
  * `GET /api/accounts/status`, and signs in only with the methods the gateway finishes without a browser on the Mac
- * (Claude: a pasted code; ChatGPT: the pasted address the browser ends on). Removing, ordering and pinning accounts stay
- * on the Mac, and a key is taken only when the gateway says the link is Tailscale or https (plan D6); each limit shows
- * its reason as a help line. A gateway without these routes answers 404 and the app then shows nothing of this.
+ * (Claude: a pasted code; ChatGPT: the pasted address the browser ends on). Removing and ordering accounts stay on the Mac,
+ * and a key is taken only when the gateway says the link is Tailscale or https (plan D6); each limit shows its reason as a
+ * help line. Work d682191c (operator request): the phone pins and unpins an account of every provider the listing shows,
+ * through the engine's own account_pin (`POST /api/app/accounts/pin`); a refusal shows the engine's reason.
+ * A gateway without these routes answers 404 and the app then shows nothing of this.
  * A key or a pasted code lives only in a plain `remember` of its field until it is sent: never in UiState, in saved
  * instance state, in preferences or in a log.
  *
@@ -77,8 +79,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 const val APP_ACCOUNTS_PATH = "api/app/accounts"
 const val ACCOUNTS_STATUS_PATH = "api/accounts/status"
 
-/** [serves]: the engine can route a request to the account now (src/accounts/service.ts accountServes). */
-data class AccountEntry(val name: String, val needsSignIn: Boolean, val serves: Boolean)
+/**
+ * [serves]: the engine can route a request to the account now (src/accounts/service.ts accountServes). [pinned]: the engine's
+ * stored pin is on this account. [canPin]: the phone offers pin and unpin (accountCanPin).
+ */
+data class AccountEntry(val name: String, val needsSignIn: Boolean, val serves: Boolean, val pinned: Boolean, val canPin: Boolean)
 
 /** One provider row of the listing: the gateway sends one row per auth type, so an id can appear as `oauth` and as `api_key`. */
 data class AccountProvider(
@@ -172,12 +177,28 @@ private fun accountNeedsSignIn(obj: JsonObject): Boolean {
     return reason == "disabled"
 }
 
+/**
+ * The web's rule (web/accounts.js accountItem): an environment account belongs to its variable (plan G33), and the engine refuses to
+ * pin an account of the other credential kind (`unused`, engine core/credential-accounts.js pinCredentialAccount).
+ */
+private fun accountCanPin(obj: JsonObject): Boolean {
+    if (jsonText(obj, "source") == "env") return false
+    return !jsonFlag(obj, "unused")
+}
+
 internal fun accountEntryOf(json: JsonElement): AccountEntry? {
     val obj = json as? JsonObject ?: return null
     val name = jsonText(obj, "name") ?: return null
     if (name.isEmpty()) return null
     val needsSignIn = accountNeedsSignIn(obj)
-    return AccountEntry(name, needsSignIn, !needsSignIn && !jsonFlag(obj, "blocked") && !jsonFlag(obj, "unused"))
+    val serves = !needsSignIn && !jsonFlag(obj, "blocked") && !jsonFlag(obj, "unused")
+    return AccountEntry(name, needsSignIn, serves, jsonFlag(obj, "pinned"), accountCanPin(obj))
+}
+
+/** The `name` of the pin request for [account]: the pinned account is unpinned (null clears the provider's pin), any other is pinned. */
+internal fun accountPinName(account: AccountEntry): String? {
+    if (account.pinned) return null
+    return account.name
 }
 
 internal fun accountProviderOf(json: JsonElement): AccountProvider? {
@@ -360,8 +381,11 @@ private fun GatewayApi.accountsCall(path: String, auth: Map<String, String>, bod
     }
 }
 
-private fun accountsRefusal(status: Int, json: JsonElement?): GatewayException =
-    GatewayException(status, (json as? JsonObject)?.let { jsonText(it, "error") } ?: "http_$status")
+/** The gateway's refusal: its code, and its `message` (for `engine_error` the engine's own reason, src/accounts/api.ts failure). */
+private fun accountsRefusal(status: Int, json: JsonElement?): GatewayException {
+    val obj = json as? JsonObject
+    return GatewayException(status, obj?.let { jsonText(it, "error") } ?: "http_$status", obj?.let { jsonText(it, "message") })
+}
 
 /** `GET /api/app/accounts`: the listing, or null from a gateway without the accounts routes (404). */
 fun GatewayApi.appAccounts(auth: Map<String, String>): AccountsListing? {
@@ -403,6 +427,15 @@ fun GatewayApi.answerAccountLogin(dialogId: String, value: String, auth: Map<Str
 
 fun GatewayApi.cancelAccountLogin(auth: Map<String, String>): AccountLogin? =
     accountLoginCall("$APP_ACCOUNTS_PATH/login/cancel", auth, JsonObject(emptyMap()))
+
+/** `POST /api/app/accounts/pin`: [name] pins that account of [provider]; null clears the provider's pin. */
+fun GatewayApi.pinAccount(provider: String, name: String?, auth: Map<String, String>) {
+    val (status, json) = accountsCall("$APP_ACCOUNTS_PATH/pin", auth, buildJsonObject {
+        put("provider", provider)
+        put("name", name)
+    })
+    if (status !in 200..299) throw accountsRefusal(status, json)
+}
 
 /** `POST /api/app/accounts/key`: the gateway checks and stores the key and answers only its hint. */
 fun GatewayApi.saveAccountKey(provider: String, key: String, auth: Map<String, String>): String? {
@@ -454,6 +487,10 @@ internal fun AccountsPanel(state: UiState, actions: AppActions) {
                 tr(AccountsStrings, "accounts.help.manage"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp,
                 modifier = Modifier.testTag("accounts-help-manage"),
             )
+            Text(
+                tr(AccountsStrings, "accounts.help.pin"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp,
+                modifier = Modifier.testTag("accounts-help-pin"),
+            )
             AccountsStatusLines(accounts, online, actions.reloadAccounts)
             val listing = accounts.listing
             if (listing != null && !accounts.engineUnsupported) {
@@ -471,7 +508,7 @@ internal fun AccountsPanel(state: UiState, actions: AppActions) {
                         trailing = { Text(if (othersOpen) "▲" else "▼", fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {}) },
                     ) { othersOpen = !othersOpen }
                     if (othersOpen) {
-                        OtherProviders(others, listing.keyAllowed, usable, accounts.savedKey, keyFormFor, { keyFormFor = it }, actions.saveAccountKey)
+                        OtherProviders(others, listing.keyAllowed, usable, accounts.savedKey, keyFormFor, { keyFormFor = it }, actions)
                     }
                 }
             }
@@ -525,18 +562,7 @@ private fun SignInCard(provider: AccountProvider, login: AccountLogin?, usable: 
             ProviderStateChip(accountProviderState(provider), "account-state-${provider.id}")
         }
         for (account in provider.accounts) {
-            Row(
-                Modifier.fillMaxWidth().testTag("account-row-${provider.id}-${account.name}"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(account.name, color = Zig.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        tr(AccountsStrings, if (account.needsSignIn) "accounts.state.attention" else "accounts.state.ok"),
-                        color = if (account.needsSignIn) Zig.warn else Zig.muted, fontSize = 12.sp,
-                    )
-                }
+            AccountRow(provider.id, account, usable, actions.pinAccount) {
                 PillButton(
                     tr(AccountsStrings, "accounts.signInAgain"), if (account.needsSignIn) Zig.accent else Zig.input, enabled = usable && !signingIn,
                     modifier = Modifier.testTag("account-again-${provider.id}-${account.name}"),
@@ -549,6 +575,36 @@ private fun SignInCard(provider: AccountProvider, login: AccountLogin?, usable: 
             modifier = Modifier.testTag("account-sign-in-${provider.id}"),
         ) { actions.startAccountLogin(provider.id, null) }
         if (login != null) LoginPanel(login, usable, actions)
+    }
+}
+
+/**
+ * One account: its name, its state and its pin, then its actions, which wrap on a narrow screen. [more] adds the provider's own
+ * actions after pin (sign in again on a provider the phone signs in to).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccountRow(provider: String, account: AccountEntry, usable: Boolean, pin: (String, String?) -> Unit, more: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().testTag("account-row-$provider-${account.name}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(account.name, color = Zig.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    tr(AccountsStrings, if (account.needsSignIn) "accounts.state.attention" else "accounts.state.ok"),
+                    color = if (account.needsSignIn) Zig.warn else Zig.muted, fontSize = 12.sp,
+                )
+            }
+            if (account.pinned) StatusChip(tr(AccountsStrings, "accounts.pinned"), Zig.accent, "account-pinned-$provider-${account.name}")
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (account.canPin) {
+                PillButton(
+                    tr(AccountsStrings, if (account.pinned) "accounts.unpin" else "accounts.pin"), Zig.input, enabled = usable,
+                    modifier = Modifier.testTag("account-pin-$provider-${account.name}"),
+                ) { pin(provider, accountPinName(account)) }
+            }
+            more()
+        }
     }
 }
 
@@ -658,7 +714,7 @@ private fun OtherProviders(
     savedKey: String?,
     keyFormFor: String?,
     openKeyForm: (String?) -> Unit,
-    saveKey: (String, String) -> Unit,
+    actions: AppActions,
 ) {
     val keys = providers.filter { it.authType == "api_key" }
     val signIns = providers.filter { it.authType != "api_key" }
@@ -671,7 +727,7 @@ private fun OtherProviders(
             )
         }
         for (provider in keys) {
-            KeyRow(provider, keyAllowed, usable, savedKey == provider.id, keyFormFor == provider.id, openKeyForm, saveKey)
+            KeyRow(provider, keyAllowed, usable, savedKey == provider.id, keyFormFor == provider.id, openKeyForm, actions.saveAccountKey)
         }
     }
     if (signIns.isNotEmpty()) {
@@ -681,12 +737,15 @@ private fun OtherProviders(
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("account-other-${provider.id}"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(provider.name, color = Zig.text, fontSize = 14.sp)
                 Text(
                     tr(AccountsStrings, if (planned) "accounts.error.device_code_unsupported" else "accounts.error.mac_only_method"),
                     color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.testTag("account-help-${provider.id}"),
                 )
+                // Signing in needs the Mac here, but an account signed in there (or in the terminal) is pinned from the phone too.
+                for (account in provider.accounts) AccountRow(provider.id, account, usable, actions.pinAccount) {}
             }
         }
     }

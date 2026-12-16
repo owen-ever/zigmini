@@ -20,7 +20,11 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
         "The engine on this gateway cannot sign in from the app. Sign in on the Mac." to
             "이 게이트웨이의 엔진은 앱에서 로그인할 수 없습니다. 맥에서 로그인하세요."
         ),
-    "accounts.help.manage" to ("Remove, order and pin are on the Mac" to "계정 제거, 순서 바꾸기, 고정은 맥에서 합니다"),
+    "accounts.help.manage" to ("Remove and order are on the Mac" to "계정 제거와 순서 바꾸기는 맥에서 합니다"),
+    "accounts.help.pin" to (
+        "The engine uses a pinned account first. Unpin it to let the engine choose again." to
+            "고정한 계정을 엔진이 먼저 씁니다. 고정을 풀면 엔진이 다시 고릅니다."
+        ),
 
     "accounts.notice.signIn" to ("Sign in to a model account" to "모델 계정에 로그인하세요"),
     "accounts.notice.attention" to ("Sign in again: {names}" to "다시 로그인 필요: {names}"),
@@ -31,6 +35,9 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
     "accounts.signIn" to ("Sign in" to "로그인"),
     "accounts.signInAgain" to ("Sign in again" to "다시 로그인"),
     "accounts.addAccount" to ("Add account" to "계정 추가"),
+    "accounts.pin" to ("Pin" to "고정"),
+    "accounts.unpin" to ("Unpin" to "고정 해제"),
+    "accounts.pinned" to ("Pinned" to "고정됨"),
 
     "accounts.other" to ("Other providers ({count})" to "다른 제공자 ({count})"),
     "accounts.other.keys" to ("API keys" to "API 키"),
@@ -94,7 +101,7 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
             "로그인 페이지가 https 주소가 아니어서 로그인을 멈췄습니다."
         ),
     "accounts.error.login_failed" to ("The sign-in did not finish. {detail}" to "로그인을 끝내지 못했습니다. {detail}"),
-    "accounts.error.engine_error" to ("The engine could not do this. Try again." to "엔진이 요청을 처리하지 못했습니다. 다시 시도하세요."),
+    "accounts.error.engine_error" to ("The engine could not do this. {detail}" to "엔진이 요청을 처리하지 못했습니다. {detail}"),
     "accounts.error.engine_disconnected" to (
         "The engine connection was lost during the sign-in. Start it again." to
             "로그인 중에 엔진 연결이 끊겼습니다. 다시 시작하세요."
