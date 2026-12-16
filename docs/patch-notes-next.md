@@ -1328,6 +1328,45 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/mutation/android-turn-stats-20261212-182629-seed68004143135921.txt`, `android-turn-stats-20261212-194604-seed68004143135921.txt`(다시 실행). 이 작업은 `TurnStats.kt`와 그 시험을 바꾸지 않았습니다(`git diff 34fc8dac 4c9b78dc -- android`).
 
+### 617. 앱·웹에서 Claude 계정 "다시 로그인"이 1초 안에 "로그인을 끝내지 못했습니다"로 실패함(OAuth account not found)
+
+- **발견:** 2026-12-16 13:14~13:17 KST, 운영자가 앱에서 Claude `default` 계정을 다시 로그인하다가 신고했습니다. 조사는 작업 c62dbbe1입니다.
+- **증상(확인됨):** 앱의 "다시 로그인"을 누르면 로그인 주소가 나오기 전에 실패합니다. 운영 `gateway.log`에 기기 859c8d9a39156a1f의 `anthropic-subscription` 로그인 `login_failed`가 10번 있습니다(122361~125742줄). 운영과 같은 엔진(5.1.79-zgw.18)의 격리 재현에서 엔진은 요청 2ms 뒤 `auth_login_end`(success false, error `OAuth account not found: default`)를 보냅니다.
+- **원인(확인됨, 격리 재현과 코드 흐름):**
+  1. 앱과 웹의 "다시 로그인"은 계정 이름을 `slotId`로 보냅니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/AccountsSettings.kt:389-393, 541-543`, `web/accounts.js:325, 519`). 게이트웨이는 이 값을 그대로 엔진 `login_start`에 넘깁니다(`src/accounts/api.ts:261-267`, `src/accounts/service.ts:247-271`).
+  2. 엔진 senpi `dist/modes/rpc/connection-handler.js:964-965`는 `slotId`가 있으면 먼저 `selectedOAuthAccount`(`dist/core/credential-accounts.js:93-98`)를 부릅니다. 이 함수는 pi-ai `projectSlot`(`dist/auth/pool/slots.js:242-254`)이 `undefined`를 돌려주면 `OAuth account not found: <이름>`을 던집니다. `projectSlot`은 계정 칸에 `access`·`refresh`·`expires`가 없으면 `undefined`를 돌려줍니다.
+  3. 5.1.79의 Claude 계정은 모두 Claude CLI 계정입니다. 토큰은 계정 폴더의 Claude Code 쪽(키체인)에 있고, 계정 칸에는 `store`·`dirId`·`profile`만 씁니다(엔진 `anthropic-subscription/claude-cli-login-slots.js:12-23` `signedInSlot`). 그래서 `slotId`를 붙인 Claude 로그인은 계정 상태와 관계없이 모두 바로 실패합니다.
+  4. 실패는 `connection-handler.js:1006-1008`에서 `auth_login_end`로 나가고, 게이트웨이는 `login_failed`와 그 문구를 화면에 넘깁니다(`src/accounts/service.ts:413-419`).
+- **화면 문구:** 앱은 "로그인을 끝내지 못했습니다." 뒤에 엔진의 영어 이유 글을 붙여 보여 줍니다(`AccountsSettings.kt:210-217, 344, 609`). 재현에서 `sanitizeProviderError`(실제 보안 기준)는 이 글을 그대로 두었습니다.
+- **영향 범위:** 앱과 맥 웹 「모델 계정」 모두입니다(같은 게이트웨이·엔진 경로). Claude CLI 계정의 "다시 로그인"은 모두 실패합니다. 계정 추가, 다른 공급자의 다시 로그인과 관계없습니다. 버그 609(계정 하나만 막혀도 "다시 로그인 필요"로 보임)와 원인이 다릅니다. 609 때문에 "다시 로그인" 버튼을 누를 일이 늘어서 이 버그가 더 자주 보입니다.
+- **지금 쓸 수 있는 우회(코드 흐름과 재현 근거, 실제 로그인은 하지 않음):**
+  - 앱이나 맥 웹에서 Claude의 "계정 추가"를 누릅니다. 이름 입력 창에 `default`를 입력하면 그 계정을 새로 로그인합니다(엔진 `anthropic-subscription/oauth-login.js:42-56`). 재현에서 이름 입력 → 로그인 방식 선택 창까지 가는 것을 확인했습니다.
+  - 맥 터미널에서 `omo`를 열고 `/login`으로 Claude를 고른 뒤 이름에 `default`를 입력해도 됩니다(같은 `login` 함수, `slotId` 경로를 쓰지 않음).
+- **고치는 방향 후보(정하지 않음):**
+  1. 엔진 패치: `connection-handler.js`의 다시 로그인이 Claude CLI 계정에는 `selectedOAuthAccount` 대신 계정 이름으로 칸을 찾고, `login`이 그 이름을 이름 입력 없이 쓰게 합니다.
+  2. 게이트웨이: Claude CLI 계정의 다시 로그인은 `slotId` 없이 시작하고 이름 입력 창에 계정 이름을 자동으로 답합니다. 엔진 동작을 우회하는 방법이므로 1과 비교해서 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`README.md`, `repro-claude-relogin-output.txt`의 `RELOGIN_END`·`SANITIZED`·`FIRST_DIALOG`·`SECOND_DIALOG` 줄).
+
+### 618. 앱에서 ChatGPT 구독 로그인이 바로 실패함(Continue with ChatGPT 경로에 기기 ID가 넘어가지 않음)
+
+- **발견:** 2026-12-16 13:17 KST 무렵, 운영자가 앱에서 GPT 로그인도 실패한다고 신고했습니다. 조사는 작업 c62dbbe1입니다.
+- **증상(확인됨):** 운영 `gateway.log` 125745줄에 기기 859c8d9a39156a1f의 `chatgpt-subscription` 로그인 `login_failed`가 있습니다. 운영과 같은 엔진의 격리 재현에서, "Continue with ChatGPT" 경로는 새 로그인과 다시 로그인 모두 로그인 주소 전에 `Sign in with ChatGPT requires a device ID (UUID) for this installation`으로 끝납니다. "Legacy sign-in (existing users)" 경로는 로그인 주소까지 갑니다.
+- **원인(확인됨, 격리 재현과 코드 흐름):**
+  1. pi-ai `dist/auth/oauth/openai-chatgpt.js:342-347, 359`의 Continue with ChatGPT 로그인은 `options.getDeviceId()`가 UUID를 주지 않으면 바로 이 오류를 던집니다.
+  2. 엔진의 RPC 로그인 경로는 `getDeviceId`를 넘기지 않습니다. 새 로그인은 `dist/core/auth-storage.js:954-965`에서 `oauth.login(interaction)`을 옵션 없이 부르고, 다시 로그인은 `connection-handler.js:964-992`에서 `{ reauthorize, reauthorizeSlot }`만 넘깁니다. 터미널 화면의 `/login`만 `getDeviceId`를 넘깁니다(`dist/modes/interactive/interactive-mode.js:8091-8097`).
+  3. 폰에서는 게이트웨이가 경로 선택에 "Continue with ChatGPT"를 먼저 고릅니다(`src/accounts/api.ts:25-28, 308-315`). 다시 로그인은 계정에 저장된 경로를 그대로 씁니다(pi-ai `dist/providers/chatgpt-subscription.js:36-39`). 그래서 폰의 GPT 새 로그인과 Continue with ChatGPT 계정의 다시 로그인은 모두 바로 실패합니다.
+- **버그 617과의 관계:** 원인이 다릅니다. 617은 Claude CLI 계정 칸을 찾는 단계, 618은 GPT 로그인에 기기 ID를 넘기지 않는 단계입니다. 공통점은 둘 다 엔진의 RPC 로그인 경로(게이트웨이가 쓰는 경로)에서만 생기고, 게이트웨이 sanitize나 폰 화면 문제는 아니라는 것입니다. 운영 계정이 어떤 경로인지는 운영 auth.json을 열지 않아 확인하지 않았습니다. 폰은 어느 경우든 Continue with ChatGPT로 가므로 같은 문구일 것으로 추정합니다.
+- **같이 본 작은 문제(확인됨, 재현):** 예전 경로 계정의 다시 로그인을 취소하면 엔진이 `Login cancelled`가 아니라 `The operation was aborted.`를 보냅니다. 게이트웨이는 `Login cancelled`만 취소로 보므로(`src/accounts/service.ts:418`) 화면에 "로그인을 끝내지 못했습니다"가 나옵니다.
+- **영향 범위:** 앱의 GPT 로그인 전부, 맥 웹에서 Continue with ChatGPT를 고른 로그인, Continue with ChatGPT 계정의 다시 로그인입니다. 이미 로그인된 GPT 계정의 사용에는 영향이 없습니다.
+- **지금 쓸 수 있는 우회(코드 흐름과 재현 근거, 실제 로그인은 하지 않음):**
+  - 맥 웹 「모델 계정」에서 GPT의 "로그인" 또는 "계정 추가"를 누르고 "Legacy sign-in (existing users)" → "Browser login (default)"을 고릅니다. 재현에서 로그인 주소까지 확인했습니다. 이 방법은 예전 경로 계정을 하나 더 만듭니다.
+  - 맥 터미널에서 `omo`를 열고 `/login`으로 ChatGPT를 고르면 Continue with ChatGPT도 됩니다(`interactive-mode.js:8097`이 기기 ID를 넘김, 실행하지 않음). 터미널의 `/gpt-account reauthorize`는 기기 ID를 넘기지 않으므로(`dist/core/extensions/builtin/gpt-account.js:57-71`) Continue with ChatGPT 계정에는 안 될 것으로 봅니다(추정).
+  - 폰에서는 경로를 고를 수 없어서 지금은 우회가 없습니다.
+- **고치는 방향 후보(정하지 않음):** 엔진 패치로 RPC 로그인 두 경로(`auth-storage.js` `login`, `connection-handler.js` 다시 로그인)에 터미널과 같은 `getDeviceId`를 넘깁니다. 취소 문구 문제는 같은 패치에서 다시 로그인 취소를 `Login cancelled`로 맞추거나, 게이트웨이가 중단 문구도 취소로 보게 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`repro-gpt-login-output.txt`의 `A_END`·`B_END`·`C_SIWC`·`D_SIGNEDOUT`·`E_LEGACY` 줄).
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.

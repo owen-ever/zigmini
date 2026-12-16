@@ -1,0 +1,28 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test "test/contract/scratch-c62dbbe1-gpt.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/scratch-c62dbbe1-gpt.contract.test.ts:
+ACCOUNTS [{"name":"siwc1","route":"siwc"},{"name":"legacy1","route":"legacy"},{"name":"signedout1","route":"siwc","signedOut":true}]
+A_DIALOG {"title":"Sign in to ChatGPT Subscription:","options":["Continue with ChatGPT","Legacy sign-in (existing users)"]}
+A_END {"success":false,"error":"Sign in with ChatGPT requires a device ID (UUID) for this installation","frames":["entry_appended","session_lifecycle","extension_ui_request","auth_login_end"]}
+A_END_SANITIZED "Sign in with ChatGPT requires a device ID (UUID) for this installation"
+(pass) A new login, phone pick Continue with ChatGPT [4.04ms]
+B_DIALOG {"title":"Select ChatGPT Subscription login method:","options":["Browser login (default)","Device code login (headless)"]}
+B_END URL_SHOWN
+B_END_CANCEL {"error":"Login cancelled"}
+(pass) B new login, legacy route then Browser login [12.59ms]
+C_SIWC {"success":false,"error":"Sign in with ChatGPT requires a device ID (UUID) for this installation","frames":["auth_login_end"]}
+C_SIWC_SANITIZED "Sign in with ChatGPT requires a device ID (UUID) for this installation"
+(pass) C_SIWC re-login with slotId siwc1 [3.15ms]
+D_SIGNEDOUT {"success":false,"error":"Sign in with ChatGPT requires a device ID (UUID) for this installation","frames":["extension_event","auth_login_end"]}
+D_SIGNEDOUT_SANITIZED "Sign in with ChatGPT requires a device ID (UUID) for this installation"
+(pass) D_SIGNEDOUT re-login with slotId signedout1 [1.58ms]
+E_LEGACY_DIALOG {"title":"Select ChatGPT Subscription login method:","options":["Browser login (default)","Device code login (headless)"]}
+E_LEGACY URL_SHOWN
+E_LEGACY_CANCEL {"error":"The operation was aborted."}
+(pass) E_LEGACY re-login with slotId legacy1 [4.86ms]
+
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [4.11s]
+EXIT 0

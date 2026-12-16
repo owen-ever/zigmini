@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded bug 617 (an app or web "sign in again" on a Claude CLI account fails at once with "OAuth account not found", because the engine's re-login looks for token fields a Claude CLI account does not store) and bug 618 (a ChatGPT "Continue with ChatGPT" sign-in from the gateway fails at once because the engine's RPC login passes no device ID), with isolated reproductions on the production engine and current workarounds. Docs only; no behavior change.
 - Release evidence: 2.5.2-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 2.5.1-beta to 2.5.2-beta update 10/0). Docs only; no behavior change.
 
 ## 2.5.2-beta - 2026-12-15
