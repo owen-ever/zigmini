@@ -151,7 +151,10 @@ export class AccountsApi {
 	 * name, no secret, and the phone could already sign in and add accounts.
 	 */
 	private readonly pinRoute: Route = {
-		POST: async (owner, body) => { await this.deps.service.pin(owner, text(body, "provider"), nameOrNull(body)); return OK; },
+		POST: async (owner, body) => {
+			await this.deps.service.pin(owner, text(body, "provider"), nameOrNull(body));
+			return OK;
+		},
 	};
 
 	private readonly macRoutes: Readonly<Record<string, Route>> = {
