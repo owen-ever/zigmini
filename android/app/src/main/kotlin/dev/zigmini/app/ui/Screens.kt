@@ -302,6 +302,8 @@ class AppActions(
     val cancelAccountLogin: () -> Unit = {},
     /** Sends a provider's API key to the gateway; the app keeps none of it. */
     val saveAccountKey: (String, String) -> Unit = { _, _ -> },
+    /** Work d682191c: pins an account of a provider (provider, account name); a null name clears the provider's pin. */
+    val pinAccount: (String, String?) -> Unit = { _, _ -> },
     /** 294: a tool card's grant from every page of its agent's grant list (decision id, proposal); null hides access management. */
     val toolGrant: (suspend (String, ToolGrantProposal) -> ToolGrantLookup)? = null,
     /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */

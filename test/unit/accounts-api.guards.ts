@@ -36,10 +36,10 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	login: [region("private async start("), region("private async answerMac(")],
 	phone: [region("private async phoneView("), region("private async answerPhone(")],
 	listing: [region("private async listing("), region("function checkView(")],
-	writes: [region("private readonly macRoutes")],
+	writes: [region("private readonly pinRoute"), region("private readonly macRoutes")],
 	status: [region("private async statusView("), region("health(): AccountsHealth {"), region("private fresh("), region("private async read("), region("note(status: AccountsStatus): void {"),
 		region("export function accountsHealth(", "src/model-accounts.ts")],
-	body: [region("async function readBody("), region("function text("), region("function optionalText("), region("function names(")],
+	body: [region("async function readBody("), region("function text("), region("function optionalText("), region("function nameOrNull("), region("function names(")],
 	reply: [region("function reply("), region("function failure(")],
 };
 
@@ -220,7 +220,8 @@ export const ROUTES: readonly RouteCase[] = [
 	{ kind: "app", method: "POST", path: "/api/app/accounts/login/answer", body: answer },
 	{ kind: "app", method: "POST", path: "/api/app/accounts/login/cancel", body: {} },
 	{ kind: "app", method: "POST", path: "/api/app/accounts/key", body: { provider: "zgw-fake-key", key: SECRET_KEY } },
-	...["remove", "pin", "order", "reset", "test", "logout"].map((name) => ({ kind: "phone-missing" as const, method: "POST", path: `/api/app/accounts/${name}`, body: { provider: "zgw-fake-oauth", name: "default" } })),
+	{ kind: "app", method: "POST", path: "/api/app/accounts/pin", body: { provider: "zgw-fake-oauth", name: "default" } },
+	...["remove", "order", "reset", "test", "logout"].map((name) => ({ kind: "phone-missing" as const, method: "POST", path: `/api/app/accounts/${name}`, body: { provider: "zgw-fake-oauth", name: "default" } })),
 ];
 
 /** The exact status each caller class gets on each route (plan todo 4, D6). */
@@ -580,6 +581,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual((await call(r, "mac-headerless", "POST", "/api/accounts/login/answer", { dialogId: "d1", value: "x" })).status, 200);
 			deepStrictEqual((await call(r, "mac-headerless", "POST", "/api/accounts/login/cancel")).body, { login: r.svc.view(MAC) });
 			deepStrictEqual((await call(r, "mac-headerless", "POST", "/api/accounts/key", { provider: "k", key: SECRET_KEY })).body, { ok: true, keyHint: "a91" });
+		},
+	},
+	{
+		// Work d682191c: the phone pins and unpins through the same route as the Mac, as its own device; the other account writes stay on the Mac.
+		name: "writes: a phone pins and unpins with its device owner and exact fields; its other writes stay refused",
+		async run(m) {
+			const r = await rig(m);
+			const send = (path: string, body: unknown) => call(r, "phone-lan", "POST", `/api/app/accounts/${path}`, body);
+			deepStrictEqual([(await send("pin", { provider: "p1", name: "a" })).body, (await send("pin", { provider: "p1", name: null })).body], [{ ok: true }, { ok: true }]);
+			deepStrictEqual(r.svc.ops, [{ op: "pin", args: [PHONE, "p1", "a"] }, { op: "pin", args: [PHONE, "p1", null] }]);
+			for (const body of [{ provider: "p1" }, { provider: "p1", name: "" }, { provider: "p1", name: 3 }, { name: "a" }]) {
+				strictEqual((await send("pin", body)).status, 400, JSON.stringify(body));
+			}
+			for (const path of ["remove", "order", "reset", "test", "logout"]) strictEqual((await send(path, { provider: "p1", name: "a" })).status, 404, path);
+			strictEqual(r.svc.ops.length, 2);
+			r.svc.pin = async () => { throw new m.types.AccountsError("engine_error", 502, "account_pin: Provider account not found: nobody"); };
+			const refused = await send("pin", { provider: "p1", name: "nobody" });
+			deepStrictEqual([refused.status, refused.body], [502, { ok: false, error: "engine_error", message: "account_pin: Provider account not found: nobody" }]);
 		},
 	},
 	{

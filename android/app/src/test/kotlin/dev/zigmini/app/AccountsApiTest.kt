@@ -7,6 +7,7 @@ import dev.zigmini.app.ui.accountsStatus
 import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
+import dev.zigmini.app.ui.pinAccount
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.core.GatewayApi
@@ -55,7 +56,7 @@ class AccountsApiTest {
         fake.signedIn(CLAUDE_ACCOUNTS)
         val listing = api.appAccounts(fake.auth)
         assertEquals(listOf(CLAUDE_ACCOUNTS, CHATGPT_ACCOUNTS, "zgw-fake-oauth", "github-copilot", "zgw-fake-key", "xai"), listing?.providers?.map { it.id })
-        assertEquals(listOf(AccountEntry("default", false, true)), listing?.providers?.first()?.accounts)
+        assertEquals(listOf(AccountEntry("default", false, true, false, true)), listing?.providers?.first()?.accounts)
         assertEquals(true, listing?.keyAllowed)
         assertNull(listing?.login)
         assertEquals(AccountsStatus(ready = true, unsupported = false), api.accountsStatus(fake.auth))
@@ -143,5 +144,26 @@ class AccountsApiTest {
         assertFalse("a refusal never repeats the key", "not-the-key" in rejected.message.orEmpty())
         fake.secureLink = false
         assertEquals(409 to "key_needs_secure_link", refusal { api.saveAccountKey("zgw-fake-key", ACCOUNTS_FAKE_KEY, fake.auth) })
+    }
+
+    /** Work d682191c: a pin names the account, an unpin sends a JSON null, and a refusal keeps the engine's reason. */
+    @Test
+    fun aPinNamesTheAccountAnUnpinSendsNullAndARefusalKeepsTheEnginesReason() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        api.pinAccount(CLAUDE_ACCOUNTS, "work", fake.auth)
+        assertEquals("POST /api/app/accounts/pin", fake.seen.last().route)
+        assertEquals(json("""{"provider":"anthropic-subscription","name":"work"}"""), json(fake.seen.last().body))
+        assertEquals(listOf(true), api.appAccounts(fake.auth)?.providers?.first()?.accounts?.map { it.pinned })
+        api.pinAccount(CLAUDE_ACCOUNTS, null, fake.auth)
+        assertEquals(json("""{"provider":"anthropic-subscription","name":null}"""), json(fake.seen.last().body))
+        assertEquals(listOf(false), api.appAccounts(fake.auth)?.providers?.first()?.accounts?.map { it.pinned })
+        assertTrue(fake.seen.all { it.auth == "Bearer device.fixture" })
+
+        val unknown = assertThrows(GatewayException::class.java) { api.pinAccount(CLAUDE_ACCOUNTS, "nobody", fake.auth) }
+        assertEquals(Triple(502, "engine_error", "account_pin: Provider account not found: nobody"), Triple(unknown.status, unknown.error, unknown.detail))
+        val proxy = assertThrows(GatewayException::class.java) { answering(502, "<html></html>").pinAccount(CLAUDE_ACCOUNTS, "work", emptyMap()) }
+        assertEquals(Triple(502, "http_502", null), Triple(proxy.status, proxy.error, proxy.detail))
+        fake.busy = true
+        assertEquals(409 to "accounts_busy", refusal { api.pinAccount(CLAUDE_ACCOUNTS, "work", fake.auth) })
     }
 }

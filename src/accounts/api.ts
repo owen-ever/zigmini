@@ -1,7 +1,8 @@
 // Web onboarding todo 4 (plan web-onboarding-login): the HTTP routes over the accounts service (src/accounts/service.ts) for
 // three caller classes. The Mac web (`macOnly`, src/owner-guard.ts) reads and changes everything; an approved phone on the app
-// listener (the app gate, src/enroll.ts appPortGate) views and signs in with the methods that need no Mac-local browser callback
-// (plan D6); everyone the host guard admits, the remote web front host included, reads only GET /api/accounts/status. A
+// listener (the app gate, src/enroll.ts appPortGate) views, signs in with the methods that need no Mac-local browser callback
+// (plan D6) and pins an account (work d682191c); everyone the host guard admits, the remote web front host included, reads only
+// GET /api/accounts/status. A
 // device-code-only provider is refused on every surface (plan D5: the engine does not send the user code over RPC).
 // Every POST body is read once; every answer is no-store; a key is never echoed, only the engine's keyHint.
 import type { AccessRecord } from "../cli/access.ts";
@@ -144,6 +145,15 @@ export class AccountsApi {
 		this.phoneMethods = deps.phoneMethods ?? PHONE_METHODS;
 	}
 
+	/**
+	 * Pin one account (`name`), or clear the pin (`name: null`): the engine's own account_pin, the same as `/claude-account pin|unpin`,
+	 * `/gpt-account` and `/account <provider>`. Work d682191c: the phone pins too; the request carries only a provider and an account
+	 * name, no secret, and the phone could already sign in and add accounts.
+	 */
+	private readonly pinRoute: Route = {
+		POST: async (owner, body) => { await this.deps.service.pin(owner, text(body, "provider"), nameOrNull(body)); return OK; },
+	};
+
 	private readonly macRoutes: Readonly<Record<string, Route>> = {
 		"": { GET: (owner) => this.listing(owner, false) },
 		"/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, false) },
@@ -151,19 +161,24 @@ export class AccountsApi {
 		"/login/cancel": { POST: (owner) => this.cancel(owner) },
 		"/key": { POST: (owner, body) => this.key(owner, body) },
 		"/logout": { POST: async (owner, body) => { await this.deps.service.logout(owner, text(body, "provider"), optionalText(body, "slotId")); return OK; } },
-		"/pin": { POST: async (owner, body) => { await this.deps.service.pin(owner, text(body, "provider"), nameOrNull(body)); return OK; } },
+		"/pin": this.pinRoute,
 		"/remove": { POST: async (owner, body) => { await this.deps.service.remove(owner, text(body, "provider"), text(body, "name")); return OK; } },
 		"/reset": { POST: async (owner, body) => { await this.deps.service.reset(owner, text(body, "provider"), text(body, "name")); return OK; } },
 		"/order": { POST: async (owner, body) => { await this.deps.service.order(owner, text(body, "provider"), names(body)); return OK; } },
 		"/test": { POST: async (owner, body) => ({ ok: true, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
 	};
 
-	/** D6: view, sign in, sign in again, cancel the phone's own login, and a key on a secure link; no remove, pin, order, reset or test. */
+	/**
+	 * D6: view, sign in, sign in again, cancel the phone's own login, and a key on a secure link; no remove, order, reset, test or
+	 * logout. Work d682191c (operator request): pin and unpin too; D6 kept pin on the Mac only as an accepted default, with no reason
+	 * of its own (plan draft web-onboarding-login D6), unlike the key, which must not cross a plain home Wi-Fi link.
+	 */
 	private readonly phoneRoutes: Readonly<Record<string, Route>> = {
 		"": { GET: (owner) => this.listing(owner, true) },
 		"/login": { GET: async (owner) => ({ login: await this.phoneView(owner) }), POST: (owner, body) => this.start(owner, body, true) },
 		"/login/answer": { POST: (owner, body) => this.answerPhone(owner, body) },
 		"/login/cancel": { POST: (owner) => this.cancel(owner) },
+		"/pin": this.pinRoute,
 		"/key": {
 			POST: (owner, body) => {
 				if (!secureLink(this.deps.access())) throw refusal("key_needs_secure_link");
