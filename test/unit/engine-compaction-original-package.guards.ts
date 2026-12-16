@@ -82,7 +82,10 @@ const PINNED = {
 	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js", "modes/rpc/host-daemon-env.js",
 		"core/engine-turn-hold.js", "core/extensions/builtin/ask-user/registry.js", "core/turn-deadline.js",
 		"modes/rpc/session-drain.js", "modes/rpc/session-router-occupancy.js"],
-	/** Revision 15: the files only the agent isolation patches add (paths under node_modules; some are outside senpi/dist). */
+	/**
+	 * Revision 15: the files only the agent isolation patches add (paths under node_modules; some are outside senpi/dist).
+	 * Revision 19 appends the file the rpc-login patch (after the isolation patches) adds.
+	 */
 	isolationFiles: [
 		"@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js", "@code-yeongyu/senpi/dist/main.js", "@code-yeongyu/senpi/dist/core/skill-access.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
@@ -122,6 +125,8 @@ const PINNED = {
 		"@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts", "@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
 		// Revision 16 (F1-r4): the t17 patch admits /loop ticks too.
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+		// Revision 19 (bugs 617, 618): the rpc-login patch adds login-prompts.js.
+		"@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */
