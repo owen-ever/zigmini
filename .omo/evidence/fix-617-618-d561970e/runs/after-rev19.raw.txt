@@ -1,0 +1,15 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/accounts-relogin.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/accounts-relogin.contract.test.ts:
+(pass) 617: re-login of a Claude CLI account asks its name, then its sign-in method, and a cancel keeps the account as it was [88.22ms]
+(pass) 617: re-login of a name with no stored account still ends with the engine's not-found error [0.63ms]
+(pass) 618: a new Continue with ChatGPT login reaches its sign-in address with this installation's stable device ID [24.69ms]
+(pass) 618: re-login of a Continue with ChatGPT account reaches its sign-in address for that account's client [3.87ms]
+(pass) 618: a cancelled re-login of a legacy ChatGPT account ends as cancelled, not with the abort error [6.73ms]
+
+ 5 pass
+ 0 fail
+ 23 expect() calls
+Ran 5 tests across 1 file. [4.57s]
+EXIT=0

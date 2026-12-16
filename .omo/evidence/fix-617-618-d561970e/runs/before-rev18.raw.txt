@@ -1,0 +1,77 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/accounts-relogin.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/accounts-relogin.contract.test.ts:
+83 | 	const before = await rows(CLAUDE_PROVIDER);
+84 | 	expect(before.map((row) => [row.name, row.store, row.signIn])).toEqual([["default", "claude-cli", "needs_sign_in"]]);
+85 | 	const from = events.length;
+86 | 	await gw.command("login_start", { sessionId: accounts, provider: CLAUDE_PROVIDER, slotId: "default" });
+87 | 	const named = await first("claude re-login first frame", CLAUDE_PROVIDER, from);
+88 | 	expect(named.type === "auth_login_end" ? `ended: ${String(named.error)}` : named.method).toBe("input");
+                                                                                               ^
+error: expect(received).toBe(expected)
+
+Expected: "input"
+Received: "ended: OAuth account not found: default"
+
+      at <anonymous> (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/contract/accounts-relogin.contract.test.ts:88:91)
+(fail) 617: re-login of a Claude CLI account asks its name, then its sign-in method, and a cancel keeps the account as it was [90.44ms]
+(pass) 617: re-login of a name with no stored account still ends with the engine's not-found error [0.88ms]
+108 | 		await gw.command("login_start", { sessionId: accounts, provider: CHATGPT_PROVIDER });
+109 | 		const route = await first(`chatgpt route ${round}`, CHATGPT_PROVIDER, from);
+110 | 		expect(route.type === "auth_login_end" ? `ended: ${String(route.error)}` : route.options).toEqual([CHATGPT_ROUTES.siwc.label, CHATGPT_ROUTES.legacy.label]);
+111 | 		await answer(route.id, CHATGPT_ROUTES.siwc.label);
+112 | 		const url = await next(`chatgpt siwc url ${round}`, (e) => urlOf(CHATGPT_PROVIDER)(e) || endOf(CHATGPT_PROVIDER)(e), from);
+113 | 		expect(url.type === "auth_login_end" ? `ended: ${String(url.error)}` : url.type).toBe("auth_login_url");
+                                                                                         ^
+error: expect(received).toBe(expected)
+
+Expected: "auth_login_url"
+Received: "ended: Sign in with ChatGPT requires a device ID (UUID) for this installation"
+
+      at <anonymous> (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/contract/accounts-relogin.contract.test.ts:113:84)
+(fail) 618: a new Continue with ChatGPT login reaches its sign-in address with this installation's stable device ID [6.12ms]
+120 | 
+121 | test("618: re-login of a Continue with ChatGPT account reaches its sign-in address for that account's client", async () => {
+122 | 	const from = events.length;
+123 | 	await gw.command("login_start", { sessionId: accounts, provider: CHATGPT_PROVIDER, slotId: "siwc1" });
+124 | 	const url = await first("chatgpt siwc re-login first frame", CHATGPT_PROVIDER, from);
+125 | 	expect(url.type === "auth_login_end" ? `ended: ${String(url.error)}` : url.type).toBe("auth_login_url");
+                                                                                        ^
+error: expect(received).toBe(expected)
+
+Expected: "auth_login_url"
+Received: "ended: Sign in with ChatGPT requires a device ID (UUID) for this installation"
+
+      at <anonymous> (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/contract/accounts-relogin.contract.test.ts:125:83)
+(fail) 618: re-login of a Continue with ChatGPT account reaches its sign-in address for that account's client [1.72ms]
+134 | 	await gw.command("login_start", { sessionId: accounts, provider: CHATGPT_PROVIDER, slotId: "legacy1" });
+135 | 	const method = await first("chatgpt legacy re-login first frame", CHATGPT_PROVIDER, from);
+136 | 	expect(method.type === "auth_login_end" ? `ended: ${String(method.error)}` : method.method).toBe("select");
+137 | 	await answer(method.id, CHATGPT_LOGIN_METHODS.browser.label);
+138 | 	expect(await next("chatgpt legacy url", (e) => urlOf(CHATGPT_PROVIDER)(e) || endOf(CHATGPT_PROVIDER)(e), from)).toMatchObject({ type: "auth_login_url" });
+139 | 	expect(await cancel(CHATGPT_PROVIDER)).toMatchObject({ success: false, error: "Login cancelled" });
+                                              ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "error": "Login cancelled",
++   "error": "The operation was aborted.",
++   "provider": "chatgpt-subscription",
++   "sessionId": "rpc-1",
+    "success": false,
++   "type": "auth_login_end",
+  }
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/contract/accounts-relogin.contract.test.ts:139:41)
+(fail) 618: a cancelled re-login of a legacy ChatGPT account ends as cancelled, not with the abort error [18.80ms]
+
+ 1 pass
+ 4 fail
+ 9 expect() calls
+Ran 5 tests across 1 file. [5.24s]
+error: script "heavy" exited with code 1
+EXIT=1

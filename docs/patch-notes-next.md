@@ -1345,7 +1345,9 @@
 - **고치는 방향 후보(정하지 않음):**
   1. 엔진 패치: `connection-handler.js`의 다시 로그인이 Claude CLI 계정에는 `selectedOAuthAccount` 대신 계정 이름으로 칸을 찾고, `login`이 그 이름을 이름 입력 없이 쓰게 합니다.
   2. 게이트웨이: Claude CLI 계정의 다시 로그인은 `slotId` 없이 시작하고 이름 입력 창에 계정 이름을 자동으로 답합니다. 엔진 동작을 우회하는 방법이므로 1과 비교해서 정합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고친 내용(작업 d561970e, 엔진 패치 `omo-5.1.79-rpc-login.patch`, 매니페스트 19판 `5.1.79-zgw.19`):** 후보 1로 고쳤습니다. 엔진 `credential-accounts.js`의 `isClaudeCliAccount`가 저장된 Claude CLI 계정을 알아봅니다. 그런 계정의 다시 로그인은 토큰 찾기(`selectedOAuthAccount`)를 건너뛰고 공급자 자신의 로그인(`ModelRuntime.login`, `reauthorizeSlot`)을 돌립니다. 이 로그인은 먼저 계정 이름을 묻고, 게이트웨이는 지금처럼 다시 로그인할 계정 이름으로 답합니다(`src/accounts/service.ts` `dialog`). 그다음 로그인 방식 선택이 나옵니다. 토큰 계정과 없는 이름은 전과 같습니다. 엔진 저장소는 옛 Claude 토큰 칸도 Claude CLI 계정(`legacy_sign_in_retired`)으로 바꾸므로, 5.1.79의 Claude 다시 로그인은 모두 이 길로 갑니다(단위 감시로 확인).
+- **검증:** 같은 계약 시험(`test/contract/accounts-relogin.contract.test.ts`)이 18판 엔진에서는 `OAuth account not found: default`로 실패하고 19판에서는 이름 질문 → 방식 선택 → 취소(`Login cancelled`) → 계정 그대로로 통과했습니다(`.omo/evidence/fix-617-618-d561970e/runs/before-rev18.raw.txt`, `after-rev19.raw.txt`).
+- **담당 / 예정 버전 / 상태:** d561970e / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`README.md`, `repro-claude-relogin-output.txt`의 `RELOGIN_END`·`SANITIZED`·`FIRST_DIALOG`·`SECOND_DIALOG` 줄).
 
 ### 618. 앱에서 ChatGPT 구독 로그인이 바로 실패함(Continue with ChatGPT 경로에 기기 ID가 넘어가지 않음)
@@ -1364,7 +1366,9 @@
   - 맥 터미널에서 `omo`를 열고 `/login`으로 ChatGPT를 고르면 Continue with ChatGPT도 됩니다(`interactive-mode.js:8097`이 기기 ID를 넘김, 실행하지 않음). 터미널의 `/gpt-account reauthorize`는 기기 ID를 넘기지 않으므로(`dist/core/extensions/builtin/gpt-account.js:57-71`) Continue with ChatGPT 계정에는 안 될 것으로 봅니다(추정).
   - 폰에서는 경로를 고를 수 없어서 지금은 우회가 없습니다.
 - **고치는 방향 후보(정하지 않음):** 엔진 패치로 RPC 로그인 두 경로(`auth-storage.js` `login`, `connection-handler.js` 다시 로그인)에 터미널과 같은 `getDeviceId`를 넘깁니다. 취소 문구 문제는 같은 패치에서 다시 로그인 취소를 `Login cancelled`로 맞추거나, 게이트웨이가 중단 문구도 취소로 보게 합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고친 내용(작업 d561970e, 버그 617과 같은 엔진 패치·19판):** `AuthStorage.login`이 받은 옵션을 공급자 로그인에 넘기고, RPC 로그인 두 경로가 터미널과 같은 `getDeviceId`(`settingsManager.getOrCreateDeviceId`)를 넘깁니다. 상위 senpi 2026.12.16-3도 두 경로에 같은 옵션을 넘깁니다. 취소 문구는 엔진에서 고쳤습니다. 다시 로그인은 `ModelRuntime.login`의 중단 경합이 신호의 `AbortError`(`The operation was aborted.`)로 끝냈습니다. 이제 `login-prompts.js`의 `loginEndError`가 클라이언트가 취소한 로그인(`login_cancel`, 같은 공급자의 새 `login_start`)을 `Login cancelled`로 끝냅니다. 다른 실패는 제 문구를 그대로 둡니다. 게이트웨이는 바꾸지 않았습니다.
+- **검증:** 같은 계약 시험이 18판에서는 기기 ID 문구 2건과 `The operation was aborted.` 1건으로 실패하고, 19판에서는 Continue with ChatGPT 새 로그인(두 번 모두 같은 기기 ID, 엔진 설정 파일의 `deviceId`와 같음)·다시 로그인(그 계정의 `client_id`)이 로그인 주소까지 가고 취소는 `Login cancelled`로 끝났습니다(`.omo/evidence/fix-617-618-d561970e/runs/`).
+- **담당 / 예정 버전 / 상태:** d561970e / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`repro-gpt-login-output.txt`의 `A_END`·`B_END`·`C_SIWC`·`D_SIGNEDOUT`·`E_LEGACY` 줄).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
