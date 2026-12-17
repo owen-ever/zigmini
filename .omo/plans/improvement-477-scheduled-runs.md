@@ -315,7 +315,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - 영어판 새 절의 화면 이름이 `web/i18n/schedules.js` en 값과 같은지 `rg`로 대조(증거에 대조 표). 운영 문서 - 영어판·한국어판 새 절에 환경 변수 네 개 이름과 상한 숫자(50, 16KiB, 5~600초, 10~1440분, 동시 4)가 모두 있고 서로 같음(`rg`로 대조, 표를 증거에). failure - 영어판 새 절들(매뉴얼·운영 문서) 범위에 한국어 글자(`[가-힣]`)가 0. Evidence `.omo/evidence/improvement-477/task-10-improvement-477-scheduled-runs.md`.
   Commit: Y | docs(schedule): manual, design exception and changelog for scheduled runs (improvement 477)
 
-- [ ] 11. 계약 시험: 실제 게이트웨이에서 예약→스크립트→작업, 다시 시작, main 비차단
+- [x] 11. 계약 시험: 실제 게이트웨이에서 예약→스크립트→작업, 다시 시작, main 비차단
   Recommended task executor category: deep-high
   What to do / Must NOT do: `test/contract/scheduled-runs.contract.test.ts`를 기존 계약 하네스 `test/contract/harness.ts`(시험 엔진 + 가짜 모델 + 격리 홈)로 만든다. 시나리오:
   (1) 시작 → `POST /api/settings/scheduled-runs`(script, 먼 시각) → `POST .../<id>/run` → 가짜 모델이 `zgw-work-*` 세션의 첫 요청(예약 안내 + 스크립트 출력)을 받음 → `/api/work-status`에 "예약: ..." 작업 1개.
