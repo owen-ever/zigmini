@@ -4517,11 +4517,13 @@ export class Store {
 	/**
 	 * Improvement 477 todo 8: main's schedule proposal and its confirm card commit together. The card is told apart by this
 	 * table, not by decision_purposes (the tool permission table keeps its own CHECK). A replayed tool call gets the same card.
+	 * The card is live: the gateway itself waits for the owner's answer and applies it here, so it takes an answer now. A
+	 * closed binding would be stamped report_only, which the web and the app read as a question its owner asked again.
 	 */
 	createScheduledRunProposal(input: { readonly ownerConv: string; readonly sourceRequestId: string; readonly proposal: ScheduleProposal; readonly digest: string; readonly payload: Record<string, unknown> }): Decision {
 		return this.db.transaction(() => {
 			const decision = this.createDecision({ ownerConv: input.ownerConv, scope: `conv:${input.ownerConv}`, sourceSessionPath: null,
-				sourceRequestId: input.sourceRequestId, method: "confirm", permission: false, required: false, payload: input.payload, bindingState: "closed" });
+				sourceRequestId: input.sourceRequestId, method: "confirm", permission: false, required: false, payload: input.payload, bindingState: "live" });
 			this.db.query(`INSERT OR IGNORE INTO scheduled_run_proposals (decision_id, payload, digest, state, reason, schedule_id, answered_by, created_at, updated_at)
 				VALUES (?, ?, ?, 'open', NULL, ?, NULL, ?, ?)`).run(decision.id, JSON.stringify(input.proposal), input.digest, input.proposal.scheduleId, decision.createdAt, decision.createdAt);
 			return decision;

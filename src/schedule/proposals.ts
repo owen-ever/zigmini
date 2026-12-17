@@ -95,7 +95,11 @@ function ruleText(rule: ScheduleRule): string {
 function cardDetail(action: ProposalAction, schedule: ScheduleFields, timeZone: string): string {
 	const line = (key: keyof typeof SCHEDULE_PROPOSAL_FIELDS, value: string | number) => `- ${say(SCHEDULE_PROPOSAL_FIELDS[key], { value, zone: timeZone })}`;
 	const marks = fence(schedule.content);
+	// The warning leads: the web inbox shows the detail in a short scroll box and the app clips it to a few lines, so a
+	// warning after the script could be approved unseen (inbox QA, improvement 477).
+	const runs = action === "create" || action === "update" || action === "enable";
 	const lines = [
+		...(runs ? [say(SCHEDULE_PROPOSAL_WARNING[schedule.contentKind]), ""] : []),
 		line("name", schedule.name),
 		line("rule", ruleText(schedule.rule)),
 		line("kind", say(SCHEDULE_PROPOSAL_KIND[schedule.contentKind])),
@@ -107,8 +111,7 @@ function cardDetail(action: ProposalAction, schedule: ScheduleFields, timeZone: 
 		schedule.content.replace(/\n$/, ""),
 		marks,
 	];
-	const runs = action === "create" || action === "update" || action === "enable";
-	return [...lines, ...(runs ? ["", say(SCHEDULE_PROPOSAL_WARNING[schedule.contentKind])] : [])].join("\n");
+	return lines.join("\n");
 }
 
 function scheduleFields(run: ScheduledRun): ScheduleFields {
