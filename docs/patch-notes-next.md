@@ -313,6 +313,7 @@
 | 612 | [Android 답변 통계 변이 시험에서 `turnStatsDescription` 변이 1개가 살아남음](#612-android-답변-통계-변이-시험에서-turnstatsdescription-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 621 | [기본 시간대가 모든 설치에서 Asia/Seoul로 고정됨(ZGW_TIMEZONE이 없을 때)](#621-기본-시간대가-모든-설치에서-asiaseoul로-고정됨zgw_timezone이-없을-때) | 수정 중 | 다음 배포 | 작업 4bbda703 |
 | 623 | [서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 전날 밤이나 한 시간 늦게 울림](#623-서머타임이-시작하거나-끝나는-날-00000059-반복-알림이-전날-밤이나-한-시간-늦게-울림) | 미착수 | 미정 | 미배정 |
+| 625 | [게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)](#625-게이트웨이만-다시-시작한-뒤-main-교체가-session_retirement_unconfirmed로-거절됨엔진에-옛-게이트웨이의-세션-첨부가-남음) | 미착수 | 미정 | 미배정 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -1427,6 +1428,23 @@
 - **영향과 남는 한계:** 실패 카드는 main이 조치할 때까지 칸 하나를 차지합니다. 칸 6개가 모두 실패·고장·진행 카드로 차면 새 작업은 칸을 기다립니다("+N 대기"). 게이트웨이는 실패 카드에 대해 따로 확인함 카드를 열지 않습니다. main은 작업의 failed 보고를 받습니다. 예전 앱은 실패 칸을 누르면 409를 받고 "칸을 비우지 못했습니다" 안내를 보입니다.
 - **담당 / 예정 버전 / 상태:** 작업 573cc52e / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 시험 `test/unit/work-failed-card.guards.ts`(단위 `test/unit/work-failed-card.test.ts`, 뮤테이션 `test/mutation/work-failed-card.test.ts`), `test/unit/work-status-web.test.ts`, Android `AppModelTest`·`WorkStatusScreenTest`, 화면 QA `test/fixtures/failed-card-web-qa.ts`, 증거 `.omo/evidence/failed-card-573cc52e/`.
+
+### 625. 게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)
+
+- **발견:** 2026-12-17 KST, 개선 477 계약 시험(작업 4bbda703 할 일 11)의 2회차 실행이 처음 보였고, 같은 작업의 재현 조사가 원인을 확인했습니다.
+- **증상(확인됨, 재현):** 엔진과 브리지는 그대로 두고 게이트웨이만 다시 시작한 뒤 main 교체를 요청하면 `session_retirement_unconfirmed`로 거절됩니다. 교체 직전 `/api/health`는 막는 것이 없다고(`blocked:false`) 보여 줍니다. 거절 직후에는 `session_close_unknown`이 생기고, 닫기 복구가 `outcome: retained`로 끝나 옛 main 세션이 그대로 남습니다. 다시 시작하지 않고 하는 교체는 통과합니다. 깨끗한 origin/dev `d5e82d48`와 개선 477 브랜치에서 같은 최소 계약 시험으로 똑같이 재현했습니다(두 곳 모두 1 통과, 1 실패).
+- **원인(확인됨, 코드 흐름과 재현 수치):**
+  1. 게이트웨이는 브리지 연결 ID(설정 `omo.requesterConnectionId`)를 DB에 저장해 다시 씁니다(`src/main.ts:359-364` requesterId, `src/omo/client.ts:175`). 다시 시작한 게이트웨이도 같은 ID로 브리지에 붙습니다.
+  2. 브리지는 같은 ID의 요청에 남겨 둔 연결을 그대로 씁니다(`host/omo-bridge/bridge.ts:510-524`). 프론트 소켓이 닫혀도 엔진 소켓은 끊지 않습니다(`bridge.ts:702-711`). 그래서 엔진은 옛 게이트웨이가 떠난 것을 모르고, 옛 게이트웨이가 연 main 세션 첨부 1개가 남습니다.
+  3. 새 게이트웨이는 세션 ID를 프로세스 안에만 들고 있어서, 교체할 때 같은 엔진 연결로 main을 다시 엽니다(`src/hub.ts` ensureSession 4629-4640). 첨부가 2개가 됩니다.
+  4. `close_session`은 호출한 쪽 첨부 1개만 풉니다. 1개가 남아 세션이 닫히지 않는데도 닫기는 성공으로 답합니다. 바로 뒤 `list_sessions`에 세션이 남아 있어 교체가 거절됩니다(`src/hub.ts:2510-2520`, `:2690-2696`).
+  5. 교체를 막는 조건(`src/hub.ts` rotationHoldsFor 근처 2868)은 게이트웨이 쪽 상태만 보고 엔진 첨부 수는 보지 않아서, health가 미리 막지 못합니다.
+  - 재현 수치: 교체 전 첨부 1(옛 게이트웨이 몫), 닫기 성공 뒤에도 `status open, attachments 1`.
+- **추정(재현 안 함):** 복구 뒤 다시 교체해도 열기 1번, 닫기 1번이라 또 거절될 것입니다. 게이트웨이만 다시 시작할 때마다 그 게이트웨이가 연 세션(main, 등록 에이전트, 작업)마다 첨부가 하나씩 더 남을 수 있습니다. 운영에서 게이트웨이만 업데이트하거나 다시 시작한 뒤의 main 교체도 같을 것으로 봅니다.
+- **영향 범위:** 엔진과 브리지가 살아 있는 상태에서 게이트웨이만 다시 시작한 뒤의 main 교체. 브리지나 엔진 연결이 끊기면 풀립니다(추정).
+- **고치는 방향:** 교체 쪽이 아니라 다시 붙을 때 고칩니다. 새 게이트웨이 프로세스가 같은 연결 ID로 붙으면, 그 엔진 연결에 남은 자기 첨부를 먼저 정리하거나(엔진 release_attachment) 기존 세션을 넘겨받아 `rt.sessionId`로 씁니다. 다른 안: 브리지가 다른 게이트웨이 프로세스가 같은 ID를 쓰면 남겨 둔 엔진 연결을 끊습니다. 닫기를 반복하거나 `targetSessionPresent` 확인을 약하게 하는 것은 원인을 숨기므로 하지 않습니다. 회귀 시험은 재현에 쓴 최소 계약 시험(재시작 없는 교체와 재시작 뒤 교체, 교체 뒤 `list_sessions`가 빔)입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄, 재현 기록 `.omo/evidence/improvement-477/bug-625-rotate-after-restart.md`, 개선 477 계약 시험 증거 `.omo/evidence/improvement-477/task-11-improvement-477-scheduled-runs.txt`(2회차).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
