@@ -217,3 +217,21 @@ U+2013 / U+2014: English section 0, Korean section 0, English 5.1 0, Korean 5.1 
  59 expect() calls
 Ran 13 tests across 2 files. [24.00ms]
 ```
+
+## Round 3: 5.1 points to the section by name
+
+The round 2 in-page links did nothing in the in-app viewers, so 5.1 now names the section in plain text. The web manual renders through renderMarkdown in web/app.js (loadManual) and gives headings no id. Its click handler only takes manual.md and manual.ko.md links, and web/manual.js manualLinkLang returns null for "#...". The Android manual (android ui/Manual.kt, AnswerMarkdown) has no link handling at all.
+
+| file | 5.1 line present | in-page "](#" links left | operator link kept |
+| --- | --- | --- | --- |
+| docs/manual.md | true ("To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.") | 0 | true |
+| docs/manual.ko.md | true ("정해 둔 시각에 작업을 알아서 시작하려면 이 매뉴얼 2.8 설정의 **예약 실행**을 보세요.") | 0 | true |
+
+Target: "#### Scheduled runs" / "#### 예약 실행" under "### 2.8 Settings" / "### 2.8 설정". Hangul lines in English 5.1: 0. U+2013 / U+2014 in 5.1: English 0, Korean 0.
+
+```
+13 pass
+ 0 fail
+ 59 expect() calls
+Ran 13 tests across 2 files. [27.00ms]
+```

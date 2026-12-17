@@ -709,7 +709,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is done, tap or click the slot to clear it.
 
-To start a work at set times on its own, use [Scheduled runs](#scheduled-runs).
+To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.
 
 A work's own engine notices, like "this background command has run for 10 minutes", stay in that work's record. They don't show up as notice lines in your chat. If you want them, ask Zig about the work and Zig reads its record. Zig's own notices and the gateway's notices (for example `/version`) still show in the chat.
 
