@@ -1,13 +1,13 @@
 // Plan Todo 31: every relative Markdown link in the repository docs points at a file that exists, and a `#section`
-// part points at a real heading (GitHub anchor rules). The public README's `zigmini <command>` mentions exist in
-// `zigmini --help`.
+// part points at a real heading (GitHub anchor rules). The `zigmini <command>` mentions in the public README and in the
+// setup guide (docs/setup.md, where the install steps and the command table moved) exist in `zigmini --help`.
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../..");
-const SCOPE = /^(README\.md|AGENTS\.md|THIRD_PARTY_NOTICES\.md|(docs|host|android)\/.+\.md)$/;
+const SCOPE = /^(README(\.ko)?\.md|AGENTS\.md|THIRD_PARTY_NOTICES\.md|(docs|host|android)\/.+\.md)$/;
 
 export interface BrokenLink { readonly file: string; readonly target: string; readonly reason: "missing_file" | "missing_heading" }
 
@@ -69,6 +69,8 @@ describe("doc links (Todo 31)", () => {
 	test("every relative link in README, AGENTS.md, docs, host and android resolves", () => {
 		const files = trackedDocs();
 		expect(files).toContain("README.md");
+		expect(files).toContain("README.ko.md");
+		expect(files).toContain("docs/setup.md");
 		expect(files).toContain("docs/operator.md");
 		expect(brokenLinks(ROOT, files)).toEqual([]);
 	});
@@ -91,12 +93,12 @@ describe("doc links (Todo 31)", () => {
 		expect([...anchors("# 설치\n## 설치\n```\n# 코드\n```\n")]).toEqual(["설치", "설치-1"]);
 	});
 
-	test("every `zigmini <command>` in the public README exists in `zigmini --help`", () => {
+	test("every `zigmini <command>` in the public README and setup guide exists in `zigmini --help`", () => {
 		const help = Bun.spawnSync(["bun", join(ROOT, "src/cli/main.ts"), "--help"], { cwd: ROOT });
 		expect(help.exitCode).toBe(0);
 		const helpText = help.stdout.toString();
 		const commands = new Set([...helpText.matchAll(/^ {2}([a-z][a-z-]*)\b/gm)].map((m) => m[1]));
-		const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+		const readme = ["README.md", "docs/setup.md"].map((file) => readFileSync(join(ROOT, file), "utf8")).join("\n");
 		const used = [...readme.matchAll(/\bzigmini ([a-z-][a-z-]*)/g)].map((m) => m[1] ?? "");
 		expect(used.length).toBeGreaterThan(5);
 		for (const word of used) {

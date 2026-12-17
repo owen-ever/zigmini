@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 // Isolated fresh-install check (npm distribution plan, Todo 32). It builds QA tarballs of the committed tree (HEAD),
-// follows the public README install order in a throwaway account-like home, and checks the installed gateway end to end:
+// follows the install order of the public setup guide (docs/setup.md) in a throwaway account-like home, and checks the installed gateway end to end:
 // Bun install and PATH, `bun add -g`, consent decline and accept, setup, health, doctor, QR enrollment, APK download,
 // `/usage`, an update N -> N+1, a failing update that rolls back, the GC report, and `zigmini stop --uninstall`.
 // Isolation: temp HOME, ZIGMINI_HOME, BUN_INSTALL and TMPDIR under ~/.zigmini/qa/zigmini-qa-32-<id> (QA_ROOT; never /tmp, the
 // OS temp folder or the production files of ~/.zigmini; cleanup moves the run folder to the Trash), ports 18640-18645, launchd labels
 // com.zigmini.qa-32.<id>.*, a fake model and a fake agent folder. It never touches the user's home, Bun or launchd jobs.
-// Bug 396: the README steps install Bun in the temp home only to check those steps. Every zigmini command after them
+// Bug 396: the setup guide steps install Bun in the temp home only to check those steps. Every zigmini command after them
 // runs with the service Bun: the Bun that the production updater's launchd plist runs (chooseServiceBun), so the launchd
 // jobs (gateway, bridge, updater, and the engines they start) run a binary that macOS already allowed. macOS TCC keeps the
 // network volume consent per binary path; the run folder's Bun was a new path every run, so every run asked again, and
@@ -48,7 +48,7 @@ export const PORT_LIMIT = 18660;
 export const PRODUCTION_PORTS: readonly number[] = [8700, 8701, 18990, 8787, 23244, 23245];
 export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 export const ALLOWED_ZGW = ["ZGW_PORT", "ZGW_LAN_PORT", "ZGW_OMO_PORT", "ZGW_STT_PORT", "ZGW_TTS_PORT"] as const;
-/** README install step 5: appends the lines the Bun installer writes; when ~/.zshrc is missing, it creates the file. */
+/** Setup guide (docs/setup.md) install step 5: appends the lines the Bun installer writes; when ~/.zshrc is missing, it creates the file. */
 export const ZSHRC_BUN_APPEND = `printf '\\n# bun\\nexport BUN_INSTALL="$HOME/.bun"\\nexport PATH="$BUN_INSTALL/bin:$PATH"\\n' >> ~/.zshrc`;
 export const APP_USER_AGENT = "zigmini-android/qa-32";
 export const BROKEN_MAIN = "throw new Error(\"zigmini qa-32: broken build for the rollback check\");\n";
@@ -280,7 +280,7 @@ export function qaVersions(id: string): { readonly base: string; readonly next: 
 /**
  * The environment of a "new terminal" in the isolated account: built from nothing, so no ZGW_HOME (which points at the
  * production home on this Mac), no Homebrew node/npm and no user Bun leak in. BUN_INSTALL and the Bun PATH come from the
- * ~/.zshrc lines that README install step 5 writes (ZSHRC_BUN_APPEND).
+ * ~/.zshrc lines that setup guide install step 5 writes (ZSHRC_BUN_APPEND).
  */
 export function shellEnv(l: Layout, base: Readonly<Record<string, string | undefined>>): Record<string, string> {
 	return {
@@ -450,7 +450,7 @@ export function chooseServiceBun(program: string | null, realPath: (path: string
 
 /**
  * A zigmini command in the isolated shell. The installed launcher (bin/zigmini, a sh script) runs the first `bun` on PATH,
- * so the service Bun folder goes first for this one command; the temp home's ~/.zshrc PATH stays as the README wrote it.
+ * so the service Bun folder goes first for this one command; the temp home's ~/.zshrc PATH stays as the setup guide wrote it.
  */
 export function zigminiCommand(serviceBun: string, args: string): string {
 	return `PATH=${quote(dirname(serviceBun))}:"$PATH" zigmini ${args}`;
@@ -856,19 +856,19 @@ async function waitListening(port: number, what: string): Promise<void> {
 }
 
 async function bunInstallStep(state: RunState): Promise<string> {
-	// README 설치 4: the official installer without BUN_INSTALL, so Bun goes to ~/.bun as on a user's Mac. The isolated home
+	// 설치 안내서 설치 4: the official installer without BUN_INSTALL, so Bun goes to ~/.bun as on a user's Mac. The isolated home
 	// starts without ~/.zshrc, so the installer changes no file. Not interactive: nothing reads ~/.zshrc here.
 	const out = await zsh(state, "curl -fsSL https://bun.sh/install | bash", { timeoutMs: 10 * MINUTE, interactive: false });
 	expectCode(out, 0, "curl -fsSL https://bun.sh/install | bash");
 	const bun = join(state.l.bunInstall, "bin", "bun");
 	if (!existsSync(bun)) fail(`Bun 실행 파일이 없습니다: ${bun}`);
-	// README 설치 5: `ls ~/.zshrc`; when the file is missing, the README's printf command writes the Bun lines.
+	// 설치 안내서 설치 5: `ls ~/.zshrc`; when the file is missing, the setup guide's printf command writes the Bun lines.
 	const listed = await zsh(state, "ls ~/.zshrc", { timeoutMs: MINUTE, interactive: false });
 	let how = "설치 스크립트가 ~/.zshrc에 PATH 설정";
 	if (listed.code !== 0) {
 		if (!listed.stderr.includes("No such file or directory")) fail(`ls ~/.zshrc: ${outputTail(listed.stdout + listed.stderr, 5)}`);
-		expectCode(await zsh(state, ZSHRC_BUN_APPEND, { timeoutMs: MINUTE, interactive: false }), 0, "README 설치 5 printf");
-		how = "~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정";
+		expectCode(await zsh(state, ZSHRC_BUN_APPEND, { timeoutMs: MINUTE, interactive: false }), 0, "설치 안내서 설치 5 printf");
+		how = "~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정";
 	}
 	const zshrc = readFileSync(join(state.l.home, ".zshrc"), "utf8");
 	if (!zshrc.includes("export BUN_INSTALL=\"$HOME/.bun\"")) fail("~/.zshrc에 BUN_INSTALL·PATH 설정 줄이 없습니다");
@@ -876,7 +876,7 @@ async function bunInstallStep(state: RunState): Promise<string> {
 }
 
 async function bunVersionStep(state: RunState): Promise<string> {
-	// README 설치 7, in a new terminal that reads ~/.zshrc (설치 6 only covers the current one). node and npm must not be reachable (Bun only).
+	// 설치 안내서 설치 7, in a new terminal that reads ~/.zshrc (설치 6 only covers the current one). node and npm must not be reachable (Bun only).
 	const out = await zsh(state, "bun --version; command -v bun; command -v node || echo NO_NODE; command -v npm || echo NO_NPM", { timeoutMs: MINUTE });
 	expectCode(out, 0, "bun --version");
 	const [version, path, node, npm] = out.stdout.trim().split("\n").slice(-4);
@@ -903,7 +903,7 @@ function realPathOrNull(path: string): string | null {
 }
 
 async function serviceBunStep(state: RunState): Promise<string> {
-	// Bug 396: the README Bun of this run folder stays for the README checks; launchd gets the production updater's Bun.
+	// Bug 396: the setup guide Bun of this run folder stays for the setup guide checks; launchd gets the production updater's Bun.
 	const plist = productionUpdaterPlist(homedir());
 	const read = existsSync(plist) ? execSync(["plutil", "-extract", "ProgramArguments.0", "raw", "-o", "-", plist]) : null;
 	const choice = chooseServiceBun(read?.code === 0 ? read.stdout.trim() : null, realPathOrNull, bunVersionOf);
@@ -913,7 +913,7 @@ async function serviceBunStep(state: RunState): Promise<string> {
 }
 
 async function addStep(state: RunState): Promise<string> {
-	// README 설치 8·9: `bun add -g zigmini`, then `zigmini --version` (the QA tarball, or the registry version with --from-registry).
+	// 설치 안내서 설치 8·9: `bun add -g zigmini`, then `zigmini --version` (the QA tarball, or the registry version with --from-registry).
 	const spec = state.options.fromRegistry === null ? tarball(state, state.versions.base) : `zigmini@${state.options.fromRegistry}`;
 	const out = await zsh(state, `bun add -g ${quote(spec)}`, { timeoutMs: 10 * MINUTE });
 	expectCode(out, 0, "bun add -g");
@@ -946,7 +946,7 @@ async function declineStep(state: RunState): Promise<string> {
 }
 
 async function setupStep(state: RunState): Promise<string> {
-	// README 설치 15 (묻지 않는 설치): the consent word on standard input.
+	// 설치 안내서 설치 15 (묻지 않는 설치): the consent word on standard input.
 	const out = await zsh(state, zig(state, SETUP), { stdin: `${CONSENT_WORD}\n`, timeoutMs: 25 * MINUTE });
 	expectCode(out, 0, "zigmini setup");
 	const labels = launchdLabels(state.l.labelPrefix);
@@ -1111,7 +1111,7 @@ async function uninstallStep(state: RunState): Promise<string> {
 	const skip = [process.pid, ...(state.fakeModel === null ? [] : [state.fakeModel.pid])];
 	const left = cleanupProblems({ ...cleanupState(state.l, skip), ports: busyPorts([state.l.ports.web, state.l.ports.app, state.l.ports.bridge]), dirs: [] });
 	if (left.length > 0) fail(`stop --uninstall 뒤에 남은 것: ${left.join("; ")}`);
-	// README 제거 2·3.
+	// 설치 안내서 제거 2·3.
 	const remove = await zsh(state, "bun remove -g zigmini && rm -rf ~/.zigmini && ! command -v zigmini", { timeoutMs: 3 * MINUTE });
 	expectCode(remove, 0, "bun remove -g zigmini, rm -rf ~/.zigmini");
 	if (existsSync(state.l.zigminiHome)) fail("~/.zigmini가 남았습니다");

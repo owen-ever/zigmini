@@ -2,7 +2,7 @@
 
 # zigmini-gateway 운영·개발 안내
 
-이 문서는 이 저장소의 운영자와 개발 에이전트를 위한 안내입니다. npm으로 설치한 운영 게이트웨이, 배포, 브리지, 브랜치·릴리스 규칙, 테스트를 다룹니다. npm으로 설치하는 사용자 안내는 [README](../README.ko.md)에 있습니다. 이 문서의 코드 경로(`host/...`, `src/...` 등)는 저장소 루트 기준입니다.
+이 문서는 이 저장소의 운영자와 개발 에이전트를 위한 안내입니다. npm으로 설치한 운영 게이트웨이, 배포, 브리지, 브랜치·릴리스 규칙, 테스트를 다룹니다. npm으로 설치하는 사용자 안내는 [설치 안내서](setup.ko.md)에 있고, 프로젝트 소개는 [README](../README.ko.md)에 있습니다. 이 문서의 코드 경로(`host/...`, `src/...` 등)는 저장소 루트 기준입니다.
 
 
 zigmini(자비스 역할의 개인 AI 어시스턴트)의 게이트웨이입니다. 클라이언트와 실행 코어인 엔진 사이에서 대화 라우팅, 이벤트 기록, 승인 중계, 음성 인식을 맡습니다. 설계는 `docs/design-v0.md`를 보세요.
@@ -70,7 +70,7 @@ Discord 봇은 아직 없습니다.
 
 ## 실행
 
-운영 설치와 실행은 npm 패키지로 합니다. 설치 절차는 [README의 "설치"](../README.ko.md#설치)입니다.
+운영 설치와 실행은 npm 패키지로 합니다. 설치 절차는 [설치 안내서의 "설치"](setup.ko.md#설치)입니다.
 
 ```sh
 zigmini start                      # 게이트웨이와 브리지를 launchd에 등록하고 시작
@@ -80,7 +80,7 @@ zigmini restart [gateway|bridge]   # 다시 시작
 zigmini stop                       # 게이트웨이와 브리지 종료. 진행 중인 엔진 작업도 끝남
 ```
 
-사용자 메시지 보안검사는 기본으로 켜져 있고 웹이나 앱 설정의 "엔진으로 가는 메시지 검사" 스위치로 끄고 켭니다. 결과물 검사 스위치는 README의 "보안검사"에 있습니다. "형식 검증" 묶음은 지금 숨겨져 있습니다(버그 377). 보류한 메시지는 게이트웨이 메모리에만 있어 재시작하면 보내지 않고 버립니다. 자세한 내용은 README의 "보안검사"입니다. 음성 서버(STT, TTS)는 웹 화면의 "음성 설치"와 "음성 켜짐/꺼짐"으로 설치하고 켜고 끕니다. 로그는 `~/.zigmini/logs`의 `gateway.log`, `bridge.log`, `updater.log`입니다. 그다음 브라우저에서 http://127.0.0.1:8700 을 엽니다.
+사용자 메시지 보안검사는 기본으로 켜져 있고 웹이나 앱 설정의 "엔진으로 가는 메시지 검사" 스위치로 끄고 켭니다. 결과물 검사 스위치는 [설치 안내서의 "보안검사"](setup.ko.md#보안검사)에 있습니다. "형식 검증" 묶음은 지금 숨겨져 있습니다(버그 377). 보류한 메시지는 게이트웨이 메모리에만 있어 재시작하면 보내지 않고 버립니다. 자세한 내용은 [설치 안내서의 "보안검사"](setup.ko.md#보안검사)입니다. 음성 서버(STT, TTS)는 웹 화면의 "음성 설치"와 "음성 켜짐/꺼짐"으로 설치하고 켜고 끕니다. 로그는 `~/.zigmini/logs`의 `gateway.log`, `bridge.log`, `updater.log`입니다. 그다음 브라우저에서 http://127.0.0.1:8700 을 엽니다.
 
 개발 중에는 운영 홈(`~/.zigmini`)과 운영 포트를 쓰지 않습니다. 임시 홈(`ZIGMINI_HOME`)과 다른 포트로 띄웁니다. 계약 테스트 하네스(`test/contract/harness.ts`)가 그 예입니다. 운영 `ZGW_*`·`ZIGMINI_*` 변수는 테스트 셸에서 지웁니다(버그 97).
 
@@ -353,7 +353,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
       - 스크립트는 tarball이 `pack.json`의 것과 같은지(sha256) 확인하고, 임시 폴더에 풀어 그 폴더를 발행합니다. 폴더 발행은 같은 바이트를 보내고 위치 필드를 보내지 않습니다.
       - 실제 발행 전에 `127.0.0.1`의 로컬 캡처 레지스트리로 한 번 발행하고, npm이 보내는 문서를 검사합니다. `_resolved`, `_from`, `_where`, `_location`이 없어야 하고, 모든 필드에 홈 경로·맥 사용자 이름·개인 문자열이 0건이어야 하고, `latest` 태그와 업로드 바이트가 검사한 tarball과 같아야 합니다. 검사가 실패하면 실제 발행 전에 종료 코드 1로 멈춥니다.
       - 이어서 같은 tarball로 설치·업데이트 검사를 합니다(개선 393, `scripts/fresh-install-check.ts --release-gate`). 건너뛰는 옵션은 없습니다. 30~60분졀도 걸려서 `--otp`로 준 코드는 만료될 수 있습니다. 계정이 OTP를 요구하지 않으면 `--otp` 없이 실행합니다. 두 검사 모두 `~/.zigmini/qa/zigmini-qa-32-<id>` 아래의 임시 홈(`/tmp`나 OS 임시 폴더는 쓰지 않음, 정리 단계에서 휴지통으로 옮김), 임시 Bun, 포트 18640~18645, launchd 라벨 `com.zigmini.qa-32.<id>.*`를 씁니다. `~/.zigmini`의 운영 파일(`~/.zigmini/qa`만 씀), 포트 8700, 운영 launchd는 건드리지 않고, 성공·실패·중단 모두에서 프로세스·라벨·폴더를 정리합니다.
-        - 임시 Bun은 README 설치 단계를 확인할 때만 씁니다. launchd가 띄우는 시험 서비스(게이트웨이, 브리지, 업데이터, 그 엔진)는 서비스 Bun을 씁니다. 서비스 Bun은 운영 업데이터가 쓰는 것과 같은 Bun 파일입니다. 검사는 `~/Library/LaunchAgents/com.zigmini.updater.plist`의 `ProgramArguments`를 읽기만 하고, 그 실제 경로(예: `/opt/homebrew/Cellar/bun/1.4.2/bin/bun`)를 씁니다. 이 plist가 없으면 검사를 멈춥니다(버그 396).
+        - 임시 Bun은 설치 안내서(`docs/setup.ko.md`)의 설치 단계를 확인할 때만 씁니다. launchd가 띄우는 시험 서비스(게이트웨이, 브리지, 업데이터, 그 엔진)는 서비스 Bun을 씁니다. 서비스 Bun은 운영 업데이터가 쓰는 것과 같은 Bun 파일입니다. 검사는 `~/Library/LaunchAgents/com.zigmini.updater.plist`의 `ProgramArguments`를 읽기만 하고, 그 실제 경로(예: `/opt/homebrew/Cellar/bun/1.4.2/bin/bun`)를 씁니다. 이 plist가 없으면 검사를 멈춥니다(버그 396).
         - 이유: macOS는 네트워크 볼륨(`/home`) 허가를 프로그램 경로마다 기억합니다. 임시 Bun은 실행마다 경로가 새로 생겨서 macOS가 실행마다 다시 물었고, 답하지 않은 질문이 검사를 멈췄습니다. 운영 Bun은 이미 허가를 받아서 검사 중에 질문이 뜨지 않습니다.
         - 남은 위험: 운영 Bun 경로가 바뀌면(예: Homebrew Bun 업그레이드) macOS가 새 경로에 대해 운영 업데이터와 이 검사 모두에서 한 번 묻습니다. 그때 한 번 허용합니다.
         - 새 설치: tarball을 `bun add -g`로 설치하고 `zigmini setup --non-interactive`를 실행합니다. `/api/health`가 `omo: ready`이고 게이트웨이와 `zigmini --version`이 새 버전을 보일 때까지 기다립니다.
@@ -380,7 +380,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 
 #### 릴리스 서명 키
 
-npm 패키지에 넣는 APK(`./android/build.sh release`)는 릴리스 키 하나로만 서명합니다. 키 회전(lineage)은 쓰지 않습니다. 인증서 SHA-256 지문은 다음과 같습니다. 공개 README의 "앱 서명 지문" 절과 같은 값입니다.
+npm 패키지에 넣는 APK(`./android/build.sh release`)는 릴리스 키 하나로만 서명합니다. 키 회전(lineage)은 쓰지 않습니다. 인증서 SHA-256 지문은 다음과 같습니다. 설치 안내서의 ["앱 서명 지문"](setup.ko.md#앱-서명-지문) 절과 같은 값입니다.
 
 ```text
 F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53:B2:5C:94:77:8C
@@ -797,7 +797,7 @@ curl -fsS -H "Authorization: Bearer $token" https://example.com/api/new-items
 
 ## 문서 언어
 
-- 사용자·공개용 문서는 영어 기본 파일과 같은 폴더의 한국어 파일을 둡니다: `README.md`와 `README.ko.md`, `docs/operator.md`와 `docs/operator.ko.md`, `docs/second-mac-check.md`와 `docs/second-mac-check.ko.md`, `android/README.md`와 `android/README.ko.md`. 각 파일의 첫 줄은 다른 언어 판으로 가는 링크입니다.
+- 사용자·공개용 문서는 영어 기본 파일과 같은 폴더의 한국어 파일을 둡니다: `README.md`와 `README.ko.md`, `docs/setup.md`와 `docs/setup.ko.md`, `docs/operator.md`와 `docs/operator.ko.md`, `docs/second-mac-check.md`와 `docs/second-mac-check.ko.md`, `android/README.md`와 `android/README.ko.md`. 각 파일의 첫 줄은 다른 언어 판으로 가는 링크입니다.
 - 이 문서들을 바꾸는 커밋은 같은 커밋에서 영어 파일과 한국어 파일을 함께 고칩니다.
 - `CHANGELOG.md`, 에이전트 규칙(`AGENTS.md`, `assets/agent/gateway-rules.md`), 내부 기록(`docs/patch-notes-next.md`, `docs/open-issues.md`, 설계 문서), `host/omo-check/patches/README.md`는 파일 하나만 둡니다.
 - npm 패키지에는 `README.md`(npm 페이지에 보임)와 `README.ko.md`가 들어갑니다. 다른 한국어 판은 원본처럼 패키지에 넣지 않습니다.

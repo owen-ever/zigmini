@@ -99,7 +99,7 @@ Web Zig commands:
 
 With voice off, the voice commands leave the menu. Typed by hand, they get the reply "음성 기능이 꺼져 있습니다" (voice is off).
 
-The README's Commands section says that sending `/usage` in chat makes the gateway reply with the model account's usage.
+The Commands section of the setup guide (`docs/setup.md`) says that sending `/usage` in chat makes the gateway reply with the model account's usage.
 
 The menu also lists the gateway command `/compact`, which summarizes the conversation on demand. See Conversation summaries above.
 
@@ -352,7 +352,7 @@ zigmini answers with the model accounts you sign in to here. The accounts are st
 - **Sign in** starts a sign-in. Open the address the section shows and sign in on the provider's page; the section follows along. When it asks for a code or an address, paste it and press **Submit**. For Claude, **Browser login (default)** is done once you approve at the address; its code field stays folded under **Spare field, only if the approval does not finish**. With **Copy code login (headless)**, paste the code the Claude page shows. **Cancel sign-in** stops it. A sign-in that takes longer than 15 minutes is stopped.
 - API keys: **Enter API key**, then **Verify and save**. A rejected key isn't saved. A saved key shows only its last four characters.
 - Each account has **Sign in again**, **Pin**, **Move up**/**Move down** and **Remove**. Claude accounts also have **Test (uses one short request)**. **Remove** warns that OMO in the terminal that uses the same folder loses the sign-in too.
-- A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the README's Install section shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
+- A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the Install section of the setup guide (`docs/setup.md`) shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
@@ -759,4 +759,4 @@ Main commands for the Mac terminal:
 - `zigmini security import-baseline [--dry-run]`: adds an old plain-text list to the security baseline while the gateway runs.
 - `zigmini rotate-main [--restart]`: moves the main conversation to a new session, like "새 세션" (new session). Ask the operator first. See the operator guide.
 
-For the full list, see the README's Commands section.
+For the full list, see the Commands section of the setup guide (`docs/setup.md`).
