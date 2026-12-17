@@ -1,0 +1,138 @@
+# Improvement 477 todo 6: scheduled-run loop and 1-minute tick wiring
+
+Worktree: ~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703 (branch feat/scheduled-runs-477-4bbda703, base 10e3ced1)
+Model route (eval, process env): PI_PROVIDER=anthropic-subscription PI_MODEL=claude-opus-5-5
+
+## Changed files
+- src/schedule/runs.ts (new): ScheduledRunLoop
+- src/main.ts: loop built after the ReminderLoop with admit = hub.admitWorkRequest, dispatch = work.dispatch, notify = reminders.notify(key), publish = scheduled-runs.updated envelope; tickReminders() calls scheduledRuns.tick(Date.now()); shutdown() calls stopAllScheduleScripts()
+- src/server-text.ts: SCHEDULED_RUN_TITLE / GOAL / PREFACE / NOTICE / SECRETS (ko and en), used with say() in runs.ts
+- src/schedule/reminders.ts: notify(title, note, now, key?) -> id notice:<key>; without key unchanged (notice:<now ISO>)
+- test/unit/scheduled-runs-loop.test.ts (new): 25 tests
+
+## Tests first (before src/schedule/runs.ts existed)
+```
+test/unit/scheduled-runs-loop.test.ts:
+error: Cannot find module '../../src/schedule/runs.ts' from '<worktree>/test/unit/scheduled-runs-loop.test.ts'
+ 0 pass
+ 1 fail
+ 1 error
+```
+
+## Unit tests (env -i HOME PATH USER LOGNAME SHELL TMPDIR=<own temp dir> LANG=en_US.UTF-8)
+- bun test test/unit/scheduled-runs-loop.test.ts, 3 runs: 25 pass 0 fail (EXIT=0) each time
+- bun test test/unit/scheduled-runs-loop.test.ts test/unit/scheduled-runs-store.test.ts test/unit/scheduled-runs-script.test.ts test/unit/scheduled-run-time.test.ts test/unit/schedule.test.ts test/unit/omo-check-scheduler.test.ts: 146 pass 0 fail, EXIT=0
+- No main.ts wiring test exists (git grep for tickReminders / ScheduledRunLoop / scheduledRuns under test/: 0 files)
+- bunx tsc --noEmit: TSC_EXIT=0 (after the last source change)
+
+## QA scenario coverage (test name -> todo 6 scenario)
+happy (1 work, 1 dispatch, repeat tick unchanged, 2 publishes); Korean title/goal/preface; empty -> skipped_empty, 0 work, 0 notice;
+missed 09:31 -> missed + 1 notice, 09:29:59 -> claimed; look-back Mon-Wed off -> 1 missed + 1 notice; several missed days -> latest only;
+once missed -> enabled false; once claimed -> enabled false; disabled -> nothing; two schedules missed in one tick -> 2 stored notices via the real ReminderLoop;
+overlap by running work (waiting_input, 2 days -> 2 skipped_overlap, 1 notice); overlap by running (hung) script -> blocked_by_script, held row not interrupted;
+secret_found -> failed, detail findings kind+count only, 1 notice; script_exit/timeout/output_too_large/spawn/kill:*/stopped -> 1 notice each;
+time limit 09:26 none, 09:35:01 one cooperative cancel (payload reason scheduled_run_time_limit, mode cooperative) + 1 notice, later tick still 1;
+deleted schedule still gets the cancel; admit 503 -> 0 rows then later 1 work; admit 409 at start -> stays running, retried, then 1 work;
+409 past 30 minutes -> failed admission_timeout + 1 notice; 5 due in one minute -> 4 then 1; 4 scripts running -> 5th unclaimed until one ends;
+stale running (other slot) -> interrupted + 1 notice, not re-run; missing cwd -> failed cwd_missing + 1 notice; request_key_conflict on finish ->
+failed + one "scheduled runs:" console.error line, next schedule still makes its work; tick error -> one "scheduled runs:" line, next tick works;
+overlapping tick calls return the same promise; non-blocking: type-level (no hub / no main-input key in ScheduledRunDeps) + fake hub main-input calls 0;
+thinkingLevel null asserted in the happy test.
+
+## Hand mutants (test can fail; runs.ts restored byte for byte afterwards, compared equal)
+- skip the held check in stale cleanup: 23 pass 2 fail
+- drop the per-tick claim limit: 24 pass 1 fail
+- late grace "> 30 min" -> ">= 0": 5 pass 20 fail
+(Randomized mutation guards are todo 12.)
+
+## Manual QA (real Store on a temp DB, real runScheduleContent, fake clock, recording admit/dispatch/notify/publish)
+Script: $RUN_TMP/qa-task6.ts (outside the repo). Run under env -i ... TMPDIR=$RUN_TMP, perl alarm 120. EXIT=0.
+Schedules: 인사 = printf 'hello\n'; 빈 출력 = exit 0; 없는 폴더 = missing cwd; 멈춘 스크립트 = reads a named pipe (hung until the QA writes to it).
+```
+background after first tick: hung still running
+--- after tick 1 (09:00:30)
+인사 2026-12-17T00:00:00.000Z started  work
+빈 출력 2026-12-17T00:00:00.000Z skipped_empty  
+없는 폴더 2026-12-17T00:00:00.000Z failed cwd_missing 
+멈춘 스크립트 2026-12-17T00:00:00.000Z running  
+WORK title: 예약: 인사 | goal: 인사 예약 실행 (2026-12-17 09:00) | thinkingLevel: null
+WORK instructions:
+이 작업은 예약 실행입니다. 예약 이름 인사, 예정 시각 2026-12-17 09:00, 실행 시간 상한 120분. 아래 지시는 예약의 스크립트나 고정 지시문이 낸 글입니다. 사람이 지켜보지 않을 수 있으니 결과를 작업 보고로 짧게 보고하세요.
+
+hello
+notices: [
+ {
+  "title": "예약 실행 실패: 없는 폴더",
+  "note": "2026-12-17 09:00 예정 실행이 작업 없이 끝났습니다 (cwd_missing).",
+  "key": "scheduled-run:9ff885c9-acd1-44f2-8ea4-99efab1baac1@2026-12-17T00:00:00.000Z:failed"
+ }
+]
+second tick same minute: works = 1 dispatched = 1
+--- after next-day tick while hung script still runs
+인사 2026-12-18T00:00:00.000Z skipped_overlap blocked_by:7fd110cc-788a-44b4-8b1c-f735b56d0f52 
+인사 2026-12-17T00:00:00.000Z started  work
+빈 출력 2026-12-18T00:00:00.000Z running  
+빈 출력 2026-12-17T00:00:00.000Z skipped_empty  
+없는 폴더 2026-12-18T00:00:00.000Z failed cwd_missing 
+없는 폴더 2026-12-17T00:00:00.000Z failed cwd_missing 
+멈춘 스크립트 2026-12-18T00:00:00.000Z skipped_overlap blocked_by_script:2026-12-17T00:00:00.000Z 
+멈춘 스크립트 2026-12-17T00:00:00.000Z running  
+--- after releasing the hung script
+인사 2026-12-18T00:00:00.000Z skipped_overlap blocked_by:7fd110cc-788a-44b4-8b1c-f735b56d0f52 
+인사 2026-12-17T00:00:00.000Z started  work
+빈 출력 2026-12-18T00:00:00.000Z skipped_empty  
+빈 출력 2026-12-17T00:00:00.000Z skipped_empty  
+없는 폴더 2026-12-18T00:00:00.000Z failed cwd_missing 
+없는 폴더 2026-12-17T00:00:00.000Z failed cwd_missing 
+멈춘 스크립트 2026-12-18T00:00:00.000Z skipped_overlap blocked_by_script:2026-12-17T00:00:00.000Z 
+멈춘 스크립트 2026-12-17T00:00:00.000Z started  work
+works: [ "예약: 인사", "예약: 멈춘 스크립트" ] dispatched: 3
+stale row from other slot: failed interrupted
+--- final
+인사 2026-12-19T00:00:00.000Z skipped_overlap blocked_by:7fd110cc-788a-44b4-8b1c-f735b56d0f52 
+인사 2026-12-18T00:00:00.000Z skipped_overlap blocked_by:7fd110cc-788a-44b4-8b1c-f735b56d0f52 
+인사 2026-12-17T00:00:00.000Z started  work
+빈 출력 2026-12-19T00:00:00.000Z failed interrupted 
+빈 출력 2026-12-18T00:00:00.000Z skipped_empty  
+빈 출력 2026-12-17T00:00:00.000Z skipped_empty  
+없는 폴더 2026-12-19T00:00:00.000Z failed cwd_missing 
+없는 폴더 2026-12-18T00:00:00.000Z failed cwd_missing 
+없는 폴더 2026-12-17T00:00:00.000Z failed cwd_missing 
+멈춘 스크립트 2026-12-19T00:00:00.000Z skipped_overlap blocked_by:96810fe1-32a5-489e-9553-41c427b77196 
+멈춘 스크립트 2026-12-18T00:00:00.000Z skipped_overlap blocked_by_script:2026-12-17T00:00:00.000Z 
+멈춘 스크립트 2026-12-17T00:00:00.000Z started  work
+publish count: 18 admit count: 10 notice keys: failed,blocked,failed,timeout,interrupted,blocked,failed,timeout
+ROOT=$TMPDIR/zgw-t6-run.RwTs9u/qa-t6-jimkY3
+```
+After the run: scheduled script processes started by this task: 0; $RUN_TMP/zgw-sched-* folders: 0.
+
+## Adversarial
+- concurrency: overlapping tick calls share one in-flight promise (unit test, admits 1).
+- cancel/resume: stale running row from another slot -> failed interrupted, not re-run (unit test + QA "stale row from other slot: failed interrupted").
+- hung commands: a script still running at the next tick -> skipped_overlap blocked_by_script, not a second run (unit test + QA with a real named-pipe script).
+- malformed input: missing cwd -> failed cwd_missing (unit + QA).
+- flaky tests: loop file 3/3 green; waits use explicit promise resolution, loop.idle() or the publish signal; no sleeps.
+- misleading success: tests assert stored rows, states, reasons, counts of works/commands/notices/publishes, not only "no throw".
+
+## Found during QA and fixed in this change
+The first QA run showed tryStart applying the 30-minute admission limit to the first start attempt, so a script that ended late (fake clock jumped a day)
+was failed as admission_timeout without any refusal. The plan applies the limit to retries after a refusal; the check moved to the retry path in step().
+The second QA run makes the work for that script.
+
+## Deviations to report
+- Turning off a once schedule uses Store.updateScheduledRun, which also raises revision by 1 (the plan said revision unchanged). store.ts is outside this
+  todo's write scope; the effect is that a web edit made from the older revision gets revision_conflict and must reload. Not changed.
+- src/schedule/runs.ts is 275 pure lines (over 250). It carries `// allow: SIZE_OK` because the tick and its background runs share one state (held, pending, running-script count). A split into tick vs. run lifecycle would need a new file outside this todo's write scope; proposed as a follow-up.
+- ScheduledRunLoop.idle() exists for tests and the QA script to wait for background settles without sleeping; production does not call it.
+- Two /bin/sh zgw-sched-*/script processes (parent 1) under $TMPDIR/t5-proof.* were alive before this task's QA; not started by this task, left untouched.
+
+## Security scan before commit
+First scan: total 5, rule internal-host, all in src/schedule/runs.ts (5 lines): the call of the private method named after the local-network
+host suffix matched that host pattern. Renamed the method to localDue (no rule or allowlist change). Second scan: SCAN_EXIT=0, didScan:true, total 0.
+
+## Final runs (after the text move to src/server-text.ts and the localDue rename; the QA above ran with the same texts and logic)
+loop run 1: 25 pass |  0 fail | Ran 25 tests across 1 file. [480.00ms] | EXIT=0
+loop run 2: 25 pass |  0 fail | Ran 25 tests across 1 file. [483.00ms] | EXIT=0
+loop run 3: 25 pass |  0 fail | Ran 25 tests across 1 file. [486.00ms] | EXIT=0
+six files: 146 pass |  0 fail | Ran 146 tests across 6 files. [14.41s] | EXIT=0
+TSC_EXIT=0

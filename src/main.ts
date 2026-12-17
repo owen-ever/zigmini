@@ -64,6 +64,8 @@ import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
+import { ScheduledRunLoop } from "./schedule/runs.ts";
+import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, ROTATION_HELD_MESSAGE, type Source } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
@@ -78,7 +80,7 @@ import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
-import { type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "./runtime/paths.ts";
+import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
@@ -637,6 +639,16 @@ const reminders = new ReminderLoop(
 	{ defaultMinutes: config.remindDefaultMinutes, timeZone: config.timeZone, allDayHour: config.remindAllDayHour },
 	notionRoutineSource(config.notionTokenFile, config.scheduleFile),
 );
+
+// Improvement 477: scheduled runs. The loop gets only the work admission gate, never the hub, so it never feeds or holds main.
+const scheduledRuns = new ScheduledRunLoop({
+	store, timeZone: config.timeZone, sessionDir: config.omoSessionDir, slot: runtimeSlot(), clock: Date.now,
+	runContent: (input) => runScheduleContent(input),
+	admit: (operation) => hub.admitWorkRequest(operation),
+	dispatch: (workId) => { void work.dispatch(workId).catch((error) => console.error("scheduled runs: dispatch:", error)); },
+	notify: (title, note, now, key) => { reminders.notify(title, note, now, key); },
+	publish: (event) => publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: event.conv, type: event.type, data: {} }),
+});
 
 function seqParam(v: unknown): number | undefined {
 	return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined;
@@ -1392,6 +1404,7 @@ function tickReminders(): void {
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void reminders.tick(Date.now());
+	void scheduledRuns.tick(Date.now());
 }
 const reminderTick = setInterval(tickReminders, config.reminderTickMs);
 tickReminders();
@@ -1403,6 +1416,7 @@ housekeepingScan("start");
 function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
+	stopAllScheduleScripts();
 	voiceSetting.stop();
 	updateChecker.stop();
 	clearInterval(updateTick);

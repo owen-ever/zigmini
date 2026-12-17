@@ -199,8 +199,9 @@ export class ReminderLoop {
 	}
 
 	/** A one-off phone notification (e.g. the nightly omo check), sent now and re-offered until a phone acks it. Muting at night is the app's job. */
-	notify(title: string, note: string, now: number): { sent: ReminderPayload } {
-		return { sent: this.sendNow(`notice:${new Date(now).toISOString()}`, title, note, now) };
+	// Improvement 477: a caller that sends several notices in one tick passes a key, so their ids (notice:<key>) never collide.
+	notify(title: string, note: string, now: number, key: string = new Date(now).toISOString()): { sent: ReminderPayload } {
+		return { sent: this.sendNow(`notice:${key}`, title, note, now) };
 	}
 
 	private sendNow(id: string, title: string, note: string, now: number): ReminderPayload {
