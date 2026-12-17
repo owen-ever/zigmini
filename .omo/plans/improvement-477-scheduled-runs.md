@@ -342,7 +342,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - 새 시드 실행 결과(시드, 변이 목록, killed 수). failure - 감시 하나를 일부러 빼고 같은 시드로 돌려 살아남은 변이가 나오는지 확인한 뒤 되돌림(두 결과를 증거에). Evidence `.omo/evidence/improvement-477/mutation/`.
   Commit: Y | test(schedule): mutation guards for scheduled runs (improvement 477)
 
-- [ ] 13. 통합 검사와 dev 머지 준비
+- [x] 13. 통합 검사와 dev 머지 준비
   Recommended task executor category: unspecified-high
   What to do / Must NOT do: (1) 최신 origin/dev를 다시 받아 단위 브랜치에 머지하고 들어온 커밋을 기록한다. (2) `zgw_merge announce`(phase `final_test`, `tested_sha`). (3) `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all`(실제 보안 기준, `ZGW_SECURITY_BASELINE_FILE`·`ZIGMINI_PRIVATE_STRINGS` 지정 금지). (4) 뮤테이션 `bun run test:mutation`(새 시드, 바뀐 파일 대상) 결과를 `.omo/evidence/improvement-477/mutation/`에. (5) Android를 바꾸지 않았으므로 `./android/build.sh test`를 돌리지 않는다(`git diff --name-only origin/dev... -- android` 0줄을 증거로). (6) 정확한 경로만 스테이징하고 `zigmini scan <worktree>` `didScan:true total 0`. (7) 통과하면 `zgw_merge announce`(phase `ready`). dev 머지는 운영자가 정한 기능 묶음 단위이므로 main 지시가 있을 때만 `claim`→머지→push→`release`. 지시가 없으면 단위 브랜치 push까지만. (8) 대상 브랜치가 시험 뒤 움직였으면 `zigmini merge-check --tested <sha> --target origin/dev`. 배포·버전 변경·npm 발행은 하지 않는다.
   Closes: 전체 검증
@@ -354,16 +354,16 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [ ] F1. Plan compliance audit
+- [x] F1. Plan compliance audit
   Recommended task executor category: unspecified-high
   모든 Must have가 구현됐고 Must NOT have가 하나도 없음을 diff로 확인(패키지에 예약·개인 값·예시 스크립트 0, 엔진 schedule 도구 미사용, main 입력 함수 호출 0, 스크립트 env에 게이트웨이에서 물려받은 변수 0(`ZGW_SCHEDULE_*` 네 개만 있음), Android 무변경, interrupt 취소 없음, 보안검사 규칙 무변경).
-- [ ] F2. Code quality review
+- [x] F2. Code quality review
   Recommended task executor category: unspecified-high
   중복 경로가 없는지(작업 생성은 `createWork` 하나, 시각 계산은 `run-time.ts` 하나, 입력 검증은 `validateScheduleInput` 하나), 오류를 삼키지 않는지, 스크립트 프로세스·임시 폴더가 모든 경로에서 정리되는지, 시험이 실패할 수 있는지(가짜 시계, 변이 감시) 검토.
-- [ ] F3. Real manual QA
+- [x] F3. Real manual QA
   Recommended task executor category: unspecified-high
   격리 게이트웨이에서 웹으로 스크립트 예약을 만들고 시험 실행·지금 실행으로 작업 카드가 생기는지, 빈 출력이면 작업이 안 생기는지, main 도구 제안(계약 하네스의 가짜 모델이 부름)→"예약 작업으로 만들까요?" 카드 허가→목록에 생기는지, 스크립트가 도는 동안 main에 보낸 질문이 바로 처리되는지, 다시 시작 뒤 목록 유지를 화면 사진·HTTP 응답으로 확인. 정리 영수증 필수.
-- [ ] F4. Ideal-state fidelity
+- [x] F4. Ideal-state fidelity
   Recommended task executor category: unspecified-high
   IS-1~IS-10을 하나씩 실제 동작과 대조. 모자라면 새 `- [ ] N.` 할 일로 더한다.
 
