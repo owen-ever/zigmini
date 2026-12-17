@@ -332,7 +332,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - (1)~(5). failure - trusted 아닌 요청 403; 실패 스크립트(`exit 2`) → 작업 0, 기록 `failed`. 정리 - 게이트웨이·시험 엔진·가짜 모델 종료(`kill -0` 실패), 포트 빔, 파이프·임시 폴더 지움, `pgrep -f zgw-sched-` 빈 결과, `~/.zigmini` 앞뒤 목록 같음. Evidence `.omo/evidence/improvement-477/task-11-improvement-477-scheduled-runs.txt`.
   Commit: Y | test(schedule): contract test for scheduled runs, restart, rotation and main availability (improvement 477)
 
-- [ ] 12. 뮤테이션 감시 시험
+- [x] 12. 뮤테이션 감시 시험
   Recommended task executor category: unspecified-high
   What to do / Must NOT do: `test/unit/scheduled-runs.guards.ts`에 `MUTATION_REGIONS`(대상: `src/schedule/run-time.ts`의 `validateRule`·`occurrences`; `src/schedule/script-runner.ts`의 빈 출력 판정·출력 크기 상한·종료 코드 판정·비밀 값 판정·환경 변수 목록; `src/schedule/runs.ts`의 놓침 30분 경계·겹침·시간 초과·once 끄기·동시 4개·중단 정리; `src/store.ts`의 claim 겹침 판정과 finish CAS; `src/schedule/api.ts`의 trusted 검사·입력 검증; 할 일 8의 role 검사·digest 비교·한 번 적용)과 그 영역을 지키는 감시 시험들. `test/mutation/scheduled-runs.test.ts`는 `test/mutation/agent-api.test.ts` 모양(`enumerateMutants`, `sampleMutants`, 실행마다 새 시드 또는 `ZGW_MUTATION_SEED`, `MUTATION_SEED` 줄과 JSON 결과 출력, 살아남은 변이 0이어야 통과, 시간 예산). 변이 종류는 `test/fixtures/mutation.ts`가 제공하는 것 중 관계 연산자 뒤집기·조건 반전·문 삭제·반환값 바꾸기를 쓴다. 동등 변이는 입력으로 관찰할 수 없는 구체적 이유를 적어 EXCLUDED에만 넣는다. 새 시험 케이스 수를 세어 감시 시험이 20% 이상인지 숫자로 증거에 적는다. 웹 검증 함수(할 일 9)도 감시가 필요하면 `test/unit/scheduled-runs-web.guards.ts`와 `test/mutation/scheduled-runs-web.test.ts`를 같은 방식으로 둔다. CI에 넣지 않는다.
   Closes: 검증 규칙(전 GAP의 회귀 방지)
