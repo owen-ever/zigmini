@@ -1,0 +1,7 @@
+1 $ bun host/heavy-slot.ts run test --clean-env -- bun test/fixtures/scheduled-runs-web-qa.ts "<tmp>"
+296 슬롯 대기: test (사용 중: 30374, 66983)
+40 슬롯 대기: test (사용 중: 14354, 66983)
+1 슬롯 대기: test (사용 중: 14354)
+1 SRQ_READY {"webUrl":"http://127.0.0.1:59073","gatewayPid":30687}
+1 SRQ_CLEANED
+1 LAUNCHER_EXIT 0
