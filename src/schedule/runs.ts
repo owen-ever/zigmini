@@ -6,7 +6,7 @@ import { say, SCHEDULED_RUN_GOAL as GOAL, SCHEDULED_RUN_NOTICE as NOTICE, SCHEDU
 	SCHEDULED_RUN_TITLE as TITLE } from "../server-text.ts";
 import { WorkStoreError, type Store } from "../store.ts";
 import { occurrences } from "./run-time.ts";
-import type { ClaimResult, OccurrenceDetail, OccurrenceKey, ScheduledOccurrence, ScheduledRun, ScheduledWorkStart } from "./run-types.ts";
+import type { ClaimResult, OccurrenceDetail, OccurrenceKey, OccurrenceSource, ScheduledOccurrence, ScheduledRun, ScheduledWorkStart } from "./run-types.ts";
 import type { ContentInput, ContentResult } from "./script-runner.ts";
 
 /**
@@ -20,7 +20,7 @@ export const LATE_GRACE_MS = 30 * 60_000;
 const LOOK_BACK_MS = 8 * 24 * 60 * 60_000;
 /** The longest script time limit (600 s) plus a minute: a running row older than this lost its gateway. */
 const STALE_RUNNING_MS = (600 + 60) * 1000;
-const MAX_RUNNING_SCRIPTS = 4;
+export const MAX_RUNNING_SCRIPTS = 4;
 const MAX_CLAIMS_PER_TICK = 4;
 
 type ScheduleStore = Pick<Store, "listScheduledRuns" | "getScheduledRun" | "turnOffScheduledRun" | "lastRecordedDue" | "lastStartedOccurrence"
@@ -93,6 +93,20 @@ export class ScheduledRunLoop {
 			.finally(() => { this.ticking = null; });
 		this.ticking = run;
 		return run;
+	}
+
+	/** Scripts this loop is running now (the settings list shows it next to the limit). */
+	get scriptsRunning(): number {
+		return this.runningScripts;
+	}
+
+	/**
+	 * "Run now" from the settings API: the timer path's claim and run as a `manual` occurrence due `now`. A refused
+	 * admission comes back as that Response. A `once` schedule stays on: only its own timer occurrence turns it off.
+	 */
+	async runNow(run: ScheduledRun, now: number): Promise<Response | ClaimResult["kind"] | "scripts_busy"> {
+		if (run.contentKind === "script" && this.runningScripts >= MAX_RUNNING_SCRIPTS) return "scripts_busy";
+		return this.claim(run, { scheduleId: run.id, dueAt: iso(now) }, now, "manual");
 	}
 
 	/** Resolves once every content run and work start this loop began has settled; tests and the QA script wait on it. */
@@ -169,8 +183,8 @@ export class ScheduledRunLoop {
 					this.recordFailed(run, key, "cwd_missing", now);
 					continue;
 				}
-				const outcome = await this.claim(run, key, now);
-				if (outcome === "refused") return;
+				const outcome = await this.claim(run, key, now, "timer");
+				if (outcome instanceof Response) return;
 				if (outcome === "claimed") claimed++;
 			} catch (error) {
 				console.error(`scheduled runs: ${keyText(key)}: ${errorText(error)}`);
@@ -197,14 +211,15 @@ export class ScheduledRunLoop {
 		if (this.deps.store.turnOffScheduledRun(scheduleId, iso(now))) this.changed();
 	}
 
-	private async claim(run: ScheduledRun, key: OccurrenceKey, now: number): Promise<"refused" | ClaimResult["kind"]> {
+	/** Claims inside the admission gate; a refusal comes back as the gate's Response. */
+	private async claim(run: ScheduledRun, key: OccurrenceKey, now: number, source: OccurrenceSource): Promise<Response | ClaimResult["kind"]> {
 		const box: { claim?: ClaimResult } = {};
 		const response = await this.deps.admit(async () => {
-			box.claim = this.deps.store.claimScheduledOccurrence({ ...key, source: "timer", slot: this.deps.slot, now: iso(now) });
+			box.claim = this.deps.store.claimScheduledOccurrence({ ...key, source, slot: this.deps.slot, now: iso(now) });
 			return Response.json({ claim: box.claim.kind });
 		});
 		const claim = box.claim;
-		if (!response.ok || !claim) return "refused";
+		if (!response.ok || !claim) return response;
 		switch (claim.kind) {
 			case "exists":
 				break;
@@ -217,7 +232,7 @@ export class ScheduledRunLoop {
 				break;
 			case "claimed":
 				this.changed();
-				if (run.rule.kind === "once") this.turnOff(run.id, now);
+				if (run.rule.kind === "once" && source === "timer") this.turnOff(run.id, now);
 				this.launch(run, claim.occurrence);
 				break;
 		}

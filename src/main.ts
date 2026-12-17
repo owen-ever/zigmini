@@ -64,7 +64,8 @@ import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
-import { ScheduledRunLoop } from "./schedule/runs.ts";
+import { ScheduledRunsApi } from "./schedule/api.ts";
+import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, ROTATION_HELD_MESSAGE, type Source } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
@@ -641,13 +642,22 @@ const reminders = new ReminderLoop(
 );
 
 // Improvement 477: scheduled runs. The loop gets only the work admission gate, never the hub, so it never feeds or holds main.
+function publishScheduledRuns(event: ScheduledRunEvent): void {
+	publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: event.conv, type: event.type, data: {} });
+}
 const scheduledRuns = new ScheduledRunLoop({
 	store, timeZone: config.timeZone, sessionDir: config.omoSessionDir, slot: runtimeSlot(), clock: Date.now,
 	runContent: (input) => runScheduleContent(input),
 	admit: (operation) => hub.admitWorkRequest(operation),
 	dispatch: (workId) => { void work.dispatch(workId).catch((error) => console.error("scheduled runs: dispatch:", error)); },
 	notify: (title, note, now, key) => { reminders.notify(title, note, now, key); },
-	publish: (event) => publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: event.conv, type: event.type, data: {} }),
+	publish: publishScheduledRuns,
+});
+// Todo 7: changes need the same owner check as tool permission answers; a bare local process on the web port is refused.
+const scheduledRunsApi = new ScheduledRunsApi({
+	store, loop: scheduledRuns, runContent: (input) => runScheduleContent(input), publish: publishScheduledRuns,
+	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+	timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
 });
 
 function seqParam(v: unknown): number | undefined {
@@ -1026,6 +1036,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === NOTION_TOKEN_PATH) return notionTokenApi(req, trusted);
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
+	const scheduledRunsResponse = await scheduledRunsApi.handle(req, url, trusted);
+	if (scheduledRunsResponse) return scheduledRunsResponse;
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
 	if (voiceDisabled) return voiceDisabled;
 	if (url.pathname === VOICE_INSTALL_PATH) {
