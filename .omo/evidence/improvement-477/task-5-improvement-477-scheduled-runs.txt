@@ -1,0 +1,260 @@
+# Improvement 477 todo 5: scheduled script runner (src/schedule/script-runner.ts)
+
+Branch feat/scheduled-runs-477-4bbda703-t5, base 940f7f2e. Date 2026-12-17.
+Route: PI_PROVIDER=anthropic-subscription, PI_MODEL=claude-opus-5-5.
+
+## Commands
+- Unit: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="<run-tmp>" LANG=en_US.UTF-8 bun test test/unit/scheduled-runs-script.test.ts
+- Types: bunx tsc --noEmit
+- No existing test covered this code (new module), so there is no baseline run.
+
+## Before (test written, module missing), exit 1
+error: Cannot find module '../../src/schedule/script-runner.ts' from '<worktree>/test/unit/scheduled-runs-script.test.ts'
+ 0 pass
+ 1 fail
+EXIT=1
+
+## After, three runs in a row (flakiness check)
+### run 1
+✓ a printf script returns its trimmed output [5.57ms]
+✓ a script with a shebang line runs directly [59.31ms]
+✓ a script with no shebang runs under /bin/sh [7.34ms]
+✓ exit 0 with no output is empty [4.41ms]
+✓ exit 0 with only whitespace output is empty [3.92ms]
+✓ the text kind returns its content without starting a process [0.13ms]
+✓ the script sees only the minimal environment plus ZGW_SCHEDULE_* [7.38ms]
+✓ a non-zero exit fails with the code and the head of stderr [4.19ms]
+✓ stderrHead keeps only the first 4 KiB [7.45ms]
+✓ a script blocked on a named pipe times out and leaves no process, children included [1007.50ms]
+✓ a script that ignores SIGTERM is killed with SIGKILL after the grace period [1206.93ms]
+✓ more than 16 KiB of output fails as output_too_large [8.18ms]
+✓ exactly 16 KiB of output is allowed [8.48ms]
+✓ a secret in the output fails as secret_found with counts and no value [4.54ms]
+✓ a secret in text content is caught too [0.10ms]
+✓ a missing cwd fails as script_spawn with the error code [0.67ms]
+✓ a missing shebang interpreter fails as script_spawn [0.57ms]
+✓ stopAllScheduleScripts ends a running script [8.23ms]
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.40s]
+EXIT=0
+### run 2
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.48s]
+EXIT=0
+### run 3
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.39s]
+EXIT=0
+
+tsc --noEmit: exit 0 (once with only the module, once after the final test edit).
+
+## Finding during the first green attempt (test harness, not product)
+The env test first saw ZGW_TAILSCALE_ROOT in the script env. Cause (confirmed): test/preload.ts sets ZGW_TAILSCALE_ROOT and the
+spawn guard in test/fixtures/isolated-home.ts (guardSpawn, line 95) adds it to every child a test starts. A plain bun -e spawn with an
+own env object gets only that object plus PWD, SHLVL and _ from /bin/sh. The test ignores that one harness name and states why;
+the CLI QA below runs without the preload and shows the exact production env.
+
+## Manual QA (CLI-shaped): bun -e importing the module, parent env preset with ZGW_PORT, ZIGMINI_HOME, PI_SESSION_FILE
+happy printf           {"kind":"output","text":"Aside로 메일 확인 후 보고"}
+shebang                {"kind":"output","text":"shebang ok"}
+env names              {"kind":"output","text":"_ HOME LANG LOGNAME PATH PWD SHELL SHLVL TMPDIR USER ZGW_SCHEDULE_DUE_AT ZGW_SCHEDULE_ID ZGW_SCHEDULE_LAST_STARTED_AT ZGW_SCHEDULE_NAME"}
+whitespace only        {"kind":"empty"}
+exit 3                 {"kind":"failed","reason":"script_exit:3","stderrHead":"login failed\n"}
+17 KiB output          {"kind":"failed","reason":"output_too_large"}
+fifo + child, 1 s      {"kind":"failed","reason":"script_timeout"}
+missing cwd            {"kind":"failed","reason":"script_spawn:ENOENT"}
+fake secret            {"kind":"failed","reason":"secret_found","findings":[{"kind":"token","label":"Token / API key","count":1}]}
+text kind              {"kind":"output","text":"Check the inbox."}
+EXIT=0
+child pid gone (kill -0 failed)
+pgrep -f zgw-sched-: []
+ls TMPDIR | grep zgw-sched-: []
+
+## Adversarial classes
+- Hung command: a script blocked on a named pipe with a 1 s limit -> script_timeout; a child the script started (/bin/sh "$0" child &) is gone (kill -0 failed); a script trapping SIGTERM is ended by SIGKILL after the injected grace (unit test).
+- Malformed input: missing cwd -> script_spawn:ENOENT; missing shebang interpreter -> script_spawn:*; script without shebang runs under /bin/sh.
+- Misleading success: exit 0 with only whitespace -> empty.
+- Secret in output: a runtime-built token -> secret_found with kind and count only; the value is not in the result (also for text content).
+- Flaky tests: three runs green, no fixed sleeps; the stop test waits for the fifo writer open, which returns only after the script opened the read end.
+
+## Cleanup receipts
+- Each test and QA run: pgrep -f zgw-sched- empty; no zgw-sched-* left under the run TMPDIR (asserted in afterAll and printed above).
+- The run TMPDIR (<run-tmp>, made with mktemp -d) was removed with rm -rf after the last run.
+
+## Mutation guards
+The plan assigns the MUTATION_REGIONS for script-runner.ts (empty check, output cap, exit code, secret check, env list) to todo 12
+(test/unit/scheduled-runs.guards.ts); this todo adds none.
+
+
+# Follow-up (orchestrator decisions 1 and 2), second commit
+
+## 1. stderrHead secret scan
+stderrHead is scanned with the same defaultChecker. With findings the text is not returned: stderrHead null and stderrFindings
+with kind and count only. New real-process test: a script writes a runtime-built token to stderr and exits 2.
+
+### Before the fix (new test written first), exit 1 (token value redacted here)
+87 | test("a secret in stderr is not returned: stderrHead is null and only kinds and counts remain", async () => {
+90 | 	expect(result).toEqual({ kind: "failed", reason: "script_exit:2", stderrHead: null, stderrFindings: [{ kind: "token", label: expect.any(String), count: 1 }] });
+error: expect(received).toEqual(expected)
+-   "stderrFindings": [
+-   "stderrHead": null,
++   "stderrHead": 
+✗ a secret in stderr is not returned: stderrHead is null and only kinds and counts remain [5.03ms]
+✓ stderrHead keeps only the first 4 KiB [7.77ms]
+ 18 pass
+ 1 fail
+EXIT=1
+
+### After the fix: 19 pass 0 fail, exit 0
+
+## 2. Leftover checks scoped to this run (flakiness fix)
+Cause: pgrep -f zgw-sched- and the leftover-dir check were machine-wide, so two test runs at once (two heavy test slots) would see
+each other's scripts. Now afterAll lists only processes whose command line contains join(tmpdir(), "zgw-sched-") of this run
+(scripts run as <TMPDIR>/zgw-sched-*/script; ps -axww -o pid=,command=) and only zgw-sched-* inside this run's TMPDIR.
+
+### Strength proof (temporary local edit, not committed)
+Edit: signalGroup() did not call process.kill(-pid, signal). Run with its own TMPDIR (<proof-tmp>).
+✗ a script blocked on a named pipe times out and leaves no process, children included [5001.06ms]
+✗ a script that ignores SIGTERM is killed with SIGKILL after the grace period [5001.30ms]
+✗ stopAllScheduleScripts ends a running script [5001.04ms]
+163 | 	// Only this run's scripts: they run as <this run's TMPDIR>/zgw-sched-*/script, so another test run on the
+165 | 	const ours = join(tmpdir(), "zgw-sched-");
+168 | 	expect(ps.stdout.toString().split("\n").filter((line) => line.includes(ours))).toEqual([]);
+error: expect(received).toEqual(expected)
++ [
++   "18899 /bin/sh <proof-tmp>/zgw-sched-EybU54/script child",
++   "18977 /bin/sh <proof-tmp>/zgw-sched-7SsWAJ/script",
++ ]
++ Received  + 4
+✗ (unnamed) [32.02ms]
+ 16 pass
+ 4 fail
+EXIT=1
+Source restored byte for byte afterwards (hash equal).
+Cleanup of the proof run: killed 0 leftover processes of the proof run; left: []; proof tmp removed
+(The listed leftovers ended when that bun test process exited; ps showed none left.)
+
+## Three runs in a row after both fixes
+run 1:  19 pass |  0 fail | EXIT=0
+run 2:  19 pass |  0 fail | EXIT=0
+run 3:  19 pass |  0 fail | EXIT=0
+tsc --noEmit: exit 0
+
+
+# Verifier fix (third commit): kill the whole group after the grace even when its pipes are closed
+
+Defect (confirmed by test on 4fba3574): supervise() cleared the SIGKILL timer once the leader exited and both pipes closed, so a
+group member that ignored SIGTERM and redirected its pipes never got SIGKILL (timeout, output_too_large and stop paths).
+Also signalGroup() threw on errors other than ESRCH from inside a timer callback (uncaught in the gateway process).
+
+Fix: once a limit fires, endGroup() sends SIGTERM, waits until the group is gone or the grace ends, then sends SIGKILL and waits
+until kill(-pgid, 0) answers ESRCH (bounded by reapWaitMs, default 2 s, else reason script_kill:group_alive). The result waits
+for it. Signal errors other than ESRCH are returned as reason script_kill:<code>; nothing throws from a timer.
+Measured on this Mac: right after SIGKILL, kill -0 on the grandchild still succeeds briefly and kill(-pgid, 0) answers EPERM
+(zombie members), then ESRCH once reaped. So the runner waits for ESRCH before returning and the test can check kill -0 at once.
+
+## Before the fix (new tests on 4fba3574), exit 1
+135 | 		expect(result).toEqual({ kind: "failed", reason: "script_timeout" });
+error: expect(received).toBe(expected)
+Expected: false
+Received: true
+✗ after a timeout the whole group gets SIGKILL, even a grandchild that ignores SIGTERM and left the pipes [1005.11ms]
+144 | 		expect(result).toEqual({ kind: "failed", reason: "output_too_large" });
+error: expect(received).toBe(expected)
+Expected: false
+Received: true
+✗ after output_too_large the same grandchild is killed too [8.49ms]
+158 | 			expect(result).toEqual({ kind: "failed", reason: "script_stopped" });
+error: expect(received).toBe(expected)
+Expected: false
+Received: true
+✗ after stopAllScheduleScripts the same grandchild is killed too [8.71ms]
+173 | 	expect(result).toEqual({ kind: "failed", reason: "script_kill:EPERM" });
+error: expect(received).toEqual(expected)
+-   "reason": "script_kill:EPERM",
++   "reason": "script_timeout",
+✗ a signal error other than ESRCH becomes the failure reason instead of being thrown [1003.30ms]
+ 19 pass
+ 4 fail
+EXIT=1
+
+The test's own finally sent SIGKILL to the recorded grandchild pids; afterwards no 'sleep 1000' process was left (ps count 0).
+
+## After the fix, three runs in a row
+run 1:  23 pass |  0 fail | EXIT=0
+run 2:  23 pass |  0 fail | EXIT=0
+run 3:  23 pass |  0 fail | EXIT=0
+tsc --noEmit: exit 0
+Leftover check after the runs: ps count of 'sleep 1000' = 0; this run's zgw-sched-* processes and dirs: none (asserted in afterAll).
+
+
+# Verifier attempt 3 (fourth commit): report the limit reason when the exited group answers EPERM
+
+Defect 1 (re-verifier, confirmed by test on 9dead05e): on macOS kill(-pgid, sig) answers EPERM while every member has exited but
+is not reaped yet. endGroup() returned that EPERM as the reason (script_kill:EPERM) although the group was gone, so
+output_too_large / script_timeout became script_kill:EPERM depending on timing (first full run of the verifier failed, 13 passed).
+Defect 2 (found while writing the test, same code): when the group really stays alive and holds the pipes, supervise() waited for
+the pipes forever and never returned (the 'stays alive' test hung 5 s on 9dead05e).
+
+Fix: a signal error is a failure only when the group is still there reapWaitMs after SIGKILL; when the group is gone the limit keeps
+its own reason. supervise() races the pipes against that failure, so a group that cannot be killed returns script_kill:<code>
+instead of hanging.
+
+Tests: (a) injected kill fails every signal with EPERM and the real group stays alive -> script_kill:EPERM, returned without the
+pipes; the test then kills the group and awaits the leader. (b, c) injected kill sends the real signal and then answers EPERM (the
+unreaped-zombie answer) -> output_too_large and script_timeout stay the reason.
+
+## Before the fix (new tests on 9dead05e), exit 1
+✗ a signal error is the failure reason only when the group really stays alive, and the result does not wait for its pipes [5001.37ms]
+-   "reason": "output_too_large",
++   "reason": "script_kill:EPERM",
+- Expected  - 1
++ Received  + 1
+✗ an exited but unreaped group that answers EPERM keeps the limit reason (output_too_large) [20.24ms]
+-   "reason": "script_timeout",
+✗ an exited but unreaped group that answers EPERM keeps the limit reason (script_timeout) [1015.20ms]
++ Received  + 3
+✗ (unnamed) [29.19ms]
+ 22 pass
+ 4 fail
+EXIT=1
+
+Cleanup of that run: before-fix run left the 'stays alive' case's cat (the hung case on 9dead05e); ended with SIGKILL, matched by the run's own TMPDIR name; found: [60591]; pid 60591: kill -0 fails; left: []
+Its TMPDIR (with the hung run's zgw-sched-* dir) was removed with rm -rf; the next runs used a fresh TMPDIR.
+
+## After the fix: 30 full-file runs in a row (one bun test process per run, same env -i command)
+run 1 exit=0  25 pass  0 fail 
+run 2 exit=0  25 pass  0 fail 
+run 3 exit=0  25 pass  0 fail 
+run 4 exit=0  25 pass  0 fail 
+run 5 exit=0  25 pass  0 fail 
+run 6 exit=0  25 pass  0 fail 
+run 7 exit=0  25 pass  0 fail 
+run 8 exit=0  25 pass  0 fail 
+run 9 exit=0  25 pass  0 fail 
+run 10 exit=0  25 pass  0 fail 
+run 11 exit=0  25 pass  0 fail 
+run 12 exit=0  25 pass  0 fail 
+run 13 exit=0  25 pass  0 fail 
+run 14 exit=0  25 pass  0 fail 
+run 15 exit=0  25 pass  0 fail 
+run 16 exit=0  25 pass  0 fail 
+run 17 exit=0  25 pass  0 fail 
+run 18 exit=0  25 pass  0 fail 
+run 19 exit=0  25 pass  0 fail 
+run 20 exit=0  25 pass  0 fail 
+run 21 exit=0  25 pass  0 fail 
+run 22 exit=0  25 pass  0 fail 
+run 23 exit=0  25 pass  0 fail 
+run 24 exit=0  25 pass  0 fail 
+run 25 exit=0  25 pass  0 fail 
+run 26 exit=0  25 pass  0 fail 
+run 27 exit=0  25 pass  0 fail 
+run 28 exit=0  25 pass  0 fail 
+run 29 exit=0  25 pass  0 fail 
+run 30 exit=0  25 pass  0 fail
+Result: 30/30 exit 0, each 25 pass 0 fail, no failure output files.
+tsc --noEmit: exit 0
