@@ -1,0 +1,234 @@
+Improvement 477 todo 8: main proposes scheduled runs through a confirm card
+Worktree: <wt> = ~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t8, branch feat/scheduled-runs-477-4bbda703-t8, base 44f423ae
+Route: PI_PROVIDER=anthropic-subscription, PI_MODEL=claude-opus-5-5 (read from the process environment in an eval cell)
+
+== What was built (plan todo 8 (a)-(e)) ==
+(a) src/work.ts: work-request operations schedule_list and schedule_propose. Allowed only for owner.role main AND owner.conv "main"
+    AND the current main session (the existing threadId check), else 403 role_forbidden. A registered agent conversation
+    (role main, conv != "main") gets role_forbidden; a work session gets role_forbidden from the existing role check.
+(b) schedule_list: the settings API's own GET answer (ScheduledRunsApi.handle on GET /api/settings/scheduled-runs, same shape as the web:
+    timeZone, limits, runningScripts, defaultCwd, schedules with nextAt and recent 5) plus "proposals": open proposals whose card is
+    still pending, and conflicts (with reason).
+(c) schedule_propose { action create|update|delete|enable|disable, scheduleId?, expectedRevision?, fields? }: create/update fields go through
+    validateScheduleInput (update merges the current schedule with the given fields); unknown id 404 not_found; stale revision 409
+    revision_conflict; enable of a passed once rule 400 once_in_past. Nothing changes a schedule here. One Store transaction
+    (createScheduledRunProposal) creates the confirm card (method confirm, permission false, required false, bindingState closed,
+    payload { purpose "scheduled_run_proposal", proposalDigest, title, detail }) and the row in the new table scheduled_run_proposals
+    (decision_id PK, payload, digest, state open|applied|rejected|conflict, reason, schedule_id, answered_by, created_at, updated_at).
+    A replayed tool call (same request key) returns the same card.
+    Card text: server text via say() (src/server-text.ts, ko/en): title per action ("예약 작업으로 만들까요?" / "Make this a scheduled run?",
+    "예약을 바꿀까요?", "예약을 지울까요?", "예약을 켤까요?", "예약을 끌까요?"); detail = name, rule with the local zone name, content kind,
+    work folder, script time limit (scripts), work time limit, the whole script or instruction in a fenced code block, and the warning
+    "허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다." (text kind has its own sentence).
+    Answer: Store.answerScheduledRunProposal (modelled on answerAgentToolDecision): one transaction closes the card, settles the
+    proposal, applies at most once; replay of the same submission returns the stored result, another submission on a closed card is
+    decision_conflict. Approval applies only when the card's proposalDigest equals the stored digest and sha256(stored payload); it
+    rechecks the schedule revision (revision_conflict) and a once time (once_in_past) at approval; both end in state conflict.
+    Applied creates have created_by "main". DecisionService: info() gives an open proposal card allowedActions ["answer"];
+    answer() and handleHttp() take the ordinary confirm answer {confirmed: true|false}; without a verified OwnerPrincipal
+    (decisions.useToolPrincipal, the same resolver as tool cards) the card stays open with 403 schedule_principal_required.
+    refresh() skips proposal cards (otherwise a card without a source session would be marked owner_unknown).
+    Proposal cards are told apart by the proposals table; decision_purposes and its CHECK in src/agent/tool-permissions.ts are unchanged.
+    After an applied approval, DecisionService.useScheduleChanged -> main.ts publishes scheduled-runs.updated.
+(d) host/omo-bridge/task-control.ts: zgw_schedule_list and zgw_schedule_propose, registered only for the main session of conversation
+    "main", through postWork, with the plan's description meaning.
+(e) assets/agent/gateway-rules.md item 21 (new id e7b3a5): the same meaning in one item (prose, no test pins it).
+main.ts (wiring only): WorkRouter gets ScheduleProposals (timeZone, omoCwd, the settings API list); decisions.useScheduleChanged.
+src/schedule/api.ts and src/schedule/runs.ts: not edited.
+
+== Tests first ==
+Before implementation (test written, module missing):
+bun test v1.4.2 (744846f84)
+
+test/unit/scheduled-runs-proposal.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../src/schedule/proposals.ts' from '<wt>/test/unit/scheduled-runs-proposal.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [25.00ms]
+
+After implementation: test/unit/scheduled-runs-proposal.test.ts 10 pass, 0 fail (each QA scenario of todo 8 is one test:
+happy create -> 0 schedules, 1 card with title and script text -> owner approval -> 1 schedule created_by main, proposal applied;
+schedule_list; work session 403 role_forbidden; registered agent conversation 403 role_forbidden; reject -> 0, rejected;
+double approve -> still 1 (same submission replays, a new one is decision_conflict); update then web edit -> conflict revision_conflict;
+runtime-built secret -> 400 secret_in_script with kind/count only and no card; approval without owner -> 403, card open, 0 schedules;
+once time passes before approval -> conflict once_in_past).
+One test fix during development: the replay case first sent the card's new revision, which is not an identical retry; the Store
+correctly answered submission_conflict, and the test now resends the revision it first saw.
+
+== Related unit tests (light, clean env: env -i HOME PATH USER LOGNAME SHELL TMPDIR=<own mktemp> LANG=en_US.UTF-8 bun test ...) ==
+Files:
+  test/unit/agent-list-tool.test.ts
+  test/unit/agent-name.test.ts
+  test/unit/agent-request-rules.test.ts
+  test/unit/agent-rules.test.ts
+  test/unit/agent-tool-permissions.test.ts
+  test/unit/authorized-inbox-close.test.ts
+  test/unit/decision-recheck-answer.test.ts
+  test/unit/decision-reconcile.test.ts
+  test/unit/decision-store.test.ts
+  test/unit/decisions-web.test.ts
+  test/unit/decisions.test.ts
+  test/unit/hub.test.ts
+  test/unit/inbox-chat-question-web.test.ts
+  test/unit/inbox-chat-question.test.ts
+  test/unit/ledger.test.ts
+  test/unit/main-goal-setting.test.ts
+  test/unit/merge-notice-decision.test.ts
+  test/unit/private-strings.test.ts
+  test/unit/profile-prompt.test.ts
+  test/unit/scheduled-run-time.test.ts
+  test/unit/scheduled-runs-api.test.ts
+  test/unit/scheduled-runs-loop.test.ts
+  test/unit/scheduled-runs-proposal.test.ts
+  test/unit/scheduled-runs-script.test.ts
+  test/unit/scheduled-runs-store.test.ts
+  test/unit/security-check.test.ts
+  test/unit/work.test.ts
+First run: 783 pass |  9 fail | Ran 792 tests across 27 files. [245.78s]
+Failures in that run:
+(fail) Hub (native omo RPC) > an aborted answer is reported as a notice, not an error [10.16ms]
+(fail) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice [12.90ms]
+(fail) Hub session rotation > input queued during readiness invalidates retirement and dispatches once on the source [12.04ms]
+(fail) Hub session rotation > manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once [14.68ms]
+(fail) Hub session rotation > the hand-off names the agent's lines with the agent name the gateway keeps [12.78ms]
+(fail) improvement 59 guard: a-stored-name-that-does-not-fit-reads-as-the-default [0.09ms]
+(fail) improvement 59 guard: blank-becomes-the-default [0.21ms]
+(fail) the web applies the gateway's width rule to the agent name [0.49ms]
+(fail) waiting decision titles: pending and needs_review of main and works, oldest first; submitted, delivered and closed are not waiting [11.69ms]
+Cause (confirmed by rerun): my new test file set the server text language to "ko" in afterEach and never restored the previous
+value, which leaked into later files in the same bun process (agent name default, hub notices, waiting decision titles are language
+dependent). Fix: the test now captures serverLanguage() once and restores it after each test.
+Rerun of the new file with the three affected files in one process: 218 pass |  0 fail | Ran 218 tests across 4 files. [3.35s]
+The other 24 files passed in the first run and no source file changed after it (only the test's language restore).
+bunx tsc --noEmit: exit 0.
+
+== Adversarial check (break the owner, watch the test go red, restore byte for byte) ==
+- src/work.ts: removed `if (owner.conv !== "main") throw new RoutingError("role_forbidden", 403);` -> (fail) a registered agent's main session in another conversation cannot use the schedule tools [11.14ms] |  9 pass |  1 fail
+- src/decisions.ts: removed `if (!principal) throw new DecisionStoreError("schedule_principal_required", this.required(` -> (fail) an approval without the owner's identity leaves the card open and creates nothing [12.59ms] |  9 pass |  1 fail
+- src/store.ts: removed `if (run.revision !== proposal.expectedRevision) return conflict("revision_conflict");` -> (fail) an update proposal whose schedule was edited on the web before approval ends in conflict [16.89ms] |  9 pass |  1 fail
+- src/store.ts: removed `if (passed(proposal.fields.rule)) return conflict("once_in_past");` -> (fail) a once schedule whose time passes before approval ends in conflict [11.56ms] |  9 pass |  1 fail
+All four files restored and compared equal to the saved content.
+Mutation-guard registration (test/unit/scheduled-runs.guards.ts, todo 12) is a later todo of this plan and not part of this commit.
+
+== Real-surface QA (HTTP) ==
+Server: a scratch Bun script in my own temp dir (not committed) mounted the real WorkRouter.handleHttp (/internal/work, bearer token),
+the real DecisionService.handleHttp (/api/decisions...), the real AgentToolClients.issue (/api/agent-tool-client) and the real
+ScheduledRunsApi.handle (/api/settings/scheduled-runs) on Bun.serve at 127.0.0.1 with an ephemeral port, a temp-dir Store, a main owner
+context (engine session list fake: main session /sessions/main.jsonl, role main, conv main), and the web owner principal issued by
+AgentToolClients (cookie + page nonce) under the web origin http://127.0.0.1:18766 (Host/Origin headers sent by curl).
+First attempt: step 6 used curl -i, so the saved body held the headers and the extracted nonce spanned lines; steps 7 and 9 were
+refused with 400 invalid_decision_answer and nothing was applied (schedules stayed []):
+===== 1. main proposes (POST /internal/work schedule_propose) =====
+HTTP/1.1 200 OK
+===== 2. schedules after propose (GET /api/settings/scheduled-runs) =====
+HTTP/1.1 200 OK
+===== 3. open decisions (GET /api/decisions) =====
+HTTP/1.1 200 OK
+===== 4. approve without owner identity (no cookie, no page nonce) =====
+HTTP/1.1 403 Forbidden
+{"error":"schedule_principal_required","decision":{"id":"317f5030-f5b9-4261-a31f-b109010642ca","revision":1,"ownerConv":"main","scope":"conv:main","workId":null,"sourceSessionPath":null,"sourceRequestId":"schedule-proposal:[\"/sessions/main.jsonl\", \"qa-call-1\"]","sourceCommandSeq":null,"legacyAct ...
+===== 5. card still open, schedules still 0 =====
+===== 6. owner web identity (POST /api/agent-tool-client) =====
+issued: cookie name zigmini_agent_tool, page nonce length 311
+===== 7. approve with owner identity =====
+HTTP/1.1 400 Bad Request
+{"error":"invalid_decision_answer","decision":null}
+===== 8. schedules after approval =====
+===== 9. approve again (new submission) =====
+HTTP/1.1 400 Bad Request
+{"error":"invalid_decision_answer","decision":null}
+===== 10. schedule count after second approval =====
+===== 11. main schedule_list =====
+Second run (step 6 without -i; step 1 replays the same tool call key and gets the same card):
+
+===== 1. main proposes (replay of the same tool call key returns the same card) (POST /internal/work schedule_propose) =====
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 06:51:41 GMT
+Content-Length: 69
+
+{"decision_id":"317f5030-f5b9-4261-a31f-b109010642ca","state":"open"}
+===== 2. schedules after propose (GET /api/settings/scheduled-runs) =====
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 06:51:41 GMT
+Content-Length: 356
+
+{"timeZone":"Asia/Seoul","limits":{"nameChars":80,"textChars":8000,"scriptBytes":16384,"scriptTimeoutS":{"min":5,"max":600,"default":60},"workLimitMin":{"min":10,"max":1440,"default":120},"maxSchedules":50,"maxRunningScripts":4},"runningScripts":0,"defaultCwd":"$RUN_TMP/qa/cwd","schedules":[]}
+===== 3. open decisions (GET /api/decisions) =====
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 06:51:41 GMT
+Content-Length: 1485
+
+{"decisions":[{"id":"317f5030-f5b9-4261-a31f-b109010642ca","revision":1,"ownerConv":"main","scope":"conv:main","workId":null,"sourceSessionPath":null,"sourceRequestId":"schedule-proposal:[\"/sessions/main.jsonl\", \"qa-call-1\"]","sourceCommandSeq":null,"legacyActionId":null,"method":"confirm","permission":false,"required":false,"payload":{"purpose":"scheduled_run_proposal","proposalDigest":"56132cbf8516106a53e2162e910ab6d21882af54be8f2c4d88c72312d34ed82c","title":"예약 작업으로 만들까요?","detail":"- 이름: 메일 확인\n- 주기: 매일 09:00 (시간대 Asia/Seoul)\n- 내용 종류: 스크립트\n- 작업 폴더: $RUN_TMP/qa/cwd\n- 스크립트 시간 상한: 60초\n- 작업 시간 상한: 120분\n\n```sh\nprintf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n```\n\n허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다."},"bindingState":"closed","deadlineAt":null,"status":"pending","submissionId":null,"submissionRevision":null,"submissionMode":null,"answer":null,"commandId":null,"answerRoute":null,"supersededBy":null,"reason":"report_only","createdAt":"2026-12-17T06:51:30.421Z","updatedAt":"2026-12-17T06:51:30.421Z","work":null,"allowedActions":["answer"]}],"counters":{"pending":1,"submitted":0,"needsReview":0,"unresolved":1,"required":0},"nextCursor":null}
+===== 4. approve without owner identity (no cookie, no page nonce) =====
+HTTP/1.1 403 Forbidden
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 06:51:41 GMT
+Content-Length: 1419
+
+{"error":"schedule_principal_required","decision":{"id":"317f5030-f5b9-4261-a31f-b109010642ca","revision":1,"ownerConv":"main","scope":"conv:main","workId":null,"sourceSessionPath":null,"sourceRequestId":"schedule-proposal:[\"/sessions/main.jsonl\", \"qa-call-1\"]","sourceCommandSeq":null,"legacyActionId":null,"method":"confirm","permission":false,"required":false,"payload":{"purpose":"scheduled_run_proposal","proposalDigest":"56132cbf8516106a53e2162e910ab6d21882af54be8f2c4d88c72312d34ed82c","title":"예약 작업으로 만들까요?","detail":"- 이름: 메일 확인\n- 주기: 매일 09:00 (시간대 Asia/Seoul)\n- 내용 종류: 스크립트\n- 작업 폴더: $RUN_TMP/qa/cwd\n- 스크립트 시간 상한: 60초\n- 작업 시간 상한: 120분\n\n```sh\nprintf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n```\n\n허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다."},"bindingState":"closed","deadlineAt":null,"status":"pending","submissionId":null,"submissionRevision":null,"submissionMode":null,"answer":null,"commandId":null,"answerRoute":null,"supersededBy":null,"reason":"report_only","createdAt":"2026-12-17T06:51:30.421Z","updatedAt":"2026-12-17T06:51:30.421Z","work":null,"allowedActions":["answer"]}}
+===== 5. card still open, schedules still 0 =====
+{"id":"317f5030-f5b9-4261-a31f-b109010642ca","revision":1,"ownerConv":"main","scope":"conv:main","workId":null,"sourceSessionPath":null,"sourceRequestId":"schedule-proposal:[\"/sessions/main.jsonl\", \"qa-call-1\"]","sourceCommandSeq":null,"legacyActionId":null,"method":"confirm","permission":false,"required":false,"payload":{"purpose":"scheduled_run_proposal","proposalDigest":"56132cbf8516106a53e2162e910ab6d21882af54be8f2c4d88c72312d34ed82c","title":"예약 작업으로 만들까요?","detail":"- 이름: 메일 확인\n- 주기: 매일 09:00 (시간대 Asia/Seoul)\n- 내용 종류: 스크립트\n- 작업 폴더: $RUN_TMP/qa/cwd\n- 스크립트 시간 상한: 60초\n- 작업 시간 상한: 120분\n\n```sh\nprintf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n```\n\n허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다."},"bindingState":"closed","deadlineAt":null,"status":"pending","submissionId":null,"submissionRevision":null,"submissionMode":null,"answer":null,"commandId":null,"answerRoute":null,"supersededBy":null,"reason":"report_only","createdAt":"2026-12-17T06:51:30.421Z","updatedAt":"2026-12-17T06:51:30.421Z","work":null,"allowedActions":["answer"]}
+{"timeZone":"Asia/Seoul","limits":{"nameChars":80,"textChars":8000,"scriptBytes":16384,"scriptTimeoutS":{"min":5,"max":600,"default":60},"workLimitMin":{"min":10,"max":1440,"default":120},"maxSchedules":50,"maxRunningScripts":4},"runningScripts":0,"defaultCwd":"$RUN_TMP/qa/cwd","schedules":[]}
+
+===== 6. owner web identity (POST /api/agent-tool-client) =====
+issued: cookie name zigmini_agent_tool, page nonce length 32
+
+===== 7. approve with owner identity =====
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 06:51:41 GMT
+Content-Length: 1422
+
+{"id":"317f5030-f5b9-4261-a31f-b109010642ca","revision":2,"ownerConv":"main","scope":"conv:main","workId":null,"sourceSessionPath":null,"sourceRequestId":"schedule-proposal:[\"/sessions/main.jsonl\", \"qa-call-1\"]","sourceCommandSeq":null,"legacyActionId":null,"method":"confirm","permission":false,"required":false,"payload":{"purpose":"scheduled_run_proposal","proposalDigest":"56132cbf8516106a53e2162e910ab6d21882af54be8f2c4d88c72312d34ed82c","title":"예약 작업으로 만들까요?","detail":"- 이름: 메일 확인\n- 주기: 매일 09:00 (시간대 Asia/Seoul)\n- 내용 종류: 스크립트\n- 작업 폴더: $RUN_TMP/qa/cwd\n- 스크립트 시간 상한: 60초\n- 작업 시간 상한: 120분\n\n```sh\nprintf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n```\n\n허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다."},"bindingState":"closed","deadlineAt":null,"status":"closed","submissionId":"22222222-2222-4222-8222-222222222222","submissionRevision":1,"submissionMode":"answer","answer":{"confirmed":true},"commandId":null,"answerRoute":null,"supersededBy":null,"reason":"schedule_proposal_applied","createdAt":"2026-12-17T06:51:30.421Z","updatedAt":"2026-12-17T06:51:41.310Z","work":null,"allowedActions":[]}
+===== 8. schedules after approval =====
+{"timeZone":"Asia/Seoul","limits":{"nameChars":80,"textChars":8000,"scriptBytes":16384,"scriptTimeoutS":{"min":5,"max":600,"default":60},"workLimitMin":{"min":10,"max":1440,"default":120},"maxSchedules":50,"maxRunningScripts":4},"runningScripts":0,"defaultCwd":"$RUN_TMP/qa/cwd","schedules":[{"id":"e710c1e4-7981-4d75-8243-b84e424c1819","name":"메일 확인","rule":{"kind":"daily","time":"09:00"},"contentKind":"script","content":"printf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n","contentDigest":"bb48cd26d3382a11febf042f9b33176ccf398ed8a6b5c312312e2e0950a13d71","cwd":"$RUN_TMP/qa/cwd","scriptTimeoutS":60,"workLimitMin":120,"enabled":true,"createdBy":"main","createdAt":"2026-12-17T06:51:41.310Z","updatedAt":"2026-12-17T06:51:41.310Z","revision":1,"nextAt":"2026-12-18T00:00:00.000Z","recent":[]}]}
+
+===== 9. approve again (new submission) =====
+HTTP/1.1 409 Conflict
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 06:51:41 GMT
+Content-Length: 1463
+
+{"error":"decision_conflict","decision":{"id":"317f5030-f5b9-4261-a31f-b109010642ca","revision":2,"ownerConv":"main","scope":"conv:main","workId":null,"sourceSessionPath":null,"sourceRequestId":"schedule-proposal:[\"/sessions/main.jsonl\", \"qa-call-1\"]","sourceCommandSeq":null,"legacyActionId":null,"method":"confirm","permission":false,"required":false,"payload":{"purpose":"scheduled_run_proposal","proposalDigest":"56132cbf8516106a53e2162e910ab6d21882af54be8f2c4d88c72312d34ed82c","title":"예약 작업으로 만들까요?","detail":"- 이름: 메일 확인\n- 주기: 매일 09:00 (시간대 Asia/Seoul)\n- 내용 종류: 스크립트\n- 작업 폴더: $RUN_TMP/qa/cwd\n- 스크립트 시간 상한: 60초\n- 작업 시간 상한: 120분\n\n```sh\nprintf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n```\n\n허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다."},"bindingState":"closed","deadlineAt":null,"status":"closed","submissionId":"22222222-2222-4222-8222-222222222222","submissionRevision":1,"submissionMode":"answer","answer":{"confirmed":true},"commandId":null,"answerRoute":null,"supersededBy":null,"reason":"schedule_proposal_applied","createdAt":"2026-12-17T06:51:30.421Z","updatedAt":"2026-12-17T06:51:41.310Z","work":null,"allowedActions":[]}}
+===== 10. schedule count after second approval =====
+   1 "createdBy":"main"
+
+===== 11. main schedule_list =====
+{"timeZone":"Asia/Seoul","limits":{"nameChars":80,"textChars":8000,"scriptBytes":16384,"scriptTimeoutS":{"min":5,"max":600,"default":60},"workLimitMin":{"min":10,"max":1440,"default":120},"maxSchedules":50,"maxRunningScripts":4},"runningScripts":0,"defaultCwd":"$RUN_TMP/qa/cwd","schedules":[{"id":"e710c1e4-7981-4d75-8243-b84e424c1819","name":"메일 확인","rule":{"kind":"daily","time":"09:00"},"contentKind":"script","content":"printf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n","contentDigest":"bb48cd26d3382a11febf042f9b33176ccf398ed8a6b5c312312e2e0950a13d71","cwd":"$RUN_TMP/qa/cwd","scriptTimeoutS":60,"workLimitMin":120,"enabled":true,"createdBy":"main","createdAt":"2026-12-17T06:51:41.310Z","updatedAt":"2026-12-17T06:51:41.310Z","revision":1,"nextAt":"2026-12-18T00:00:00.000Z","recent":[]}],"proposals":[]}
+
+
+Stop receipt: ~/.omo/agent/kill-guard/2026.11.18-3/bash_env.sh: line 113: kill: (99253) - No such process | kill-0-exit=1 | lsof-exit=1
+(kill -0 on the server pid fails, nothing listens on the port.)
+
+== Android check (read only, no app change) ==
+- android/core/src/main/kotlin/dev/zigmini/core/Decisions.kt:27 TOOL_PURPOSES = agent_tool_grant, agent_tool_action, migration:
+  "scheduled_run_proposal" is not a tool purpose, so toolPurpose is null (Decisions.kt:111) and the tool branch (Decisions.kt:344,
+  Screens.kt:2108) is skipped. securityCheck is false (payload kind is not "security-check", Decisions.kt:105).
+- Decisions.kt:355: "answer" in allowedActions && !permission -> DecisionKind.Live; mode "answer". The gateway's info() gives
+  ["answer"] for an open proposal card and permission is false, so the app shows the form.
+- Decisions.kt:156-157: the card title and detail come from payload.title and payload.detail (the gateway writes both).
+- Screens.kt:2115 AnswerFields for method confirm; Decisions.kt:397 the confirm answer body is {"confirmed": true|false};
+  AppModel.kt:1313 -> Gateway.kt:277-279 POST api/decisions/<id>/answer with the device auth. On the LAN port the gateway's
+  principal() returns the android OwnerPrincipal for an approved device, so the approval applies.
+Result: the app shows this card as an ordinary confirm card and sends the ordinary confirm answer. No app change is needed;
+decision B stays as planned. (The phone path itself is exercised by todo 11 scenario (6).)
+
+== Risks / notes ==
+- Deleting a proposal card from the inbox uses the existing dismiss path (as for tool cards): main gets the usual "deleted from the
+  inbox" decision command, the card closes, and the proposal drops out of schedule_list (its row stays "open" but no answer can apply it).
+- Web inbox: the owner nonce header for this purpose is todo 9 (OWNER_ANSWER_PURPOSES in web/decisions.js); until then a web
+  approval without the nonce header is refused with schedule_principal_required and the card stays open (safe direction).
+
+== Cleanup ==
+QA server killed (receipt above). Temp dir $RUN_TMP (scratch QA script, temp Store, logs) is removed after the commit (receipt in the report).
+No process was started under ~/.zigmini; port 8700 was not called.

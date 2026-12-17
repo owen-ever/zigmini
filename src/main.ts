@@ -64,7 +64,8 @@ import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
-import { ScheduledRunsApi } from "./schedule/api.ts";
+import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
+import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, ROTATION_HELD_MESSAGE, type Source } from "./protocol.ts";
@@ -468,6 +469,15 @@ function releaseRecovery(): void {
 }
 const work = new WorkRouter(store, omo, {
 	replies: replyNotifications,
+	// Improvement 477 todo 8: main's schedule tools read the settings API's own list and only propose changes.
+	schedules: new ScheduleProposals({
+		store, timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
+		listSchedules: async () => {
+			const url = new URL(SCHEDULED_RUNS_PATH, "http://127.0.0.1");
+			const listed = await scheduledRunsApi.handle(new Request(url), url, true);
+			return listed?.json();
+		},
+	}),
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
@@ -557,6 +567,7 @@ const agentToolClients = new AgentToolClients({
 });
 const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
 decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
+decisions.useScheduleChanged(() => publishScheduledRuns({ type: "scheduled-runs.updated", conv: "*" }));
 async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
 	let device: DeviceRecord | null = null;
 	if (!trusted) {
