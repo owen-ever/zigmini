@@ -1,0 +1,31 @@
+# Cleanup log (improvement 477, F3), local time KST
+2026-12-17 19:36:01 KST
+== launcher tail
+19:32:11 SRQ_READY {"webUrl":"http://127.0.0.1:60044","workDir":"<tmp>/work","gatewayPid":97630,"home":"<tmp>/gateway"}
+19:35:17 SRQ_RESTARTING 2026-12-17T10:35:17.248Z oldPid=97630
+19:35:19 SRQ_RESTARTED 2026-12-17T10:35:19.400Z {"webUrl":"http://127.0.0.1:60044","gatewayPid":3351}
+19:35:52 SRQ_CLEANED
+LAUNCHER_EXIT 0
+pid 3351 gone (kill -0 failed)
+pid 97630 gone (kill -0 failed)
+pid 97564 gone (kill -0 failed)
+pid 97565 gone (kill -0 failed)
+pid 97566 gone (kill -0 failed)
+pid 97568 gone (kill -0 failed)
+pid 97572 gone (kill -0 failed)
+== port 60044
+free
+== heavy-slot launchers of this run
+97777 /bin/bash -c tail -n +1 -F <scratch>/launcher.out | grep --line-buffered -E "SRQ_|LAUNCHER_EXIT|rror"
+97778 tail -n +1 -F <scratch>/launcher.out
+== temp gateway home
+removed (zgw-contract-penlpB)
+== named pipe
+none left
+== heavy slots dir
+== ~/.zigmini diff (before -> after), data/omo/generations/cache/engine contents not listed
+== disk
+free GiB 53.3
+fseventsd KB 11888
+== after the monitor was stopped (19:36)
+no process of this run left (pgrep on the scratch folder name: none)
