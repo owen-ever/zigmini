@@ -34,3 +34,18 @@
 - 순서: 설정 → 「모델 계정」 → Claude "계정 추가" → 이름 질문 빈 답 → "Browser login (default)" → 캡처 → "로그인 취소".
 - 결과: `runs/screen-before.txt`, `runs/screen-after.txt`. 캡처 이미지(`screen-before-ko.jpg`, `screen-after-ko.jpg`, `screen-after-ko-open.jpg`)는 이 폴더에만 있고 커밋하지 않습니다(`.gitignore`의 `.omo/**/*.jpg`). 이미지에는 취소한 로그인의 주소 쿼리가 보입니다.
 - 운영 키체인: "Claude Code-credentials" 항목 이름 3개가 확인 전후 같습니다(로그인은 두 번 모두 취소).
+
+## dev 머지 전 검사
+
+| 검사 | 대상 | 결과 | 기록 |
+| --- | --- | --- | --- |
+| 뮤테이션(바뀐 파일 감시, 새 시드) | 3f428914 (수정 + origin/dev 54f267f3) | 7개 파일 통과, 변이 497개 모두 잡음, 살아남은 변이 0. 새 코드 줄(서비스 298·299줄, 웹 161·178·482·486줄)의 변이도 잡음 | `runs/mutation-fresh-seed.raw.txt`, `.omo/evidence/mutation/` 의 시드 9547003, 2077991259, 823086174, 1216197223, 1547239505, 1025439682, 752883556 파일 |
+| test:all (`env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all`) | cb7ba23c (수정 + origin/dev 54f267f3 + 버그 617·618 c18281e5) | 종료 0. 단위 공유 420·단독 5 failed=none, 계약 공유 151·단독 3 failed=none(601개 중 600 통과, 1 건너뜀), 트리 검사 clean | `runs/test-all-cb7ba23c-summary.txt` |
+| merge-check (`zigmini merge-check --tested cb7ba23c --target origin/dev`) | origin/dev a636aa17을 합친 74a66d08 | 종료 0, `docs_only`(파일 5개: 617·618 증거 4개와 CHANGELOG 순서) | 아래 |
+| 뮤테이션 대상 찾기 | 74a66d08 | 같은 7개 파일 선택, `MUTATION_ANCHORS checked=3153 missing=0` | 아래 |
+
+```
+MERGE_CHECK_SUMMARY {"verdict":"docs_only","files":5,"docs":5,"code":[],"versions":[]}
+```
+
+시험 중 운영 홈(`~/.zigmini`)에 생긴 파일은 `heavy-slots`(무거운 명령 슬롯), `cache/node-compile-cache`, `cache/security-scan`, `git-guard/state`, `data`, `logs`, `run`뿐입니다. 시험 홈(`zgw-test-*`)처럼 보이는 새 폴더는 없습니다. `heavy-slots` 밖의 파일은 운영 게이트웨이·엔진과 다른 작업의 git 명령이 만든 것으로 추정합니다(시험은 `--clean-env`와 격리 홈으로 돕니다). 확인하지는 않았습니다.
