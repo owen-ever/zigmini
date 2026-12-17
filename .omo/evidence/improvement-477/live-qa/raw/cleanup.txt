@@ -1,0 +1,67 @@
+# cleanup receipts
+# local 2026-12-17 17:20:31,105 KST
+kill -0 5541: gone
+kill -0 5434: gone
+kill -0 5446: gone
+kill -0 47568: gone
+kill -0 47570: gone
+kill -0 47572: gone
+lsof :49823 -> 0 lines
+lsof :49824 -> 0 lines
+lsof :49829 -> 0 lines
+fake model / engine for this root: 0 (re-checked; the first count matched the checking shell itself)
+temp root zgw-contract-8QP9Ky: removed
+zgw-sched- processes: none
+/dev/disk3s5   482797652 391857076  60507212    87% 14322186 605072120    2%   /System/Volumes/Data
+19920 KB fseventsd
+9184 KB fseventsd
+56240 KB fseventsd
+after entries:    58388
+
+# ~/.zigmini listing (data, omo, generations pruned): before 58356 entries at 16:07, after 58388 at 17:20
+# new paths, then removed paths:
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/0a02c0e7e9747ff1
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/3643e19e424ad23f
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/36ab7bd151c13b58
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/3f20b98179178d45
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/453b74fa2c6d6fa5
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/45bc965e6982708e
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/52b0713695da3740
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/78bf681a731436ca
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/8e26ca0a1e661584
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/9655bb4426764178
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/97ff2c0c8d5e84f1
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/a423d212198001b1
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/a47baf29f177c474
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/a4fc4ed1866f1996
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/a56dff2486dc86ad
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/b964707b78964876
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/ba17f771f5277e02
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/ba385ee3de9d9314
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/c658bb11f9f39aef
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/c7ea17e5fcf46844
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/cb2151864761f3e6
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/d4907012465c50b7
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/e31a6e45bb27761b
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/e348d93ad5610a43
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/e9e6ef2add3b1fa9
+~/.zigmini/cache/node-compile-cache/v1.4.2-aarch64-744846f84-501/f67dcbffc25fcc71
+~/.zigmini/git-guard/state/pass/06258d42ce79712d1955c062560798d091f858f24b670c5b220d85a163ee2efc
+~/.zigmini/git-guard/state/pass/729f3e621e1a6a74819fd4145f608b3351730caf3083ab36c62620c29fc39d24
+~/.zigmini/git-guard/state/pass/a096f5a3b08662dc68d93ef290b3bff267ebf99f88099436b9242d4259351e22
+~/.zigmini/git-guard/state/pass/b0791a64051db741050670eddf7cd2b52373f8d76964e5684a2b7f1e0722db3f
+~/.zigmini/git-guard/state/pass/fe77cb32beddc8fdcd53ed25dacf15b3c5a29b37542b2b257f18c49740d4db5b
+~/.zigmini/git-guard/state/passed/1797495375789-e3866e2e-4b5f-43a3-b4c4-f8672f111fc1.json
+~/.zigmini/heavy-slots/android-1
+~/.zigmini/heavy-slots/android-1/info.json
+~/.zigmini/heavy-slots/android-1/pid
+~/.zigmini/heavy-slots/total-2
+~/.zigmini/heavy-slots/total-2/info.json
+~/.zigmini/heavy-slots/total-2/pid
+--- removed
+~/.zigmini/heavy-slots/.wait-24889.json
+~/.zigmini/heavy-slots/.wait-28115.json
+~/.zigmini/heavy-slots/.wait-44772.json
+~/.zigmini/heavy-slots/.wait-8635.json
+~/.zigmini/heavy-slots/exclusive-wait
+~/.zigmini/heavy-slots/exclusive-wait/pid

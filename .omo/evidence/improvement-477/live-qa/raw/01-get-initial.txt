@@ -1,0 +1,8 @@
+# local 2026-12-17 17:15:52.3N KST
+# curl 'http://127.0.0.1:49823/api/settings/scheduled-runs'
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 08:15:52 GMT
+Content-Length: 360
+
+{"timeZone":"Asia/Seoul","limits":{"nameChars":80,"textChars":8000,"scriptBytes":16384,"scriptTimeoutS":{"min":5,"max":600,"default":60},"workLimitMin":{"min":10,"max":1440,"default":120},"maxSchedules":50,"maxRunningScripts":4},"runningScripts":0,"defaultCwd":"$TMPDIR/zgw-contract-8QP9Ky/work","schedules":[]}
