@@ -561,6 +561,7 @@ Every action and every failure adds one JSON line to `<home>/logs/housekeeping.j
 | `ZGW_OMO_PERMISSION_PRESET` | read-only (in a production installation `zigmini setup` writes full-access) | The engine permission preset used when a session opens |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini/secrets/omo-ws-token | Bridge token file |
 | `ZGW_OMO_CWD` | $HOME | Host path where the engine works |
+| `ZGW_TIMEZONE` | The Mac's system time zone (UTC if it can't be read) | Time zone for reminders, transcripts and the schedule CLI, as an IANA name such as `Europe/Berlin` |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT provider adapter |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT server address |
 | `ZGW_STT_LANGUAGE` | ko | Recognition language |
@@ -722,6 +723,52 @@ monitors. The gateway does not transfer or re-arm them; keep long-lived monitori
 - **Re-login notice.** When a provider needs a new sign-in (Claude `needs_sign_in`, a signed-out ChatGPT account or a rejected key), the web settings section "Model accounts" and the app's "Model accounts" button say so. A provider needs a new sign-in only when one of its accounts must sign in again and no other account of it can take a request; an account blocked beside a working one shows its block only on its own row, and `/api/health` `accounts.ready` stays true. The chat header shows no notice. The gateway checks again each time the engine becomes ready and after each account change.
 - The gateway answers only under names this Mac already answers to: `localhost` and its other loopback addresses, this Mac's network addresses, its computer name, its Tailscale name, and the host of the address saved by `zigmini setup` (`access.json`). Any other name gets `forbidden_host`, even when it points to this Mac. Tailscale Serve works with no extra step. Another reverse proxy must reach the gateway under the `access.json` host, not under the computer name or one of this Mac's addresses. Agents can't open the gateway under the `access.json` host or the Tailscale name on any port, but under the computer name or an address they're only kept off the gateway's own ports.
 - App connections use per-device pairing credentials, and revoking the permission also blocks the API and socket access of that device. The execution permission separately follows the engine session permission preset (production: full-access). A paired device has the same execution permission as the owner of the gateway.
+
+### Scheduled run scripts
+
+A scheduled run can hold a script. At the set time the gateway runs it with no person watching, as the Mac user the gateway runs as, with that user's file and network access. There's no sandbox: the operator chose not to isolate these scripts. Treat a schedule script like a cron job you wrote yourself, and keep it small.
+
+Only the owner can create or change a schedule. The web settings check the same owner identity that tool permissions use; a local process that only reaches `127.0.0.1` is refused. Main can't save one on its own. It can only propose one, and the owner has to approve the "Make it a scheduled run?" confirm card, from the web or from an approved phone.
+
+A schedule can also hold fixed text instead of a script. Text schedules run no process: the text itself becomes the work instruction.
+
+A script starts with a short, fixed environment. It gets `HOME`, `PATH` (the gateway's value), `USER`, `LOGNAME`, `SHELL`, `LANG` and `TMPDIR`, which points at a private folder for that run. Every other gateway variable, including all `ZGW_*` and `ZIGMINI_*` settings, stays out. The gateway adds four of its own:
+
+| Variable | Value |
+| --- | --- |
+| `ZGW_SCHEDULE_ID` | Id of the schedule |
+| `ZGW_SCHEDULE_NAME` | Name of the schedule |
+| `ZGW_SCHEDULE_DUE_AT` | Due time of this run |
+| `ZGW_SCHEDULE_LAST_STARTED_AT` | Time of the last run that started a work, empty if none |
+
+Standard input is closed, and the script runs in the schedule's work folder.
+
+Limits:
+
+| Item | Limit |
+| --- | --- |
+| Schedules | 50 |
+| Script size | 16 KiB |
+| Fixed text (no script) | 8000 characters |
+| Script output | 16 KiB (more fails the run) |
+| Standard error kept when the script exits with an error code | first 4 KiB |
+| Script time | 5-600 s, default 60. On timeout the whole process group gets SIGTERM, then SIGKILL after 5 s |
+| Work time | 10-1440 min, default 120, then one cooperative cancel |
+| Scripts running at once | 4, shared by timer runs, run-now and test runs. Text schedules take no slot |
+| Late window | 30 min. A run that is later than that is recorded as missed |
+
+A run is skipped when the previous run of the same schedule hasn't finished, and when the output is empty or only spaces. A run cut off by a gateway stop isn't started again.
+
+The gateway checks the script text for secrets when you save it and refuses to store one that holds a secret. At run time it checks the output the same way (and standard error too). If it finds one, the run fails, no work is made, and the notice and record list only the kinds and counts, never the values. Don't write secrets in the script. Read them when it runs, from a file only you can read or from the keychain:
+
+```sh
+token=$(security find-generic-password -s example-service -w)
+curl -fsS -H "Authorization: Bearer $token" https://example.com/api/new-items
+```
+
+Each run writes the script into a fresh temp folder (mode 0700). The folder is removed after every run, whether it worked, failed or timed out.
+
+Schedule times use the gateway time zone: `ZGW_TIMEZONE` when it's set, otherwise the Mac's system time zone, otherwise UTC (see [Configuration](#configuration-environment-variables)).
 
 ## Documentation languages
 

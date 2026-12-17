@@ -349,6 +349,6 @@ test("tour: the Agents step says the short locked line while its button carries 
 		run.tour.skip();
 		return shown;
 	};
-	expect(agentsStep(null)).toEqual(["6/8", i18n.t("tour.step.agents")]);
-	expect(agentsStep("agents.locked.side")).toEqual(["6/8", i18n.t("agents.locked.side")]);
+	expect(agentsStep(null)).toEqual(["6/9", i18n.t("tour.step.agents")]);
+	expect(agentsStep("agents.locked.side")).toEqual(["6/9", i18n.t("agents.locked.side")]);
 });

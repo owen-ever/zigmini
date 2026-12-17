@@ -1,0 +1,35 @@
+# fake model request log (test/fixtures/fake-model.ts FAKE_MODEL_LOG), user-message excerpts, temp paths shortened
+## request at 17:18:38,526 KST (2026-12-17T08:18:38.526Z), messages=2, markers=["예약 실행 확인용 지시입니다","예약 A"]
+</omo-senpi-task>
+<environment_context>
+  <cwd>$TMPDIR/…
+  <current_date>2026-12-17</current_date>
+</environment_context>
+ZGW_WORK_COMMAND {"version":1,"work_id":"fd947fb3-b224-4ae7-b1f0-b0d0416200f2","command_id":"f20aef49-3c98-4620-8bbf-530fd3671029","command_seq":1,"kind":"start","payload":{"automation":"scheduled-run","scheduleId":"30052803-fcfb-495d-9765-55b4b6a51ae9","dueAt":"2026-12-17T08:18:00.000Z","instructions":"This work is a scheduled run. Schedule 예약 A 출력 있음, due 2026-12-17 17:18, time limit 120 minutes. The instruction below is the text the schedule's script or fixed instruction produced. Nobody may be watching, so report the result briefly in a work report.\n\n예약 실행 확인용 지시입니다"},"report_rule":"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. Use waitForAnswer false only when the work may continue without the answer."}
+<system-reminder>
+Thi
+
+## request at 17:19:38,675 KST (2026-12-17T08:19:38.675Z), messages=2, markers=["main-answer-86d9089e"]
+</omo-senpi-task>
+<environment_context>
+  <cwd>$TMPDIR/…
+  <current_date>2026-12-17</current_date>
+</environment_context>
+ZGW_TEST_MAIN_PING main-answer-86d9089e
+<system-reminder>
+This is the first request of the session. Before continuing, call the todo tool with op "init" and a phased list covering the whole request end to end, with only the phases this request needs - a question is one task, and its reply is the answer itself, with no handoff block. Give every task a unique 5-10 word label; phase names are short noun phrases. Then continue the request in this same turn - the init is not a turn by itself.
+</system-reminder>
+Answer fully; greet in their language; offer a one-line tour. On request/acceptance: Follow the built-in `onboarding` skill. Migration inventory (from the same scan omo setup runs): 
+
+Onboarding scan 7b8706bd-a347-42bd-a267-6c24d743296d (the same scan omo setup and the desktop app run; one row per found item):
+- detect senpi [harness: found] - 1 login(s), 0 importable
+Value summary: nothing found to carry over.
+
+## request at 17:19:47,601 KST (2026-12-17T08:19:47.601Z), messages=2, markers=["pipe-released","예약 C"]
+</omo-senpi-task>
+<environment_context>
+  <cwd>$TMPDIR/…
+  <current_date>2026-12-17</current_date>
+</environment_context>
+ZGW_WORK_COMMAND {"version":1,"work_id":"c2534426-fc59-44ec-bb50-db36b2e2533b","command_id":"b5733bc3-cb86-4842-9b50-44e30b7a3196","command_seq":1,"kind":"start","payload":{"automation":"scheduled-run","scheduleId":"8b275c21-3346-4536-b63f-aeacf14c7a68","dueAt":"2026-12-17T08:19:00.000Z","instructions":"This work is a scheduled run. Schedule 예약 C 파이프 대기, due 2026-12-17 17:19, time limit 120 minutes. The instruction below is the text the schedule's script or fixed instruction produced. Nobody may be watching, so report the result briefly in a work report.\n\n파이프 해제 뒤 지시입니다: pipe-released"},"report_rule":"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. Use waitForAnswer false only when the work may continue without the answer."}
+<syste

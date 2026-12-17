@@ -1,0 +1,4 @@
+# local 2026-12-17 17:19:49,057 KST
+$ pgrep -fl zgw-sched- ; ls -d $TMPDIR/zgw-sched-*
+(pgrep: no process)
+(no zgw-sched- dirs)

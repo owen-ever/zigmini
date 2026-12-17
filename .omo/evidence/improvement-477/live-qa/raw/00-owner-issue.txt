@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+set-cookie: zigmini_agent_tool=<cookie>; Path=/; HttpOnly; SameSite=Strict
+Cache-Control: no-store
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 08:15:52 GMT
+Content-Length: 115
+
+{"client":"web","pageNonce":"<nonce>","generation":"b40873a2-385d-4ab6-911d-0ffe7045747e"}

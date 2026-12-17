@@ -1,0 +1,22 @@
+{
+  "target": "bug 127 (src/decisions.ts detached question handling, src/store.ts resume route and recheck report check)",
+  "seed": 2037423654,
+  "count": 16,
+  "candidates": 171,
+  "excluded": {},
+  "ms": 874,
+  "results": [
+    {
+      "id": "src/decisions.ts#equality-flip#1#? { kind: \"cancel\", reason: decision.reason === \"git_guard_cleared\" ? say(GIT_GUARD_CLEARED) : decision.reason === \"git_guard_expired\" ? say(GIT_GUARD_EXPIRED)",
+      "file": "src/decisions.ts",
+      "line": 794,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\t\t\t\t? { kind: \"cancel\", reason: decision.reason === \"git_guard_cleared\" ? say(GIT_GUARD_CLEARED) : decision.reason === \"git_guard_expired\" ? say(GIT_GUARD_EXPIRED)",
+      "after": "\t\t\t\t\t\t\t\t\t? { kind: \"cancel\", reason: decision.reason === \"git_guard_cleared\" ? say(GIT_GUARD_CLEARED) : decision.reason !== \"git_guard_expired\" ? say(GIT_GUARD_EXPIRED)",
+      "killedBy": "bug-591-a-guard-card-whose-dialog-timed-out-says-it-expired-in-the-chat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 373
+    }
+  ],
+  "survivors": []
+}

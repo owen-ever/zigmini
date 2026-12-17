@@ -375,7 +375,8 @@ Bun.serve({
 				routedStream = chunk({ role: "assistant", content: `ZGW_WORK_SILENT ${command.command_id}` }, null) + chunk({}, "stop");
 			} else if (!hasCurrentToolResult) {
 			const gateId = /fixture:hold:([A-Za-z0-9_-]+)/.exec(command.payload.instructions ?? "")?.[1];
-			const reportMarker = /^fixture:report:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+			// One line of the instructions: a scheduled run's instructions are its preface, a blank line and the script output.
+			const reportMarker = /^fixture:report:([A-Za-z0-9_-]+)$/m.exec(command.payload.instructions ?? "")?.[1];
 			if (gateId) {
 				const gate = gates.get(gateId);
 				if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });

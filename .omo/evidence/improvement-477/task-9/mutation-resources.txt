@@ -1,0 +1,9 @@
+2026-12-17 17:26:57 KST before tour-web free_gib=57.8 fseventsd_max_rss_mb=65
+2026-12-17 17:27:01 KST after tour-web free_gib=57.8 fseventsd_max_rss_mb=74
+2026-12-17 17:27:01 KST before settings-i18n-web free_gib=57.8 fseventsd_max_rss_mb=74
+2026-12-17 17:27:25 KST after settings-i18n-web free_gib=57.8 fseventsd_max_rss_mb=60
+2026-12-17 17:27:25 KST before web-i18n-c free_gib=57.8 fseventsd_max_rss_mb=60
+2026-12-17 17:27:48 KST after web-i18n-c free_gib=57.8 fseventsd_max_rss_mb=60
+2026-12-17 17:28:26 KST before tour-web-full free_gib=57.7 fseventsd_max_rss_mb=60
+2026-12-17 17:41:26 KST after tour-web-full free_gib=57.5 fseventsd_max_rss_mb=57
+2026-12-17 17:42:01 KST tour-web-full cancelled while it waited behind another work's test:all (it never started; no mutants were run)

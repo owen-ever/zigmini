@@ -1,0 +1,1 @@
+{"name":"예약 C 파이프 대기","rule":{"kind":"daily","time":"17:19"},"contentKind":"script","scriptTimeoutS":600,"content":"read line < \"$TMPDIR/zgw-srq-LSavUj/c.pipe\"\nprintf '파이프 해제 뒤 지시입니다: %s\\n' \"$line\"\n"}

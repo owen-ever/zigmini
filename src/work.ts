@@ -22,6 +22,7 @@ import { isMergeNotice } from "./merge/notice.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
+import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
@@ -94,7 +95,7 @@ type Binding = {
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -153,6 +154,8 @@ export interface WorkRouterOptions {
 	stallMs?: number;
 	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
 	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges">;
+	/** Improvement 477 todo 8: main's schedule list and proposals (the tools zgw_schedule_list and zgw_schedule_propose). */
+	schedules?: Pick<ScheduleProposals, "list" | "propose">;
 }
 class RoutingError extends Error {
 	constructor(readonly code: string, readonly status = 409) { super(code); }
@@ -417,7 +420,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -425,6 +428,7 @@ export class WorkRouter {
 			return Response.json(await this.request(body as unknown as WorkRequest));
 		} catch (error) {
 			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof ScheduleProposalError) return Response.json({ error: error.code, ...(error.findings ? { findings: error.findings } : {}) }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
 				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}),
 				...(error.code === "invalid_replacement_details" ? { detail: INVALID_REPLACEMENT_DETAILS } : {}) },
@@ -582,6 +586,18 @@ export class WorkRouter {
 		}
 		if (owner.role !== "main") throw new RoutingError("role_forbidden", 403);
 		if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
+		if (request.operation === "schedule_list" || request.operation === "schedule_propose") {
+			// IS-6: only the gateway's own main conversation; a registered agent's conversation also answers with role main.
+			if (owner.conv !== "main") throw new RoutingError("role_forbidden", 403);
+			const schedules = this.options.schedules;
+			if (!schedules) throw new RoutingError("schedules_unavailable", 503);
+			if (request.operation === "schedule_list") return schedules.list();
+			try {
+				return schedules.propose({ conv: owner.conv, requestKey: request.requestKey }, p);
+			} finally {
+				this.options.onDecisionsChanged?.();
+			}
+		}
 		if (request.operation === "start") {
 			const cwd = required(p.cwd);
 			if (!isAbsolute(cwd)) throw new RoutingError("invalid_cwd", 400);

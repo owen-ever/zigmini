@@ -251,6 +251,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "every-294-tool-card-answer-needs-the-owner-client-and-an-ordinary-card-does-not", run: ({ decisions: m }) => {
 		deepStrictEqual(["agent_tool_grant", "agent_tool_action", "agent_tool_migration"].map((purpose) => m.ownerAnswerRequired(toolDecision({ purpose }))), [true, true, true]);
+		// Improvement 477: main's proposal of a scheduled run is applied only for the verified owner, like a tool card.
+		strictEqual(m.ownerAnswerRequired(toolDecision({ purpose: "scheduled_run_proposal" })), true);
 		strictEqual(m.ownerAnswerRequired(plainDecision()), false);
 		strictEqual(m.ownerAnswerRequired(toolDecision({ purpose: "agent_tool_grant_edit" })), false);
 		strictEqual(m.ownerAnswerRequired({ ...toolDecision(), payload: null }), false);

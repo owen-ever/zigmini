@@ -4,6 +4,7 @@ import { renderDiagramMarkdown } from "./diagram.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
+import { copyWorkId, legacyCopy } from "./workid.js";
 import { parseOptionCommand } from "./commands.js";
 import {
 	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
@@ -50,6 +51,7 @@ import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } f
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
 import { mountNotion, mountSetup } from "./onboarding.js";
+import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
@@ -1837,6 +1839,9 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "main-goal.updated":
 			mainGoal.apply(e.data);
+			return;
+		case "scheduled-runs.updated":
+			if (settings.open) void scheduledRuns.reload();
 			return;
 		case "formal-verification.updated":
 			applyFormal(e.data);
@@ -5328,6 +5333,15 @@ const setup = mountSetup({
 	section: (id) => $(id), enroll: $("enroll"), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
 });
 
+// Improvement 477: the "Scheduled runs" settings section (web/schedules.js). Reading the list needs a trusted page only; the
+// gateway takes a change only with this page's owner proof, like the accounts routes, because a saved script later runs with
+// nobody watching. The section is read when the settings open and again on scheduled-runs.updated while they are open.
+const scheduledRuns = mountScheduledRuns({
+	document, body: $("scheduled-runs-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init), locale: uiLocale,
+	workTitle: (id) => workStatus.current?.items.find((item) => item.kind === "work" && item.id === id)?.title ?? null,
+	copyWorkId: (id) => copyWorkId(id, { clipboard: navigator.clipboard, execCopy: (text) => legacyCopy(document, text) }),
+});
+
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
 const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
 
@@ -5544,6 +5558,7 @@ function openSettings() {
 	void loadAccess();
 	void accountsPanel.start();
 	void notionToken.start();
+	void scheduledRuns.start();
 	void appDownload.start();
 	gcEls.message.textContent = "";
 	gcEls.auditList.hidden = true;

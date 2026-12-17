@@ -1,0 +1,178 @@
+Improvement 477, todo 8b: two defects on the schedule proposal card (inbox QA, .omo/evidence/improvement-477/inbox-approval-qa/README.md, observations 1 and 2)
+Branch feat/scheduled-runs-477-4bbda703-t8b, base 435754ed. Paths are from the repository root; the home folder is ~.
+Commands ran under env -i HOME PATH USER LOGNAME SHELL TMPDIR=<own mktemp -d> LANG=en_US.UTF-8.
+
+## Defect 1: the warning sat after the script, out of view when the card opens
+
+Cause (confirmed by code flow and by the failing test below):
+- src/schedule/proposals.ts:110-111 at 435754ed: cardDetail appended the warning after the detail lines and the closing fence of the
+  content block, so it was the last part of payload.detail.
+- web/style.css:452 shows the detail in a box of max-height 220px with its own scroll, so the warning was below the fold (QA 01 vs 01b).
+- Android shows the same payload.detail through DetailText (android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1912), clipped to
+  DETAIL_LINES with a "show all" toggle, so the warning at the end was hidden there too.
+Fix: src/schedule/proposals.ts:100-102: the warning is now the first line of the detail, then a blank line, then the details and the
+content block, unchanged. Same for ko and en (both come from SCHEDULE_PROPOSAL_WARNING). Delete and disable cards still carry no warning.
+The generic inbox box height and style were not changed.
+
+## Defect 2: a fresh proposal card said "현재 담당이 다시 낸 질문입니다"
+
+Cause (confirmed by code flow and by the failing test below):
+- src/store.ts:4524 at 435754ed: createScheduledRunProposal opened the decision with bindingState "closed".
+- src/store.ts:5287: createDecision stamps every new closed decision with reason "report_only".
+- web/decisions.js:630-632 (waitReason) maps closed + report_only to decisions.wait.report_only ("The current owner asked this question
+  again" / "현재 담당이 다시 낸 질문입니다").
+- Android does the same from the same fields: Screens.kt:1871 maps closed + report_only to screens.wait.reportOnly.
+- Yet the server already treats the card as answerable now: src/decisions.ts:270 gives a proposal allowedActions ["answer"], and the web
+  presentation (web/decisions.js:351) already draws it as a live card. Only the binding fields said otherwise.
+Fix: src/store.ts:4526: the proposal card opens with bindingState "live", so createDecision leaves reason null. The web wait line is then
+decisions.wait.live ("지금 답을 기다리고 있습니다." / "Waiting for an answer."), and Android shows screens.wait.live (Screens.kt:1867) and
+screens.noDeadline (Screens.kt:1849) with no Android code change.
+Why live is safe here: the session sweeps (src/decisions.ts syncQuestions, rotated, release) only touch decisions whose sourceSessionPath
+equals an owner's session path, and a proposal has none; the refresh loop skips proposals (src/decisions.ts isScheduledRunProposal
+continue); an answer goes through answerScheduledRunProposal, which does not read the binding.
+
+## Tests
+
+New in test/unit/scheduled-runs-proposal.test.ts:
+- "the card opens with the warning, before the details and the content block, in Korean and English"
+- "a fresh proposal card waits for the owner's answer and is not marked as a question asked again"
+
+### Before the fix (source at 435754ed, new tests added)
+bun test v1.4.2 (744846f84)
+
+test/unit/scheduled-runs-proposal.test.ts:
+✓ main proposes a script schedule, the card shows it, and the owner's approval creates it once [29.93ms]
+180 | 	for (const [language, kind, content] of [["ko", "script", "printf 'x\\n'\n"], ["en", "text", "메일 확인"]] as const) {
+181 | 		setServerLanguage(() => language);
+182 | 		const id = await proposeCreate(h, { contentKind: kind, content });
+183 | 		const detail = String((h.store.getDecision(id)!.payload as Record<string, unknown>).detail);
+184 | 		const warning = say(SCHEDULE_PROPOSAL_WARNING[kind]);
+185 | 		expect(detail.startsWith(`${warning}\n\n`)).toBe(true);
+                                                    ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t8b/test/unit/scheduled-runs-proposal.test.ts:185:47)
+✗ the card opens with the warning, before the details and the content block, in Korean and English [13.52ms]
+188 | });
+189 | 
+190 | test("a fresh proposal card waits for the owner's answer and is not marked as a question asked again", async () => {
+191 | 	const h = await harness();
+192 | 	const id = await proposeCreate(h);
+193 | 	expect(h.decisions.get(id)).toMatchObject({ status: "pending", bindingState: "live", reason: null, allowedActions: ["answer"] });
+                                   ^
+error: expect(received).toMatchObject(expected)
+
+  {
+    "allowedActions": [
+      "answer",
+    ],
+-   "bindingState": "live",
+-   "reason": null,
++   "answer": null,
++   "answerRoute": null,
++   "bindingState": "closed",
++   "commandId": null,
++   "createdAt": "2026-12-16T23:00:00.000Z",
++   "deadlineAt": null,
++   "id": "f73f8f04-7d05-469b-affb-78f0ad0d0e1e",
++   "legacyActionId": null,
++   "method": "confirm",
++   "ownerConv": "main",
++   "payload": {
++     "detail": 
++ "- 이름: 메일 확인
++ - 주기: 매일 09:00 (시간대 Asia/Seoul)
++ - 내용 종류: 스크립트
++ - 작업 폴더: $TMPDIR/zgw-sched-proposal-cwd-KUNVQj
++ - 스크립트 시간 상한: 60초
++ - 작업 시간 상한: 120분
++ 
++ ```sh
++ printf '받은 메일을 확인하고 할 일 목록을 보고하세요\n'
++ ```
++ 
++ 허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다."
++ ,
++     "proposalDigest": "88c9e3ead2f00bb0232544587971bb3a496badde8479f38d5ad48500c47d4fab",
++     "purpose": "scheduled_run_proposal",
++     "title": "예약 작업으로 만들까요?",
++   },
++   "permission": false,
++   "reason": "report_only",
++   "required": false,
++   "revision": 1,
++   "scope": "conv:main",
++   "sourceCommandSeq": null,
++   "sourceRequestId": "schedule-proposal:["/sessions/main.jsonl","call-1"]",
++   "sourceSessionPath": null,
+    "status": "pending",
++   "submissionId": null,
++   "submissionMode": null,
++   "submissionRevision": null,
++   "supersededBy": null,
++   "updatedAt": "2026-12-16T23:00:00.000Z",
++   "work": null,
++   "workId": null,
+  }
+
+- Expected  - 2
++ Received  + 44
+
+      at <anonymous> (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t8b/test/unit/scheduled-runs-proposal.test.ts:193:30)
+✗ a fresh proposal card waits for the owner's answer and is not marked as a question asked again [11.15ms]
+✓ schedule_list answers the settings list with open proposals [10.38ms]
+✓ a work session cannot use the schedule tools [10.48ms]
+✓ a registered agent's main session in another conversation cannot use the schedule tools [12.55ms]
+✓ a rejected proposal creates nothing [12.00ms]
+✓ deleting the card from the inbox rejects the proposal, so nothing lists or applies it later [12.40ms]
+✓ a second approval of the same card applies nothing more [12.93ms]
+✓ an update proposal whose schedule was edited on the web before approval ends in conflict [17.52ms]
+✓ a proposed script holding a secret is refused before any card [10.77ms]
+✓ an approval without the owner's identity leaves the card open and creates nothing [11.37ms]
+✓ a once schedule whose time passes before approval ends in conflict [11.58ms]
+
+ 11 pass
+ 2 fail
+ 72 expect() calls
+Ran 13 tests across 1 file. [211.00ms]
+
+Command exited with code 1
+
+### After the fix
+test/unit/scheduled-runs-proposal.test.ts:
+✓ main proposes a script schedule, the card shows it, and the owner's approval creates it once [25.38ms]
+✓ the card opens with the warning, before the details and the content block, in Korean and English [12.50ms]
+✓ a fresh proposal card waits for the owner's answer and is not marked as a question asked again [11.11ms]
+✓ schedule_list answers the settings list with open proposals [10.34ms]
+✓ a work session cannot use the schedule tools [10.25ms]
+✓ a registered agent's main session in another conversation cannot use the schedule tools [9.80ms]
+✓ a rejected proposal creates nothing [10.02ms]
+✓ deleting the card from the inbox rejects the proposal, so nothing lists or applies it later [11.39ms]
+✓ a second approval of the same card applies nothing more [12.12ms]
+✓ an update proposal whose schedule was edited on the web before approval ends in conflict [17.38ms]
+✓ a proposed script holding a secret is refused before any card [11.31ms]
+✓ an approval without the owner's identity leaves the card open and creates nothing [10.89ms]
+✓ a once schedule whose time passes before approval ends in conflict [10.80ms]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [191.00ms]
+
+Decision and inbox unit tests in one process (decisions, decisions-web, decision-store, inbox-chat-question, inbox-chat-question-web,
+authorized-inbox-close, agent-tool-web):
+ 238 pass
+ 0 fail
+Ran 238 tests across 7 files. [1.76s]
+
+test/unit/scheduled-runs-web.test.ts:
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [116.00ms]
+
+Tests that name the card text or purpose (git grep SCHEDULE_PROPOSAL_WARNING, SCHEDULE_PROPOSAL_TITLE, scheduled_run_proposal):
+test/unit/scheduled-runs-proposal.test.ts (above) and test/unit/agent-tool-web.guards.ts (purpose only, run in agent-tool-web above).
+test/contract/scheduled-runs.contract.test.ts uses proposals but pins neither the binding nor the detail order.
+
+bunx tsc --noEmit: exit 0

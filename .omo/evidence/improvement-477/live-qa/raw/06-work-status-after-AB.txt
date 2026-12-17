@@ -1,0 +1,8 @@
+# local 2026-12-17 17:18:45,837 KST
+# curl "http://127.0.0.1:49823/api/work-status"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 08:18:44 GMT
+Content-Length: 765
+
+{"rev":5,"items":[{"kind":"work","id":"fd947fb3-b224-4ae7-b1f0-b0d0416200f2","conv":"main","title":"Scheduled: 예약 A 출력 있음","reported":0,"state":"waiting_input","updatedAt":"2026-12-17T08:18:38.533Z","model":{"provider":"fake","id":"fake-1","thinkingLevel":"medium","at":"2026-12-17T08:18:38.379Z"}},{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-12-17T08:18:38.574Z"}],"slots":[{"kind":"work","id":"fd947fb3-b224-4ae7-b1f0-b0d0416200f2","conv":"main","title":"Scheduled: 예약 A 출력 있음","reported":0,"state":"waiting_input","updatedAt":"2026-12-17T08:18:38.533Z","model":{"provider":"fake","id":"fake-1","thinkingLevel":"medium","at":"2026-12-17T08:18:38.379Z"}},null,null,null,null,null],"queued":0}

@@ -1,0 +1,90 @@
+Improvement 477 todo 11: contract test for scheduled runs on the real gateway
+Worktree branch feat/scheduled-runs-477-4bbda703-t11, base HEAD 6034bea1 (origin/dev a636aa17 merged, engine 5.1.79-zgw.19).
+Date 2026-12-17. Route: PI_PROVIDER anthropic-subscription, PI_MODEL claude-opus-5-5 (read in the eval process). Model calls in the test: fake model only.
+
+FILES
+- test/contract/scheduled-runs.contract.test.ts (new). Harness test/contract/harness.ts (test engine, fake model, isolated homes);
+  the gateway is `bun src/main.ts` with an isolated ZIGMINI_HOME/ZGW_HOME, free ports for web and LAN, and TMPDIR set to a folder
+  inside the fixture root, so scheduled scripts run from <fixture>/script-tmp/zgw-sched-*.
+- test/fixtures/fake-model.ts (one line): the `fixture:report:<gate>` marker regex got the `m` flag. A scheduled run's
+  instructions are the preface, a blank line and the script output, so the marker is one line of them, not the whole text.
+  Existing callers send the marker as the whole instructions; for them the match is the same. Needed for scenario (3)
+  (hold main's work_update turn through the existing ZGW_TEST_REPORT gate).
+
+PREFLIGHT (merged tree, before the contract test; clean env `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG`)
+- `bun node_modules/.bin/tsc --noEmit` -> exit 0 (later also exit 0 with the new test file, twice after edits).
+- `bun test test/unit/scheduled-run-time.test.ts test/unit/scheduled-runs-api.test.ts test/unit/scheduled-runs-loop.test.ts
+  test/unit/scheduled-runs-proposal.test.ts test/unit/scheduled-runs-script.test.ts test/unit/scheduled-runs-store.test.ts`
+  -> 134 pass, 0 fail, exit 0. No failure on the integrated tree.
+  (First queued through the test slot; main asked to run it directly, the queued command was stopped before it started.)
+
+COMMAND
+  bun run heavy test --clean-env -- bun test test/contract/scheduled-runs.contract.test.ts
+  started with run_in_background, output and exit-code file outside the worktree ($TMPDIR/zgw-t11-477/).
+
+RUNS
+- run 1: exit 1 (wall 3704 s, mostly slot wait; test 136.6 s). (1)(2)(3)(6)(4) pass. (5) failed: "main rotated did not
+  complete within 120 s" (the test waited only for session.rotated). Cleanup assertion failed on my count: the gateway owns both
+  TCP ports, so 3 listener pids, not 4 (all pids gone, ports free, root removed). Test fixed: pid list = TCP listeners + harness
+  owned-processes list; (5) now waits until /api/health rotation.main.blocked is false and fails with the gateway's error frame.
+- run 2: exit 1 (wall 444 s, test 16.3 s). (1)(2)(3)(6)(4) pass. (5): "main rotation refused: {"message":"Error:
+  session_retirement_unconfirmed"}; status {"blocked":false,"blockedSince":null,"blockers":[]}". See FINDING.
+- run 3 (final): exit 0, 6 pass, 0 fail, "Ran 6 tests across 1 file. [17.41s]"; wall 3509 s, slot wait about 58 minutes
+  (slot held by other works' runs). Order (1)(2)(3)(6)(5)(4).
+
+SCENARIOS (run 3) -> assertions -> result
+(1) create script schedule (once 2099-12-31 09:00), POST .../<id>/run -> {claim:"claimed"}; record `started` with a workId; work
+    status has exactly one "Scheduled: contract one" card, conv main; the work session's first fake-model request (system "You own
+    gateway work <id>.") contains the English preface and the script output "scheduled output 477 one"; zgw_work_get through main:
+    sessionPath zgw-work-eac1f92b....jsonl, ownerConv main. -> PASS
+(2) `exit 0` script -> record skipped_empty, workId null; `exit 2` script -> record failed, reason script_exit:2, workId null;
+    work count unchanged (1 -> 1); LAN port without device -> 401; web-port create without owner cookie/nonce -> 403
+    (forbidden_origin) and no schedule saved. -> PASS
+(3) script `cat <fifo>` (fifo made by the test) -> record running; main input "ZGW_TEST_MAIN_PING during-script-477" over the web
+    socket -> main turn completed and the fake model got the main request with that input while the record was still running,
+    work count unchanged and the script process alive; then the test wrote `fixture:report:sched477steer` to the fifo -> record
+    started, one new work; the work reported, main's work_update request held at gate sched477steer (entered); user input
+    "ZGW_TEST_MAIN_PING steer-477" sent; main.input.ack for it in main history (seq 39) while the turn was held and no model request
+    had it yet; gate released -> the next main request ends with roles [assistant, tool, user], carries the work_update
+    notification and the steer text as its last user message (taken as a steer inside the running turn); work completed;
+    0 main requests contain the scheduled-run preface (en or ko); no script process left. -> PASS
+(6) main calls zgw_schedule_propose (create "contract phone") -> confirm card open, allowedActions ["answer"]; the app's answer
+    body {expectedRevision, submissionId, mode:"answer", response:{confirmed:true}} from a local request without cookie/nonce ->
+    403 schedule_principal_required, card still open, schedule count unchanged (4); device enrolled with
+    test/fixtures/enroll-device.ts; that device on the LAN port: GET /api/settings/scheduled-runs -> 403 forbidden (non-trusted);
+    the same answer with device auth -> 200 status closed, allowedActions []; schedules 5, the new one createdBy main, script. -> PASS
+(5) conversation.rotate over the web socket after /api/health showed main's rotation free -> session.rotated zgw-main.jsonl ->
+    zgw-main-20261217T095405Z-52d07eef.jsonl; new schedule run -> started, card conv main, zgw_work_get ownerConv main; the
+    work_update notification e44867b1-... is in the new main session file and not in the old one. -> PASS
+(4) gateway SIGTERM -> no process matching <fixture>/script-tmp/zgw-sched- and no zgw-sched-* folder; start again on the same
+    homes -> schedules (6, nextAt excluded as computed from now) with their records (5) and the work cards (3: id, title, state,
+    conv) equal to before the stop. -> PASS
+
+CLEANUP (run 3, printed by the test after stop)
+SCHEDULED_RUNS_CLEANUP {"pids":17,"listeners":3,"alive":[],"listening":"","scriptProcesses":"","rootRemoved":true,"anySchedulerScript":""}
+- 17 pids recorded before stop (gateway, bridge, fake model, engine and their children): every `kill -0` fails after stop.
+- web, LAN, bridge and fake-model ports: no listener after stop. Fixture root (homes, fifo, script tmp) removed.
+- `pgrep -f zgw-sched-` empty (in the test and again after the run).
+- After the run, three zgw-contract processes existed; their cwd is another work's fixture root (zgw-contract-GQawFU) started
+  after this run ended, so not from this test. Left untouched.
+
+~/.zigmini LISTING (find, heavy-slots pruned; before run 1 vs after run 3, about 2.5 hours)
+- removed: none. added: 80 paths, none from the test's isolated homes:
+  51 cache/node-compile-cache/* (Bun and Node compile cache; written by any process whose environment has NODE_COMPILE_CACHE,
+     which agent sessions have; the clean env of the test command does not pass it. Some may come from this work's own
+     `bun run heavy` wrapper, which runs with the full session environment; estimate, not proven),
+  29 git-guard/state/pass*, git-guard/state/passed* (the production gateway's git guard records of agent git commands,
+     this work's `git -C` reads and other works').
+  No new file under data/, logs of the test, or any test home in ~/.zigmini.
+
+RESOURCES (df -k ~ free, fseventsd RSS)
+- before run 1: 61398380 KiB (58.6 GiB), 13568 KiB. before run 2: 60242344 KiB, 8032 KiB. before run 3: 59083632 KiB, 11184 KiB.
+- after run 3: 58803848 KiB (56.1 GiB), 14496 KiB. Never under 28 GiB or over 500 MB.
+
+FINDING (for main, not part of todo 11; src not changed)
+After a gateway-only restart on the same running bridge and engine, a manual main rotation (conversation.rotate) is refused with
+"session_retirement_unconfirmed" although /api/health shows main's rotation free (no blockers). Confirmed by run 2. Code path
+(confirmed): src/hub.ts rotateSession, close_session is acknowledged, then list_sessions still lists main's session, so it throws
+session_retirement_unconfirmed (around hub.ts:2512-2520) and schedules close recovery. Cause of the lingering session: estimate,
+not proven: the stopped gateway's attachment to main's session stays with the engine after the restart. The plan does not need
+(5) after (4); the final run does (5) before (4). Without a restart in between the rotation works (run 3).

@@ -1,0 +1,7 @@
+web/style.css:207:28  edge-stripe  coloured one-side border on a box, rounded or square
+    > .approval { margin: 8px 0; border: 1px solid #4e5058; border-left: 4px solid var(--warn); background: var(--bg-card); border-radius: 6px; pa
+web/style.css:1003:49  edge-stripe  coloured one-side border on a box, rounded or square
+    > .security-card { display: block; margin: 8px 0; border: 1px solid #4e5058; border-left: 4px solid var(--warn); background: var(--bg-card); b
+web/style.css:1069:31  accent-outline  accent-tinted full outline on a rounded card
+    > .tour-ring { position: fixed; border: 2px solid var(--accent); border-radius: 8px; box-shadow: 0 0 0 4px rgba(88, 101, 242, 0.35); pointer-e
+check-draft-guard: 3 file(s), 3 finding(s); fix each before visual QA

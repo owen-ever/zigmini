@@ -64,6 +64,10 @@ import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
+import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
+import { ScheduleProposals } from "./schedule/proposals.ts";
+import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
+import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, ROTATION_HELD_MESSAGE, type Source } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
@@ -78,7 +82,7 @@ import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
-import { type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "./runtime/paths.ts";
+import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
@@ -465,6 +469,15 @@ function releaseRecovery(): void {
 }
 const work = new WorkRouter(store, omo, {
 	replies: replyNotifications,
+	// Improvement 477 todo 8: main's schedule tools read the settings API's own list and only propose changes.
+	schedules: new ScheduleProposals({
+		store, timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
+		listSchedules: async () => {
+			const url = new URL(SCHEDULED_RUNS_PATH, "http://127.0.0.1");
+			const listed = await scheduledRunsApi.handle(new Request(url), url, true);
+			return listed?.json();
+		},
+	}),
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
@@ -554,6 +567,7 @@ const agentToolClients = new AgentToolClients({
 });
 const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
 decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
+decisions.useScheduleChanged(() => publishScheduledRuns({ type: "scheduled-runs.updated", conv: "*" }));
 async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
 	let device: DeviceRecord | null = null;
 	if (!trusted) {
@@ -637,6 +651,25 @@ const reminders = new ReminderLoop(
 	{ defaultMinutes: config.remindDefaultMinutes, timeZone: config.timeZone, allDayHour: config.remindAllDayHour },
 	notionRoutineSource(config.notionTokenFile, config.scheduleFile),
 );
+
+// Improvement 477: scheduled runs. The loop gets only the work admission gate, never the hub, so it never feeds or holds main.
+function publishScheduledRuns(event: ScheduledRunEvent): void {
+	publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: event.conv, type: event.type, data: {} });
+}
+const scheduledRuns = new ScheduledRunLoop({
+	store, timeZone: config.timeZone, sessionDir: config.omoSessionDir, slot: runtimeSlot(), clock: Date.now,
+	runContent: (input) => runScheduleContent(input),
+	admit: (operation) => hub.admitWorkRequest(operation),
+	dispatch: (workId) => { void work.dispatch(workId).catch((error) => console.error("scheduled runs: dispatch:", error)); },
+	notify: (title, note, now, key) => { reminders.notify(title, note, now, key); },
+	publish: publishScheduledRuns,
+});
+// Todo 7: changes need the same owner check as tool permission answers; a bare local process on the web port is refused.
+const scheduledRunsApi = new ScheduledRunsApi({
+	store, loop: scheduledRuns, runContent: (input) => runScheduleContent(input), publish: publishScheduledRuns,
+	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+	timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
+});
 
 function seqParam(v: unknown): number | undefined {
 	return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined;
@@ -1014,6 +1047,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === NOTION_TOKEN_PATH) return notionTokenApi(req, trusted);
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
+	const scheduledRunsResponse = await scheduledRunsApi.handle(req, url, trusted);
+	if (scheduledRunsResponse) return scheduledRunsResponse;
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
 	if (voiceDisabled) return voiceDisabled;
 	if (url.pathname === VOICE_INSTALL_PATH) {
@@ -1392,6 +1427,7 @@ function tickReminders(): void {
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void reminders.tick(Date.now());
+	void scheduledRuns.tick(Date.now());
 }
 const reminderTick = setInterval(tickReminders, config.reminderTickMs);
 tickReminders();
@@ -1400,9 +1436,16 @@ console.log(
 );
 housekeepingScan("start");
 
+let shuttingDown = false;
 function shutdown(): void {
+	if (shuttingDown) return;
+	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
+	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
+	void stopAllScheduleScripts().finally(finishShutdown);
+}
+function finishShutdown(): void {
 	voiceSetting.stop();
 	updateChecker.stop();
 	clearInterval(updateTick);
