@@ -10,9 +10,10 @@ import * as i18n from "../../web/i18n.js";
 import strings from "../../web/i18n/schedules.js";
 import * as web from "../../web/schedules.js";
 import { copyNotice } from "../../web/workid.js";
-import { FakeDocument, type FakeEvent, FakeNode, type ToolGrantModule } from "./agent-tool-web.guards.ts";
+import { FakeDocument, type ToolGrantModule } from "./agent-tool-web.guards.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
+import { actions, type Answer, answer, choose, field, filledAddForm, GUARDS, LIMITS, LIST, listing, one, PATH, press, record, rig as pageRig, row, schedule, submit, TZ, VALID } from "./scheduled-runs-web.guards.ts";
 
 // Improvement 477 todo 9: the "Scheduled runs" settings section (web/schedules.js). The rules are pure functions; the
 // section is drawn into a fake document and talks to a scripted gateway: each `METHOD path` has a queue of answers, the
@@ -22,29 +23,10 @@ import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const { t } = i18n;
-const TZ = "Asia/Seoul";
-const LIMITS: web.Limits = { ...SCHEDULE_INPUT_LIMITS, maxSchedules: SCHEDULE_LIMIT, maxRunningScripts: MAX_RUNNING_SCRIPTS };
-const VALID: web.FormValues = {
-	name: "Mail check", contentKind: "script", content: "printf 'check the inbox\\n'", cadence: "daily", date: "", days: [], time: "09:00", cwd: "",
-	scriptTimeoutS: "60", workLimitMin: "120",
-};
-const LIST = `GET ${SCHEDULED_RUNS_PATH}`;
 const LANGS = ["en", "ko"] as const;
+const rig = (script: Record<string, Answer[]>, titles?: Readonly<Record<string, string>>) => pageRig(web, script, titles);
 
 afterEach(() => i18n.setLanguage("en", null));
-
-function schedule(patch: Partial<web.Schedule> = {}): web.Schedule {
-	return {
-		id: "s1", name: "Mail check", rule: { kind: "daily", time: "09:00" }, contentKind: "script", content: VALID.content, cwd: "/srv/work", scriptTimeoutS: 60,
-		workLimitMin: 120, enabled: true, revision: 3, nextAt: "2026-12-18T00:00:00.000Z", recent: [], ...patch,
-	};
-}
-
-function listing(schedules: readonly web.Schedule[] = [], patch: Partial<web.Listing> = {}): web.Listing {
-	return { timeZone: TZ, limits: LIMITS, runningScripts: 0, defaultCwd: "/srv/default", schedules, ...patch };
-}
-
-const record = (state: string, patch: Partial<web.Occurrence> = {}): web.Occurrence => ({ dueAt: "2026-12-17T05:03:00.000Z", state, reason: null, workId: null, ...patch });
 
 /** True when `text` is `template` with every {placeholder} filled. */
 function filled(text: string, template: string): boolean {
@@ -52,118 +34,12 @@ function filled(text: string, template: string): boolean {
 	return new RegExp(`^${pattern}$`, "s").test(text) && !/\{\w+\}/.test(text);
 }
 
-interface Answer { readonly status: number; readonly body: unknown }
-interface Call {
-	readonly via: "owner" | "plain";
-	readonly method: string;
-	readonly path: string;
-	readonly headers: Readonly<Record<string, string>>;
-	readonly body: unknown;
-	readonly disabledDuring: readonly string[];
-}
+for (const guard of GUARDS) test(`scheduled-runs-web guard: ${guard.name}`, () => guard.run({ web, i18n }));
 
-const answer = (body: unknown, status = 200): Answer => ({ status, body });
-const event = (target: FakeNode, type = "click"): FakeEvent => ({ type, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } });
-
-/**
- * A document whose focus moves as in a browser: focus() takes it unless the control is switched off or out of the page, and
- * a control that is taken out of the page loses it to the body.
- */
-class FocusDocument {
-	readonly body = new FakeNode("body");
-	#focused: FakeNode | null = null;
-	get activeElement(): FakeNode {
-		return this.#focused?.isConnected ? this.#focused : this.body;
-	}
-	createElement(tagName: string): FakeNode {
-		const node = new FakeNode(tagName);
-		const mark = node.focus.bind(node);
-		node.focus = () => {
-			if (node.disabled || !node.isConnected) return;
-			mark();
-			this.#focused = node;
-		};
-		return node;
-	}
-}
-
-function rig(script: Record<string, Answer[]>, titles: Readonly<Record<string, string>> = {}) {
-	const document = new FocusDocument();
-	const body = document.createElement("div");
-	document.body.append(body);
-	const calls: Call[] = [];
-	const copied: string[] = [];
-	const gates = new Map<string, Promise<void>>();
-	const via = (kind: Call["via"]) => async (path: string, init: web.RequestInitLike = {}) => {
-		const method = init.method ?? "GET";
-		const key = `${method} ${path}`;
-		calls.push({
-			via: kind, method, path, headers: init.headers ?? {}, body: init.body === undefined ? null : JSON.parse(init.body) as unknown,
-			disabledDuring: body.querySelectorAll("[data-action]").filter((node) => node.disabled).map((node) => node.getAttribute("data-action") ?? ""),
-		});
-		// No test sends this many requests: a page that reads in a loop fails here at once.
-		if (calls.length > 100) throw new Error("request loop");
-		const queue = script[key];
-		if (queue === undefined) throw new TypeError(`connection lost: ${key}`);
-		const next = queue.length > 1 ? queue.shift()! : queue[0]!;
-		const gate = gates.get(key);
-		gates.delete(key);
-		await gate;
-		return Response.json(next.body, { status: next.status });
-	};
-	/** Keeps the answer of the next `METHOD path` request back until the returned function is called. */
-	const hold = (key: string): (() => void) => {
-		const gate = Promise.withResolvers<void>();
-		gates.set(key, gate.promise);
-		return gate.resolve;
-	};
-	const panel = web.mountScheduledRuns({
-		document, body, request: via("owner"), fetch: via("plain"), locale: () => "en-US", workTitle: (id) => titles[id] ?? null,
-		copyWorkId: async (id) => { copied.push(id); return id !== "w-refused"; },
-	});
-	const sent = () => calls.filter((call) => call.method !== "GET").map((call) => [call.via, call.method, call.path, call.body]);
-	return { document, body, calls, copied, panel, script, sent, hold };
-}
-
-function one(root: FakeNode, selector: string): FakeNode {
-	const node = root.querySelector(selector);
-	if (node === null) throw new Error(`missing ${selector}`);
-	return node;
-}
-
-const row = (root: FakeNode, id: string) => one(root, `[data-schedule="${id}"]`);
-const field = (form: FakeNode, name: string) => one(form, `[data-field="${name}"]`);
-const actions = (root: FakeNode) => root.querySelectorAll("[data-action]").map((node) => node.getAttribute("data-action"));
-
-/** A user's click: the control takes the focus, then its handler runs. */
-async function press(node: FakeNode): Promise<void> {
-	if (node.disabled) return;
-	node.focus();
-	await node.onclick?.call(node, event(node));
-}
-
-function choose(node: FakeNode, value: string): void {
-	node.value = value;
-	node.onchange?.call(node, event(node, "change"));
-}
-
-async function submit(form: FakeNode): Promise<FakeEvent> {
-	const sent = event(form, "submit");
-	const handler = (form as unknown as { onsubmit?: (ev: FakeEvent) => unknown }).onsubmit;
-	if (typeof handler !== "function") throw new Error("form has no submit handler");
-	await handler.call(form, sent);
-	return sent;
-}
-
-async function filledAddForm(r: ReturnType<typeof rig>): Promise<FakeNode> {
-	await press(one(r.body, '[data-action="add"]'));
-	const form = one(r.body, '[data-part="form"]');
-	field(form, "name").value = "Mail check";
-	choose(field(form, "contentKind"), "script");
-	field(form, "content").value = VALID.content;
-	field(form, "time").value = "09:00";
-	return form;
-}
+test("the guards' limits are the gateway's own", () => {
+	expect(LIMITS).toEqual({ ...SCHEDULE_INPUT_LIMITS, maxSchedules: SCHEDULE_LIMIT, maxRunningScripts: MAX_RUNNING_SCRIPTS });
+	expect([PATH, TZ]).toEqual([SCHEDULED_RUNS_PATH, "Asia/Seoul"]);
+});
 
 test("the page uses the gateway's path, and a new form starts as fixed text, every day, with the gateway's default limits", () => {
 	expect(web.SCHEDULED_RUNS_PATH).toBe(SCHEDULED_RUNS_PATH);
