@@ -66,10 +66,11 @@ two orbit rings and faint stars, shown by motion only (see 6); without WebGL the
 SIX fixed work slots in three rows left/right of the hub, 148x92 glass cards with glowing hue frames, dotted
 curved links and coloured ports), then a caption pill (latest change: title · state · relative time) and a dashed "+N 대기" tag for
 started works waiting for a slot. The gateway owns the slots (shared with the app): a work keeps its slot
-until it has finished and the user clicks it (Enter/Space on focus), which empties the slot; a new work
-takes the lowest empty slot in start order. Unfinished cards never clear. An empty slot is a dashed box
+until it has completed or been cancelled and the user clicks it (Enter/Space on focus), which empties the slot; a new work
+takes the lowest empty slot in start order. Other cards never clear: a broken card (bug 597) and a failed card (bug 624)
+stay until the work moves on. An empty slot is a dashed box
 reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`) reads
-"하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. A card shows its title on two lines, the state and the relative time (finished: "· 눌러
+"하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. A card shows its title on two lines, the state and the relative time (completed or cancelled: "· 눌러
 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
 Cards carry a per-work hue frame
 (#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).

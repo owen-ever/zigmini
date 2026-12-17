@@ -255,7 +255,8 @@ For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub 
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
 - Heavy command tag: a developer of the gateway itself can run heavy commands (full tests, Android builds, mutation runs) through the host slots of `bun run heavy`. When a work runs one, its slot shows a small tag with the slot kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command and when it started. An install that doesn't use these slots never shows the tag.
-- Click a finished work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
+- Click a completed or cancelled work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
+- A failed slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads cancelled or completed.
 - The fold button hides and shows the work status area.
 - The gateway keeps the slots, so the web and the app show the same board.
 
@@ -525,7 +526,7 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | Esc | Slash menu | Closes the menu. |
 | Enter, Space | Last sent strip | Expands or collapses it. |
 | Delete, Backspace | Reference tag | Removes the reference. |
-| Enter, Space | Finished work slot in work status | Clears the slot. |
+| Enter, Space | Completed or cancelled work slot in work status | Clears the slot. |
 | Esc | Work status view (phone width) | Returns to chat. |
 | Esc | Inbox | Closes the inbox. |
 | Tab, Shift+Tab | Inbox | Focus cycles inside the inbox. |
@@ -581,13 +582,13 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, unresponsive, broken, completed, failed and cancelled.
 
-- Tap a completed, failed or cancelled slot to clear it. A broken slot can't be cleared.
+- Tap a completed or cancelled slot to clear it. A broken or failed slot can't be cleared. A failed slot stays until the work moves on, as on the web.
 - When a work breaks, the gateway opens a "Broken work" card in the inbox. It shows the work, the reason, the time and the evidence. Choose Cancel, Send a new instruction (with your text) or Keep waiting. Main gets your answer and does it.
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
 - The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command and when it started.
-- Tap a finished slot to clear it.
+- Tap a completed or cancelled slot to clear it.
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - ID 복사 copies the work ID.
 
@@ -658,7 +659,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 ### 5.1 Giving work to Zig
 
-Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is done, tap or click the slot to clear it.
+Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is completed, tap or click the slot to clear it. A failed slot stays until the work moves on.
 
 A work's own engine notices, like "this background command has run for 10 minutes", stay in that work's record. They don't show up as notice lines in your chat. If you want them, ask Zig about the work and Zig reads its record. Zig's own notices and the gateway's notices (for example `/version`) still show in the chat.
 

@@ -101,7 +101,8 @@ test("main stays the publisher, the six slots keep their gateway positions, and 
 	expect(view.mode).toBe("list");
 	expect(view.publisher).toMatchObject({ key: "session:main", kindLabel: "세션", stateLabel: "진행 중" });
 	expect(view.slots.map((slot) => slot?.key ?? null)).toEqual(["work:w1", "work:w2", null, "work:w4", "work:w5", null]);
-	expect(view.slots.map((slot) => slot?.finished ?? null)).toEqual([false, true, null, false, true, null]);
+	// Bug 624: the failed work (slot 4) is not a card the operator can clear.
+	expect(view.slots.map((slot) => slot?.clearable ?? null)).toEqual([false, true, null, false, false, null]);
 	expect(view.queued).toBe(3);
 	expect(view.running).toBe(3);
 	expect(view).not.toHaveProperty("done");
@@ -203,7 +204,7 @@ test("a work waiting on its sub-tasks reads as one 하위 작업 대기 card, an
 
 	const view = workStatusView(status, titles, NOW);
 
-	expect(view.slots[0]).toMatchObject({ state: "waiting", stateLabel: CHILD_WAIT_LABEL, finished: false });
+	expect(view.slots[0]).toMatchObject({ state: "waiting", stateLabel: CHILD_WAIT_LABEL, clearable: false });
 	expect(view.slots[1]).toMatchObject({ state: "running", stateLabel: "진행 중" });
 });
 
@@ -235,8 +236,8 @@ test("the watcher's unresponsive and broken states parse with their reason line;
 	expect(applyWorkStatusSnapshot(status, generation, { workStatus: data(1, [session("idle"), unresponsive, broken, plain], [unresponsive, broken, plain]) })).toBe(true);
 
 	const view = workStatusView(status, titles, NOW);
-	expect(view.slots[0]).toMatchObject({ state: "unresponsive", stateLabel: "응답 없음", note: "10분 넘게 활동이 없습니다", finished: false });
-	expect(view.slots[1]).toMatchObject({ state: "broken", stateLabel: "고장", finished: false });
+	expect(view.slots[0]).toMatchObject({ state: "unresponsive", stateLabel: "응답 없음", note: "10분 넘게 활동이 없습니다", clearable: false });
+	expect(view.slots[1]).toMatchObject({ state: "broken", stateLabel: "고장", clearable: false });
 	expect(view.slots[1]?.note?.startsWith("상태 보고 요청에 응답이 없습니다")).toBe(true);
 	expect(view.slots[1]?.note).toHaveLength(160);
 	expect(view.slots[2]).toMatchObject({ state: "running", note: null });

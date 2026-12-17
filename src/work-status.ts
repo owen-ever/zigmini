@@ -100,8 +100,10 @@ function heavyOf(snapshot: HeavySnapshot | undefined, sessionId: (path: string) 
 }
 
 /**
- * Work cards shown beside the main card. A work keeps its slot until the user clears it after it has finished. A broken work
- * keeps its slot too (bug 597): the gateway asks the operator what to do through its own inbox card instead.
+ * Work cards shown beside the main card. A work keeps its slot until the user clears it after it has completed or been
+ * cancelled. A broken work keeps its slot too (bug 597): the gateway asks the operator what to do through its own inbox card
+ * instead. A failed work keeps its slot as well (bug 624), so a failure stays in view until main cancels the work or sends it a
+ * new instruction and the work ends cancelled or completed on that command.
  */
 export const WORK_SLOTS = 6;
 const SLOTS_SETTING = "workStatus.slots";
@@ -113,7 +115,7 @@ export interface SlotState {
 }
 
 export class WorkSlotError extends Error {
-	constructor(readonly code: "not_in_slot" | "not_finished" | "broken") {
+	constructor(readonly code: "not_in_slot" | "not_finished" | "broken" | "failed") {
 		super(code);
 	}
 }
@@ -121,8 +123,10 @@ export class WorkSlotError extends Error {
 /** Finished works stay listed so a just-completed result is visible; older ones fall off. */
 export const RECENT_FINISHED_WORKS = 10;
 
-/** Finished works, the only cards the user can clear. */
+/** Finished works: listed among the recent ones, and never queued for a slot. */
 const FINISHED: ReadonlySet<WorkState> = new Set(["completed", "failed", "cancelled"]);
+/** The only cards the user can clear (bug 624: not a failed one). */
+const CLEARABLE: ReadonlySet<WorkState> = new Set(["completed", "cancelled"]);
 /** Running first, then whatever needs attention, then quiet sessions, then finished works. */
 const RANK: Record<SessionState | WorkState, number> = {
 	running: 0, waiting_input: 1, broken: 1, unresponsive: 2, waiting: 2, unknown: 3, idle: 4, failed: 5, cancelled: 5, completed: 5,
@@ -206,7 +210,9 @@ function allWorks(store: Store, judge: WorkJudge, p: Projection): (BoardWork & {
  * The next slot state: occupants that still exist keep their slots; works that are running, waiting or asking and have
  * no slot yet join the queue in start order; empty slots take queued works from the front, lowest slot first. A finished
  * work never joins the queue, so a cleared work stays cleared unless it becomes active again. A broken work does join it,
- * so a broken card an older gateway let the user clear comes back.
+ * so a broken card an older gateway let the user clear comes back. A failed card an older gateway let the user clear does not
+ * (bug 624): old failures would fill the slots, and a failed work never moves on by itself. A work that ends while it waits
+ * in the queue keeps its place, so a failure there still shows in the next free slot.
  */
 export function assignSlots(previous: SlotState, works: readonly BoardWork[]): SlotState {
 	const known = new Set(works.map((work) => work.id));
@@ -312,9 +318,10 @@ export class WorkStatusFeed {
 	}
 
 	/**
-	 * The user cleared the finished work [workId] from its slot: the slot empties and takes the next queued work, if any.
-	 * Running, waiting, asking, unresponsive, broken and unknown works keep their slots; a broken one is refused with its own
-	 * code, since its card waits for the operator's answer to the gateway's broken-work card (bug 597).
+	 * The user cleared the completed or cancelled work [workId] from its slot: the slot empties and takes the next queued work,
+	 * if any. Running, waiting, asking, unresponsive, broken, failed and unknown works keep their slots. A broken one is refused
+	 * with its own code, since its card waits for the operator's answer to the gateway's broken-work card (bug 597). A failed one
+	 * is refused with its own code too (bug 624), so a failure cannot leave the board before main deals with it.
 	 */
 	dismiss(workId: string): WorkStatusData {
 		const works = allWorks(this.store, this.judge, projection(this.store));
@@ -323,7 +330,8 @@ export class WorkStatusFeed {
 		if (index < 0) throw new WorkSlotError("not_in_slot");
 		const work = works.find((candidate) => candidate.id === workId);
 		if (work?.state === "broken") throw new WorkSlotError("broken");
-		if (!work || !FINISHED.has(work.state)) throw new WorkSlotError("not_finished");
+		if (work?.state === "failed") throw new WorkSlotError("failed");
+		if (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError("not_finished");
 		const slots = [...state.slots];
 		slots[index] = null;
 		this.saveSlots({ slots, queue: state.queue });

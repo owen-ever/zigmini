@@ -1367,6 +1367,24 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`repro-gpt-login-output.txt`의 `A_END`·`B_END`·`C_SIWC`·`D_SIGNEDOUT`·`E_LEGACY` 줄).
 
+### 624. 실패로 끝난 작업 카드가 작업 현황에서 한 번 누르면 지워짐(버그 597 후속)
+
+- **발견·요청(2026-12-17 KST):** main이 "고장 카드는 지워지지 않지만, 실패로 끝난 카드는 지금도 누르면 지워진다"고 보고했고, 운영자가 "실패도 삭제 안돼게 수정해"라고 지시했습니다. 작업 573cc52e입니다.
+- **증상(확인됨, 고치기 전 시험과 화면):** 웹과 Android 앱의 작업 현황에서 실패 카드를 한 번 누르면 칸이 비고 카드가 사라졌습니다. 게이트웨이 `POST /api/work-status/dismiss`도 실패 작업을 받아들였습니다. 그래서 실패를 처리하기 전에 실패가 화면에서 사라질 수 있었습니다.
+- **원인(확인됨, 코드):** 버그 597은 고장(broken)만 지울 수 있는 카드에서 뺐습니다. 실패(failed)는 완료·취소와 함께 "끝난 작업" 묶음에 남아 있었습니다. 게이트웨이 `src/work-status.ts` dismiss의 `FINISHED`, 웹 `web/workstatus.js`의 `FINISHED`, 앱 `AppModel.dismissWorkSlot`과 `WorkStatus.kt`의 `finished()`가 실패를 지울 수 있는 상태로 봤습니다.
+- **바꾼 것:**
+  1. 게이트웨이: dismiss가 실패 작업을 409 `failed`로 거절합니다. 지울 수 있는 것은 완료·취소뿐입니다.
+  2. 웹: 실패 카드는 버튼이 아니고 "· 눌러 비우기"가 붙지 않습니다.
+  3. 앱: 실패 칸을 눌러도 게이트웨이에 지우기를 보내지 않습니다. 고장 칸처럼 흐리게 보이지 않고 "눌러 비우기"도 없습니다.
+- **실패 카드가 칸에서 빠지는 길(확인됨, 코드와 시험):** 실패 작업은 스스로 다음 상태로 넘어가지 않습니다. main이 그 작업에 취소(`zgw_work_cancel`)나 새 지시(`zgw_work_send`)를 보내야 합니다.
+  1. 두 명령 모두 끝난 작업을 거절하지 않고 작업 세션에 전달됩니다(`src/work.ts` send·cancel 처리와 `transmit`).
+  2. 새 지시는 작업을 `submitted`로 되돌립니다(`src/store.ts` `insertWorkCommand`).
+  3. 새 명령에 대한 취소·완료 보고는 실패 상태를 바꿉니다(`src/store.ts` `recordWorkUpdate`의 `command.seq > lastTerminal`). 그러면 카드는 취소됨이나 완료가 되고 눌러서 지울 수 있습니다. 같은 명령에 늦게 온 완료 보고는 실패를 바꾸지 않습니다.
+- **그대로인 것:** 완료·취소 카드 지우기와 고장 카드 동작(버그 597)은 그대로입니다. 예전 게이트웨이에서 이미 지운 실패 카드는 다시 나오지 않습니다. 옛 실패가 칸을 채우지 않게 하려는 것입니다. 칸을 기다리던 중에 실패한 작업은 예전처럼 다음 빈 칸에 들어가 실패를 보여 줍니다.
+- **영향과 남는 한계:** 실패 카드는 main이 조치할 때까지 칸 하나를 차지합니다. 칸 6개가 모두 실패·고장·진행 카드로 차면 새 작업은 칸을 기다립니다("+N 대기"). 게이트웨이는 실패 카드에 대해 따로 확인함 카드를 열지 않습니다. main은 작업의 failed 보고를 받습니다. 예전 앱은 실패 칸을 누르면 409를 받고 "칸을 비우지 못했습니다" 안내를 보입니다.
+- **담당 / 예정 버전 / 상태:** 작업 573cc52e / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 시험 `test/unit/work-failed-card.guards.ts`(단위 `test/unit/work-failed-card.test.ts`, 뮤테이션 `test/mutation/work-failed-card.test.ts`), `test/unit/work-status-web.test.ts`, Android `AppModelTest`·`WorkStatusScreenTest`, 화면 QA `test/fixtures/failed-card-web-qa.ts`, 증거 `.omo/evidence/failed-card-573cc52e/`.
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.

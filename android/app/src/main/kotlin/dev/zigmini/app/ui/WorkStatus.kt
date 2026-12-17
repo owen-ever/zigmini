@@ -134,8 +134,11 @@ private fun stateColor(state: WorkItemState): Color = when (state) {
     else -> Zig.neutral
 }
 
-/** Only finished cards fade and clear on tap. A broken card stays (bug 597): the gateway asks the operator through its inbox card. */
-private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Failed
+/**
+ * Only completed and cancelled cards fade and clear on tap. A broken card stays (bug 597): the gateway asks the operator through its
+ * inbox card. A failed card stays too (bug 624), so a failure stays in view until main cancels the work or sends it a new instruction.
+ */
+private fun clearable(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled
 
 private fun stateLabel(item: WorkStatusItem, lang: UiLanguage) = I18n.t(
     WorkStatusUiStrings,
@@ -403,7 +406,7 @@ internal fun WorkStatusPanel(
                     ) { Text(tr(WorkStatusUiStrings, "ws.empty"), color = Zig.muted, fontSize = 12.sp) }
                 }
                 for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key], now,
-                    onClick = { nameKey = null; if (finished(node.item.state)) onDismiss(node.item.id) },
+                    onClick = { nameKey = null; if (clearable(node.item.state)) onDismiss(node.item.id) },
                     onLongClick = { nameKey = if (nameKey == node.key) null else node.key },
                 )
                 val mainMark = heavySlotMark(main?.heavy)
@@ -471,7 +474,7 @@ private fun Links(geo: Geo, motion: HubMotion) {
                 cubicTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y)
             }
             val state = node.item.state
-            val alpha = if (state == WorkItemState.Running) 0.9f else if (finished(state)) 0.25f else 0.45f
+            val alpha = if (state == WorkItemState.Running) 0.9f else if (clearable(state)) 0.25f else 0.45f
             val dash = if (state == WorkItemState.Running) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())) else null
             drawPath(path, node.hue.copy(alpha = alpha), style = Stroke(width = line, pathEffect = dash))
             drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
@@ -597,19 +600,19 @@ private fun Publisher(modifier: Modifier, userName: String?) {
 private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick: () -> Unit, onLongClick: () -> Unit) {
     val state = node.item.state
     val pulse = packet?.let { 1f - it } ?: 0f
-    val frame = node.hue.copy(alpha = if (finished(state)) 0.45f else 1f)
+    val frame = node.hue.copy(alpha = if (clearable(state)) 0.45f else 1f)
     Box(
         Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
-            .combinedClickable(onClickLabel = if (finished(state)) tr(WorkStatusUiStrings, "ws.clearSlot") else null, onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(onClickLabel = if (clearable(state)) tr(WorkStatusUiStrings, "ws.clearSlot") else null, onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
             .semantics { node.item.note?.let { contentDescription = it } }
             .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(if (finished(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
+                Box(Modifier.size(6.dp).clip(CircleShape).background(if (clearable(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
                 Text(
                     node.item.title,
-                    color = if (finished(state)) Zig.muted else Zig.text,
+                    color = if (clearable(state)) Zig.muted else Zig.text,
                     fontSize = 14.sp,
                     lineHeight = 17.sp,
                     style = androidx.compose.ui.text.TextStyle(
@@ -636,7 +639,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
             val mark = heavySlotMark(node.item.heavy)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    if (finished(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
+                    if (clearable(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
                     modifier = if (mark == null) Modifier else Modifier.weight(1f),
                     color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
