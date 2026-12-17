@@ -18,8 +18,8 @@ export interface WorkStatusRow {
 	readonly owner: string | null;
 	readonly updatedAt: string;
 	readonly when: string;
-	/** The card can be cleared: finished or broken. */
-	readonly finished: boolean;
+	/** The card can be cleared: completed or cancelled (not broken, bug 597, nor failed, bug 624). */
+	readonly clearable: boolean;
 	readonly reported: number;
 	/** The gateway watcher's reason line, or null. */
 	readonly note: string | null;

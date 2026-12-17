@@ -476,7 +476,7 @@ class WorkStatusScreenTest {
     }
 
     @Test
-    fun sixMixedSlotsCanBeClearedAndLongPressShowsTheFullName() {
+    fun sixMixedSlotsClearOnlyACompletedOneAndLongPressShowsTheFullName() {
         val fullTitle = "완료한 결제 웹훅 점검: 실패한 재시도와 서명 검증 로그를 모아 원인을 정리했습니다"
         val running = WorkStatusItem(WorkItemKind.Work, "running", "main", "로그인 화면 리팩터링", WorkItemState.Running, ago(3))
         val completed = running.copy(id = "done", title = fullTitle, state = WorkItemState.Completed)
@@ -500,6 +500,8 @@ class WorkStatusScreenTest {
         rule.onAllNodesWithTag("work-status-item")[1].performClick()
         assertEquals(listOf("done"), dismissed)
         shoot("work-status-mixed-390x844")
+        rule.onAllNodesWithTag("work-status-item")[2].performClick()
+        assertEquals("a failed card is not cleared by a tap (bug 624)", listOf("done"), dismissed)
         rule.onAllNodesWithTag("work-status-item")[1].performTouchInput { longClick() }
         rule.onNodeWithTag("work-status-name").assertTextEquals(fullTitle)
         val bubble = rule.onNodeWithTag("work-status-name").getBoundsInRoot()

@@ -2808,8 +2808,8 @@ class AppModel internal constructor(
 
     fun dismissWorkSlot(id: String) {
         val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
-        // Bug 597: the gateway refuses to clear a broken card (409 broken), so the app never asks.
-        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled)) return
+        // Bugs 597 and 624: the gateway refuses to clear a broken or failed card (409 broken, 409 failed), so the app never asks.
+        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Cancelled)) return
         if (!dismissingWork.add(id)) return
         scope.launch {
             try {
