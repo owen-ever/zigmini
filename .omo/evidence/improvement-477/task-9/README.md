@@ -99,6 +99,8 @@ Required runs, each `bun run heavy mutation --clean-env -- bun run test:mutation
   `02c-form-weekly`, `03-saved`, `04-test-output`, `05-run-started`, `05b-blocked`, `06-work-card`, `07-off`,
   `08-empty-time`, `09-test-empty`, `10-tour-step9`. 390 px: `11-list`, `12-result-recent`, `13-form`, `13b-form-end`,
   `14-tour-step9`, `15-delete-confirm`, `16-empty`, `17-add-form-text-once`.
+- `13-form-390.png` and `13b-form-end-390.png` were retaken on 2026-12-17 (`../inbox-approval-qa/README.md`, step 4):
+  the first captures still showed the old cadence label 요일, and the form now says 요일 지정.
 - Two things were changed on the page for the captures only, to keep this Mac's data out of them: the security check
   section above (its automatic items show the account name and the home path of the Mac the gateway runs on) is blanked
   with `visibility: hidden`, and the work folder field holds a typed `/tmp`, because its placeholder is the gateway's
