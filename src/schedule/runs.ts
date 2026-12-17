@@ -227,7 +227,6 @@ export class ScheduledRunLoop {
 		if (this.deps.store.turnOffScheduledRun(scheduleId, iso(now))) this.changed();
 	}
 
-	/** Claims inside the admission gate; a refusal comes back as the gate's Response. */
 	/** Reserves the slot before admission; only a claimed occurrence keeps it (its run releases it when it settles). */
 	private async claimWithSlot(run: ScheduledRun, key: OccurrenceKey, now: number, source: OccurrenceSource): Promise<Response | ClaimResult["kind"] | "scripts_busy"> {
 		const release = this.reserveScriptSlot(run.contentKind);
@@ -295,6 +294,12 @@ export class ScheduledRunLoop {
 				this.changed();
 				return;
 			case "failed": {
+				if (result.reason === "script_stopped") {
+					// Gateway shutdown stopped it (plan row "게이트웨이 종료"): the row stays running and the stale rule makes it
+					// interrupted at the next start, with that rule's one notice; it is never run again.
+					this.held.delete(keyText(occurrence));
+					return;
+				}
 				this.deps.store.finishScheduledOccurrence(occurrence, { kind: "failed", reason: result.reason, detail: failureDetail(result) }, iso(now));
 				this.held.delete(keyText(occurrence));
 				this.changed();

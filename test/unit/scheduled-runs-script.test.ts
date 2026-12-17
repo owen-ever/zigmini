@@ -281,6 +281,58 @@ test("stopAllScheduleScripts ends a running script", async () => {
 	}
 });
 
+test("gateway shutdown: stopAllScheduleScripts returns only after a SIGTERM-ignoring group is gone and its temp folder is removed", async () => {
+	const path = await fifo("shutdown");
+	const running = runScheduleContent(input("trap '' TERM\necho $$ > \"$PWD/shutdown.pgid\"\necho \"$TMPDIR\" > \"$PWD/shutdown.dir\"\ncat \"$PWD/shutdown\"\n"), { limits: { killGraceMs: 200 } });
+	// The write end opens only once the script has opened the read end, so both files are written by then.
+	const writer = await open(path, "w");
+	try {
+		await stopAllScheduleScripts();
+		const pgid = Number((await readFile(join(cwd, "shutdown.pgid"), "utf8")).trim());
+		const dir = (await readFile(join(cwd, "shutdown.dir"), "utf8")).trim();
+		expect(pgid).toBeGreaterThan(0);
+		expect(dir).toContain("zgw-sched-");
+		expect(existsSync(dir)).toBe(false);
+		expect(alive(-pgid)).toBe(false);
+		expect(await running).toEqual({ kind: "failed", reason: "script_stopped" });
+	} finally {
+		await writer.close();
+	}
+});
+
+test("gateway shutdown: a run that reaches its spawn while the gateway stops is refused and starts no process", async () => {
+	let spawned = 0;
+	const spawn: ScriptSpawn = (cmd, options) => { spawned += 1; return Bun.spawn(cmd, options); };
+	const running = runScheduleContent(input("echo hi\n"), { spawn });
+	await stopAllScheduleScripts();
+	expect(await running).toEqual({ kind: "failed", reason: "script_stopped" });
+	expect(spawned).toBe(0);
+});
+
+test("gateway shutdown: the wait is bounded; a run that does not end is reported with one line and the stop returns", async () => {
+	const ends = Promise.withResolvers<void>();
+	const started = Promise.withResolvers<void>();
+	const stream = () => new ReadableStream<Uint8Array>({ start(controller) { void ends.promise.then(() => controller.close()); } });
+	const spawn: ScriptSpawn = () => {
+		started.resolve();
+		return { pid: 434343, stdout: stream(), stderr: stream(), exited: ends.promise.then(() => 0), exitCode: 0, signalCode: null };
+	};
+	const kill = () => { throw Object.assign(new Error("no such process"), { code: "ESRCH" }); };
+	const lines: string[] = [];
+	const log = spyOn(console, "error").mockImplementation((...args: unknown[]) => { lines.push(args.map(String).join(" ")); });
+	try {
+		const running = runScheduleContent(input("unused\n"), { spawn, kill });
+		await started.promise;
+		await stopAllScheduleScripts(50);
+		expect(lines).toHaveLength(1);
+		expect(lines[0]).toMatch(/^scheduled runs: /);
+		ends.resolve();
+		expect(await running).toEqual({ kind: "failed", reason: "script_stopped" });
+	} finally {
+		log.mockRestore();
+	}
+});
+
 afterAll(async () => {
 	// Only this run's scripts: they run as <this run's TMPDIR>/zgw-sched-*/script, so another test run on the
 	// same Mac (two heavy test slots) never shows up here.
@@ -289,5 +341,5 @@ afterAll(async () => {
 	expect(ps.exitCode).toBe(0);
 	expect(ps.stdout.toString().split("\n").filter((line) => line.includes(ours))).toEqual([]);
 	expect((await readdir(tmpdir())).filter((name) => name.startsWith("zgw-sched-"))).toEqual([]);
-	if (cwd && cwd.startsWith(tmpdir()) && existsSync(cwd)) await rm(cwd, { recursive: true, force: true });
+	if (cwd) await rm(cwd, { recursive: true, force: true });
 });

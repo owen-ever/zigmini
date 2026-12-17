@@ -1,6 +1,7 @@
 // allow: SIZE_OK - one guard table per scheduled-run source file; the mutation suite imports this single module.
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -59,6 +60,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/schedule/script-runner.ts", anchor: "function screenStderr(" },
 	{ file: "src/schedule/script-runner.ts", anchor: "function scriptEnv(" },
 	{ file: "src/schedule/script-runner.ts", anchor: "function signalGroup(" },
+	// Gateway shutdown: every run is tracked until its folder is gone, a spawn while stopping is refused, the wait is bounded.
+	{ file: "src/schedule/script-runner.ts", anchor: 'case "script": {', lines: 6 },
+	{ file: "src/schedule/script-runner.ts", anchor: "export async function stopAllScheduleScripts(" },
+	{ file: "src/schedule/script-runner.ts", anchor: "if (stopping) return", lines: 1 },
 	// store.ts: open/settled rule, schedule limit, revision conflict, delete and purge, claim and insert, finish CAS, timer cursor.
 	{ file: "src/store.ts", anchor: "function occurrenceOpen(" },
 	{ file: "src/store.ts", anchor: "if (count >= SCHEDULE_LIMIT)", lines: 1 },
@@ -212,6 +217,47 @@ function eperm(): Error {
 const fakeToken = (seed: string) => ["gh", "p_", seed.repeat(12)].join("");
 
 export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "shutdown-ends-every-group-and-removes-its-folder-before-it-returns", async run(m) {
+		await inScriptDir(async (cwd, script) => {
+			const running = script("trap '' TERM\necho $$ > \"$PWD/pgid\"\necho \"$TMPDIR\" > \"$PWD/dir\"\ncat \"$PWD/fifo\"\n", 30, { limits: { killGraceMs: 100 } });
+			// The write end opens once the script opened the read end: it runs and wrote both files.
+			const writer = await open(join(cwd, "fifo"), "w");
+			try {
+				await m.script.stopAllScheduleScripts();
+				const pgid = Number(readFileSync(join(cwd, "pgid"), "utf8").trim());
+				const dir = readFileSync(join(cwd, "dir"), "utf8").trim();
+				deepStrictEqual([pgid > 0, existsSync(dir), alive(-pgid), await running], [true, false, false, { kind: "failed", reason: "script_stopped" }]);
+			} finally {
+				await writer.close();
+			}
+		}, m);
+	} },
+	{ name: "shutdown-refuses-a-new-spawn-and-reports-a-run-it-cannot-wait-for", async run(m) {
+		await inScriptDir(async (_cwd, script) => {
+			let spawned = 0;
+			const refused = script("echo hi\n", 30, { spawn: (cmd, options) => { spawned += 1; return Bun.spawn(cmd, options); } });
+			await m.script.stopAllScheduleScripts();
+			deepStrictEqual([await refused, spawned], [{ kind: "failed", reason: "script_stopped" }, 0]);
+			const ends = Promise.withResolvers<void>();
+			const started = Promise.withResolvers<void>();
+			const stream = () => new ReadableStream<Uint8Array>({ start(controller) { void ends.promise.then(() => controller.close()); } });
+			const hung = script("unused\n", 30, {
+				spawn: () => { started.resolve(); return { pid: 434343, stdout: stream(), stderr: stream(), exited: ends.promise.then(() => 0), exitCode: 0, signalCode: null }; },
+				kill: () => { throw Object.assign(new Error("no such process"), { code: "ESRCH" }); },
+			});
+			await started.promise;
+			const lines: string[] = [];
+			const original = console.error;
+			console.error = (...args: unknown[]) => { lines.push(args.map(String).join(" ")); };
+			try {
+				await m.script.stopAllScheduleScripts(30);
+			} finally {
+				console.error = original;
+				ends.resolve();
+			}
+			deepStrictEqual([lines.length, lines[0]?.startsWith("scheduled runs: "), await hung], [1, true, { kind: "failed", reason: "script_stopped" }]);
+		}, m);
+	} },
 	{ name: "output-is-trimmed-blank-is-empty-and-the-cap-is-exact", async run(m) {
 		const text = (content: string) => m.script.runScheduleContent({ contentKind: "text", content, cwd: "/", timeoutS: 1, schedule: SCHEDULE });
 		deepStrictEqual(await text("  hello \n"), { kind: "output", text: "hello" });
@@ -549,6 +595,17 @@ async function quietErrors(run: (lines: string[]) => Promise<void>): Promise<voi
 }
 
 export const LOOP_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-script-stopped-by-shutdown-records-nothing-and-the-stale-rule-ends-it", async run(m) {
+		await withLoops(m, async (rig) => {
+			const h = rig();
+			const run = h.schedule();
+			await h.tick("2026-12-17T09:00:30");
+			await h.settle(run.id, { kind: "failed", reason: "script_stopped" }, "2026-12-17T09:00:31");
+			deepStrictEqual([h.state(run.id), h.notices.length], [[["running", null]], 0]);
+			await h.tick("2026-12-17T09:12:00");
+			deepStrictEqual([h.state(run.id), h.keys("interrupted").length, h.runs.length], [[["failed", "interrupted"]], 1, 1]);
+		});
+	} },
 	{ name: "script-slots-are-four-text-takes-none-and-a-release-frees-once", async run(m) {
 		await withLoops(m, async (rig) => {
 			const h = rig();

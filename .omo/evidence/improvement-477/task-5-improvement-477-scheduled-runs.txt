@@ -293,3 +293,43 @@ run 8: 26 pass 0 fail EXIT=0
 run 9: 26 pass 0 fail EXIT=0
 run 10: 26 pass 0 fail EXIT=0
 tsc --noEmit: exit 0
+
+
+# F2 fix (worktree -t5b, base fc319e99): gateway shutdown ends script groups and removes their temp folders
+
+Defect (reviewer F2, reproduced here by test on fc319e99): shutdown() sent SIGTERM via stopAllScheduleScripts() and called
+process.exit(0) at once, so runScript's finally (rm of the zgw-sched-* folder holding the script body) never ran and the
+SIGKILL after the grace never came; a SIGTERM-ignoring member outlived the gateway.
+
+Fix: stopAllScheduleScripts(waitMs = SHUTDOWN_WAIT_MS = killGraceMs + reapWaitMs + 1 s) ends every group (SIGTERM, SIGKILL
+after the run's grace), refuses spawns while stopping, and resolves when every run removed its folder; past waitMs it logs one
+'scheduled runs:' line and returns (never rejects). main.ts shutdown() awaits it once (a second signal is ignored), then stops
+the rest and exits. runs.ts settle() leaves a script_stopped result unrecorded (row stays running, the stale rule makes it
+interrupted at the next start with that rule's one notice), so the plan row '게이트웨이 종료' keeps its meaning.
+Existing loop test changed on purpose: 'every script failure reason ... gives one notice each' no longer lists script_stopped;
+a new loop test pins the shutdown behaviour instead.
+
+## Before the fix (new tests on fc319e99), exit 1
+✗ a script stopped by gateway shutdown records nothing and sends no notice; the stale rule makes it interrupted later [9.89ms]
+✗ gateway shutdown: stopAllScheduleScripts returns only after a SIGTERM-ignoring group is gone and its temp folder is removed [6.13ms]
+✗ gateway shutdown: a run that reaches its spawn while the gateway stops is refused and starts no process [3.00ms]
+✗ gateway shutdown: the wait is bounded; a run that does not end is reported with one line and the stop returns [0.44ms]
+ 51 pass
+ 5 fail
+EXIT=1
+
+## After the fix
+Unit suite (config-timezone + test/unit/scheduled-run*.test.ts):  235 pass |  0 fail | Ran 235 tests across 9 files. [12.72s] | EXIT=0
+Script test file, 10 runs in a row:
+run 1: 29 pass 0 fail EXIT=0
+run 2: 29 pass 0 fail EXIT=0
+run 3: 29 pass 0 fail EXIT=0
+run 4: 29 pass 0 fail EXIT=0
+run 5: 29 pass 0 fail EXIT=0
+run 6: 29 pass 0 fail EXIT=0
+run 7: 29 pass 0 fail EXIT=0
+run 8: 29 pass 0 fail EXIT=0
+run 9: 29 pass 0 fail EXIT=0
+run 10: 29 pass 0 fail EXIT=0
+tsc --noEmit: exit 0
+Mutation selection: MUTATION_ANCHORS checked=3250 missing=0 unchecked=45

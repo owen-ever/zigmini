@@ -1436,10 +1436,16 @@ console.log(
 );
 housekeepingScan("start");
 
+let shuttingDown = false;
 function shutdown(): void {
+	if (shuttingDown) return;
+	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
-	stopAllScheduleScripts();
+	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
+	void stopAllScheduleScripts().finally(finishShutdown);
+}
+function finishShutdown(): void {
 	voiceSetting.stop();
 	updateChecker.stop();
 	clearInterval(updateTick);
