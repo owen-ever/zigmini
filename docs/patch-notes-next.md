@@ -1465,6 +1465,42 @@
 - **담당 / 예정 버전 / 상태:** 작업 4bbda703 / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/improvement-477/mutation/final-run-1-172aaf32.txt`, `.omo/evidence/improvement-477/mutation/final-survivors.md`.
 
+### 627. 부모 세션이 닫힌 동안 끝난 하위 작업(category)의 답이 사라지고, 부모가 다시 연결하면 "답 없음" 오류가 됨(엔진의 기록 읽기가 session-lifecycle 줄에서 멈춤)
+
+- **발견:** 2026-12-17 KST, 점검 작업 2cd97c9e(main 세션 강제 교체 때 새 main이 하위 작업·분리 셀·터미널·도구 호출을 이어받을 수 있는지, 코드 수정 없음)가 찾았습니다. 원인 조사는 작업 e86e82b7입니다. 운영자가 몰랐던 결함입니다.
+- **증상(확인됨, 재현 4회):**
+  1. 부모 세션이 하위 작업(category, 실행 방식 process, 실행기 host-session)을 띄웁니다.
+  2. 하위 작업이 끝나기 전에 부모 세션이 닫힙니다.
+  3. 하위 작업은 계속 돌아 답을 만들고, 자기 기록 파일에도 답을 씁니다.
+  4. 부모 쪽 작업 기록은 `running`/`rpc_detached` 그대로입니다.
+  5. 부모가 다시 연결하면(같은 세션 다시 열기, 또는 다른 세션에서 all_scope `task_send`) 작업 기록이 `error` "child turn produced no assistant output"으로 바뀝니다. 완료 알림에도 이 오류만 나가고 실제 답은 빠집니다.
+  6. 다른 세션에서 보낸 `task_send`는 "could not be revived: task ownership or status changed before delivery"로 거절됩니다. 그 메시지는 하위 작업에 전달되지 않습니다.
+  - 비교: 같은 시험에서 부모가 열려 있는 동안 끝난 하위 작업은 `completed`와 실제 답으로 끝납니다.
+- **원인(확인됨, 재현과 코드 흐름):** 엔진 omo-ai 5.1.79의 `omo-ai/plugin/extensions/omo-task.js`입니다. 운영 엔진 `5.1.79-zgw.18`과 계약 엔진 리비전 19의 이 파일은 해시가 같습니다. 아래 위치는 그 파일 2번 줄의 열 번호입니다.
+  1. 부모 세션이 닫히면 엔진은 하위 작업의 연결을 떼고(`rpc_detached`, `suspension_reason` `session_quit`) 결과 추적을 멈춥니다(2:866299). 그래서 부모가 닫힌 동안 끝난 턴의 답은 다시 연결할 때 하위 작업의 기록 파일(transcript)에서 찾아야 합니다.
+  2. 다시 연결하면 엔진은 하위 세션에 다시 붙고(2:777593, 이벤트 `reconcile_reattached` 2:892314) 기록 대조를 합니다(2:773699 `dX` → 2:639791 `qJ`). 대조는 기록 파일 끝을 거꾸로 읽는 함수(2:637925 `RJ`)로 마지막 답을 찾습니다.
+  3. `RJ`는 줄마다 종류를 나눕니다(2:638800 `MJ`). 메시지, `agent_end`, 건너뛸 custom 종류 5개(2:637235: `senpi.hooks.stop-state`, `pi-rules.scan`, `senpi-memory.session-binding`, `rpc_client_message_admission`, `rpc_effect`)가 아닌 줄은 "멈춤"으로 봅니다. 메시지를 하나도 찾기 전에 "멈춤"을 만나면 아무것도 돌려주지 않습니다(2:638636).
+  4. senpi 2026.11.18-3은 턴이 끝난 뒤 기록 파일 끝에 `custom`/`session-lifecycle` 줄을 씁니다. senpi의 lifecycle 기록 종류는 `session-lifecycle`, `work-custody`, `child-lifecycle`입니다(`@code-yeongyu/senpi/dist/core/session-manager.js:701`). 재현에서 하위 작업 기록 파일의 마지막 줄이 이 줄이었고, 바로 앞에 실제 답(assistant, stopReason `stop`, "CHILD_DONE:…")이 있었습니다.
+  5. 그래서 `RJ`는 답을 찾지 못합니다. 대조는 입력 기록(`rpc_client_message_admission`의 `completed`)만 보고 빈 답으로 완료 처리합니다(2:642346 `finalResponse: ""`). 결과 추적은 빈 답을 실패로 바꿔 "child turn produced no assistant output"을 기록합니다(2:757324).
+  6. 다른 세션의 `task_send`는 되살리기(revive) 안에서 위 대조가 먼저 기록을 `error`로 바꿉니다. 그래서 전달 직전 확인(`running`이어야 함)에 걸려 "task ownership or status changed before delivery"로 거절됩니다(2:682724).
+  - 입증: 엔진 번들의 `RJ` 함수 원문을 그대로 떼어, 재현에서 저장한 하위 작업 기록 파일에 돌렸습니다. 원래 파일에서는 결과가 없습니다(undefined). 마지막 `session-lifecycle` 줄 하나만 뺀 파일에서는 실제 답 "CHILD_DONE:e86-x-first"를 찾습니다.
+  - 게이트웨이 패치가 만든 문제가 아닙니다. 패치하지 않은 omo-ai 5.1.79의 `omo-task.js`도 건너뛸 종류 목록과 `RJ`가 바이트 단위로 같습니다.
+  - 상위 엔진의 수정(문자열만 확인): npm omo-ai 5.1.91부터 건너뛸 목록에 `session-lifecycle`, `work-custody`, `child-lifecycle`이 들어 있습니다. 5.1.88, 5.1.89, 5.1.90에는 없고 5.1.91, 5.1.100, 5.1.141에는 있습니다. 그 버전에서 실제 동작은 돌려 보지 않았습니다(추정).
+- **영향 범위:**
+  - 같은 세션 다시 열기: 영향 있음(확인됨, 2cd97c9e probe3과 이번 재현).
+  - main 강제 교체(rotation): 영향 있음(확인됨, 2cd97c9e probe1, probe2). 옛 main이 닫힌 뒤 끝난 하위 작업은 새 main이 all_scope `task_send`로 다시 붙여도 `error`와 빈 답이 됩니다. 새 main이 옛 main의 하위 작업 완료 알림을 받지 못하는 것은 이어받기 설계 문제로 따로 봅니다(점검 2cd97c9e).
+  - 무중단 업데이트(옛 엔진이 세션을 park하고 다음 엔진이 같은 세션을 다시 엶): 추정, 재현 안 함. park도 같은 방식으로 결과 추적을 멈추고(2:753696), 다시 열 때 같은 대조를 씁니다. 그래서 park와 다시 열기 사이에 하위 작업의 턴이 끝나면 같은 일이 생길 것입니다. 개선 77 E3(엔진 5.1.30)는 하위 작업이 다시 연 뒤에 끝나 살아 있는 연결로 답을 받았으므로, 이 경우를 시험하지 않았습니다. 다시 여는 쪽 엔진이 5.1.91 이상이면 그 엔진의 읽기가 처리할 것입니다(추정).
+  - 게이트웨이만 다시 시작: 추정, 재현 안 함. 브리지와 엔진이 그대로면 부모 세션이 엔진에 열린 채로 남아 답을 바로 받으므로 영향이 없을 것입니다. 브리지나 엔진이 다시 시작하면 위 무중단 업데이트와 같습니다.
+  - 같은 읽기를 쓰는 다른 복구(추정, 코드 흐름): 부모는 열려 있지만 하위 세션 호스트와의 연결이 끊긴 사이에 턴이 끝난 경우의 재연결 대조, 그리고 끊긴 턴을 이어 가게 하는 판단(2:777593 `resumed_turn_unfinished`, `gX`)도 `RJ`를 씁니다. 이때도 답을 잃거나 이어 가기를 놓칠 수 있습니다.
+  - in-process 하위 작업은 다른 경로(세션 안의 마지막 답)를 씁니다. 이 결함의 범위가 아닙니다.
+- **고칠 방향 후보(엔진 패치 필요):**
+  1. 엔진 패치(5.1.79 유지): `omo-task.js`의 건너뛸 종류 목록에 senpi lifecycle 기록 3종(`session-lifecycle`, `work-custody`, `child-lifecycle`)을 넣습니다. 상위 5.1.91과 같은 수정입니다. 새 매니페스트 리비전과 계약 시험이 필요합니다. 시험: 부모가 닫힌 동안 하위 작업이 끝나고 같은 세션을 다시 열면 `completed`와 실제 답이어야 합니다. 리비전 19에서는 이 시험이 실패해야 합니다.
+  2. 엔진을 5.1.91 이상으로 올립니다(5.1.100 검토 작업 17c0c021이 있음). 올릴 때 같은 계약 시험으로 확인합니다.
+  3. 게이트웨이가 기록 파일을 직접 읽어 답을 채우는 방식은 증상만 막으므로 하지 않습니다.
+  - 고친 뒤에도 다른 세션의 `task_send`는 되살리는 동안 상태가 `completed`로 바뀌어 같은 거절 문구를 받을 수 있습니다(추정). 그때는 거절 안내대로 `task_output`으로 답을 읽을 수 있어야 합니다. 고칠 때 함께 확인합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 재현 기록 `.omo/evidence/detached-child-answer-e86e82b7/`(probe4 기록, 하위 작업 기록 파일 사본, `RJ` 대조 결과 `rj-check.txt`)와 `.omo/evidence/rotation-inherit-2cd97c9e/`(probe1, probe2, probe3). 두 폴더는 이 맥에만 있고 커밋하지 않았습니다. 엔진 위치는 위 열 번호입니다(`omo-task.js` sha256 `894b1cf8…`, 운영 `5.1.79-zgw.18`과 계약 리비전 19가 같음).
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
