@@ -29,7 +29,7 @@ const RECENT_OCCURRENCES = 5;
 /** `once` rules can be far ahead; the repeating ones fire at least once a week. */
 const NEXT_WINDOW_MS = 8 * 24 * 60 * 60_000;
 
-export type ScheduleInputError = "name_required" | "name_too_long" | "content_required" | "content_too_long" | "invalid_content_kind"
+export type ScheduleInputError = "invalid_body" | "name_required" | "name_too_long" | "content_required" | "content_too_long" | "invalid_content_kind"
 	| "invalid_rule" | "once_in_past" | "secret_in_script" | "cwd_not_directory" | "invalid_limit";
 
 export type ScheduleFields = Omit<ScheduledRunInput, "createdBy">;
@@ -61,7 +61,7 @@ function contentError(kind: unknown, content: unknown): ScheduleInputError | nul
  * scanned for secrets before anything is saved; a finding answers kinds and counts, never the value.
  */
 export function validateScheduleInput(input: unknown, now: number, timeZone: string, config: { readonly omoCwd: string }): ScheduleCheck {
-	if (typeof input !== "object" || input === null) return { ok: false, code: "name_required" };
+	if (typeof input !== "object" || input === null || Array.isArray(input)) return { ok: false, code: "invalid_body" };
 	const rawName = field(input, "name");
 	const name = typeof rawName === "string" ? rawName.trim() : "";
 	if (name.length === 0) return { ok: false, code: "name_required" };
@@ -89,7 +89,7 @@ type ApiStore = Pick<Store, "listScheduledRuns" | "getScheduledRun" | "createSch
 
 export interface ScheduledRunsApiDeps {
 	readonly store: ApiStore;
-	readonly loop: Pick<ScheduledRunLoop, "runNow" | "scriptsRunning">;
+	readonly loop: Pick<ScheduledRunLoop, "runNow" | "scriptsRunning" | "reserveScriptSlot">;
 	readonly runContent: (input: ContentInput) => Promise<ContentResult>;
 	/** The same owner check as the tool permission answers (src/main.ts agentToolClients.principal). */
 	readonly owner: (req: Request, trusted: boolean) => OwnerPrincipal | Response;
@@ -204,7 +204,8 @@ export class ScheduledRunsApi {
 	private async update(req: Request, run: ScheduledRun): Promise<Response> {
 		const now = this.deps.clock();
 		const body = await this.body(req);
-		const expectedRevision = body?.expectedRevision;
+		if (!body) return fail("invalid_body", 400);
+		const expectedRevision = body.expectedRevision;
 		if (typeof expectedRevision !== "number" || !Number.isInteger(expectedRevision)) return fail("revision_required", 400);
 		const check = this.check({ enabled: run.enabled, ...body }, now);
 		if (!check.ok) return this.refused(check);
@@ -235,6 +236,8 @@ export class ScheduledRunsApi {
 	/** Runs the content once and shows what a real run would turn into; no occurrence, no work. */
 	private async test(run: ScheduledRun): Promise<Response> {
 		if (this.testing.has(run.id)) return fail("test_running", 409);
+		const release = this.deps.loop.reserveScriptSlot(run.contentKind);
+		if (!release) return fail("scripts_busy", 409);
 		this.testing.add(run.id);
 		const started = performance.now();
 		try {
@@ -252,6 +255,7 @@ export class ScheduledRunsApi {
 				durationMs: Math.round(performance.now() - started),
 			});
 		} finally {
+			release();
 			this.testing.delete(run.id);
 		}
 	}

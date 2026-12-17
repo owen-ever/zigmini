@@ -105,8 +105,24 @@ export class ScheduledRunLoop {
 	 * admission comes back as that Response. A `once` schedule stays on: only its own timer occurrence turns it off.
 	 */
 	async runNow(run: ScheduledRun, now: number): Promise<Response | ClaimResult["kind"] | "scripts_busy"> {
-		if (run.contentKind === "script" && this.runningScripts >= MAX_RUNNING_SCRIPTS) return "scripts_busy";
-		return this.claim(run, { scheduleId: run.id, dueAt: iso(now) }, now, "manual");
+		return this.claimWithSlot(run, { scheduleId: run.id, dueAt: iso(now) }, now, "manual");
+	}
+
+	/**
+	 * Takes a script slot at the moment of the decision (IS-5: at most four scripts at once, timer, run now and test run
+	 * together), so requests that arrive together cannot all pass the check before any of them starts. Null when all are
+	 * taken. Text needs no slot. The returned release frees the slot once, however often it is called.
+	 */
+	reserveScriptSlot(kind: ScheduledRun["contentKind"]): (() => void) | null {
+		if (kind === "text") return () => {};
+		if (this.runningScripts >= MAX_RUNNING_SCRIPTS) return null;
+		this.runningScripts++;
+		let held = true;
+		return () => {
+			if (!held) return;
+			held = false;
+			this.runningScripts--;
+		};
 	}
 
 	/** Resolves once every content run and work start this loop began has settled; tests and the QA script wait on it. */
@@ -176,14 +192,14 @@ export class ScheduledRunLoop {
 		let claimed = 0;
 		for (const { run, dueAt } of candidates) {
 			if (claimed >= MAX_CLAIMS_PER_TICK) return;
-			if (run.contentKind === "script" && this.runningScripts >= MAX_RUNNING_SCRIPTS) continue;
 			const key = { scheduleId: run.id, dueAt: iso(dueAt) };
 			try {
 				if (!directory(run.cwd)) {
 					this.recordFailed(run, key, "cwd_missing", now);
 					continue;
 				}
-				const outcome = await this.claim(run, key, now, "timer");
+				const outcome = await this.claimWithSlot(run, key, now, "timer");
+				if (outcome === "scripts_busy") continue;
 				if (outcome instanceof Response) return;
 				if (outcome === "claimed") claimed++;
 			} catch (error) {
@@ -212,7 +228,20 @@ export class ScheduledRunLoop {
 	}
 
 	/** Claims inside the admission gate; a refusal comes back as the gate's Response. */
-	private async claim(run: ScheduledRun, key: OccurrenceKey, now: number, source: OccurrenceSource): Promise<Response | ClaimResult["kind"]> {
+	/** Reserves the slot before admission; only a claimed occurrence keeps it (its run releases it when it settles). */
+	private async claimWithSlot(run: ScheduledRun, key: OccurrenceKey, now: number, source: OccurrenceSource): Promise<Response | ClaimResult["kind"] | "scripts_busy"> {
+		const release = this.reserveScriptSlot(run.contentKind);
+		if (!release) return "scripts_busy";
+		let outcome: Response | ClaimResult["kind"] | undefined;
+		try {
+			outcome = await this.claim(run, key, now, { source, release });
+			return outcome;
+		} finally {
+			if (outcome !== "claimed") release();
+		}
+	}
+
+	private async claim(run: ScheduledRun, key: OccurrenceKey, now: number, { source, release }: { readonly source: OccurrenceSource; readonly release: () => void }): Promise<Response | ClaimResult["kind"]> {
 		const box: { claim?: ClaimResult } = {};
 		const response = await this.deps.admit(async () => {
 			box.claim = this.deps.store.claimScheduledOccurrence({ ...key, source, slot: this.deps.slot, now: iso(now) });
@@ -233,22 +262,20 @@ export class ScheduledRunLoop {
 			case "claimed":
 				this.changed();
 				if (run.rule.kind === "once" && source === "timer") this.turnOff(run.id, now);
-				this.launch(run, claim.occurrence);
+				this.launch(run, claim.occurrence, release);
 				break;
 		}
 		return claim.kind;
 	}
 
 	/** Runs the content in the background so the tick never waits for a script. */
-	private launch(run: ScheduledRun, occurrence: ScheduledOccurrence): void {
+	private launch(run: ScheduledRun, occurrence: ScheduledOccurrence, release: () => void): void {
 		const id = keyText(occurrence);
-		const script = run.contentKind === "script";
 		this.held.add(id);
-		if (script) this.runningScripts++;
 		const input: ContentInput = { contentKind: run.contentKind, content: run.content, cwd: run.cwd, timeoutS: occurrence.scriptTimeoutS,
 			schedule: { id: run.id, name: run.name, dueAt: occurrence.dueAt, lastStartedAt: this.deps.store.lastStartedOccurrence(run.id)?.dueAt ?? "" } };
 		const task: Promise<void> = this.deps.runContent(input)
-			.finally(() => { if (script) this.runningScripts--; })
+			.finally(release)
 			.then((result) => this.settle(run, occurrence, result))
 			.catch((error: unknown) => {
 				this.held.delete(id);

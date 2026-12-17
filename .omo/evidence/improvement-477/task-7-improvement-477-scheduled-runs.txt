@@ -118,3 +118,31 @@ Cleanup
 - The temp folder (server script, Store, script cwd, test TMPDIR) is moved to the Trash after the commit; receipt in the
   final report.
 - No file written under ~/.zigmini; port 8700 not called.
+
+
+Follow-up fix (verifier notes on 44f423ae): script slot reservation and invalid_body
+Changes
+- src/schedule/runs.ts: reserveScriptSlot(kind) takes one of the 4 script slots at decision time (synchronous) and
+  returns an idempotent release, or null when all 4 are taken; text needs no slot. claimWithSlot() reserves before the
+  awaited admission for the timer path and runNow; only a claimed occurrence keeps the slot, and launch() releases it
+  when the content run settles (finished, failed or error). Refused admission, exists, overlap and a thrown claim release
+  it at once. The old check-then-increment (check before admit, ++ only in launch) is gone.
+- src/schedule/api.ts: /test of a script takes a slot through the same reserveScriptSlot (409 scripts_busy when 4 run),
+  released in finally; checked after test_running. A body that is not a JSON object (array, string, number, null,
+  non-JSON) answers 400 invalid_body on POST and PUT; validateScheduleInput returns invalid_body for non-objects and arrays.
+Tests (test/unit/scheduled-runs-api.test.ts, now 14)
+- New: six script runs and tests fired together with a controlled runner -> 4 started, 2 x 409 scripts_busy, counter
+  back to 0 after all settle; a script /test takes a slot, a text /test needs none; the timer path waits while 4 manual
+  scripts run (first tick starts none, second tick 4, third tick the last one, counter 0); invalid_body on POST and PUT.
+- Strengthened: the exists/overlap test now uses a script and checks the counter is 1 while running and 0 after.
+- On the 44f423ae source the new tests fail: "six script runs ... scripts_busy" (6 started), "a script test takes one of
+  the four slots" (counter 0), "invalid_body" (got name_required). 11 pass, 3 fail. With the fix: 14 pass, 0 fail,
+  10 runs in a row all green.
+- A first draft of the timer test picked one fixed schedule as the one left waiting; it failed 2 of 5 runs because the
+  4 schedules that start on a tick follow listScheduledRuns order (created_at, then random uuid). Rewritten to assert
+  counts. The code behaves as designed: when all slots are taken, due scripts wait for a later tick without a record.
+- Hand-made breaks, each restored after its run: /test takes no slot -> 2 fail; no release on a non-claimed outcome
+  -> 1 fail; limit "> 4" instead of ">= 4" -> 2 fail; PUT without the invalid_body check -> 1 fail; a run that never
+  releases its slot -> 2 fail.
+- Suites in a clean env: scheduled-runs-api, -loop, -script, -store, scheduled-run-time, schedule -> 139 pass, 0 fail.
+  bunx tsc --noEmit -> exit 0.
