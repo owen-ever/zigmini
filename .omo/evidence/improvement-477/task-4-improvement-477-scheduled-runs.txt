@@ -1,0 +1,122 @@
+Improvement 477, todo 4: scheduled runs and occurrences storage
+Worktree: ~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t4 (branch feat/scheduled-runs-477-4bbda703-t4, base 1bbd1130)
+Date: 2026-12-17
+Model route: PI_PROVIDER=anthropic-subscription, PI_MODEL=claude-opus-5-5
+
+== Changed files ==
+src/store.ts                              two tables + Store functions
+src/schedule/run-types.ts                 new: types, SCHEDULE_LIMIT, ScheduledRunStoreError
+test/unit/scheduled-runs-store.test.ts    new: 13 tests, temp DB only
+
+== Schema convention found (how the gateway Store guards its schema) ==
+- The gateway DB has no schema version: no PRAGMA user_version and no schema_version table (git grep in src/store.ts).
+  Tables are made with CREATE TABLE IF NOT EXISTS in the Store constructor; new columns use PRAGMA table_info + ALTER TABLE;
+  multi-table upgrades that must be all-or-nothing (work_*, decisions, agent_*) run in .immediate() transactions and close
+  the DB on error.
+- src/engine/schema-guard.ts reads PRAGMA user_version of the OMO engine's thread gateway store, not the gateway DB.
+- No test lists all gateway tables; work-store.test.ts checks only that the three work tables roll back together.
+- Followed: two CREATE TABLE IF NOT EXISTS in their own exec after the security tables. Independent DDL, nothing to roll back
+  together, no data migration. An older gateway never reads these tables (no code enumerates sqlite_master for them), so it
+  ignores them. Test "closing and reopening ... an older database gains the tables" drops both tables and reopens: settings kept,
+  tables recreated empty.
+
+== Plan gap filled (orchestrator addition) ==
+scheduled_run_occurrences has a nullable detail TEXT column (JSON: stderrHead, or stderrFindings / findings as kind+count only).
+finishScheduledOccurrence({kind:"failed", reason, detail}) and recordScheduledOccurrence({..., detail}) store it; reads parse it.
+
+== Design notes ==
+- Clock: every writing function takes `now` (ISO) so the loop (todo 6) can use a fake clock; the Store never reads the clock
+  for occurrence times. createWork keeps its own created_at as before.
+- Overlap judgment: one LEFT JOIN of occurrences with work_items status, then occurrenceOpen() in TS uses the Store's own
+  terminalWork (running -> open; started -> open while the work is not terminal; other states settled). Same function drives
+  claim overlap, deleteScheduledRun, purgeOrphanOccurrences and openStartedOccurrences.
+- Overlap reason: blocked_by:<workId> for an unfinished work, blocked_by_script:<dueAt> for a still running script
+  (blockingWorkId null, firstForWork false). firstForWork = no earlier skipped_overlap row with the same blocked_by reason.
+- finished_at is set for final states (skipped_empty, failed, missed, skipped_overlap); a started row keeps it null and has
+  started_at instead.
+- Started work: requestKey schedule:<id>@<dueAt>, sourceSessionPath /internal/schedule, ownerConv main, sessionPath
+  <sessionDir>/zgw-work-<sha256(requestKey)>.jsonl (same naming as WorkRouter start in src/work.ts), payload
+  {automation:"scheduled-run", scheduleId, dueAt, instructions}, thinkingLevel not passed (null).
+- updateScheduledRun(id, expectedRevision, patch, now) has four parameters: the plan's three plus the explicit clock.
+
+== Tests first: failing before the implementation ==
+Command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="<own mktemp -d dir>" LANG=en_US.UTF-8 bun test test/unit/scheduled-runs-store.test.ts
+exit=1
+  TypeError: first.createScheduledRun is not a function. (...)
+  (fail) closing and reopening keeps schedules and occurrences, and an older database gains the tables
+   0 pass
+   13 fail
+  ("is not a function" lines: 13)
+
+Existing Store tests on unchanged src/store.ts (baseline):
+  bun test test/unit/work-store.test.ts test/unit/store.test.ts test/unit/omo-check-admission.test.ts test/unit/decision-store.test.ts
+  exit=0, 120 pass, 0 fail
+
+== After the implementation ==
+Same command: exit=0
+   13 pass
+   0 fail
+   91 expect() calls
+  Ran 13 tests across 1 file.
+
+Existing Store-related unit tests (all 28 files from `git grep -l "createOmoCheck\|new Store(" test/unit`), same clean env:
+  exit=0
+   734 pass
+   0 fail
+   3134 expect() calls
+  Ran 734 tests across 28 files.
+
+bunx tsc --noEmit: exit=0, no output
+
+Test sensitivity (scratch, not committed; src/store.ts restored byte for byte, checked equal):
+  occurrenceOpen: started -> always false    10 pass 3 fail
+  finish CAS: any existing row accepted       11 pass 2 fail
+  limit compare: >= SCHEDULE_LIMIT -> >        12 pass 1 fail
+
+== QA scenarios of todo 4 -> test ==
+happy create/list/update(revision+1)/claim/finish started/claim again exists, work count 1
+                                 -> "create, list, update, claim, start a work, and a repeated claim finds the same occurrence"
+51st schedule -> schedule_limit  -> "the 51st schedule is refused with schedule_limit"
+old revision -> revision_conflict, unknown id -> schedule_not_found
+                                 -> "an old revision is refused with revision_conflict and an unknown id with schedule_not_found"
+running previous -> overlap      -> "a running earlier occurrence makes the next claim an overlap without a work id"
+unfinished started work blocks, first skip flag, completed work frees
+                                 -> "an unfinished started work blocks later occurrences; only the first skip it causes is marked first"
+finish on non-running no effect  -> "finish changes only a running occurrence"
+failure detail stored            -> "a failed occurrence keeps its reason and failure detail without secret values"
+record conflict false, cursor timer-only -> "record refuses a second row for the same occurrence and the cursor reads timer rows only"
+recent order/limit               -> "recent occurrences come newest first and stop at the limit"
+stale running, open started, cancel once -> "stale running rows, open started works and a cancel sent once"
+deleted schedule: open rows kept, finished rows purged
+                                 -> "deleting a schedule keeps open occurrences until their work ends, then the purge removes them"
+two Store objects claim once     -> "two Store objects on one database file claim the same occurrence exactly once"
+close/reopen, older DB           -> "closing and reopening keeps schedules and occurrences, and an older database gains the tables"
+
+== Manual QA (bun script in own temp dir, temp DB; ids replaced by <id>/<work>) ==
+Command: env -i ... bun qa.ts <tmp>/qa-db ; exit=0
+create {"id":36,"revision":1,"enabled":true}
+list 1
+update 2 Inbox digest v2 2026-12-17T00:01:00.000Z
+claim1 claimed
+finish started 2026-12-18T00:00:02.000Z 36
+work command start schedule:<id>@2026-12-18T00:00:00.000Z /internal/schedule {"automation":"scheduled-run","scheduleId":"<id>","dueAt":"2026-12-18T00:00:00.000Z","instructions":"new mail: 2"}
+work submitted null <tmp>/qa-db/zgw-work-3750a2f6d83eede0dfc5f09788d6defb3e4cf6d8644e0dd661905603273da4bc.jsonl
+claim2 exists works 1
+rows [{"scheduleId":"<id>","dueAt":"2026-12-18T00:00:00.000Z","source":"timer","state":"started","reason":null,"workId":"<work>","ownerSlot":"a","scriptTimeoutS":60,"workLimitMin":120,"recordedAt":"2026-12-18T00:00:00.000Z","startedAt":"2026-12-18T00:00:02.000Z","finishedAt":null,"workCancelSentAt":null,"detail":null}]
+
+== Adversarial ==
+concurrent claims: in-process two Store objects -> claimed + exists (unit test). Cross-process: 6 bun processes started
+  together, each opening its own Store on one temp DB and claiming the same occurrence, joined with `wait` (no sleeps):
+     1 claimed
+     5 exists
+malformed input: stale revision -> revision_conflict; unknown id on update/claim/record -> schedule_not_found; finish on a
+  missing or non-running row -> null and no work (unit tests). Shape validation of rule/limits is the API boundary (todo 7).
+stale state: close + reopen keeps schedules and occurrences; DB without the new tables gains them, settings kept.
+cancel/resume: n/a for this unit (no process or session); markScheduledCancelSent records the time-limit cancel once
+  (second call false), the cancel itself is todo 6.
+flaky tests: no timers, sleeps or real clock in the tests; all times are fixed ISO strings passed as `now`.
+
+== Cleanup ==
+Scratch dir (own mktemp -d under $TMPDIR, scripts qa.ts/seed.ts/race.ts and two temp DBs) removed with rm -rf after the run;
+the race processes all exited before `wait` returned. Unit tests remove their temp dirs in afterEach. No gateway was started,
+no file under ~/.zigmini was opened.
