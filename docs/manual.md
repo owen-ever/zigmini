@@ -401,7 +401,7 @@ What happens at the set time:
 
 - The script's output becomes the instruction of one new work. The work's title is "Scheduled: " followed by the schedule name.
 - No output means nothing to do, so that run is skipped and no work starts.
-- If the gateway was off or asleep at the set time, a run that is at most 30 minutes late still runs. Anything later is recorded as missed, and the phone gets a notice.
+- If the gateway was off or asleep at the set time, a run that is at most 30 minutes late still runs. Anything later is recorded as missed, and the phone gets a notice. When several runs were missed while the gateway was off, only the latest one is recorded, with one notice.
 - If the work from the earlier run hasn't finished, the next run is skipped. The row then shows "Previous work not finished" with that work's title.
 - Main keeps answering you in chat while scripts run.
 
@@ -410,11 +410,20 @@ In settings, the Scheduled runs section lists every schedule with its rule and i
 - **Add schedule** opens the form: Name, Content type, Instruction text or Script, Repeat, Date or Weekdays, Time, an optional Work folder, Script time limit and Work time limit. Press **Save**.
 - The switch on each row turns that schedule on or off. A schedule that is off shows "off" and doesn't run.
 - **Edit** changes a schedule. **Delete**, then **Confirm deletion**, removes it with its run records. A work it already started keeps running.
-- **Test run** runs the script once and shows its Output, or No output, without starting a work.
+- **Test run** runs the script once and shows its Output, or No output, without starting a work. For a fixed text it shows the text itself.
 - **Run now** starts a real run right away. Its result shows up under Recent runs.
 - **Recent runs** shows the last 5 records. When a run started a work, **Copy work ID** copies that work's ID.
 
-Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. At most 4 scripts run at the same time.
+Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. At most 4 scripts run at the same time. A script's output can be up to 16 KiB. A script gets four variables about its run: `ZGW_SCHEDULE_ID`, `ZGW_SCHEDULE_NAME`, `ZGW_SCHEDULE_DUE_AT` and `ZGW_SCHEDULE_LAST_STARTED_AT`. The operator notes linked below explain them.
+
+This script asks for a work only when a file exists. Otherwise it prints nothing, and the run is skipped:
+
+```sh
+#!/bin/sh
+if [ -f /tmp/report-ready ]; then
+  echo "Read /tmp/report-ready and summarize it."
+fi
+```
 
 | Status | Meaning |
 | --- | --- |
@@ -423,7 +432,7 @@ Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 
 | Skipped (no output) | The script printed nothing, so no work started. |
 | Skipped (previous run still going) | The earlier run hadn't finished. |
 | Missed | The run was more than 30 minutes late. |
-| Failed | The script failed, ran past its time limit, printed too much, or printed something that looks like a secret. The reason follows the word. |
+| Failed | The run didn't make a work, for example because the script failed, ran past its time limit, printed too much or printed something that looks like a secret. Other causes are a missing work folder, a gateway stop or restart while the script ran, and no work being able to start for 30 minutes. The reason follows the word. |
 
 You can also ask main in chat, for example "Every day at 9, check example.com and tell me if it's down". Main doesn't make the schedule itself. It opens a "Make this a scheduled run?" card in the inbox. You approve it in the web inbox or in an approved phone app, and nothing changes before that.
 
@@ -699,6 +708,8 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 ### 5.1 Giving work to Zig
 
 Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is done, tap or click the slot to clear it.
+
+To start a work at set times on its own, use [Scheduled runs](#scheduled-runs).
 
 A work's own engine notices, like "this background command has run for 10 minutes", stay in that work's record. They don't show up as notice lines in your chat. If you want them, ask Zig about the work and Zig reads its record. Zig's own notices and the gateway's notices (for example `/version`) still show in the chat.
 
