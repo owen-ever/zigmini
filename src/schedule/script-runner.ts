@@ -124,23 +124,30 @@ interface GroupControl {
 
 /**
  * Waits for the exit and for both pipes to close. Once a limit fired, the result also waits for endGroup(): the
- * whole group is gone, including members that ignored SIGTERM and left the pipes (IS-10).
+ * whole group is gone, including members that ignored SIGTERM and left the pipes (IS-10). When endGroup() finds
+ * the group still alive, its members may hold the pipes forever, so that failure is returned without them.
  */
 async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeoutMs: number, group: GroupControl): Promise<ContentResult> {
 	const { limits } = group;
 	let ending: { readonly cause: EndCause; readonly done: Promise<string | undefined> } | undefined;
+	const groupAlive = Promise.withResolvers<string>();
 	const end = (cause: EndCause) => {
 		if (ending) return;
-		ending = { cause, done: endGroup(proc.pid, group) };
+		const done = endGroup(proc.pid, group);
+		void done.then((signalError) => { if (signalError) groupAlive.resolve(signalError); });
+		ending = { cause, done };
 	};
 	const timer = setTimeout(() => end("timeout"), timeoutMs);
 	runningGroups.set(proc.pid, () => end("stopped"));
 	try {
-		const [stdout, stderrHead] = await Promise.all([
+		const drained = Promise.all([
 			readCapped(proc.stdout, limits.outputBytes, () => end("too_large")),
 			readCapped(proc.stderr, limits.stderrHeadBytes),
 			proc.exited,
 		]);
+		const first = await Promise.race([drained, groupAlive.promise]);
+		if (typeof first === "string") return { kind: "failed", reason: `script_kill:${first}` };
+		const [stdout, stderrHead] = first;
 		if (ending) {
 			const signalError = await ending.done;
 			return { kind: "failed", reason: signalError ? `script_kill:${signalError}` : END_REASON[ending.cause] };
@@ -156,15 +163,16 @@ async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeout
 /**
  * SIGTERM to the group, SIGKILL to whatever is left after the grace, then wait until the group is gone. Closed
  * pipes say nothing about members that redirected them, so only kill(-pgid, 0) decides. Never throws (it runs
- * from timers in the gateway process): the first signal error other than ESRCH is returned as the reason, and a
- * group still there reapWaitMs after SIGKILL returns "group_alive".
+ * from timers in the gateway process). A signal error alone is no failure: macOS answers EPERM while every member
+ * has exited but is not reaped yet. Only a group still there reapWaitMs after SIGKILL is a failure: its first
+ * signal error other than ESRCH, or "group_alive".
  */
 async function endGroup(pgid: number, { limits, kill }: GroupControl): Promise<string | undefined> {
 	const termError = signalGroup(kill, pgid, "SIGTERM");
-	if (await groupGone(kill, pgid, limits.killGraceMs)) return termError;
+	if (await groupGone(kill, pgid, limits.killGraceMs)) return undefined;
 	const killError = signalGroup(kill, pgid, "SIGKILL");
-	const gone = await groupGone(kill, pgid, limits.reapWaitMs);
-	return termError ?? killError ?? (gone ? undefined : "group_alive");
+	if (await groupGone(kill, pgid, limits.reapWaitMs)) return undefined;
+	return termError ?? killError ?? "group_alive";
 }
 
 /** Polls because members that are not our children give no exit event; ends as soon as the group is gone. */

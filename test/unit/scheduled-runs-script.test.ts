@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, open, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runScheduleContent, stopAllScheduleScripts, type ContentInput } from "../../src/schedule/script-runner.ts";
+import { runScheduleContent, stopAllScheduleScripts, type ContentInput, type ScriptSpawn } from "../../src/schedule/script-runner.ts";
 
 const SCHEDULE = { id: "sched-1", name: "Morning mail", dueAt: "2026-12-17T00:00:00.000Z", lastStartedAt: "" };
 let cwd = "";
@@ -163,14 +163,47 @@ test("after stopAllScheduleScripts the same grandchild is killed too", async () 
 	}
 });
 
-test("a signal error other than ESRCH becomes the failure reason instead of being thrown", async () => {
+function eperm(): Error {
+	return Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+}
+
+test("a signal error is the failure reason only when the group really stays alive, and the result does not wait for its pipes", async () => {
 	await fifo("eperm");
+	let spawned: Bun.Subprocess<"ignore", "pipe", "pipe"> | undefined;
+	const spawn: ScriptSpawn = (cmd, options) => (spawned = Bun.spawn(cmd, options));
 	const kill = (pid: number, signal: NodeJS.Signals | 0) => {
-		if (signal === "SIGTERM") throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+		if (signal !== 0) throw eperm();
 		process.kill(pid, signal);
 	};
-	const result = await runScheduleContent(input("cat \"$PWD/eperm\"\n", { timeoutS: 1 }), { kill, limits: { killGraceMs: 100 } });
-	expect(result).toEqual({ kind: "failed", reason: "script_kill:EPERM" });
+	const result = await runScheduleContent(input("cat \"$PWD/eperm\"\n", { timeoutS: 1 }), { spawn, kill, limits: { killGraceMs: 100, reapWaitMs: 100 } });
+	if (!spawned) throw new Error("the runner did not spawn the script");
+	const leader = spawned;
+	try {
+		expect(result).toEqual({ kind: "failed", reason: "script_kill:EPERM" });
+	} finally {
+		process.kill(-leader.pid, "SIGKILL");
+		await leader.exited;
+	}
+});
+
+test("an exited but unreaped group that answers EPERM keeps the limit reason (output_too_large)", async () => {
+	// macOS answers EPERM to kill(-pgid, sig) while every member is a zombie; the real signal is still sent here.
+	const kill = (pid: number, signal: NodeJS.Signals | 0) => {
+		process.kill(pid, signal);
+		if (signal !== 0) throw eperm();
+	};
+	const result = await runScheduleContent(input("head -c 17408 /dev/zero | tr '\\0' a\n"), { kill, limits: { killGraceMs: 100 } });
+	expect(result).toEqual({ kind: "failed", reason: "output_too_large" });
+});
+
+test("an exited but unreaped group that answers EPERM keeps the limit reason (script_timeout)", async () => {
+	await fifo("zombie-timeout");
+	const kill = (pid: number, signal: NodeJS.Signals | 0) => {
+		process.kill(pid, signal);
+		if (signal !== 0) throw eperm();
+	};
+	const result = await runScheduleContent(input("cat \"$PWD/zombie-timeout\"\n", { timeoutS: 1 }), { kill, limits: { killGraceMs: 100 } });
+	expect(result).toEqual({ kind: "failed", reason: "script_timeout" });
 });
 
 test("more than 16 KiB of output fails as output_too_large", async () => {

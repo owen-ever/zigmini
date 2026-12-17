@@ -189,3 +189,72 @@ run 2:  23 pass |  0 fail | EXIT=0
 run 3:  23 pass |  0 fail | EXIT=0
 tsc --noEmit: exit 0
 Leftover check after the runs: ps count of 'sleep 1000' = 0; this run's zgw-sched-* processes and dirs: none (asserted in afterAll).
+
+
+# Verifier attempt 3 (fourth commit): report the limit reason when the exited group answers EPERM
+
+Defect 1 (re-verifier, confirmed by test on 9dead05e): on macOS kill(-pgid, sig) answers EPERM while every member has exited but
+is not reaped yet. endGroup() returned that EPERM as the reason (script_kill:EPERM) although the group was gone, so
+output_too_large / script_timeout became script_kill:EPERM depending on timing (first full run of the verifier failed, 13 passed).
+Defect 2 (found while writing the test, same code): when the group really stays alive and holds the pipes, supervise() waited for
+the pipes forever and never returned (the 'stays alive' test hung 5 s on 9dead05e).
+
+Fix: a signal error is a failure only when the group is still there reapWaitMs after SIGKILL; when the group is gone the limit keeps
+its own reason. supervise() races the pipes against that failure, so a group that cannot be killed returns script_kill:<code>
+instead of hanging.
+
+Tests: (a) injected kill fails every signal with EPERM and the real group stays alive -> script_kill:EPERM, returned without the
+pipes; the test then kills the group and awaits the leader. (b, c) injected kill sends the real signal and then answers EPERM (the
+unreaped-zombie answer) -> output_too_large and script_timeout stay the reason.
+
+## Before the fix (new tests on 9dead05e), exit 1
+✗ a signal error is the failure reason only when the group really stays alive, and the result does not wait for its pipes [5001.37ms]
+-   "reason": "output_too_large",
++   "reason": "script_kill:EPERM",
+- Expected  - 1
++ Received  + 1
+✗ an exited but unreaped group that answers EPERM keeps the limit reason (output_too_large) [20.24ms]
+-   "reason": "script_timeout",
+✗ an exited but unreaped group that answers EPERM keeps the limit reason (script_timeout) [1015.20ms]
++ Received  + 3
+✗ (unnamed) [29.19ms]
+ 22 pass
+ 4 fail
+EXIT=1
+
+Cleanup of that run: before-fix run left the 'stays alive' case's cat (the hung case on 9dead05e); ended with SIGKILL, matched by the run's own TMPDIR name; found: [60591]; pid 60591: kill -0 fails; left: []
+Its TMPDIR (with the hung run's zgw-sched-* dir) was removed with rm -rf; the next runs used a fresh TMPDIR.
+
+## After the fix: 30 full-file runs in a row (one bun test process per run, same env -i command)
+run 1 exit=0  25 pass  0 fail 
+run 2 exit=0  25 pass  0 fail 
+run 3 exit=0  25 pass  0 fail 
+run 4 exit=0  25 pass  0 fail 
+run 5 exit=0  25 pass  0 fail 
+run 6 exit=0  25 pass  0 fail 
+run 7 exit=0  25 pass  0 fail 
+run 8 exit=0  25 pass  0 fail 
+run 9 exit=0  25 pass  0 fail 
+run 10 exit=0  25 pass  0 fail 
+run 11 exit=0  25 pass  0 fail 
+run 12 exit=0  25 pass  0 fail 
+run 13 exit=0  25 pass  0 fail 
+run 14 exit=0  25 pass  0 fail 
+run 15 exit=0  25 pass  0 fail 
+run 16 exit=0  25 pass  0 fail 
+run 17 exit=0  25 pass  0 fail 
+run 18 exit=0  25 pass  0 fail 
+run 19 exit=0  25 pass  0 fail 
+run 20 exit=0  25 pass  0 fail 
+run 21 exit=0  25 pass  0 fail 
+run 22 exit=0  25 pass  0 fail 
+run 23 exit=0  25 pass  0 fail 
+run 24 exit=0  25 pass  0 fail 
+run 25 exit=0  25 pass  0 fail 
+run 26 exit=0  25 pass  0 fail 
+run 27 exit=0  25 pass  0 fail 
+run 28 exit=0  25 pass  0 fail 
+run 29 exit=0  25 pass  0 fail 
+run 30 exit=0  25 pass  0 fail
+Result: 30/30 exit 0, each 25 pass 0 fail, no failure output files.
+tsc --noEmit: exit 0
