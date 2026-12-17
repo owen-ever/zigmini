@@ -277,8 +277,8 @@ test("secret_found: failed, no work, one notice with kinds and counts only", asy
 	expect(h.notices[0]!.key).toBe(`scheduled-run:${run.id}@${iso("2026-12-17T09:00:00")}:failed`);
 });
 
-test("every script failure reason (exit, timeout, size, spawn, kill, stopped) gives one notice each", async () => {
-	const reasons = ["script_exit:3", "script_timeout", "output_too_large", "script_spawn:ENOENT", "script_kill:EPERM", "script_kill:group_alive", "script_stopped"];
+test("every script failure reason (exit, timeout, size, spawn, kill) gives one notice each", async () => {
+	const reasons = ["script_exit:3", "script_timeout", "output_too_large", "script_spawn:ENOENT", "script_kill:EPERM", "script_kill:group_alive"];
 	for (const reason of reasons) {
 		const h = new Harness();
 		const run = h.schedule();
@@ -390,6 +390,19 @@ test("concurrency: four scripts running keep a fifth unclaimed until one ends", 
 	await settled;
 	await h.tick("2026-12-17T09:02:10");
 	expect(h.runs).toHaveLength(5);
+});
+
+test("a script stopped by gateway shutdown records nothing and sends no notice; the stale rule makes it interrupted later", async () => {
+	const h = new Harness();
+	const run = h.schedule();
+	await h.tick("2026-12-17T09:00:30");
+	await h.settle(0, { kind: "failed", reason: "script_stopped" }, "2026-12-17T09:00:31");
+	expect(h.occurrences(run.id)).toMatchObject([{ state: "running" }]);
+	expect(h.notices).toEqual([]);
+	await h.tick("2026-12-17T09:12:00");
+	expect(h.occurrences(run.id)).toMatchObject([{ state: "failed", reason: "interrupted" }]);
+	expect(h.notices).toHaveLength(1);
+	expect(h.runs).toHaveLength(1);
 });
 
 test("stale running row from a dead gateway becomes interrupted with one notice and is not run again", async () => {

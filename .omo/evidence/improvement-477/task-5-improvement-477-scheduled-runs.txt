@@ -293,3 +293,87 @@ run 8: 26 pass 0 fail EXIT=0
 run 9: 26 pass 0 fail EXIT=0
 run 10: 26 pass 0 fail EXIT=0
 tsc --noEmit: exit 0
+
+
+# F2 fix (worktree -t5b, base fc319e99): gateway shutdown ends script groups and removes their temp folders
+
+Defect (reviewer F2, reproduced here by test on fc319e99): shutdown() sent SIGTERM via stopAllScheduleScripts() and called
+process.exit(0) at once, so runScript's finally (rm of the zgw-sched-* folder holding the script body) never ran and the
+SIGKILL after the grace never came; a SIGTERM-ignoring member outlived the gateway.
+
+Fix: stopAllScheduleScripts(waitMs = SHUTDOWN_WAIT_MS = killGraceMs + reapWaitMs + 1 s) ends every group (SIGTERM, SIGKILL
+after the run's grace), refuses spawns while stopping, and resolves when every run removed its folder; past waitMs it logs one
+'scheduled runs:' line and returns (never rejects). main.ts shutdown() awaits it once (a second signal is ignored), then stops
+the rest and exits. runs.ts settle() leaves a script_stopped result unrecorded (row stays running, the stale rule makes it
+interrupted at the next start with that rule's one notice), so the plan row '게이트웨이 종료' keeps its meaning.
+Existing loop test changed on purpose: 'every script failure reason ... gives one notice each' no longer lists script_stopped;
+a new loop test pins the shutdown behaviour instead.
+
+## Before the fix (new tests on fc319e99), exit 1
+✗ a script stopped by gateway shutdown records nothing and sends no notice; the stale rule makes it interrupted later [9.89ms]
+✗ gateway shutdown: stopAllScheduleScripts returns only after a SIGTERM-ignoring group is gone and its temp folder is removed [6.13ms]
+✗ gateway shutdown: a run that reaches its spawn while the gateway stops is refused and starts no process [3.00ms]
+✗ gateway shutdown: the wait is bounded; a run that does not end is reported with one line and the stop returns [0.44ms]
+ 51 pass
+ 5 fail
+EXIT=1
+
+## After the fix
+Unit suite (config-timezone + test/unit/scheduled-run*.test.ts):  235 pass |  0 fail | Ran 235 tests across 9 files. [12.72s] | EXIT=0
+Script test file, 10 runs in a row:
+run 1: 29 pass 0 fail EXIT=0
+run 2: 29 pass 0 fail EXIT=0
+run 3: 29 pass 0 fail EXIT=0
+run 4: 29 pass 0 fail EXIT=0
+run 5: 29 pass 0 fail EXIT=0
+run 6: 29 pass 0 fail EXIT=0
+run 7: 29 pass 0 fail EXIT=0
+run 8: 29 pass 0 fail EXIT=0
+run 9: 29 pass 0 fail EXIT=0
+run 10: 29 pass 0 fail EXIT=0
+tsc --noEmit: exit 0
+Mutation selection: MUTATION_ANCHORS checked=3250 missing=0 unchecked=45
+
+
+# F2 re-review follow-up (worktree -t5b, base 00089540): keep refusing scheduled runs once shutdown has begun
+
+(1) stopAllScheduleScripts() set `stopping` and reset it in a finally, so a run started over HTTP during the up-to-8 s wait
+was not in the activeRuns snapshot and, once the flag reset, could spawn or still hold its zgw-sched-* folder at the exit.
+Now `stopping` is never cleared in the gateway: runScheduleContent refuses a script run at its entry (no folder, no
+process, no activeRuns entry) and runScript still refuses at the spawn for runs already in flight. Tests reset it only
+through the test-only resetScheduleScriptStopForTests() (script test afterEach; the guards call it explicitly).
+(2) The script test's afterAll again checks that its cwd is inside tmpdir() before rm -rf, comparing resolve()d paths so a
+TMPDIR with '//' still matches.
+Mutation regions: 'case "script": {' 6 -> 7 lines (same code + the entry check); the spawn check is now anchored on the line
+before it with 2 lines (its old 1-line anchor text appears twice now). No region shrank. A guard checks that a run after
+shutdown settles within microtasks (refused before touching the disk).
+
+## Before the fix (new test on 00089540), exit 1: the run started after the stop resolved spawned and returned output
+-     "kind": "failed",
++     "kind": "output",
++     "text": "after",
+      "kind": "failed",
+-   "spawned": 0,
++   "spawned": 1,
+✗ once shutdown has begun, runs started during and after its wait are refused with no folder and no process [352.12ms]
+ 29 pass
+ 1 fail
+EXIT=1
+
+## After the fix
+Unit suite (config-timezone + test/unit/scheduled-run*.test.ts, env -i):  236 pass |  0 fail | Ran 236 tests across 9 files. [13.02s] | EXIT=0
+Script test file, 10 runs in a row:
+run 1: 30 pass 0 fail EXIT=0
+run 2: 30 pass 0 fail EXIT=0
+run 3: 30 pass 0 fail EXIT=0
+run 4: 30 pass 0 fail EXIT=0
+run 5: 30 pass 0 fail EXIT=0
+run 6: 30 pass 0 fail EXIT=0
+run 7: 30 pass 0 fail EXIT=0
+run 8: 30 pass 0 fail EXIT=0
+run 9: 30 pass 0 fail EXIT=0
+run 10: 30 pass 0 fail EXIT=0
+tsc --noEmit: exit 0
+Mutation selection: MUTATION_ANCHORS checked=3250 missing=0 unchecked=45
+zigmini scan (code, tests and select evidence staged):
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":114.2,"connectMs":2.7,"responseMs":4,"elapsedMs":4.5},"allowedRepo":0,"hashes":16}
