@@ -34,7 +34,10 @@ export interface StoredProposal {
 	readonly proposal: ScheduleProposal;
 	readonly digest: string;
 	readonly state: ProposalState;
-	/** Why a proposal ended in conflict: revision_conflict, once_in_past, schedule_not_found or schedule_limit. */
+	/**
+	 * Why a proposal ended: in conflict, revision_conflict, once_in_past, schedule_not_found, schedule_limit or digest_mismatch;
+	 * rejected because its card was deleted from the inbox, dismissed.
+	 */
 	readonly reason: string | null;
 	/** The schedule the proposal names, or the one an applied create made. */
 	readonly scheduleId: string | null;

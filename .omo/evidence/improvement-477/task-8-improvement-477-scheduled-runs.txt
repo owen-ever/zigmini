@@ -232,3 +232,31 @@ decision B stays as planned. (The phone path itself is exercised by todo 11 scen
 == Cleanup ==
 QA server killed (receipt above). Temp dir $RUN_TMP (scratch QA script, temp Store, logs) is removed after the commit (receipt in the report).
 No process was started under ~/.zigmini; port 8700 was not called.
+
+== Follow-up after verification: a dismissed card closes its proposal ==
+Finding (verifier note on 28b4e696): deleting a proposal card from the inbox closed the decision (Store.dismissDecision) but left
+scheduled_run_proposals.state "open", so the table showed an open proposal whose card was gone.
+Fix: Store.dismissDecision sets the proposal to state "rejected", reason "dismissed" in the same transaction that closes the card
+(both the hide and the cancel branch), only while it is still open. StoredProposal.reason doc now lists digest_mismatch and dismissed.
+Test first: test/unit/scheduled-runs-proposal.test.ts "deleting the card from the inbox rejects the proposal, so nothing lists or
+applies it later" (dismiss 200 -> card closed, proposal rejected/dismissed, schedule_list proposals [], a later owner approval
+409 decision_conflict, 0 schedules).
+On 28b4e696 (before the fix):
+EXIT=1
+error: expect(received).toMatchObject(expected)
+- Expected  - 2
++ Received  + 29
+(fail) deleting the card from the inbox rejects the proposal, so nothing lists or applies it later [11.97ms]
+ 10 pass
+ 1 fail
+Ran 11 tests across 1 file. [171.00ms]
+After the fix, proposal test with the decision and inbox tests in one process (authorized-inbox-close.test.ts, decision-recheck-answer.test.ts, decision-reconcile.test.ts, decision-store.test.ts, decisions.test.ts, inbox-chat-question-web.test.ts, inbox-chat-question.test.ts, merge-notice-decision.test.ts, scheduled-runs-proposal.test.ts):
+EXIT=0
+ 178 pass
+ 0 fail
+Ran 178 tests across 9 files. [2.92s]
+test/unit/work.test.ts:
+EXIT=0
+ 134 pass
+ 0 fail
+Ran 134 tests across 1 file. [11.78s]

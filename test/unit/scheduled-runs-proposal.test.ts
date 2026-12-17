@@ -122,6 +122,13 @@ async function harness() {
 		}));
 		return { status: response.status, body: await response.json() as any };
 	};
+	const dismiss = async (id: string) => {
+		const response = await decisions.handleHttp(new Request(`${ORIGIN}/api/decisions/${id}/dismiss`, {
+			method: "POST", headers: { "content-type": "application/json", ...ownerHeaders },
+			body: JSON.stringify({ expectedRevision: store.getDecision(id)!.revision }),
+		}));
+		return { status: response.status, body: await response.json() as any };
+	};
 	const web = async (method: string, path: string, body?: unknown) => {
 		const req = new Request(`${ORIGIN}${SCHEDULED_RUNS_PATH}${path}`, { method, headers: { ...ownerHeaders, "content-type": "application/json" },
 			...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -130,7 +137,7 @@ async function harness() {
 	};
 	const fields = (extra: Record<string, unknown> = {}) => ({ name: "메일 확인", rule: { kind: "daily", time: "09:00" }, contentKind: "script",
 		content: "printf '받은 메일을 확인하고 할 일 목록을 보고하세요\\n'\n", cwd, ...extra });
-	return { store, engine, decisions, router, published, work, answer, web, fields, cwd };
+	return { store, engine, decisions, router, published, work, answer, dismiss, web, fields, cwd };
 }
 
 type Harness = Awaited<ReturnType<typeof harness>>;
@@ -206,6 +213,22 @@ test("a rejected proposal creates nothing", async () => {
 	expect(h.store.listScheduledRuns()).toHaveLength(0);
 	expect(h.store.scheduledRunProposal(id)?.state).toBe("rejected");
 	expect(h.store.getDecision(id)?.status).toBe("closed");
+});
+
+test("deleting the card from the inbox rejects the proposal, so nothing lists or applies it later", async () => {
+	const h = await harness();
+	const id = await proposeCreate(h);
+	const dismissed = await h.dismiss(id);
+	expect(dismissed.status).toBe(200);
+	expect(h.store.getDecision(id)?.status).toBe("closed");
+	expect(h.store.scheduledRunProposal(id)).toMatchObject({ state: "rejected", reason: "dismissed" });
+	const listed = await h.work("schedule_list", {});
+	expect(listed.body.proposals).toEqual([]);
+	const late = await h.answer(id, true, true);
+	expect(late.status).toBe(409);
+	expect(late.body.error).toBe("decision_conflict");
+	expect(h.store.listScheduledRuns()).toHaveLength(0);
+	expect(h.store.scheduledRunProposal(id)).toMatchObject({ state: "rejected", reason: "dismissed" });
 });
 
 test("a second approval of the same card applies nothing more", async () => {

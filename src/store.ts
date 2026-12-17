@@ -5504,6 +5504,8 @@ export class Store {
 					command_id = ?, revision = revision + 1, updated_at = ? WHERE id = ?`)
 					.run(JSON.stringify({ cancelled: true }), route, commandId, now, id);
 			}
+			// Improvement 477: a schedule proposal whose card is deleted ends with it, so no open proposal outlives its card.
+			this.db.query("UPDATE scheduled_run_proposals SET state = 'rejected', reason = 'dismissed', updated_at = ? WHERE decision_id = ? AND state = 'open'").run(now, id);
 			const mode = hide ? "hide" : "cancel";
 			this.appendEvent(d.ownerConv, "decision.dismissed", { decisionId: id, expectedRevision, mode, route, commandId, mainInputSeq });
 			return { decision: this.getDecision(id)!, mode, commandId, mainInputSeq };
