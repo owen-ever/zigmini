@@ -389,6 +389,55 @@ A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK
 
 The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files, temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
 
+#### Scheduled runs
+
+A scheduled run starts a work on its own at a time you set. Each schedule has a name, a repeat rule and its content. The repeat rule is Once, Every day or Chosen weekdays, at a time (HH:MM) in the gateway's time zone. The content is either Fixed text, which becomes the work's instruction as it is, or a Script, which runs on the Mac and whose output becomes the instruction. A new installation has no schedules.
+
+```zigmini-diagram
+{"version":1,"title":"Scheduled run","nodes":[{"id":"time","label":"Set time arrives"},{"id":"script","label":"Script runs (or fixed text is used)"},{"id":"out","label":"Any output?"},{"id":"work","label":"Yes: one new work with that text"},{"id":"skip","label":"No: this run is skipped"}],"edges":[{"from":"time","to":"script"},{"from":"script","to":"out"},{"from":"out","to":"work"},{"from":"out","to":"skip"}]}
+```
+
+What happens at the set time:
+
+- The script's output becomes the instruction of one new work. The work's title is "Scheduled: " followed by the schedule name.
+- No output means nothing to do, so that run is skipped and no work starts.
+- If the gateway was off or asleep at the set time, a run that is at most 30 minutes late still runs. Anything later is recorded as missed, and the phone gets a notice. When several runs were missed while the gateway was off, only the latest one is recorded, with one notice.
+- If the work from the earlier run hasn't finished, the next run is skipped. The row then shows "Previous work not finished" with that work's title.
+- Main keeps answering you in chat while scripts run.
+
+In settings, the Scheduled runs section lists every schedule with its rule and its next run.
+
+- **Add schedule** opens the form: Name, Content type, Instruction text or Script, Repeat, Date or Weekdays, Time, an optional Work folder, Script time limit and Work time limit. Press **Save**.
+- The switch on each row turns that schedule on or off. A schedule that is off shows "off" and doesn't run.
+- **Edit** changes a schedule. **Delete**, then **Confirm deletion**, removes it with its run records. A work it already started keeps running.
+- **Test run** runs the script once and shows its Output, or No output, without starting a work. For a fixed text it shows the text itself.
+- **Run now** starts a real run right away. Its result shows up under Recent runs.
+- **Recent runs** shows the last 5 records. When a run started a work, **Copy work ID** copies that work's ID.
+
+Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. At most 4 scripts run at the same time. A script's output can be up to 16 KiB. A script gets four variables about its run: `ZGW_SCHEDULE_ID`, `ZGW_SCHEDULE_NAME`, `ZGW_SCHEDULE_DUE_AT` and `ZGW_SCHEDULE_LAST_STARTED_AT`. The operator notes linked below explain them.
+
+This script asks for a work only when a file exists. Otherwise it prints nothing, and the run is skipped:
+
+```sh
+#!/bin/sh
+if [ -f /tmp/report-ready ]; then
+  echo "Read /tmp/report-ready and summarize it."
+fi
+```
+
+| Status | Meaning |
+| --- | --- |
+| Work started | The output became a new work. |
+| Script running | The script is still running. |
+| Skipped (no output) | The script printed nothing, so no work started. |
+| Skipped (previous run still going) | The earlier run hadn't finished. |
+| Missed | The run was more than 30 minutes late. |
+| Failed | The run didn't make a work, for example because the script failed, ran past its time limit, printed too much or printed something that looks like a secret. Other causes are a missing work folder, a gateway stop or restart while the script ran, and no work being able to start for 30 minutes. The reason follows the word. |
+
+You can also ask main in chat, for example "Every day at 9, check example.com and tell me if it's down". Main doesn't make the schedule itself. It opens a "Make this a scheduled run?" card in the inbox. You approve it in the web inbox or in an approved phone app, and nothing changes before that.
+
+A script runs with this Mac user's permissions and nobody watches it. Don't write secrets into a script; let it read them from a file or the keychain when it runs. Read [Scheduled run scripts](operator.md#scheduled-run-scripts) in the operator notes before you add one.
+
 #### Voice settings
 
 Voice settings live in the header buttons, not in the settings card. See the table in 2.1 and section 2.9.
@@ -659,6 +708,8 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 ### 5.1 Giving work to Zig
 
 Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is done, tap or click the slot to clear it.
+
+To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.
 
 A work's own engine notices, like "this background command has run for 10 minutes", stay in that work's record. They don't show up as notice lines in your chat. If you want them, ask Zig about the work and Zig reads its record. Zig's own notices and the gateway's notices (for example `/version`) still show in the chat.
 
