@@ -61,9 +61,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/schedule/script-runner.ts", anchor: "function scriptEnv(" },
 	{ file: "src/schedule/script-runner.ts", anchor: "function signalGroup(" },
 	// Gateway shutdown: every run is tracked until its folder is gone, a spawn while stopping is refused, the wait is bounded.
-	{ file: "src/schedule/script-runner.ts", anchor: 'case "script": {', lines: 6 },
+	{ file: "src/schedule/script-runner.ts", anchor: 'case "script": {', lines: 7 },
 	{ file: "src/schedule/script-runner.ts", anchor: "export async function stopAllScheduleScripts(" },
-	{ file: "src/schedule/script-runner.ts", anchor: "if (stopping) return", lines: 1 },
+	{ file: "src/schedule/script-runner.ts", anchor: 'const cmd = input.content.startsWith("#!")', lines: 2 },
 	// store.ts: open/settled rule, schedule limit, revision conflict, delete and purge, claim and insert, finish CAS, timer cursor.
 	{ file: "src/store.ts", anchor: "function occurrenceOpen(" },
 	{ file: "src/store.ts", anchor: "if (count >= SCHEDULE_LIMIT)", lines: 1 },
@@ -227,7 +227,14 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 				const pgid = Number(readFileSync(join(cwd, "pgid"), "utf8").trim());
 				const dir = readFileSync(join(cwd, "dir"), "utf8").trim();
 				deepStrictEqual([pgid > 0, existsSync(dir), alive(-pgid), await running], [true, false, false, { kind: "failed", reason: "script_stopped" }]);
+				// Once shutdown began, a new run is refused before it touches the disk: it settles within microtasks.
+				let settled = false;
+				const late = script("echo late\n");
+				void late.then(() => { settled = true; });
+				for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
+				deepStrictEqual([settled, await late], [true, { kind: "failed", reason: "script_stopped" }]);
 			} finally {
+				m.script.resetScheduleScriptStopForTests();
 				await writer.close();
 			}
 		}, m);
@@ -238,6 +245,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const refused = script("echo hi\n", 30, { spawn: (cmd, options) => { spawned += 1; return Bun.spawn(cmd, options); } });
 			await m.script.stopAllScheduleScripts();
 			deepStrictEqual([await refused, spawned], [{ kind: "failed", reason: "script_stopped" }, 0]);
+			m.script.resetScheduleScriptStopForTests();
 			const ends = Promise.withResolvers<void>();
 			const started = Promise.withResolvers<void>();
 			const stream = () => new ReadableStream<Uint8Array>({ start(controller) { void ends.promise.then(() => controller.close()); } });
@@ -254,6 +262,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			} finally {
 				console.error = original;
 				ends.resolve();
+				m.script.resetScheduleScriptStopForTests();
 			}
 			deepStrictEqual([lines.length, lines[0]?.startsWith("scheduled runs: "), await hung], [1, true, { kind: "failed", reason: "script_stopped" }]);
 		}, m);

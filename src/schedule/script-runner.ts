@@ -90,7 +90,10 @@ const checker = defaultChecker();
 const runningGroups = new Map<number, () => void>();
 /** Every script run until its temp folder is removed; the gateway's shutdown waits for them. */
 const activeRuns = new Set<Promise<ContentResult>>();
-/** True while stopAllScheduleScripts() runs: a run that reaches its spawn then starts no process. */
+/**
+ * Set by stopAllScheduleScripts() and never cleared in the gateway: once shutdown began, a new run makes no folder and
+ * starts no process, so the exit cannot race a run's own cleanup. Only resetScheduleScriptStopForTests() clears it.
+ */
 let stopping = false;
 /** One run's worst case is killGraceMs + reapWaitMs; the extra second covers removing its temp folder. */
 export const SHUTDOWN_WAIT_MS = SCRIPT_LIMITS.killGraceMs + SCRIPT_LIMITS.reapWaitMs + 1_000;
@@ -100,6 +103,7 @@ export async function runScheduleContent(input: ContentInput, deps: ScriptDeps =
 		case "text":
 			return screenOutput(input.content);
 		case "script": {
+			if (stopping) return { kind: "failed", reason: END_REASON.stopped };
 			const run = runScript(input, deps);
 			activeRuns.add(run);
 			const forget = () => { activeRuns.delete(run); };
@@ -114,7 +118,7 @@ export async function runScheduleContent(input: ContentInput, deps: ScriptDeps =
 /**
  * Gateway shutdown (plan row "게이트웨이 종료"): ends every running script group (SIGTERM, SIGKILL after the run's grace)
  * and resolves once each run has removed its temp folder, so the caller can exit without leaving orphans or script
- * bodies behind. Runs that reach their spawn meanwhile are refused. Bounded by waitMs: runs still open then are
+ * bodies behind. From then on every run is refused (see `stopping`). Bounded by waitMs: runs still open then are
  * reported with one line and left to the exit. Never rejects; each run's own caller handles a run that rejects.
  */
 export async function stopAllScheduleScripts(waitMs = SHUTDOWN_WAIT_MS): Promise<void> {
@@ -128,8 +132,12 @@ export async function stopAllScheduleScripts(waitMs = SHUTDOWN_WAIT_MS): Promise
 		if (outcome === "timeout") console.error(`scheduled runs: ${activeRuns.size} of ${runs.length} script runs still ending after ${waitMs} ms at shutdown`);
 	} finally {
 		clearTimeout(timer);
-		stopping = false;
 	}
+}
+
+/** Tests only: lets one test process run scripts again after a test stopped them. The gateway never calls it. */
+export function resetScheduleScriptStopForTests(): void {
+	stopping = false;
 }
 
 async function runScript(input: ContentInput, deps: ScriptDeps): Promise<ContentResult> {

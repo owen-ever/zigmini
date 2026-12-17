@@ -333,3 +333,47 @@ run 9: 29 pass 0 fail EXIT=0
 run 10: 29 pass 0 fail EXIT=0
 tsc --noEmit: exit 0
 Mutation selection: MUTATION_ANCHORS checked=3250 missing=0 unchecked=45
+
+
+# F2 re-review follow-up (worktree -t5b, base 00089540): keep refusing scheduled runs once shutdown has begun
+
+(1) stopAllScheduleScripts() set `stopping` and reset it in a finally, so a run started over HTTP during the up-to-8 s wait
+was not in the activeRuns snapshot and, once the flag reset, could spawn or still hold its zgw-sched-* folder at the exit.
+Now `stopping` is never cleared in the gateway: runScheduleContent refuses a script run at its entry (no folder, no
+process, no activeRuns entry) and runScript still refuses at the spawn for runs already in flight. Tests reset it only
+through the test-only resetScheduleScriptStopForTests() (script test afterEach; the guards call it explicitly).
+(2) The script test's afterAll again checks that its cwd is inside tmpdir() before rm -rf, comparing resolve()d paths so a
+TMPDIR with '//' still matches.
+Mutation regions: 'case "script": {' 6 -> 7 lines (same code + the entry check); the spawn check is now anchored on the line
+before it with 2 lines (its old 1-line anchor text appears twice now). No region shrank. A guard checks that a run after
+shutdown settles within microtasks (refused before touching the disk).
+
+## Before the fix (new test on 00089540), exit 1: the run started after the stop resolved spawned and returned output
+-     "kind": "failed",
++     "kind": "output",
++     "text": "after",
+      "kind": "failed",
+-   "spawned": 0,
++   "spawned": 1,
+✗ once shutdown has begun, runs started during and after its wait are refused with no folder and no process [352.12ms]
+ 29 pass
+ 1 fail
+EXIT=1
+
+## After the fix
+Unit suite (config-timezone + test/unit/scheduled-run*.test.ts, env -i):  236 pass |  0 fail | Ran 236 tests across 9 files. [13.02s] | EXIT=0
+Script test file, 10 runs in a row:
+run 1: 30 pass 0 fail EXIT=0
+run 2: 30 pass 0 fail EXIT=0
+run 3: 30 pass 0 fail EXIT=0
+run 4: 30 pass 0 fail EXIT=0
+run 5: 30 pass 0 fail EXIT=0
+run 6: 30 pass 0 fail EXIT=0
+run 7: 30 pass 0 fail EXIT=0
+run 8: 30 pass 0 fail EXIT=0
+run 9: 30 pass 0 fail EXIT=0
+run 10: 30 pass 0 fail EXIT=0
+tsc --noEmit: exit 0
+Mutation selection: MUTATION_ANCHORS checked=3250 missing=0 unchecked=45
+zigmini scan (code, tests and select evidence staged):
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":114.2,"connectMs":2.7,"responseMs":4,"elapsedMs":4.5},"allowedRepo":0,"hashes":16}

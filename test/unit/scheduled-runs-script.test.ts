@@ -1,14 +1,16 @@
-import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, open, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { runScheduleContent, stopAllScheduleScripts, type ContentInput, type ScriptSpawn } from "../../src/schedule/script-runner.ts";
+import { join, resolve, sep } from "node:path";
+import { resetScheduleScriptStopForTests, runScheduleContent, stopAllScheduleScripts, type ContentInput, type ScriptSpawn } from "../../src/schedule/script-runner.ts";
 
 const SCHEDULE = { id: "sched-1", name: "Morning mail", dueAt: "2026-12-17T00:00:00.000Z", lastStartedAt: "" };
 let cwd = "";
 
 beforeAll(async () => { cwd = await mkdtemp(join(tmpdir(), "sched-test-cwd-")); });
+// Several tests stop the scripts; the gateway's stop is final, so each test starts from a clean state.
+afterEach(() => { resetScheduleScriptStopForTests(); });
 
 function input(content: string, extra: Partial<ContentInput> = {}): ContentInput {
 	return { contentKind: "script", content, cwd, timeoutS: 30, schedule: SCHEDULE, ...extra };
@@ -333,6 +335,26 @@ test("gateway shutdown: the wait is bounded; a run that does not end is reported
 	}
 });
 
+test("once shutdown has begun, runs started during and after its wait are refused with no folder and no process", async () => {
+	const stopped = { kind: "failed", reason: "script_stopped" } as const;
+	const path = await fifo("shutdown-late");
+	const running = runScheduleContent(input("trap '' TERM\ncat \"$PWD/shutdown-late\"\n"), { limits: { killGraceMs: 300 } });
+	const writer = await open(path, "w");
+	let spawned = 0;
+	const spawn: ScriptSpawn = (cmd, options) => { spawned += 1; return Bun.spawn(cmd, options); };
+	try {
+		const stop = stopAllScheduleScripts();
+		const during = runScheduleContent(input("echo during\n"), { spawn });
+		await stop;
+		const leftover = (await readdir(tmpdir())).filter((name) => name.startsWith("zgw-sched-"));
+		const after = await runScheduleContent(input("echo after\n"), { spawn });
+		expect({ during: await during, after, spawned, leftover }).toEqual({ during: stopped, after: stopped, spawned: 0, leftover: [] });
+		expect(await running).toEqual(stopped);
+	} finally {
+		await writer.close();
+	}
+});
+
 afterAll(async () => {
 	// Only this run's scripts: they run as <this run's TMPDIR>/zgw-sched-*/script, so another test run on the
 	// same Mac (two heavy test slots) never shows up here.
@@ -341,5 +363,6 @@ afterAll(async () => {
 	expect(ps.exitCode).toBe(0);
 	expect(ps.stdout.toString().split("\n").filter((line) => line.includes(ours))).toEqual([]);
 	expect((await readdir(tmpdir())).filter((name) => name.startsWith("zgw-sched-"))).toEqual([]);
-	if (cwd) await rm(cwd, { recursive: true, force: true });
+	// resolve() drops the '//' a TMPDIR like '<dir>//run' keeps in tmpdir(), so the check matches the mkdtemp path.
+	if (cwd && resolve(cwd).startsWith(resolve(tmpdir()) + sep)) await rm(cwd, { recursive: true, force: true });
 });
