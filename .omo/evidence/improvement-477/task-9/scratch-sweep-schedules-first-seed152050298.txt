@@ -1,0 +1,38 @@
+# first scratch sweep of web/schedules.js, before the gaps it showed were closed (code and tests changed afterwards)
+SWEEP_START seed=152050298 candidates=237 running=237
+SURVIVOR line=218 boolean-flip :: return false; => return true;
+SURVIVOR line=233 logical-flip :: if (from !== null && (doc.activeElement === null || doc.activeElement === doc.body)) focusPlace(from); => if (from !== null && (doc.activeElement === null && doc.activeElement === doc.body)) focusPlace(from);
+SURVIVOR line=328 logical-flip :: if (form === null || form.saving) return; => if (form === null && form.saving) return;
+SURVIVOR line=233 equality-flip :: if (from !== null && (doc.activeElement === null || doc.activeElement === doc.body)) focusPlace(from); => if (from !== null && (doc.activeElement !== null || doc.activeElement === doc.body)) focusPlace(from);
+SURVIVOR line=347 equality-flip :: if (form.id !== null) s.results.delete(form.id); => if (form.id === null) s.results.delete(form.id);
+SURVIVOR line=250 equality-flip :: if (s.confirm !== null && !ids.has(s.confirm)) s.confirm = null; => if (s.confirm === null && !ids.has(s.confirm)) s.confirm = null;
+SURVIVOR line=409 boolean-flip :: cwd.spellcheck = false; => cwd.spellcheck = true;
+SURVIVOR line=397 number-shift :: field.setAttribute("step", "1"); => field.setAttribute("step", "2");
+SURVIVOR line=608 logical-flip :: const from = active && inView(active) && active.getAttribute("data-action") !== null ? place(active) : null; => const from = active || inView(active) && active.getAttribute("data-action") !== null ? place(active) : null;
+SURVIVOR line=112 relational-flip :: const text = t(key, { detail: at < 0 ? "" : reason.slice(at + 1) }); => const text = t(key, { detail: at <= 0 ? "" : reason.slice(at + 1) });
+SURVIVOR line=233 equality-flip :: if (from !== null && (doc.activeElement === null || doc.activeElement === doc.body)) focusPlace(from); => if (from !== null && (doc.activeElement === null || doc.activeElement !== doc.body)) focusPlace(from);
+SURVIVOR line=112 number-shift :: const text = t(key, { detail: at < 0 ? "" : reason.slice(at + 1) }); => const text = t(key, { detail: at < 1 ? "" : reason.slice(at + 1) });
+SURVIVOR line=612 equality-flip :: formHost.hidden = form === null; => formHost.hidden = form !== null;
+SURVIVOR line=225 logical-flip :: const from = active && inView(active) ? place(active) : null; => const from = active || inView(active) ? place(active) : null;
+SURVIVOR line=233 logical-flip :: if (from !== null && (doc.activeElement === null || doc.activeElement === doc.body)) focusPlace(from); => if (from !== null || (doc.activeElement === null || doc.activeElement === doc.body)) focusPlace(from);
+SURVIVOR line=290 equality-flip :: if (reply.status !== 200 && reply.body?.error !== "not_found") return note(schedule.id, refusal(reply), true); => if (reply.status !== 200 && reply.body?.error === "not_found") return note(schedule.id, refusal(reply), true);
+SURVIVOR line=124 statement-deletion :: if (limits === null) return {}; => 
+SURVIVOR line=111 number-shift :: const key = `schedules.reason.${at < 0 ? reason : reason.slice(0, at)}`; => const key = `schedules.reason.${at < 1 ? reason : reason.slice(0, at)}`;
+SURVIVOR line=290 boolean-flip :: if (reply.status !== 200 && reply.body?.error !== "not_found") return note(schedule.id, refusal(reply), true); => if (reply.status !== 200 && reply.body?.error !== "not_found") return note(schedule.id, refusal(reply), false);
+SURVIVOR line=250 negation-removal :: if (s.confirm !== null && !ids.has(s.confirm)) s.confirm = null; => if (s.confirm !== null && ids.has(s.confirm)) s.confirm = null;
+SURVIVOR line=290 statement-deletion :: if (reply.status !== 200 && reply.body?.error !== "not_found") return note(schedule.id, refusal(reply), true); => 
+SURVIVOR line=218 statement-deletion :: return false; => 
+SURVIVOR line=233 equality-flip :: if (from !== null && (doc.activeElement === null || doc.activeElement === doc.body)) focusPlace(from); => if (from === null && (doc.activeElement === null || doc.activeElement === doc.body)) focusPlace(from);
+SURVIVOR line=473 number-shift :: return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false }; => return { id, revision, node, fields: { ...fields, days: dayBoxes[1] }, error, save, read, saving: false };
+SURVIVOR line=92 statement-deletion :: return String(rule.kind); => 
+SURVIVOR line=339 boolean-flip :: form.saving = true; => form.saving = false;
+SURVIVOR line=349 equality-flip :: control(form.id, form.id === null ? "add" : "edit")?.focus(); => control(form.id, form.id !== null ? "add" : "edit")?.focus();
+SURVIVOR line=277 boolean-flip :: note(schedule.id, refusal(reply), true); => note(schedule.id, refusal(reply), false);
+SURVIVOR line=126 number-shift :: nameMax: limits.nameChars, textMax: limits.textChars, scriptKib: limits.scriptBytes / 1024, scriptMin: limits.scriptTimeoutS.min, scriptMax: limits.scriptTimeoutS.max, => nameMax: limits.nameChars, textMax: limits.textChars, scriptKib: limits.scriptBytes / 1025, scriptMin: limits.scriptTimeoutS.min, scriptMax: limits.scriptTimeoutS.max,
+SURVIVOR line=111 relational-flip :: const key = `schedules.reason.${at < 0 ? reason : reason.slice(0, at)}`; => const key = `schedules.reason.${at <= 0 ? reason : reason.slice(0, at)}`;
+SURVIVOR line=176 number-shift :: const s = { mode: "idle", listing: null, failure: "", loads: 0, form: null, confirm: null, pending: new Set(), results: new Map(), notes: new Map(), recent: new Set() }; => const s = { mode: "idle", listing: null, failure: "", loads: 1, form: null, confirm: null, pending: new Set(), results: new Map(), notes: new Map(), recent: new Set() };
+SURVIVOR line=217 equality-flip :: for (let at = node; at; at = at.parentNode) if (at === view) return true; => for (let at = node; at; at = at.parentNode) if (at !== view) return true;
+SURVIVOR line=405 number-shift :: content.rows = 6; => content.rows = 7;
+SURVIVOR line=250 logical-flip :: if (s.confirm !== null && !ids.has(s.confirm)) s.confirm = null; => if (s.confirm !== null || !ids.has(s.confirm)) s.confirm = null;
+SURVIVOR line=363 boolean-flip :: node.noValidate = true; => node.noValidate = false;
+SWEEP_RESULT seed=152050298 killed=202/237 survivors=35 ms=22628

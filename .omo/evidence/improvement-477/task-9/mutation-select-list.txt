@@ -1,0 +1,92 @@
+MUTATION_SELECT base=f284a90f5f6f8373a2637b4c5f14e84b43cf658e changed=49 files=356 selected=86 unknown=1 pathOnly=12
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)
+MUTATION_SELECTED accounts-web.test.ts <- target src/main.ts; target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED agent-collaboration-admission.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-cancel.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-f3.test.ts <- target src/store.ts; target web/app.js; target web/decisions.js
+MUTATION_SELECTED agent-collaboration-f4.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-final-reply.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-counterexample.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-engine.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-http.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-race.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-restart.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-hold-web.test.ts <- target web/decisions.js
+MUTATION_SELECTED agent-collaboration-lineage.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-notice.test.ts <- target web/app.js
+MUTATION_SELECTED agent-collaboration-questions.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-read.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-recovery.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-results.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-stop.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-store.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-terminal.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-tool-permission.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-draft-reopen.test.ts <- target web/app.js
+MUTATION_SELECTED agent-history.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-f1-rows.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-t02.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-t03.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-t10.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-t16.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-t18.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-t23.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-isolation-t24.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-lock-web.test.ts <- target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED agent-migration.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-model-web.test.ts <- target web/app.js
+MUTATION_SELECTED agent-store-columns.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-tool-application.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-tool-blocked-web.test.ts <- target web/app.js; target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED agent-tool-continuation-action.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-tool-edit.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-tool-migration.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-tool-permissions-ledger.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-tool-request.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-tool-web-names.test.ts <- target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED agent-tool-web.test.ts <- target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED blocked-main-question.test.ts <- target src/store.ts
+MUTATION_SELECTED chat-labels-web.test.ts <- target web/app.js
+MUTATION_SELECTED chat-overflow-web.test.ts <- target web/style.css
+MUTATION_SELECTED decision-recheck-answer.test.ts <- target src/store.ts
+MUTATION_SELECTED decision-reconcile.test.ts <- target src/store.ts
+MUTATION_SELECTED device-list-refresh.test.ts <- target src/store.ts
+MUTATION_SELECTED enroll.test.ts <- target src/store.ts
+MUTATION_SELECTED event-type-index.test.ts <- target src/store.ts
+MUTATION_SELECTED forced-rotation.test.ts <- target src/store.ts
+MUTATION_SELECTED git-guard-allow.test.ts <- target src/store.ts
+MUTATION_SELECTED git-guard-recheck.test.ts <- target src/store.ts
+MUTATION_SELECTED main-question-release.test.ts <- target src/store.ts
+MUTATION_SELECTED manual-compact.test.ts <- target src/store.ts
+MUTATION_SELECTED manual-layout.test.ts <- target web/style.css
+MUTATION_SELECTED merge-notice-decision.test.ts <- target src/store.ts
+MUTATION_SELECTED misc-text.test.ts <- target src/store.ts
+MUTATION_SELECTED notification-server.test.ts <- target src/store.ts
+MUTATION_SELECTED owner-guard.test.ts <- target web/app.js
+MUTATION_SELECTED pending-main-users.test.ts <- target src/store.ts
+MUTATION_SELECTED question-card-markdown-web.test.ts <- target web/app.js; target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED question-deadlock.test.ts <- target src/store.ts
+MUTATION_SELECTED question-input-split-web.test.ts <- target web/app.js; target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED question-multiline-web.test.ts <- target web/app.js; target web/decisions.js; test code test/unit/agent-tool-web.guards.ts
+MUTATION_SELECTED question-rebind.test.ts <- target src/store.ts
+MUTATION_SELECTED reconcile-store.test.ts <- target src/store.ts
+MUTATION_SELECTED replacement-question-ids.test.ts <- target src/store.ts
+MUTATION_SELECTED rotation-hold.test.ts <- target src/store.ts
+MUTATION_SELECTED security-baseline.test.ts <- target src/store.ts
+MUTATION_SELECTED security-check.test.ts <- target src/store.ts
+MUTATION_SELECTED security-scan-cli.test.ts <- target src/store.ts
+MUTATION_SELECTED server-text.test.ts <- target src/server-text.ts
+MUTATION_SELECTED settings-i18n-web.test.ts <- target web/app.js
+MUTATION_SELECTED slash-ime.test.ts <- target web/app.js
+MUTATION_SELECTED tour-web.test.ts <- target web/tour.js; test code test/unit/tour-web.guards.ts; test code test/fixtures/tour-dom.ts
+MUTATION_SELECTED turn-stats.test.ts <- target src/store.ts
+MUTATION_SELECTED work-broken-card.test.ts <- target src/store.ts
+MUTATION_SELECTED work-model.test.ts <- target src/store.ts
+MUTATION_SELECTED work-question-handoff.test.ts <- target src/store.ts
+MUTATION_SELECTED work-question-release.test.ts <- target src/store.ts
+MUTATION_SELECTED work-retitle.test.ts <- target src/store.ts
+MUTATION_TARGETS_UNKNOWN count=1 files=accounts-api.test.ts
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=3145 missing=0 unchecked=45
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-mutation-evidence.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,mutation-select.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE <scratch>/mutation-list/2026-12-17T082525.954Z-mutation-select.json

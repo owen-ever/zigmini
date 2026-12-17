@@ -75,7 +75,7 @@ const isShown = async (selector) => page.evaluate(shown(selector));
 const until = async (name, expr, timeout = 20000) => { await page.evaluate("new Promise((resolve, reject) => { const ready = () => Boolean(" + expr + "); if (ready()) return resolve(true); const observer = new MutationObserver(() => { if (ready()) { observer.disconnect(); clearTimeout(timer); resolve(true); } }); observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, characterData:true}); const timer = setTimeout(() => { observer.disconnect(); reject(new Error(" + JSON.stringify("timeout waiting for " + name) + ")); }, " + timeout + "); })") };
 const visible = (selector, timeout) => until("visible " + selector, shown(selector), timeout);
 const hidden = (selector, timeout) => until("hidden " + selector, "!" + shown(selector), timeout);
-const step = (n) => until("step " + n + "/8", "document.querySelector('#zgw-tour .tour-count')?.textContent === '" + n + "/8'");
+const step = (n) => until("step " + n + "/9", "document.querySelector('#zgw-tour .tour-count')?.textContent === '" + n + "/9'");
 const rect = async (selector) => page.evaluate("(() => { const el = document.querySelector(" + q(selector) + "); if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()");
 const contains = (outer, inner) => Boolean(outer && inner) && outer.left <= inner.left + 1 && outer.top <= inner.top + 1 && outer.right >= inner.right - 1 && outer.bottom >= inner.bottom - 1;
 const ringAround = async (selector) => contains(await rect("#zgw-tour .tour-ring"), await rect(selector));
@@ -107,11 +107,11 @@ console.log("CHECKS " + checks.length);
 `;
 
 /**
- * The eight steps as the user walks them, with a capture of each; `tag` names the captures. The desktop walk leaves the
+ * The nine steps as the user walks them, with a capture of each; `tag` names the captures. The desktop walk leaves the
  * sidebar step with 다음 and saves a nickname at the profile step; the phone walk picks a row and keeps the old name.
  */
 const walk = (tag: string, phone: boolean) => `
-	check("tour starts by itself on the first visit", await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "1/8", { flagAtOpen, count: await text("#zgw-tour .tour-count") });
+	check("tour starts by itself on the first visit", await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "1/9", { flagAtOpen, count: await text("#zgw-tour .tour-count") });
 	const w = await words();
 	const expectedSentence = await inputSentence();
 	check("step 1 frames the composer, names the agent with one particle and asks for one character (text from the dictionary of the page language)", await ringAround("#input") && (await text("#zgw-tour .tour-text")) === expectedSentence && (await text("#zgw-tour .tour-hint")) === w.hintInput, { lang: await page.evaluate("document.documentElement.lang"), text: await text("#zgw-tour .tour-text"), hint: await text("#zgw-tour .tour-hint") });
@@ -131,7 +131,7 @@ const walk = (tag: string, phone: boolean) => `
 	${phone
 		? `await click("#conv-list li");
 	await step(3);
-	check("phone: a row click still goes on from step 2", (await text("#zgw-tour .tour-count")) === "3/8");`
+	check("phone: a row click still goes on from step 2", (await text("#zgw-tour .tour-count")) === "3/9");`
 		: `const activeRow = await text("#conv-list li.active, #agent-list li.active");
 	await click("#zgw-tour .tour-next");
 	await step(3);
@@ -143,17 +143,17 @@ const walk = (tag: string, phone: boolean) => `
 	const nameBefore = await text("#owner-profile .me-name");
 	await dbl("#owner-profile");
 	await visible("#owner-profile .me-name-input");
-	check("a double-click inside the hole opens the nickname field and the tour stays on step 3", (await page.evaluate("document.activeElement?.className")) === "me-name-input" && (await text("#zgw-tour .tour-count")) === "3/8");
+	check("a double-click inside the hole opens the nickname field and the tour stays on step 3", (await page.evaluate("document.activeElement?.className")) === "me-name-input" && (await text("#zgw-tour .tour-count")) === "3/9");
 	await shot("task-23-${tag}-3b-profile-edit");
 	${phone
 		? `await page.keyboard.press("Escape");
 	await hidden("#owner-profile .me-name-input");
-	check("phone: Esc in the field keeps the old name and does not end the tour", (await text("#owner-profile .me-name")) === nameBefore && await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "3/8", { nameBefore });`
+	check("phone: Esc in the field keeps the old name and does not end the tour", (await text("#owner-profile .me-name")) === nameBefore && await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "3/9", { nameBefore });`
 		: `await fill("#owner-profile .me-name-input", "투어닉");
 	await page.keyboard.press("Enter");
 	await hidden("#owner-profile .me-name-input");
 	await until("saved nickname", "fetch('/api/profile').then((res) => res.json()).then((body) => body.nickname === '투어닉')");
-	check("desktop: Enter saves the nickname through the page (the gateway profile changes) and the tour stays on step 3", (await text("#owner-profile .me-name")) === "투어닉" && (await text("#zgw-tour .tour-count")) === "3/8", { nameBefore });
+	check("desktop: Enter saves the nickname through the page (the gateway profile changes) and the tour stays on step 3", (await text("#owner-profile .me-name")) === "투어닉" && (await text("#zgw-tour .tour-count")) === "3/9", { nameBefore });
 	await shot("task-23-${tag}-3c-profile-saved");`}
 	await click("#zgw-tour .tour-next");
 	await step(4);
@@ -161,7 +161,7 @@ const walk = (tag: string, phone: boolean) => `
 	check("step 4 frames 새 세션 with a 다음 button and a shield over the real button", await ringAround("#rotate-session") && await isShown("#zgw-tour .tour-next") && (await text("#zgw-tour .tour-next")) === w.next && await isShown("#zgw-tour .tour-shield") && (await text("#zgw-tour .tour-hint")) === w.hintNext, { next: await text("#zgw-tour .tour-next"), hint: await text("#zgw-tour .tour-hint") });
 	const rotateBox = await rect("#rotate-session");
 	await page.mouse.click(rotateBox.left + rotateBox.width / 2, rotateBox.top + rotateBox.height / 2);
-	check("a click on the shielded 새 세션 button does nothing: still step 4, no session switch", (await text("#zgw-tour .tour-count")) === "4/8" && !(await isShown("#session-transition")));
+	check("a click on the shielded 새 세션 button does nothing: still step 4, no session switch", (await text("#zgw-tour .tour-count")) === "4/9" && !(await isShown("#session-transition")));
 	await shot("task-23-${tag}-4-new-session");
 	await click("#zgw-tour .tour-next");
 	await step(5);
@@ -183,16 +183,21 @@ const walk = (tag: string, phone: boolean) => `
 	check("step 8 closes the agents window and frames the settings button", !(await isShown("#agents")) && await ringAround("#toggle-settings"));
 	await shot("task-23-${tag}-8-settings");
 	await click("#toggle-settings");
+	await step(9);
+	check("step 9 (improvement 477) keeps the opened settings and frames the scheduled runs section with 다음 and a shield", await isShown("#settings") && await ringAround("#scheduled-runs-settings") && await inView("#scheduled-runs-settings") && await isShown("#zgw-tour .tour-next") && await isShown("#zgw-tour .tour-shield") && (await text("#zgw-tour .tour-hint")) === w.hintNext, { hint: await text("#zgw-tour .tour-hint"), section: await rect("#scheduled-runs-settings") });
+	check("the bubble stays inside the screen at step 9", await inView("#zgw-tour .tour-bubble"));
+	await shot("task-23-${tag}-9-scheduled-runs");
+	await click("#zgw-tour .tour-next");
 	await hidden("#zgw-tour");
-	check("the last click opens the settings, ends the tour and writes the done flag; the settings show 안내 투어 다시 보기", await isShown("#settings") && await isShown("#tour-replay") && (await flag()) === "1" && (await text("#tour-replay")) === w.replay, { flag: await flag(), replay: await text("#tour-replay") });
-	await shot("task-23-${tag}-9-done-settings");
+	check("다음 on the last step ends the tour, writes the done flag and leaves the settings open; the settings show 안내 투어 다시 보기", await isShown("#settings") && await isShown("#tour-replay") && (await flag()) === "1" && (await text("#tour-replay")) === w.replay, { flag: await flag(), replay: await text("#tour-replay") });
+	await shot("task-23-${tag}-9b-done-settings");
 `;
 
 const desktop = (webUrl: string) => `${common(webUrl, 1440, 900, false)}
 ${walk("desktop", false)}
 	await click("#tour-replay");
 	await visible("#zgw-tour");
-	check("안내 투어 다시 보기 closes the settings and starts the tour again at 1/8", !(await isShown("#settings")) && (await text("#zgw-tour .tour-count")) === "1/8" && (await page.evaluate("document.activeElement?.id")) === "input");
+	check("안내 투어 다시 보기 closes the settings and starts the tour again at 1/9", !(await isShown("#settings")) && (await text("#zgw-tour .tour-count")) === "1/9" && (await page.evaluate("document.activeElement?.id")) === "input");
 	await shot("task-23-desktop-10-replay");
 	await page.keyboard.press("Tab");
 	const afterTab = await page.evaluate("document.activeElement?.className ?? ''");
@@ -248,7 +253,7 @@ const missingTarget = (webUrl: string) => `${common(webUrl, 1440, 900, false)}
 	await step(4);
 	await click("#zgw-tour .tour-next");
 	await step(6);
-	check("a step whose target is missing (the inbox button hidden) is skipped: 4/8 goes straight to 6/8", (await text("#zgw-tour .tour-count")) === "6/8" && await ringAround("#toggle-agents"));
+	check("a step whose target is missing (the inbox button hidden) is skipped: 4/9 goes straight to 6/9", (await text("#zgw-tour .tour-count")) === "6/9" && await ringAround("#toggle-agents"));
 	await shot("task-23-desktop-12-missing-target-skipped");
 	await page.keyboard.press("Escape");
 	await hidden("#zgw-tour");
@@ -263,7 +268,7 @@ const missingTarget = (webUrl: string) => `${common(webUrl, 1440, 900, false)}
 	await visible("#tour-replay");
 	await click("#tour-replay");
 	await visible("#zgw-tour");
-	check("the tour can be skipped and replayed repeatedly; each replay starts at 1/8", (await text("#zgw-tour .tour-count")) === "1/8");
+	check("the tour can be skipped and replayed repeatedly; each replay starts at 1/9", (await text("#zgw-tour .tour-count")) === "1/9");
 	await page.keyboard.press("Escape");
 	await hidden("#zgw-tour");
 ${finish}`;
@@ -276,12 +281,12 @@ const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
 	const rowsTabbable = () => page.evaluate("[...document.querySelectorAll('#conv-list li, #agent-list li[data-conv]')].map((li) => li.getAttribute('tabindex'))");
 	const noTourMarks = () => page.evaluate("document.querySelectorAll('[data-tour-focus], [data-tour-inert], [inert]').length === 0");
 	const threadBefore = await text("#conv-thread");
-	check("keyboard: the tour starts with the focus in the composer", (await text("#zgw-tour .tour-count")) === "1/8" && (await active()) === "input", { active: await active() });
+	check("keyboard: the tour starts with the focus in the composer", (await text("#zgw-tour .tour-count")) === "1/9" && (await active()) === "input", { active: await active() });
 	const ring1 = await tabRing();
 	check("keyboard: step 1 cycle is the composer, 다음 and 건너뛰기", JSON.stringify(ring1) === JSON.stringify(["text-btn tour-next", "text-btn tour-skip", "input"]), { ring: ring1 });
 	await shot("task-23-fix-1-input-focus");
 	await pressKey("Enter");
-	check("keyboard: Enter in the composer sends nothing and stays on step 1", (await text("#zgw-tour .tour-count")) === "1/8" && (await count(".msg")) === 0);
+	check("keyboard: Enter in the composer sends nothing and stays on step 1", (await text("#zgw-tour .tour-count")) === "1/9" && (await count(".msg")) === 0);
 	await page.keyboard.type("안");
 	await step(2);
 	const rowsAt2 = await rowsTabbable();
@@ -321,15 +326,18 @@ const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
 	await step(8);
 	check("keyboard: Enter on + 에이전트 goes on; the settings button has the focus", !(await isShown("#agents")) && (await active()) === "toggle-settings", { active: await active() });
 	await pressKey("Enter");
+	await step(9);
+	check("keyboard: Enter on the settings button opens the settings and goes on; 다음 has the focus and the real scheduled runs section is inert", await isShown("#settings") && (await active()) === "text-btn tour-next" && (await page.evaluate("document.getElementById('scheduled-runs-settings').hasAttribute('inert')")), { active: await active() });
+	await pressKey("Enter");
 	await hidden("#zgw-tour");
-	check("keyboard: the last Enter opens the settings, ends the tour, writes the flag and leaves no tour attribute behind", await isShown("#settings") && (await flag()) === "1" && await noTourMarks(), { flag: await flag() });
+	check("keyboard: Enter on the last 다음 ends the tour, writes the flag, leaves no tour attribute behind and puts the focus on the title of the open settings", await isShown("#settings") && (await flag()) === "1" && await noTourMarks() && (await active()) === "settings-title", { flag: await flag(), active: await active() });
 	await shot("task-23-fix-7-done");
 	let reached = false;
 	for (let i = 0; i < 60 && !reached; i++) { await pressKey("Tab"); reached = (await active()) === "tour-replay"; }
 	check("keyboard: Tab inside the settings reaches 안내 투어 다시 보기", reached);
 	await pressKey("Enter");
 	await visible("#zgw-tour");
-	check("keyboard: Enter on the replay button starts the tour again at 1/8 with the composer focused", (await text("#zgw-tour .tour-count")) === "1/8" && (await active()) === "input", { active: await active() });
+	check("keyboard: Enter on the replay button starts the tour again at 1/9 with the composer focused", (await text("#zgw-tour .tour-count")) === "1/9" && (await active()) === "input", { active: await active() });
 	await pressKey("Escape");
 	await hidden("#zgw-tour");
 	check("keyboard: Escape skips; the page is clean and the real 새 세션 button is a normal tab stop again", await noTourMarks() && (await page.evaluate("(() => { const b = document.getElementById('rotate-session'); b.focus(); return document.activeElement === b; })()")), { rotated: await text("#conv-thread") === threadBefore });
