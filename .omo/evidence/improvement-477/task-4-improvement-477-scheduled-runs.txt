@@ -120,3 +120,26 @@ flaky tests: no timers, sleeps or real clock in the tests; all times are fixed I
 Scratch dir (own mktemp -d under $TMPDIR, scripts qa.ts/seed.ts/race.ts and two temp DBs) removed with rm -rf after the run;
 the race processes all exited before `wait` returned. Unit tests remove their temp dirs in afterEach. No gateway was started,
 no file under ~/.zigmini was opened.
+
+== Follow-up fix (verifier note on 55fbda52): occurrence CHECKs must fail, not be ignored ==
+Defect (confirmed by test): insertOccurrence used INSERT OR IGNORE. In SQLite, OR IGNORE also skips CHECK and NOT NULL
+violations, so claimScheduledOccurrence with an out-of-range source returned {kind:"claimed"} with 0 rows written, and the
+claim/overlap paths ignored insertOccurrence's boolean result.
+Fix: INSERT ... ON CONFLICT(schedule_id, due_at) DO NOTHING (only the primary key conflict is skipped; CHECK violations throw).
+claimScheduledOccurrence's claimed and overlap paths both go through written(): an insert that wrote nothing throws (the
+existence check runs in the same immediate transaction, so only a Store bug reaches it). recordScheduledOccurrence still
+returns the write result (false only on a primary key conflict).
+New test: "an occurrence that breaks a CHECK throws and is never reported as claimed or recorded" (source "cron" and state
+"done" passed through a cast -> both calls throw, no rows, then a valid claim is claimed).
+
+Before the fix (HEAD 55fbda52), env -i ... bun test test/unit/scheduled-runs-store.test.ts: exit=1
+  error: expect(received).toThrow()
+  Received function did not throw
+  (fail) an occurrence that breaks a CHECK throws and is never reported as claimed or recorded
+   13 pass
+   1 fail
+After the fix: exit=0, 14 pass, 0 fail, 96 expect() calls
+Related Store tests (work-store, store, omo-check-admission, decision-store): exit=0, 120 pass, 0 fail
+bunx tsc --noEmit: exit=0
+git grep "INSERT OR IGNORE INTO scheduled" src/store.ts: no match
+Cleanup: own mktemp dir under $TMPDIR removed with rm -rf (path checked first).

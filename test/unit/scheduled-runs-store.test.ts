@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../../src/store.ts";
-import { SCHEDULE_LIMIT, ScheduledRunStoreError, type ScheduledRunInput, type ScheduledWorkStart } from "../../src/schedule/run-types.ts";
+import { SCHEDULE_LIMIT, ScheduledRunStoreError, type OccurrenceRecord, type OccurrenceSource, type ScheduledRunInput, type ScheduledWorkStart } from "../../src/schedule/run-types.ts";
 
 const dirs: string[] = [];
 const stores = new Set<Store>();
@@ -161,6 +161,17 @@ test("record refuses a second row for the same occurrence and the cursor reads t
 	expect(store.lastRecordedDue(run.id)).toBe(DUE1);
 	expect(claim(store, run.id, DUE2).kind).toBe("overlap");
 	expect(store.lastRecordedDue(run.id)).toBe(DUE2);
+});
+
+test("an occurrence that breaks a CHECK throws and is never reported as claimed or recorded", () => {
+	const store = open();
+	const run = store.createScheduledRun(input, T0);
+	const source = "cron" as string as OccurrenceSource;
+	expect(() => store.claimScheduledOccurrence({ scheduleId: run.id, dueAt: DUE1, source, slot: "a", now: DUE1 })).toThrow();
+	const state = "done" as string as OccurrenceRecord["state"];
+	expect(() => store.recordScheduledOccurrence({ scheduleId: run.id, dueAt: DUE2, source: "timer", state, reason: null, now: DUE2 })).toThrow();
+	expect(store.recentScheduledOccurrences(run.id, 5)).toEqual([]);
+	expect(claim(store, run.id, DUE1).kind).toBe("claimed");
 });
 
 test("recent occurrences come newest first and stop at the limit", () => {

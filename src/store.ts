@@ -3988,9 +3988,14 @@ export class Store {
 		return row ? toOccurrence(row) : null;
 	}
 
+	/**
+	 * False only when the occurrence already has a row. Not INSERT OR IGNORE: that also skips CHECK and NOT NULL violations,
+	 * which must throw instead of looking like a written row.
+	 */
 	private insertOccurrence(occurrence: ScheduledOccurrence): boolean {
-		return this.db.query(`INSERT OR IGNORE INTO scheduled_run_occurrences (schedule_id, due_at, source, state, reason, detail, work_id, owner_slot,
-			script_timeout_s, work_limit_min, recorded_at, started_at, finished_at, work_cancel_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+		return this.db.query(`INSERT INTO scheduled_run_occurrences (schedule_id, due_at, source, state, reason, detail, work_id, owner_slot,
+			script_timeout_s, work_limit_min, recorded_at, started_at, finished_at, work_cancel_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT(schedule_id, due_at) DO NOTHING`)
 			.run(occurrence.scheduleId, occurrence.dueAt, occurrence.source, occurrence.state, occurrence.reason,
 				occurrence.detail === null ? null : JSON.stringify(occurrence.detail), occurrence.workId, occurrence.ownerSlot, occurrence.scriptTimeoutS,
 				occurrence.workLimitMin, occurrence.recordedAt, occurrence.startedAt, occurrence.finishedAt, occurrence.workCancelSentAt).changes === 1;
@@ -4013,18 +4018,21 @@ export class Store {
 			const existing = this.scheduledOccurrence(claim);
 			if (existing) return { kind: "exists", occurrence: existing };
 			const blocking = this.occurrenceWorkRows("schedule_id = ? AND state IN ('running','started')", claim.scheduleId).find(occurrenceOpen);
+			// The existence check above runs in this immediate transaction, so an insert that writes nothing is a Store bug:
+			// fail rather than report a claim or a skip with no row behind it.
+			const written = (occurrence: ScheduledOccurrence): ScheduledOccurrence => {
+				if (!this.insertOccurrence(occurrence)) throw new Error(`scheduled occurrence not written: ${occurrence.scheduleId}@${occurrence.dueAt}`);
+				return occurrence;
+			};
 			if (!blocking) {
-				const occurrence = this.newOccurrence(run, { dueAt: claim.dueAt, source: claim.source, state: "running", reason: null, detail: null,
-					ownerSlot: claim.slot, recordedAt: claim.now, finishedAt: null });
-				this.insertOccurrence(occurrence);
-				return { kind: "claimed", occurrence };
+				return { kind: "claimed", occurrence: written(this.newOccurrence(run, { dueAt: claim.dueAt, source: claim.source, state: "running", reason: null,
+					detail: null, ownerSlot: claim.slot, recordedAt: claim.now, finishedAt: null })) };
 			}
 			const reason = blocking.workId === null ? `blocked_by_script:${blocking.dueAt}` : `blocked_by:${blocking.workId}`;
 			const firstForWork = blocking.workId !== null && !this.db.query("SELECT 1 FROM scheduled_run_occurrences WHERE schedule_id = ? AND state = 'skipped_overlap' AND reason = ?")
 				.get(claim.scheduleId, reason);
-			const occurrence = this.newOccurrence(run, { dueAt: claim.dueAt, source: claim.source, state: "skipped_overlap", reason, detail: null,
-				ownerSlot: claim.slot, recordedAt: claim.now, finishedAt: claim.now });
-			this.insertOccurrence(occurrence);
+			const occurrence = written(this.newOccurrence(run, { dueAt: claim.dueAt, source: claim.source, state: "skipped_overlap", reason, detail: null,
+				ownerSlot: claim.slot, recordedAt: claim.now, finishedAt: claim.now }));
 			return { kind: "overlap", occurrence, blockingWorkId: blocking.workId, firstForWork };
 		}).immediate();
 	}
