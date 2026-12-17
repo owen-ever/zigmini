@@ -89,5 +89,124 @@ Checks against the plan's QA scenarios:
 ## Notes
 - Mutation guards for this module are planned in todo 12 (test/unit/scheduled-runs.guards.ts); none added here.
 
-## Cleanup
+## Cleanup (attempt 1)
 - <RUN_TMP> removed with rm -rf after the commit (receipt in the task DoneClaim). No processes started besides foreground bun test / tsc / bun -e, which exited.
+
+
+# Attempt 2 (verifier finding: DST edge for 00:00-00:59)
+Recorded 2026-12-17 (KST). Base HEAD 5e72a091 (todo 2 merged). <RUN_TMP> is a new own mktemp -d folder, removed at the end.
+
+## Finding and decision
+- Finding (independent verifier): occurrences() used localTimeAt (offset at 12:00Z of that day), so on DST days 00:00-00:59 landed on the wrong local date or an hour late (NY daily 00:00 around 2026-03-08 gave two runs on 03-07 and none on 03-08).
+- Orchestrator decision (plan authority): for scheduled runs only, a run for HH:MM on local date D starts at the earliest instant whose local date is D and local time is HH:MM or later. A repeated time runs at its first occurrence, a skipped time at the first instant after the gap, exactly one run per local date. The section 4 lines above for New York 02:30 (06:30Z) and 01:30 (06:30Z) are the attempt 1 behavior; the new expected values are 07:00Z and 05:30Z.
+- Reminders keep localTimeAt and the 12:00Z-offset method (plan "Must NOT have"); that DST edge is bug 623 (orchestrator records it in the patch notes). One-line comment on localTimeAt says so.
+
+## Change
+- src/schedule/run-time.ts: new firstLocalInstant(day, hhmm, tz) (exact local wall time from the two offsets around the day; inside a gap, a minute-level binary search for the clock change); occurrences() and validateRule's once check use it. Day iteration moved to localDaysAround(from, to, tz) and weekday(day), shared with reminders.
+- src/schedule/reminders.ts: planRoutines is back to its pre-todo-3 shape (localTimeAt per local day plus the weekday filter), using the shared localDaysAround and weekday. No behavior change.
+- test/unit/scheduled-run-time.test.ts: 19 DST rows (NY, Berlin, Lord_Howe start and end days, 00:00, 00:30, gap and repeated times), a 2026 sweep for 5 zones x 7 times, two once_in_past checks on the NY fall-back day. The New York 02:30 and 01:30 expectations were changed to the decided rule (recorded spec decision); "exactly one run that local day" is still asserted.
+
+## Before the fix (new tests on HEAD 5e72a091)
+$ env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="<RUN_TMP>" LANG=en_US.UTF-8 bun test test/unit/scheduled-run-time.test.ts
+exit 1
+(fail) occurrences > daylight saving day: America/New_York 2026-03-08 daily 00:00 runs exactly once that local day, at 2026-03-08T05:00:00.000Z [1.43ms]
+(fail) occurrences > daylight saving day: America/New_York 2026-03-08 daily 00:30 runs exactly once that local day, at 2026-03-08T05:30:00.000Z [1.22ms]
+(fail) occurrences > daylight saving day: America/New_York 2026-03-08 daily 02:30 runs exactly once that local day, at 2026-03-08T07:00:00.000Z [1.75ms]
+(fail) occurrences > daylight saving day: America/New_York 2026-11-01 daily 00:00 runs exactly once that local day, at 2026-11-01T04:00:00.000Z [1.06ms]
+(fail) occurrences > daylight saving day: America/New_York 2026-11-01 daily 00:30 runs exactly once that local day, at 2026-11-01T04:30:00.000Z [1.71ms]
+(fail) occurrences > daylight saving day: America/New_York 2026-11-01 daily 01:30 runs exactly once that local day, at 2026-11-01T05:30:00.000Z [1.65ms]
+(fail) occurrences > daylight saving day: Europe/Berlin 2026-03-29 daily 00:00 runs exactly once that local day, at 2026-03-28T23:00:00.000Z [2.75ms]
+(fail) occurrences > daylight saving day: Europe/Berlin 2026-03-29 daily 00:30 runs exactly once that local day, at 2026-03-28T23:30:00.000Z [1.58ms]
+(fail) occurrences > daylight saving day: Europe/Berlin 2026-03-29 daily 02:30 runs exactly once that local day, at 2026-03-29T01:00:00.000Z [1.49ms]
+(fail) occurrences > daylight saving day: Europe/Berlin 2026-10-25 daily 00:00 runs exactly once that local day, at 2026-10-24T22:00:00.000Z [1.86ms]
+(fail) occurrences > daylight saving day: Europe/Berlin 2026-10-25 daily 00:30 runs exactly once that local day, at 2026-10-24T22:30:00.000Z [1.31ms]
+(fail) occurrences > daylight saving day: Europe/Berlin 2026-10-25 daily 02:30 runs exactly once that local day, at 2026-10-25T00:30:00.000Z [1.04ms]
+(fail) occurrences > daylight saving day: Australia/Lord_Howe 2026-10-04 daily 00:00 runs exactly once that local day, at 2026-10-03T13:30:00.000Z [1.09ms]
+(fail) occurrences > daylight saving day: Australia/Lord_Howe 2026-10-04 daily 00:30 runs exactly once that local day, at 2026-10-03T14:00:00.000Z [1.43ms]
+(fail) occurrences > daylight saving day: Australia/Lord_Howe 2026-10-04 daily 02:15 runs exactly once that local day, at 2026-10-03T15:30:00.000Z [1.37ms]
+(fail) occurrences > daylight saving day: Australia/Lord_Howe 2026-04-05 daily 00:00 runs exactly once that local day, at 2026-04-04T13:00:00.000Z [1.30ms]
+(fail) occurrences > daylight saving day: Australia/Lord_Howe 2026-04-05 daily 00:30 runs exactly once that local day, at 2026-04-04T13:30:00.000Z [1.62ms]
+(fail) occurrences > daylight saving day: Australia/Lord_Howe 2026-04-05 daily 01:45 runs exactly once that local day, at 2026-04-04T14:45:00.000Z [1.36ms]
+(fail) occurrences > every day of 2026 in America/New_York: one run per local date at the local time, or at the first instant after a gap [154.68ms]
+(fail) occurrences > every day of 2026 in Europe/Berlin: one run per local date at the local time, or at the first instant after a gap [159.86ms]
+(fail) occurrences > every day of 2026 in Australia/Lord_Howe: one run per local date at the local time, or at the first instant after a gap [140.17ms]
+(fail) validateRule > a once rule at or before now is once_in_past; a later one is accepted [0.61ms]
+ 22 fail
+ 65 expect() calls
+Ran 43 tests across 1 file. [2.52s]
+Sample: NY 2026-03-08 daily 00:00 expected ["2026-03-08T05:00:00.000Z"], received [] (the run fell on 03-07); NY 2026-03-08 02:30 expected 07:00Z, received 06:30Z; NY 2026-11-01 00:00 expected 04:00Z, received 05:00Z.
+
+## After the fix
+$ env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="<RUN_TMP>" LANG=en_US.UTF-8 bun test test/unit/schedule.test.ts test/unit/scheduled-run-time.test.ts
+exit 0
+ 59 pass
+ 0 fail
+ 137 expect() calls
+Ran 59 tests across 2 files. [3.54s]
+(test/unit/schedule.test.ts is unchanged since base and all 16 of its tests pass)
+
+$ bunx tsc --noEmit
+exit 0 (no output)
+
+## Reminders have no behavior diff
+bun -e comparing planRoutines (14 routines: 7 times, daily and weekly [0,3]) and all-day planReminders (allDayHour 0) with the pre-todo-3 formulas, every 2-day window of 2026, 5 zones:
+import { planRoutines, planReminders, utcOffset } from "./src/schedule/reminders.ts";
+// The routine and all-day formulas as they were before todo 3 (git show 940f7f2e:src/schedule/reminders.ts lines 63, 110-116).
+const D = 86400000;
+let checked = 0, diffs = 0;
+for (const tz of ["Asia/Seoul", "America/New_York", "Europe/Berlin", "Australia/Lord_Howe", "UTC"]) {
+  const routines = ["00:00","00:30","01:30","02:30","03:00","09:00","23:59"].flatMap((time, i) => [{ id: "d" + i, time, title: "t" }, { id: "w" + i, time, title: "t", days: [0, 3] }]);
+  for (let from = Date.parse("2026-01-01T00:00:00Z"); from < Date.parse("2027-01-01T00:00:00Z"); from += 2 * D) {
+    const to = from + 2 * D;
+    const days = new Set(); for (let t = from - D; t <= to + D; t += D / 2) days.add(new Intl.DateTimeFormat("sv-SE", { timeZone: tz }).format(t));
+    const old = [];
+    for (const r of routines) for (const day of days) {
+      const fireAt = Date.parse(day + "T" + r.time + ":00" + utcOffset(tz, Date.parse(day + "T12:00:00Z")));
+      if (fireAt < from || fireAt >= to) continue;
+      if (r.days && !r.days.includes(new Date(Date.parse(day + "T12:00:00Z")).getUTCDay())) continue;
+      old.push("routine:" + r.id + "@" + new Date(fireAt).toISOString());
+    }
+    const now = planRoutines(routines, from, to, tz).map((p) => p.id);
+    checked++; if (JSON.stringify([...old].sort()) !== JSON.stringify([...now].sort()) || now.length !== old.length) diffs++;
+    const day = new Date(from).toISOString().slice(0, 10);
+    const allDayNew = planReminders([{ id: "e", title: "x", start: day, end: null, allDay: true, note: "", remindMinutes: null }], { defaultMinutes: 10, timeZone: tz, allDayHour: 0 })[0].fireAt;
+    const allDayOld = Date.parse(day + "T00:00:00" + utcOffset(tz, Date.parse(day + "T12:00:00Z")));
+    checked++; if (allDayNew !== allDayOld) diffs++;
+  }
+}
+console.log("reminders comparison windows checked:", checked, "differences:", diffs);
+Output (exit 0):
+reminders comparison windows checked: 1830 differences: 0
+
+## Manual QA rerun (attempt 1 snippet plus the verifier repro)
+Output (exit 0):
+seoul daily 09:00 x3 days: [ "2026-12-07T00:00:00.000Z", "2026-12-08T00:00:00.000Z",
+  "2026-12-09T00:00:00.000Z"
+]
+seoul weekly [1,3] one week: [ "2026-12-07T00:00:00.000Z", "2026-12-09T00:00:00.000Z" ]
+new_york daily 09:00 on 2026-03-08: [ "2026-03-08T13:00:00.000Z" ]
+new_york daily 02:30 on 2026-03-08: [ "2026-03-08T07:00:00.000Z" ]
+new_york daily 01:30 on 2026-11-01: [ "2026-11-01T05:30:00.000Z" ]
+validateRule 24:00: {"ok":false,"code":"invalid_rule"}
+validateRule 9:00: {"ok":false,"code":"invalid_rule"}
+validateRule days []: {"ok":false,"code":"invalid_rule"}
+validateRule days [7]: {"ok":false,"code":"invalid_rule"}
+validateRule days [1,1]: {"ok":false,"code":"invalid_rule"}
+validateRule date 2026-02-30: {"ok":false,"code":"invalid_rule"}
+validateRule past once 2026-12-07 09:59: {"ok":false,"code":"once_in_past"}
+repro America/New_York daily 00:00 2026-03-07T05:00:00Z .. 2026-03-09T05:00:00Z: [ "2026-03-07T05:00:00.000Z",
+  "2026-03-08T05:00:00.000Z", "2026-03-09T04:00:00.000Z"
+]
+repro Europe/Berlin daily 00:00 2026-03-27T23:00:00Z .. 2026-03-29T22:00:00Z: [ "2026-03-27T23:00:00.000Z",
+  "2026-03-28T23:00:00.000Z"
+]
+repro Australia/Lord_Howe daily 00:00 2026-10-02T13:30:00Z .. 2026-10-04T13:00:00Z: [ "2026-10-02T13:30:00.000Z",
+  "2026-10-03T13:30:00.000Z"
+]
+repro America/New_York daily 00:30 2026-10-31T04:00:00Z .. 2026-11-02T05:00:00Z: [ "2026-10-31T04:30:00.000Z",
+  "2026-11-01T04:30:00.000Z"
+]
+Checks: NY 02:30 on 2026-03-08 -> 07:00Z (03:00 EDT, first instant after the gap); NY 01:30 on 2026-11-01 -> 05:30Z (first 01:30, EDT). The verifier repro now gives one run per local date at local 00:00: NY 03-07 05:00Z, 03-08 05:00Z, 03-09 04:00Z (all 00:00 local); Berlin 03-28 and 03-29 at 00:00 local (23:00Z the day before); Lord_Howe 10-03 and 10-04 at 00:00 local (13:30Z the day before); NY 00:30 on 10-31 and 11-01 at 04:30Z (00:30 EDT). Invalid inputs and once_in_past unchanged.
+
+## Cleanup (attempt 2)
+- <RUN_TMP> removed with rm -rf after the commit (receipt in the task DoneClaim). Only foreground bun test, tsc, bun -e and zigmini scan were started, and all of them exited.

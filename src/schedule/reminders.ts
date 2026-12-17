@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { NotionRoutines, NotionSchedule, type ScheduleEvent } from "./notion.ts";
 import type { Store } from "../store.ts";
-import { localTimeAt, occurrences, ROUTINE_TIME, utcOffset } from "./run-time.ts";
+import { localDaysAround, localTimeAt, ROUTINE_TIME, utcOffset, weekday } from "./run-time.ts";
 
 export { utcOffset };
 
@@ -95,10 +95,13 @@ function offsetMinutes(offset: string): number {
 /** Every occurrence of the routines with a fire time in [from, to); the id carries the occurrence time. */
 export function planRoutines(routines: Routine[], from: number, to: number, timeZone: string): PlannedReminder[] {
 	const planned: PlannedReminder[] = [];
+	const days = localDaysAround(from, to, timeZone);
 	for (const r of routines) {
 		if (!ROUTINE_TIME.test(r.time)) continue;
-		const rule = r.days ? { kind: "weekly" as const, days: r.days, time: r.time } : { kind: "daily" as const, time: r.time };
-		for (const fireAt of occurrences(rule, from, to, timeZone)) {
+		for (const day of days) {
+			const fireAt = localTimeAt(day, r.time, timeZone);
+			if (fireAt < from || fireAt >= to) continue;
+			if (r.days && !r.days.includes(weekday(day))) continue;
 			const id = `routine:${r.id}@${new Date(fireAt).toISOString()}`;
 			planned.push({ id, fireAt, data: routinePayload(r, id, fireAt, timeZone) });
 		}
