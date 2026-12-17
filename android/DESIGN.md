@@ -154,8 +154,9 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   The hub has a dashed ring, and 6 fixed work slots in 3 left/right rows (`card`, 4dp, corner brackets in a per-work hue from
   botName / warn / ok / accent / text) on curved links with hue ports on the hub. Cards are 96dp high with 116dp row spacing.
   A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
-  says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". Finished cards (completed, failed,
-  cancelled) show "눌러 비우기"; tapping them clears their slot through the gateway. Other cards cannot be cleared.
+  says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". Completed and cancelled cards
+  show "눌러 비우기"; tapping them clears their slot through the gateway. Other cards cannot be cleared: a broken card
+  (bug 597) and a failed card (bug 624) stay until the work moves on.
   Empty slots have a dashed neutral outline and "빈 칸". Long-press any filled card to show its full title in an in-tree
   bubble clamped inside the drawing; tapping anywhere hides it, and another long press replaces it (same card hides it).
   Below: a caption pill (latest change: title · state · relative time,

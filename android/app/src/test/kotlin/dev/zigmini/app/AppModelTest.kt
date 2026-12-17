@@ -342,35 +342,40 @@ class AppModelTest {
     }
 
     @Test
-    fun brokenUnresponsiveAndUnknownSlotsCannotBeDismissedButAFinishedOneCan() {
+    fun brokenFailedUnresponsiveAndUnknownSlotsCannotBeDismissedButCompletedAndCancelledOnesCan() {
         val broken = WorkStatusItem(WorkItemKind.Work, "broken", "main", "고장 작업", WorkItemState.Broken, "2026-10-03T00:00:00Z")
+        val failed = broken.copy(id = "failed", state = WorkItemState.Failed)
         val unresponsive = broken.copy(id = "unresponsive", state = WorkItemState.Unresponsive)
         val unknown = broken.copy(id = "unknown", state = WorkItemState.Unknown)
         val done = broken.copy(id = "done", state = WorkItemState.Completed)
-        val status = WorkStatus(4, listOf(broken, unresponsive, unknown, done))
-        val reply = WorkStatus(5, listOf(unresponsive, unknown), listOf(null, unresponsive, unknown, null, null, null))
+        val stopped = broken.copy(id = "stopped", state = WorkItemState.Cancelled)
+        val status = WorkStatus(4, listOf(broken, failed, unresponsive, unknown, done, stopped))
+        val afterDone = WorkStatus(5, listOf(broken, failed, unresponsive, unknown, stopped), listOf(broken, failed, unresponsive, unknown, null, stopped))
+        val reply = WorkStatus(6, listOf(broken, failed, unresponsive, unknown), listOf(broken, failed, unresponsive, unknown, null, null))
         val calls = mutableListOf<String>()
         val model = AppModel(app, AppModelTestHooks(
             initialState = UiState(workStatus = status),
             decisions = { _, _ -> DecisionsPage() },
             answerDecision = { _, _ -> null },
-            dismissWork = { id -> calls.add(id); reply },
+            dismissWork = { id -> calls.add(id); if (id == "done") afterDone else reply },
         ))
         model.dismissWorkSlot("broken")
+        model.dismissWorkSlot("failed")
         model.dismissWorkSlot("unresponsive")
         model.dismissWorkSlot("unknown")
         drainMain()
-        assertTrue(calls.isEmpty())
+        assertTrue("a failed slot is not cleared (bug 624), like a broken one (bug 597)", calls.isEmpty())
         assertEquals(status, model.ui.value.workStatus)
         model.dismissWorkSlot("done")
+        model.dismissWorkSlot("stopped")
         drainMain()
-        assertEquals(listOf("done"), calls)
+        assertEquals(listOf("done", "stopped"), calls)
         assertEquals(reply, model.ui.value.workStatus)
     }
 
     @Test
     fun dismissFailureKeepsTheSlotAndShowsTheNotice() {
-        val finished = WorkStatusItem(WorkItemKind.Work, "failed", "main", "실패 작업", WorkItemState.Failed, "2026-10-03T00:00:00Z")
+        val finished = WorkStatusItem(WorkItemKind.Work, "done", "main", "완료 작업", WorkItemState.Completed, "2026-10-03T00:00:00Z")
         val status = WorkStatus(4, listOf(finished))
         var calls = 0
         val model = AppModel(app, AppModelTestHooks(
@@ -379,11 +384,11 @@ class AppModelTest {
             answerDecision = { _, _ -> null },
             dismissWork = { calls++; throw GatewayException(409, "not_finished") },
         ))
-        model.dismissWorkSlot("failed")
+        model.dismissWorkSlot("done")
         drainMain()
         assertEquals(status, model.ui.value.workStatus)
         assertEquals("Could not clear the slot. Tap again in a moment.", model.ui.value.notice)
-        model.dismissWorkSlot("failed")
+        model.dismissWorkSlot("done")
         drainMain()
         assertEquals("failure releases the in-flight guard", 2, calls)
     }

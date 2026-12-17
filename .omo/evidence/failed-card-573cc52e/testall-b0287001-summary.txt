@@ -1,0 +1,15 @@
+test:all on b0287001 (env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all), exit 0
+TREE_CHECK before rows=0
+TEST_SPLIT shared files=421 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=421 alone=5 failed=none
+TEST_SPLIT shared files=151 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=151 alone=3 failed=none
+TREE_CHECK result clean
