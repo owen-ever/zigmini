@@ -21,6 +21,8 @@ No product code changed. Paths are written from the repository root; the home fo
 
 ## Steps
 
+The 01/02 captures (`01-proposal-card-1280.png`, `01b-…`, `02-proposal-card-390.png`) show the card before card fix b5a535ac. The card on the final tree is in `../F3/screenshots/07-proposal-card-1280.png` and `../F3/screenshots/08-proposal-card-390.png` (`../F3/README.md`, step 3).
+
 | n | local time | action | observable | result |
 |---|---|---|---|---|
 | 1 | 19:00 | main proposes `아침 메일 확인`: every day 09:00, a script (`printf '받은 메일을 확인하고 할 일 목록을 보고하세요\n'`), folder `/tmp`; tool result `{"decision_id":"ba32bc8c-…","state":"open"}` | `GET /api/settings/scheduled-runs`: 0 schedules. Web inbox: one card titled "예약 작업으로 만들까요?" with name, cadence "매일 09:00 (시간대 Asia/Seoul)", kind, folder, limits, the script in a `<pre>` block and the sentence "허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다."; buttons 예 / 아니오 / 답변 보내기. No home path, temp path or `@` in the inbox text. `01-proposal-card-1280.png`, `01b-proposal-card-warning-1280.png` (card body scrolled to the warning), `02-proposal-card-390.png` | PASS |

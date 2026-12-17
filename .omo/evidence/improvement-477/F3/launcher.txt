@@ -1,0 +1,6 @@
+19:32:04 $ bun host/heavy-slot.ts run test --clean-env -- bun "<scratch>/launcher.ts" "<scratch>/stop" "<scratch>/restart" "<scratch>/run"
+19:32:11 SRQ_READY {"webUrl":"http://127.0.0.1:60044","workDir":"<tmp>/work","gatewayPid":97630,"home":"<tmp>/gateway"}
+19:35:17 SRQ_RESTARTING 2026-12-17T10:35:17.248Z oldPid=97630
+19:35:19 SRQ_RESTARTED 2026-12-17T10:35:19.400Z {"webUrl":"http://127.0.0.1:60044","gatewayPid":3351}
+19:35:52 SRQ_CLEANED
+LAUNCHER_EXIT 0
