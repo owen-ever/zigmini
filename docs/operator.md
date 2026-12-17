@@ -2,7 +2,7 @@ English | [한국어](operator.ko.md)
 
 # zigmini-gateway operation and development guide
 
-This document is a guide for the operators and the development agents of this repository. It covers the production gateway installed with npm, deployment, the bridge, the branch and release rules, and the tests. The guide for users who install with npm is in the [README](../README.md). Code paths in this document (`host/...`, `src/...` and so on) are relative to the repository root.
+This document is a guide for the operators and the development agents of this repository. It covers the production gateway installed with npm, deployment, the bridge, the branch and release rules, and the tests. The guide for users who install with npm is in the [setup guide](setup.md), and the project overview is in the [README](../README.md). Code paths in this document (`host/...`, `src/...` and so on) are relative to the repository root.
 
 
 This is the gateway of zigmini (a personal AI assistant in the role of JARVIS). It sits between the clients and the execution core (the engine) and handles conversation routing, event records, approval relay and speech recognition. For the design, see `docs/design-v0.md`.
@@ -72,7 +72,7 @@ Use the updated gateway and app together. Do not use production notifications to
 
 ## Run
 
-Production installation and operation use the npm package. The installation procedure is ["Install" in the README](../README.md#install).
+Production installation and operation use the npm package. The installation procedure is ["Install" in the setup guide](setup.md#install).
 
 ```sh
 zigmini start                      # register the gateway and the bridge with launchd and start them
@@ -82,7 +82,7 @@ zigmini restart [gateway|bridge]   # restart
 zigmini stop                       # stop the gateway and the bridge. Engine works in progress also end
 ```
 
-The security check of user messages is on by default; turn it off or on with the "Message check before the engine" switch in the web or app settings. The "Output check" switch is described under "Security check" in the README; the "Formal verification" group is hidden for now (bug 377). Held messages live only in gateway memory, so a restart drops them unsent. See "Security check" in the README. You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
+The security check of user messages is on by default; turn it off or on with the "Message check before the engine" switch in the web or app settings. The "Output check" switch is described under ["Security check" in the setup guide](setup.md#security-check); the "Formal verification" group is hidden for now (bug 377). Held messages live only in gateway memory, so a restart drops them unsent. See ["Security check" in the setup guide](setup.md#security-check). You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
 
 During development, do not use the production home (`~/.zigmini`) and the production ports. Start with a temporary home (`ZIGMINI_HOME`) and other ports. The contract test harness (`test/contract/harness.ts`) is an example. Remove the production `ZGW_*` and `ZIGMINI_*` variables from the test shell (bug 97).
 
@@ -332,7 +332,7 @@ Each production deployment (npm publication and update after the `main` merge, o
       - The script checks that the tarball is the one in `pack.json` (sha256), extracts it to a temporary folder and publishes that folder. A folder publish sends the same bytes and no location fields.
       - Before the real publish, it publishes once to a local capture registry on `127.0.0.1` and checks the document that npm sends: no `_resolved`, `_from`, `_where` or `_location`, 0 home paths, Mac user names or private strings in any field, the `latest` tag, and the uploaded bytes equal to the checked tarball. If a check fails, it stops before the real publish with exit code 1.
       - Then it runs the install and update check on the same tarball (improvement 393, `scripts/fresh-install-check.ts --release-gate`). There is no option to skip it. It takes about 30 to 60 minutes, so an OTP code given with `--otp` may expire; run the command without `--otp` when the account does not ask for one. Both parts use a temporary home under `~/.zigmini/qa/zigmini-qa-32-<id>` (never `/tmp` or the OS temp folder; the cleanup moves it to the Trash), a temporary Bun, ports 18640-18645 and launchd labels `com.zigmini.qa-32.<id>.*`. They never touch the production files in `~/.zigmini` (only `~/.zigmini/qa`), port 8700 or the production launchd jobs, and they clean up their processes, labels and folders on success, failure and stop.
-        - The temporary Bun only checks the README install steps. The test services that launchd starts (gateway, bridge, updater, and their engines) use the service Bun: the same Bun file that the production updater runs. The check reads it from `~/Library/LaunchAgents/com.zigmini.updater.plist` (`ProgramArguments`, read only) and uses its real path, for example `/opt/homebrew/Cellar/bun/1.4.2/bin/bun`. Without that plist, the check stops (bug 396).
+        - The temporary Bun only checks the install steps of the setup guide (`docs/setup.md`). The test services that launchd starts (gateway, bridge, updater, and their engines) use the service Bun: the same Bun file that the production updater runs. The check reads it from `~/Library/LaunchAgents/com.zigmini.updater.plist` (`ProgramArguments`, read only) and uses its real path, for example `/opt/homebrew/Cellar/bun/1.4.2/bin/bun`. Without that plist, the check stops (bug 396).
         - Why: macOS remembers the network volume (`/home`) permission for each program path. The temporary Bun had a new path in every run, so macOS asked again in every run, and a question with no answer stopped the check. The production Bun already has this permission, so the check shows no question.
         - Remaining risk: when the production Bun path changes (for example a Homebrew Bun upgrade), macOS asks once for the new path, for the production updater and for this check. Allow it once.
         - New install: it installs the tarball with `bun add -g`, runs `zigmini setup --non-interactive`, and waits until `/api/health` shows `omo: ready` and the gateway and `zigmini --version` show the new version.
@@ -359,7 +359,7 @@ Do not reuse or change numbers, tags or releases that are already assigned, incl
 
 #### Release signing key
 
-The APK in the npm package (`./android/build.sh release`) is signed with only one release key. Key rotation (lineage) is not used. The SHA-256 fingerprint of the certificate is below. It is the same value as in the "App signing fingerprint" section of the public README.
+The APK in the npm package (`./android/build.sh release`) is signed with only one release key. Key rotation (lineage) is not used. The SHA-256 fingerprint of the certificate is below. It is the same value as in the ["App signing fingerprint"](setup.md#app-signing-fingerprint) section of the setup guide.
 
 ```text
 F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53:B2:5C:94:77:8C
@@ -772,7 +772,7 @@ Schedule times use the gateway time zone: `ZGW_TIMEZONE` when it's set, otherwis
 
 ## Documentation languages
 
-- The user and public documents have an English default file and a Korean file in the same folder: `README.md` and `README.ko.md`, `docs/operator.md` and `docs/operator.ko.md`, `docs/second-mac-check.md` and `docs/second-mac-check.ko.md`, `android/README.md` and `android/README.ko.md`. The first line of each file links to the other language.
+- The user and public documents have an English default file and a Korean file in the same folder: `README.md` and `README.ko.md`, `docs/setup.md` and `docs/setup.ko.md`, `docs/operator.md` and `docs/operator.ko.md`, `docs/second-mac-check.md` and `docs/second-mac-check.ko.md`, `android/README.md` and `android/README.ko.md`. The first line of each file links to the other language.
 - A commit that changes one of these documents changes the English file and the Korean file together in the same commit.
 - `CHANGELOG.md`, the agent rules (`AGENTS.md`, `assets/agent/gateway-rules.md`), the internal records (`docs/patch-notes-next.md`, `docs/open-issues.md`, the design documents) and `host/omo-check/patches/README.md` have only one file.
 - The npm package contains `README.md` (shown on the npm page) and `README.ko.md`. The other Korean files are not in the package, like their English files.
