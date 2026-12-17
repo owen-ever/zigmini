@@ -1,0 +1,24 @@
+{
+  "target": "improvement 477 web/schedules.js Scheduled runs settings",
+  "seed": 952578893,
+  "count": 24,
+  "candidates": 103,
+  "excluded": {},
+  "ms": 215,
+  "results": [
+    {
+      "id": "web/schedules.js#number-shift#0#if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "file": "web/schedules.js",
+      "line": 73,
+      "operator": "number-shift",
+      "before": "\tif (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "after": "\tif (form.cadence === \"weekly\" && form.days.length === 1) return refuse(\"days\", \"days_required\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 71
+    }
+  ],
+  "survivors": [
+    "web/schedules.js#number-shift#0#if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");"
+  ]
+}
