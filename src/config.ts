@@ -46,6 +46,11 @@ function env(name: string, fallback: string): string {
 	return value === undefined || value === "" ? fallback : value;
 }
 
+/** ZGW_TIMEZONE when set, else the Mac's system zone, else UTC (bug 621: a fixed Asia/Seoul was wrong for other installs). */
+export function timeZoneSetting(): string {
+	return env("ZGW_TIMEZONE", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+}
+
 export function loadConfig(): GatewayConfig {
 	const paths = runtimePaths();
 	return {
@@ -78,7 +83,7 @@ export function loadConfig(): GatewayConfig {
 		transcriptDir: paths.transcripts,
 		mediaDir: paths.media,
 		mediaHostDir: process.env.ZGW_MEDIA_HOST_DIR || null,
-		timeZone: env("ZGW_TIMEZONE", "Asia/Seoul"),
+		timeZone: timeZoneSetting(),
 		notionTokenFile: paths.notionTokenFile,
 		scheduleFile: paths.scheduleFile,
 		remindDefaultMinutes: Number(env("ZGW_REMIND_DEFAULT_MIN", "10")),

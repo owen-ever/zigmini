@@ -583,6 +583,7 @@ git, `lsof`, `ps` 명령이 실패해도 남깁니다(`git_failed`, `process_che
 | `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 설치는 `zigmini setup`이 full-access로 씀) | 세션을 열 때 쓰는 엔진 권한 프리셋 |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini/secrets/omo-ws-token | 브리지 토큰 파일 |
 | `ZGW_OMO_CWD` | $HOME | 엔진이 작업할 호스트 경로 |
+| `ZGW_TIMEZONE` | 맥의 시스템 시간대(읽지 못하면 UTC) | 반복 알림, 대화 기록, 일정 CLI가 쓰는 시간대. `Asia/Seoul` 같은 IANA 이름 |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT 제공자 어댑터 |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT 서버 주소 |
 | `ZGW_STT_LANGUAGE` | ko | 인식 언어 |
