@@ -315,6 +315,7 @@
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 616 | [engine-request-rules·engine-turn-stats 변이 시험이 증거 폴더를 지정하지 않으면 시험 입력 폴더에 결과 파일을 씀](#616-engine-request-rulesengine-turn-stats-변이-시험이-증거-폴더를-지정하지-않으면-시험-입력-폴더에-결과-파일을-씀) | 미착수 | 미정 | 미배정 |
+| 620 | [맥 웹 Claude 브라우저 로그인이 승인 안내 대신 코드 붙여 넣기 안내를 보여 줌](#620-맥-웹-claude-브라우저-로그인이-승인-안내-대신-코드-붙여-넣기-안내를-보여-줌) | 수정 완료·배포 대기 | 다음 배포 | 작업 4039acbb |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1370,6 +1371,21 @@
 - **검증:** 같은 계약 시험이 18판에서는 기기 ID 문구 2건과 `The operation was aborted.` 1건으로 실패하고, 19판에서는 Continue with ChatGPT 새 로그인(두 번 모두 같은 기기 ID, 엔진 설정 파일의 `deviceId`와 같음)·다시 로그인(그 계정의 `client_id`)이 로그인 주소까지 가고 취소는 `Login cancelled`로 끝났습니다(`.omo/evidence/fix-617-618-d561970e/runs/`).
 - **담당 / 예정 버전 / 상태:** d561970e / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`repro-gpt-login-output.txt`의 `A_END`·`B_END`·`C_SIWC`·`D_SIGNEDOUT`·`E_LEGACY` 줄).
+
+### 620. 맥 웹 Claude 브라우저 로그인이 승인 안내 대신 코드 붙여 넣기 안내를 보여 줌
+
+- **발견:** 2026-12-17 KST, main이 코드로 확인했습니다. 운영자는 확인함 「웹 안내 결함」에서 "지금 고침"을 골랐습니다.
+- **증상(확인됨, 코드 흐름):** 맥 웹 「모델 계정」에서 Claude 로그인(로그인, 계정 추가, 다시 로그인)을 시작하고 "Browser login (default)"을 고르면, 맨 위 줄이 "로그인 과정에서 묻습니다:"입니다. 로그인 주소 아래에는 엔진 질문 "Paste the code Anthropic shows after you sign in:", 안내 "Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요.", 코드 칸이 펼쳐져 있습니다. 브라우저 방식은 주소를 열어 승인하면 끝나고 코드가 필요 없는데, 화면은 코드를 붙여 넣어야 하는 것처럼 보입니다.
+- **원인(확인됨, 코드 흐름):**
+  1. 엔진 `anthropic-subscription/oauth-login.js`의 `signInThroughCli`(103-150줄)는 Browser 방식에서도 예비 코드 질문을 엽니다(`onManualUrl` → `pasteCodes`). 빈 답이면 브라우저 콜백을 기다리고, 로그인이 끝나면 질문을 스스로 닫습니다. 작업 d561970e의 격리 확인에서도 Browser login 뒤 상태가 `prompt`이고 질문이 이 입력 질문이었습니다(그 브랜치의 `.omo/evidence/fix-617-618-d561970e/runs/isolated-browser-mode.raw.txt`).
+  2. 게이트웨이 `src/accounts/service.ts`의 `answer`(283줄)는 방식 선택의 답을 로그인 상태에 남기지 않습니다. 그래서 로그인 보기(`snapshot`, 708줄)에 어느 방식인지가 없습니다.
+  3. 웹 `web/accounts.js`의 `helperKey`(142-147줄)는 Claude의 이름 질문이 아닌 입력 질문에 늘 `accounts.helper.claude.paste`(`web/i18n/accounts.js` 74줄)를 붙이고, `loginLine`(149줄)은 `prompt` 상태에 "로그인 과정에서 묻습니다:"를 씁니다. 웹은 방식을 모르므로 Copy code 방식과 같은 화면을 그립니다.
+- **영향 범위:** 맥 웹의 Claude Browser login(로그인, 계정 추가, 다시 로그인)입니다. 로그인 자체는 주소에서 승인하면 끝나고, 안내만 틀립니다. Copy code 방식과 폰 앱(게이트웨이가 Copy code로 고정, `src/accounts/api.ts` 26줄 `PHONE_METHODS`)은 영향이 없습니다.
+- **고치는 방향(운영자 결정):** 게이트웨이가 Claude 방식 선택의 답(Browser/Copy code)을 로그인 상태에 남깁니다. 웹은 Browser 방식이면 "주소를 눌러 승인하면 끝납니다"라고 안내하고, 코드 칸은 "승인이 끝나지 않을 때만 쓰는 예비 칸"으로 접어 둡니다. Copy code 방식과 폰 앱은 그대로입니다.
+- **고친 내용(작업 4039acbb):** 게이트웨이 `answer`가 Claude 방식 선택의 답을 `CLAUDE_LOGIN_METHODS`의 라벨로 알아보고 로그인 상태에 `method`(`browser`/`copy_code`)로 남깁니다. 다른 공급자의 같은 라벨과 입력 질문의 답은 방식을 바꾸지 않습니다. 로그인 보기가 이 값을 내보내고, 웹은 Browser 방식이면 맨 위 줄을 "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다."로 쓰고, 코드 질문 전체를 닫힌 "승인이 끝나지 않을 때만 쓰는 예비 칸" 안에 둡니다. Copy code 방식, 방식이 없는 보기, 다른 공급자, 이름 질문과 방식 선택은 전과 같습니다.
+- **검증:** 같은 새 시험 3개가 고치기 전 코드에서 실패하고 고친 뒤 통과했습니다(`.omo/evidence/fix-620-4039acbb/red-before-fix.txt`, `green-after-fix.txt`). 격리 게이트웨이와 실제 엔진(5.1.79-zgw.18 계약 엔진, 실제 HOME)으로 Claude "계정 추가" → Browser login 화면을 고치기 전·후로 확인하고 로그인을 취소했습니다(`runs/screen-before.txt`, `runs/screen-after.txt`).
+- **담당 / 예정 버전 / 상태:** 작업 4039acbb / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 

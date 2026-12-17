@@ -1,0 +1,90 @@
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all
+Tested commit: cb7ba23c (fix 699c0c30 + evidence b1aa4e44 + origin/dev 54f267f3 + fix/login-617-618-d561970e c18281e5)
+Exit: rc=0
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-CQ01xq
+ 6823 pass
+ 0 fail
+Ran 6823 tests across 420 files. [513.39s]
+TEST_SPLIT shared files=420 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.70s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [14.72s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [819.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [171.04s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [57.38s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=420 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-9WMQ8r
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [8.78s]
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [57.05s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [8.46s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [24.64s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [8.85s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [13.49s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [8.02s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [10.10s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [8.64s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [9.19s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [9.83s]
+ 600 pass
+ 1 skip
+ 0 fail
+Ran 601 tests across 151 files. [4044.32s]
+TEST_SPLIT shared files=151 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [36.30s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [28.19s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [73.41s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=151 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean

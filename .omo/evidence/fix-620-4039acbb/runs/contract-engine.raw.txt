@@ -1,0 +1,2 @@
+$ bun host/heavy-slot.ts run omo-check --clean-env -- bun test/fixtures/contract-engine.ts
+CONTRACT_ENGINE <user cache>/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo

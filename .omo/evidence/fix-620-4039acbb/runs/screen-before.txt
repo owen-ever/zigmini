@@ -1,0 +1,5 @@
+Before the fix (worktree f284a90f with the new tests only), isolated gateway on a free localhost port (contract engine 5.1.79-zgw.18, real HOME, isolated agent folder), Aside CLI tab (aside repl), Korean UI.
+Steps: Settings > Model accounts > Claude "계정 추가" > name prompt Enter (blank) > "Browser login (default)".
+SHOWN {"line":"로그인 과정에서 묻습니다:","link":"https://claude.com/cai/oauth/authorize","title":"Paste the code Anthropic shows after you sign in:","helper":"Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요.","fieldVisible":true,"spareFold":0,"spareOpen":null,"spareSummary":null}
+Then "로그인 취소": AFTER_CANCEL {"note":"로그인을 취소했습니다.","loginPanel":0}
+Screenshot of the Claude row (local only; .omo/**/*.jpg is gitignored, the address query is visible in it): .omo/evidence/fix-620-4039acbb/screen-before-ko.jpg

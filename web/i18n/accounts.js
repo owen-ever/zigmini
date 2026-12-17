@@ -57,6 +57,10 @@ const STRINGS = [
 	["accounts.login.starting", "Starting the sign-in…", "로그인을 시작하는 중…"],
 	["accounts.login.url", "Open the address below and sign in. This page follows along.", "아래 주소를 열어 로그인하세요. 이 화면이 진행 상황을 따라갑니다."],
 	["accounts.login.prompt", "The sign-in asks:", "로그인 과정에서 묻습니다:"],
+	// Bug 620: a Claude Browser login, with the engine's code prompt folded under accounts.login.spare
+	["accounts.login.browser", "Open the address below and approve. That finishes the sign-in, and this page moves on by itself.",
+		"아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다."],
+	["accounts.login.spare", "Spare field, only if the approval does not finish", "승인이 끝나지 않을 때만 쓰는 예비 칸"],
 	["accounts.login.done", "Signed in.", "로그인했습니다."],
 	["accounts.login.failed.unsafe_url", "The sign-in was stopped: its address was not an https address.", "로그인을 멈췄습니다. 로그인 주소가 https 주소가 아니었습니다."],
 	["accounts.login.failed.deadline", "The sign-in took longer than 15 minutes and was stopped. Start it again.", "로그인이 15분을 넘겨 멈췄습니다. 다시 시작하세요."],
