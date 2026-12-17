@@ -1315,11 +1315,12 @@ export const PROPOSAL_GUARDS: readonly Guard<Modules>[] = [
 			}
 		});
 	} },
-	{ name: "a-create-proposal-is-checked-like-the-web-form-and-opens-one-closed-confirm-card-with-its-digest", async run(m) {
+	{ name: "a-create-proposal-is-checked-like-the-web-form-and-opens-one-live-confirm-card-with-its-digest", async run(m) {
 		await withProposals(m, async (h) => {
 			const id = await h.propose({ action: "create", fields: h.fields() });
 			const card = h.store.getDecision(id);
-			deepStrictEqual([card?.method, card?.permission, card?.required, card?.bindingState, card?.status], ["confirm", false, false, "closed", "pending"]);
+			// b5a535ac: a live binding with no reason, so the card does not read as a question asked again (report_only).
+			deepStrictEqual([card?.method, card?.permission, card?.required, card?.bindingState, card?.reason, card?.status], ["confirm", false, false, "live", null, "pending"]);
 			const stored = h.store.scheduledRunProposal(id);
 			deepStrictEqual([stored?.state, stored?.reason, stored?.scheduleId, stored?.proposal],
 				["open", null, null, { action: "create", scheduleId: null, expectedRevision: null, timeZone: SEOUL, fields: h.checked() }]);
