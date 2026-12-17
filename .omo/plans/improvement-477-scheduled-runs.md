@@ -245,7 +245,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - `printf 'Aside로 메일 확인 후 보고\n'` → output; `#!/bin/sh` 줄이 있는 스크립트 → output; `exit 0`만 → empty; text 종류 → 프로세스 없이 output; 스크립트가 `env`를 출력하면 `ZGW_SCHEDULE_ID`는 있고 `ZGW_PORT`·`ZIGMINI_HOME`·`PI_SESSION_FILE`은 없음(시험이 이 변수들을 미리 넣은 상태에서). failure - `exit 3` → `script_exit:3`과 stderr 앞부분; 이름 붙은 파이프를 읽으며 멈춘 스크립트 + 상한 1초 → `script_timeout`, 그 뒤 프로세스 없음; 17KiB 출력 → `output_too_large`; 실행 중 만든 가짜 비밀 값(실행 때 문자열을 이어 붙여 만든, 기존 규칙에 걸리는 형태)을 출력 → `secret_found`, 결과에 값 없음; 없는 `cwd` → `script_spawn`. Evidence `.omo/evidence/improvement-477/task-5-improvement-477-scheduled-runs.txt`.
   Commit: Y | feat(schedule): run a scheduled script in a minimal environment with limits (improvement 477)
 
-- [ ] 6. 예약 루프와 1분 틱 연결
+- [x] 6. 예약 루프와 1분 틱 연결
   Recommended task executor category: deep-high
   What to do / Must NOT do: 새 파일 `src/schedule/runs.ts`에 `ScheduledRunLoop`. 생성자 인자: `store`, `timeZone`(할 일 2의 `config.timeZone`), `dispatch(workId)`(`src/main.ts:478`과 같은 `work.dispatch`), `notify(title, note, now)`(`reminders.notify`), `sessionDir`(`config.omoSessionDir`), `slot`(`runtimeSlot()`, `src/runtime/paths.ts:81`), `runContent`(할 일 5). `tick(now)`:
   1) 끊긴 회차 정리: `staleRunningOccurrences(now - (최대 스크립트 상한 600초 + 60초))` 중 이 프로세스가 메모리에 들고 있는 회차(스크립트 실행 중이거나 6)의 입장 재시도를 기다리는 회차, 키 `scheduleId@dueAt`의 Set)를 뺀 나머지를 `failed`/`interrupted`로 바꾸고 예약마다 알림 한 번(다시 돌리지 않음).
