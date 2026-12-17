@@ -1,0 +1,33 @@
+{
+  "target": "improvement 477 scheduled runs (src/schedule/run-time.ts, src/schedule/script-runner.ts, src/store.ts scheduled-run functions)",
+  "seed": 2004491290,
+  "count": 24,
+  "candidates": 121,
+  "excluded": {
+    "src/schedule/run-time.ts#statement-deletion#0#if (!DATE.test(date)) return false;": "the next line accepts a date only when new Date(ms).toISOString().slice(0, 10) === date, and that string is always four digits, '-', two digits, '-', two digits, which is exactly DATE; so every date the shape check refuses is refused there too",
+    "src/schedule/run-time.ts#logical-flip#2#if (typeof input !== \"object\" || input === null || !(\"kind\" in input) || !(\"time\" in input)) return invalid;": "an object without time reaches the time check with undefined and returns invalid; an object without kind reaches the switch default and returns invalid; so requiring both to be missing returns invalid for the same inputs",
+    "src/schedule/script-runner.ts#statement-deletion#0#if (typeof first === \"string\") return { kind: \"failed\", reason: `script_kill:${first}` };": "groupAlive resolves only with the truthy signal error that ending.done resolved with, after end() set ending; without the line the result awaits that same ending.done and returns the same script_kill reason",
+    "src/schedule/script-runner.ts#relational-flip#0#if (Date.now() >= deadline) return false;": "at most one more 10 ms poll at the deadline millisecond; the group check and the result are the same",
+    "src/schedule/script-runner.ts#relational-flip#0#if (size < cap) {": "at size === cap the kept part is chunk.subarray(0, 0), empty, so nothing is added and size stays",
+    "src/schedule/script-runner.ts#statement-deletion#0#return undefined;": "the try block's last statement; without it the function falls off the end and returns undefined too",
+    "src/store.ts#statement-deletion#0#if (!this.insertOccurrence(occurrence)) throw new Error(`scheduled occurrence not written: ${occurrence.scheduleId}@${occurrence.dueAt}`);": "insertOccurrence returns false only on a primary key conflict, and the same immediate transaction checked the key has no row; CHECK and NOT NULL violations throw from SQLite, not here"
+  },
+  "ms": 493,
+  "killed": 0,
+  "results": [
+    {
+      "id": "src/store.ts#sql-state-swap#0#return this.db.query<{ due: string | null }, [string]>(\"SELECT MAX(due_at) AS due FROM scheduled_run_occurrences WHERE schedule_id = ? AND source = 'timer'\")",
+      "file": "src/store.ts",
+      "line": 4085,
+      "operator": "sql-state-swap",
+      "before": "\t\treturn this.db.query<{ due: string | null }, [string]>(\"SELECT MAX(due_at) AS due FROM scheduled_run_occurrences WHERE schedule_id = ? AND source = 'timer'\")",
+      "after": "\t\treturn this.db.query<{ due: string | null }, [string]>(\"SELECT MAX(due_at) AS due FROM scheduled_run_occurrences WHERE schedule_id = ? AND source = 'manual'\")",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 161
+    }
+  ],
+  "survivors": [
+    "src/store.ts#sql-state-swap#0#return this.db.query<{ due: string | null }, [string]>(\"SELECT MAX(due_at) AS due FROM scheduled_run_occurrences WHERE schedule_id = ? AND source = 'timer'\")"
+  ]
+}
