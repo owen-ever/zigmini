@@ -1,0 +1,9 @@
+Checked 2026-12-17 KST (work 4039acbb), read-only.
+Production engine and bridge processes (pgrep zigmini/omo, omo-bridge, 5 processes): HOME and USER equal the real user's.
+Isolated gateway before the fix (bridge pid 87015 and its children, contract engine 5.1.79-zgw.18):
+pid=87015 HOME=same isolatedAgentDirVars=ZGW_OMO_AGENT_DIR,
+pid=87019 HOME=same isolatedAgentDirVars=OMO_CODING_AGENT_DIR,SENPI_CODING_AGENT_DIR,ZGW_OMO_AGENT_DIR,
+pid=90719 HOME=same isolatedAgentDirVars=security default-keychain with the real HOME: ~/Library/Keychains/login.keychain-db; show-keychain-info: no-timeout.
+The agent folder is the isolated <root>/agent; production ~/.omo/agent and the production gateway are not used.
+Isolated gateway after the fix (bridge and its children):
+pid=2958 HOME=same isolatedAgentDirVars=ZGW_OMO_AGENT_DIR,\npid=2962 HOME=same isolatedAgentDirVars=OMO_CODING_AGENT_DIR,SENPI_CODING_AGENT_DIR,ZGW_OMO_AGENT_DIR,

@@ -1,5 +1,6 @@
 // Web onboarding todo 2: the shapes the accounts service (src/accounts/service.ts) hands to its routes, the web and the app.
 // None of them carries a key, a pasted code, a token, an e-mail address or an organization name (plan IS-8).
+import type { ClaudeLoginMethod } from "./engine-methods.ts";
 
 export type Surface = "mac" | "device";
 /** Who started a login: the Mac web (deviceId null) or one approved phone. Only that owner sees and answers the login. */
@@ -29,6 +30,11 @@ export interface LoginView {
 	readonly url?: string;
 	readonly progress?: string;
 	readonly prompt?: LoginPrompt;
+	/**
+	 * Bug 620: the Claude method the starter picked. The engine opens its code prompt in a Browser login too, as a spare way
+	 * while it waits for the browser approval, so the web shows that prompt folded instead of as the step to do.
+	 */
+	readonly method?: ClaudeLoginMethod;
 	/** A stable code: unsafe_url, deadline, cancelled, login_failed, engine_error, or the reason a login was interrupted. */
 	readonly error?: string;
 	readonly message?: string;

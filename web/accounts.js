@@ -21,6 +21,8 @@ export const PRIMARY_PROVIDERS = Object.freeze([CLAUDE_PROVIDER, CHATGPT_PROVIDE
 export const DEVICE_CODE_LABEL = "Device code login (headless)";
 /** The start of the engine's question for the name of another Claude account. */
 export const ACCOUNT_NAME_PROMPT_PREFIX = "Name for this account (existing: ";
+/** Bug 620: the gateway's name for the Claude Browser login method in a login view (`method`). */
+export const CLAUDE_BROWSER_METHOD = "browser";
 /**
  * How often a running sign-in is read again. Cause: the gateway never publishes a sign-in's address, prompts or end
  * (plan: only the surface that started it may read them, by polling GET /api/accounts/login), so the page has no event
@@ -146,7 +148,21 @@ function helperKey(provider, prompt) {
 	return namePrompt(provider, prompt) ? "accounts.helper.claude.name" : `accounts.helper.${brand}.paste`;
 }
 
-function loginLine(login) {
+/**
+ * Bug 620: a Claude Browser login ends when the user approves at its address. The engine still opens its code prompt, as a
+ * spare way while it waits for the browser (oauth-login.js signInThroughCli), and closes that prompt itself at the end.
+ */
+function browserLogin(login) {
+	return login.provider === CLAUDE_PROVIDER && login.method === CLAUDE_BROWSER_METHOD;
+}
+
+/** The code prompt of a Claude Browser login: any typed prompt but the account name, which the user answers before the method. */
+function sparePrompt(login, prompt) {
+	return browserLogin(login) && prompt.method === "input" && !namePrompt(login.provider, prompt);
+}
+
+function loginLine(login, spare) {
+	if (browserLogin(login) && (login.phase === "url" || spare)) return t("accounts.login.browser");
 	if (PHASE_LINES.includes(login.phase)) return t(`accounts.login.${login.phase}`);
 	const line = LOGIN_FAILURES.includes(login.error) ? t(`accounts.login.failed.${login.error}`) : t("accounts.login.failed.other", { code: login.error });
 	return login.message === undefined ? line : `${line} ${login.message}`;
@@ -159,6 +175,7 @@ function loginLine(login) {
 export function loginPanel(login) {
 	if (login === null) return null;
 	const prompt = login.prompt ?? null;
+	const spare = prompt !== null && sparePrompt(login, prompt);
 	return {
 		provider: login.provider, phase: login.phase, running: loginRunning(login),
 		link: login.url?.startsWith("https://") ? login.url : null,
@@ -170,8 +187,9 @@ export function loginPanel(login) {
 			helper: helperKey(login.provider, prompt),
 			// What is typed stays hidden (it may be a code or a key), except an account name, which the user has to read.
 			masked: !namePrompt(login.provider, prompt),
+			spare,
 		},
-		line: loginLine(login), error: login.phase === "failed" || login.phase === "interrupted",
+		line: loginLine(login, spare), error: login.phase === "failed" || login.phase === "interrupted",
 	};
 }
 
@@ -461,7 +479,11 @@ export function mountAccounts(deps) {
 		if (prompt.kind === "select") nodes.push(optionButtons(prompt));
 		else if (prompt.kind === "input") nodes.push(promptForm(prompt));
 		else nodes.push(part(make("p", "update-note", t("accounts.login.unsupportedPrompt")), "prompt-unsupported"));
-		return nodes;
+		if (!prompt.spare) return nodes;
+		// Bug 620: the approval at the address ends a Browser login; the code prompt waits closed, for when it does not.
+		const fold = part(make("details", "account-spare"), "prompt-spare");
+		fold.append(make("summary", "", t("accounts.login.spare")), ...nodes);
+		return [fold];
 	}
 
 	/** The running sign-in, updated in place: the question's nodes are rebuilt only when the question changes. */
