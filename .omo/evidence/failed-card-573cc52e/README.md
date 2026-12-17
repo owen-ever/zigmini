@@ -66,3 +66,24 @@ The first-run tour shade covers the page in a new home, so each step presses the
   work answers `HTTP/1.1 409 Conflict {"error":"failed"}`. A click on the completed card removes it as before. At
   390x844 (opened with "Show work status") a tap on the failed card leaves it.
 - Captures (local only, gitignored, JPEG data from Aside): `web/shots/before-*.png`, `web/shots/after-*.png`.
+
+## Mutation (local, fresh seeds)
+
+- `mutation/all-candidates-seed733185129.txt`: the bug 624 guards against all 17 code mutants of their regions, 17/17
+  killed. The first attempt (`mutation/attempt1-control-failed-no-web-copy.txt`, seed 22302769) failed its unmutated
+  control because the mutant copy held only `src/` while the guards import `web/workstatus.js`; the spec now copies `src`
+  and `web`. The web line `clearable: CLEARABLE.has(item.state)` yields no mutant (no operator applies); guard 5 checks it.
+- `mutation/final-changed-files.txt`: `bun run test:mutation` on the tree merged with origin/dev ea3916b6, selection by
+  changed files: 6 files passed, 0 survived (bug 624 guards seed 818258246 14/14, work-broken-card 1300590619 14/14,
+  work-model 765562039 24/24, work-heavy-web 1503191989 24/24, web-card-lines 1566070100 16/16, accounts-api 1825895954
+  133/0 survived).
+- `mutation/android-work-status-kt.txt`: Android mutation tests that mutate `dev.zigmini.app.ui.WorkStatusKt`:
+  `WorkStatusLayoutMutationTest` seed 496457171840348 20/20 killed, `HeavySlotMutationTest` seed 496480853616775 8/8
+  killed. No Android mutation test mutates `AppModel.kt`.
+
+## Final gates on b0287001 (tree merged with origin/dev ea3916b6)
+
+- `test:all` (`env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all`): exit 0, unit
+  shared 421 + alone 5 failed=none, contract shared 151 + alone 3 failed=none, tree clean (`testall-b0287001-summary.txt`).
+- `./android/build.sh test` (android heavy slot): BUILD SUCCESSFUL, core 203 tests and app 709 tests, 0 failures.
+- `zigmini scan` on the worktree: exit 0, `didScan: true`, total 0, baseline revision 6.
