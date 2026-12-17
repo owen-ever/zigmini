@@ -3949,6 +3949,14 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * The loop turns a `once` schedule off after its one occurrence. The revision stays (plan: only updated_at changes), so an
+	 * edit the user started from that revision is not refused because of it. False when it is already off or gone.
+	 */
+	turnOffScheduledRun(id: string, now: string): boolean {
+		return this.db.query("UPDATE scheduled_runs SET enabled = 0, updated_at = ? WHERE id = ? AND enabled = 1").run(now, id).changes === 1;
+	}
+
 	private writeScheduledRun(sql: string, run: ScheduledRun): void {
 		this.db.query(sql).run(run.name, JSON.stringify(run.rule), run.contentKind, run.content, run.contentDigest, run.cwd, run.scriptTimeoutS,
 			run.workLimitMin, run.enabled ? 1 : 0, run.createdBy, run.createdAt, run.updatedAt, run.revision, run.id);

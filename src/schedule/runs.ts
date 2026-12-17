@@ -23,7 +23,7 @@ const STALE_RUNNING_MS = (600 + 60) * 1000;
 const MAX_RUNNING_SCRIPTS = 4;
 const MAX_CLAIMS_PER_TICK = 4;
 
-type ScheduleStore = Pick<Store, "listScheduledRuns" | "getScheduledRun" | "updateScheduledRun" | "lastRecordedDue" | "lastStartedOccurrence"
+type ScheduleStore = Pick<Store, "listScheduledRuns" | "getScheduledRun" | "turnOffScheduledRun" | "lastRecordedDue" | "lastStartedOccurrence"
 	| "claimScheduledOccurrence" | "finishScheduledOccurrence" | "recordScheduledOccurrence" | "staleRunningOccurrences" | "openStartedOccurrences"
 	| "markScheduledCancelSent" | "purgeOrphanOccurrences" | "getWork" | "addWorkCommand">;
 
@@ -192,12 +192,9 @@ export class ScheduledRunLoop {
 		this.notice("failed", key, { name: run.name, local: this.localDue(key.dueAt), reason }, now);
 	}
 
-	/** A `once` schedule is off after its one occurrence (claimed or missed). */
+	/** A `once` schedule is off after its one occurrence (claimed or missed); its revision stays. */
 	private turnOff(scheduleId: string, now: number): void {
-		const fresh = this.deps.store.getScheduledRun(scheduleId);
-		if (!fresh?.enabled) return;
-		this.deps.store.updateScheduledRun(scheduleId, fresh.revision, { enabled: false }, iso(now));
-		this.changed();
+		if (this.deps.store.turnOffScheduledRun(scheduleId, iso(now))) this.changed();
 	}
 
 	private async claim(run: ScheduledRun, key: OccurrenceKey, now: number): Promise<"refused" | ClaimResult["kind"]> {

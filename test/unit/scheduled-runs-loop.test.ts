@@ -197,14 +197,14 @@ test("once: missed while off turns the schedule off; a claimed once turns it off
 	const gone = missed.schedule({ rule: { kind: "once", date: "2026-12-16", time: "09:00" } }, iso("2026-12-15T12:00:00"));
 	await missed.tick("2026-12-17T08:00:00");
 	expect(missed.occurrences(gone.id)).toMatchObject([{ state: "missed" }]);
-	expect(missed.store.getScheduledRun(gone.id)?.enabled).toBe(false);
+	expect(missed.store.getScheduledRun(gone.id)).toMatchObject({ enabled: false, revision: gone.revision, updatedAt: iso("2026-12-17T08:00:00") });
 	expect(missed.notices).toHaveLength(1);
 
 	const claimed = new Harness();
 	const once = claimed.schedule({ rule: { kind: "once", date: "2026-12-17", time: "09:00" } }, iso("2026-12-15T12:00:00"));
 	await claimed.tick("2026-12-17T09:00:30");
 	expect(claimed.runs).toHaveLength(1);
-	expect(claimed.store.getScheduledRun(once.id)?.enabled).toBe(false);
+	expect(claimed.store.getScheduledRun(once.id)).toMatchObject({ enabled: false, revision: once.revision, updatedAt: iso("2026-12-17T09:00:30") });
 	await claimed.tick("2026-12-18T09:00:30");
 	expect(claimed.runs).toHaveLength(1);
 });

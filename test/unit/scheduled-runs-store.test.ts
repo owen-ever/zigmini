@@ -103,6 +103,18 @@ test("an old revision is refused with revision_conflict and an unknown id with s
 	expect(store.getScheduledRun("missing")).toBeNull();
 });
 
+test("turning a once schedule off keeps its revision, so an edit made from that revision still applies", () => {
+	const store = open();
+	const run = store.createScheduledRun({ ...input, rule: { kind: "once", date: "2026-12-18", time: "09:00" } }, T0);
+	const later = "2026-12-18T00:00:30.000Z";
+	expect(store.turnOffScheduledRun(run.id, later)).toBe(true);
+	expect(store.getScheduledRun(run.id)).toEqual({ ...run, enabled: false, updatedAt: later });
+	expect(store.turnOffScheduledRun(run.id, "2026-12-18T00:01:00.000Z")).toBe(false);
+	expect(store.getScheduledRun(run.id)?.updatedAt).toBe(later);
+	expect(store.updateScheduledRun(run.id, run.revision, { name: "Renamed" }, later)).toMatchObject({ revision: run.revision + 1, enabled: false });
+	expect(store.turnOffScheduledRun("missing", later)).toBe(false);
+});
+
 test("a running earlier occurrence makes the next claim an overlap without a work id", () => {
 	const store = open();
 	const run = store.createScheduledRun(input, T0);

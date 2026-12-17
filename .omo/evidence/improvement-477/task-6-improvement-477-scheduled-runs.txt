@@ -120,11 +120,10 @@ was failed as admission_timeout without any refusal. The plan applies the limit 
 The second QA run makes the work for that script.
 
 ## Deviations to report
-- Turning off a once schedule uses Store.updateScheduledRun, which also raises revision by 1 (the plan said revision unchanged). store.ts is outside this
-  todo's write scope; the effect is that a web edit made from the older revision gets revision_conflict and must reload. Not changed.
-- src/schedule/runs.ts is 275 pure lines (over 250). It carries `// allow: SIZE_OK` because the tick and its background runs share one state (held, pending, running-script count). A split into tick vs. run lifecycle would need a new file outside this todo's write scope; proposed as a follow-up.
-- ScheduledRunLoop.idle() exists for tests and the QA script to wait for background settles without sleeping; production does not call it.
-- Two /bin/sh zgw-sched-*/script processes (parent 1) under $TMPDIR/t5-proof.* were alive before this task's QA; not started by this task, left untouched.
+- Turning off a once schedule raised the revision in 67603a53. Fixed in the follow-up commit below (orchestrator decision 1).
+- src/schedule/runs.ts is over 250 pure lines with `// allow: SIZE_OK` (one shared state). Accepted by the orchestrator (decision 2).
+- ScheduledRunLoop.idle() is a test helper (accepted, decision 3); git grep for ".idle()" under src finds no caller.
+- Two leftover todo 5 proof processes seen during QA were stopped by the orchestrator (decision 4); not started by this task.
 
 ## Security scan before commit
 First scan: total 5, rule internal-host, all in src/schedule/runs.ts (5 lines): the call of the private method named after the local-network
@@ -135,4 +134,33 @@ loop run 1: 25 pass |  0 fail | Ran 25 tests across 1 file. [480.00ms] | EXIT=0
 loop run 2: 25 pass |  0 fail | Ran 25 tests across 1 file. [483.00ms] | EXIT=0
 loop run 3: 25 pass |  0 fail | Ran 25 tests across 1 file. [486.00ms] | EXIT=0
 six files: 146 pass |  0 fail | Ran 146 tests across 6 files. [14.41s] | EXIT=0
+TSC_EXIT=0
+
+## Follow-up: turn a once schedule off without bumping its revision (base c318028b)
+Change: Store.turnOffScheduledRun(id, now) sets enabled = 0 and updated_at only (UPDATE ... WHERE id = ? AND enabled = 1; false when already off or gone).
+The loop uses it on both paths: right after a once occurrence is claimed, and when a once occurrence is recorded missed. Not inside the claim
+transaction: claimScheduledOccurrence also serves manual runs (todo 7), which must not turn a schedule off. If the gateway died between the claim and
+the turn-off, the schedule would stay on, but its only occurrence already has a row, so it can never run again (claim returns exists).
+Tests (written first, run on the 67603a53 code before the fix):
+```
+200 | 	expect(missed.store.getScheduledRun(gone.id)).toMatchObject({ enabled: false, revision: gone.revision, updatedAt: iso("2026-12-17T08:00:00") });
+-   "revision": 1,
++   "revision": 2,
+(fail) once: missed while off turns the schedule off; a claimed once turns it off too [12.24ms]
+(pass) an old revision is refused with revision_conflict and an unknown id with schedule_not_found [18.54ms]
+106 | test("turning a once schedule off keeps its revision, so an edit made from that revision still applies", () => {
+TypeError: store.turnOffScheduledRun is not a function. (In 'store.turnOffScheduledRun(run.id, "2026-12-18T00:00:30.000Z")', 'store.turnOffScheduledRun' is undefined)
+(fail) turning a once schedule off keeps its revision, so an edit made from that revision still applies [16.42ms]
+(fail) once: missed while off turns the schedule off; a claimed once turns it off too [12.24ms]
+(fail) turning a once schedule off keeps its revision, so an edit made from that revision still applies [16.42ms]
+ 38 pass
+ 2 fail
+Ran 40 tests across 2 files. [934.00ms]
+EXIT=1
+```
+After the fix:
+loop run 1: 25 pass |  0 fail | Ran 25 tests across 1 file. [481.00ms] | EXIT=0
+loop run 2: 25 pass |  0 fail | Ran 25 tests across 1 file. [459.00ms] | EXIT=0
+loop run 3: 25 pass |  0 fail | Ran 25 tests across 1 file. [449.00ms] | EXIT=0
+six files: 148 pass |  0 fail | Ran 148 tests across 6 files. [13.06s] | EXIT=0
 TSC_EXIT=0
