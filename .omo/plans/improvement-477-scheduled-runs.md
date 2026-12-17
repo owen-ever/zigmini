@@ -202,7 +202,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - 위 명령 출력과 종료 코드를 `.omo/evidence/improvement-477/task-1-improvement-477-scheduled-runs.md`에 기록. failure - 8a5b5044 미머지면 종료 코드 1을 같은 파일에 기록하고 브랜치를 만들지 않음.
   Commit: N
 
-- [ ] 2. 기본 시간대를 설치한 맥의 시간대로 (버그 621)
+- [x] 2. 기본 시간대를 설치한 맥의 시간대로 (버그 621)
   Recommended task executor category: quick
   What to do / Must NOT do: `src/config.ts:81` `timeZone: env("ZGW_TIMEZONE", "Asia/Seoul")`을 "`ZGW_TIMEZONE`이 비어 있지 않으면 그 값, 아니면 `Intl.DateTimeFormat().resolvedOptions().timeZone`, 그것도 없으면 `UTC`"로 바꾼다. 우선순위는 `ZGW_TIMEZONE`이 이김. 같은 커밋에서 `host/schedule/cli.ts:43`(`TIME_ZONE`)과 그 설명 주석(`:19`)도 같은 규칙으로 바꾼다(노션 일정 CLI가 게이트웨이와 다른 시간대를 쓰지 않게). `host/omo-check/check.ts`의 `Asia/Seoul`(엔진 검증 개발 도구의 로그 시각)은 고치지 않고 버그 기록의 후속 항목으로 남긴다. 고치기 전에 시험을 먼저 쓰고 실패를 기록한다: `TZ=America/New_York`, `ZGW_TIMEZONE` 없음으로 설정 읽기 함수(`src/config.ts`의 내보낸 함수, `git grep -n 'export function' src/config.ts`)가 `America/New_York`을 내야 한다. `docs/operator.md`·`docs/operator.ko.md`에 `ZGW_TIMEZONE` 설명이 있으면 기본값 문구를 같은 커밋에서 고친다(없으면 환경 변수 절에 한 줄 추가).
   Closes: GAP-7
@@ -212,7 +212,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - `TZ=America/New_York` → `America/New_York`. failure - `ZGW_TIMEZONE=Europe/Berlin TZ=America/New_York` → `Europe/Berlin`. Evidence `.omo/evidence/improvement-477/task-2-improvement-477-scheduled-runs.md`(전·후 출력).
   Commit: Y | fix(config): default time zone follows the Mac's system zone (bug 621)
 
-- [ ] 3. 현지 시각 계산 함수 추출과 예약 회차 계산
+- [x] 3. 현지 시각 계산 함수 추출과 예약 회차 계산
   Recommended task executor category: unspecified-low
   What to do / Must NOT do: (a) `src/schedule/reminders.ts`의 비공개 `localDay`와 `planRoutines` 안의 "그날 HH:MM의 시각" 계산(`Date.parse(`${day}T${r.time}:00${utcOffset(...)}`)`)을 새 파일 `src/schedule/run-time.ts`의 공개 함수 `localDay(ms, tz)`, `localTimeAt(day, hhmm, tz)`로 옮기고 `reminders.ts`가 그것을 쓰게 한다. 반복 알림 동작은 바꾸지 않는다(`test/unit/schedule.test.ts` 그대로 통과). (b) 같은 파일에 `ScheduleRule = { kind: "once"; date: "YYYY-MM-DD"; time: "HH:MM" } | { kind: "daily"; time } | { kind: "weekly"; days: number[] (0=일요일, 1개 이상, 중복 없음, 0~6); time }`, `validateRule(input, now, tz): { ok: true; rule } | { ok: false; code: "invalid_rule" | "once_in_past" }`(`once`의 예정 시각이 `now` 이하이면 `once_in_past`), `occurrences(rule, from, to, tz): number[]`(from 이상 to 미만, 오름차순, 현지 날짜마다 한 번)를 둔다. 시각 형식은 `reminders.ts`의 `ROUTINE_TIME` 정규식을 같이 쓴다(옮겨서 공유). 서머타임 날은 반복 알림과 같은 방식(그날 12:00Z의 오프셋)으로 계산하고 그 날짜에도 회차가 하루 한 번임을 시험으로 고정한다. `once`의 날짜 검증은 실제 달력 날짜(2026-02-30 거부).
   Closes: GAP-2(시각 계산), GAP-4(회차 범위)
@@ -222,7 +222,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - `Asia/Seoul`, daily 09:00, from=2026-12-07T00:00+09:00, to=+3일 → 3개, 각 09:00+09:00; weekly [1,3]의 한 주 → 2개; once 지난 날짜 → 0개. failure - `"24:00"`, `"9:00"`, `days: []`, `days: [7]`, `days: [1,1]`, `date: "2026-02-30"` → 모두 `invalid_rule`. DST - `America/New_York` 2026-03-08 daily 09:00 → 1개, 09:00-04:00; 2026-03-08 daily 02:30(없는 시각) → 그날 정확히 1개; 2026-11-01 daily 01:30(두 번 있는 시각) → 그날 정확히 1개. once 지난 시각 → `once_in_past`. Evidence `.omo/evidence/improvement-477/task-3-improvement-477-scheduled-runs.txt`.
   Commit: Y | refactor(schedule): share local-time math between reminders and scheduled runs (improvement 477)
 
-- [ ] 4. 예약·회차 저장소
+- [x] 4. 예약·회차 저장소
   Recommended task executor category: deep-low
   What to do / Must NOT do: `src/store.ts`의 표 만들기 절(`CREATE TABLE IF NOT EXISTS`가 모인 곳, 지금 :583-700 근처)에 두 표를 더한다.
   - `scheduled_runs(id TEXT PRIMARY KEY, name TEXT NOT NULL, rule TEXT NOT NULL /* ScheduleRule JSON */, content_kind TEXT NOT NULL CHECK(content_kind IN ('text','script')), content TEXT NOT NULL, content_digest TEXT NOT NULL /* sha256 */, cwd TEXT NOT NULL, script_timeout_s INTEGER NOT NULL, work_limit_min INTEGER NOT NULL, enabled INTEGER NOT NULL, created_by TEXT NOT NULL CHECK(created_by IN ('web','main')), created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision INTEGER NOT NULL)`
@@ -235,7 +235,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
   QA scenarios: happy - 만들기→목록→고치기(revision+1)→claim→finish started(작업 1개, 첫 명령 kind start, 지시에 출력 포함)→같은 회차 claim(`exists`, 작업 수 그대로). failure - 51번째 `schedule_limit`; 옛 revision `revision_conflict`; 앞 회차 `running`이면 claim `overlap`; 지운 예약의 회차 기록 0. restart - Store를 닫고 같은 파일로 다시 열면 그대로. Evidence `.omo/evidence/improvement-477/task-4-improvement-477-scheduled-runs.txt`.
   Commit: Y | feat(schedule): store scheduled runs and their occurrences (improvement 477)
 
-- [ ] 5. 스크립트 실행기
+- [x] 5. 스크립트 실행기
   Recommended task executor category: deep-low
   What to do / Must NOT do: 새 파일 `src/schedule/script-runner.ts`에 `runScheduleContent(input, deps): Promise<ContentResult>`를 만든다. 입력: `contentKind`, `content`, `cwd`, `timeoutS`, `env 추가값(ZGW_SCHEDULE_*)`. `text`면 프로세스 없이 `{ kind: "output", text: content }`. `script`면: (1) `mkdtemp(join(tmpdir(), "zgw-sched-"))`(0700)에 `script` 파일(0700)을 쓴다. (2) 첫 줄이 `#!`이면 `[scriptPath]`, 아니면 `["/bin/sh", scriptPath]`로 `Bun.spawn`(`cwd`, `stdin: "ignore"`, `stdout/stderr: "pipe"`, `detached: true`, env는 "직접 정한 결정"의 최소 목록만 — `process.env`를 펼치지 않는다). (3) 표준 출력을 읽으며 16KiB를 넘으면 그룹을 끝내고 `{ kind: "failed", reason: "output_too_large" }`. (4) 상한 시간이 지나면 그룹에 SIGTERM, 5초 뒤 남으면 SIGKILL, `{ kind: "failed", reason: "script_timeout" }`. (5) 종료 코드 0이 아니면 `{ kind: "failed", reason: "script_exit:<code>", stderrHead: 앞 4KiB }`. (6) 0이면 출력을 `trim()`해 비었으면 `{ kind: "empty" }`, 아니면 `{ kind: "output", text }`. (7) 출력이 있으면(텍스트 종류 포함) `defaultChecker().scan([text])`로 비밀 값을 보고, 찾으면 `{ kind: "failed", reason: "secret_found", findings: 종류별 건수 }`(값은 담지 않음). (8) 모든 경우 `finally`에서 임시 폴더 `rm -rf`. (9) 실행 중 그룹 목록을 모듈이 들고 있고 `stopAllScheduleScripts()`로 SIGTERM(게이트웨이 종료용). 파일 쓰기·spawn 실패는 `failed`/`script_spawn:<code>`로 돌려준다(삼키지 않음). 시간 상한·스폰은 시험에서 주입 가능하게(`deps.spawn`, `deps.now` 대신 실제 프로세스로 시험하되 상한을 짧게 주입).
   Closes: GAP-10, GAP-2(스크립트 실행)
