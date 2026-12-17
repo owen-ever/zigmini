@@ -1,0 +1,187 @@
+{
+  "target": "agent-ux todo 23 web/tour.js first-run tour",
+  "seed": 2045917666,
+  "count": 16,
+  "candidates": 187,
+  "excluded": {},
+  "ms": 1226,
+  "results": [
+    {
+      "id": "web/tour.js#equality-flip#0#else if (action === \"activate\") el.closest(\"[data-tour-focus]\").click();",
+      "file": "web/tour.js",
+      "line": 462,
+      "operator": "equality-flip",
+      "before": "\t\telse if (action === \"activate\") el.closest(\"[data-tour-focus]\").click();",
+      "after": "\t\telse if (action !== \"activate\") el.closest(\"[data-tour-focus]\").click();",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: null is not an object (evaluating 'el.closest(\"[data-tour-focus]\").click')",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/tour.js#equality-flip#1#const real = mode === \"next\" ? [] : mode === \"edit\" ? hits().flatMap((el) => [...el.querySelectorAll(FOCUSABLE)]) : hits();",
+      "file": "web/tour.js",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\t\tconst real = mode === \"next\" ? [] : mode === \"edit\" ? hits().flatMap((el) => [...el.querySelectorAll(FOCUSABLE)]) : hits();",
+      "after": "\t\tconst real = mode === \"next\" ? [] : mode !== \"edit\" ? hits().flatMap((el) => [...el.querySelectorAll(FOCUSABLE)]) : hits();",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#: mode === \"edit\" && el.closest(step.target) ? \"input\"",
+      "file": "web/tour.js",
+      "line": 332,
+      "operator": "logical-flip",
+      "before": "\t\t\t: mode === \"edit\" && el.closest(step.target) ? \"input\"",
+      "after": "\t\t\t: mode === \"edit\" || el.closest(step.target) ? \"input\"",
+      "killedBy": "the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#root.hidden = false;",
+      "file": "web/tour.js",
+      "line": 412,
+      "operator": "boolean-flip",
+      "before": "\t\troot.hidden = false;",
+      "after": "\t\troot.hidden = true;",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (mode === \"click\") {",
+      "file": "web/tour.js",
+      "line": 285,
+      "operator": "equality-flip",
+      "before": "\t\tif (mode === \"click\") {",
+      "after": "\t\tif (mode !== \"click\") {",
+      "killedBy": "the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/tour.js#equality-flip#2#if (key === \"Escape\") return mode === \"edit\" && place === \"input\" ? null : \"skip\";",
+      "file": "web/tour.js",
+      "line": 121,
+      "operator": "equality-flip",
+      "before": "\tif (key === \"Escape\") return mode === \"edit\" && place === \"input\" ? null : \"skip\";",
+      "after": "\tif (key === \"Escape\") return mode === \"edit\" && place !== \"input\" ? null : \"skip\";",
+      "killedBy": "the profile step's keys: Esc and Enter in the open nickname field are the page's (keep or save the name), Esc anywhere else still skips, Tab still cycles: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/tour.js#logical-flip#1#const list = real.filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));",
+      "file": "web/tour.js",
+      "line": 323,
+      "operator": "logical-flip",
+      "before": "\t\tconst list = real.filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));",
+      "after": "\t\tconst list = real.filter((el) => !el.disabled && el.matches(FOCUSABLE) || shown(el));",
+      "killedBy": "the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/tour.js#boolean-flip#1#Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", next: true, drawer: true }),",
+      "file": "web/tour.js",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "\tObject.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", next: true, drawer: true }),",
+      "after": "\tObject.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", next: true, drawer: false }),",
+      "killedBy": "the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#next.hidden = !nextShown(mode, step);",
+      "file": "web/tour.js",
+      "line": 380,
+      "operator": "negation-removal",
+      "before": "\t\tnext.hidden = !nextShown(mode, step);",
+      "after": "\t\tnext.hidden = nextShown(mode, step);",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#Object.freeze({ id: \"input\", target: \"#input\", advance: \"input\", next: true }),",
+      "file": "web/tour.js",
+      "line": 38,
+      "operator": "boolean-flip",
+      "before": "\tObject.freeze({ id: \"input\", target: \"#input\", advance: \"input\", next: true }),",
+      "after": "\tObject.freeze({ id: \"input\", target: \"#input\", advance: \"input\", next: false }),",
+      "killedBy": "the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (!cycle.includes(doc.activeElement) || (doc.activeElement === next && wanted !== \"next\")) cycle[0].focus({ preventScroll: true });",
+      "file": "web/tour.js",
+      "line": 346,
+      "operator": "equality-flip",
+      "before": "\t\tif (!cycle.includes(doc.activeElement) || (doc.activeElement === next && wanted !== \"next\")) cycle[0].focus({ preventScroll: true });",
+      "after": "\t\tif (!cycle.includes(doc.activeElement) || (doc.activeElement !== next && wanted !== \"next\")) cycle[0].focus({ preventScroll: true });",
+      "killedBy": "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 stays, the composer is focused and typing goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#return { at: next, done: false, reason: \"running\" };",
+      "file": "web/tour.js",
+      "line": 81,
+      "operator": "boolean-flip",
+      "before": "\treturn { at: next, done: false, reason: \"running\" };",
+      "after": "\treturn { at: next, done: true, reason: \"running\" };",
+      "killedBy": "advance walks the nine steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#return !covered(first);",
+      "file": "web/tour.js",
+      "line": 270,
+      "operator": "negation-removal",
+      "before": "\t\treturn !covered(first);",
+      "after": "\t\treturn covered(first);",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#if (!doc.querySelector(\"#agents:not([hidden])\")) doc.querySelector(\"#toggle-agents\")?.click();",
+      "file": "web/tour.js",
+      "line": 259,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!doc.querySelector(\"#agents:not([hidden])\")) doc.querySelector(\"#toggle-agents\")?.click();",
+      "after": "\t\t\tif (doc.querySelector(\"#agents:not([hidden])\")) doc.querySelector(\"#toggle-agents\")?.click();",
+      "killedBy": "the agent step goes back to the agent list when the agents dialog opens on the editor: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return mode === \"input\" ? \"tour.hint.input\" : mode === \"edit\" ? \"tour.hint.edit\" : \"tour.hint.next\";",
+      "file": "web/tour.js",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\treturn mode === \"input\" ? \"tour.hint.input\" : mode === \"edit\" ? \"tour.hint.edit\" : \"tour.hint.next\";",
+      "after": "",
+      "killedBy": "a click, input or edit step without a usable element falls back to 다음; a 다음 step stays 다음; the hint names every way the step goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#if (!cycle.includes(doc.activeElement) || (doc.activeElement === next && wanted !== \"next\")) cycle[0].focus({ preventScroll: true });",
+      "file": "web/tour.js",
+      "line": 346,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!cycle.includes(doc.activeElement) || (doc.activeElement === next && wanted !== \"next\")) cycle[0].focus({ preventScroll: true });",
+      "after": "\t\tif (!cycle.includes(doc.activeElement) || (doc.activeElement === next && wanted !== \"next\")) cycle[0].focus({ preventScroll: false });",
+      "killedBy": "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 stays, the composer is focused and typing goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    }
+  ],
+  "survivors": []
+}

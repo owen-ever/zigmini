@@ -1,0 +1,274 @@
+{
+ "seed": 1670279763,
+ "results": [
+  {
+   "id": "host/omo-bridge/agent-execution.ts#logical-flip#0#const value = (key: string) => env[key]?.trim() || undefined;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 582,
+   "operator": "logical-flip",
+   "before": "\tconst value = (key: string) => env[key]?.trim() || undefined;",
+   "after": "\tconst value = (key: string) => env[key]?.trim() && undefined;",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's exact candidate order; a candidate counts only as a non-empty file whose --version answers ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 137
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (before === undefined) throw new CodeScopeError(\"agent_code_copy_missing\");",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 192,
+   "operator": "equality-flip",
+   "before": "\t\tif (before === undefined) throw new CodeScopeError(\"agent_code_copy_missing\");",
+   "after": "\t\tif (before !== undefined) throw new CodeScopeError(\"agent_code_copy_missing\");",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: The input did not match the regular expression /source_read_only/. Input:",
+   "verdict": "killed",
+   "ms": 105
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (!write && changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 197,
+   "operator": "logical-flip",
+   "before": "\t\tif (!write && changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "after": "\t\tif (!write || changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: The input did not match the regular expression /source_read_only/. Input:",
+   "verdict": "killed",
+   "ms": 106
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (!write && changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 197,
+   "operator": "negation-removal",
+   "before": "\t\tif (!write && changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "after": "\t\tif (write && changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: The input did not match the regular expression /source_read_only/. Input:",
+   "verdict": "killed",
+   "ms": 107
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return candidates.find((path): path is string => path !== undefined && path !== null && answersAsAstGrep(path, probe));",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 589,
+   "operator": "statement-deletion",
+   "before": "\treturn candidates.find((path): path is string => path !== undefined && path !== null && answersAsAstGrep(path, probe));",
+   "after": "",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's exact candidate order; a candidate counts only as a non-empty file whose --version answers ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 135
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#this.deps.check(this.deps.knowledge, false);#copy2",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 208,
+   "operator": "statement-deletion",
+   "before": "\t\t\t\tthis.deps.check(this.deps.knowledge, false);",
+   "after": "",
+   "killedBy": "T10 sentinel: root authority lost while waiting for the file queues refuses before any write: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 131
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return lock(0);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 222,
+   "operator": "statement-deletion",
+   "before": "\t\treturn lock(0);",
+   "after": "",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 106
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return text(value);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 106,
+   "operator": "statement-deletion",
+   "before": "\t\t\treturn text(value);",
+   "after": "",
+   "killedBy": "T10 sentinel: result keys name the knowledge folder or are withheld, never the copy: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 125
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#return candidates.find((path): path is string => path !== undefined && path !== null && answersAsAstGrep(path, probe));",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 589,
+   "operator": "equality-flip",
+   "before": "\treturn candidates.find((path): path is string => path !== undefined && path !== null && answersAsAstGrep(path, probe));",
+   "after": "\treturn candidates.find((path): path is string => path === undefined && path !== null && answersAsAstGrep(path, probe));",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's exact candidate order; a candidate counts only as a non-empty file whose --version answers ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 135
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#if (kind !== \"lsp\") return server.initialization;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 610,
+   "operator": "equality-flip",
+   "before": "\tif (kind !== \"lsp\") return server.initialization;",
+   "after": "\tif (kind === \"lsp\") return server.initialization;",
+   "killedBy": "T10 sentinel: one-call LSP initialization forces the semantic server and keeps other host options: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 151
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#this.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 210,
+   "operator": "statement-deletion",
+   "before": "\t\t\t\t\tthis.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "after": "",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 111
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#const slug = `${process.platform === \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 583,
+   "operator": "equality-flip",
+   "before": "\tconst slug = `${process.platform === \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "after": "\tconst slug = `${process.platform !== \"darwin\" ? \"darwin\" : \"linux\"}-${process.arch === \"arm64\" ? \"arm64\" : \"x64\"}`;",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's exact candidate order; a candidate counts only as a non-empty file whose --version answers ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 137
+  },
+  {
+   "id": "src/agent/tool-delivery.ts#equality-flip#0#if (sourceKind === \"mcp\") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });",
+   "file": "src/agent/tool-delivery.ts",
+   "line": 106,
+   "operator": "equality-flip",
+   "before": "\t\tif (sourceKind === \"mcp\") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });",
+   "after": "\t\tif (sourceKind !== \"mcp\") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });",
+   "killedBy": "T10 sentinel: one exposure rule binds an MCP grant to its dispatch identity and granted registration digest and every other grant to its tool name; the policy keeps the engine's dispatch operation: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 139
+  },
+  {
+   "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return exposure === \"granted\" && agentRefusal(descriptor) === null ? [tool.name] : [];",
+   "file": "host/omo-bridge/agent-control.ts",
+   "line": 854,
+   "operator": "statement-deletion",
+   "before": "\t\t\treturn exposure === \"granted\" && agentRefusal(descriptor) === null ? [tool.name] : [];",
+   "after": "",
+   "killedBy": "T10 sentinel: agent-control exposes exactly the registrations a pushed exposure names by engine identity, late ones too, and the engine active set follows it: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 144
+  },
+  {
+   "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (exposure === \"tool_changed\") changed.push([tool.name, descriptor.key.registrationDigest]);",
+   "file": "host/omo-bridge/agent-control.ts",
+   "line": 853,
+   "operator": "equality-flip",
+   "before": "\t\t\tif (exposure === \"tool_changed\") changed.push([tool.name, descriptor.key.registrationDigest]);",
+   "after": "\t\t\tif (exposure !== \"tool_changed\") changed.push([tool.name, descriptor.key.registrationDigest]);",
+   "killedBy": "T10 sentinel: a granted MCP registration its server replaces with another schema is tool_changed: inactive, its call refused, the owner warned once, until the new registration is granted: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 148
+  },
+  {
+   "id": "host/omo-bridge/agent-control.ts#negation-removal#1#if (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "file": "host/omo-bridge/agent-control.ts",
+   "line": 1380,
+   "operator": "negation-removal",
+   "before": "\t\tif (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "after": "\t\tif (!ready || activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "killedBy": "T10 sentinel: agent-control exposes exactly the registrations a pushed exposure names by engine identity, late ones too, and the engine active set follows it: false == true",
+   "verdict": "killed",
+   "ms": 145
+  },
+  {
+   "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "file": "host/omo-bridge/agent-control.ts",
+   "line": 1380,
+   "operator": "negation-removal",
+   "before": "\t\tif (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "after": "\t\tif (ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "killedBy": "T10 sentinel: agent-control exposes exactly the registrations a pushed exposure names by engine identity, late ones too, and the engine active set follows it: false == true",
+   "verdict": "killed",
+   "ms": 144
+  },
+  {
+   "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (pushed.has(toolExposure(key))) return \"granted\";",
+   "file": "src/agent/tool-catalog.ts",
+   "line": 252,
+   "operator": "statement-deletion",
+   "before": "\tif (pushed.has(toolExposure(key))) return \"granted\";",
+   "after": "",
+   "killedBy": "T10 sentinel: one exposure rule binds an MCP grant to its dispatch identity and granted registration digest and every other grant to its tool name; the policy keeps the engine's dispatch operation: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 137
+  },
+  {
+   "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (view.accessState === \"blocked\") return [];",
+   "file": "src/agent/tool-delivery.ts",
+   "line": 638,
+   "operator": "statement-deletion",
+   "before": "\tif (view.accessState === \"blocked\") return [];",
+   "after": "",
+   "killedBy": "T10 sentinel: one exposure rule binds an MCP grant to its dispatch identity and granted registration digest and every other grant to its tool name; the policy keeps the engine's dispatch operation: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 142
+  },
+  {
+   "id": "host/omo-bridge/agent-control.ts#logical-flip#0#return exposure === \"granted\" && agentRefusal(descriptor) === null ? [tool.name] : [];",
+   "file": "host/omo-bridge/agent-control.ts",
+   "line": 854,
+   "operator": "logical-flip",
+   "before": "\t\t\treturn exposure === \"granted\" && agentRefusal(descriptor) === null ? [tool.name] : [];",
+   "after": "\t\t\treturn exposure === \"granted\" || agentRefusal(descriptor) === null ? [tool.name] : [];",
+   "killedBy": "T10 sentinel: agent-control exposes exactly the registrations a pushed exposure names by engine identity, late ones too, and the engine active set follows it: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 143
+  },
+  {
+   "id": "host/omo-bridge/agent-control.ts#equality-flip#0#return [...lookups ?? []].map((lookup) => lookup(parameters, {})).find((identity) => identity !== undefined);",
+   "file": "host/omo-bridge/agent-control.ts",
+   "line": 110,
+   "operator": "equality-flip",
+   "before": "\treturn [...lookups ?? []].map((lookup) => lookup(parameters, {})).find((identity) => identity !== undefined);",
+   "after": "\treturn [...lookups ?? []].map((lookup) => lookup(parameters, {})).find((identity) => identity === undefined);",
+   "killedBy": "T10 sentinel: agent-control exposes exactly the registrations a pushed exposure names by engine identity, late ones too, and the engine active set follows it: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 143
+  },
+  {
+   "id": "src/agent/tool-delivery.ts#statement-deletion#0#return [...new Set(grants.filter((grant) => usable(view, grant, view.agentId)).map((grant) => toolExposure(grant.toolKey)))];",
+   "file": "src/agent/tool-delivery.ts",
+   "line": 639,
+   "operator": "statement-deletion",
+   "before": "\treturn [...new Set(grants.filter((grant) => usable(view, grant, view.agentId)).map((grant) => toolExposure(grant.toolKey)))];",
+   "after": "",
+   "killedBy": "T10 sentinel: one exposure rule binds an MCP grant to its dispatch identity and granted registration digest and every other grant to its tool name; the policy keeps the engine's dispatch operation: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 136
+  },
+  {
+   "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "file": "host/omo-bridge/agent-control.ts",
+   "line": 1380,
+   "operator": "statement-deletion",
+   "before": "\t\tif (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? \"tool_changed\" : \"agent_tool_not_allowed\");",
+   "after": "",
+   "killedBy": "T10 sentinel: agent-control exposes exactly the registrations a pushed exposure names by engine identity, late ones too, and the engine active set follows it: false == true",
+   "verdict": "killed",
+   "ms": 150
+  },
+  {
+   "id": "src/agent/tool-catalog.ts#statement-deletion#0#return [...pushed].some((exposure) => exposure.startsWith(tool)) ? \"tool_changed\" : null;",
+   "file": "src/agent/tool-catalog.ts",
+   "line": 256,
+   "operator": "statement-deletion",
+   "before": "\treturn [...pushed].some((exposure) => exposure.startsWith(tool)) ? \"tool_changed\" : null;",
+   "after": "",
+   "killedBy": "T10 sentinel: one exposure rule binds an MCP grant to its dispatch identity and granted registration digest and every other grant to its tool name; the policy keeps the engine's dispatch operation: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 136
+  }
+ ],
+ "survivors": [],
+ "equivalent": {
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an object-ending JSON text always starts with {",
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#2#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an array-ending JSON text always starts with ["
+ }
+}

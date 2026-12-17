@@ -1,0 +1,99 @@
+{
+  "seed": 1427475954,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 2430,
+  "results": [
+    {
+      "id": "src/engine/original-input.ts#logical-flip#0#if (typeof value !== \"object\" || value === null) return false;",
+      "file": "src/engine/original-input.ts",
+      "line": 47,
+      "operator": "logical-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return false;",
+      "after": "\tif (typeof value !== \"object\" && value === null) return false;",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: null is not an object (evaluating 'v.version')",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#if (typeof value !== \"object\" || value === null) return false;",
+      "file": "src/engine/original-input.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return false;",
+      "after": "\tif (typeof value !== \"object\" || value !== null) return false;",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#3#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId ||",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2659,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin === \"user\" || data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/engine/original-input.ts#negation-removal#0#if (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "file": "src/engine/original-input.ts",
+      "line": 41,
+      "operator": "negation-removal",
+      "before": "\tif (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "after": "\tif (validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#0#return typeof state === \"object\" && state !== null &&",
+      "file": "src/engine/original-input.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn typeof state === \"object\" && state !== null &&",
+      "after": "\treturn typeof state !== \"object\" && state !== null &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#0#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version !== 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "file": "src/hub.ts",
+      "line": 3095,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "after": "\t\t\tconst original = authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 170
+    }
+  ],
+  "survivors": []
+}
