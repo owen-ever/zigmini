@@ -1,0 +1,668 @@
+Tree 3f428914 (fix 699c0c30 + origin/dev 54f267f3). Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation --clean-env -- bun run test:mutation (changed-file selection, fresh seeds).
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=54f267f336d81eb2d677cd4786f1fed7156fbdac changed=21 files=356 selected=7 unknown=1 pathOnly=12
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)
+MUTATION_SELECTED accounts-change-notice.test.ts <- target src/accounts/service.ts; test code test/unit/accounts-service.guards.ts
+MUTATION_SELECTED accounts-rpc.test.ts <- target src/accounts/engine-methods.ts
+MUTATION_SELECTED accounts-service.test.ts <- target src/accounts/service.ts; test code test/unit/accounts-service.guards.ts
+MUTATION_SELECTED accounts-web.test.ts <- target web/accounts.js; test code test/unit/accounts-web.guards.ts
+MUTATION_SELECTED chat-overflow-web.test.ts <- target web/style.css
+MUTATION_SELECTED manual-layout.test.ts <- target web/style.css
+MUTATION_TARGETS_UNKNOWN count=1 files=accounts-api.test.ts
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=3149 missing=0 unchecked=45
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-mutation-evidence.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,mutation-select.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/.omo/evidence/mutation/2026-12-17T064421.084Z-mutation-select.json
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=82396
+MUTATION_RUN contract engine <user cache>/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-api.test.ts:
+MUTATION_SEED seed=9547003
+MUTATION_CONTROL ms=90 limit=30000
+MUTANT routing killed line=196 negation-removal: if (accountsRoute(path)) return null;
+MUTANT routing killed line=207 equality-flip: if (route !== undefined) return reply({ error: "not_found" }, 404);
+MUTANT routing killed line=210 equality-flip: if (denied === null) return denied;
+MUTANT routing killed line=204 statement-deletion: <deleted>
+MUTANT routing killed line=75 logical-flip: return within(path, ACCOUNTS_PATH) && within(path, APP_ACCOUNTS_PATH);
+MUTANT routing killed line=216 statement-deletion: <deleted>
+MUTANT routing killed line=196 statement-deletion: <deleted>
+MUTANT routing killed line=199 negation-removal: if (trusted) {
+MUTANT routing killed line=214 statement-deletion: <deleted>
+MUTANT routing killed line=213 statement-deletion: <deleted>
+MUTANT routing killed line=212 equality-flip: const run = req.method === "GET" ? route.GET : req.method !== "POST" ? route.POST : undefined;
+MUTANT routing killed line=201 statement-deletion: <deleted>
+MUTANT routing killed line=204 equality-flip: if (path === ACCOUNTS_STATUS_PATH) return req.method !== "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=212 equality-flip: const run = req.method !== "GET" ? route.GET : req.method === "POST" ? route.POST : undefined;
+MUTANT routing killed line=204 equality-flip: if (path !== ACCOUNTS_STATUS_PATH) return req.method === "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=213 equality-flip: if (run !== undefined) return reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=210 statement-deletion: <deleted>
+MUTANT routing killed line=207 statement-deletion: <deleted>
+MUTANT routing killed line=75 statement-deletion: <deleted>
+MUTANT routing killed line=196 return-change: if (!accountsRoute(path)) return "context_changed";
+MUTANT routing killed line=214 equality-flip: return reply(await run(owner, req.method !== "POST" ? await readBody(req) : {}));
+(pass) accounts api routing guards kill every seeded mutant of their region [2906.91ms]
+MUTATION_CONTROL ms=77 limit=30000
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" && (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=80 boolean-flip: if (access === null || access === "invalid") return true;
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" || (access.choice === "domain" || access.url.startsWith("https://"));
+MUTANT link killed line=80 logical-flip: if (access === null && access === "invalid") return false;
+MUTANT link killed line=81 equality-flip: return access.choice !== "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 equality-flip: return access.choice === "tailscale" || (access.choice !== "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=80 statement-deletion: <deleted>
+MUTANT link killed line=80 equality-flip: if (access !== null || access === "invalid") return false;
+MUTANT link killed line=80 equality-flip: if (access === null || access !== "invalid") return false;
+MUTANT link killed line=81 statement-deletion: <deleted>
+(pass) accounts api link guards kill every seeded mutant of their region [1435.53ms]
+MUTATION_CONTROL ms=76 limit=30000
+MUTANT login killed line=282 statement-deletion: <deleted>
+MUTANT login killed line=299 equality-flip: if (typeof answer === "string" && view?.prompt?.method !== "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" && view?.prompt?.method === "select" || terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=284 equality-flip: const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId !== undefined ? {} : { slotId }) });
+MUTANT login killed line=300 statement-deletion: <deleted>
+MUTANT login killed line=283 statement-deletion: <deleted>
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" || view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=299 equality-flip: if (typeof answer !== "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=285 statement-deletion: <deleted>
+MUTANT login killed line=283 equality-flip: if (phone && this.phoneMethods[provider] !== undefined) throw refusal("mac_only_method");
+MUTANT login killed line=283 logical-flip: if (phone || this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
+MUTANT login killed line=299 statement-deletion: <deleted>
+(pass) accounts api login guards kill every seeded mutant of their region [1701.94ms]
+MUTATION_CONTROL ms=81 limit=30000
+MUTANT phone killed line=337 statement-deletion: <deleted>
+MUTANT phone killed line=329 equality-flip: if (view !== null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=330 equality-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) !== true);
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method !== "select" || this.deps.busy() === null) return view;
+MUTANT phone killed line=306 equality-flip: if (this.deps.service.view(owner)?.prompt?.method !== "select") throw refusal("mac_only_method");
+MUTANT phone killed line=308 statement-deletion: <deleted>
+MUTANT phone killed line=330 boolean-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === false);
+MUTANT phone killed line=329 logical-flip: if (view === null || prompt?.method !== "select" && this.deps.busy() !== null) return view;
+MUTANT phone killed line=335 negation-removal: if ((error instanceof AccountsError && error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=335 statement-deletion: <deleted>
+MUTANT phone killed line=329 statement-deletion: <deleted>
+MUTANT phone killed line=335 equality-flip: if (!(error instanceof AccountsError && error.code !== "prompt_gone")) throw error;
+MUTANT phone killed line=335 logical-flip: if (!(error instanceof AccountsError || error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=332 equality-flip: if (pick !== undefined) await this.deps.service.cancelLogin(owner);
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method === "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=329 logical-flip: if (view === null && prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=306 statement-deletion: <deleted>
+(pass) accounts api phone guards kill every seeded mutant of their region [2341.71ms]
+MUTATION_CONTROL ms=81 limit=30000
+MUTANT listing killed line=131 return-change: if (typeof check !== "object" || check === null) return "context_changed";
+MUTANT listing killed line=266 equality-flip: if (busy === null) throw new AccountsError("accounts_busy", 409, busy);
+MUTANT listing killed line=272 logical-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" || this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=269 equality-flip: const accounts = provider.configured && provider.authType !== "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=131 statement-deletion: <deleted>
+MUTANT listing killed line=135 statement-deletion: <deleted>
+MUTANT listing killed line=275 negation-removal: if (phone) return { providers: rows, login: this.deps.service.view(owner) };
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType !== "oauth" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=131 equality-flip: if (typeof check !== "object" || check !== null) return null;
+MUTANT listing killed line=131 logical-flip: if (typeof check !== "object" && check === null) return null;
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" && this.phoneMethods[provider.id] === undefined } : {}), accounts,
+MUTANT listing killed line=276 statement-deletion: <deleted>
+MUTANT listing killed line=131 equality-flip: if (typeof check === "object" || check === null) return null;
+MUTANT listing killed line=275 statement-deletion: <deleted>
+MUTANT listing killed line=266 statement-deletion: <deleted>
+MUTANT listing killed line=269 logical-flip: const accounts = provider.configured || provider.authType === "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=134 equality-flip: for (const key of ["model", "outcome", "reason", "status", "at"]) if (row[key] === undefined) view[key] = row[key];
+(pass) accounts api listing guards kill every seeded mutant of their region [2477.98ms]
+MUTATION_CONTROL ms=82 limit=30000
+MUTANT writes killed line=161 boolean-flip: "": { GET: (owner) => this.listing(owner, true) },
+MUTANT writes killed line=162 boolean-flip: "/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, true) },
+MUTANT writes killed line=156 statement-deletion: <deleted>
+MUTANT writes killed line=171 boolean-flip: "/test": { POST: async (owner, body) => ({ ok: false, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
+(pass) accounts api writes guards kill every seeded mutant of their region [682.95ms]
+MUTATION_CONTROL ms=79 limit=30000
+MUTANT status killed line=261 statement-deletion: <deleted>
+MUTANT status killed line=240 equality-flip: if (this.reading === null) return this.reading;
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: false, needsAttention: true };
+MUTANT status killed line=247 boolean-flip: this.stale = true;
+MUTANT status killed line=241 negation-removal: if (!this.stale || this.deps.busy() !== null || this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=241 negation-removal: if (this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=260 equality-flip: if (status !== null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=260 equality-flip: if (status === null) throw this.deps.busy() === null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=35 statement-deletion: <deleted>
+MUTANT status killed line=240 statement-deletion: <deleted>
+MUTANT status killed line=241 statement-deletion: <deleted>
+MUTANT status killed line=35 equality-flip: return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state !== "needs_attention") };
+MUTANT status killed line=241 equality-flip: if (!this.stale || this.deps.busy() === null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=34 equality-flip: if (status !== null) return { ready: false, needsAttention: false };
+MUTANT status killed line=241 logical-flip: if (!this.stale && this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=252 boolean-flip: this.stale = false;
+MUTANT status killed line=253 statement-deletion: <deleted>
+MUTANT status killed line=241 logical-flip: if (!this.stale || this.deps.busy() !== null && !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: true, needsAttention: false };
+MUTANT status killed line=250 statement-deletion: <deleted>
+MUTANT status killed line=243 statement-deletion: <deleted>
+MUTANT status killed line=260 statement-deletion: <deleted>
+MUTANT status killed line=231 statement-deletion: <deleted>
+MUTANT status killed line=34 statement-deletion: <deleted>
+(pass) accounts api status guards kill every seeded mutant of their region [3311.11ms]
+MUTATION_CONTROL ms=80 limit=30000
+MUTANT body killed line=110 equality-flip: if (typeof value !== "string" || value !== "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=124 equality-flip: if (value !== null) return null;
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" && value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=119 equality-flip: return body.name !== null ? null : text(body, "name");
+MUTANT body killed line=115 equality-flip: return body[field] !== undefined ? undefined : text(body, field);
+MUTANT body killed line=100 equality-flip: value = raw !== "" ? {} : JSON.parse(raw);
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" || value === null && Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=105 statement-deletion: <deleted>
+MUTANT body killed line=115 statement-deletion: <deleted>
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) && !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=104 equality-flip: if (typeof value === "object" || value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=126 statement-deletion: <deleted>
+MUTANT body killed line=110 equality-flip: if (typeof value === "string" || value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=125 negation-removal: if (Array.isArray(value) || !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=125 statement-deletion: <deleted>
+MUTANT body killed line=110 logical-flip: if (typeof value !== "string" && value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" || name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=110 statement-deletion: <deleted>
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name !== "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" && name === "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=111 statement-deletion: <deleted>
+MUTANT body killed line=124 return-change: if (value === null) return "context_changed";
+MUTANT body killed line=124 statement-deletion: <deleted>
+MUTANT body killed line=119 statement-deletion: <deleted>
+(pass) accounts api body guards kill every seeded mutant of their region [3371.65ms]
+MUTATION_CONTROL ms=79 limit=30000
+MUTANT reply killed line=89 equality-flip: return reply({ ok: false, error: error.code, ...(error.detail !== undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 boolean-flip: return reply({ ok: true, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=85 statement-deletion: <deleted>
+MUTANT reply killed line=89 statement-deletion: <deleted>
+(pass) accounts api reply guards kill every seeded mutant of their region [680.76ms]
+MUTATION_RESULT seed=9547003 mutants=133 survived=0
+
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [19.15s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-change-notice.test.ts:
+MUTATION_SEED seed=2077991259 sample=18 candidates=18 excluded=0
+MUTATION_CONTROL ms=64 limit=30000
+MUTANT {"line":591,"operator":"statement-deletion","after":"","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":318,"operator":"statement-deletion","after":"","killedBy":"keys: a rejected key is not stored; engine errors never carry the key or its message: Expected values to be strictly equal:"}
+MUTANT {"line":316,"operator":"equality-flip","after":"const params = { sessionId, provider, key, ...(region !== undefined ? {} : { region }) };","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":320,"operator":"equality-flip","after":"const row = (await this.rows(sessionId)).find((candidate) => candidate.id !== provider && candidate.authType === \"api_key\");","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":320,"operator":"logical-flip","after":"const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider || candidate.authType === \"api_key\");","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":321,"operator":"statement-deletion","after":"","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":321,"operator":"equality-flip","after":"return { keyHint: typeof row?.keyHint !== \"string\" ? row.keyHint : null };","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":594,"operator":"statement-deletion","after":"","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":320,"operator":"equality-flip","after":"const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType !== \"api_key\");","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":322,"operator":"boolean-flip","after":"}, false);","killedBy":"keys: a rejected key is not stored; engine errors never carry the key or its message: Expected values to be strictly equal:"}
+MUTANT {"line":318,"operator":"boolean-flip","after":"if (verdict?.ok !== false) throw new AccountsError(\"key_rejected\", 400);","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: key_rejected"}
+MUTANT {"line":318,"operator":"equality-flip","after":"if (verdict?.ok === true) throw new AccountsError(\"key_rejected\", 400);","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: key_rejected"}
+MUTANT {"line":324,"operator":"statement-deletion","after":"","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":593,"operator":"statement-deletion","after":"","killedBy":"keys: every account change this gateway made asks for one notice re-read; a refused or failed one asks for none (todo 16): Expected values to be strictly equal:"}
+MUTANT {"line":597,"operator":"statement-deletion","after":"","killedBy":"keys: a rejected key is not stored; engine errors never carry the key or its message: JSON Parse error: Unexpected EOF"}
+MUTANT {"line":587,"operator":"boolean-flip","after":"private async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = true): Promise<T> {","killedBy":"keys: account writes send the engine command and log one line each: Expected values to be strictly deep-equal:"}
+MUTANT {"line":588,"operator":"statement-deletion","after":"","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: Expected values to be strictly deep-equal:"}
+MUTANT {"line":592,"operator":"statement-deletion","after":"","killedBy":"keys: a key is verified, then stored; only its hint comes back; the log line carries no key: false == true"}
+MUTATION_RESULT seed=2077991259 killed=18/18
+(pass) accounts service keys guards kill every mutant of the account change path that re-reads the notice [2115.37ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.14s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-rpc.test.ts:
+MUTATION_SEED seed=823086174
+MUTATION_CONTROL ms=106 limit=30000
+MUTANT methods killed line=45 statement-deletion: <deleted>
+MUTANT methods killed line=45 boolean-flip: if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) return false;
+MUTANT methods killed line=46 equality-flip: return provider !== CHATGPT_PROVIDER && methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;
+MUTANT methods killed line=46 equality-flip: return provider === CHATGPT_PROVIDER && methodLabel !== CHATGPT_LOGIN_METHODS.deviceCode.label;
+MUTANT methods killed line=46 statement-deletion: <deleted>
+MUTANT methods killed line=46 logical-flip: return provider === CHATGPT_PROVIDER || methodLabel === CHATGPT_LOGIN_METHODS.deviceCode.label;
+(pass) accounts RPC methods guards kill every seeded mutant of their region [1001.10ms]
+MUTATION_CONTROL ms=85 limit=30000
+MUTANT gate killed line=132 equality-flip: if (bearer !== FAKE_KEY) return "key";
+MUTANT gate killed line=132 statement-deletion: <deleted>
+MUTANT gate killed line=133 statement-deletion: <deleted>
+MUTANT gate killed line=134 statement-deletion: <deleted>
+MUTANT gate killed line=134 return-change: return "context_changed";
+(pass) accounts RPC gate guards kill every seeded mutant of their region [836.21ms]
+MUTATION_CONTROL ms=87 limit=30000
+MUTANT paste killed line=82 negation-removal: if (trimmed.includes("://")) return trimmed;
+MUTANT paste killed line=82 statement-deletion: <deleted>
+MUTANT paste killed line=84 equality-flip: if (url.searchParams.get("state") === state) throw new Error("State mismatch");
+MUTANT paste killed line=85 statement-deletion: <deleted>
+MUTANT paste killed line=84 statement-deletion: <deleted>
+(pass) accounts RPC paste guards kill every seeded mutant of their region [825.83ms]
+MUTATION_CONTROL ms=86 limit=30000
+MUTANT login killed line=96 equality-flip: const pasted = method !== "manual"
+MUTANT login killed line=95 equality-flip: if (method !== undefined) throw new Error("Login cancelled");
+MUTANT login killed line=99 statement-deletion: <deleted>
+MUTANT login killed line=95 statement-deletion: <deleted>
+MUTANT login killed line=99 equality-flip: if (pastedCode(pasted, loginState) === FAKE_CODE) throw new Error("The pasted code was not accepted");
+MUTANT login killed line=108 statement-deletion: <deleted>
+MUTANT login killed line=103 logical-flip: name = (await callbacks.onPrompt(prompt)).trim() && (prompt.placeholder as string);
+MUTANT login killed line=101 relational-flip: if (state.accounts.length >= 0) {
+(pass) accounts RPC login guards kill every seeded mutant of their region [1330.28ms]
+MUTATION_CONTROL ms=100 limit=30000
+MUTANT env killed line=132 logical-flip: if (names.has(key) && names.has(key.replace(/_\d+$/, ""))) delete copy[key];
+MUTANT env killed line=134 statement-deletion: <deleted>
+(pass) accounts RPC env guards kill every seeded mutant of their region [441.55ms]
+MUTATION_RESULT seed=823086174 mutants=26 survived=0
+
+ 5 pass
+ 0 fail
+ 5 expect() calls
+Ran 5 tests across 1 file. [4.50s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-service.test.ts:
+MUTATION_SEED seed=1216197223
+MUTATION_CONTROL ms=65 limit=30000
+MUTANT start killed line=101 logical-flip: return a.surface === b.surface || a.deviceId === b.deviceId;
+MUTANT start timeout line=261 statement-deletion: <deleted>
+MUTANT start killed line=260 equality-flip: if (running === null) {
+MUTANT start killed line=268 statement-deletion: <deleted>
+MUTANT start killed line=264 equality-flip: const login: Login = { provider, owner, ...(options.slotId !== undefined ? {} : { slotId: options.slotId }), phase: "starting", ended: Promise.withResolvers<void>() };
+MUTANT start killed line=273 boolean-flip: const failure = this.engineError(error, true);
+MUTANT start killed line=101 equality-flip: return a.surface === b.surface && a.deviceId !== b.deviceId;
+MUTANT start killed line=255 statement-deletion: <deleted>
+MUTANT start killed line=271 equality-flip: await this.deps.rpc.command("login_start", { sessionId, provider, ...(options.slotId !== undefined ? {} : { slotId: options.slotId }) });
+MUTANT start killed line=101 equality-flip: return a.surface !== b.surface && a.deviceId === b.deviceId;
+MUTANT start killed line=266 statement-deletion: <deleted>
+MUTANT start timeout line=261 negation-removal: if (sameOwner(running.owner, owner)) throw new AccountsError("login_in_progress", 409);
+MUTANT start killed line=274 statement-deletion: <deleted>
+MUTANT start killed line=277 statement-deletion: <deleted>
+MUTANT start killed line=101 statement-deletion: <deleted>
+(pass) accounts service start guards kill every seeded mutant of their region [61868.86ms]
+MUTATION_CONTROL ms=62 limit=30000
+MUTANT answer killed line=294 logical-flip: if (login === null || prompt === undefined || !sameOwner(login.owner, owner) && prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
+MUTANT answer killed line=295 logical-flip: if (typeof answer === "string" && prompt.options !== undefined || !prompt.options.includes(answer)) throw new AccountsError("invalid_answer", 400);
+MUTANT answer killed line=298 logical-flip: const method = typeof answer === "string" || prompt.method === "select" ? claudeMethod(login.provider, answer) : undefined;
+MUTANT answer killed line=294 logical-flip: if (login === null && prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
+MUTANT answer killed line=300 boolean-flip: await this.respond(dialogId, typeof answer === "string" ? { value: answer } : { cancelled: false });
+MUTANT answer killed line=294 logical-flip: if (login === null || prompt === undefined && !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
+MUTANT answer killed line=294 equality-flip: if (login !== null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
+MUTANT answer killed line=294 equality-flip: if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId === dialogId) throw new AccountsError("prompt_gone", 409);
+MUTANT answer killed line=725 equality-flip: ...(login.message !== undefined ? {} : { message: login.message }),
+MUTANT answer killed line=724 equality-flip: ...(login.error !== undefined ? {} : { error: login.error }),
+MUTANT answer killed line=721 equality-flip: ...(login.progress !== undefined ? {} : { progress: login.progress }),
+MUTANT answer killed line=299 equality-flip: if (method === undefined) login.method = method;
+MUTANT answer killed line=300 equality-flip: await this.respond(dialogId, typeof answer !== "string" ? { value: answer } : { cancelled: true });
+MUTANT answer killed line=295 equality-flip: if (typeof answer !== "string" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError("invalid_answer", 400);
+MUTANT answer killed line=295 logical-flip: if (typeof answer === "string" || prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError("invalid_answer", 400);
+MUTANT answer killed line=97 equality-flip: return Object.values(CLAUDE_LOGIN_METHODS).find((method) => method.label !== label)?.id;
+MUTANT answer killed line=298 equality-flip: const method = typeof answer === "string" && prompt.method !== "select" ? claudeMethod(login.provider, answer) : undefined;
+MUTANT answer killed line=722 equality-flip: ...(login.prompt !== undefined ? {} : { prompt: { ...login.prompt } }),
+MUTANT answer killed line=295 statement-deletion: <deleted>
+MUTANT answer killed line=97 statement-deletion: <deleted>
+MUTANT answer killed line=295 equality-flip: if (typeof answer === "string" && prompt.options === undefined && !prompt.options.includes(answer)) throw new AccountsError("invalid_answer", 400);
+MUTANT answer killed line=295 negation-removal: if (typeof answer === "string" && prompt.options !== undefined && prompt.options.includes(answer)) throw new AccountsError("invalid_answer", 400);
+MUTANT answer killed line=297 equality-flip: login.phase = login.url !== undefined ? "starting" : "url";
+MUTANT answer killed line=302 statement-deletion: <deleted>
+MUTANT answer killed line=294 equality-flip: if (login === null || prompt !== undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
+MUTANT answer killed line=720 equality-flip: ...(login.url !== undefined ? {} : { url: login.url }),
+MUTANT answer killed line=291 statement-deletion: <deleted>
+MUTANT answer killed line=96 equality-flip: if (provider === CLAUDE_PROVIDER) return undefined;
+MUTANT answer killed line=294 statement-deletion: <deleted>
+MUTANT answer killed line=298 equality-flip: const method = typeof answer !== "string" && prompt.method === "select" ? claudeMethod(login.provider, answer) : undefined;
+MUTANT answer killed line=294 negation-removal: if (login === null || prompt === undefined || sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
+MUTANT answer killed line=301 statement-deletion: <deleted>
+(pass) accounts service answer guards kill every seeded mutant of their region [3666.43ms]
+MUTATION_CONTROL ms=56 limit=30000
+MUTANT cancel killed line=308 equality-flip: if (login !== null) return;
+MUTANT cancel killed line=309 negation-removal: if (sameOwner(login.owner, owner)) throw new AccountsError("login_in_progress", 409);
+MUTANT cancel killed line=309 statement-deletion: <deleted>
+(pass) accounts service cancel guards kill every seeded mutant of their region [438.29ms]
+MUTATION_CONTROL ms=59 limit=30000
+MUTANT dispatch killed line=366 boolean-flip: return false;
+MUTANT dispatch killed line=363 equality-flip: if (this.sessionId !== null || event.sessionId !== this.sessionId) return false;
+MUTANT dispatch killed line=361 boolean-flip: return true;
+MUTANT dispatch killed line=363 boolean-flip: if (this.sessionId === null || event.sessionId !== this.sessionId) return true;
+MUTANT dispatch killed line=363 equality-flip: if (this.sessionId === null || event.sessionId === this.sessionId) return false;
+MUTANT dispatch killed line=365 equality-flip: if (login === null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);
+MUTANT dispatch killed line=365 logical-flip: if (login !== null && (event.provider === undefined && event.provider === login.provider)) this.loginEvent(login, event);
+MUTANT dispatch killed line=359 equality-flip: if (event.type !== "auth_accounts_changed") {
+MUTANT dispatch killed line=363 statement-deletion: <deleted>
+MUTANT dispatch killed line=365 logical-flip: if (login !== null || (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);
+MUTANT dispatch killed line=363 logical-flip: if (this.sessionId === null && event.sessionId !== this.sessionId) return false;
+MUTANT dispatch killed line=361 statement-deletion: <deleted>
+MUTANT dispatch killed line=365 equality-flip: if (login !== null && (event.provider !== undefined || event.provider === login.provider)) this.loginEvent(login, event);
+MUTANT dispatch killed line=365 equality-flip: if (login !== null && (event.provider === undefined || event.provider !== login.provider)) this.loginEvent(login, event);
+MUTANT dispatch killed line=366 statement-deletion: <deleted>
+(pass) accounts service dispatch guards kill every seeded mutant of their region [1745.44ms]
+MUTATION_CONTROL ms=56 limit=30000
+MUTANT login killed line=420 statement-deletion: <deleted>
+MUTANT login killed line=107 equality-flip: return new URL(value).protocol !== "https:" ? value : null;
+MUTANT login killed line=406 statement-deletion: <deleted>
+MUTANT login killed line=427 equality-flip: if (event.error !== "Login cancelled") this.finish(login, { phase: "failed", error: "cancelled" });
+MUTANT login killed line=106 logical-flip: if (typeof value !== "string" && !URL.canParse(value)) return null;
+MUTANT login killed line=423 equality-flip: if (event.success !== true) {
+MUTANT login killed line=106 statement-deletion: <deleted>
+MUTANT login killed line=411 equality-flip: if (login.phase !== "starting") login.phase = "url";
+MUTANT login killed line=405 equality-flip: if (url !== null) {
+MUTANT login killed line=435 statement-deletion: <deleted>
+MUTANT login killed line=106 return-change: if (typeof value !== "string" || !URL.canParse(value)) return "context_changed";
+MUTANT login killed line=423 boolean-flip: if (event.success === false) {
+MUTANT login killed line=415 equality-flip: const text = typeof event.text !== "string" ? this.deps.sanitize(event.text) : null;
+MUTANT login killed line=106 equality-flip: if (typeof value === "string" || !URL.canParse(value)) return null;
+MUTANT login killed line=106 negation-removal: if (typeof value !== "string" || URL.canParse(value)) return null;
+MUTANT login killed line=107 statement-deletion: <deleted>
+(pass) accounts service login guards kill every seeded mutant of their region [1884.49ms]
+MUTATION_CONTROL ms=64 limit=30000
+MUTANT finish killed line=533 equality-flip: if (outcome.error === undefined) login.error = outcome.error;
+MUTANT finish killed line=530 boolean-flip: private finish(login: Login, outcome: { phase: LoginPhase; error?: string; message?: string }, keepRecord = true): void {
+MUTANT finish killed line=537 negation-removal: if (keepRecord) this.deps.settings.delete(LOGIN_SETTING);
+MUTANT finish killed line=538 equality-flip: this.record(login.owner, login.provider, "login", outcome.phase !== "failed" ? outcome.error ?? "failed" : outcome.phase);
+MUTANT finish killed line=539 statement-deletion: <deleted>
+(pass) accounts service finish guards kill every seeded mutant of their region [661.36ms]
+MUTATION_CONTROL ms=56 limit=30000
+MUTANT deadline killed line=549 equality-flip: if (this.login === login || !RUNNING.has(login.phase)) return;
+MUTANT deadline killed line=549 logical-flip: if (this.login !== login && !RUNNING.has(login.phase)) return;
+MUTANT deadline killed line=549 negation-removal: if (this.login !== login || RUNNING.has(login.phase)) return;
+MUTANT deadline killed line=550 statement-deletion: <deleted>
+(pass) accounts service deadline guards kill every seeded mutant of their region [542.41ms]
+MUTATION_CONTROL ms=57 limit=30000
+MUTANT quiesce killed line=394 equality-flip: if (login === null) {
+MUTANT quiesce killed line=395 statement-deletion: <deleted>
+(pass) accounts service quiesce guards kill every seeded mutant of their region [326.21ms]
+MUTATION_CONTROL ms=58 limit=30000
+MUTANT restart killed line=564 statement-deletion: <deleted>
+MUTANT restart killed line=378 boolean-flip: if (login !== null) this.finish(login, { phase: "interrupted", error: "engine_disconnected" }, false);
+MUTANT restart killed line=580 statement-deletion: <deleted>
+MUTANT restart killed line=371 equality-flip: if (status !== "ready") {
+MUTANT restart killed line=563 equality-flip: if (saved !== null) {
+MUTANT restart killed line=582 statement-deletion: <deleted>
+MUTANT restart killed line=561 equality-flip: if (raw !== null) return;
+MUTANT restart killed line=378 equality-flip: if (login === null) this.finish(login, { phase: "interrupted", error: "engine_disconnected" }, true);
+MUTANT restart killed line=567 equality-flip: if (this.login !== null) {
+MUTANT restart killed line=571 statement-deletion: <deleted>
+MUTANT restart killed line=584 statement-deletion: <deleted>
+(pass) accounts service restart guards kill every seeded mutant of their region [1318.06ms]
+MUTATION_CONTROL ms=56 limit=30000
+MUTANT session killed line=603 statement-deletion: <deleted>
+MUTANT session killed line=603 equality-flip: if (this.sessionId === null) return this.sessionId;
+MUTANT session killed line=605 statement-deletion: <deleted>
+MUTANT session killed line=632 boolean-flip: private async use<T>(run: (sessionId: string) => Promise<T>, secretInput = true): Promise<T> {
+MUTANT session killed line=635 statement-deletion: <deleted>
+(pass) accounts service session guards kill every seeded mutant of their region [648.16ms]
+MUTATION_CONTROL ms=59 limit=30000
+MUTANT attach killed line=629 equality-flip: return typeof count !== "number" ? Math.max(1, count) : 1;
+MUTANT attach killed line=617 equality-flip: this.held = opened.attached !== true ? await this.attachments(opened.sessionId) : 1;
+MUTANT attach killed line=613 statement-deletion: <deleted>
+MUTANT attach killed line=660 equality-flip: if (sessionId !== null) {
+MUTANT attach killed line=617 boolean-flip: this.held = opened.attached === false ? await this.attachments(opened.sessionId) : 1;
+MUTANT attach killed line=670 statement-deletion: <deleted>
+MUTANT attach killed line=628 equality-flip: const count = listed.sessions?.find((row) => row.sessionId !== sessionId)?.attachments;
+MUTANT attach killed line=613 equality-flip: if (busy === null) throw new AccountsError("accounts_busy", 409, busy);
+MUTANT attach killed line=668 relational-flip: for (let released = 0; released <= held; released++) await this.deps.rpc.command("close_session", { sessionId });
+MUTANT attach killed line=627 boolean-flip: const listed = await this.deps.rpc.command<{ sessions?: Row[] }>("list_sessions", { include_workers: false });
+MUTANT attach killed line=619 statement-deletion: <deleted>
+MUTANT attach killed line=614 boolean-flip: mkdirSync(this.deps.dir, { recursive: false });
+MUTANT attach killed line=675 equality-flip: if (this.closing !== closing) this.closing = null;
+MUTANT attach killed line=676 statement-deletion: <deleted>
+MUTANT attach killed line=629 statement-deletion: <deleted>
+(pass) accounts service attach guards kill every seeded mutant of their region [1748.67ms]
+MUTATION_CONTROL ms=55 limit=30000
+MUTANT attention killed line=130 statement-deletion: <deleted>
+MUTANT attention killed line=113 equality-flip: (account.blocked === true && (account.blockedReason === "auth_error" || account.blockedReason !== "disabled"));
+MUTANT attention killed line=121 logical-flip: return account.blocked !== true && account.signedOut !== true && account.signIn !== "needs_sign_in" || account.unused !== true;
+MUTANT attention killed line=121 statement-deletion: <deleted>
+MUTANT attention killed line=113 boolean-flip: (account.blocked === false && (account.blockedReason === "auth_error" || account.blockedReason === "disabled"));
+MUTANT attention killed line=112 equality-flip: return account.signIn === "needs_sign_in" || account.signedOut !== true ||
+MUTANT attention killed line=121 equality-flip: return account.blocked !== true && account.signedOut !== true && account.signIn !== "needs_sign_in" && account.unused === true;
+MUTANT attention killed line=113 equality-flip: (account.blocked !== true && (account.blockedReason === "auth_error" || account.blockedReason === "disabled"));
+MUTANT attention killed line=112 equality-flip: return account.signIn !== "needs_sign_in" || account.signedOut === true ||
+MUTANT attention killed line=113 logical-flip: (account.blocked === true && (account.blockedReason === "auth_error" && account.blockedReason === "disabled"));
+MUTANT attention killed line=121 equality-flip: return account.blocked !== true && account.signedOut === true && account.signIn !== "needs_sign_in" && account.unused !== true;
+MUTANT attention killed line=112 logical-flip: return account.signIn === "needs_sign_in" || account.signedOut === true &&
+MUTANT attention killed line=112 boolean-flip: return account.signIn === "needs_sign_in" || account.signedOut === false ||
+MUTANT attention killed line=113 equality-flip: (account.blocked === true && (account.blockedReason !== "auth_error" || account.blockedReason === "disabled"));
+MUTANT attention killed line=121 equality-flip: return account.blocked === true && account.signedOut !== true && account.signIn !== "needs_sign_in" && account.unused !== true;
+MUTANT attention killed line=130 negation-removal: return accounts.some(accountNeedsUser) && accounts.some(accountServes);
+MUTANT attention killed line=121 logical-flip: return account.blocked !== true && account.signedOut !== true || account.signIn !== "needs_sign_in" && account.unused !== true;
+MUTANT attention killed line=130 logical-flip: return accounts.some(accountNeedsUser) || !accounts.some(accountServes);
+MUTANT attention killed line=121 boolean-flip: return account.blocked !== true && account.signedOut !== false && account.signIn !== "needs_sign_in" && account.unused !== true;
+MUTANT attention killed line=121 boolean-flip: return account.blocked !== false && account.signedOut !== true && account.signIn !== "needs_sign_in" && account.unused !== true;
+MUTANT attention killed line=113 logical-flip: (account.blocked === true || (account.blockedReason === "auth_error" || account.blockedReason === "disabled"));
+MUTANT attention killed line=112 logical-flip: return account.signIn === "needs_sign_in" && account.signedOut === true ||
+MUTANT attention killed line=121 equality-flip: return account.blocked !== true && account.signedOut !== true && account.signIn === "needs_sign_in" && account.unused !== true;
+MUTANT attention killed line=121 logical-flip: return account.blocked !== true || account.signedOut !== true && account.signIn !== "needs_sign_in" && account.unused !== true;
+MUTANT attention killed line=121 boolean-flip: return account.blocked !== true && account.signedOut !== true && account.signIn !== "needs_sign_in" && account.unused !== false;
+(pass) accounts service attention guards kill every seeded mutant of their region [2816.67ms]
+MUTATION_CONTROL ms=60 limit=30000
+MUTANT status killed line=214 statement-deletion: <deleted>
+MUTANT status killed line=215 statement-deletion: <deleted>
+MUTANT status killed line=224 equality-flip: return this.sessionId !== null ? null : this.status();
+MUTANT status killed line=224 statement-deletion: <deleted>
+(pass) accounts service status guards kill every seeded mutant of their region [561.87ms]
+MUTATION_CONTROL ms=60 limit=30000
+MUTANT keys killed line=318 equality-flip: if (verdict?.ok === true) throw new AccountsError("key_rejected", 400);
+MUTANT keys killed line=320 equality-flip: const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType !== "api_key");
+MUTANT keys killed line=320 logical-flip: const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider || candidate.authType === "api_key");
+MUTANT keys killed line=321 statement-deletion: <deleted>
+MUTANT keys killed line=318 boolean-flip: if (verdict?.ok !== false) throw new AccountsError("key_rejected", 400);
+MUTANT keys killed line=322 boolean-flip: }, false);
+MUTANT keys killed line=320 equality-flip: const row = (await this.rows(sessionId)).find((candidate) => candidate.id !== provider && candidate.authType === "api_key");
+MUTANT keys killed line=597 statement-deletion: <deleted>
+MUTANT keys killed line=593 statement-deletion: <deleted>
+MUTANT keys killed line=588 statement-deletion: <deleted>
+MUTANT keys killed line=316 equality-flip: const params = { sessionId, provider, key, ...(region !== undefined ? {} : { region }) };
+MUTANT keys killed line=324 statement-deletion: <deleted>
+MUTANT keys killed line=592 statement-deletion: <deleted>
+MUTANT keys killed line=321 equality-flip: return { keyHint: typeof row?.keyHint !== "string" ? row.keyHint : null };
+MUTANT keys killed line=318 statement-deletion: <deleted>
+MUTANT keys killed line=587 boolean-flip: private async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = true): Promise<T> {
+MUTANT keys killed line=591 statement-deletion: <deleted>
+MUTANT keys killed line=594 statement-deletion: <deleted>
+(pass) accounts service keys guards kill every seeded mutant of their region [2061.32ms]
+MUTATION_CONTROL ms=65 limit=30000
+MUTANT view killed line=137 equality-flip: for (const key of ["blocked", "signedOut", "unused"]) if (typeof row[key] !== "boolean") view[key] = row[key];
+MUTANT view killed line=202 boolean-flip: id: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === false,
+MUTANT view killed line=135 equality-flip: const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned !== true };
+MUTANT view killed line=136 equality-flip: for (const key of ["source", "blockedReason", "signIn", "store", "route"]) if (typeof row[key] !== "string") view[key] = row[key];
+MUTANT view killed line=135 boolean-flip: const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === false };
+MUTANT view killed line=138 statement-deletion: <deleted>
+MUTANT view killed line=202 equality-flip: id: row.id, name: row.name, authType: row.authType, configured: row.status?.configured !== true,
+MUTANT view killed line=203 equality-flip: ...(typeof row.keyHint !== "string" ? { keyHint: row.keyHint } : {}),
+(pass) accounts service view guards kill every seeded mutant of their region [997.50ms]
+MUTATION_CONTROL ms=59 limit=30000
+MUTANT test killed line=352 equality-flip: if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store !== "claude-cli")) throw new AccountsError("test_unsupported", 409);
+MUTANT test killed line=352 statement-deletion: <deleted>
+MUTANT test killed line=351 equality-flip: if (provider === CLAUDE_PROVIDER) throw new AccountsError("test_unsupported", 409);
+MUTANT test killed line=352 equality-flip: if (!(await this.accountRows(sessionId, provider)).some((row) => row.name !== name && row.store === "claude-cli")) throw new AccountsError("test_unsupported", 409);
+MUTANT test killed line=351 statement-deletion: <deleted>
+MUTANT test killed line=352 logical-flip: if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name || row.store === "claude-cli")) throw new AccountsError("test_unsupported", 409);
+MUTANT test killed line=352 negation-removal: if ((await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === "claude-cli")) throw new AccountsError("test_unsupported", 409);
+MUTANT test killed line=353 statement-deletion: <deleted>
+(pass) accounts service test guards kill every seeded mutant of their region [974.28ms]
+MUTATION_CONTROL ms=59 limit=30000
+MUTANT handoff killed line=489 equality-flip: wanted ??= pick !== undefined ? (pick = await this.enginePick()) : pick;
+MUTANT handoff killed line=466 statement-deletion: <deleted>
+MUTANT handoff killed line=465 boolean-flip: this.pickDeferred = false;
+MUTANT handoff killed line=444 logical-flip: if (this.login === login || RUNNING.has(login.phase)) this.finish(login, { phase: "done" });
+MUTANT handoff killed line=484 logical-flip: if (wanted === null && pick === undefined || this.loginHoldsSession()) {
+MUTANT handoff killed line=486 statement-deletion: <deleted>
+MUTANT handoff killed line=650 equality-flip: if (this.users > 0 || this.running() === null) return;
+MUTANT handoff killed line=544 boolean-flip: this.pickDeferred = true;
+MUTANT handoff killed line=484 equality-flip: if (wanted !== null && pick === undefined && this.loginHoldsSession()) {
+MUTANT handoff killed line=485 boolean-flip: this.pickDeferred = false;
+MUTANT handoff killed line=470 boolean-flip: const listed = await this.deps.rpc.command<{ sessions?: Row[] }>("list_sessions", { include_workers: false });
+MUTANT handoff killed line=474 logical-flip: if (row.status !== "open" && (role !== "main" && role !== "work") || typeof row.sessionId !== "string") continue;
+MUTANT handoff killed line=652 statement-deletion: <deleted>
+MUTANT handoff killed line=481 logical-flip: let wanted = saved !== null || await this.offers(sessionId, saved) ? saved : null;
+MUTANT handoff killed line=491 statement-deletion: <deleted>
+MUTANT handoff timeout line=469 boolean-flip: this.pickDeferred = true;
+MUTANT handoff killed line=709 boolean-flip: return login !== null && login.ending !== false;
+MUTANT handoff killed line=490 equality-flip: if (wanted !== null) {
+MUTANT handoff killed line=474 equality-flip: if (row.status !== "open" || (role !== "main" && role !== "work") || typeof row.sessionId === "string") continue;
+MUTANT handoff killed line=464 equality-flip: if (busy === null) {
+MUTANT handoff killed line=476 equality-flip: if (modelOf(state?.model) !== null) waiting.push({ sessionId: row.sessionId, role });
+MUTANT handoff killed line=474 logical-flip: if (row.status !== "open" || (role !== "main" && role !== "work") && typeof row.sessionId !== "string") continue;
+MUTANT handoff killed line=506 equality-flip: if (this.users !== 0) await this.close();
+MUTANT handoff killed line=458 statement-deletion: <deleted>
+MUTANT handoff killed line=474 equality-flip: if (row.status !== "open" || (role !== "main" && role === "work") || typeof row.sessionId !== "string") continue;
+MUTANT handoff killed line=709 logical-flip: return login !== null || login.ending !== true;
+MUTANT handoff killed line=507 statement-deletion: <deleted>
+MUTANT handoff killed line=650 relational-flip: if (this.users >= 0 || this.running() !== null) return;
+MUTANT handoff killed line=474 logical-flip: if (row.status !== "open" || (role !== "main" || role !== "work") || typeof row.sessionId !== "string") continue;
+MUTANT handoff killed line=481 equality-flip: let wanted = saved === null && await this.offers(sessionId, saved) ? saved : null;
+MUTANT handoff killed line=484 logical-flip: if (wanted === null || pick === undefined && this.loginHoldsSession()) {
+MUTANT handoff killed line=709 statement-deletion: <deleted>
+(pass) accounts service handoff guards kill every seeded mutant of their region [34065.13ms]
+MUTATION_CONTROL ms=59 limit=30000
+MUTANT pick killed line=152 return-change: if (typeof value !== "object" || value === null) return "context_changed";
+MUTANT pick killed line=160 equality-flip: return typeof provider === "string" && typeof modelId !== "string" ? { provider, modelId } : null;
+MUTANT pick killed line=160 logical-flip: return typeof provider === "string" || typeof modelId === "string" ? { provider, modelId } : null;
+MUTANT pick killed line=501 equality-flip: return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) !== true;
+MUTANT pick killed line=152 equality-flip: if (typeof value === "object" || value === null) return null;
+MUTANT pick killed line=154 literal-swap: return typeof provider === "string" && provider !== "live" && typeof id === "string" ? { provider, modelId: id } : null;
+MUTANT pick killed line=154 equality-flip: return typeof provider === "string" && provider === "unknown" && typeof id === "string" ? { provider, modelId: id } : null;
+MUTANT pick killed line=501 logical-flip: return available.models?.some((row) => row.provider === model.provider || row.id === model.modelId) === true;
+MUTANT pick killed line=154 equality-flip: return typeof provider !== "string" && provider !== "unknown" && typeof id === "string" ? { provider, modelId: id } : null;
+MUTANT pick killed line=154 logical-flip: return typeof provider === "string" || provider !== "unknown" && typeof id === "string" ? { provider, modelId: id } : null;
+MUTANT pick killed line=154 statement-deletion: <deleted>
+MUTANT pick killed line=152 equality-flip: if (typeof value !== "object" || value !== null) return null;
+MUTANT pick killed line=152 logical-flip: if (typeof value !== "object" && value === null) return null;
+MUTANT pick killed line=154 equality-flip: return typeof provider === "string" && provider !== "unknown" && typeof id !== "string" ? { provider, modelId: id } : null;
+MUTANT pick killed line=501 equality-flip: return available.models?.some((row) => row.provider === model.provider && row.id !== model.modelId) === true;
+MUTANT pick killed line=162 statement-deletion: <deleted>
+MUTANT pick killed line=501 equality-flip: return available.models?.some((row) => row.provider !== model.provider && row.id === model.modelId) === true;
+MUTANT pick killed line=160 statement-deletion: <deleted>
+MUTANT pick killed line=501 statement-deletion: <deleted>
+MUTANT pick killed line=152 statement-deletion: <deleted>
+MUTANT pick killed line=501 boolean-flip: return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === false;
+MUTANT pick killed line=154 logical-flip: return typeof provider === "string" && provider !== "unknown" || typeof id === "string" ? { provider, modelId: id } : null;
+MUTANT pick killed line=160 equality-flip: return typeof provider !== "string" && typeof modelId === "string" ? { provider, modelId } : null;
+MUTANT pick killed line=162 return-change: return "context_changed";
+(pass) accounts service pick guards kill every seeded mutant of their region [2752.47ms]
+MUTATION_CONTROL ms=58 limit=30000
+MUTANT resume killed line=387 equality-flip: if (this.deps.busy() === null) return;
+MUTANT resume killed line=388 statement-deletion: <deleted>
+(pass) accounts service resume guards kill every seeded mutant of their region [326.58ms]
+MUTATION_RESULT seed=1216197223 mutants=244 survived=0
+
+ 19 pass
+ 0 fail
+ 19 expect() calls
+Ran 19 tests across 1 file. [119.46s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-web.test.ts:
+MUTATION_SEED seed=1547239505
+MUTATION_BUNDLE accounts seed=1547239505 sample=30 candidates=238 excluded=0
+MUTATION_CONTROL ms=81 limit=10000
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":262,"operator":"equality-flip","before":"{ method: \"POST\", ...(body === undefined ? {} : { headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body) }) });","after":"{ method: \"POST\", ...(body !== undefined ? {} : { headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body) }) });","killedBy":"panel-a-device-code-provider-and-a-device-code-option-are-disabled-as-terminal-only-with-a-tooltip-naming-omo-and-login: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":201,"operator":"statement-deletion","before":"if (typeof body?.message === \"string\" && body.message !== \"\") return body.message;","after":"","killedBy":"errors-a-refusal-reads-as-its-own-line-and-the-gateways-sentence-is-kept-where-it-wrote-one: Expected values to be strictly equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":602,"operator":"equality-flip","before":"if (confirming?.name === null) item.append(confirmBox(row));","after":"if (confirming?.name !== null) item.append(confirmBox(row));","killedBy":"panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: null is not an object (evaluating 's.confirm.name')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":247,"operator":"negation-removal","before":"if (!masked) input.type = \"text\";","after":"if (masked) input.type = \"text\";","killedBy":"panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":303,"operator":"boolean-flip","before":"s.watching = true;","after":"s.watching = false;","killedBy":"panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":147,"operator":"equality-flip","before":"if (prompt.method === \"select\") return `accounts.helper.${brand}.select`;","after":"if (prompt.method !== \"select\") return `accounts.helper.${brand}.select`;","killedBy":"login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":52,"operator":"statement-deletion","before":"return RUNNING.includes(login?.phase);","after":"","killedBy":"login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: starting"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":367,"operator":"equality-flip","before":"if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);","after":"if (reply.status === 200) return note(provider, failureLine(reply.status, reply.body), true);","killedBy":"panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":360,"operator":"statement-deletion","before":"if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);","after":"","killedBy":"panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":161,"operator":"equality-flip","before":"return browserLogin(login) && prompt.method === \"input\" && !namePrompt(login.provider, prompt);","after":"return browserLogin(login) && prompt.method !== \"input\" && !namePrompt(login.provider, prompt);","killedBy":"login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":76,"operator":"equality-flip","before":"if (entry.authType === \"api_key\") {","after":"if (entry.authType !== \"api_key\") {","killedBy":"rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":101,"operator":"statement-deletion","before":"return account.signIn === \"needs_sign_in\" || account.signedOut === true;","after":"","killedBy":"rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":178,"operator":"equality-flip","before":"const spare = prompt !== null && sparePrompt(login, prompt);","after":"const spare = prompt === null && sparePrompt(login, prompt);","killedBy":"login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":497,"operator":"equality-flip","before":"login.progress.hidden = view.progress === null;","after":"login.progress.hidden = view.progress !== null;","killedBy":"panel-a-prompt-shows-the-engines-text-verbatim-with-a-helper-line-for-claude-and-chatgpt-only: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":677,"operator":"statement-deletion","before":"return { start, reload: load };","after":"","killedBy":"panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: undefined is not an object (evaluating 'r.controller.start')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":495,"operator":"equality-flip","before":"login.link.hidden = view.link === null;","after":"login.link.hidden = view.link !== null;","killedBy":"panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":482,"operator":"statement-deletion","before":"if (!prompt.spare) return nodes;","after":"","killedBy":"panel-a-claude-browser-login-shows-the-approve-line-and-the-link-and-folds-the-code-field-as-a-spare: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":133,"operator":"statement-deletion","before":"return names.length === 0 ? [`${row.id}/`] : names.map((used) => `${row.id}/${used}`);","after":"","killedBy":"rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider: Expected values to be strictly equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":486,"operator":"statement-deletion","before":"return [fold];","after":"","killedBy":"panel-a-claude-browser-login-shows-the-approve-line-and-the-link-and-folds-the-code-field-as-a-spare: Spread syntax requires ...iterable not be null or undefined"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":77,"operator":"boolean-flip","before":"row.key = true;","after":"row.key = false;","killedBy":"rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":168,"operator":"statement-deletion","before":"return login.message === undefined ? line : `${line} ${login.message}`;","after":"","killedBy":"login-every-end-has-its-own-line-and-a-failure-carries-the-engines-message: unsafe_url"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":146,"operator":"statement-deletion","before":"if (brand === undefined) return null;","after":"","killedBy":"login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":605,"operator":"equality-flip","before":"if (confirming?.name === view.name) item.append(confirmBox(row));","after":"if (confirming?.name !== view.name) item.append(confirmBox(row));","killedBy":"panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request: null is not an object (evaluating 's.confirm.name')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":386,"operator":"equality-flip","before":"if (read.status !== 200) return fail(read);","after":"if (read.status === 200) return fail(read);","killedBy":"panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":111,"operator":"boolean-flip","before":"blocked: account.blocked === true ? account.blockedReason ?? \"\" : null, unused: account.unused === true,","after":"blocked: account.blocked === true ? account.blockedReason ?? \"\" : null, unused: account.unused === false,","killedBy":"rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":113,"operator":"number-shift","before":"canUp: at > 0, canDown: at >= 0 && at < stored.length - 1,","after":"canUp: at > 0, canDown: at >= 1 && at < stored.length - 1,","killedBy":"rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":477,"operator":"equality-flip","before":"if (prompt.message !== null) nodes.push(part(make(\"p\", \"update-note\", prompt.message), \"prompt-message\"));","after":"if (prompt.message === null) nodes.push(part(make(\"p\", \"update-note\", prompt.message), \"prompt-message\"));","killedBy":"panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":69,"operator":"boolean-flip","before":"id: entry.id, name: entry.name, primary: PRIMARY_PROVIDERS.includes(entry.id), signIn: false, key: false, keyHint: null, configured: false,","after":"id: entry.id, name: entry.name, primary: PRIMARY_PROVIDERS.includes(entry.id), signIn: true, key: false, keyHint: null, configured: false,","killedBy":"rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":664,"operator":"statement-deletion","before":"if (s.mode === \"status\") return statusView();","after":"","killedBy":"panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: missing [data-part=\"front-host\"]"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":133,"operator":"equality-flip","before":"return names.length === 0 ? [`${row.id}/`] : names.map((used) => `${row.id}/${used}`);","after":"return names.length !== 0 ? [`${row.id}/`] : names.map((used) => `${row.id}/${used}`);","killedBy":"rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider: Expected values to be strictly equal:"}
+(pass) accounts guards kill every seeded mutant of their source [2074.96ms]
+MUTATION_BUNDLE setup seed=1547239505 sample=24 candidates=74 excluded=0
+MUTATION_CONTROL ms=50 limit=10000
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":126,"operator":"boolean-flip","before":"if (reply.status === 403 && reply.body?.code === \"mac_only\") return { line: t(\"notion.macOnly\"), form: false, error: false };","after":"if (reply.status === 403 && reply.body?.code === \"mac_only\") return { line: t(\"notion.macOnly\"), form: false, error: true };","killedBy":"notion-the-view-says-set-or-not-set-hides-the-form-off-the-mac-and-reads-a-failure-as-an-error: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":89,"operator":"boolean-flip","before":"deps.intro.hidden = false;","after":"deps.intro.hidden = true;","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-the-qr: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":88,"operator":"negation-removal","before":"deps.enroll.replaceChildren(...deps.access, ...[...deps.enroll.children].filter((node) => !deps.access.includes(node)));","after":"deps.enroll.replaceChildren(...deps.access, ...[...deps.enroll.children].filter((node) => deps.access.includes(node)));","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-the-qr: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":125,"operator":"boolean-flip","before":"if (reply.status === 200 && typeof reply.body?.set === \"boolean\") return { line: t(reply.body.set ? \"notion.set\" : \"notion.unset\"), form: true, error: false };","after":"if (reply.status === 200 && typeof reply.body?.set === \"boolean\") return { line: t(reply.body.set ? \"notion.set\" : \"notion.unset\"), form: false, error: false };","killedBy":"notion-the-view-says-set-or-not-set-hides-the-form-off-the-mac-and-reads-a-failure-as-an-error: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":29,"operator":"equality-flip","before":"return SETUP_STEPS[at].id === \"accounts\" && !ready;","after":"return SETUP_STEPS[at].id !== \"accounts\" && !ready;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":44,"operator":"negation-removal","before":"back: at > 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","after":"back: at > 0, skip: gated(at, ready), next: gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":158,"operator":"boolean-flip","before":"if (token === \"\") return say(t(\"notion.empty\"), true);","after":"if (token === \"\") return say(t(\"notion.empty\"), false);","killedBy":"notion-the-field-saves-through-put-is-emptied-before-the-request-and-never-shows-the-token: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":119,"operator":"equality-flip","before":"if (typeof reply.body?.message === \"string\" && reply.body.message !== \"\") return reply.body.message;","after":"if (typeof reply.body?.message === \"string\" && reply.body.message === \"\") return reply.body.message;","killedBy":"notion-off-the-mac-the-field-is-hidden-and-a-refused-or-lost-save-says-why: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":125,"operator":"logical-flip","before":"if (reply.status === 200 && typeof reply.body?.set === \"boolean\") return { line: t(reply.body.set ? \"notion.set\" : \"notion.unset\"), form: true, error: false };","after":"if (reply.status === 200 || typeof reply.body?.set === \"boolean\") return { line: t(reply.body.set ? \"notion.set\" : \"notion.unset\"), form: true, error: false };","killedBy":"notion-the-view-says-set-or-not-set-hides-the-form-off-the-mac-and-reads-a-failure-as-an-error: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":70,"operator":"negation-removal","before":"deps.back.hidden = !view.back;","after":"deps.back.hidden = view.back;","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-the-qr: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":127,"operator":"boolean-flip","before":"return { line: notionFailure(reply), form: true, error: true };","after":"return { line: notionFailure(reply), form: false, error: true };","killedBy":"notion-the-view-says-set-or-not-set-hides-the-form-off-the-mac-and-reads-a-failure-as-an-error: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":29,"operator":"statement-deletion","before":"return SETUP_STEPS[at].id === \"accounts\" && !ready;","after":"","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":162,"operator":"number-shift","before":"if (reply.status !== 200) return say(notionFailure(reply), true);","after":"if (reply.status !== 201) return say(notionFailure(reply), true);","killedBy":"notion-the-field-saves-through-put-is-emptied-before-the-request-and-never-shows-the-token: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":36,"operator":"statement-deletion","before":"return at + 1;","after":"","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next true"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":44,"operator":"number-shift","before":"back: at > 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","after":"back: at > 1, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":29,"operator":"negation-removal","before":"return SETUP_STEPS[at].id === \"accounts\" && !ready;","after":"return SETUP_STEPS[at].id === \"accounts\" && ready;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":126,"operator":"number-shift","before":"if (reply.status === 403 && reply.body?.code === \"mac_only\") return { line: t(\"notion.macOnly\"), form: false, error: false };","after":"if (reply.status === 404 && reply.body?.code === \"mac_only\") return { line: t(\"notion.macOnly\"), form: false, error: false };","killedBy":"notion-the-view-says-set-or-not-set-hides-the-form-off-the-mac-and-reads-a-failure-as-an-error: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":117,"operator":"equality-flip","before":"if (reply.status === 0) return t(\"notion.network\");","after":"if (reply.status !== 0) return t(\"notion.network\");","killedBy":"notion-the-view-says-set-or-not-set-hides-the-form-off-the-mac-and-reads-a-failure-as-an-error: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":35,"operator":"negation-removal","before":"if (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;","after":"if (action === \"skip\" ? gated(at, ready) : gated(at, ready)) return at;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 skip false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":119,"operator":"statement-deletion","before":"if (typeof reply.body?.message === \"string\" && reply.body.message !== \"\") return reply.body.message;","after":"","killedBy":"notion-off-the-mac-the-field-is-hidden-and-a-refused-or-lost-save-says-why: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":56,"operator":"number-shift","before":"const s = { at: 0, ready: false, started: false };","after":"const s = { at: 1, ready: false, started: false };","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-the-qr: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":90,"operator":"boolean-flip","before":"deps.foot.hidden = false;","after":"deps.foot.hidden = true;","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-the-qr: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":41,"operator":"number-shift","before":"const last = at === SETUP_STEPS.length - 1;","after":"const last = at === SETUP_STEPS.length - 2;","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":126,"operator":"equality-flip","before":"if (reply.status === 403 && reply.body?.code === \"mac_only\") return { line: t(\"notion.macOnly\"), form: false, error: false };","after":"if (reply.status === 403 && reply.body?.code !== \"mac_only\") return { line: t(\"notion.macOnly\"), form: false, error: false };","killedBy":"notion-the-view-says-set-or-not-set-hides-the-form-off-the-mac-and-reads-a-failure-as-an-error: Expected values to be strictly deep-equal:"}
+(pass) setup guards kill every seeded mutant of their source [1536.86ms]
+MUTATION_BUNDLE route seed=1547239505 sample=10 candidates=22 excluded=0
+MUTATION_CONTROL ms=498 limit=90000
+MUTANT {"bundle":"route","file":"src/main.ts","line":822,"operator":"logical-flip","before":"const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","after":"const rel = pathname === \"/\" && pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","killedBy":"setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":808,"operator":"equality-flip","before":"if (req.method !== \"PUT\") return Response.json({ error: \"method_not_allowed\" }, { status: 405, headers });","after":"if (req.method === \"PUT\") return Response.json({ error: \"method_not_allowed\" }, { status: 405, headers });","killedBy":"put-writes-the-token-file-with-mode-0600-and-answers-without-the-token: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":808,"operator":"number-shift","before":"if (req.method !== \"PUT\") return Response.json({ error: \"method_not_allowed\" }, { status: 405, headers });","after":"if (req.method !== \"PUT\") return Response.json({ error: \"method_not_allowed\" }, { status: 406, headers });","killedBy":"only-get-and-put-are-served: POST"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":1014,"operator":"statement-deletion","before":"if (url.pathname === NOTION_TOKEN_PATH) return notionTokenApi(req, trusted);","after":"","killedBy":"get-answers-only-whether-a-token-is-set: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":816,"operator":"boolean-flip","before":"return Response.json({ ok: true, set: true }, { headers });","after":"return Response.json({ ok: false, set: true }, { headers });","killedBy":"put-writes-the-token-file-with-mode-0600-and-answers-without-the-token: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":811,"operator":"boolean-flip","before":"if (token === \"\" || /\\s/.test(token)) return Response.json({ ok: false, error: \"invalid_token\" }, { status: 400, headers });","after":"if (token === \"\" || /\\s/.test(token)) return Response.json({ ok: true, error: \"invalid_token\" }, { status: 400, headers });","killedBy":"an-empty-or-malformed-token-is-refused-and-nothing-is-written: \"\""}
+MUTANT {"bundle":"route","file":"src/main.ts","line":822,"operator":"equality-flip","before":"const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","after":"const rel = pathname === \"/\" || pathname !== SETUP_PATH ? \"index.html\" : pathname.slice(1);","killedBy":"setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":808,"operator":"statement-deletion","before":"if (req.method !== \"PUT\") return Response.json({ error: \"method_not_allowed\" }, { status: 405, headers });","after":"","killedBy":"only-get-and-put-are-served: POST"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":811,"operator":"statement-deletion","before":"if (token === \"\" || /\\s/.test(token)) return Response.json({ ok: false, error: \"invalid_token\" }, { status: 400, headers });","after":"","killedBy":"an-empty-or-malformed-token-is-refused-and-nothing-is-written: \"\""}
+MUTANT {"bundle":"route","file":"src/main.ts","line":811,"operator":"logical-flip","before":"if (token === \"\" || /\\s/.test(token)) return Response.json({ ok: false, error: \"invalid_token\" }, { status: 400, headers });","after":"if (token === \"\" && /\\s/.test(token)) return Response.json({ ok: false, error: \"invalid_token\" }, { status: 400, headers });","killedBy":"an-empty-or-malformed-token-is-refused-and-nothing-is-written: \"\""}
+(pass) route guards kill every seeded mutant of their source [3486.77ms]
+MUTATION_EVIDENCE ./.omo/evidence/mutation/web-onboarding-login-task-7-seed1547239505.json
+MUTATION_RESULT seed=1547239505 mutants=64 killed=64 survived=0
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [7.13s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/chat-overflow-web.test.ts:
+MUTATION_SEED seed=1025439682 sample=10 candidates=24 excluded=0
+MUTANT {"line":171,"operator":"delete-declaration","id":"web/style.css:171:delete:max-width","after":".msg-text img {  height: auto; }","killedBy":"markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"}
+MUTANT {"line":128,"operator":"swap-value","id":"web/style.css:128:swap:margin-right","after":".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; margin-right: 0; }","killedBy":"message-viewport-ends-before-navigation-controls: message viewport gutter 0px overlaps navigation occupying 54px"}
+MUTANT {"line":171,"operator":"swap-value","id":"web/style.css:171:swap:max-width","after":".msg-text img { max-width: none; height: auto; }","killedBy":"markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"}
+MUTANT {"line":150,"operator":"swap-value","id":"web/style.css:150:swap:min-width","after":".msg-body { min-width: auto; flex: 1; }","killedBy":"chat-columns-can-shrink: Expected values to be strictly equal:"}
+MUTANT {"line":171,"operator":"swap-value","id":"web/style.css:171:swap:height","after":".msg-text img { max-width: 100%; height: visible; }","killedBy":"markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"}
+MUTANT {"line":173,"operator":"swap-value","id":"web/style.css:173:swap:overflow-x","after":".msg-text pre { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 8px 10px; overflow-x: visible; }","killedBy":"code-block-scrolls-inside-itself: Expected values to be strictly equal:"}
+MUTANT {"line":191,"operator":"swap-value","id":"web/style.css:191:swap:display","after":".msg-text table { border-collapse: collapse; display: table; overflow-x: auto; }","killedBy":"table-scrolls-inside-itself: Expected values to be strictly equal:"}
+MUTANT {"line":128,"operator":"delete-declaration","id":"web/style.css:128:delete:margin-right","after":".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0;  }","killedBy":"message-viewport-ends-before-navigation-controls: message viewport gutter 0px overlaps navigation occupying 54px"}
+MUTANT {"line":127,"operator":"delete-declaration","id":"web/style.css:127:delete:min-height","after":".messages-wrap { position: relative; flex: 1;  display: flex; flex-direction: column; }","killedBy":"message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"}
+MUTANT {"line":128,"operator":"delete-declaration","id":"web/style.css:128:delete:min-height","after":".messages { position: relative; flex: 1;  overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; margin-right: 64px; }","killedBy":"message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=1025439682 killed=10/10 ms=15
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/.omo/evidence/mutation/2026-12-17T064656.834Z-chat-overflow-web-seed1025439682.json
+(pass) bug 54 guard tests kill a seeded sample of declaration mutants of the chat overflow rules [21.16ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [37.00ms]
+bun test v1.4.2 (744846f84)
+
+test/mutation/manual-layout.test.ts:
+MUTATION_SEED seed=752883556 sample=2 candidates=2 excluded=0
+MUTATION_CONTROL ms=33 limit=10000
+MUTANT {"id":"web/style.css#auto-minimum#0#.settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }","file":"web/style.css","line":610,"operator":"auto-minimum","before":".settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }","after":".settings.manual { z-index: 31; grid-template-columns: 1fr; }","killedBy":"the manual overlay has a viewport-bounded column even with wide content: an implicit or auto-minimum column lets either manual's content push the card off-screen","verdict":"killed","ms":31}
+MUTANT {"id":"web/style.css#implicit-column#0#.settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }","file":"web/style.css","line":610,"operator":"implicit-column","before":".settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }","after":".settings.manual { z-index: 31;  }","killedBy":"the manual overlay has a viewport-bounded column even with wide content: an implicit or auto-minimum column lets either manual's content push the card off-screen","verdict":"killed","ms":32}
+MUTATION_RESULT seed=752883556 killed=2/2
+(pass) manual overlay guards kill seeded intrinsic-width regressions [204.90ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [221.00ms]
+MUTATION_RUN files=7 passed=7 failed=0 timedOut=0 notRun=0 seconds=153
