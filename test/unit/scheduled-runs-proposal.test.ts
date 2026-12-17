@@ -9,7 +9,7 @@ import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "../../src/schedule/api.ts
 import { ScheduleProposals } from "../../src/schedule/proposals.ts";
 import { ScheduledRunLoop } from "../../src/schedule/runs.ts";
 import type { ContentResult } from "../../src/schedule/script-runner.ts";
-import { serverLanguage, setServerLanguage } from "../../src/server-text.ts";
+import { SCHEDULE_PROPOSAL_WARNING, say, serverLanguage, setServerLanguage } from "../../src/server-text.ts";
 import { Store } from "../../src/store.ts";
 import { WorkRouter } from "../../src/work.ts";
 
@@ -173,6 +173,24 @@ test("main proposes a script schedule, the card shows it, and the owner's approv
 	expect(runs[0]).toMatchObject({ name: "메일 확인", createdBy: "main", contentKind: "script", cwd: h.cwd });
 	expect(h.store.scheduledRunProposal(id)).toMatchObject({ state: "applied", scheduleId: runs[0]!.id });
 	expect(h.published).toContainEqual({ type: "scheduled-runs.updated", conv: "*" });
+});
+
+test("the card opens with the warning, before the details and the content block, in Korean and English", async () => {
+	const h = await harness();
+	for (const [language, kind, content] of [["ko", "script", "printf 'x\\n'\n"], ["en", "text", "메일 확인"]] as const) {
+		setServerLanguage(() => language);
+		const id = await proposeCreate(h, { contentKind: kind, content });
+		const detail = String((h.store.getDecision(id)!.payload as Record<string, unknown>).detail);
+		const warning = say(SCHEDULE_PROPOSAL_WARNING[kind]);
+		expect(detail.startsWith(`${warning}\n\n`)).toBe(true);
+		expect(detail.indexOf(warning)).toBeLessThan(detail.indexOf(kind === "script" ? "```sh" : "```text"));
+	}
+});
+
+test("a fresh proposal card waits for the owner's answer and is not marked as a question asked again", async () => {
+	const h = await harness();
+	const id = await proposeCreate(h);
+	expect(h.decisions.get(id)).toMatchObject({ status: "pending", bindingState: "live", reason: null, allowedActions: ["answer"] });
 });
 
 test("schedule_list answers the settings list with open proposals", async () => {
