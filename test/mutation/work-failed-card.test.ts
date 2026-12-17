@@ -6,7 +6,7 @@ import { MUTATION_REGIONS } from "../unit/work-failed-card.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-failed-card.guards.ts") };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-failed-card.guards.ts"), copy: ["src", "web"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
