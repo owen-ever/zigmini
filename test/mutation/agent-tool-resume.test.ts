@@ -19,6 +19,9 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-resu
 const EQUIVALENT: Record<string, string> = {
 	// agent_tool_session_policy.executor_generation is written by the ACK upsert but read by no code path (start reads applied_revision only).
 	"src/agent/tool-permissions.ts#number-shift#0#VALUES (?, ?, ?, 0, ?, ?, 'applied') ON CONFLICT(durable_session_id) DO UPDATE SET agent_id = excluded.agent_id, incarnation = excluded.incarnation,": "write-only column value: executor_generation in agent_tool_session_policy is never read",
+	// The removed "!" is a TypeScript non-null assertion, not a logical not: Bun strips it, so the whole file transpiles to the
+	// same JavaScript bytes (Bun.Transpiler, checked in .omo/evidence/improvement-477/mutation/final-survivors.md).
+	"src/agent/tool-delivery.ts#negation-removal#0#...(ledger.activatePolicy ? { policyActive: (ack: PolicyAck) => { ledger.activatePolicy!(target.durableSessionId, target.agentId,": "type-only: removes the non-null assertion of ledger.activatePolicy!(...); the emitted JavaScript is byte-identical",
 };
 
 test("agent tool resume guard tests kill a seeded sample of code mutants of granted operation delivery", async () => {

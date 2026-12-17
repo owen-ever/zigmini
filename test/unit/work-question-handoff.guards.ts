@@ -449,6 +449,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(s.service.guardCardsCleared(s.owner, { cards: [{ toolCallId: "call_a", title }] }), []);
 		ok(m.work.workUiEvent({ type: "extension_event", name: "zgw.git_guard_cleared" } as never));
 	}) },
+	// Bug 591: a guard card whose dialog timed out closes as expired, and its chat card names that reason, not the pass of bug 419.
+	{ name: "bug-591-a-guard-card-whose-dialog-timed-out-says-it-expired-in-the-chat", run: (m) => within(m, (s) => {
+		const card = s.store.createDecision({
+			ownerConv: "main", scope: s.owner.scope, workId: s.work.id, sourceSessionPath: s.work.sessionPath, sourceRequestId: "g1",
+			sourceCommandSeq: s.work.latestCommandSeq, legacyActionId: null, method: "select", permission: false, required: true,
+			payload: { title: "Git security check: commit refused", options: ["Fix and try again", "Proceed this time"], toolCallId: "call_a" },
+			bindingState: "live", deadlineAt: null,
+		});
+		s.service.refresh();
+		s.service.dialogEnded(s.owner, "g1", "timeout");
+		s.service.refresh();
+		deepStrictEqual(statusOf(s, card.id), ["closed", "git_guard_expired"]);
+		const resolved = s.store.recentEvents("main", 50).filter((event) => event.type === "action.resolved" &&
+			(event.data as { decisionId?: string }).decisionId === card.id);
+		strictEqual(resolved.length, 1);
+		const answer = (resolved[0]!.data as { answer: { kind: string; reason: string } }).answer;
+		deepStrictEqual([answer.kind, Object.values(m.decisions.GIT_GUARD_EXPIRED).includes(answer.reason)], ["cancel", true]);
+	}) },
 	// Bug 509: a stopped service (gateway shutdown or generation drain) closes no card; the next service sees it unchanged.
 	{ name: "bug-509-a-stopped-service-closes-no-guard-card", run: (m) => within(m, (s) => {
 		const title = "Git security check: commit refused";
