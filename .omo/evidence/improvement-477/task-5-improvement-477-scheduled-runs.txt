@@ -142,3 +142,50 @@ run 1:  19 pass |  0 fail | EXIT=0
 run 2:  19 pass |  0 fail | EXIT=0
 run 3:  19 pass |  0 fail | EXIT=0
 tsc --noEmit: exit 0
+
+
+# Verifier fix (third commit): kill the whole group after the grace even when its pipes are closed
+
+Defect (confirmed by test on 4fba3574): supervise() cleared the SIGKILL timer once the leader exited and both pipes closed, so a
+group member that ignored SIGTERM and redirected its pipes never got SIGKILL (timeout, output_too_large and stop paths).
+Also signalGroup() threw on errors other than ESRCH from inside a timer callback (uncaught in the gateway process).
+
+Fix: once a limit fires, endGroup() sends SIGTERM, waits until the group is gone or the grace ends, then sends SIGKILL and waits
+until kill(-pgid, 0) answers ESRCH (bounded by reapWaitMs, default 2 s, else reason script_kill:group_alive). The result waits
+for it. Signal errors other than ESRCH are returned as reason script_kill:<code>; nothing throws from a timer.
+Measured on this Mac: right after SIGKILL, kill -0 on the grandchild still succeeds briefly and kill(-pgid, 0) answers EPERM
+(zombie members), then ESRCH once reaped. So the runner waits for ESRCH before returning and the test can check kill -0 at once.
+
+## Before the fix (new tests on 4fba3574), exit 1
+135 | 		expect(result).toEqual({ kind: "failed", reason: "script_timeout" });
+error: expect(received).toBe(expected)
+Expected: false
+Received: true
+✗ after a timeout the whole group gets SIGKILL, even a grandchild that ignores SIGTERM and left the pipes [1005.11ms]
+144 | 		expect(result).toEqual({ kind: "failed", reason: "output_too_large" });
+error: expect(received).toBe(expected)
+Expected: false
+Received: true
+✗ after output_too_large the same grandchild is killed too [8.49ms]
+158 | 			expect(result).toEqual({ kind: "failed", reason: "script_stopped" });
+error: expect(received).toBe(expected)
+Expected: false
+Received: true
+✗ after stopAllScheduleScripts the same grandchild is killed too [8.71ms]
+173 | 	expect(result).toEqual({ kind: "failed", reason: "script_kill:EPERM" });
+error: expect(received).toEqual(expected)
+-   "reason": "script_kill:EPERM",
++   "reason": "script_timeout",
+✗ a signal error other than ESRCH becomes the failure reason instead of being thrown [1003.30ms]
+ 19 pass
+ 4 fail
+EXIT=1
+
+The test's own finally sent SIGKILL to the recorded grandchild pids; afterwards no 'sleep 1000' process was left (ps count 0).
+
+## After the fix, three runs in a row
+run 1:  23 pass |  0 fail | EXIT=0
+run 2:  23 pass |  0 fail | EXIT=0
+run 3:  23 pass |  0 fail | EXIT=0
+tsc --noEmit: exit 0
+Leftover check after the runs: ps count of 'sleep 1000' = 0; this run's zgw-sched-* processes and dirs: none (asserted in afterAll).

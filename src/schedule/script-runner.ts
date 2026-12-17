@@ -44,9 +44,12 @@ export interface ScriptLimits {
 	readonly outputBytes: number;
 	readonly stderrHeadBytes: number;
 	readonly killGraceMs: number;
+	/** How long to wait for the group to disappear after SIGKILL before reporting script_kill:group_alive. */
+	readonly reapWaitMs: number;
 }
 
-export const SCRIPT_LIMITS: ScriptLimits = { outputBytes: 16 * 1024, stderrHeadBytes: 4 * 1024, killGraceMs: 5_000 };
+export const SCRIPT_LIMITS: ScriptLimits = { outputBytes: 16 * 1024, stderrHeadBytes: 4 * 1024, killGraceMs: 5_000, reapWaitMs: 2_000 };
+const GROUP_POLL_MS = 10;
 
 interface SpawnOptions {
 	readonly cwd: string;
@@ -58,8 +61,12 @@ interface SpawnOptions {
 }
 export type ScriptSpawn = (cmd: string[], options: SpawnOptions) => Bun.Subprocess<"ignore", "pipe", "pipe">;
 
+/** process.kill's shape; tests inject one that fails to reach the signal-error path. */
+export type ScriptKill = (pid: number, signal: NodeJS.Signals | 0) => void;
+
 export interface ScriptDeps {
 	readonly spawn?: ScriptSpawn;
+	readonly kill?: ScriptKill;
 	readonly limits?: Partial<ScriptLimits>;
 }
 
@@ -104,24 +111,27 @@ async function runScript(input: ContentInput, deps: ScriptDeps): Promise<Content
 		} catch (error) {
 			return { kind: "failed", reason: `script_spawn:${errorCode(error)}` };
 		}
-		return await supervise(proc, input.timeoutS * 1000, limits);
+		return await supervise(proc, input.timeoutS * 1000, { limits, kill: deps.kill ?? process.kill });
 	} finally {
 		if (dir) await rm(dir, { recursive: true, force: true });
 	}
 }
 
+interface GroupControl {
+	readonly limits: ScriptLimits;
+	readonly kill: ScriptKill;
+}
+
 /**
- * Waits for the exit and for both pipes to close. A child the script started keeps the pipes open, so a result
- * after a kill also means every child holding them is gone.
+ * Waits for the exit and for both pipes to close. Once a limit fired, the result also waits for endGroup(): the
+ * whole group is gone, including members that ignored SIGTERM and left the pipes (IS-10).
  */
-async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeoutMs: number, limits: ScriptLimits): Promise<ContentResult> {
-	let ended: EndCause | undefined;
-	let killTimer: ReturnType<typeof setTimeout> | undefined;
+async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeoutMs: number, group: GroupControl): Promise<ContentResult> {
+	const { limits } = group;
+	let ending: { readonly cause: EndCause; readonly done: Promise<string | undefined> } | undefined;
 	const end = (cause: EndCause) => {
-		if (ended) return;
-		ended = cause;
-		signalGroup(proc.pid, "SIGTERM");
-		killTimer = setTimeout(() => signalGroup(proc.pid, "SIGKILL"), limits.killGraceMs);
+		if (ending) return;
+		ending = { cause, done: endGroup(proc.pid, group) };
 	};
 	const timer = setTimeout(() => end("timeout"), timeoutMs);
 	runningGroups.set(proc.pid, () => end("stopped"));
@@ -131,13 +141,49 @@ async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeout
 			readCapped(proc.stderr, limits.stderrHeadBytes),
 			proc.exited,
 		]);
-		if (ended) return { kind: "failed", reason: END_REASON[ended] };
+		if (ending) {
+			const signalError = await ending.done;
+			return { kind: "failed", reason: signalError ? `script_kill:${signalError}` : END_REASON[ending.cause] };
+		}
 		if (proc.exitCode !== 0) return { kind: "failed", reason: `script_exit:${proc.exitCode ?? proc.signalCode}`, ...screenStderr(stderrHead) };
 		return screenOutput(stdout);
 	} finally {
 		clearTimeout(timer);
-		clearTimeout(killTimer);
 		runningGroups.delete(proc.pid);
+	}
+}
+
+/**
+ * SIGTERM to the group, SIGKILL to whatever is left after the grace, then wait until the group is gone. Closed
+ * pipes say nothing about members that redirected them, so only kill(-pgid, 0) decides. Never throws (it runs
+ * from timers in the gateway process): the first signal error other than ESRCH is returned as the reason, and a
+ * group still there reapWaitMs after SIGKILL returns "group_alive".
+ */
+async function endGroup(pgid: number, { limits, kill }: GroupControl): Promise<string | undefined> {
+	const termError = signalGroup(kill, pgid, "SIGTERM");
+	if (await groupGone(kill, pgid, limits.killGraceMs)) return termError;
+	const killError = signalGroup(kill, pgid, "SIGKILL");
+	const gone = await groupGone(kill, pgid, limits.reapWaitMs);
+	return termError ?? killError ?? (gone ? undefined : "group_alive");
+}
+
+/** Polls because members that are not our children give no exit event; ends as soon as the group is gone. */
+async function groupGone(kill: ScriptKill, pgid: number, withinMs: number): Promise<boolean> {
+	const deadline = Date.now() + withinMs;
+	for (;;) {
+		if (!groupExists(kill, pgid)) return true;
+		if (Date.now() >= deadline) return false;
+		await Bun.sleep(GROUP_POLL_MS);
+	}
+}
+
+/** EPERM counts as present: macOS answers EPERM while killed members are zombies not yet reaped. */
+function groupExists(kill: ScriptKill, pgid: number): boolean {
+	try {
+		kill(-pgid, 0);
+		return true;
+	} catch (error) {
+		return errorCode(error) !== "ESRCH";
 	}
 }
 
@@ -188,11 +234,14 @@ function scriptEnv(dir: string, schedule: ScheduleIdentity): Record<string, stri
 	};
 }
 
-function signalGroup(pid: number, signal: "SIGTERM" | "SIGKILL"): void {
+/** Returns the error code, or undefined when the signal was sent or the group is already gone (ESRCH). */
+function signalGroup(kill: ScriptKill, pgid: number, signal: "SIGTERM" | "SIGKILL"): string | undefined {
 	try {
-		process.kill(-pid, signal);
+		kill(-pgid, signal);
+		return undefined;
 	} catch (error) {
-		if (errorCode(error) !== "ESRCH") throw error;
+		const code = errorCode(error);
+		return code === "ESRCH" ? undefined : code;
 	}
 }
 

@@ -112,6 +112,67 @@ test("a script that ignores SIGTERM is killed with SIGKILL after the grace perio
 	expect(result).toEqual({ kind: "failed", reason: "script_timeout" });
 });
 
+/** Starts a grandchild that ignores SIGTERM and leaves the pipes, records its pid, then runs `tail`. */
+function detachedGrandchild(tail: string): string {
+	return `(trap '' TERM; exec sleep 1000) >/dev/null 2>&1 </dev/null &\necho $! > "$PWD/gc.pid"\n${tail}`;
+}
+
+async function grandchildPid(): Promise<number> {
+	const pid = Number((await readFile(join(cwd, "gc.pid"), "utf8")).trim());
+	expect(pid).toBeGreaterThan(0);
+	return pid;
+}
+
+function reap(pid: number): void {
+	try { process.kill(pid, "SIGKILL"); } catch {}
+}
+
+test("after a timeout the whole group gets SIGKILL, even a grandchild that ignores SIGTERM and left the pipes", async () => {
+	await fifo("gc-timeout");
+	const result = await runScheduleContent(input(detachedGrandchild("cat \"$PWD/gc-timeout\"\n"), { timeoutS: 1 }), { limits: { killGraceMs: 200 } });
+	const pid = await grandchildPid();
+	try {
+		expect(result).toEqual({ kind: "failed", reason: "script_timeout" });
+		expect(alive(pid)).toBe(false);
+	} finally { reap(pid); }
+});
+
+test("after output_too_large the same grandchild is killed too", async () => {
+	const result = await runScheduleContent(input(detachedGrandchild("head -c 17408 /dev/zero | tr '\\0' a\n")), { limits: { killGraceMs: 200 } });
+	const pid = await grandchildPid();
+	try {
+		expect(result).toEqual({ kind: "failed", reason: "output_too_large" });
+		expect(alive(pid)).toBe(false);
+	} finally { reap(pid); }
+});
+
+test("after stopAllScheduleScripts the same grandchild is killed too", async () => {
+	const path = await fifo("gc-stop");
+	const running = runScheduleContent(input(detachedGrandchild("cat \"$PWD/gc-stop\"\n")), { limits: { killGraceMs: 200 } });
+	const writer = await open(path, "w");
+	try {
+		stopAllScheduleScripts();
+		const result = await running;
+		const pid = await grandchildPid();
+		try {
+			expect(result).toEqual({ kind: "failed", reason: "script_stopped" });
+			expect(alive(pid)).toBe(false);
+		} finally { reap(pid); }
+	} finally {
+		await writer.close();
+	}
+});
+
+test("a signal error other than ESRCH becomes the failure reason instead of being thrown", async () => {
+	await fifo("eperm");
+	const kill = (pid: number, signal: NodeJS.Signals | 0) => {
+		if (signal === "SIGTERM") throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+		process.kill(pid, signal);
+	};
+	const result = await runScheduleContent(input("cat \"$PWD/eperm\"\n", { timeoutS: 1 }), { kill, limits: { killGraceMs: 100 } });
+	expect(result).toEqual({ kind: "failed", reason: "script_kill:EPERM" });
+});
+
 test("more than 16 KiB of output fails as output_too_large", async () => {
 	expect(await runScheduleContent(input("head -c 17408 /dev/zero | tr '\\0' a\n"))).toEqual({ kind: "failed", reason: "output_too_large" });
 });
