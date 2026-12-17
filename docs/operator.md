@@ -561,6 +561,7 @@ Every action and every failure adds one JSON line to `<home>/logs/housekeeping.j
 | `ZGW_OMO_PERMISSION_PRESET` | read-only (in a production installation `zigmini setup` writes full-access) | The engine permission preset used when a session opens |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini/secrets/omo-ws-token | Bridge token file |
 | `ZGW_OMO_CWD` | $HOME | Host path where the engine works |
+| `ZGW_TIMEZONE` | The Mac's system time zone (UTC if it can't be read) | Time zone for reminders, transcripts and the schedule CLI, as an IANA name such as `Europe/Berlin` |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT provider adapter |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT server address |
 | `ZGW_STT_LANGUAGE` | ko | Recognition language |
