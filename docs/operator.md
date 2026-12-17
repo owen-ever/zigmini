@@ -728,7 +728,9 @@ monitors. The gateway does not transfer or re-arm them; keep long-lived monitori
 
 A scheduled run can hold a script. At the set time the gateway runs it with no person watching, as the Mac user the gateway runs as, with that user's file and network access. There's no sandbox: the operator chose not to isolate these scripts. Treat a schedule script like a cron job you wrote yourself, and keep it small.
 
-Only the owner can create or change a schedule. The web settings check the same owner identity that tool permissions use; a local process that only reaches `127.0.0.1` is refused. Main can't save one on its own. It can only propose one, and the owner has to approve the "Make it a scheduled run?" confirm card.
+Only the owner can create or change a schedule. The web settings check the same owner identity that tool permissions use; a local process that only reaches `127.0.0.1` is refused. Main can't save one on its own. It can only propose one, and the owner has to approve the "Make it a scheduled run?" confirm card, from the web or from an approved phone.
+
+A schedule can also hold fixed text instead of a script. Text schedules run no process: the text itself becomes the work instruction.
 
 A script starts with a short, fixed environment. It gets `HOME`, `PATH` (the gateway's value), `USER`, `LOGNAME`, `SHELL`, `LANG` and `TMPDIR`, which points at a private folder for that run. Every other gateway variable, including all `ZGW_*` and `ZIGMINI_*` settings, stays out. The gateway adds four of its own:
 
@@ -746,11 +748,13 @@ Limits:
 | Item | Limit |
 | --- | --- |
 | Schedules | 50 |
+| Script size | 16 KiB |
+| Fixed text (no script) | 8000 characters |
 | Script output | 16 KiB (more fails the run) |
-| Standard error kept on failure | first 4 KiB |
+| Standard error kept when the script exits with an error code | first 4 KiB |
 | Script time | 5-600 s, default 60. On timeout the whole process group gets SIGTERM, then SIGKILL after 5 s |
 | Work time | 10-1440 min, default 120, then one cooperative cancel |
-| Scripts running at once | 4 |
+| Scripts running at once | 4, shared by timer runs, run-now and test runs. Text schedules take no slot |
 | Late window | 30 min. A run that is later than that is recorded as missed |
 
 A run is skipped when the previous run of the same schedule hasn't finished, and when the output is empty or only spaces. A run cut off by a gateway stop isn't started again.
