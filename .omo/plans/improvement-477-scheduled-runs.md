@@ -192,7 +192,7 @@ Your next move: main이 남은 결정 후보 E를 운영자에게 확인하고, 
 ## Todos
 > Implementation + Test = ONE todo. Never separate.
 <!-- APPEND TASK BATCHES BELOW THIS LINE WITH edit/apply_patch - never rewrite the headers above. -->
-- [ ] 1. 시작 조건 확인과 단위 브랜치 준비
+- [x] 1. 시작 조건 확인과 단위 브랜치 준비
   Recommended task executor category: quick
   What to do / Must NOT do: (1) `git -C ~/Developer/zigmini-gateway fetch origin` 뒤 `git -C ~/Developer/zigmini-gateway merge-base --is-ancestor feat/agent-isolation-8a5b5044 origin/dev`가 0인지 확인한다. 1이면 브랜치를 만들지 않고 main에 "8a5b5044 미머지"로 보고하고 멈춘다. (2) 결정 E의 답과 `621` 번호를 증거 파일에 적고, E가 추천과 다르면 "남은 결정 후보" 표대로 이 계획을 고친 뒤 진행한다. (3) 진행 중인 다른 브랜치·worktree의 `docs/patch-notes-next.md`에서 477·`621` 번호가 겹치지 않는지 확인한다. (4) 최신 origin/dev에서 worktree `~/Developer/zgw-wt/feat-scheduled-runs-477-<id8>`와 브랜치 `feat/scheduled-runs-477-<id8>`를 만들고 `git -C <worktree> config core.hooksPath .githooks`. (5) `zgw_merge announce`(phase `preparing`). (6) 8a5b5044 머지로 줄 번호가 밀린다(예: `createWork` 3514→3814, `terminalWork` 304→310, `tickReminders` 1269→1281, 빈틈 분석이 격리 worktree에서 잰 값). 이 계획의 파일:줄 참조를 모두 함수·상수 이름으로 새 트리에서 다시 찾고(`git grep -n '<이름>'`), 이름 → 새 줄 표를 증거 파일에 남긴다. 이후 할 일은 그 표를 쓴다. 상대 브랜치(8a5b5044)를 고치지 않는다.
   Closes: 전제(모든 GAP의 시작 조건)
