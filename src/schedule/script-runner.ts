@@ -1,0 +1,192 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { defaultChecker, type SecurityFinding } from "../security-check.ts";
+
+/**
+ * Improvement 477: a schedule's content becomes the instruction of a new work. A `text` schedule gives its stored
+ * text; a `script` schedule runs its body once and gives the standard output. The script runs as the gateway's user
+ * (operator decision E: no sandbox), so this module holds the limits instead: a minimal environment with none of
+ * the gateway's variables (bug 97), its own process group, a time limit, an output cap, and a secret scan of
+ * whatever would go to the model provider.
+ */
+export type ContentKind = "script" | "text";
+
+export interface ScheduleIdentity {
+	readonly id: string;
+	readonly name: string;
+	readonly dueAt: string;
+	/** Due time of the last started occurrence, or "" when there is none. */
+	readonly lastStartedAt: string;
+}
+
+export interface ContentInput {
+	readonly contentKind: ContentKind;
+	readonly content: string;
+	readonly cwd: string;
+	readonly timeoutS: number;
+	readonly schedule: ScheduleIdentity;
+}
+
+export type ContentResult =
+	| { readonly kind: "output"; readonly text: string }
+	| { readonly kind: "empty" }
+	| { readonly kind: "failed"; readonly reason: string; readonly stderrHead?: string; readonly findings?: readonly SecurityFinding[] };
+
+export interface ScriptLimits {
+	readonly outputBytes: number;
+	readonly stderrHeadBytes: number;
+	readonly killGraceMs: number;
+}
+
+export const SCRIPT_LIMITS: ScriptLimits = { outputBytes: 16 * 1024, stderrHeadBytes: 4 * 1024, killGraceMs: 5_000 };
+
+interface SpawnOptions {
+	readonly cwd: string;
+	readonly env: Record<string, string>;
+	readonly stdin: "ignore";
+	readonly stdout: "pipe";
+	readonly stderr: "pipe";
+	readonly detached: true;
+}
+export type ScriptSpawn = (cmd: string[], options: SpawnOptions) => Bun.Subprocess<"ignore", "pipe", "pipe">;
+
+export interface ScriptDeps {
+	readonly spawn?: ScriptSpawn;
+	readonly limits?: Partial<ScriptLimits>;
+}
+
+type EndCause = "timeout" | "too_large" | "stopped";
+const END_REASON: Record<EndCause, string> = { timeout: "script_timeout", too_large: "output_too_large", stopped: "script_stopped" };
+
+/** The only gateway variables a script inherits; TMPDIR and ZGW_SCHEDULE_* are set per occurrence. */
+const INHERITED_ENV = ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "LANG"] as const;
+
+const checker = defaultChecker();
+/** Process group leader pid -> how to end that group; the gateway's shutdown ends them all. */
+const runningGroups = new Map<number, () => void>();
+
+export async function runScheduleContent(input: ContentInput, deps: ScriptDeps = {}): Promise<ContentResult> {
+	switch (input.contentKind) {
+		case "text":
+			return screenOutput(input.content);
+		case "script":
+			return runScript(input, deps);
+		default:
+			return assertNever(input.contentKind);
+	}
+}
+
+/** Sends SIGTERM to every running script group (SIGKILL follows after the grace period). */
+export function stopAllScheduleScripts(): void {
+	for (const stop of runningGroups.values()) stop();
+}
+
+async function runScript(input: ContentInput, deps: ScriptDeps): Promise<ContentResult> {
+	const limits = { ...SCRIPT_LIMITS, ...deps.limits };
+	const spawn = deps.spawn ?? Bun.spawn;
+	let dir: string | undefined;
+	try {
+		let proc: Bun.Subprocess<"ignore", "pipe", "pipe">;
+		try {
+			dir = await mkdtemp(join(tmpdir(), "zgw-sched-"));
+			const script = join(dir, "script");
+			await writeFile(script, input.content, { mode: 0o700 });
+			const cmd = input.content.startsWith("#!") ? [script] : ["/bin/sh", script];
+			proc = spawn(cmd, { cwd: input.cwd, env: scriptEnv(dir, input.schedule), stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });
+		} catch (error) {
+			return { kind: "failed", reason: `script_spawn:${errorCode(error)}` };
+		}
+		return await supervise(proc, input.timeoutS * 1000, limits);
+	} finally {
+		if (dir) await rm(dir, { recursive: true, force: true });
+	}
+}
+
+/**
+ * Waits for the exit and for both pipes to close. A child the script started keeps the pipes open, so a result
+ * after a kill also means every child holding them is gone.
+ */
+async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeoutMs: number, limits: ScriptLimits): Promise<ContentResult> {
+	let ended: EndCause | undefined;
+	let killTimer: ReturnType<typeof setTimeout> | undefined;
+	const end = (cause: EndCause) => {
+		if (ended) return;
+		ended = cause;
+		signalGroup(proc.pid, "SIGTERM");
+		killTimer = setTimeout(() => signalGroup(proc.pid, "SIGKILL"), limits.killGraceMs);
+	};
+	const timer = setTimeout(() => end("timeout"), timeoutMs);
+	runningGroups.set(proc.pid, () => end("stopped"));
+	try {
+		const [stdout, stderrHead] = await Promise.all([
+			readCapped(proc.stdout, limits.outputBytes, () => end("too_large")),
+			readCapped(proc.stderr, limits.stderrHeadBytes),
+			proc.exited,
+		]);
+		if (ended) return { kind: "failed", reason: END_REASON[ended] };
+		if (proc.exitCode !== 0) return { kind: "failed", reason: `script_exit:${proc.exitCode ?? proc.signalCode}`, stderrHead };
+		return screenOutput(stdout);
+	} finally {
+		clearTimeout(timer);
+		clearTimeout(killTimer);
+		runningGroups.delete(proc.pid);
+	}
+}
+
+/** Keeps the first `cap` bytes and drains the rest; `onOverflow` fires once more than `cap` bytes arrived. */
+async function readCapped(stream: ReadableStream<Uint8Array>, cap: number, onOverflow?: () => void): Promise<string> {
+	const kept: Uint8Array[] = [];
+	let size = 0;
+	let total = 0;
+	for await (const chunk of stream) {
+		total += chunk.length;
+		if (size < cap) {
+			const part = chunk.subarray(0, cap - size);
+			kept.push(part);
+			size += part.length;
+		}
+		if (total > cap) onOverflow?.();
+	}
+	return new TextDecoder().decode(Buffer.concat(kept));
+}
+
+/** Whitespace-only output is empty: no work, no tokens. Anything else is scanned before it can become a work. */
+function screenOutput(raw: string): ContentResult {
+	const text = raw.trim();
+	if (!text) return { kind: "empty" };
+	const findings = checker.scan([text]);
+	return findings.length > 0 ? { kind: "failed", reason: "secret_found", findings } : { kind: "output", text };
+}
+
+function scriptEnv(dir: string, schedule: ScheduleIdentity): Record<string, string> {
+	const env: Record<string, string> = {};
+	for (const name of INHERITED_ENV) {
+		const value = process.env[name];
+		if (value !== undefined) env[name] = value;
+	}
+	return {
+		...env,
+		TMPDIR: dir,
+		ZGW_SCHEDULE_ID: schedule.id,
+		ZGW_SCHEDULE_NAME: schedule.name,
+		ZGW_SCHEDULE_DUE_AT: schedule.dueAt,
+		ZGW_SCHEDULE_LAST_STARTED_AT: schedule.lastStartedAt,
+	};
+}
+
+function signalGroup(pid: number, signal: "SIGTERM" | "SIGKILL"): void {
+	try {
+		process.kill(-pid, signal);
+	} catch (error) {
+		if (errorCode(error) !== "ESRCH") throw error;
+	}
+}
+
+function errorCode(error: unknown): string {
+	return error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : "unknown";
+}
+
+function assertNever(value: never): never {
+	throw new Error(`unknown content kind: ${String(value)}`);
+}

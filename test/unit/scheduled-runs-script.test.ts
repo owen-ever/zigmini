@@ -1,0 +1,160 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { mkdtemp, open, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runScheduleContent, stopAllScheduleScripts, type ContentInput } from "../../src/schedule/script-runner.ts";
+
+const SCHEDULE = { id: "sched-1", name: "Morning mail", dueAt: "2026-12-17T00:00:00.000Z", lastStartedAt: "" };
+let cwd = "";
+
+beforeAll(async () => { cwd = await mkdtemp(join(tmpdir(), "sched-test-cwd-")); });
+
+function input(content: string, extra: Partial<ContentInput> = {}): ContentInput {
+	return { contentKind: "script", content, cwd, timeoutS: 30, schedule: SCHEDULE, ...extra };
+}
+
+/** Makes a named pipe in the test cwd; a script that opens it for reading blocks until a writer opens it. */
+async function fifo(name: string): Promise<string> {
+	const path = join(cwd, name);
+	const made = Bun.spawnSync(["mkfifo", path]);
+	expect(made.exitCode).toBe(0);
+	return path;
+}
+
+function alive(pid: number): boolean {
+	try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
+test("a printf script returns its trimmed output", async () => {
+	expect(await runScheduleContent(input("printf 'Aside로 메일 확인 후 보고\\n'\n"))).toEqual({ kind: "output", text: "Aside로 메일 확인 후 보고" });
+});
+
+test("a script with a shebang line runs directly", async () => {
+	expect(await runScheduleContent(input("#!/bin/sh\necho \"shebang $0\" | sed 's#.*/##'\n"))).toEqual({ kind: "output", text: "script" });
+});
+
+test("a script with no shebang runs under /bin/sh", async () => {
+	expect(await runScheduleContent(input("echo \"$0\" | sed 's#.*/##'\n"))).toEqual({ kind: "output", text: "script" });
+});
+
+test("exit 0 with no output is empty", async () => {
+	expect(await runScheduleContent(input("exit 0\n"))).toEqual({ kind: "empty" });
+});
+
+test("exit 0 with only whitespace output is empty", async () => {
+	expect(await runScheduleContent(input("printf '  \\n\\t\\n  '\n"))).toEqual({ kind: "empty" });
+});
+
+test("the text kind returns its content without starting a process", async () => {
+	let spawned = 0;
+	const result = await runScheduleContent(
+		{ contentKind: "text", content: "Check the inbox and report.", cwd: "/does-not-matter", timeoutS: 1, schedule: SCHEDULE },
+		{ spawn: () => { spawned += 1; throw new Error("must not spawn"); } },
+	);
+	expect(result).toEqual({ kind: "output", text: "Check the inbox and report." });
+	expect(spawned).toBe(0);
+});
+
+test("the script sees only the minimal environment plus ZGW_SCHEDULE_*", async () => {
+	const preset = { ZGW_PORT: "18777", ZIGMINI_HOME: join(cwd, "home"), PI_SESSION_FILE: join(cwd, "s.jsonl") };
+	const before = { ...process.env };
+	Object.assign(process.env, preset);
+	try {
+		const result = await runScheduleContent(input("env | cut -d= -f1 | sort\necho \"ID=$ZGW_SCHEDULE_ID NAME=$ZGW_SCHEDULE_NAME TMP=${TMPDIR##*/}\"\n"));
+		expect(result.kind).toBe("output");
+		const lines = result.kind === "output" ? result.text.split("\n") : [];
+		// /bin/sh adds PWD, SHLVL and _ itself. The test preload's spawn guard (test/fixtures/isolated-home.ts) adds
+		// ZGW_TAILSCALE_ROOT to every child a test starts; a spawn outside the test harness does not get it.
+		const names = lines.slice(0, -1).filter((name) => !["PWD", "SHLVL", "_", "ZGW_TAILSCALE_ROOT"].includes(name));
+		expect(names).toContain("ZGW_SCHEDULE_ID");
+		for (const leaked of Object.keys(preset)) expect(names).not.toContain(leaked);
+		expect(names.sort()).toEqual([
+			"HOME", "LANG", "LOGNAME", "PATH", "SHELL", "TMPDIR", "USER",
+			"ZGW_SCHEDULE_DUE_AT", "ZGW_SCHEDULE_ID", "ZGW_SCHEDULE_LAST_STARTED_AT", "ZGW_SCHEDULE_NAME",
+		].filter((name) => name.startsWith("ZGW_") || name === "TMPDIR" || before[name] !== undefined).sort());
+		expect(lines.at(-1)).toMatch(/^ID=sched-1 NAME=Morning mail TMP=zgw-sched-/);
+	} finally {
+		for (const key of Object.keys(preset)) delete process.env[key];
+	}
+});
+
+test("a non-zero exit fails with the code and the head of stderr", async () => {
+	const result = await runScheduleContent(input("echo out\necho 'mail login failed' >&2\nexit 3\n"));
+	expect(result).toEqual({ kind: "failed", reason: "script_exit:3", stderrHead: "mail login failed\n" });
+});
+
+test("stderrHead keeps only the first 4 KiB", async () => {
+	const result = await runScheduleContent(input("head -c 9000 /dev/zero | tr '\\0' e >&2\nexit 1\n"));
+	expect(result.kind === "failed" && result.stderrHead).toBe("e".repeat(4096));
+});
+
+test("a script blocked on a named pipe times out and leaves no process, children included", async () => {
+	await fifo("never");
+	const script = "if [ \"$1\" = child ]; then cat \"$PWD/never\"; exit; fi\n/bin/sh \"$0\" child &\necho $! > \"$PWD/child.pid\"\ncat \"$PWD/never\"\n";
+	const result = await runScheduleContent(input(script, { timeoutS: 1 }));
+	expect(result).toEqual({ kind: "failed", reason: "script_timeout" });
+	const child = Number((await readFile(join(cwd, "child.pid"), "utf8")).trim());
+	expect(child).toBeGreaterThan(0);
+	expect(alive(child)).toBe(false);
+});
+
+test("a script that ignores SIGTERM is killed with SIGKILL after the grace period", async () => {
+	await fifo("stubborn");
+	const result = await runScheduleContent(input("trap '' TERM\ncat \"$PWD/stubborn\"\n", { timeoutS: 1 }), { limits: { killGraceMs: 200 } });
+	expect(result).toEqual({ kind: "failed", reason: "script_timeout" });
+});
+
+test("more than 16 KiB of output fails as output_too_large", async () => {
+	expect(await runScheduleContent(input("head -c 17408 /dev/zero | tr '\\0' a\n"))).toEqual({ kind: "failed", reason: "output_too_large" });
+});
+
+test("exactly 16 KiB of output is allowed", async () => {
+	const result = await runScheduleContent(input("head -c 16384 /dev/zero | tr '\\0' a\n"));
+	expect(result).toEqual({ kind: "output", text: "a".repeat(16384) });
+});
+
+test("a secret in the output fails as secret_found with counts and no value", async () => {
+	const fake = ["gh", "p_", "Zq7".repeat(12)].join("");
+	const result = await runScheduleContent(input(`printf 'token is ${fake}\\n'\n`));
+	expect(result.kind).toBe("failed");
+	expect(result.kind === "failed" && result.reason).toBe("secret_found");
+	expect(result.kind === "failed" && result.findings?.map((f) => [f.kind, f.count])).toEqual([["token", 1]]);
+	expect(JSON.stringify(result)).not.toContain(fake);
+});
+
+test("a secret in text content is caught too", async () => {
+	const fake = ["gh", "p_", "Wx4".repeat(12)].join("");
+	const result = await runScheduleContent({ contentKind: "text", content: `use ${fake}`, cwd, timeoutS: 1, schedule: SCHEDULE });
+	expect(result.kind === "failed" && result.reason).toBe("secret_found");
+	expect(JSON.stringify(result)).not.toContain(fake);
+});
+
+test("a missing cwd fails as script_spawn with the error code", async () => {
+	expect(await runScheduleContent(input("echo hi\n", { cwd: join(cwd, "missing") }))).toEqual({ kind: "failed", reason: "script_spawn:ENOENT" });
+});
+
+test("a missing shebang interpreter fails as script_spawn", async () => {
+	const result = await runScheduleContent(input("#!/nonexistent/interpreter\necho hi\n"));
+	expect(result.kind === "failed" && result.reason).toMatch(/^script_spawn:/);
+});
+
+test("stopAllScheduleScripts ends a running script", async () => {
+	const path = await fifo("stop-me");
+	const running = runScheduleContent(input("cat \"$PWD/stop-me\"\n"));
+	// Opening the write end resolves only once the script has opened the read end: it is running.
+	const writer = await open(path, "w");
+	try {
+		stopAllScheduleScripts();
+		expect(await running).toEqual({ kind: "failed", reason: "script_stopped" });
+	} finally {
+		await writer.close();
+	}
+});
+
+afterAll(async () => {
+	const pgrep = Bun.spawnSync(["pgrep", "-f", "zgw-sched-"]);
+	expect(pgrep.stdout.toString()).toBe("");
+	expect((await readdir(tmpdir())).filter((name) => name.startsWith("zgw-sched-"))).toEqual([]);
+	if (cwd && cwd.startsWith(tmpdir()) && existsSync(cwd)) await rm(cwd, { recursive: true, force: true });
+});

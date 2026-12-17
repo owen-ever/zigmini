@@ -1,0 +1,89 @@
+# Improvement 477 todo 5: scheduled script runner (src/schedule/script-runner.ts)
+
+Branch feat/scheduled-runs-477-4bbda703-t5, base 940f7f2e. Date 2026-12-17.
+Route: PI_PROVIDER=anthropic-subscription, PI_MODEL=claude-opus-5-5.
+
+## Commands
+- Unit: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="<run-tmp>" LANG=en_US.UTF-8 bun test test/unit/scheduled-runs-script.test.ts
+- Types: bunx tsc --noEmit
+- No existing test covered this code (new module), so there is no baseline run.
+
+## Before (test written, module missing), exit 1
+error: Cannot find module '../../src/schedule/script-runner.ts' from '<worktree>/test/unit/scheduled-runs-script.test.ts'
+ 0 pass
+ 1 fail
+EXIT=1
+
+## After, three runs in a row (flakiness check)
+### run 1
+✓ a printf script returns its trimmed output [5.57ms]
+✓ a script with a shebang line runs directly [59.31ms]
+✓ a script with no shebang runs under /bin/sh [7.34ms]
+✓ exit 0 with no output is empty [4.41ms]
+✓ exit 0 with only whitespace output is empty [3.92ms]
+✓ the text kind returns its content without starting a process [0.13ms]
+✓ the script sees only the minimal environment plus ZGW_SCHEDULE_* [7.38ms]
+✓ a non-zero exit fails with the code and the head of stderr [4.19ms]
+✓ stderrHead keeps only the first 4 KiB [7.45ms]
+✓ a script blocked on a named pipe times out and leaves no process, children included [1007.50ms]
+✓ a script that ignores SIGTERM is killed with SIGKILL after the grace period [1206.93ms]
+✓ more than 16 KiB of output fails as output_too_large [8.18ms]
+✓ exactly 16 KiB of output is allowed [8.48ms]
+✓ a secret in the output fails as secret_found with counts and no value [4.54ms]
+✓ a secret in text content is caught too [0.10ms]
+✓ a missing cwd fails as script_spawn with the error code [0.67ms]
+✓ a missing shebang interpreter fails as script_spawn [0.57ms]
+✓ stopAllScheduleScripts ends a running script [8.23ms]
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.40s]
+EXIT=0
+### run 2
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.48s]
+EXIT=0
+### run 3
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.39s]
+EXIT=0
+
+tsc --noEmit: exit 0 (once with only the module, once after the final test edit).
+
+## Finding during the first green attempt (test harness, not product)
+The env test first saw ZGW_TAILSCALE_ROOT in the script env. Cause (confirmed): test/preload.ts sets ZGW_TAILSCALE_ROOT and the
+spawn guard in test/fixtures/isolated-home.ts (guardSpawn, line 95) adds it to every child a test starts. A plain bun -e spawn with an
+own env object gets only that object plus PWD, SHLVL and _ from /bin/sh. The test ignores that one harness name and states why;
+the CLI QA below runs without the preload and shows the exact production env.
+
+## Manual QA (CLI-shaped): bun -e importing the module, parent env preset with ZGW_PORT, ZIGMINI_HOME, PI_SESSION_FILE
+happy printf           {"kind":"output","text":"Aside로 메일 확인 후 보고"}
+shebang                {"kind":"output","text":"shebang ok"}
+env names              {"kind":"output","text":"_ HOME LANG LOGNAME PATH PWD SHELL SHLVL TMPDIR USER ZGW_SCHEDULE_DUE_AT ZGW_SCHEDULE_ID ZGW_SCHEDULE_LAST_STARTED_AT ZGW_SCHEDULE_NAME"}
+whitespace only        {"kind":"empty"}
+exit 3                 {"kind":"failed","reason":"script_exit:3","stderrHead":"login failed\n"}
+17 KiB output          {"kind":"failed","reason":"output_too_large"}
+fifo + child, 1 s      {"kind":"failed","reason":"script_timeout"}
+missing cwd            {"kind":"failed","reason":"script_spawn:ENOENT"}
+fake secret            {"kind":"failed","reason":"secret_found","findings":[{"kind":"token","label":"Token / API key","count":1}]}
+text kind              {"kind":"output","text":"Check the inbox."}
+EXIT=0
+child pid gone (kill -0 failed)
+pgrep -f zgw-sched-: []
+ls TMPDIR | grep zgw-sched-: []
+
+## Adversarial classes
+- Hung command: a script blocked on a named pipe with a 1 s limit -> script_timeout; a child the script started (/bin/sh "$0" child &) is gone (kill -0 failed); a script trapping SIGTERM is ended by SIGKILL after the injected grace (unit test).
+- Malformed input: missing cwd -> script_spawn:ENOENT; missing shebang interpreter -> script_spawn:*; script without shebang runs under /bin/sh.
+- Misleading success: exit 0 with only whitespace -> empty.
+- Secret in output: a runtime-built token -> secret_found with kind and count only; the value is not in the result (also for text content).
+- Flaky tests: three runs green, no fixed sleeps; the stop test waits for the fifo writer open, which returns only after the script opened the read end.
+
+## Cleanup receipts
+- Each test and QA run: pgrep -f zgw-sched- empty; no zgw-sched-* left under the run TMPDIR (asserted in afterAll and printed above).
+- The run TMPDIR (<run-tmp>, made with mktemp -d) was removed with rm -rf after the last run.
+
+## Mutation guards
+The plan assigns the MUTATION_REGIONS for script-runner.ts (empty check, output cap, exit code, secret check, env list) to todo 12
+(test/unit/scheduled-runs.guards.ts); this todo adds none.
