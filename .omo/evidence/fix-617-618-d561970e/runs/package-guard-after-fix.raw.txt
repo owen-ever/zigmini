@@ -1,0 +1,16 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-compaction-original-package.test.ts:
+(pass) 357 compaction package: current candidate and runtime share exact patch bindings [486.72ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch [173.06ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch [175.33ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong patched hash of a new file [278.53ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong pristine hash of a changed file [80.47ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without a file the payload patch changes [194.69ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a stock tree without a file the original patch changes [80.40ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without the payload patch [197.85ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [1.69s]
+EXIT=0

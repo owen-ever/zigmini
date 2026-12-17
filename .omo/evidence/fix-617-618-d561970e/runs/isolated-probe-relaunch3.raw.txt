@@ -1,0 +1,10 @@
+PROBE_HEALTH {"omo":"ready","accounts":{"ready":false,"needsAttention":false}}
+PROBE_ACCOUNTS [{"id":"anthropic-subscription","authType":"oauth","accounts":[{"name":"default","signIn":"needs_sign_in"}]},{"id":"anthropic-subscription","authType":"api_key","accounts":[]},{"id":"chatgpt-subscription","authType":"oauth","accounts":[]},{"id":"chatgpt-subscription","authType":"api_key","accounts":[]}]
+PROBE {"step":"claude re-login: first dialog the screen shows","phase":"prompt","prompt":{"method":"select","title":"Select Anthropic login method:","options":["Browser login (default)","Copy code login (headless)"]},"address":null}
+PROBE {"step":"claude re-login: copy-code address","phase":"prompt","prompt":{"method":"input","title":"Paste the code Anthropic shows after you sign in:"},"address":{"origin":"https://claude.com","path":"/cai/oauth/authorize","hasAgentHostId":false}}
+PROBE {"step":"claude re-login: after cancel","phase":"failed","address":{"origin":"https://claude.com","path":"/cai/oauth/authorize","hasAgentHostId":false},"error":"cancelled"}
+PROBE {"step":"chatgpt login: route select","phase":"prompt","prompt":{"method":"select","title":"Sign in to ChatGPT Subscription:","options":["Continue with ChatGPT","Legacy sign-in (existing users)"]},"address":null}
+PROBE {"step":"chatgpt login: Continue with ChatGPT address","phase":"prompt","prompt":{"method":"input","title":"Complete login in your browser, or paste the final redirect URL here:"},"address":{"origin":"https://auth.openai.com","path":"/api/accounts/authorize","hasAgentHostId":true}}
+PROBE {"step":"chatgpt login: after cancel","phase":"failed","address":{"origin":"https://auth.openai.com","path":"/api/accounts/authorize","hasAgentHostId":true},"error":"cancelled"}
+PROBE_ACCOUNTS_AFTER [{"id":"anthropic-subscription","accounts":[{"name":"default","signIn":"needs_sign_in"}]},{"id":"anthropic-subscription","accounts":[]},{"id":"chatgpt-subscription","accounts":[]},{"id":"chatgpt-subscription","accounts":[]}]
+EXIT=0

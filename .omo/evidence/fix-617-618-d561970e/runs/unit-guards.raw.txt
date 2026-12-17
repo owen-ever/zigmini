@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-5179-rpc-login.test.ts:
+(pass) 5179 rpc-login: a login its client cancelled ends 'Login cancelled' whatever its abort raised [177.70ms]
+(pass) 5179 rpc-login: a login that was not cancelled ends with its own error text [0.02ms]
+(pass) 5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account [0.28ms]
+(pass) 5179 rpc-login: in the engine's own storage every Claude account (a legacy token one is migrated) is a Claude CLI account its token lookup cannot name [0.59ms]
+(pass) 5179 rpc-login: AuthStorage.login hands the caller's options to the provider's login and still stores its credential [0.51ms]
+(pass) 5179 rpc-login patch binds its four engine files to the manifest [50.55ms]
+
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [363.00ms]
+EXIT=0
