@@ -1,0 +1,8 @@
+# local 2026-12-17 17:16:03,768 KST
+# curl -X POST -H "Origin: http://127.0.0.1:49823" -H "x-zigmini-agent-tool-client: 1" -H "x-zigmini-page-nonce: <nonce>" -H "Cookie: zigmini_agent_tool=<cookie>" -H "content-type: application/json" --data-binary @"$TMPDIR/zgw-srq-LSavUj/body-A.json" "http://127.0.0.1:49823/api/settings/scheduled-runs"
+HTTP/1.1 201 Created
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 08:16:03 GMT
+Content-Length: 602
+
+{"schedule":{"name":"예약 A 출력 있음","rule":{"kind":"daily","time":"17:18"},"contentKind":"script","content":"printf '예약 실행 확인용 지시입니다\\n'\n","cwd":"$TMPDIR/zgw-contract-8QP9Ky/work","scriptTimeoutS":60,"workLimitMin":120,"enabled":true,"createdBy":"web","id":"30052803-fcfb-495d-9765-55b4b6a51ae9","contentDigest":"916bf85b999f70e2adde8d59574ffa14100e059c49456a7c60cfcf2a245691e1","createdAt":"2026-12-17T08:16:03.760Z","updatedAt":"2026-12-17T08:16:03.760Z","revision":1,"nextAt":"2026-12-17T08:18:00.000Z","recent":[]}}

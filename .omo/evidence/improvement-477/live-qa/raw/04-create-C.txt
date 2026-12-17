@@ -1,0 +1,8 @@
+# local 2026-12-17 17:16:03,859 KST
+# curl -X POST -H "Origin: http://127.0.0.1:49823" -H "x-zigmini-agent-tool-client: 1" -H "x-zigmini-page-nonce: <nonce>" -H "Cookie: zigmini_agent_tool=<cookie>" -H "content-type: application/json" --data-binary @"$TMPDIR/zgw-srq-LSavUj/body-C.json" "http://127.0.0.1:49823/api/settings/scheduled-runs"
+HTTP/1.1 201 Created
+Content-Type: application/json;charset=utf-8
+Date: Thu, 17 Dec 2026 08:16:03 GMT
+Content-Length: 705
+
+{"schedule":{"name":"예약 C 파이프 대기","rule":{"kind":"daily","time":"17:19"},"contentKind":"script","content":"read line < \"$TMPDIR/zgw-srq-LSavUj/c.pipe\"\nprintf '파이프 해제 뒤 지시입니다: %s\\n' \"$line\"\n","cwd":"$TMPDIR/zgw-contract-8QP9Ky/work","scriptTimeoutS":600,"workLimitMin":120,"enabled":true,"createdBy":"web","id":"8b275c21-3346-4536-b63f-aeacf14c7a68","contentDigest":"1fa26f307cc5eff076c3a59a9c910a99d39eecfb80b60a0db7e0826ea93f741d","createdAt":"2026-12-17T08:16:03.854Z","updatedAt":"2026-12-17T08:16:03.854Z","revision":1,"nextAt":"2026-12-17T08:19:00.000Z","recent":[]}}

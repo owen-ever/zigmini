@@ -1,0 +1,1 @@
+{"name":"예약 A 출력 있음","rule":{"kind":"daily","time":"17:18"},"contentKind":"script","content":"printf '예약 실행 확인용 지시입니다\\n'\n"}
