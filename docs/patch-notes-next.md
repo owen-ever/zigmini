@@ -314,6 +314,7 @@
 | 621 | [기본 시간대가 모든 설치에서 Asia/Seoul로 고정됨(ZGW_TIMEZONE이 없을 때)](#621-기본-시간대가-모든-설치에서-asiaseoul로-고정됨zgw_timezone이-없을-때) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
 | 623 | [서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 전날 밤이나 한 시간 늦게 울림](#623-서머타임이-시작하거나-끝나는-날-00000059-반복-알림이-전날-밤이나-한-시간-늦게-울림) | 미착수 | 미정 | 미배정 |
 | 625 | [게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)](#625-게이트웨이만-다시-시작한-뒤-main-교체가-session_retirement_unconfirmed로-거절됨엔진에-옛-게이트웨이의-세션-첨부가-남음) | 미착수 | 미정 | 미배정 |
+| 626 | [뮤테이션 감시 묶음 3개(command21-header, agent-tool-resume, work-question-handoff)에서 새 시드가 살아남는 변이를 뽑음](#626-뮤테이션-감시-묶음-3개command21-header-agent-tool-resume-work-question-handoff에서-새-시드가-살아남는-변이를-뽑음) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -1446,6 +1447,23 @@
 - **고치는 방향:** 교체 쪽이 아니라 다시 붙을 때 고칩니다. 새 게이트웨이 프로세스가 같은 연결 ID로 붙으면, 그 엔진 연결에 남은 자기 첨부를 먼저 정리하거나(엔진 release_attachment) 기존 세션을 넘겨받아 `rt.sessionId`로 씁니다. 다른 안: 브리지가 다른 게이트웨이 프로세스가 같은 ID를 쓰면 남겨 둔 엔진 연결을 끊습니다. 닫기를 반복하거나 `targetSessionPresent` 확인을 약하게 하는 것은 원인을 숨기므로 하지 않습니다. 회귀 시험은 재현에 쓴 최소 계약 시험(재시작 없는 교체와 재시작 뒤 교체, 교체 뒤 `list_sessions`가 빔)입니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄, 재현 기록 `.omo/evidence/improvement-477/bug-625-rotate-after-restart.md`, 개선 477 계약 시험 증거 `.omo/evidence/improvement-477/task-11-improvement-477-scheduled-runs.txt`(2회차).
+
+### 626. 뮤테이션 감시 묶음 3개(command21-header, agent-tool-resume, work-question-handoff)에서 새 시드가 살아남는 변이를 뽑음
+
+- **발견:** 2026-12-17 KST, 개선 477(작업 4bbda703)의 최종 바뀐 파일 감시 뮤테이션 실행(172aaf32, 101개 묶음 중 98개 통과)에서 찾았습니다.
+- **증상(확인됨, 재현):** 아래 세 변이가 살아남아 각 묶음이 실패했습니다. 깨끗한 origin/dev `d5e82d48`에서 같은 시드로 다시 돌려도 세 변이 모두 살아남았습니다. 그래서 개선 477이 만든 문제가 아니라, 시드에 따라 드러나는 기존 감시 시험의 빈틈입니다.
+  - command21-header 묶음(`test/mutation/agent-model-web.test.ts`, 시드 1546537452): `web/app.js`의 `if (!following && !selected)`를 `||`로 바꾼 변이.
+  - agent-tool-resume 묶음(시드 562015468): `src/agent/tool-delivery.ts`의 `ledger.activatePolicy!(...)`에서 TypeScript `!`를 지운 변이.
+  - work-question-handoff 묶음(시드 2037423654): `src/decisions.ts`의 `decision.reason === "git_guard_expired"`를 `!==`로 바꾼 변이.
+- **원인(확인됨, 코드 흐름과 재현):**
+  - command21-header: 감시 시험이 선택값만 봤고, 전역 모델을 따르거나 모델이 있는 머리말에 빈 "시작 전/모름" 항목이 없는지는 보지 않았습니다.
+  - agent-tool-resume: 이 변이는 TypeScript 표시만 지웁니다. Bun이 이 표시를 지우므로 변환된 JS가 바이트 단위로 같습니다(동등 변이). 그런데 동등 변이 목록에 없었습니다.
+  - work-question-handoff: 이 묶음의 감시 시험은 `git_guard_cleared` 문구만 봤고, 시간이 지난 카드의 `git_guard_expired` 문구는 보지 않았습니다.
+- **고친 내용(작업 4bbda703, 커밋 1ae73dba):** 감시 시험 두 개를 더했습니다. 하나는 머리말 목록 전체를 확인하고, 다른 하나는 시간이 지난 git 검사 카드의 만료 문구를 확인합니다. TypeScript 표시 변이는 근거와 함께 동등 변이 목록에 넣었습니다. 영역을 줄이거나 단언을 약하게 하지 않았습니다. 같은 시드에서 세 변이는 잡히거나 제외되고, 새 시드에서 세 묶음 모두 살아남은 변이가 0개입니다.
+- **영향 범위:** 시험만 해당합니다. 제품 동작은 바뀌지 않습니다.
+- **남은 점(추정):** command21-header 묶음은 일부 변이를 단언이 아니라 10초 시간 초과로 잡습니다. dev에서도 같고, 고치지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 작업 4bbda703 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/improvement-477/mutation/final-run-1-172aaf32.txt`, `.omo/evidence/improvement-477/mutation/final-survivors.md`.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
