@@ -285,6 +285,20 @@ export const GUARDS: readonly Guard<string>[] = [
 		const label = (r: ReturnType<typeof wire>) => JSON.parse(r.select.options.find(option => option.value === "")?.textContent ?? "{}").key;
 		deepStrictEqual([label(rig), label(running)], ["model.notStarted", "model.unknown"]);
 	} },
+	{ name: "C27 a header that follows global or has a model shows no empty placeholder", run: async app => {
+		// Given agent conversations that follow global (with and without a known model) and one on its own choice.
+		const known = wire(app), unknown = wire(app), chosen = wire(app);
+		// When each reads its model state.
+		await known.read(scoped("agent-a", "global"));
+		await unknown.read({ ...scoped("agent-a", "global"), current: null, choice: null });
+		await chosen.read({ ...scoped("agent-a", "conversation"), current: B, choice: B });
+		// Then the list holds the follow-global entry and the models only: the empty "not started" entry is for a header
+		// with neither a model nor follow-global, so a following or chosen header never offers it.
+		const values = (rig: ReturnType<typeof wire>) => rig.select.options.map(option => option.value);
+		const listed = ["follow-global", "provider-a/model-x", "provider-a/model-y", "provider-b/model-x"];
+		deepStrictEqual([values(known), values(unknown), values(chosen)], [listed, listed, listed]);
+		deepStrictEqual([known.select.value, unknown.select.value, chosen.select.value], ["follow-global", "follow-global", "provider-b/model-x"]);
+	} },
 	{ name: "A11 rejected PUT rereads actual state without cached rollback", run: async app => {
 		// Given a change whose engine partially advanced before refusing.
 		const rig = wire(app, "main"); await rig.read(main);
