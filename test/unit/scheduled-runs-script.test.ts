@@ -84,6 +84,13 @@ test("a non-zero exit fails with the code and the head of stderr", async () => {
 	expect(result).toEqual({ kind: "failed", reason: "script_exit:3", stderrHead: "mail login failed\n" });
 });
 
+test("a secret in stderr is not returned: stderrHead is null and only kinds and counts remain", async () => {
+	const fake = ["gh", "p_", "Rk2".repeat(12)].join("");
+	const result = await runScheduleContent(input(`printf 'auth with ${fake} failed\\n' >&2\nexit 2\n`));
+	expect(result).toEqual({ kind: "failed", reason: "script_exit:2", stderrHead: null, stderrFindings: [{ kind: "token", label: expect.any(String), count: 1 }] });
+	expect(JSON.stringify(result)).not.toContain(fake);
+});
+
 test("stderrHead keeps only the first 4 KiB", async () => {
 	const result = await runScheduleContent(input("head -c 9000 /dev/zero | tr '\\0' e >&2\nexit 1\n"));
 	expect(result.kind === "failed" && result.stderrHead).toBe("e".repeat(4096));
@@ -153,8 +160,12 @@ test("stopAllScheduleScripts ends a running script", async () => {
 });
 
 afterAll(async () => {
-	const pgrep = Bun.spawnSync(["pgrep", "-f", "zgw-sched-"]);
-	expect(pgrep.stdout.toString()).toBe("");
+	// Only this run's scripts: they run as <this run's TMPDIR>/zgw-sched-*/script, so another test run on the
+	// same Mac (two heavy test slots) never shows up here.
+	const ours = join(tmpdir(), "zgw-sched-");
+	const ps = Bun.spawnSync(["ps", "-axww", "-o", "pid=,command="]);
+	expect(ps.exitCode).toBe(0);
+	expect(ps.stdout.toString().split("\n").filter((line) => line.includes(ours))).toEqual([]);
 	expect((await readdir(tmpdir())).filter((name) => name.startsWith("zgw-sched-"))).toEqual([]);
 	if (cwd && cwd.startsWith(tmpdir()) && existsSync(cwd)) await rm(cwd, { recursive: true, force: true });
 });

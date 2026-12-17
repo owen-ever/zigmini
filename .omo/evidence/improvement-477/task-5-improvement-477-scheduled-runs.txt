@@ -87,3 +87,58 @@ ls TMPDIR | grep zgw-sched-: []
 ## Mutation guards
 The plan assigns the MUTATION_REGIONS for script-runner.ts (empty check, output cap, exit code, secret check, env list) to todo 12
 (test/unit/scheduled-runs.guards.ts); this todo adds none.
+
+
+# Follow-up (orchestrator decisions 1 and 2), second commit
+
+## 1. stderrHead secret scan
+stderrHead is scanned with the same defaultChecker. With findings the text is not returned: stderrHead null and stderrFindings
+with kind and count only. New real-process test: a script writes a runtime-built token to stderr and exits 2.
+
+### Before the fix (new test written first), exit 1 (token value redacted here)
+87 | test("a secret in stderr is not returned: stderrHead is null and only kinds and counts remain", async () => {
+90 | 	expect(result).toEqual({ kind: "failed", reason: "script_exit:2", stderrHead: null, stderrFindings: [{ kind: "token", label: expect.any(String), count: 1 }] });
+error: expect(received).toEqual(expected)
+-   "stderrFindings": [
+-   "stderrHead": null,
++   "stderrHead": 
+✗ a secret in stderr is not returned: stderrHead is null and only kinds and counts remain [5.03ms]
+✓ stderrHead keeps only the first 4 KiB [7.77ms]
+ 18 pass
+ 1 fail
+EXIT=1
+
+### After the fix: 19 pass 0 fail, exit 0
+
+## 2. Leftover checks scoped to this run (flakiness fix)
+Cause: pgrep -f zgw-sched- and the leftover-dir check were machine-wide, so two test runs at once (two heavy test slots) would see
+each other's scripts. Now afterAll lists only processes whose command line contains join(tmpdir(), "zgw-sched-") of this run
+(scripts run as <TMPDIR>/zgw-sched-*/script; ps -axww -o pid=,command=) and only zgw-sched-* inside this run's TMPDIR.
+
+### Strength proof (temporary local edit, not committed)
+Edit: signalGroup() did not call process.kill(-pid, signal). Run with its own TMPDIR (<proof-tmp>).
+✗ a script blocked on a named pipe times out and leaves no process, children included [5001.06ms]
+✗ a script that ignores SIGTERM is killed with SIGKILL after the grace period [5001.30ms]
+✗ stopAllScheduleScripts ends a running script [5001.04ms]
+163 | 	// Only this run's scripts: they run as <this run's TMPDIR>/zgw-sched-*/script, so another test run on the
+165 | 	const ours = join(tmpdir(), "zgw-sched-");
+168 | 	expect(ps.stdout.toString().split("\n").filter((line) => line.includes(ours))).toEqual([]);
+error: expect(received).toEqual(expected)
++ [
++   "18899 /bin/sh <proof-tmp>/zgw-sched-EybU54/script child",
++   "18977 /bin/sh <proof-tmp>/zgw-sched-7SsWAJ/script",
++ ]
++ Received  + 4
+✗ (unnamed) [32.02ms]
+ 16 pass
+ 4 fail
+EXIT=1
+Source restored byte for byte afterwards (hash equal).
+Cleanup of the proof run: killed 0 leftover processes of the proof run; left: []; proof tmp removed
+(The listed leftovers ended when that bun test process exited; ps showed none left.)
+
+## Three runs in a row after both fixes
+run 1:  19 pass |  0 fail | EXIT=0
+run 2:  19 pass |  0 fail | EXIT=0
+run 3:  19 pass |  0 fail | EXIT=0
+tsc --noEmit: exit 0

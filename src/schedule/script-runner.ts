@@ -31,7 +31,14 @@ export interface ContentInput {
 export type ContentResult =
 	| { readonly kind: "output"; readonly text: string }
 	| { readonly kind: "empty" }
-	| { readonly kind: "failed"; readonly reason: string; readonly stderrHead?: string; readonly findings?: readonly SecurityFinding[] };
+	| {
+		readonly kind: "failed";
+		readonly reason: string;
+		/** null when the head held a secret: then only stderrFindings (kinds and counts) are returned. */
+		readonly stderrHead?: string | null;
+		readonly stderrFindings?: readonly SecurityFinding[];
+		readonly findings?: readonly SecurityFinding[];
+	};
 
 export interface ScriptLimits {
 	readonly outputBytes: number;
@@ -125,7 +132,7 @@ async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeout
 			proc.exited,
 		]);
 		if (ended) return { kind: "failed", reason: END_REASON[ended] };
-		if (proc.exitCode !== 0) return { kind: "failed", reason: `script_exit:${proc.exitCode ?? proc.signalCode}`, stderrHead };
+		if (proc.exitCode !== 0) return { kind: "failed", reason: `script_exit:${proc.exitCode ?? proc.signalCode}`, ...screenStderr(stderrHead) };
 		return screenOutput(stdout);
 	} finally {
 		clearTimeout(timer);
@@ -157,6 +164,12 @@ function screenOutput(raw: string): ContentResult {
 	if (!text) return { kind: "empty" };
 	const findings = checker.scan([text]);
 	return findings.length > 0 ? { kind: "failed", reason: "secret_found", findings } : { kind: "output", text };
+}
+
+/** stderr is kept in records and shown on screens, so a secret in it is reduced to kinds and counts. */
+function screenStderr(stderrHead: string): { stderrHead: string | null; stderrFindings?: readonly SecurityFinding[] } {
+	const stderrFindings = checker.scan([stderrHead]);
+	return stderrFindings.length > 0 ? { stderrHead: null, stderrFindings } : { stderrHead };
 }
 
 function scriptEnv(dir: string, schedule: ScheduleIdentity): Record<string, string> {
