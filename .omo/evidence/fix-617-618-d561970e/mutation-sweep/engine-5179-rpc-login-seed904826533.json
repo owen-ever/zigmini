@@ -1,0 +1,188 @@
+{
+  "seed": 904826533,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#cancel-check-inverted#0#+    if (cancelSignal.aborted)",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#cancel-text-changed#0#+        return \"Login cancelled\";",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#message-stringified#0#+    return error instanceof Error ? error.message : String(error);",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#name-check-dropped#0#+    assertValidAccountName(name);",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#1#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#oauth-type-check-dropped#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#1#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#2#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#3#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#1#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#2#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#store-check-dropped#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#options-param-dropped#0#+    async login(providerId, callbacks, options) {",
+    "host/omo-check/patches/omo-5.1.79-rpc-login.patch#options-not-passed#0#+        const credential = await oauth.login(interaction, options);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 95,
+      "operator": "logical-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 307
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "equality-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 303
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#1#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "logical-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: null is not an object (evaluating 'slot.name')",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#message-stringified#0#+    return error instanceof Error ? error.message : String(error);",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 114,
+      "operator": "message-stringified",
+      "killedBy": "5179 rpc-login: a login that was not cancelled ends with its own error text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 307
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 95,
+      "operator": "equality-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 299
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#1#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "equality-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: null is not an object (evaluating 'slot.name')",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#2#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "logical-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Object.entries requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#name-check-dropped#0#+    assertValidAccountName(name);",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 93,
+      "operator": "name-check-dropped",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#options-not-passed#0#+        const credential = await oauth.login(interaction, options);",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 77,
+      "operator": "options-not-passed",
+      "killedBy": "5179 rpc-login: AuthStorage.login hands the caller's options to the provider's login and still stores its credential: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#3#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "equality-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#oauth-type-check-dropped#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 95,
+      "operator": "oauth-type-check-dropped",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#cancel-text-changed#0#+        return \"Login cancelled\";",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 113,
+      "operator": "cancel-text-changed",
+      "killedBy": "5179 rpc-login: a login its client cancelled ends 'Login cancelled' whatever its abort raised: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 295
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#options-param-dropped#0#+    async login(providerId, callbacks, options) {",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 67,
+      "operator": "options-param-dropped",
+      "killedBy": "5179 rpc-login: AuthStorage.login hands the caller's options to the provider's login and still stores its credential: options is not defined",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#store-check-dropped#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "store-check-dropped",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 296
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#cancel-check-inverted#0#+    if (cancelSignal.aborted)",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 112,
+      "operator": "cancel-check-inverted",
+      "killedBy": "5179 rpc-login: a login its client cancelled ends 'Login cancelled' whatever its abort raised: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 296
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "logical-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#2#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 96,
+      "operator": "equality-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#1#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-rpc-login.patch",
+      "line": 95,
+      "operator": "logical-flip",
+      "killedBy": "5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 299
+    }
+  ],
+  "survivors": []
+}

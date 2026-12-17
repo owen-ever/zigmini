@@ -1,0 +1,35 @@
+# test:all at 94982010 (2026-12-16 22:48-23:00 KST): unit phase 6818 pass, 1 fail; contract phase not run (test:all stops after a failed unit phase).
+4356-222 | 		replay(Object.keys(PINNED.patches));
+4357-223 | 		const chain = priorFiles.slice(0, chainFiles).map((file) => {
+4358-224 | 			const text = texts.get(file.path.replace(/^node_modules\//, ""));
+4359-225 | 			return { ...file, patchedSha256: text === undefined ? file.originalSha256 : sha(text) };
+4360-226 | 		});
+4361-227 | 		strictEqual(sha(JSON.stringify(chain)), PINNED.chainFilesSha256);
+4362-        ^
+4363-AssertionError: Expected values to be strictly equal:
+4364-+ actual - expected
+4365-
+4366-+ 'a2a0585bebbfa411f0c48cb8f10438447262634a97c73e7e30a62004ff3d6e99'
+4367-- '8a76e40721d9f34924c40b3c68db01e5ee214e092855cb20b9280e9a4e8643bd'
+4368-
+4369- generatedMessage: true,
+4370-     actual: "a2a0585bebbfa411f0c48cb8f10438447262634a97c73e7e30a62004ff3d6e99",
+4371-   expected: "8a76e40721d9f34924c40b3c68db01e5ee214e092855cb20b9280e9a4e8643bd",
+4372-   operator: "strictEqual",
+4373-       diff: "simple",
+4374-       code: "ERR_ASSERTION"
+4375-
+4376-      at run (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/unit/engine-compaction-original-package.guards.ts:227:3)
+4377-      at processTicksAndRejections (native:7:39)
+4378:(fail) 357 compaction package: current candidate and runtime share exact patch bindings [36.95ms]
+4379-(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch [140.73ms]
+4380-(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch [135.31ms]
+--
+ 0 fail
+Ran 28 tests across 1 file. [159.31s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [57.63s]
+TEST_SPLIT result shared=420 alone=5 failed=shared
+TREE_CHECK result clean
+EXIT=1

@@ -1,0 +1,3 @@
+BROWSER_MODE {"step":"first dialog","method":"select","title":"Select Anthropic login method:"}
+BROWSER_MODE {"step":"after Browser login","phase":"prompt","address":{"origin":"https://claude.com","path":"/cai/oauth/authorize","redirect":"http://localhost:<port>/callback"},"prompt":{"method":"input","title":"Paste the code Anthropic shows after you sign in:","placeholder":{"origin":"https://claude.com","path":"/cai/oauth/authorize","redirect":"https://platform.claude.com/oauth/code/callback"}}}
+BROWSER_MODE {"step":"after cancel","phase":"failed","error":"cancelled"}

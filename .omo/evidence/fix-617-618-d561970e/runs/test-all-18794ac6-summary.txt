@@ -1,0 +1,79 @@
+TREE_CHECK before rows=0
+ 6819 pass
+ 0 fail
+Ran 6819 tests across 420 files. [426.16s]
+TEST_SPLIT shared files=420 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.74s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [14.51s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [888.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [160.36s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [58.35s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=420 alone=5 failed=none
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [9.67s]
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [73.19s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [8.92s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [25.98s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [9.23s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [14.66s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [7.93s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [9.37s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.63s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [8.11s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [9.41s]
+ 600 pass
+ 1 skip
+ 0 fail
+Ran 601 tests across 151 files. [4232.07s]
+TEST_SPLIT shared files=151 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [36.55s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [31.42s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [91.10s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=151 alone=3 failed=none
+TREE_CHECK result clean
+EXIT=0

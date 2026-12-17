@@ -1347,7 +1347,9 @@
 - **고치는 방향 후보(정하지 않음):**
   1. 엔진 패치: `connection-handler.js`의 다시 로그인이 Claude CLI 계정에는 `selectedOAuthAccount` 대신 계정 이름으로 칸을 찾고, `login`이 그 이름을 이름 입력 없이 쓰게 합니다.
   2. 게이트웨이: Claude CLI 계정의 다시 로그인은 `slotId` 없이 시작하고 이름 입력 창에 계정 이름을 자동으로 답합니다. 엔진 동작을 우회하는 방법이므로 1과 비교해서 정합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고친 내용(작업 d561970e, 엔진 패치 `omo-5.1.79-rpc-login.patch`, 매니페스트 19판 `5.1.79-zgw.19`):** 후보 1로 고쳤습니다. 엔진 `credential-accounts.js`의 `isClaudeCliAccount`가 저장된 Claude CLI 계정을 알아봅니다. 그런 계정의 다시 로그인은 토큰 찾기(`selectedOAuthAccount`)를 건너뛰고 공급자 자신의 로그인(`ModelRuntime.login`, `reauthorizeSlot`)을 돌립니다. 이 로그인은 먼저 계정 이름을 묻고, 게이트웨이는 지금처럼 다시 로그인할 계정 이름으로 답합니다(`src/accounts/service.ts` `dialog`). 그다음 로그인 방식 선택이 나옵니다. 토큰 계정과 없는 이름은 전과 같습니다. 엔진 저장소는 옛 Claude 토큰 칸도 Claude CLI 계정(`legacy_sign_in_retired`)으로 바꾸므로, 5.1.79의 Claude 다시 로그인은 모두 이 길로 갑니다(단위 감시로 확인).
+- **검증:** 같은 계약 시험(`test/contract/accounts-relogin.contract.test.ts`)이 18판 엔진에서는 `OAuth account not found: default`로 실패하고 19판에서는 이름 질문 → 방식 선택 → 취소(`Login cancelled`) → 계정 그대로로 통과했습니다(`.omo/evidence/fix-617-618-d561970e/runs/before-rev18.raw.txt`, `after-rev19.raw.txt`).
+- **담당 / 예정 버전 / 상태:** d561970e / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`README.md`, `repro-claude-relogin-output.txt`의 `RELOGIN_END`·`SANITIZED`·`FIRST_DIALOG`·`SECOND_DIALOG` 줄).
 
 ### 618. 앱에서 ChatGPT 구독 로그인이 바로 실패함(Continue with ChatGPT 경로에 기기 ID가 넘어가지 않음)
@@ -1366,7 +1368,9 @@
   - 맥 터미널에서 `omo`를 열고 `/login`으로 ChatGPT를 고르면 Continue with ChatGPT도 됩니다(`interactive-mode.js:8097`이 기기 ID를 넘김, 실행하지 않음). 터미널의 `/gpt-account reauthorize`는 기기 ID를 넘기지 않으므로(`dist/core/extensions/builtin/gpt-account.js:57-71`) Continue with ChatGPT 계정에는 안 될 것으로 봅니다(추정).
   - 폰에서는 경로를 고를 수 없어서 지금은 우회가 없습니다.
 - **고치는 방향 후보(정하지 않음):** 엔진 패치로 RPC 로그인 두 경로(`auth-storage.js` `login`, `connection-handler.js` 다시 로그인)에 터미널과 같은 `getDeviceId`를 넘깁니다. 취소 문구 문제는 같은 패치에서 다시 로그인 취소를 `Login cancelled`로 맞추거나, 게이트웨이가 중단 문구도 취소로 보게 합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고친 내용(작업 d561970e, 버그 617과 같은 엔진 패치·19판):** `AuthStorage.login`이 받은 옵션을 공급자 로그인에 넘기고, RPC 로그인 두 경로가 터미널과 같은 `getDeviceId`(`settingsManager.getOrCreateDeviceId`)를 넘깁니다. 상위 senpi 2026.12.16-3도 두 경로에 같은 옵션을 넘깁니다. 취소 문구는 엔진에서 고쳤습니다. 다시 로그인은 `ModelRuntime.login`의 중단 경합이 신호의 `AbortError`(`The operation was aborted.`)로 끝냈습니다. 이제 `login-prompts.js`의 `loginEndError`가 클라이언트가 취소한 로그인(`login_cancel`, 같은 공급자의 새 `login_start`)을 `Login cancelled`로 끝냅니다. 다른 실패는 제 문구를 그대로 둡니다. 게이트웨이는 바꾸지 않았습니다.
+- **검증:** 같은 계약 시험이 18판에서는 기기 ID 문구 2건과 `The operation was aborted.` 1건으로 실패하고, 19판에서는 Continue with ChatGPT 새 로그인(두 번 모두 같은 기기 ID, 엔진 설정 파일의 `deviceId`와 같음)·다시 로그인(그 계정의 `client_id`)이 로그인 주소까지 가고 취소는 `Login cancelled`로 끝났습니다(`.omo/evidence/fix-617-618-d561970e/runs/`).
+- **담당 / 예정 버전 / 상태:** d561970e / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄. 재현 원본과 출력: `.omo/evidence/c62dbbe1/`(`repro-gpt-login-output.txt`의 `A_END`·`B_END`·`C_SIWC`·`D_SIGNEDOUT`·`E_LEGACY` 줄).
 
 ### 621. 기본 시간대가 모든 설치에서 Asia/Seoul로 고정됨(ZGW_TIMEZONE이 없을 때)
@@ -2712,6 +2716,7 @@
 | 586 | [요청에 붙은 파일도 받는 에이전트의 지식 파일로 복사하기(후보)](#586-요청에-붙은-파일도-받는-에이전트의-지식-파일로-복사하기후보) | 운영자 판단 후보 | 미정 | 미배정 |
 | 592 | [등록 에이전트(멀티 에이전트) 기능 다시 열기: 운영자의 별도 지시 뒤](#592-등록-에이전트멀티-에이전트-기능-다시-열기-운영자의-별도-지시-뒤) | 미착수(잠금 중) | 미정 | 미배정 |
 | 596 | [무거운 명령 슬롯을 정한 순서로 배정하기: 요청 순서, 짧은 명령 먼저(추월 상한), 작업 생성 순서, 운영자 조정](#596-무거운-명령-슬롯을-정한-순서로-배정하기-요청-순서-짧은-명령-먼저추월-상한-작업-생성-순서-운영자-조정) | 개선 514에 합침(2026-12-09) | - | - |
+| 622 | [개선 357 후속: 남은 확인·시험·문서](#622-개선-357-후속-남은-확인시험문서) | 미착수 | 미정 | 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -3837,6 +3842,34 @@
 - **영향 범위:** 게이트웨이 폰 계정 경로, Android 앱 「모델 계정」 화면, 매뉴얼 4.11, 운영 문서 계정 경로, 앱 README. API 키 공급자는 게이트웨이 목록에 계정 줄이 없어(키 하나만 저장) 고정 대상이 아닙니다. 폰에서 실제로 확인하려면 앱 설치가 따로 필요합니다.
 - **담당 / 예정 버전 / 상태:** 작업 d682191c / 다음 MINOR / 수정 완료·배포 대기.
 - **근거:** `src/accounts/api.ts` pinRoute·phoneRoutes, `android/app/src/main/kotlin/dev/zigmini/app/ui/AccountsSettings.kt` AccountRow·accountCanPin·accountPinName, 시험 `test/unit/accounts-api.guards.ts`, `test/contract/accounts-api.contract.test.ts`(격리 게이트웨이에서 폰 고정·해제가 엔진 auth.json의 고정 값을 바꿈), 증거 `.omo/evidence/account-pin-d682191c/`.
+
+### 622. 개선 357 후속: 남은 확인·시험·문서
+
+- **요청(2026-12-17 KST, 운영자 원문):** "그럼 개선 357 작업 예정 내용에 지금 확인된거 정리해두고, 나중에 작업 지시하겠음."
+- **배경:** 개선 357(대화 요약 때 사용자 원문 보존, 버그 385, 버그 383 방향 1)은 1.1.0-beta.6에 출하했습니다(CHANGELOG의 1.1.0-beta.6 절). 이 노트에 남겨 둔 "후속: GPT 실제 시험" 절은 지금 없습니다. 2026-12-17 점검 작업 6de7c1e1이 코드를 고치지 않고 origin/dev `f284a90f`와 엔진 `5.1.79-zgw.18`을 대조했습니다. 이 항목은 그 점검 결과를 적은 것입니다.
+- **증상(확인됨):** 기능 구현은 지금 dev와 엔진에 있습니다. 그러나 최종 확인, 지금 엔진에서의 실제 모델 확인, 사건 재현, 시험 하나, 문서 일부가 남았습니다.
+- **끝난 것(확인됨):** 계획 `.omo/plans/compaction-intent357-20261116.md`의 할 일 1~6, 8, 10입니다. 근거:
+  - 엔진 5.1.79 manifest revision 18의 `compaction-original`·`compaction-original-payload` 패치
+  - 시험 `test/unit/engine-compaction-original*.{test,guards}.ts`, `test/contract/compaction-original.contract.test.ts`
+  - 코드 `src/engine/original-input.ts`, `src/work-watch.ts`
+  - 커밋 `a75b1f38`(5.1.51 구현), `053badd3`(5.1.79 이식), `704d2c92`(check-omo의 357 검사), `1056700b`(GPT 실제 확인, 후보 5.1.79-zgw.9)
+- **남은 일(모두 확인됨):** 아래 증거 파일은 `.omo/evidence/compaction-intent357/` 아래에 있습니다.
+  1. 최종 확인 F1~F4(계획 준수, 코드 품질 독립 검토, 실제 QA, 목적 대조)를 실행하지 않았습니다. `F1-compliance.md`와 `F4-ideal-state.md`가 없고, 증거 폴더 검색 결과도 0건입니다. 있는 것은 작업 자신의 `DoneClaim.md`와 단계 검토 verify-a~d뿐입니다.
+  2. 할 일 7: 지금 엔진(5.1.79-zgw.18)에서 실제 모델 확인이 없습니다. Claude 실제 확인은 5.1.51-zgw.8에만 있습니다(`live-claude/result.json`). GPT 실제 확인은 5.1.79-zgw.9에만 있습니다(`live-gpt-5179/result.json`). 같은 후보에서 두 경로가 모두 PASS인 기록이 없습니다.
+     - 추정: 357 뒤의 패치들은 Claude 파일(`stream.js`, `session-stream.js`)을 고치지 않았습니다. 그래서 위험은 낮다고 봅니다.
+     - 실제 확인은 구독 모델을 부릅니다. 그래서 운영자 허가가 필요합니다.
+  3. 할 일 9: 사건 응답 12건의 재현은 단계 A만 했습니다(`replay-385-stageA.json`, 5.1.51 lab). R-9'의 단계 C(최종 바이트로 다시 실행)와 5.1.79에서 다시 실행한 기록이 없습니다. 같은 모양의 합성 시험(`test/unit/engine-compaction-original-summary.guards.ts:43`)은 지금 엔진에서 돕니다.
+  4. 357 뒤의 패치 agent-isolation-t09가 `sdk.js`와 `openai-remote.js`를 다시 고쳤습니다. 357 lab 시험은 357 패치까지만 적용한 파일로 돕니다(`test/fixtures/engine/compaction-original/lab.ts` 6~9줄). t09 뒤의 최종 바이트로 GPT native 357 검사를 하는 시험이 없습니다.
+     - 추정: 영향은 작다고 봅니다.
+  5. 할 일 2의 시험 공백: hub `recoverConversation`의 재전달 경로는 코드 검토만 했습니다(`handoff/g1-receipts.md:47`).
+  6. 알려진 한계 2건이 CHANGELOG, 패치 예정 노트, 운영 문서에 없습니다(출처 `DoneClaim.md`, 검색어 기준으로 확인).
+     - (가) 충돌하거나 예산을 넘는 보호 기록이 있는 복원 세션은 열리지 않습니다.
+     - (나) 다시 전달한 대기 입력이 두 전달 항목에 나타납니다.
+- **원인:** 확인됨: 위 1~6의 결과물이 없거나 옛 엔진 후보에만 있습니다. 왜 실행하지 않았는지는 확인하지 않았습니다.
+- **영향 범위:** 검증 기록, 시험, 문서입니다. 지금 동작은 바뀌지 않습니다. 1~5는 출하한 기능의 검증 공백이고, 6은 문서 공백입니다.
+- **참고(범위 밖, 기록만):** 이 기능은 한 세션 안의 사용자 원문만 지킵니다. main 세션이 바뀌기 전에 한 운영자 지시는 지키는 범위 밖입니다. 계획도 "새 세션에서의 복구"를 별도 범위로 정했습니다. 이 항목은 범위를 넓히지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 운영자가 나중에 작업을 지시합니다.
+- **근거:** 점검 작업 6de7c1e1의 보고(2026-12-17, 코드 수정 없음), 위 파일:줄, `.omo/evidence/compaction-intent357/`.
 
 ## 운영 메모 (제품 버그 아님)
 
