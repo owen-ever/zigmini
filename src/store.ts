@@ -18,6 +18,8 @@ import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts"
 import { testCrashPoint } from "./test-crash.ts";
 import { isMergeNotice } from "./merge/notice.ts";
 import { brokenCardRef, brokenCardSource, WORK_BROKEN_ANSWER_INSTRUCTIONS, WORK_BROKEN_SOURCE } from "./work-broken-card.ts";
+import type { ProposalState, ScheduleProposal, StoredProposal } from "./schedule/proposals.ts";
+import { validateRule } from "./schedule/run-time.ts";
 import { SCHEDULE_LIMIT, ScheduledRunStoreError, type ClaimResult, type OccurrenceClaim, type OccurrenceKey, type OccurrenceOutcome, type OccurrenceRecord, type ScheduledOccurrence, type ScheduledRun, type ScheduledRunInput, type ScheduledRunPatch } from "./schedule/run-types.ts";
 
 export interface SecurityBaselineTerm {
@@ -505,12 +507,19 @@ export interface DecisionDismissal {
 }
 
 export class DecisionStoreError extends Error {
-	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required", readonly decision: Decision | null = null) {
+	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required" | "schedule_principal_required", readonly decision: Decision | null = null) {
 		super(code);
 	}
 }
 
 type DecisionRow = Omit<Decision, "permission" | "required" | "payload" | "answer"> & { permission: number; required: number; payload: string; answer: string | null };
+type ProposalRow = { decisionId: string; payload: string; digest: string; state: ProposalState; reason: string | null; scheduleId: string | null; createdAt: string; updatedAt: string };
+const proposalColumns = (table = "scheduled_run_proposals") => [["decision_id", "decisionId"], ["payload", "payload"], ["digest", "digest"], ["state", "state"], ["reason", "reason"],
+	["schedule_id", "scheduleId"], ["created_at", "createdAt"], ["updated_at", "updatedAt"]].map(([column, name]) => `${table}.${column} AS ${name}`).join(", ");
+function toStoredProposal(row: ProposalRow): StoredProposal {
+	return { decisionId: row.decisionId, proposal: JSON.parse(row.payload), digest: row.digest, state: row.state, reason: row.reason,
+		scheduleId: row.scheduleId, createdAt: row.createdAt, updatedAt: row.updatedAt };
+}
 const decisionColumns = `id, revision, owner_conv AS ownerConv, scope, work_id AS workId,
 	source_session_path AS sourceSessionPath, source_request_id AS sourceRequestId, source_command_seq AS sourceCommandSeq,
 	legacy_action_id AS legacyActionId, method, permission, required, payload, binding_state AS bindingState,
@@ -871,6 +880,11 @@ export class Store {
 				reason TEXT, detail TEXT, work_id TEXT, owner_slot TEXT, script_timeout_s INTEGER NOT NULL, work_limit_min INTEGER NOT NULL,
 				recorded_at TEXT NOT NULL, started_at TEXT, finished_at TEXT, work_cancel_sent_at TEXT,
 				PRIMARY KEY(schedule_id, due_at)
+			);
+			CREATE TABLE IF NOT EXISTS scheduled_run_proposals (
+				decision_id TEXT PRIMARY KEY, payload TEXT NOT NULL, digest TEXT NOT NULL,
+				state TEXT NOT NULL CHECK(state IN ('open','applied','rejected','conflict')), reason TEXT, schedule_id TEXT, answered_by TEXT,
+				created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 			);
 		`);
 		this.attachments = new AttachmentStore(this.db, (conv, data, receipt) => this.acceptMainUser(conv, data, receipt));
@@ -4500,6 +4514,106 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * Improvement 477 todo 8: main's schedule proposal and its confirm card commit together. The card is told apart by this
+	 * table, not by decision_purposes (the tool permission table keeps its own CHECK). A replayed tool call gets the same card.
+	 */
+	createScheduledRunProposal(input: { readonly ownerConv: string; readonly sourceRequestId: string; readonly proposal: ScheduleProposal; readonly digest: string; readonly payload: Record<string, unknown> }): Decision {
+		return this.db.transaction(() => {
+			const decision = this.createDecision({ ownerConv: input.ownerConv, scope: `conv:${input.ownerConv}`, sourceSessionPath: null,
+				sourceRequestId: input.sourceRequestId, method: "confirm", permission: false, required: false, payload: input.payload, bindingState: "closed" });
+			this.db.query(`INSERT OR IGNORE INTO scheduled_run_proposals (decision_id, payload, digest, state, reason, schedule_id, answered_by, created_at, updated_at)
+				VALUES (?, ?, ?, 'open', NULL, ?, NULL, ?, ?)`).run(decision.id, JSON.stringify(input.proposal), input.digest, input.proposal.scheduleId, decision.createdAt, decision.createdAt);
+			return decision;
+		}).immediate();
+	}
+
+	isScheduledRunProposal(decisionId: string): boolean {
+		return this.db.query("SELECT 1 FROM scheduled_run_proposals WHERE decision_id = ?").get(decisionId) !== null;
+	}
+
+	scheduledRunProposal(decisionId: string): StoredProposal | null {
+		const row = this.db.query<ProposalRow, [string]>(`SELECT ${proposalColumns()} FROM scheduled_run_proposals WHERE decision_id = ?`).get(decisionId);
+		return row ? toStoredProposal(row) : null;
+	}
+
+	/** The proposals main can still act on: open ones whose card is still waiting, and conflicts. */
+	listedScheduledRunProposals(): StoredProposal[] {
+		return this.db.query<ProposalRow, []>(`SELECT ${proposalColumns("p")} FROM scheduled_run_proposals p JOIN decisions d ON d.id = p.decision_id
+			WHERE (p.state = 'open' AND d.status = 'pending') OR p.state = 'conflict' ORDER BY p.created_at, p.decision_id`).all().map(toStoredProposal);
+	}
+
+	/**
+	 * The owner's answer to a schedule proposal card: the card closes, the proposal settles and (on approval) the schedule
+	 * changes in one transaction, at most once. The approval applies only the stored proposal whose digest the card carries,
+	 * and rechecks what may have changed since: the schedule's revision and a `once` time that has passed are a conflict.
+	 */
+	answerScheduledRunProposal(id: string, answer: { readonly expectedRevision: number; readonly submissionId: string; readonly confirmed: boolean }, principal: OwnerPrincipal, now: number): { decision: Decision; fresh: boolean; changed: boolean } {
+		const request: DecisionAnswerRequest = { expectedRevision: answer.expectedRevision, submissionId: answer.submissionId, mode: "answer", response: { confirmed: answer.confirmed } };
+		return this.db.transaction(() => {
+			const decision = this.getDecision(id);
+			if (!decision) throw new DecisionStoreError("decision_not_found");
+			const row = this.db.query<ProposalRow, [string]>(`SELECT ${proposalColumns()} FROM scheduled_run_proposals WHERE decision_id = ?`).get(id);
+			if (!row) throw new DecisionStoreError("invalid_decision_answer", decision);
+			const previous = this.decisionOperation(request.submissionId);
+			if (previous) {
+				if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError("submission_conflict", decision);
+				return { decision, fresh: false, changed: false };
+			}
+			if (decision.revision !== request.expectedRevision || decision.status !== "pending" || decision.submissionId !== null || row.state !== "open") {
+				throw new DecisionStoreError("decision_conflict", decision);
+			}
+			const stored = toStoredProposal(row);
+			const cardDigest = object(decision.payload) ? decision.payload.proposalDigest : undefined;
+			const intact = cardDigest === row.digest && createHash("sha256").update(row.payload).digest("hex") === row.digest;
+			const outcome = !answer.confirmed ? { state: "rejected" as const, reason: null, scheduleId: stored.scheduleId }
+				: intact ? this.applyScheduledRunProposal(stored.proposal, now) : { state: "conflict" as const, reason: "digest_mismatch", scheduleId: stored.scheduleId };
+			const at = new Date(now).toISOString();
+			this.db.query("UPDATE scheduled_run_proposals SET state = ?, reason = ?, schedule_id = ?, answered_by = ?, updated_at = ? WHERE decision_id = ?")
+				.run(outcome.state, outcome.reason, outcome.scheduleId, principal.client, at, id);
+			this.db.query(`UPDATE decisions SET status = 'closed', reason = ?, revision = revision + 1, submission_id = ?, submission_revision = ?,
+				submission_mode = 'answer', answer = ?, updated_at = ? WHERE id = ?`)
+				.run(`schedule_proposal_${outcome.state}`, request.submissionId, request.expectedRevision, JSON.stringify({ confirmed: answer.confirmed }), at, id);
+			this.appendEvent(decision.ownerConv, "decision.operation", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null });
+			return { decision: this.getDecision(id)!, fresh: true, changed: outcome.state === "applied" };
+		}).immediate();
+	}
+
+	private applyScheduledRunProposal(proposal: ScheduleProposal, now: number): { state: "applied" | "conflict"; reason: string | null; scheduleId: string | null } {
+		const at = new Date(now).toISOString();
+		const conflict = (reason: string) => ({ state: "conflict" as const, reason, scheduleId: proposal.scheduleId });
+		const passed = (rule: ScheduledRun["rule"]) => !validateRule(rule, now, proposal.timeZone).ok;
+		if (proposal.action === "create") {
+			if (passed(proposal.fields.rule)) return conflict("once_in_past");
+			try {
+				return { state: "applied", reason: null, scheduleId: this.createScheduledRun({ ...proposal.fields, createdBy: "main" }, at).id };
+			} catch (error) {
+				if (error instanceof ScheduledRunStoreError) return conflict(error.code);
+				throw error;
+			}
+		}
+		const run = this.getScheduledRun(proposal.scheduleId);
+		if (!run) return conflict("schedule_not_found");
+		if (run.revision !== proposal.expectedRevision) return conflict("revision_conflict");
+		switch (proposal.action) {
+			case "update":
+				if (passed(proposal.fields.rule)) return conflict("once_in_past");
+				this.updateScheduledRun(run.id, run.revision, proposal.fields, at);
+				break;
+			case "enable":
+				if (passed(run.rule)) return conflict("once_in_past");
+				this.updateScheduledRun(run.id, run.revision, { enabled: true }, at);
+				break;
+			case "disable":
+				this.updateScheduledRun(run.id, run.revision, { enabled: false }, at);
+				break;
+			case "delete":
+				this.deleteScheduledRun(run.id);
+				break;
+		}
+		return { state: "applied", reason: null, scheduleId: run.id };
+	}
+
 	getDecision(id: string): Decision | null {
 		const row = this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE id = ?`).get(id);
 		return row ? toDecision(row) : null;
@@ -5390,6 +5504,8 @@ export class Store {
 					command_id = ?, revision = revision + 1, updated_at = ? WHERE id = ?`)
 					.run(JSON.stringify({ cancelled: true }), route, commandId, now, id);
 			}
+			// Improvement 477: a schedule proposal whose card is deleted ends with it, so no open proposal outlives its card.
+			this.db.query("UPDATE scheduled_run_proposals SET state = 'rejected', reason = 'dismissed', updated_at = ? WHERE decision_id = ? AND state = 'open'").run(now, id);
 			const mode = hide ? "hide" : "cancel";
 			this.appendEvent(d.ownerConv, "decision.dismissed", { decisionId: id, expectedRevision, mode, route, commandId, mainInputSeq });
 			return { decision: this.getDecision(id)!, mode, commandId, mainInputSeq };

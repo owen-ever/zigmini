@@ -221,6 +221,36 @@ export class DecisionService {
 		return this.info(this.required(id));
 	}
 
+	/**
+	 * Improvement 477 todo 8: a schedule proposal card takes the ordinary confirm answer the web and the app already send, but
+	 * only with a verified owner; without one the card stays open (schedule_principal_required) and nothing is applied.
+	 */
+	private answerScheduleProposal(id: string, input: unknown, principal: OwnerPrincipal | null): DecisionInfo {
+		const request = parseDecisionAnswer(input);
+		const confirmed = request.mode === "answer" && "confirmed" in request.response ? request.response.confirmed : undefined;
+		if (typeof confirmed !== "boolean") throw new DecisionStoreError("invalid_decision_answer", this.required(id));
+		if (!principal) throw new DecisionStoreError("schedule_principal_required", this.required(id));
+		let answered: ReturnType<Store["answerScheduledRunProposal"]>;
+		try {
+			answered = this.store.answerScheduledRunProposal(id, { expectedRevision: request.expectedRevision, submissionId: request.submissionId,
+				confirmed }, principal, Date.now());
+		} finally {
+			this.refresh();
+		}
+		if (answered.changed) {
+			try { this.scheduleChanged?.(); }
+			catch (error) { this.error(error); }
+		}
+		return this.info(this.required(id));
+	}
+
+	private scheduleChanged: (() => void) | undefined;
+
+	/** Called once after an approved schedule proposal changed the schedules; main.ts tells the web to reload them. */
+	useScheduleChanged(listener: () => void): void {
+		this.scheduleChanged = listener;
+	}
+
 	private toolGranted: ((invocationId: string) => void) | undefined;
 
 	/** 294 item 5: called once after an owner allow commits; main.ts starts the delivery of that execution. */
@@ -237,7 +267,7 @@ export class DecisionService {
 
 	info(decision: Decision): DecisionInfo {
 		if (collaborationStageDecision(decision)) return { ...decision, work: null, allowedActions: [] };
-		if (this.store.toolPermissions.isToolPurpose(decision.id)) {
+		if (this.store.toolPermissions.isToolPurpose(decision.id) || this.store.isScheduledRunProposal(decision.id)) {
 			return { ...decision, work: null, allowedActions: decision.status === "pending" && decision.submissionId === null ? ["answer"] : [] };
 		}
 		if (securityDecision(decision)) {
@@ -299,6 +329,7 @@ export class DecisionService {
 		const original = this.store.getDecision(id);
 		if (original && securityDecision(original)) throw new DecisionStoreError("security_endpoint_required");
 		if (original && this.store.toolPermissions.isToolPurpose(id)) return this.answerToolGrant(id, input, null);
+		if (original && this.store.isScheduledRunProposal(id)) return this.answerScheduleProposal(id, input, null);
 		const request = parseDecisionAnswer(input);
 		if (!checked) {
 			const owner = this.store.getDecision(id)?.ownerConv ?? "main";
@@ -692,7 +723,8 @@ export class DecisionService {
 			this.store.reconcileDecisionReceipts();
 			const now = Date.now();
 			for (let decision of this.store.allDecisions()) {
-				if (securityDecision(decision) || collaborationStageDecision(decision) || this.store.toolPermissions.isToolPurpose(decision.id)) continue;
+				if (securityDecision(decision) || collaborationStageDecision(decision) || this.store.toolPermissions.isToolPurpose(decision.id) ||
+					this.store.isScheduledRunProposal(decision.id)) continue;
 				if (!unresolved(decision)) continue;
 				const context = this.store.decisionContextReason(decision);
 				if (context === "work_failed" || context === "work_cancelled" || (context === "work_completed" && brokenCardRef(decision))) {
@@ -815,6 +847,10 @@ export class DecisionService {
 				if (principal instanceof Response) return principal;
 				return Response.json(this.answerToolGrant(id, await req.json().catch(() => null), principal));
 			}
+			if (route[2] === "/answer" && req.method === "POST" && this.store.isScheduledRunProposal(id)) {
+				const principal = this.toolPrincipal ? this.toolPrincipal(req) : null;
+				return Response.json(this.answerScheduleProposal(id, await req.json().catch(() => null), principal instanceof Response ? null : principal));
+			}
 			if (route[2] && req.method === "POST") {
 				return Response.json(this.answer(id, await req.json().catch(() => null)));
 			}
@@ -851,7 +887,7 @@ export class DecisionService {
 			if (error instanceof DecisionStoreError) {
 				return Response.json({
 					error: error.code, decision: error.decision ? this.info(error.decision) : null,
-				}, { status: error.code === "decision_not_found" ? 404 : error.code === "tool_grant_principal_required" ? 403
+				}, { status: error.code === "decision_not_found" ? 404 : error.code === "tool_grant_principal_required" || error.code === "schedule_principal_required" ? 403
 					: error.code === "security_endpoint_required" || error.code === "tool_grant_response_required" || error.code.startsWith("invalid_") ? 400 : 409 });
 			}
 			if (error instanceof AgentToolPermissionError) {
