@@ -2,7 +2,9 @@ import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/st
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACCOUNTS_PATH, ACCOUNTS_STATUS_PATH } from "../../src/accounts/api.ts";
-import { CHATGPT_LOGIN_METHODS, CHATGPT_PROVIDER, CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_PROVIDER, PRIMARY_PROVIDERS } from "../../src/accounts/engine-methods.ts";
+import {
+	CHATGPT_LOGIN_METHODS, CHATGPT_PROVIDER, CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, PRIMARY_PROVIDERS,
+} from "../../src/accounts/engine-methods.ts";
 import type * as AccountsWeb from "../../web/accounts.js";
 import type * as WebI18n from "../../web/i18n.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -139,6 +141,9 @@ const PASTE: Login = { provider: OAUTH, phase: "prompt", url: SELECT.url, progre
 	prompt: { dialogId: "d-paste", method: "input", title: "Paste the code shown after you sign in:", secret: true } };
 const WAITING: Login = { provider: OAUTH, phase: "url", url: SELECT.url, progress: SELECT.progress };
 const DONE: Login = { provider: OAUTH, phase: "done", url: SELECT.url, progress: SELECT.progress };
+/** Bug 620: the code prompt the engine opens in a Claude login, in a Browser login too (oauth-login.js signInThroughCli). */
+const CLAUDE_PASTE = { dialogId: "d-paste", method: "input", title: "Paste the code Anthropic shows after you sign in:", placeholder: "https://example.com/manual-code", secret: true } as const;
+const CLAUDE_BROWSER: Login = { provider: CLAUDE_PROVIDER, phase: "prompt", method: CLAUDE_LOGIN_METHODS.browser.id, url: SELECT.url, prompt: CLAUDE_PASTE };
 const CLAUDE_ACCOUNTS: readonly Account[] = [
 	{ name: "default", pinned: true, store: "claude-cli", signIn: "needs_sign_in" }, { name: "work", pinned: false, store: "claude-cli", signIn: "signed_in" },
 	{ name: "env-1", pinned: false, source: "env" }, { name: "held", pinned: false, blocked: true, blockedReason: "auth_error" }, { name: "spare", pinned: false, unused: true },
@@ -149,6 +154,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([m.CLAUDE_PROVIDER, m.CHATGPT_PROVIDER, [...m.PRIMARY_PROVIDERS]], [CLAUDE_PROVIDER, CHATGPT_PROVIDER, [...PRIMARY_PROVIDERS]]);
 		strictEqual(m.DEVICE_CODE_LABEL, CHATGPT_LOGIN_METHODS.deviceCode.label);
 		strictEqual(m.ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX);
+		strictEqual(m.CLAUDE_BROWSER_METHOD, CLAUDE_LOGIN_METHODS.browser.id);
 		deepStrictEqual([m.ACCOUNTS_PATH, m.ACCOUNTS_STATUS_PATH], [ACCOUNTS_PATH, ACCOUNTS_STATUS_PATH]);
 		// Once a second: the plan's bounded poll of the access restart uses the same step (web/app.js ACCESS_POLL_MS).
 		strictEqual(m.LOGIN_POLL_MS, 1000);
@@ -220,7 +226,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([m.loginRunning(null), m.loginRunning(undefined)], [false, false]);
 		const select = m.loginPanel(SELECT)!;
 		deepStrictEqual([select.provider, select.phase, select.link, select.progress, select.error], [OAUTH, "prompt", SELECT.url, SELECT.progress, false]);
-		deepStrictEqual(select.prompt, { dialogId: "d-select", kind: "select", title: "Select ZGW fake login method:", message: null, placeholder: null, helper: null, masked: true,
+		deepStrictEqual(select.prompt, { dialogId: "d-select", kind: "select", title: "Select ZGW fake login method:", message: null, placeholder: null, helper: null, masked: true, spare: false,
 			options: [{ label: "Browser login (default)", terminalOnly: false }, { label: "Paste code login (headless)", terminalOnly: false }] });
 		// A sign-in address that is not https is never a link (the gateway ends such a login; the page does not rely on it).
 		for (const url of ["http://example.com/x", "javascript:alert(1)", "//example.com/x", ""]) strictEqual(m.loginPanel({ ...WAITING, url })!.link, null, url);
@@ -255,6 +261,40 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			i18n.setLanguage("en", null);
 			ok(texts.every((text) => text !== key && text.trim() !== ""), key!);
 			notStrictEqual(texts[0], texts[1], key!);
+		}
+	} },
+	{ name: "login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare", run: ({ accounts: m, i18n }) => {
+		const { t } = i18n;
+		// Bug 620: the engine opens its code prompt in a Claude Browser login too and closes it itself once the browser approval
+		// arrives; the gateway's view names the method the user picked, so the page can tell the two logins apart.
+		const view = m.loginPanel(CLAUDE_BROWSER)!;
+		deepStrictEqual([view.line, view.link, view.prompt!.spare, view.prompt!.kind, view.prompt!.helper], [t("accounts.login.browser"), SELECT.url, true, "input", "accounts.helper.claude.paste"]);
+		// The same line while the address waits with no prompt open; before its address the login starts like any other.
+		strictEqual(m.loginPanel({ provider: CLAUDE_PROVIDER, phase: "url", method: "browser", url: SELECT.url })!.line, t("accounts.login.browser"));
+		strictEqual(m.loginPanel({ provider: CLAUDE_PROVIDER, phase: "starting", method: "browser" })!.line, t("accounts.login.starting"));
+		// A Copy code login, a view without a method (a gateway before bug 620) and every other provider keep the code prompt as the step to do.
+		const others: Login[] = [
+			{ ...CLAUDE_BROWSER, method: CLAUDE_LOGIN_METHODS.copyCode.id }, { provider: CLAUDE_PROVIDER, phase: "prompt", url: SELECT.url, prompt: CLAUDE_PASTE },
+			{ ...CLAUDE_BROWSER, provider: CHATGPT_PROVIDER }, { ...CLAUDE_BROWSER, provider: OAUTH },
+		];
+		for (const login of others) {
+			const other = m.loginPanel(login)!;
+			deepStrictEqual([other.line, other.prompt!.spare], [t("accounts.login.prompt"), false], `${login.provider} ${login.method}`);
+		}
+		for (const login of [{ provider: CLAUDE_PROVIDER, phase: "url", method: "copy_code", url: SELECT.url }, { provider: CHATGPT_PROVIDER, phase: "url", method: "browser", url: SELECT.url }]) {
+			strictEqual(m.loginPanel(login)!.line, t("accounts.login.url"), login.provider);
+		}
+		// Only the code prompt is the spare: a select and the account name are questions the user answers, under the usual line.
+		const naming = { ...CLAUDE_PASTE, title: `${CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX}default; press Enter to add account-2)` };
+		for (const prompt of [SELECT.prompt!, naming]) {
+			const asked = m.loginPanel({ ...CLAUDE_BROWSER, prompt })!;
+			deepStrictEqual([asked.line, asked.prompt!.spare], [t("accounts.login.prompt"), false], prompt.title);
+		}
+		for (const key of ["accounts.login.browser", "accounts.login.spare"]) {
+			const texts = (["en", "ko"] as const).map((lang) => { i18n.setLanguage(lang, null); return i18n.t(key); });
+			i18n.setLanguage("en", null);
+			ok(texts.every((text) => text !== key && text.trim() !== ""), key);
+			notStrictEqual(texts[0], texts[1], key);
 		}
 	} },
 	{ name: "login-every-end-has-its-own-line-and-a-failure-carries-the-engines-message", run: ({ accounts: m, i18n: { t } }) => {
@@ -501,6 +541,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const shown = one(row(other.body, OAUTH), '[data-part="login"]');
 		deepStrictEqual([one(shown, '[data-part="prompt-title"]').textContent, one(shown, '[data-part="prompt-unsupported"]').textContent, shown.querySelectorAll("input, [data-option]"), actions(shown)],
 			["Continue?", t("accounts.login.unsupportedPrompt"), [], ["cancel-login"]]);
+	} },
+	{ name: "panel-a-claude-browser-login-shows-the-approve-line-and-the-link-and-folds-the-code-field-as-a-spare", run: async (m) => {
+		const { t } = m.i18n;
+		const waiting: Login = { provider: CLAUDE_PROVIDER, phase: "url", method: CLAUDE_LOGIN_METHODS.browser.id, url: SELECT.url };
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, CLAUDE_BROWSER))], [`POST ${LOGIN}/answer`]: [answer({ login: waiting })] });
+		await r.controller.start();
+		const panel = one(row(r.body, CLAUDE_PROVIDER), '[data-part="login"]');
+		const link = one(panel, '[data-part="login-link"]');
+		deepStrictEqual([one(panel, '[data-part="login-line"]').textContent, link.getAttribute("href"), link.hidden], [t("accounts.login.browser"), SELECT.url, false]);
+		// The whole code prompt is one closed fold whose summary says when to use it; nothing of the prompt stands outside it.
+		const box = one(panel, ".account-prompt");
+		const spare = one(box, '[data-part="prompt-spare"]');
+		deepStrictEqual([spare.tagName, spare.getAttribute("open"), one(spare, "summary").textContent, box.children.map((node) => node.getAttribute("data-part"))],
+			["details", null, t("accounts.login.spare"), ["prompt-spare"]]);
+		const field = one(spare, "input");
+		deepStrictEqual([one(spare, '[data-part="prompt-title"]').textContent, one(spare, '[data-part="prompt-helper"]').textContent, field.type, field.placeholder],
+			[CLAUDE_PASTE.title, t("accounts.helper.claude.paste"), "password", CLAUDE_PASTE.placeholder]);
+		// The spare field still sends what is pasted, emptied before the request leaves; then the fold goes and the line stays.
+		field.value = CODE;
+		await submit(one(spare, '[data-part="prompt-form"]'));
+		const posted = r.calls.filter((call) => call.method === "POST").at(-1)!;
+		deepStrictEqual([posted.path, posted.body, posted.typed], [`${LOGIN}/answer`, { dialogId: "d-paste", value: CODE }, [""]]);
+		deepStrictEqual([panel.querySelectorAll('[data-part="prompt-spare"]'), one(panel, '[data-part="login-line"]').textContent], [[], t("accounts.login.browser")]);
+		// A Copy code login shows the same prompt open, under the question line, as before.
+		const copy = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, { ...CLAUDE_BROWSER, method: CLAUDE_LOGIN_METHODS.copyCode.id }))] });
+		await copy.controller.start();
+		const copied = one(row(copy.body, CLAUDE_PROVIDER), '[data-part="login"]');
+		deepStrictEqual([one(copied, '[data-part="login-line"]').textContent, copied.querySelectorAll("details"), one(copied, ".account-prompt").children.map((node) => node.getAttribute("data-part"))],
+			[t("accounts.login.prompt"), [], ["prompt-title", "prompt-helper", "prompt-form"]]);
 	} },
 	{ name: "panel-cancel-ends-the-login-and-a-refused-start-or-a-failed-end-reads-as-an-error-line", run: async (m) => {
 		const { t } = m.i18n;
@@ -830,6 +899,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/accounts.js", anchor: "export function lastUsable(" },
 	{ file: "web/accounts.js", anchor: "function namePrompt(" },
 	{ file: "web/accounts.js", anchor: "function helperKey(" },
+	{ file: "web/accounts.js", anchor: "function browserLogin(" },
+	{ file: "web/accounts.js", anchor: "function sparePrompt(" },
 	{ file: "web/accounts.js", anchor: "function loginLine(" },
 	{ file: "web/accounts.js", anchor: "export function loginPanel(" },
 	{ file: "web/accounts.js", anchor: "export function failureLine(" },

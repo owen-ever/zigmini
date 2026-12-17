@@ -1,0 +1,22 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/accounts-relogin.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/accounts-relogin.contract.test.ts:
+112 | 	if (env.ZGW_OMO_BIN) return env.ZGW_OMO_BIN;
+113 | 	const target = inputs.manifestText === null ? inputs.version
+114 | 		: engineBuildId(inputs.version, (JSON.parse(inputs.manifestText) as { revision?: number }).revision);
+115 | 	const omo = join(contractEngineDir(env, inputs), "omo", target, "node_modules", ".bin", "omo");
+116 | 	if (exists(omo)) return omo;
+117 | 	throw new Error(`omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at ${omo}; `
+                 ^
+error: omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo; run bun scripts/test-split.ts <suite> or bun test/fixtures/contract-engine.ts first (bug 339)
+      at contractEngineOmo (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/fixtures/contract-engine.ts:117:12)
+      at startHarness (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/contract/harness.ts:437:79)
+      at async <anonymous> (~/Developer/zgw-wt/fix-login-617-618-d561970e/test/contract/accounts-relogin.contract.test.ts:68:12)
+(fail) (unnamed) [191.88ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [214.00ms]
+error: script "heavy" exited with code 1
+EXIT=1

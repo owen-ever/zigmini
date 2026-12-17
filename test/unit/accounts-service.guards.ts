@@ -3,6 +3,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { CLAUDE_LOGIN_METHODS } from "../../src/accounts/engine-methods.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 interface Modules {
@@ -18,7 +19,7 @@ const SERVICE = "src/accounts/service.ts";
 const region = (anchor: string): MutationRegion => ({ file: SERVICE, anchor });
 export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]>> = {
 	start: [region("async startLogin("), region("function sameOwner(")],
-	answer: [region("async answer(")],
+	answer: [region("async answer("), region("function claudeMethod("), region("private snapshot(")],
 	cancel: [region("async cancelLogin("), region("private async cancelRunning(")],
 	dispatch: [region("onEvent(event: AccountsEvent): boolean {")],
 	login: [region("private loginEvent("), region("function httpsUrl(")],
@@ -284,6 +285,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			]);
 			strictEqual(JSON.stringify(r.svc.view(MAC)).includes(SECRET_CODE), false);
 			strictEqual(r.logs.join("\n").includes(SECRET_CODE), false);
+		},
+	},
+	{
+		name: "answer: the Claude method the select picked stays in the login view; another provider's label and a typed answer set none (bug 620)",
+		async run(m) {
+			const { browser, copyCode } = CLAUDE_LOGIN_METHODS;
+			const claude = async (label: string) => {
+				const r = rig(m);
+				await r.svc.startLogin("anthropic-subscription", MAC);
+				r.emit("extension_ui_request", { id: "d1", method: "select", title: "Select Anthropic login method:", options: [browser.label, copyCode.label] });
+				return { r, view: await r.svc.answer(MAC, "d1", label) };
+			};
+			const picked = await claude(browser.label);
+			deepStrictEqual(picked.view, { provider: "anthropic-subscription", phase: "starting", method: "browser" });
+			// The engine still sends the address and opens its code prompt (oauth-login.js signInThroughCli); the method stays.
+			picked.r.emit("auth_login_url", { provider: "anthropic-subscription", url: "https://example.com/authorize" });
+			picked.r.emit("extension_ui_request", { id: "d2", method: "input", title: "Paste the code Anthropic shows after you sign in:" });
+			deepStrictEqual([picked.r.svc.view(MAC)?.phase, picked.r.svc.view(MAC)?.method], ["prompt", "browser"]);
+			// A typed answer that reads like the other label is a pasted code, not a method.
+			deepStrictEqual(await picked.r.svc.answer(MAC, "d2", copyCode.label), { provider: "anthropic-subscription", phase: "url", url: "https://example.com/authorize", method: "browser" });
+			deepStrictEqual((await claude(copyCode.label)).view, { provider: "anthropic-subscription", phase: "starting", method: "copy_code" });
+			// The same label under another provider (ChatGPT's legacy route has a "Browser login (default)" too) is no Claude method.
+			const other = rig(m);
+			await other.svc.startLogin("chatgpt-subscription", MAC);
+			other.emit("extension_ui_request", { id: "d1", method: "select", title: "Select login method:", options: [browser.label, "Device code login (headless)"] });
+			deepStrictEqual(await other.svc.answer(MAC, "d1", browser.label), { provider: "chatgpt-subscription", phase: "starting" });
 		},
 	},
 	{

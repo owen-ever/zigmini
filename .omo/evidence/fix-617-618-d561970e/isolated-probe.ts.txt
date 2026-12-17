@@ -1,0 +1,64 @@
+// Scratch (work d561970e, not committed): drives the isolated gateway's own accounts API (the routes the web screen
+// uses) up to each sign-in address, then cancels. It prints only each address's origin and path, never its query.
+const [web] = process.argv.slice(2);
+if (!web) throw new Error("usage: isolated-probe.ts <web url>");
+const CLAUDE = "anthropic-subscription", CHATGPT = "chatgpt-subscription";
+type Login = { phase?: string; url?: string; prompt?: { dialogId: string; method: string; title: string; options?: string[] }; error?: string; message?: string };
+
+async function call(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
+	const reply = await fetch(`${web}${path}`, { method, headers: body === undefined ? {} : { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+	const text = await reply.text();
+	if (!reply.ok) throw new Error(`${method} ${path} ${reply.status} ${text}`);
+	return text === "" ? {} : JSON.parse(text) as Record<string, unknown>;
+}
+const login = async () => (await call("GET", "/api/accounts/login")).login as Login | null;
+async function until(label: string, done: (view: Login | null) => boolean): Promise<Login | null> {
+	const deadline = Date.now() + 60_000;
+	for (;;) {
+		const view = await login();
+		if (done(view)) return view;
+		if (Date.now() > deadline) throw new Error(`${label}: ${JSON.stringify(view)}`);
+		await Bun.sleep(250);
+	}
+}
+const ended = (view: Login | null) => view?.phase === "failed" || view?.phase === "done";
+const where = (url: string | undefined) => {
+	if (!url) return null;
+	const parsed = new URL(url);
+	return { origin: parsed.origin, path: parsed.pathname, hasAgentHostId: parsed.searchParams.has("ext_agent_host_id") };
+};
+const steps: Record<string, unknown>[] = [];
+const record = (step: string, view: Login | null) => {
+	const row = { step, phase: view?.phase, prompt: view?.prompt ? { method: view.prompt.method, title: view.prompt.title, options: view.prompt.options } : undefined,
+		address: where(view?.url), error: view?.error, message: view?.message };
+	steps.push(row);
+	console.log(`PROBE ${JSON.stringify(row)}`);
+};
+
+const health = await call("GET", "/api/health");
+console.log(`PROBE_HEALTH ${JSON.stringify({ omo: health.omo, accounts: health.accounts })}`);
+await call("PUT", "/api/settings/language", { language: "ko" });
+const providers = (await call("GET", "/api/accounts")).providers as { id: string; authType: string; accounts: { name: string; signIn?: string }[] }[];
+console.log(`PROBE_ACCOUNTS ${JSON.stringify(providers.filter((row) => row.id === CLAUDE || row.id === CHATGPT).map((row) => ({ id: row.id, authType: row.authType, accounts: row.accounts.map((a) => ({ name: a.name, signIn: a.signIn })) })))}`);
+
+await call("POST", "/api/accounts/login", { provider: CLAUDE, slotId: "default" });
+const method = await until("claude method select", (view) => view?.prompt?.method === "select" || ended(view));
+record("claude re-login: first dialog the screen shows", method);
+if (method?.prompt) {
+	await call("POST", "/api/accounts/login/answer", { dialogId: method.prompt.dialogId, value: "Copy code login (headless)" });
+	record("claude re-login: copy-code address", await until("claude address", (view) => view?.url !== undefined || ended(view)));
+	await call("POST", "/api/accounts/login/cancel");
+	record("claude re-login: after cancel", await until("claude cancel", ended));
+}
+
+await call("POST", "/api/accounts/login", { provider: CHATGPT });
+const route = await until("chatgpt route select", (view) => view?.prompt?.method === "select" || ended(view));
+record("chatgpt login: route select", route);
+if (route?.prompt) {
+	await call("POST", "/api/accounts/login/answer", { dialogId: route.prompt.dialogId, value: "Continue with ChatGPT" });
+	record("chatgpt login: Continue with ChatGPT address", await until("chatgpt address", (view) => view?.url !== undefined || ended(view)));
+	await call("POST", "/api/accounts/login/cancel");
+	record("chatgpt login: after cancel", await until("chatgpt cancel", ended));
+}
+const after = (await call("GET", "/api/accounts")).providers as typeof providers;
+console.log(`PROBE_ACCOUNTS_AFTER ${JSON.stringify(after.filter((row) => row.id === CLAUDE || row.id === CHATGPT).map((row) => ({ id: row.id, accounts: row.accounts.map((a) => ({ name: a.name, signIn: a.signIn })) })))}`);

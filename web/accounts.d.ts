@@ -5,6 +5,7 @@ export const CHATGPT_PROVIDER: string;
 export const PRIMARY_PROVIDERS: readonly string[];
 export const DEVICE_CODE_LABEL: string;
 export const ACCOUNT_NAME_PROMPT_PREFIX: string;
+export const CLAUDE_BROWSER_METHOD: string;
 export const LOGIN_POLL_MS: number;
 
 export type ProviderState = "ok" | "needs_attention" | "none";
@@ -47,6 +48,8 @@ export interface LoginEntry {
 		readonly options?: readonly string[];
 		readonly secret: boolean;
 	};
+	/** Bug 620: the Claude method the starter picked ("browser" or "copy_code"). */
+	readonly method?: string;
 	readonly error?: string;
 	readonly message?: string;
 }
@@ -96,6 +99,8 @@ export interface LoginPanelPrompt {
 	readonly helper: string | null;
 	/** False only for the name of another Claude account: every other typed answer goes into a password field. */
 	readonly masked: boolean;
+	/** Bug 620: the code prompt of a Claude Browser login, drawn folded as a spare way. */
+	readonly spare: boolean;
 }
 export interface LoginPanel {
 	readonly provider: string;

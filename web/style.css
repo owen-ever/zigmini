@@ -550,6 +550,11 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .account-prompt { display: flex; flex-direction: column; gap: 6px; }
 .account-prompt:empty { display: none; }
 .account-prompt .update-buttons { align-items: center; margin-top: 0; }
+/* Bug 620: the code prompt of a Claude Browser login, folded as a spare way under the approve line. */
+.account-spare > summary { cursor: pointer; padding: 4px 0; font-size: 13px; color: var(--muted); border-radius: 4px; }
+.account-spare > summary:hover { background: var(--bg-hover); }
+.account-spare > summary:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.account-spare[open] { display: flex; flex-direction: column; gap: 6px; }
 .accounts-other summary { cursor: pointer; padding: 4px 0; font-size: 13px; font-weight: 600; color: var(--text); border-radius: 4px; }
 .accounts-other summary:hover { background: var(--bg-hover); }
 .accounts-other summary:focus-visible, #accounts .update-run:focus-visible, .setup-foot .update-run:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }

@@ -1,5 +1,47 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 19: the RPC login signs a Claude CLI account in again and passes the device ID (bugs 617, 618, work d561970e)
+
+Revision 19 builds `5.1.79-zgw.19` from the same pins. The 39 revision 18 patches are unchanged and come first;
+`omo-5.1.79-rpc-login.patch` comes last. It changes `modes/rpc/connection-handler.js`, `core/auth-storage.js`,
+`core/credential-accounts.js` and `modes/rpc/login-prompts.js`; the manifest lists 173 files (`login-prompts.js` is new). Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 40 patches, re-derived from stock with the
+repository's own `applyPatch` (the same replay reproduces revision 18 byte for byte). The patch follows the agent isolation
+patches, so `test/fixtures/agent-isolation-candidate.manifest.json` lists it after them (its four files with the base hash as
+`originalSha256`); the base fixture (revision 14) is unchanged, and `contract-engine.ts` still finds the shipped manifest to be the
+base followed by the candidate.
+
+- Bug 617 cause (CONFIRMED by code flow and a failing contract run on revision 18): `login_start` with `slotId` (the
+  gateway's "Sign in again") always asked `selectedOAuthAccount` for the account's OAuth token. A Claude CLI account keeps its
+  sign-in in its own Claude Code folder, not in its slot (`claude-cli-login-slots.js` `signedInSlot`), and the engine's storage
+  turns every older Claude token slot into such an account (`anthropic-legacy-sign-out.js`). So `projectSlot` found no token and
+  every Claude re-login ended at once with `OAuth account not found: <name>`.
+- Bug 617 fix: `isClaudeCliAccount` (credential-accounts.js) names a stored Claude CLI slot. Its re-login skips the token
+  lookup and runs the provider's own login through `ModelRuntime.login` with `reauthorizeSlot` (the same login the terminal's
+  `/login` runs). That login asks the account name first; the gateway answers it with the account being signed in again
+  (`src/accounts/service.ts` `dialog`, G23), then the sign-in method follows. Any other account keeps the token re-authorization, and a
+  name with no stored account still ends `OAuth account not found`.
+- Bug 618 cause (CONFIRMED the same way): Continue with ChatGPT (pi-ai `openai-chatgpt.js` `agentHostId`) needs the
+  installation's device ID. Only the terminal's `/login` passed `getDeviceId`; the RPC new login called
+  `AuthStorage.login(provider, callbacks)`, which dropped any options, and the RPC re-login passed none. So every gateway
+  Continue with ChatGPT login ended with `Sign in with ChatGPT requires a device ID (UUID) for this installation`.
+- Bug 618 fix: `AuthStorage.login` hands its options to the provider's login, and both RPC paths pass
+  `getDeviceId: () => settingsManager.getOrCreateDeviceId()`, as the terminal does. Upstream senpi 2026.12.16-3 passes the same
+  option on both paths.
+- Cancel text (found with bug 618, CONFIRMED the same way): a re-login runs through `ModelRuntime.login`, which races the login
+  with its abort signal and rejects with that signal's `AbortError` (`The operation was aborted.`). The gateway reads only
+  `Login cancelled` as a cancel (`src/accounts/service.ts`), so a cancelled re-login showed "could not finish the sign-in".
+  `loginEndError` (login-prompts.js) ends a login its client cancelled (`login_cancel`, or a newer `login_start` of the same
+  provider) with `Login cancelled`, like a released dialog; any other failure keeps its own text.
+
+Guards: `test/unit/engine-5179-rpc-login.guards.ts` runs the patched `login-prompts.js`, `credential-accounts.js` and
+`auth-storage.js` of the built contract engine (the cancel text, the Claude CLI account test, the storage's options);
+`test/mutation/engine-5179-rpc-login.test.ts` kills seeded mutants of those added lines. End to end:
+`test/contract/accounts-relogin.contract.test.ts` drives `login_start` on the engine for a Claude CLI re-login (name prompt, then
+method select), a new and a re-login Continue with ChatGPT (sign-in address with this installation's device ID) and a cancelled
+legacy re-login (`Login cancelled`). `test/unit/engine-compaction-original-package.guards.ts` pins revision 19 and the new patch's
+bytes.
+
 ## OMO 5.1.79 revision 18: a /loop crash remnant of a registered agent needs the schedule_wakeup grant (bug 580, work 4b3f7d63)
 
 Revision 18 builds `5.1.79-zgw.18` from the same pins and the same 39 patches in the same order. Only

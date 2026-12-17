@@ -13,6 +13,7 @@ export const CLAUDE_LOGIN_METHODS = {
 	browser: { id: "browser", label: "Browser login (default)" },
 	copyCode: { id: "copy_code", label: "Copy code login (headless)" },
 } as const;
+export type ClaudeLoginMethod = (typeof CLAUDE_LOGIN_METHODS)[keyof typeof CLAUDE_LOGIN_METHODS]["id"];
 /** Engine anthropic-subscription/oauth-login.js promptAccountName: the name prompt of a second Claude login starts with this. */
 export const CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX = "Name for this account (existing: ";
 

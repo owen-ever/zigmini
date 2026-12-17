@@ -1,0 +1,253 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SLICE=1/1" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/fix-login-617-618-d561970e/.omo/evidence/fix-617-618-d561970e/mutation-sweep" bun run test:mutation "engine-5179-rpc-login"
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+슬롯 대기: mutation (사용 중: 69821, 83308)
+$ bun scripts/mutation-run.ts "engine-5179-rpc-login"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=50168
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-5179-rpc-login.test.ts:
+MUTATION_CONTROL ms=950 limit=30000
+MUTATION_SEED seed=904826533 sample=18 candidates=18
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":95,"operator":"logical-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":307}
+(pass) 5179 rpc-login sentinel 1/18 kills a seeded mutant of the RPC login fix [351.37ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"equality-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":303}
+(pass) 5179 rpc-login sentinel 2/18 kills a seeded mutant of the RPC login fix [349.11ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#1#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"logical-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: null is not an object (evaluating 'slot.name')","verdict":"killed","ms":300}
+(pass) 5179 rpc-login sentinel 3/18 kills a seeded mutant of the RPC login fix [345.42ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#message-stringified#0#+    return error instanceof Error ? error.message : String(error);","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":114,"operator":"message-stringified","killedBy":"5179 rpc-login: a login that was not cancelled ends with its own error text: Expected values to be strictly equal:","verdict":"killed","ms":307}
+(pass) 5179 rpc-login sentinel 4/18 kills a seeded mutant of the RPC login fix [351.87ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":95,"operator":"equality-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":299}
+(pass) 5179 rpc-login sentinel 5/18 kills a seeded mutant of the RPC login fix [343.41ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#1#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"equality-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: null is not an object (evaluating 'slot.name')","verdict":"killed","ms":300}
+(pass) 5179 rpc-login sentinel 6/18 kills a seeded mutant of the RPC login fix [344.78ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#2#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"logical-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Object.entries requires that input parameter not be null or undefined","verdict":"killed","ms":300}
+(pass) 5179 rpc-login sentinel 7/18 kills a seeded mutant of the RPC login fix [343.72ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#name-check-dropped#0#+    assertValidAccountName(name);","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":93,"operator":"name-check-dropped","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Missing expected exception.","verdict":"killed","ms":301}
+(pass) 5179 rpc-login sentinel 8/18 kills a seeded mutant of the RPC login fix [346.46ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#options-not-passed#0#+        const credential = await oauth.login(interaction, options);","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":77,"operator":"options-not-passed","killedBy":"5179 rpc-login: AuthStorage.login hands the caller's options to the provider's login and still stores its credential: Expected values to be strictly equal:","verdict":"killed","ms":300}
+(pass) 5179 rpc-login sentinel 9/18 kills a seeded mutant of the RPC login fix [345.09ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#3#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"equality-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":300}
+(pass) 5179 rpc-login sentinel 10/18 kills a seeded mutant of the RPC login fix [346.22ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#oauth-type-check-dropped#0#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":95,"operator":"oauth-type-check-dropped","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly equal:","verdict":"killed","ms":297}
+(pass) 5179 rpc-login sentinel 11/18 kills a seeded mutant of the RPC login fix [341.37ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#cancel-text-changed#0#+        return \"Login cancelled\";","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":113,"operator":"cancel-text-changed","killedBy":"5179 rpc-login: a login its client cancelled ends 'Login cancelled' whatever its abort raised: Expected values to be strictly equal:","verdict":"killed","ms":295}
+(pass) 5179 rpc-login sentinel 12/18 kills a seeded mutant of the RPC login fix [338.99ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#options-param-dropped#0#+    async login(providerId, callbacks, options) {","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":67,"operator":"options-param-dropped","killedBy":"5179 rpc-login: AuthStorage.login hands the caller's options to the provider's login and still stores its credential: options is not defined","verdict":"killed","ms":297}
+(pass) 5179 rpc-login sentinel 13/18 kills a seeded mutant of the RPC login fix [341.04ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#store-check-dropped#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"store-check-dropped","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":296}
+(pass) 5179 rpc-login sentinel 14/18 kills a seeded mutant of the RPC login fix [339.70ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#cancel-check-inverted#0#+    if (cancelSignal.aborted)","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":112,"operator":"cancel-check-inverted","killedBy":"5179 rpc-login: a login its client cancelled ends 'Login cancelled' whatever its abort raised: Expected values to be strictly equal:","verdict":"killed","ms":296}
+(pass) 5179 rpc-login sentinel 15/18 kills a seeded mutant of the RPC login fix [340.62ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#0#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"logical-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":301}
+(pass) 5179 rpc-login sentinel 16/18 kills a seeded mutant of the RPC login fix [344.73ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#equality-flip#2#+        stored.accounts.some((slot) => typeof slot === \"object\" && slot !== null && slot.name === name && stringField(slot, \"store\") === \"claude-cli\");","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":96,"operator":"equality-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":297}
+(pass) 5179 rpc-login sentinel 17/18 kills a seeded mutant of the RPC login fix [340.76ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-rpc-login.patch#logical-flip#1#+    return stored?.type === \"oauth\" && Array.isArray(stored.accounts) &&","file":"host/omo-check/patches/omo-5.1.79-rpc-login.patch","line":95,"operator":"logical-flip","killedBy":"5179 rpc-login: only a stored Claude CLI slot of that exact name and provider is a Claude CLI account: Expected values to be strictly deep-equal:","verdict":"killed","ms":299}
+(pass) 5179 rpc-login sentinel 18/18 kills a seeded mutant of the RPC login fix [342.30ms]
+MUTATION_RESULT seed=904826533 killed=18/18
+
+ 18 pass
+ 0 fail
+ 18 expect() calls
+Ran 18 tests across 1 file. [7.29s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=7
+EXIT=0

@@ -1,0 +1,95 @@
+// Scratch (work d561970e, not committed): one isolated gateway (this worktree's code) over the real bridge and the
+// revision 19 engine, with a temp HOME, ZIGMINI_HOME/ZGW_HOME and agent folder under <root>, for the bug 617/618 login check.
+// It seeds one Claude CLI account "default" that needs sign-in, so the accounts screen shows "Sign in again" for it.
+// It stays up until SIGTERM or SIGINT, then stops the gateway and the bridge.
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { homedir, userInfo } from "node:os";
+import { dirname, join } from "node:path";
+
+const [wt, root, omoBin] = process.argv.slice(2);
+if (!wt || !root || !omoBin) throw new Error("usage: isolated-gateway.ts <worktree> <root> <omo bin>");
+const home = join(root, "gateway"), userHome = join(root, "home"), agentDir = join(root, "agent"), workDir = join(root, "work");
+const legacyAgentDir = join(home, "omo-agent"), sessionDir = join(legacyAgentDir, "sessions"), tmp = join(root, "tmp");
+for (const dir of [home, join(home, "gateway-data"), userHome, agentDir, workDir, sessionDir, tmp, join(root, "data"), join(root, "no-tailscale")]) mkdirSync(dir, { recursive: true });
+const authPath = join(agentDir, "auth.json");
+if (!existsSync(authPath)) {
+	writeFileSync(authPath, `${JSON.stringify({
+		"anthropic-subscription": {
+			type: "oauth", access: "claude-sdk-oauth-managed", refresh: "claude-sdk-oauth-managed", expires: 4102444800000,
+			accounts: [{ name: "default", source: "login", store: "claude-cli", dirId: "qa617seed000001", signedInAt: 1765000000000,
+				profile: { checkedAt: 1765000000000 }, signInRequired: "login_expired" }],
+		},
+	}, null, 2)}\n`, { mode: 0o600 });
+}
+
+const freePort = () => { const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() }); const port = server.port as number; server.stop(true); return port; };
+const user = userInfo().username;
+// HOME stays the user's own, as in a real install and in the terminal omo: the Claude Code CLI saves a sign-in in the user's
+// login keychain, which a temp HOME does not have. Only the gateway home, the engine agent folder and the engine memory folder
+// are isolated; the CLI's keychain item for the isolated account folder has its own name (hash of that folder's path).
+const base: Record<string, string> = {
+	HOME: homedir(), USER: user, LOGNAME: user, SHELL: "/bin/zsh", TMPDIR: tmp, LANG: "en_US.UTF-8",
+	PATH: [dirname(process.execPath), join(homedir(), ".local", "bin"), process.env.PATH ?? "/usr/bin:/bin:/usr/sbin:/sbin"].join(":"),
+};
+
+async function started(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, pattern: RegExp, label: string, log: string): Promise<RegExpMatchArray> {
+	const decoder = new TextDecoder();
+	let seen = "";
+	const found = Promise.withResolvers<RegExpMatchArray>();
+	const pump = async (stream: ReadableStream<Uint8Array>) => {
+		for await (const chunk of stream) {
+			const text = decoder.decode(chunk);
+			appendFileSync(log, text);
+			seen += text;
+			const hit = seen.match(pattern);
+			if (hit) found.resolve(hit);
+		}
+	};
+	void pump(proc.stdout); void pump(proc.stderr);
+	void proc.exited.then((code) => found.reject(new Error(`${label} exited ${code} before ready`)));
+	const timer = setTimeout(() => found.reject(new Error(`${label} not ready in 120 s`)), 120_000);
+	try { return await found.promise; } finally { clearTimeout(timer); }
+}
+
+const bridgePort = freePort();
+const bridge = Bun.spawn(["bun", join(wt, "host/omo-bridge/bridge.ts")], {
+	cwd: workDir, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+	env: { ...base, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_PORT: String(bridgePort), OMO_MEMORY_HOME: join(root, "omo-memory"),
+		ZGW_OMO_BIN: omoBin, ZGW_OMO_AGENT_DIR: agentDir },
+});
+const bridgeUrl = (await started(bridge, /omo bridge: (ws:\/\/\S+)/, "bridge", join(root, "bridge.log")))[1]!;
+const webPort = freePort(), lanPort = freePort();
+const gateway = Bun.spawn(["bun", join(wt, "src/main.ts")], {
+	cwd: wt, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+	env: {
+		...base, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(webPort), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(lanPort),
+		ZGW_DATA_DIR: join(root, "data"), ZGW_OMO_URL: bridgeUrl, ZGW_OMO_TOKEN_FILE: join(home, "secrets", "omo-ws-token"),
+		ZGW_OMO_CWD: workDir, ZGW_OMO_SESSION_DIR: sessionDir, ZGW_OMO_PERMISSION_PRESET: "read-only", ZGW_TAILSCALE_ROOT: join(root, "no-tailscale"),
+		ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_MEDIA_HOST_DIR: "",
+		ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "", ZGW_NOTION_TOKEN_FILE: join(root, "no-notion-token"), ZGW_SCHEDULE_FILE: join(root, "schedule.json"),
+	},
+});
+await started(gateway, /zigmini-gateway listening/, "gateway", join(root, "gateway.log"));
+const state = { web: `http://localhost:${webPort}`, webPort, lanPort, bridgePort, bridgePid: bridge.pid, gatewayPid: gateway.pid, pid: process.pid };
+writeFileSync(join(root, "state.json"), `${JSON.stringify(state, null, 2)}\n`);
+console.log(`ISOLATED_READY ${JSON.stringify(state)}`);
+
+let stopping = false;
+async function stop(signal: string) {
+	if (stopping) return;
+	stopping = true;
+	console.log(`ISOLATED_STOP ${signal}`);
+	for (const proc of [gateway, bridge]) {
+		if (proc.exitCode !== null) continue;
+		proc.kill("SIGTERM");
+		const timer = setTimeout(() => proc.kill("SIGKILL"), 20_000);
+		await proc.exited;
+		clearTimeout(timer);
+	}
+	console.log(`ISOLATED_STOPPED gateway=${gateway.exitCode} bridge=${bridge.exitCode}`);
+	process.exit(0);
+}
+process.on("SIGTERM", () => void stop("SIGTERM"));
+process.on("SIGINT", () => void stop("SIGINT"));
+await Promise.race([gateway.exited, bridge.exited]);
+if (!stopping) { console.log(`ISOLATED_CHILD_EXITED gateway=${gateway.exitCode} bridge=${bridge.exitCode}`); await stop("child-exit"); }

@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 18,
+  "revision": 19,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.18",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.19",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -48,7 +48,8 @@
     "omo-5.1.79-agent-isolation-t16.patch",
     "omo-5.1.79-agent-isolation-t17.patch",
     "omo-5.1.79-agent-isolation-t18.patch",
-    "omo-5.1.79-agent-isolation-t19.patch"
+    "omo-5.1.79-agent-isolation-t19.patch",
+    "omo-5.1.79-rpc-login.patch"
   ],
   "files": [
     {
@@ -139,7 +140,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
       "originalSha256": "493bc8b22d1fe237159e32517a4cd250ce422e2744ab9160257ac096f7023774",
-      "patchedSha256": "5472c397ac664346868e939557f5153402897ece4d109ba41e0427157b40672e"
+      "patchedSha256": "8742533182df7b68bc884e0f1549902fae255f7347ab094f830914b822cf959f"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
@@ -334,12 +335,12 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
       "originalSha256": "11bfe4e918319d3cd81c0d7a0b3ad9e7e80b3217357a7a5cad93af7bdd1bba63",
-      "patchedSha256": "8110b1f7dd36f524f5e74e7c055f883c10dedfa8cd1a13cec2446f8525992bf2"
+      "patchedSha256": "c95ee772004e95a4744068241d0205d8a3a2458b58ab9efcb97ae970b18d6140"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/credential-accounts.js",
       "originalSha256": "46d805471153a09d3fe2fa94a7822e2682331a5620d9e824bb085446bc0135c5",
-      "patchedSha256": "34ed87dcb5858ba600bde217e279b6c284e078acd18b2ffa12c2c36fcd5ebdb8"
+      "patchedSha256": "88a431b6bb1b327cd7a9c9651f06af33a1b51ce97a2c695cc897b29eb930fd47"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
@@ -910,6 +911,11 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
       "originalSha256": "374bf204ce69d5ccc0c34952d0e525327311bc53bc530ffdddec6f16f4621bde",
       "patchedSha256": "8c2fc5fd524b59ab9eba450d878846af27809ab40666cedba3aa562240d9dc73"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+      "originalSha256": "dad3e483378090c89e40b3940bb9d0c8f2448ccf5b423e108e1f477fbb7e2eb4",
+      "patchedSha256": "08168ea215f45ad22b2e039e43d287dbc89f961c56b9e6a1e40b10fff2fd89c3"
     }
   ]
 }

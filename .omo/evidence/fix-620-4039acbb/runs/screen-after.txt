@@ -1,0 +1,6 @@
+After the fix (worktree f284a90f + the fix, uncommitted at capture time), isolated gateway on a free localhost port (contract engine 5.1.79-zgw.18, real HOME, isolated agent folder), Aside CLI tab (aside repl), Korean UI.
+Steps: Settings > Model accounts > Claude "계정 추가" > name prompt Enter (blank) > "Browser login (default)".
+SHOWN {"line":"아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다.","link":"https://claude.com/cai/oauth/authorize","title":"Paste the code Anthropic shows after you sign in:","helper":"Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요.","fieldVisible":false,"spareFold":1,"spareOpen":false,"spareSummary":"승인이 끝나지 않을 때만 쓰는 예비 칸"}
+After a click on the fold summary: OPENED {"fieldVisible":true,"helper":"Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요."}
+Then "로그인 취소": AFTER_CANCEL {"note":"로그인을 취소했습니다.","loginPanel":0}
+Screenshots of the Claude row (local only; .omo/**/*.jpg is gitignored, the address query is visible in them): .omo/evidence/fix-620-4039acbb/screen-after-ko.jpg (fold closed), screen-after-ko-open.jpg (fold opened).
