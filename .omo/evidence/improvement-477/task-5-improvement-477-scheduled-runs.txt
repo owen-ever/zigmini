@@ -258,3 +258,38 @@ run 29 exit=0  25 pass  0 fail
 run 30 exit=0  25 pass  0 fail
 Result: 30/30 exit 0, each 25 pass 0 fail, no failure output files.
 tsc --noEmit: exit 0
+
+
+# Follow-up (fifth commit): a late pipe error after the script_kill early return
+
+Finding: on the script_kill early return, supervise() leaves the drained Promise.all pending. Checked in bun on this Mac: a
+promise that lost a Promise.race already has a rejection handler (the race's), so its later rejection is NOT an unhandled
+rejection; a bare rejected promise is (probe: unhandledRejection count 1 for one raced + one bare rejection). On 26499c05 the late
+pipe error was therefore silently swallowed, not unhandled.
+
+Fix: on that path drained.catch() writes one console.error line 'scheduled runs: script pipes failed after the group could not be
+killed (<error name>, code <code>)': error name and code only, no message text and no output. ScriptSpawn now returns
+ScriptProcess (the Subprocess fields the runner reads); Bun.spawn still fits, so production is unchanged.
+
+Test: injected spawn whose stdout delivers 17 KiB (output_too_large fires) and errors after the result; injected kill answers
+EPERM for signals and 'present' for kill 0, so the runner returns script_kill:EPERM early. The test listens for
+unhandledRejection, then breaks stdout and awaits the first of (log line, unhandled rejection): it must be the log line, written once.
+
+## Before the fix (new test on 26499c05), exit 1: no log line ever came (silently swallowed), test timed out
+✗ a pipe error after the script_kill early return is logged once, not an unhandled rejection [5000.00ms]
+ 25 pass
+ 1 fail
+EXIT=1
+
+## After the fix: 10 full-file runs in a row
+run 1: 26 pass 0 fail EXIT=0
+run 2: 26 pass 0 fail EXIT=0
+run 3: 26 pass 0 fail EXIT=0
+run 4: 26 pass 0 fail EXIT=0
+run 5: 26 pass 0 fail EXIT=0
+run 6: 26 pass 0 fail EXIT=0
+run 7: 26 pass 0 fail EXIT=0
+run 8: 26 pass 0 fail EXIT=0
+run 9: 26 pass 0 fail EXIT=0
+run 10: 26 pass 0 fail EXIT=0
+tsc --noEmit: exit 0

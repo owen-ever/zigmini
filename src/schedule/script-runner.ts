@@ -59,7 +59,16 @@ interface SpawnOptions {
 	readonly stderr: "pipe";
 	readonly detached: true;
 }
-export type ScriptSpawn = (cmd: string[], options: SpawnOptions) => Bun.Subprocess<"ignore", "pipe", "pipe">;
+/** The parts of Bun's Subprocess the runner reads. */
+export interface ScriptProcess {
+	readonly pid: number;
+	readonly stdout: ReadableStream<Uint8Array>;
+	readonly stderr: ReadableStream<Uint8Array>;
+	readonly exited: Promise<number>;
+	readonly exitCode: number | null;
+	readonly signalCode: NodeJS.Signals | null;
+}
+export type ScriptSpawn = (cmd: string[], options: SpawnOptions) => ScriptProcess;
 
 /** process.kill's shape; tests inject one that fails to reach the signal-error path. */
 export type ScriptKill = (pid: number, signal: NodeJS.Signals | 0) => void;
@@ -101,7 +110,7 @@ async function runScript(input: ContentInput, deps: ScriptDeps): Promise<Content
 	const spawn = deps.spawn ?? Bun.spawn;
 	let dir: string | undefined;
 	try {
-		let proc: Bun.Subprocess<"ignore", "pipe", "pipe">;
+		let proc: ScriptProcess;
 		try {
 			dir = await mkdtemp(join(tmpdir(), "zgw-sched-"));
 			const script = join(dir, "script");
@@ -127,7 +136,7 @@ interface GroupControl {
  * whole group is gone, including members that ignored SIGTERM and left the pipes (IS-10). When endGroup() finds
  * the group still alive, its members may hold the pipes forever, so that failure is returned without them.
  */
-async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeoutMs: number, group: GroupControl): Promise<ContentResult> {
+async function supervise(proc: ScriptProcess, timeoutMs: number, group: GroupControl): Promise<ContentResult> {
 	const { limits } = group;
 	let ending: { readonly cause: EndCause; readonly done: Promise<string | undefined> } | undefined;
 	const groupAlive = Promise.withResolvers<string>();
@@ -146,7 +155,11 @@ async function supervise(proc: Bun.Subprocess<"ignore", "pipe", "pipe">, timeout
 			proc.exited,
 		]);
 		const first = await Promise.race([drained, groupAlive.promise]);
-		if (typeof first === "string") return { kind: "failed", reason: `script_kill:${first}` };
+		if (typeof first === "string") {
+			// The live group still holds the pipes; a later pipe error must not vanish. Name and code only, never output.
+			void drained.catch((error: unknown) => console.error(`scheduled runs: script pipes failed after the group could not be killed (${error instanceof Error ? error.name : typeof error}, code ${errorCode(error)})`));
+			return { kind: "failed", reason: `script_kill:${first}` };
+		}
 		const [stdout, stderrHead] = first;
 		if (ending) {
 			const signalError = await ending.done;

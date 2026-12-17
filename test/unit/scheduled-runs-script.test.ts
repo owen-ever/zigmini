@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, open, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -183,6 +183,34 @@ test("a signal error is the failure reason only when the group really stays aliv
 	} finally {
 		process.kill(-leader.pid, "SIGKILL");
 		await leader.exited;
+	}
+});
+
+test("a pipe error after the script_kill early return is logged once, not an unhandled rejection", async () => {
+	let breakStdout: ((error: Error) => void) | undefined;
+	const stdout = new ReadableStream<Uint8Array>({ start(controller) {
+		controller.enqueue(new Uint8Array(17 * 1024));
+		breakStdout = (error) => controller.error(error);
+	} });
+	const stderr = new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
+	const spawn: ScriptSpawn = () => ({ pid: 424242, stdout, stderr, exited: new Promise<number>(() => {}), exitCode: null, signalCode: null });
+	const kill = (_pid: number, signal: NodeJS.Signals | 0) => { if (signal !== 0) throw eperm(); };
+	const unhandled = Promise.withResolvers<unknown>();
+	const onUnhandled = (reason: unknown) => unhandled.resolve(reason);
+	const logged = Promise.withResolvers<string>();
+	const log = spyOn(console, "error").mockImplementation((...args: unknown[]) => logged.resolve(args.map(String).join(" ")));
+	process.on("unhandledRejection", onUnhandled);
+	try {
+		const result = await runScheduleContent(input("unused\n"), { spawn, kill, limits: { killGraceMs: 20, reapWaitMs: 20 } });
+		expect(result).toEqual({ kind: "failed", reason: "script_kill:EPERM" });
+		if (!breakStdout) throw new Error("stdout stream did not start");
+		breakStdout(new Error("pipe broke"));
+		const first = await Promise.race([logged.promise.then((line) => ({ line })), unhandled.promise.then((reason) => ({ reason }))]);
+		expect(first).toEqual({ line: expect.stringMatching(/^scheduled runs: /) });
+		expect(log).toHaveBeenCalledTimes(1);
+	} finally {
+		process.off("unhandledRejection", onUnhandled);
+		log.mockRestore();
 	}
 });
 
