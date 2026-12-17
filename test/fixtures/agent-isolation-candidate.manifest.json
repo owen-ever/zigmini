@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-18 hash: the shipped manifest is the base patches followed by these.",
+  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-19 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
-  "revision": 18,
+  "revision": 19,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -20,7 +20,8 @@
     "omo-5.1.79-agent-isolation-t16.patch",
     "omo-5.1.79-agent-isolation-t17.patch",
     "omo-5.1.79-agent-isolation-t18.patch",
-    "omo-5.1.79-agent-isolation-t19.patch"
+    "omo-5.1.79-agent-isolation-t19.patch",
+    "omo-5.1.79-rpc-login.patch"
   ],
   "files": [
     {
@@ -36,7 +37,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
       "originalSha256": "b1cae32b5fa7c3a5f2875a2f779b469ab71062b34b1dd552aa77d761b4e72125",
-      "patchedSha256": "5472c397ac664346868e939557f5153402897ece4d109ba41e0427157b40672e"
+      "patchedSha256": "8742533182df7b68bc884e0f1549902fae255f7347ab094f830914b822cf959f"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
@@ -447,6 +448,21 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
       "originalSha256": "374bf204ce69d5ccc0c34952d0e525327311bc53bc530ffdddec6f16f4621bde",
       "patchedSha256": "8c2fc5fd524b59ab9eba450d878846af27809ab40666cedba3aa562240d9dc73"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
+      "originalSha256": "8110b1f7dd36f524f5e74e7c055f883c10dedfa8cd1a13cec2446f8525992bf2",
+      "patchedSha256": "c95ee772004e95a4744068241d0205d8a3a2458b58ab9efcb97ae970b18d6140"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/credential-accounts.js",
+      "originalSha256": "34ed87dcb5858ba600bde217e279b6c284e078acd18b2ffa12c2c36fcd5ebdb8",
+      "patchedSha256": "88a431b6bb1b327cd7a9c9651f06af33a1b51ce97a2c695cc897b29eb930fd47"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+      "originalSha256": "dad3e483378090c89e40b3940bb9d0c8f2448ccf5b423e108e1f477fbb7e2eb4",
+      "patchedSha256": "08168ea215f45ad22b2e039e43d287dbc89f961c56b9e6a1e40b10fff2fd89c3"
     }
   ]
 }
