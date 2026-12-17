@@ -509,7 +509,10 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 	const settingsClose = make("button", "settings-close", "icon-btn settings-close", phone ? box(350, 10, 380, 34) : box(900, 10, 930, 34), "×");
 	settingsClose.onclick = () => { settings.hidden = true; toggleSettings.setAttribute("aria-expanded", "false"); };
 	toggleSettings.onclick = () => { if (settings.hidden) { settings.hidden = false; toggleSettings.setAttribute("aria-expanded", "true"); } else settingsClose.onclick!(new FakeEvent("click")); };
-	settings.append(settingsClose, make("button", "tour-replay", "text-btn", null, "안내 투어 다시 보기"));
+	const settingsTitle = make("h2", "settings-title", "settings-title", phone ? box(16, 10, 200, 34) : box(516, 10, 700, 34), "설정");
+	settingsTitle.tabIndex = -1;
+	settings.append(settingsTitle, settingsClose, make("button", "tour-replay", "text-btn", null, "안내 투어 다시 보기"),
+		make("section", "scheduled-runs-settings", "settings-section", phone ? box(0, 300, 390, 520) : box(500, 300, 940, 520)));
 
 	const manual = make("aside", "manual", "settings manual", full);
 	manual.hidden = true;

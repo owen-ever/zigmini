@@ -1,0 +1,1947 @@
+{
+  "target": "web/schedules.js against test/unit/scheduled-runs-web.test.ts (scratch check)",
+  "seed": 203503986,
+  "candidates": 214,
+  "ran": 214,
+  "killed": 213,
+  "ms": 24788,
+  "survivors": [
+    {
+      "id": "web/schedules.js#number-shift#0#content.rows = 6;",
+      "line": 411,
+      "operator": "number-shift",
+      "before": "content.rows = 6;",
+      "after": "content.rows = 7;",
+      "killed": false,
+      "by": null
+    }
+  ],
+  "results": [
+    {
+      "id": "web/schedules.js#equality-flip#0#const script = fields.contentKind.value === \"script\";",
+      "line": 457,
+      "operator": "equality-flip",
+      "before": "const script = fields.contentKind.value === \"script\";",
+      "after": "const script = fields.contentKind.value !== \"script\";",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (form.content.trim() === \"\") return refuse(\"content\", \"content_required\");",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "if (form.content.trim() === \"\") return refuse(\"content\", \"content_required\");",
+      "after": "if (form.content.trim() !== \"\") return refuse(\"content\", \"content_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.46ms]"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false };",
+      "line": 479,
+      "operator": "number-shift",
+      "before": "return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false };",
+      "after": "return { id, revision, node, fields: { ...fields, days: dayBoxes[1] }, error, save, read, saving: false };",
+      "killed": true,
+      "by": "saving with an empty time shows the error at the field and sends nothing; the corrected form is sent [2.21ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return String(rule.kind);",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "return String(rule.kind);",
+      "after": "",
+      "killed": true,
+      "by": "the cadence line names the rule in the UI language, weekdays in Monday-first order [0.21ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "line": 287,
+      "operator": "equality-flip",
+      "before": "if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status === 200) return note(schedule.id, refusal(reply), true);",
+      "killed": true,
+      "by": "run now tells what the gateway did with the run and reads the list again; a refusal is told on the row [1.21ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reply.status !== 200) {",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "if (reply.status !== 200) {",
+      "after": "if (reply.status === 200) {",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#const reply = await send(\"PUT\", itemPath(schedule.id), { expectedRevision: schedule.revision, name, rule, contentKind, content, cwd, scriptTimeoutS, workLimitMin, enabled: !schedule.enabled });",
+      "line": 269,
+      "operator": "negation-removal",
+      "before": "const reply = await send(\"PUT\", itemPath(schedule.id), { expectedRevision: schedule.revision, name, rule, contentKind, content, cwd, scriptTimeoutS, workLimitMin, enabled: !schedule.enabled });",
+      "after": "const reply = await send(\"PUT\", itemPath(schedule.id), { expectedRevision: schedule.revision, name, rule, contentKind, content, cwd, scriptTimeoutS, workLimitMin, enabled: schedule.enabled });",
+      "killed": true,
+      "by": "the switch sends the whole schedule with its revision and the other state, and a refusal stays on the row [1.19ms"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (schedule.recent.length === 0) list.append(make(\"li\", \"device-sub\", t(\"schedules.recent.none\")));",
+      "line": 514,
+      "operator": "equality-flip",
+      "before": "if (schedule.recent.length === 0) list.append(make(\"li\", \"device-sub\", t(\"schedules.recent.none\")));",
+      "after": "if (schedule.recent.length !== 0) list.append(make(\"li\", \"device-sub\", t(\"schedules.recent.none\")));",
+      "killed": true,
+      "by": "the recent button opens the last runs with their words, and a run that made a work offers its id for copying [1.5"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (doc.activeElement === doc.body) node?.focus();",
+      "line": 225,
+      "operator": "equality-flip",
+      "before": "if (doc.activeElement === doc.body) node?.focus();",
+      "after": "if (doc.activeElement !== doc.body) node?.focus();",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#name: schedule.name, contentKind: schedule.contentKind, content: schedule.content, cadence: rule.kind, date: rule.kind === \"once\" ? rule.date : \"\",",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "name: schedule.name, contentKind: schedule.contentKind, content: schedule.content, cadence: rule.kind, date: rule.kind === \"once\" ? rule.date : \"\",",
+      "after": "name: schedule.name, contentKind: schedule.contentKind, content: schedule.content, cadence: rule.kind, date: rule.kind !== \"once\" ? rule.date : \"\",",
+      "killed": true,
+      "by": "a saved schedule fills the form again, with the default folder shown as empty [0.30ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return node;#copy3",
+      "line": 194,
+      "operator": "statement-deletion",
+      "before": "return node;",
+      "after": "",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (formHost.firstChild !== form) formHost.replaceChildren(...(form === null ? [] : [form]));",
+      "line": 622,
+      "operator": "equality-flip",
+      "before": "if (formHost.firstChild !== form) formHost.replaceChildren(...(form === null ? [] : [form]));",
+      "after": "if (formHost.firstChild === form) formHost.replaceChildren(...(form === null ? [] : [form]));",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "line": 255,
+      "operator": "logical-flip",
+      "before": "if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "after": "if (s.form !== null || s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#return { headline: t(\"schedules.test.output\"), error: false, text: result.text, note: t(\"schedules.test.outputNote\") };",
+      "line": 151,
+      "operator": "boolean-flip",
+      "before": "return { headline: t(\"schedules.test.output\"), error: false, text: result.text, note: t(\"schedules.test.outputNote\") };",
+      "after": "return { headline: t(\"schedules.test.output\"), error: true, text: result.text, note: t(\"schedules.test.outputNote\") };",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const find = (id) => s.listing.schedules.find((schedule) => schedule.id === id);",
+      "line": 206,
+      "operator": "equality-flip",
+      "before": "const find = (id) => s.listing.schedules.find((schedule) => schedule.id === id);",
+      "after": "const find = (id) => s.listing.schedules.find((schedule) => schedule.id !== id);",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "line": 72,
+      "operator": "negation-removal",
+      "before": "if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "after": "if (form.cadence === \"once\" && DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.54ms]"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false };",
+      "line": 479,
+      "operator": "boolean-flip",
+      "before": "return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false };",
+      "after": "return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: true };",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "line": 72,
+      "operator": "statement-deletion",
+      "before": "if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.55ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (shown.note !== null) box.append(make(\"p\", \"update-note\", shown.note));",
+      "line": 508,
+      "operator": "equality-flip",
+      "before": "if (shown.note !== null) box.append(make(\"p\", \"update-note\", shown.note));",
+      "after": "if (shown.note === null) box.append(make(\"p\", \"update-note\", shown.note));",
+      "killed": true,
+      "by": "a test run shows what the content gives: the output, no output, or the failure; the row's actions are off while i"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#const refuse = (field, code) => ({ ok: false, field, code });",
+      "line": 64,
+      "operator": "boolean-flip",
+      "before": "const refuse = (field, code) => ({ ok: false, field, code });",
+      "after": "const refuse = (field, code) => ({ ok: true, field, code });",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.45ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "after": "if (form.cadence !== \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.65ms]"
+    },
+    {
+      "id": "web/schedules.js#relational-flip#0#if (name.length > limits.nameChars) return refuse(\"name\", \"name_too_long\");",
+      "line": 67,
+      "operator": "relational-flip",
+      "before": "if (name.length > limits.nameChars) return refuse(\"name\", \"name_too_long\");",
+      "after": "if (name.length >= limits.nameChars) return refuse(\"name\", \"name_too_long\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.49ms]"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#while (at && at !== view) at = at.parentNode;",
+      "line": 219,
+      "operator": "logical-flip",
+      "before": "while (at && at !== view) at = at.parentNode;",
+      "after": "while (at || at !== view) at = at.parentNode;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return field;#copy2",
+      "line": 398,
+      "operator": "statement-deletion",
+      "before": "return field;",
+      "after": "",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (reason === null) return t(\"schedules.reason.none\");",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "if (reason === null) return t(\"schedules.reason.none\");",
+      "after": "",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.33ms]"
+    },
+    {
+      "id": "web/schedules.js#relational-flip#0#const atLimit = schedules.length >= limits.maxSchedules;",
+      "line": 584,
+      "operator": "relational-flip",
+      "before": "const atLimit = schedules.length >= limits.maxSchedules;",
+      "after": "const atLimit = schedules.length > limits.maxSchedules;",
+      "killed": true,
+      "by": "at the gateway's limit the add button is off and a line says why [5.37ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const code = typeof body?.error === \"string\" ? body.error : String(status);",
+      "line": 139,
+      "operator": "equality-flip",
+      "before": "const code = typeof body?.error === \"string\" ? body.error : String(status);",
+      "after": "const code = typeof body?.error !== \"string\" ? body.error : String(status);",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return saveForm();",
+      "line": 471,
+      "operator": "statement-deletion",
+      "before": "return saveForm();",
+      "after": "",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (name === \"\") return refuse(\"name\", \"name_required\");",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "if (name === \"\") return refuse(\"name\", \"name_required\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.49ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#1#if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "line": 255,
+      "operator": "equality-flip",
+      "before": "if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "after": "if (s.form !== null && s.form.id === null && !ids.has(s.form.id)) s.form = null;",
+      "killed": true,
+      "by": "the gateway's change event redraws the list and leaves an open form in place beside it; a row that is gone takes "
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (!check.ok) {",
+      "line": 337,
+      "operator": "negation-removal",
+      "before": "if (!check.ok) {",
+      "after": "if (check.ok) {",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#form.fields[check.field].setAttribute(\"aria-invalid\", \"true\");",
+      "line": 339,
+      "operator": "boolean-flip",
+      "before": "form.fields[check.field].setAttribute(\"aria-invalid\", \"true\");",
+      "after": "form.fields[check.field].setAttribute(\"aria-invalid\", \"false\");",
+      "killed": true,
+      "by": "saving with an empty time shows the error at the field and sends nothing; the corrected form is sent [1.07ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (schedule.nextAt === null) return t(\"schedules.next.none\");",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "if (schedule.nextAt === null) return t(\"schedules.next.none\");",
+      "after": "if (schedule.nextAt !== null) return t(\"schedules.next.none\");",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.25ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#return latest?.state === \"skipped_overlap\" && latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "return latest?.state === \"skipped_overlap\" && latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "after": "return latest?.state !== \"skipped_overlap\" && latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "killed": true,
+      "by": "the unfinished work that made the latest run skip is found from the newest record only [0.19ms]"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#form.save.disabled = false;",
+      "line": 349,
+      "operator": "boolean-flip",
+      "before": "form.save.disabled = false;",
+      "after": "form.save.disabled = true;",
+      "killed": true,
+      "by": "a refused save keeps the form and what was typed and shows the gateway's reason; cancel closes it without a reque"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return field;",
+      "line": 388,
+      "operator": "statement-deletion",
+      "before": "return field;",
+      "after": "",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "line": 295,
+      "operator": "equality-flip",
+      "before": "if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status === 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#relational-flip#0#return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "line": 44,
+      "operator": "relational-flip",
+      "before": "return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "after": "return /^\\d+$/.test(text.trim()) && value > range.min && value <= range.max ? value : null;",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.57ms]"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#content.spellcheck = !script;",
+      "line": 461,
+      "operator": "negation-removal",
+      "before": "content.spellcheck = !script;",
+      "after": "content.spellcheck = script;",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#add.disabled = atLimit || s.form !== null;",
+      "line": 586,
+      "operator": "equality-flip",
+      "before": "add.disabled = atLimit || s.form !== null;",
+      "after": "add.disabled = atLimit || s.form === null;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#return text === key ? occurrence.state : text;",
+      "line": 120,
+      "operator": "equality-flip",
+      "before": "return text === key ? occurrence.state : text;",
+      "after": "return text !== key ? occurrence.state : text;",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.44ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#days.hidden = fields.cadence.value !== \"weekly\";",
+      "line": 464,
+      "operator": "equality-flip",
+      "before": "days.hidden = fields.cadence.value !== \"weekly\";",
+      "after": "days.hidden = fields.cadence.value === \"weekly\";",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (name.length > limits.nameChars) return refuse(\"name\", \"name_too_long\");",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "if (name.length > limits.nameChars) return refuse(\"name\", \"name_too_long\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.53ms]"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (!schedule.enabled) return t(\"schedules.next.off\");",
+      "line": 102,
+      "operator": "negation-removal",
+      "before": "if (!schedule.enabled) return t(\"schedules.next.off\");",
+      "after": "if (schedule.enabled) return t(\"schedules.next.off\");",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.25ms]"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#content.rows = 6;",
+      "line": 411,
+      "operator": "number-shift",
+      "before": "content.rows = 6;",
+      "after": "content.rows = 7;",
+      "killed": false,
+      "by": null
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return show(\"failed\");",
+      "line": 251,
+      "operator": "statement-deletion",
+      "before": "return show(\"failed\");",
+      "after": "",
+      "killed": true,
+      "by": "a list that cannot be read shows the reason and Retry, and Retry reads it again [3.00ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { kind: \"daily\", time: form.time };",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "return { kind: \"daily\", time: form.time };",
+      "after": "",
+      "killed": true,
+      "by": "a valid form becomes the body the gateway's own check accepts [0.42ms]"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#action(\"edit\", () => openForm(schedule)).disabled = waiting || s.form !== null;",
+      "line": 560,
+      "operator": "logical-flip",
+      "before": "action(\"edit\", () => openForm(schedule)).disabled = waiting || s.form !== null;",
+      "after": "action(\"edit\", () => openForm(schedule)).disabled = waiting && s.form !== null;",
+      "killed": true,
+      "by": "the switch sends the whole schedule with its revision and the other state, and a refusal stays on the row [1.08ms"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (status === 0) return t(\"schedules.error.offline\");",
+      "line": 138,
+      "operator": "equality-flip",
+      "before": "if (status === 0) return t(\"schedules.error.offline\");",
+      "after": "if (status !== 0) return t(\"schedules.error.offline\");",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (run.workId !== null) {",
+      "line": 520,
+      "operator": "equality-flip",
+      "before": "if (run.workId !== null) {",
+      "after": "if (run.workId === null) {",
+      "killed": true,
+      "by": "the recent button opens the last runs with their words, and a run that made a work offers its id for copying [1.7"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.57ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (s.mode === \"idle\") show(\"loading\");",
+      "line": 244,
+      "operator": "equality-flip",
+      "before": "if (s.mode === \"idle\") show(\"loading\");",
+      "after": "if (s.mode !== \"idle\") show(\"loading\");",
+      "killed": true,
+      "by": "the recent button opens the last runs with their words, and a run that made a work offers its id for copying [3.1"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "line": 295,
+      "operator": "boolean-flip",
+      "before": "if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), false);",
+      "killed": true,
+      "by": "a delete the gateway refuses is told under the confirmation, which stays for another try; a schedule that is alre"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#days: rule.kind === \"weekly\" ? [...rule.days] : [], time: rule.time, cwd: schedule.cwd === defaultCwd ? \"\" : schedule.cwd,",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "days: rule.kind === \"weekly\" ? [...rule.days] : [], time: rule.time, cwd: schedule.cwd === defaultCwd ? \"\" : schedule.cwd,",
+      "after": "days: rule.kind !== \"weekly\" ? [...rule.days] : [], time: rule.time, cwd: schedule.cwd === defaultCwd ? \"\" : schedule.cwd,",
+      "killed": true,
+      "by": "a saved schedule fills the form again, with the default folder shown as empty [0.33ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { headline: t(\"schedules.test.output\"), error: false, text: result.text, note: t(\"schedules.test.outputNote\") };",
+      "line": 151,
+      "operator": "statement-deletion",
+      "before": "return { headline: t(\"schedules.test.output\"), error: false, text: result.text, note: t(\"schedules.test.outputNote\") };",
+      "after": "",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.51ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { start, reload: load };",
+      "line": 637,
+      "operator": "statement-deletion",
+      "before": "return { start, reload: load };",
+      "after": "",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (result !== undefined) el.append(resultBox(result));",
+      "line": 568,
+      "operator": "equality-flip",
+      "before": "if (result !== undefined) el.append(resultBox(result));",
+      "after": "if (result === undefined) el.append(resultBox(result));",
+      "killed": true,
+      "by": "a schedule row shows its name, cadence and next run, its switch and its actions; a skipped run names the work tha"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return text === key ? reason : text;",
+      "line": 113,
+      "operator": "statement-deletion",
+      "before": "return text === key ? reason : text;",
+      "after": "",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.41ms]"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"2-digit\", minute: \"2-digit\", hourCycle: \"h23\" });",
+      "line": 98,
+      "operator": "number-shift",
+      "before": "return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"2-digit\", minute: \"2-digit\", hourCycle: \"h23\" });",
+      "after": "return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"3-digit\", minute: \"2-digit\", hourCycle: \"h23\" });",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.19ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "line": 255,
+      "operator": "equality-flip",
+      "before": "if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "after": "if (s.form === null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "line": 255,
+      "operator": "negation-removal",
+      "before": "if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "after": "if (s.form !== null && s.form.id !== null && ids.has(s.form.id)) s.form = null;",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#note(schedule.id, refusal(reply), true);",
+      "line": 282,
+      "operator": "boolean-flip",
+      "before": "note(schedule.id, refusal(reply), true);",
+      "after": "note(schedule.id, refusal(reply), false);",
+      "killed": true,
+      "by": "a test run shows what the content gives: the output, no output, or the failure; the row's actions are off while i"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const reply = form.id === null ? await send(\"POST\", \"\", check.body) : await send(\"PUT\", itemPath(form.id), { expectedRevision: form.revision, ...check.body });",
+      "line": 347,
+      "operator": "equality-flip",
+      "before": "const reply = form.id === null ? await send(\"POST\", \"\", check.body) : await send(\"PUT\", itemPath(form.id), { expectedRevision: form.revision, ...check.body });",
+      "after": "const reply = form.id !== null ? await send(\"POST\", \"\", check.body) : await send(\"PUT\", itemPath(form.id), { expectedRevision: form.revision, ...check.body });",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (status === 403) return t(\"schedules.error.forbidden\", { code });",
+      "line": 140,
+      "operator": "equality-flip",
+      "before": "if (status === 403) return t(\"schedules.error.forbidden\", { code });",
+      "after": "if (status !== 403) return t(\"schedules.error.forbidden\", { code });",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reply.status === 200) s.notes.delete(schedule.id);",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "if (reply.status === 200) s.notes.delete(schedule.id);",
+      "after": "if (reply.status !== 200) s.notes.delete(schedule.id);",
+      "killed": true,
+      "by": "the switch sends the whole schedule with its revision and the other state, and a refusal stays on the row [0.97ms"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#{ method, ...(body === undefined ? {} : { headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body) }) });",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "{ method, ...(body === undefined ? {} : { headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body) }) });",
+      "after": "{ method, ...(body !== undefined ? {} : { headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body) }) });",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reply.status === 200) return s.results.set(schedule.id, reply.body);",
+      "line": 280,
+      "operator": "equality-flip",
+      "before": "if (reply.status === 200) return s.results.set(schedule.id, reply.body);",
+      "after": "if (reply.status !== 200) return s.results.set(schedule.id, reply.body);",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const control = (id, action) => [...deps.body.querySelectorAll(`[data-action=\"${action}\"]`)].find((node) => owner(node) === id);",
+      "line": 204,
+      "operator": "equality-flip",
+      "before": "const control = (id, action) => [...deps.body.querySelectorAll(`[data-action=\"${action}\"]`)].find((node) => owner(node) === id);",
+      "after": "const control = (id, action) => [...deps.body.querySelectorAll(`[data-action=\"${action}\"]`)].find((node) => owner(node) !== id);",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (size > (script ? limits.scriptBytes : limits.textChars)) return refuse(\"content\", \"content_too_long\");",
+      "line": 71,
+      "operator": "statement-deletion",
+      "before": "if (size > (script ? limits.scriptBytes : limits.textChars)) return refuse(\"content\", \"content_too_long\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.51ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#1#if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "after": "if (form.cadence === \"weekly\" && form.days.length !== 0) return refuse(\"days\", \"days_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.56ms]"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (schedule.recent.length === 0) list.append(make(\"li\", \"device-sub\", t(\"schedules.recent.none\")));",
+      "line": 514,
+      "operator": "number-shift",
+      "before": "if (schedule.recent.length === 0) list.append(make(\"li\", \"device-sub\", t(\"schedules.recent.none\")));",
+      "after": "if (schedule.recent.length === 1) list.append(make(\"li\", \"device-sub\", t(\"schedules.recent.none\")));",
+      "killed": true,
+      "by": "the recent button opens the last runs with their words, and a run that made a work offers its id for copying [3.6"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#const withheld = result.stderrFindings.length > 0;",
+      "line": 156,
+      "operator": "number-shift",
+      "before": "const withheld = result.stderrFindings.length > 0;",
+      "after": "const withheld = result.stderrFindings.length > 1;",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (limits === null) return {};",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "if (limits === null) return {};",
+      "after": "if (limits !== null) return {};",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return t(\"schedules.next.at\", { time: whenText(schedule.nextAt, locale, timeZone) });",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "return t(\"schedules.next.at\", { time: whenText(schedule.nextAt, locale, timeZone) });",
+      "after": "",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.26ms]"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (!TIME.test(form.time)) return refuse(\"time\", \"time_required\");",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "if (!TIME.test(form.time)) return refuse(\"time\", \"time_required\");",
+      "after": "if (TIME.test(form.time)) return refuse(\"time\", \"time_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.61ms]"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#1#return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "after": "return /^\\d+$/.test(text.trim()) && value >= range.min || value <= range.max ? value : null;",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.55ms]"
+    },
+    {
+      "id": "web/schedules.js#number-shift#1#if (reply.status === 200 || reply.status === 201) {",
+      "line": 350,
+      "operator": "number-shift",
+      "before": "if (reply.status === 200 || reply.status === 201) {",
+      "after": "if (reply.status === 200 || reply.status === 202) {",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: true, text: result.stderrHead || null, note };",
+      "line": 159,
+      "operator": "logical-flip",
+      "before": "return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: true, text: result.stderrHead || null, note };",
+      "after": "return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: true, text: result.stderrHead && null, note };",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "line": 295,
+      "operator": "number-shift",
+      "before": "if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status !== 201 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#return { headline: t(\"schedules.test.empty\"), error: false, text: null, note: t(\"schedules.test.emptyNote\") };",
+      "line": 153,
+      "operator": "boolean-flip",
+      "before": "return { headline: t(\"schedules.test.empty\"), error: false, text: null, note: t(\"schedules.test.emptyNote\") };",
+      "after": "return { headline: t(\"schedules.test.empty\"), error: true, text: null, note: t(\"schedules.test.emptyNote\") };",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return text === key ? occurrence.state : text;",
+      "line": 120,
+      "operator": "statement-deletion",
+      "before": "return text === key ? occurrence.state : text;",
+      "after": "",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.30ms]"
+    },
+    {
+      "id": "web/schedules.js#number-shift#1#return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"2-digit\", minute: \"2-digit\", hourCycle: \"h23\" });",
+      "line": 98,
+      "operator": "number-shift",
+      "before": "return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"2-digit\", minute: \"2-digit\", hourCycle: \"h23\" });",
+      "after": "return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"2-digit\", minute: \"3-digit\", hourCycle: \"h23\" });",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.18ms]"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#cwd.spellcheck = false;",
+      "line": 415,
+      "operator": "boolean-flip",
+      "before": "cwd.spellcheck = false;",
+      "after": "cwd.spellcheck = true;",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return node;#copy2",
+      "line": 187,
+      "operator": "statement-deletion",
+      "before": "return node;",
+      "after": "",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#const note = found.length === 0 ? null : t(withheld ? \"schedules.test.stderrHidden\" : \"schedules.test.findings\", { found: foundText(found) });",
+      "line": 158,
+      "operator": "number-shift",
+      "before": "const note = found.length === 0 ? null : t(withheld ? \"schedules.test.stderrHidden\" : \"schedules.test.findings\", { found: foundText(found) });",
+      "after": "const note = found.length === 1 ? null : t(withheld ? \"schedules.test.stderrHidden\" : \"schedules.test.findings\", { found: foundText(found) });",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (reply.status === 200 || reply.status === 201) {",
+      "line": 350,
+      "operator": "number-shift",
+      "before": "if (reply.status === 200 || reply.status === 201) {",
+      "after": "if (reply.status === 201 || reply.status === 201) {",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (result === TEST_RUNNING) {",
+      "line": 501,
+      "operator": "equality-flip",
+      "before": "if (result === TEST_RUNNING) {",
+      "after": "if (result !== TEST_RUNNING) {",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#action(\"edit\", () => openForm(schedule)).disabled = waiting || s.form !== null;",
+      "line": 560,
+      "operator": "equality-flip",
+      "before": "action(\"edit\", () => openForm(schedule)).disabled = waiting || s.form !== null;",
+      "after": "action(\"edit\", () => openForm(schedule)).disabled = waiting || s.form === null;",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return node;",
+      "line": 182,
+      "operator": "statement-deletion",
+      "before": "return node;",
+      "after": "",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { ok: true, body: { name, rule: ruleOf(form), contentKind: form.contentKind, content: form.content, cwd: form.cwd.trim(), ...(script ? { scriptTimeoutS } : {}), workLimitMin } };",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "return { ok: true, body: { name, rule: ruleOf(form), contentKind: form.contentKind, content: form.content, cwd: form.cwd.trim(), ...(script ? { scriptTimeoutS } : {}), workLimitMin } };",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.41ms]"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#add.disabled = atLimit || s.form !== null;",
+      "line": 586,
+      "operator": "logical-flip",
+      "before": "add.disabled = atLimit || s.form !== null;",
+      "after": "add.disabled = atLimit && s.form !== null;",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#relational-flip#1#return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "line": 44,
+      "operator": "relational-flip",
+      "before": "return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "after": "return /^\\d+$/.test(text.trim()) && value >= range.min && value < range.max ? value : null;",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.53ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false };",
+      "line": 479,
+      "operator": "statement-deletion",
+      "before": "return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false };",
+      "after": "",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#sw.disabled = waiting || editing;",
+      "line": 544,
+      "operator": "logical-flip",
+      "before": "sw.disabled = waiting || editing;",
+      "after": "sw.disabled = waiting && editing;",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "line": 295,
+      "operator": "logical-flip",
+      "before": "if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status !== 200 || reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#1#if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "line": 255,
+      "operator": "logical-flip",
+      "before": "if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;",
+      "after": "if (s.form !== null && s.form.id !== null || !ids.has(s.form.id)) s.form = null;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (s.confirm === schedule.id) el.append(confirmBox(schedule));",
+      "line": 566,
+      "operator": "equality-flip",
+      "before": "if (s.confirm === schedule.id) el.append(confirmBox(schedule));",
+      "after": "if (s.confirm !== schedule.id) el.append(confirmBox(schedule));",
+      "killed": true,
+      "by": "a schedule row shows its name, cadence and next run, its switch and its actions; a skipped run names the work tha"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#return at === view ? place(doc.activeElement) : null;",
+      "line": 220,
+      "operator": "equality-flip",
+      "before": "return at === view ? place(doc.activeElement) : null;",
+      "after": "return at !== view ? place(doc.activeElement) : null;",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "after": "if (form.cadence === \"once\" || !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.44ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return el;",
+      "line": 576,
+      "operator": "statement-deletion",
+      "before": "return el;",
+      "after": "",
+      "killed": true,
+      "by": "a schedule row shows its name, cadence and next run, its switch and its actions; a skipped run names the work tha"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: true, text: result.stderrHead || null, note };",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: true, text: result.stderrHead || null, note };",
+      "after": "",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return findings.length === 0 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "line": 145,
+      "operator": "statement-deletion",
+      "before": "return findings.length === 0 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "after": "",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (reply.status === 200) return s.results.set(schedule.id, reply.body);",
+      "line": 280,
+      "operator": "statement-deletion",
+      "before": "if (reply.status === 200) return s.results.set(schedule.id, reply.body);",
+      "after": "",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#return { ok: true, body: { name, rule: ruleOf(form), contentKind: form.contentKind, content: form.content, cwd: form.cwd.trim(), ...(script ? { scriptTimeoutS } : {}), workLimitMin } };",
+      "line": 79,
+      "operator": "boolean-flip",
+      "before": "return { ok: true, body: { name, rule: ruleOf(form), contentKind: form.contentKind, content: form.content, cwd: form.cwd.trim(), ...(script ? { scriptTimeoutS } : {}), workLimitMin } };",
+      "after": "return { ok: false, body: { name, rule: ruleOf(form), contentKind: form.contentKind, content: form.content, cwd: form.cwd.trim(), ...(script ? { scriptTimeoutS } : {}), workLimitMin } };",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.46ms]"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#if (reply.status === 200 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "line": 272,
+      "operator": "logical-flip",
+      "before": "if (reply.status === 200 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "after": "if (reply.status === 200 && STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "killed": true,
+      "by": "the switch sends the whole schedule with its revision and the other state, and a refusal stays on the row [1.01ms"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#node.noValidate = true;",
+      "line": 370,
+      "operator": "boolean-flip",
+      "before": "node.noValidate = true;",
+      "after": "node.noValidate = false;",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (open) regain(control(form.id, form.id === null ? \"add\" : \"edit\"));",
+      "line": 356,
+      "operator": "equality-flip",
+      "before": "if (open) regain(control(form.id, form.id === null ? \"add\" : \"edit\"));",
+      "after": "if (open) regain(control(form.id, form.id !== null ? \"add\" : \"edit\"));",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (limits === null) return {};",
+      "line": 124,
+      "operator": "statement-deletion",
+      "before": "if (limits === null) return {};",
+      "after": "",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (s.mode === \"loading\") return [part(make(\"p\", \"update-note\", t(\"schedules.loading\")), \"loading\")];",
+      "line": 605,
+      "operator": "statement-deletion",
+      "before": "if (s.mode === \"loading\") return [part(make(\"p\", \"update-note\", t(\"schedules.loading\")), \"loading\")];",
+      "after": "",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { headline: t(\"schedules.test.empty\"), error: false, text: null, note: t(\"schedules.test.emptyNote\") };",
+      "line": 153,
+      "operator": "statement-deletion",
+      "before": "return { headline: t(\"schedules.test.empty\"), error: false, text: null, note: t(\"schedules.test.emptyNote\") };",
+      "after": "",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#const findings = code === \"secret_in_script\" && Array.isArray(body.findings) ? body.findings : [];",
+      "line": 144,
+      "operator": "logical-flip",
+      "before": "const findings = code === \"secret_in_script\" && Array.isArray(body.findings) ? body.findings : [];",
+      "after": "const findings = code === \"secret_in_script\" || Array.isArray(body.findings) ? body.findings : [];",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const findings = code === \"secret_in_script\" && Array.isArray(body.findings) ? body.findings : [];",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "const findings = code === \"secret_in_script\" && Array.isArray(body.findings) ? body.findings : [];",
+      "after": "const findings = code !== \"secret_in_script\" && Array.isArray(body.findings) ? body.findings : [];",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (shown.text !== null) box.append(make(\"pre\", \"update-ask-text\", shown.text));",
+      "line": 507,
+      "operator": "equality-flip",
+      "before": "if (shown.text !== null) box.append(make(\"pre\", \"update-ask-text\", shown.text));",
+      "after": "if (shown.text === null) box.append(make(\"pre\", \"update-ask-text\", shown.text));",
+      "killed": true,
+      "by": "a test run shows what the content gives: the output, no output, or the failure; the row's actions are off while i"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (text === key) return t(\"schedules.error.other\", { code });",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "if (text === key) return t(\"schedules.error.other\", { code });",
+      "after": "",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (status === 0) return t(\"schedules.error.offline\");",
+      "line": 138,
+      "operator": "statement-deletion",
+      "before": "if (status === 0) return t(\"schedules.error.offline\");",
+      "after": "",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#rows.date.row.hidden = fields.cadence.value !== \"once\";",
+      "line": 463,
+      "operator": "equality-flip",
+      "before": "rows.date.row.hidden = fields.cadence.value !== \"once\";",
+      "after": "rows.date.row.hidden = fields.cadence.value === \"once\";",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reply.status === 200 || reply.status === 201) {",
+      "line": 350,
+      "operator": "equality-flip",
+      "before": "if (reply.status === 200 || reply.status === 201) {",
+      "after": "if (reply.status !== 200 || reply.status === 201) {",
+      "killed": true,
+      "by": "a refused save keeps the form and what was typed and shows the gateway's reason; cancel closes it without a reque"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "line": 287,
+      "operator": "statement-deletion",
+      "before": "if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "after": "",
+      "killed": true,
+      "by": "run now tells what the gateway did with the run and reads the list again; a refusal is told on the row [1.58ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (occurrence.state === \"failed\") return t(\"schedules.state.failed\", { reason: reasonText(occurrence.reason) });",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "if (occurrence.state === \"failed\") return t(\"schedules.state.failed\", { reason: reasonText(occurrence.reason) });",
+      "after": "",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.36ms]"
+    },
+    {
+      "id": "web/schedules.js#relational-flip#0#if (size > (script ? limits.scriptBytes : limits.textChars)) return refuse(\"content\", \"content_too_long\");",
+      "line": 71,
+      "operator": "relational-flip",
+      "before": "if (size > (script ? limits.scriptBytes : limits.textChars)) return refuse(\"content\", \"content_too_long\");",
+      "after": "if (size >= (script ? limits.scriptBytes : limits.textChars)) return refuse(\"content\", \"content_too_long\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.51ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reason === null) return t(\"schedules.reason.none\");",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "if (reason === null) return t(\"schedules.reason.none\");",
+      "after": "if (reason !== null) return t(\"schedules.reason.none\");",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.35ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return node;#copy4",
+      "line": 558,
+      "operator": "statement-deletion",
+      "before": "return node;",
+      "after": "",
+      "killed": true,
+      "by": "a schedule row shows its name, cadence and next run, its switch and its actions; a skipped run names the work tha"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (status === 403) return t(\"schedules.error.forbidden\", { code });",
+      "line": 140,
+      "operator": "number-shift",
+      "before": "if (status === 403) return t(\"schedules.error.forbidden\", { code });",
+      "after": "if (status === 404) return t(\"schedules.error.forbidden\", { code });",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return t(\"schedules.rule.once\", { date: rule.date, time: rule.time });",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "return t(\"schedules.rule.once\", { date: rule.date, time: rule.time });",
+      "after": "",
+      "killed": true,
+      "by": "the cadence line names the rule in the UI language, weekdays in Monday-first order [0.28ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (occurrence.state === \"failed\") return t(\"schedules.state.failed\", { reason: reasonText(occurrence.reason) });",
+      "line": 117,
+      "operator": "equality-flip",
+      "before": "if (occurrence.state === \"failed\") return t(\"schedules.state.failed\", { reason: reasonText(occurrence.reason) });",
+      "after": "if (occurrence.state !== \"failed\") return t(\"schedules.state.failed\", { reason: reasonText(occurrence.reason) });",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.41ms]"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#rows.scriptTimeoutS.row.hidden = !script;",
+      "line": 462,
+      "operator": "negation-removal",
+      "before": "rows.scriptTimeoutS.row.hidden = !script;",
+      "after": "rows.scriptTimeoutS.row.hidden = script;",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#1#days: rule.kind === \"weekly\" ? [...rule.days] : [], time: rule.time, cwd: schedule.cwd === defaultCwd ? \"\" : schedule.cwd,",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "days: rule.kind === \"weekly\" ? [...rule.days] : [], time: rule.time, cwd: schedule.cwd === defaultCwd ? \"\" : schedule.cwd,",
+      "after": "days: rule.kind === \"weekly\" ? [...rule.days] : [], time: rule.time, cwd: schedule.cwd !== defaultCwd ? \"\" : schedule.cwd,",
+      "killed": true,
+      "by": "a saved schedule fills the form again, with the default folder shown as empty [0.35ms]"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#else note(schedule.id, refusal(reply), true);",
+      "line": 271,
+      "operator": "boolean-flip",
+      "before": "else note(schedule.id, refusal(reply), true);",
+      "after": "else note(schedule.id, refusal(reply), false);",
+      "killed": true,
+      "by": "the switch sends the whole schedule with its revision and the other state, and a refusal stays on the row [1.35ms"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (from !== null) regain(atPlace(from));",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "if (from !== null) regain(atPlace(from));",
+      "after": "if (from === null) regain(atPlace(from));",
+      "killed": true,
+      "by": "a delete the gateway refuses is told under the confirmation, which stays for another try; a schedule that is alre"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#if (reply.status === 200 || reply.status === 201) {",
+      "line": 350,
+      "operator": "logical-flip",
+      "before": "if (reply.status === 200 || reply.status === 201) {",
+      "after": "if (reply.status === 200 && reply.status === 201) {",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (blocker !== null) el.append(part(make(\"p\", \"enroll-message schedule-blocked\", t(\"schedules.blocked\", { title: deps.workTitle(blocker) ?? blocker })), \"blocked\"));",
+      "line": 549,
+      "operator": "equality-flip",
+      "before": "if (blocker !== null) el.append(part(make(\"p\", \"enroll-message schedule-blocked\", t(\"schedules.blocked\", { title: deps.workTitle(blocker) ?? blocker })), \"blocked\"));",
+      "after": "if (blocker === null) el.append(part(make(\"p\", \"enroll-message schedule-blocked\", t(\"schedules.blocked\", { title: deps.workTitle(blocker) ?? blocker })), \"blocked\"));",
+      "killed": true,
+      "by": "a schedule row shows its name, cadence and next run, its switch and its actions; a skipped run names the work tha"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return row;",
+      "line": 382,
+      "operator": "statement-deletion",
+      "before": "return row;",
+      "after": "",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (workLimitMin === null) return refuse(\"workLimitMin\", \"work_limit_range\");",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "if (workLimitMin === null) return refuse(\"workLimitMin\", \"work_limit_range\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.53ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (text !== undefined) node.textContent = text;",
+      "line": 181,
+      "operator": "equality-flip",
+      "before": "if (text !== undefined) node.textContent = text;",
+      "after": "if (text === undefined) node.textContent = text;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const editing = s.form?.id === schedule.id;",
+      "line": 534,
+      "operator": "equality-flip",
+      "before": "const editing = s.form?.id === schedule.id;",
+      "after": "const editing = s.form?.id !== schedule.id;",
+      "killed": true,
+      "by": "a schedule row shows its name, cadence and next run, its switch and its actions; a skipped run names the work tha"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (!s.recent.delete(id)) s.recent.add(id);",
+      "line": 313,
+      "operator": "negation-removal",
+      "before": "if (!s.recent.delete(id)) s.recent.add(id);",
+      "after": "if (s.recent.delete(id)) s.recent.add(id);",
+      "killed": true,
+      "by": "the recent button opens the last runs with their words, and a run that made a work offers its id for copying [1.1"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (workLimitMin === null) return refuse(\"workLimitMin\", \"work_limit_range\");",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "if (workLimitMin === null) return refuse(\"workLimitMin\", \"work_limit_range\");",
+      "after": "if (workLimitMin !== null) return refuse(\"workLimitMin\", \"work_limit_range\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.59ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { kind: \"weekly\", days: [...new Set(form.days)].sort((a, b) => a - b), time: form.time };",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "return { kind: \"weekly\", days: [...new Set(form.days)].sort((a, b) => a - b), time: form.time };",
+      "after": "",
+      "killed": true,
+      "by": "a valid form becomes the body the gateway's own check accepts [0.95ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return { kind: \"once\", date: form.date, time: form.time };",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "return { kind: \"once\", date: form.date, time: form.time };",
+      "after": "",
+      "killed": true,
+      "by": "a valid form becomes the body the gateway's own check accepts [1.04ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (!TIME.test(form.time)) return refuse(\"time\", \"time_required\");",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "if (!TIME.test(form.time)) return refuse(\"time\", \"time_required\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.47ms]"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (!view.isConnected) deps.body.replaceChildren(view, formHost);",
+      "line": 617,
+      "operator": "negation-removal",
+      "before": "if (!view.isConnected) deps.body.replaceChildren(view, formHost);",
+      "after": "if (view.isConnected) deps.body.replaceChildren(view, formHost);",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (form.content.trim() === \"\") return refuse(\"content\", \"content_required\");",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "if (form.content.trim() === \"\") return refuse(\"content\", \"content_required\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.47ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (!schedule.enabled) return t(\"schedules.next.off\");",
+      "line": 102,
+      "operator": "statement-deletion",
+      "before": "if (!schedule.enabled) return t(\"schedules.next.off\");",
+      "after": "",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.62ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "if (form.cadence === \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "after": "if (form.cadence !== \"once\" && !DATE.test(form.date)) return refuse(\"date\", \"date_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.51ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#1#if (reply.status === 200 || reply.status === 201) {",
+      "line": 350,
+      "operator": "equality-flip",
+      "before": "if (reply.status === 200 || reply.status === 201) {",
+      "after": "if (reply.status === 200 || reply.status !== 201) {",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const title = id === null ? t(\"schedules.add\") : t(\"schedules.form.edit\", { name: find(id).name });",
+      "line": 368,
+      "operator": "equality-flip",
+      "before": "const title = id === null ? t(\"schedules.add\") : t(\"schedules.form.edit\", { name: find(id).name });",
+      "after": "const title = id !== null ? t(\"schedules.add\") : t(\"schedules.form.edit\", { name: find(id).name });",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return findings.map(({ kind, count }) => t(\"schedules.finding\", { kind, count })).join(\", \");",
+      "line": 133,
+      "operator": "statement-deletion",
+      "before": "return findings.map(({ kind, count }) => t(\"schedules.finding\", { kind, count })).join(\", \");",
+      "after": "",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (s.mode === \"idle\") return;",
+      "line": 616,
+      "operator": "equality-flip",
+      "before": "if (s.mode === \"idle\") return;",
+      "after": "if (s.mode !== \"idle\") return;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (status === 403) return t(\"schedules.error.forbidden\", { code });",
+      "line": 140,
+      "operator": "statement-deletion",
+      "before": "if (status === 403) return t(\"schedules.error.forbidden\", { code });",
+      "after": "",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const open = s.form === form;",
+      "line": 352,
+      "operator": "equality-flip",
+      "before": "const open = s.form === form;",
+      "after": "const open = s.form !== form;",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (reply.status === 200) return s.results.set(schedule.id, reply.body);",
+      "line": 280,
+      "operator": "number-shift",
+      "before": "if (reply.status === 200) return s.results.set(schedule.id, reply.body);",
+      "after": "if (reply.status === 201) return s.results.set(schedule.id, reply.body);",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "line": 295,
+      "operator": "statement-deletion",
+      "before": "if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "after": "",
+      "killed": true,
+      "by": "a delete the gateway refuses is told under the confirmation, which stays for another try; a schedule that is alre"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (name === \"\") return refuse(\"name\", \"name_required\");",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "if (name === \"\") return refuse(\"name\", \"name_required\");",
+      "after": "if (name !== \"\") return refuse(\"name\", \"name_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.50ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (text === key) return t(\"schedules.error.other\", { code });",
+      "line": 143,
+      "operator": "equality-flip",
+      "before": "if (text === key) return t(\"schedules.error.other\", { code });",
+      "after": "if (text !== key) return t(\"schedules.error.other\", { code });",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "line": 73,
+      "operator": "number-shift",
+      "before": "if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "after": "if (form.cadence === \"weekly\" && form.days.length === 1) return refuse(\"days\", \"days_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.54ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return field;#copy3",
+      "line": 404,
+      "operator": "statement-deletion",
+      "before": "return field;",
+      "after": "",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return s.mode === \"failed\" ? failed() : full();",
+      "line": 606,
+      "operator": "statement-deletion",
+      "before": "return s.mode === \"failed\" ? failed() : full();",
+      "after": "",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"2-digit\", minute: \"2-digit\", hourCycle: \"h23\" });",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "return new Date(iso).toLocaleString(locale, { timeZone, month: \"numeric\", day: \"numeric\", weekday: \"short\", hour: \"2-digit\", minute: \"2-digit\", hourCycle: \"h23\" });",
+      "after": "",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.23ms]"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#form.save.disabled = true;",
+      "line": 345,
+      "operator": "boolean-flip",
+      "before": "form.save.disabled = true;",
+      "after": "form.save.disabled = false;",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return t(\"schedules.rule.daily\", { time: rule.time });",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "return t(\"schedules.rule.daily\", { time: rule.time });",
+      "after": "",
+      "killed": true,
+      "by": "the cadence line names the rule in the UI language, weekdays in Monday-first order [0.22ms]"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "if (form.cadence === \"weekly\" && form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "after": "if (form.cadence === \"weekly\" || form.days.length === 0) return refuse(\"days\", \"days_required\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.47ms]"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#for (const kept of [s.results, s.notes, s.recent]) for (const id of [...kept.keys()]) if (!ids.has(id)) kept.delete(id);",
+      "line": 256,
+      "operator": "negation-removal",
+      "before": "for (const kept of [s.results, s.notes, s.recent]) for (const id of [...kept.keys()]) if (!ids.has(id)) kept.delete(id);",
+      "after": "for (const kept of [s.results, s.notes, s.recent]) for (const id of [...kept.keys()]) if (ids.has(id)) kept.delete(id);",
+      "killed": true,
+      "by": "run now tells what the gateway did with the run and reads the list again; a refusal is told on the row [1.14ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return latest?.state === \"skipped_overlap\" && latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "return latest?.state === \"skipped_overlap\" && latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "after": "",
+      "killed": true,
+      "by": "the unfinished work that made the latest run skip is found from the newest record only [0.20ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#formHost.hidden = form === null;",
+      "line": 623,
+      "operator": "equality-flip",
+      "before": "formHost.hidden = form === null;",
+      "after": "formHost.hidden = form !== null;",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return nodes;",
+      "line": 590,
+      "operator": "statement-deletion",
+      "before": "return nodes;",
+      "after": "",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (turn !== s.reading) return;",
+      "line": 248,
+      "operator": "equality-flip",
+      "before": "if (turn !== s.reading) return;",
+      "after": "if (turn === s.reading) return;",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: true, text: result.stderrHead || null, note };",
+      "line": 159,
+      "operator": "boolean-flip",
+      "before": "return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: true, text: result.stderrHead || null, note };",
+      "after": "return { headline: t(\"schedules.state.failed\", { reason: reasonText(result.reason) }), error: false, text: result.stderrHead || null, note };",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const atPlace = (from) => [...view.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from);",
+      "line": 205,
+      "operator": "equality-flip",
+      "before": "const atPlace = (from) => [...view.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from);",
+      "after": "const atPlace = (from) => [...view.querySelectorAll(\"[data-action]\")].find((node) => place(node) !== from);",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reply.status === 200 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "line": 272,
+      "operator": "equality-flip",
+      "before": "if (reply.status === 200 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "after": "if (reply.status !== 200 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "killed": true,
+      "by": "the switch sends the whole schedule with its revision and the other state, and a refusal stays on the row [0.96ms"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#return latest?.state === \"skipped_overlap\" && latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "line": 167,
+      "operator": "logical-flip",
+      "before": "return latest?.state === \"skipped_overlap\" && latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "after": "return latest?.state === \"skipped_overlap\" || latest.reason?.startsWith(BLOCKED_BY) ? latest.reason.slice(BLOCKED_BY.length) : null;",
+      "killed": true,
+      "by": "the unfinished work that made the latest run skip is found from the newest record only [0.23ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#1#if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "line": 295,
+      "operator": "equality-flip",
+      "before": "if (reply.status !== 200 && reply.body?.error !== \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status !== 200 && reply.body?.error === \"not_found\") return note(schedule.id, refusal(reply), true);",
+      "killed": true,
+      "by": "a delete the gateway refuses is told under the confirmation, which stays for another try; a schedule that is alre"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return box;#copy2",
+      "line": 495,
+      "operator": "statement-deletion",
+      "before": "return box;",
+      "after": "",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#if (!STALE_LIST_CODES.includes(reply.body?.error)) return;",
+      "line": 360,
+      "operator": "negation-removal",
+      "before": "if (!STALE_LIST_CODES.includes(reply.body?.error)) return;",
+      "after": "if (STALE_LIST_CODES.includes(reply.body?.error)) return;",
+      "killed": true,
+      "by": "a refused save keeps the form and what was typed and shows the gateway's reason; cancel closes it without a reque"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return box;#copy4",
+      "line": 509,
+      "operator": "statement-deletion",
+      "before": "return box;",
+      "after": "",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (s.form === form) form.revision = find(form.id).revision;",
+      "line": 363,
+      "operator": "equality-flip",
+      "before": "if (s.form === form) form.revision = find(form.id).revision;",
+      "after": "if (s.form !== form) form.revision = find(form.id).revision;",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#return findings.length === 0 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "return findings.length === 0 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "after": "return findings.length !== 0 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return box;",
+      "line": 421,
+      "operator": "statement-deletion",
+      "before": "return box;",
+      "after": "",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (s.mode === \"loading\") return [part(make(\"p\", \"update-note\", t(\"schedules.loading\")), \"loading\")];",
+      "line": 605,
+      "operator": "equality-flip",
+      "before": "if (s.mode === \"loading\") return [part(make(\"p\", \"update-note\", t(\"schedules.loading\")), \"loading\")];",
+      "after": "if (s.mode !== \"loading\") return [part(make(\"p\", \"update-note\", t(\"schedules.loading\")), \"loading\")];",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#nameMax: limits.nameChars, textMax: limits.textChars, scriptKib: limits.scriptBytes / 1024, scriptMin: limits.scriptTimeoutS.min, scriptMax: limits.scriptTimeoutS.max,",
+      "line": 126,
+      "operator": "number-shift",
+      "before": "nameMax: limits.nameChars, textMax: limits.textChars, scriptKib: limits.scriptBytes / 1024, scriptMin: limits.scriptTimeoutS.min, scriptMax: limits.scriptTimeoutS.max,",
+      "after": "nameMax: limits.nameChars, textMax: limits.textChars, scriptKib: limits.scriptBytes / 1025, scriptMin: limits.scriptTimeoutS.min, scriptMax: limits.scriptTimeoutS.max,",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "line": 287,
+      "operator": "boolean-flip",
+      "before": "if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status !== 200) return note(schedule.id, refusal(reply), false);",
+      "killed": true,
+      "by": "run now tells what the gateway did with the run and reads the list again; a refusal is told on the row [1.62ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (form !== null) {",
+      "line": 631,
+      "operator": "equality-flip",
+      "before": "if (form !== null) {",
+      "after": "if (form === null) {",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#return s.mode === \"failed\" ? failed() : full();",
+      "line": 606,
+      "operator": "equality-flip",
+      "before": "return s.mode === \"failed\" ? failed() : full();",
+      "after": "return s.mode !== \"failed\" ? failed() : full();",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#note(schedule.id, t(`schedules.run.${reply.body.claim}`), reply.body.claim !== \"claimed\");",
+      "line": 288,
+      "operator": "equality-flip",
+      "before": "note(schedule.id, t(`schedules.run.${reply.body.claim}`), reply.body.claim !== \"claimed\");",
+      "after": "note(schedule.id, t(`schedules.run.${reply.body.claim}`), reply.body.claim === \"claimed\");",
+      "killed": true,
+      "by": "run now tells what the gateway did with the run and reads the list again; a refusal is told on the row [1.23ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (scriptTimeoutS === null) return refuse(\"scriptTimeoutS\", \"script_timeout_range\");",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "if (scriptTimeoutS === null) return refuse(\"scriptTimeoutS\", \"script_timeout_range\");",
+      "after": "",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.58ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#1#if (formHost.firstChild !== form) formHost.replaceChildren(...(form === null ? [] : [form]));",
+      "line": 622,
+      "operator": "equality-flip",
+      "before": "if (formHost.firstChild !== form) formHost.replaceChildren(...(form === null ? [] : [form]));",
+      "after": "if (formHost.firstChild !== form) formHost.replaceChildren(...(form !== null ? [] : [form]));",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#control(id, id === null ? \"add\" : \"edit\")?.focus();",
+      "line": 328,
+      "operator": "equality-flip",
+      "before": "control(id, id === null ? \"add\" : \"edit\")?.focus();",
+      "after": "control(id, id !== null ? \"add\" : \"edit\")?.focus();",
+      "killed": true,
+      "by": "a refused save keeps the form and what was typed and shows the gateway's reason; cancel closes it without a reque"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (reply.status !== 200) {",
+      "line": 249,
+      "operator": "number-shift",
+      "before": "if (reply.status !== 200) {",
+      "after": "if (reply.status !== 201) {",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (reply.status === 200 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "line": 272,
+      "operator": "number-shift",
+      "before": "if (reply.status === 200 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "after": "if (reply.status === 201 || STALE_LIST_CODES.includes(reply.body?.error)) await load();",
+      "killed": true,
+      "by": "the switch sends the whole schedule with its revision and the other state, and a refusal stays on the row [1.10ms"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (schedule.nextAt === null) return t(\"schedules.next.none\");",
+      "line": 103,
+      "operator": "statement-deletion",
+      "before": "if (schedule.nextAt === null) return t(\"schedules.next.none\");",
+      "after": "",
+      "killed": true,
+      "by": "the next run is shown in the gateway's time zone, and a schedule that is off or has no next time says so [0.68ms]"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#form.saving = true;",
+      "line": 344,
+      "operator": "boolean-flip",
+      "before": "form.saving = true;",
+      "after": "form.saving = false;",
+      "killed": true,
+      "by": "a save that is on its way is not sent twice and closes only its own form [7.06ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return box;#copy3",
+      "line": 503,
+      "operator": "statement-deletion",
+      "before": "return box;",
+      "after": "",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (scriptTimeoutS === null) return refuse(\"scriptTimeoutS\", \"script_timeout_range\");",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "if (scriptTimeoutS === null) return refuse(\"scriptTimeoutS\", \"script_timeout_range\");",
+      "after": "if (scriptTimeoutS !== null) return refuse(\"scriptTimeoutS\", \"script_timeout_range\");",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.63ms]"
+    },
+    {
+      "id": "web/schedules.js#boolean-flip#0#form.saving = false;",
+      "line": 348,
+      "operator": "boolean-flip",
+      "before": "form.saving = false;",
+      "after": "form.saving = true;",
+      "killed": true,
+      "by": "a refused save keeps the form and what was typed and shows the gateway's reason; cancel closes it without a reque"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const note = found.length === 0 ? null : t(withheld ? \"schedules.test.stderrHidden\" : \"schedules.test.findings\", { found: foundText(found) });",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "const note = found.length === 0 ? null : t(withheld ? \"schedules.test.stderrHidden\" : \"schedules.test.findings\", { found: foundText(found) });",
+      "after": "const note = found.length !== 0 ? null : t(withheld ? \"schedules.test.stderrHidden\" : \"schedules.test.findings\", { found: foundText(found) });",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#relational-flip#0#const withheld = result.stderrFindings.length > 0;",
+      "line": 156,
+      "operator": "relational-flip",
+      "before": "const withheld = result.stderrFindings.length > 0;",
+      "after": "const withheld = result.stderrFindings.length >= 0;",
+      "killed": true,
+      "by": "a test run reads as output, as no output, or as a failure with its reason and what the script wrote to stderr [0."
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#return findings.length === 0 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "line": 145,
+      "operator": "number-shift",
+      "before": "return findings.length === 0 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "after": "return findings.length === 1 ? text : `${text} ${t(\"schedules.error.findings\", { found: foundText(findings) })}`;",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#while (at && at !== view) at = at.parentNode;",
+      "line": 219,
+      "operator": "equality-flip",
+      "before": "while (at && at !== view) at = at.parentNode;",
+      "after": "while (at && at === view) at = at.parentNode;",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return t(\"schedules.rule.weekly\", { days: WEEKDAYS.filter((day) => rule.days.includes(day)).map((day) => t(`schedules.day.${day}`)).join(\", \"), time: rule.time });",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "return t(\"schedules.rule.weekly\", { days: WEEKDAYS.filter((day) => rule.days.includes(day)).map((day) => t(`schedules.day.${day}`)).join(\", \"), time: rule.time });",
+      "after": "",
+      "killed": true,
+      "by": "the cadence line names the rule in the UI language, weekdays in Monday-first order [0.32ms]"
+    },
+    {
+      "id": "web/schedules.js#logical-flip#0#return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "return /^\\d+$/.test(text.trim()) && value >= range.min && value <= range.max ? value : null;",
+      "after": "return /^\\d+$/.test(text.trim()) || value >= range.min && value <= range.max ? value : null;",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.56ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (from !== null) atPlace(from)?.focus();",
+      "line": 624,
+      "operator": "equality-flip",
+      "before": "if (from !== null) atPlace(from)?.focus();",
+      "after": "if (from === null) atPlace(from)?.focus();",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return at === view ? place(doc.activeElement) : null;",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "return at === view ? place(doc.activeElement) : null;",
+      "after": "",
+      "killed": true,
+      "by": "deleting asks first: the confirmation takes the focus on Keep, Keep sends nothing, and only the confirmation dele"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#return text === key ? reason : text;",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "return text === key ? reason : text;",
+      "after": "return text !== key ? reason : text;",
+      "killed": true,
+      "by": "each run state has its words, a failure names its reason, and an unknown state or reason shows as it is [0.36ms]"
+    },
+    {
+      "id": "web/schedules.js#negation-removal#0#note(id, copyNotice({ id: workId, ok }), !ok);",
+      "line": 302,
+      "operator": "negation-removal",
+      "before": "note(id, copyNotice({ id: workId, ok }), !ok);",
+      "after": "note(id, copyNotice({ id: workId, ok }), ok);",
+      "killed": true,
+      "by": "the recent button opens the last runs with their words, and a run that made a work offers its id for copying [2.1"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (schedules.length === 0) list.append(part(make(\"li\", \"device-empty\", t(\"schedules.empty\")), \"empty\"));",
+      "line": 582,
+      "operator": "equality-flip",
+      "before": "if (schedules.length === 0) list.append(part(make(\"li\", \"device-empty\", t(\"schedules.empty\")), \"empty\"));",
+      "after": "if (schedules.length !== 0) list.append(part(make(\"li\", \"device-empty\", t(\"schedules.empty\")), \"empty\"));",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (schedules.length === 0) list.append(part(make(\"li\", \"device-empty\", t(\"schedules.empty\")), \"empty\"));",
+      "line": 582,
+      "operator": "number-shift",
+      "before": "if (schedules.length === 0) list.append(part(make(\"li\", \"device-empty\", t(\"schedules.empty\")), \"empty\"));",
+      "after": "if (schedules.length === 1) list.append(part(make(\"li\", \"device-empty\", t(\"schedules.empty\")), \"empty\"));",
+      "killed": true,
+      "by": "opening the settings reads the list with the plain fetch and shows the time zone note, the empty line and the add"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (reply.status === 200) s.notes.delete(schedule.id);",
+      "line": 270,
+      "operator": "number-shift",
+      "before": "if (reply.status === 200) s.notes.delete(schedule.id);",
+      "after": "if (reply.status === 201) s.notes.delete(schedule.id);",
+      "killed": true,
+      "by": "a schedule change leaves the page with this page's owner proof, and an expired session is renewed once and the ch"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (status === 0) return t(\"schedules.error.offline\");",
+      "line": 138,
+      "operator": "number-shift",
+      "before": "if (status === 0) return t(\"schedules.error.offline\");",
+      "after": "if (status === 1) return t(\"schedules.error.offline\");",
+      "killed": true,
+      "by": "every refusal of the gateway has its own sentence with the limits filled in, and an unknown one shows its code [0"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#if (editing) return el;",
+      "line": 551,
+      "operator": "statement-deletion",
+      "before": "if (editing) return el;",
+      "after": "",
+      "killed": true,
+      "by": "editing opens the form with the schedule's name and saved values and sends them with the revision it was opened f"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#const script = form.contentKind === \"script\";",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "const script = form.contentKind === \"script\";",
+      "after": "const script = form.contentKind !== \"script\";",
+      "killed": true,
+      "by": "form validation names the first field that is wrong and builds no body [0.49ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return [line, retry];",
+      "line": 601,
+      "operator": "statement-deletion",
+      "before": "return [line, retry];",
+      "after": "",
+      "killed": true,
+      "by": "a list that cannot be read shows the reason and Retry, and Retry reads it again [2.99ms]"
+    },
+    {
+      "id": "web/schedules.js#statement-deletion#0#return list;",
+      "line": 528,
+      "operator": "statement-deletion",
+      "before": "return list;",
+      "after": "",
+      "killed": true,
+      "by": "the recent button opens the last runs with their words, and a run that made a work offers its id for copying [1.8"
+    },
+    {
+      "id": "web/schedules.js#number-shift#0#if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "line": 287,
+      "operator": "number-shift",
+      "before": "if (reply.status !== 200) return note(schedule.id, refusal(reply), true);",
+      "after": "if (reply.status !== 201) return note(schedule.id, refusal(reply), true);",
+      "killed": true,
+      "by": "run now tells what the gateway did with the run and reads the list again; a refusal is told on the row [1.14ms]"
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#s.form = schedule === null ? buildForm(null, emptyForm(s.listing.limits), null) : buildForm(schedule.id, formOf(schedule, s.listing.defaultCwd), schedule.revision);",
+      "line": 319,
+      "operator": "equality-flip",
+      "before": "s.form = schedule === null ? buildForm(null, emptyForm(s.listing.limits), null) : buildForm(schedule.id, formOf(schedule, s.listing.defaultCwd), schedule.revision);",
+      "after": "s.form = schedule !== null ? buildForm(null, emptyForm(s.listing.limits), null) : buildForm(schedule.id, formOf(schedule, s.listing.defaultCwd), schedule.revision);",
+      "killed": true,
+      "by": "adding a schedule sends the form through the owner request as JSON, then reads the list again and closes the form"
+    }
+  ]
+}

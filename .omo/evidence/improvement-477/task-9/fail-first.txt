@@ -1,0 +1,1401 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/scheduled-runs-web.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../web/i18n/schedules.js' from '~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/scheduled-runs-web.test.ts'
+-------------------------------
+
+
+test/unit/tour-web.test.ts:
+(pass) tour-web guard: 완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser [0.22ms]
+76 | 		m.writeTourDone(storage);
+77 | 		deepStrictEqual([storage.getItem("zgw.tour.done"), m.readTourDone(storage), m.autoStartWanted(storage)], ["1", true, false]);
+78 | 		deepStrictEqual([m.autoStartWanted({ getItem: () => "0" }), m.autoStartWanted({ getItem: () => "" }), m.autoStartWanted({ getItem: () => "1" })], [true, true, false]);
+79 | 	} },
+80 | 	{ name: "the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음", run: (m) => {
+81 | 		deepStrictEqual(m.TOUR_STEPS.map((step) => step.id), ["input", "sidebar", "profile", "newSession", "inbox", "agents", "agentCreate", "settings", "scheduledRuns"]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    'input',
+    'sidebar',
+    'profile',
+    'newSession',
+...
+    'settings',
+-   'scheduledRuns'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:81:3)
+(fail) tour-web guard: the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음 [3.03ms]
+(pass) tour-web guard: the dialogs close outermost first, each by its own close control [0.03ms]
+ 99 | 		const seen = [state.at];
+100 | 		for (let i = 0; i < 8; i++) {
+101 | 			state = m.tourTransition(state, "advance");
+102 | 			seen.push(state.at);
+103 | 		}
+104 | 		deepStrictEqual([seen, state.done, state.reason], [[0, 1, 2, 3, 4, 5, 6, 7, 8], false, "running"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    [
+      0,
+      1,
+      2,
+...
+    ],
++   true,
++   'finished'
+-   false,
+-   'running'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:104:3)
+(fail) tour-web guard: advance walks the nine steps and finishes after the last; skip ends where it is; an ended tour does not move [0.15ms]
+(pass) tour-web guard: a click, input or edit step without a usable element falls back to 다음; a 다음 step stays 다음; the hint names every way the step goes on [0.04ms]
+(pass) tour-web guard: a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's [0.04ms]
+(pass) tour-web guard: the profile step's keys: Esc and Enter in the open nickname field are the page's (keep or save the name), Esc anywhere else still skips, Tab still cycles [0.01ms]
+(pass) tour-web guard: the focus cycle wraps both ways and a focus outside it enters at the first or last stop [0.02ms]
+138 | 		deepStrictEqual([m.cycleIndex(3, -1, false), m.cycleIndex(3, -1, true), m.cycleIndex(3, 0, false), m.cycleIndex(3, 1, false), m.cycleIndex(3, 2, false)], [0, 2, 1, 2, 0]);
+139 | 		deepStrictEqual([m.cycleIndex(3, 0, true), m.cycleIndex(3, 1, true), m.cycleIndex(3, 2, true), m.cycleIndex(1, 0, false), m.cycleIndex(1, 0, true), m.cycleIndex(2, 1, false)], [2, 0, 1, 0, 0, 0]);
+140 | 	} },
+141 | 	{ name: "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on", run: (m) => {
+142 | 		const run = runTour(m);
+143 | 		strictEqual(run.count(), "1/9");
+        ^
+AssertionError: Expected values to be strictly equal:
+
+'1/8' !== '1/9'
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:143:3)
+(fail) tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on [3.24ms]
+160 | 		deepStrictEqual([viaSkip.tour.active(), viaSkip.storage.getItem("zgw.tour.done"), viaSkip.sent()], [false, "1", []]);
+161 | 	} },
+162 | 	{ name: "the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards", run: (m) => {
+163 | 		const run = runTour(m);
+164 | 		run.toStep(2);
+165 | 		strictEqual(run.count(), "2/9");
+        ^
+AssertionError: Expected values to be strictly equal:
+
+'2/8' !== '2/9'
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:165:3)
+(fail) tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards [2.96ms]
+191 | 		const shade = run.query("#zgw-tour .tour-shade")!;
+192 | 		shade.rect = { left: 0, top: 0, right: run.win.innerWidth, bottom: run.win.innerHeight };
+193 | 		shade.z = 10_000;
+194 | 		run.next().click();
+195 | 		run.win.flush();
+196 | 		deepStrictEqual([run.count(), run.tour.active()], ["3/9", true]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '3/8',
+-   '3/9',
+    true
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:196:3)
+(fail) tour-web guard: the next target is checked with the tour hidden, so the tour's own shade never counts as covering it [3.15ms]
+196 | 		deepStrictEqual([run.count(), run.tour.active()], ["3/9", true]);
+197 | 	} },
+198 | 	{ name: "the sidebar step's 다음: shown beside the rows with the hint that names both ways, it goes on without choosing a conversation, by click, Enter or Space, and frees the rows", run: (m) => {
+199 | 		const run = runTour(m);
+200 | 		run.toStep(2);
+201 | 		deepStrictEqual([run.count(), run.next().hidden, hintOf(run), run.query("#zgw-tour .tour-shield")!.hidden, run.query("#conv-list")!.hasAttribute("inert")],
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '2/8',
+-   '2/9',
+    false,
+    'tour.hint.clickNext',
+    true,
+    false
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:201:3)
+(fail) tour-web guard: the sidebar step's 다음: shown beside the rows with the hint that names both ways, it goes on without choosing a conversation, by click, Enter or Space, and frees the rows [2.28ms]
+214 | 	} },
+215 | 	{ name: "the profile step: it frames #owner-profile and leaves it usable (no shield, no inert mark), 다음 has the focus, a double-click opens the nickname field inside the hole, Enter saves through the page and Esc keeps the old name without ending the tour, and only 다음 goes on", run: (m) => {
+216 | 		const run = runTour(m);
+217 | 		run.toStep(3);
+218 | 		const shield = run.query("#zgw-tour .tour-shield")!;
+219 | 		deepStrictEqual([run.count(), run.doc.body.getAttribute("data-tour-step"), run.next().hidden, run.active(), shield.hidden, run.ownerProfile.hasAttribute("inert"), run.ownerProfile.hasAttribute("data-tour-inert")],
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '3/8',
+-   '3/9',
+    'profile',
+    false,
+    <ref *22> FakeEl {
+      attrs: Map(2) {
+        'class' => 'text-btn tour-next',
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:219:3)
+(fail) tour-web guard: the profile step: it frames #owner-profile and leaves it usable (no shield, no inert mark), 다음 has the focus, a double-click opens the nickname field inside the hole, Enter saves through the page and Esc keeps the old name without ending the tour, and only 다음 goes on [10.78ms]
+247 | 		deepStrictEqual([skipped.tour.active(), skipped.storage.getItem("zgw.tour.done")], [false, "1"]);
+248 | 	} },
+249 | 	{ name: "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed", run: (m) => {
+250 | 		const run = runTour(m);
+251 | 		run.toStep(4);
+252 | 		strictEqual(run.count(), "4/9");
+        ^
+AssertionError: Expected values to be strictly equal:
+
+'4/8' !== '4/9'
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:252:3)
+(fail) tour-web guard: the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed [4.42ms]
+283 | 		const navList = run.query("#agents-nav-list")!;
+284 | 		const showList = navList.onclick!;
+285 | 		navList.onclick = (event) => { lists.push("list"); return showList.call(navList, event); };
+286 | 		run.toggleAgents.onclick = () => { run.agents.hidden = false; body.replaceChildren(run.doc.createElement("form")); };
+287 | 		run.key(run.toggleAgents, "Enter");
+288 | 		deepStrictEqual([run.count(), run.active(), lists], ["7/9", run.query("#pe-new"), ["list"]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '7/8',
+-   '7/9',
+    <ref *17> FakeEl {
+      attrs: Map(2) {
+        'class' => 'text-btn primary',
+        'id' => 'pe-new'
+      },
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:288:3)
+(fail) tour-web guard: the agent step goes back to the agent list when the agents dialog opens on the editor [9.61ms]
+296 | 		deepStrictEqual([plain.count(), plain.active(), plainLists], ["7/9", plain.query("#pe-new"), []]);
+297 | 	} },
+298 | 	{ name: "the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, the settings click opens the dialog and goes on to the scheduled runs step, and 다음 there ends the tour with the done flag, the dialog open and its title focused, and frees the keys", run: (m) => {
+299 | 		const run = runTour(m);
+300 | 		run.toStep(5);
+301 | 		deepStrictEqual([run.count(), run.active(), ids(run.cycle()), run.toggleInbox.hasAttribute("data-tour-focus"), run.toggleInbox.hasAttribute("tabindex")], ["5/9", run.toggleInbox, ["text-btn tour-skip", "toggle-inbox"], false, false]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '5/8',
+-   '5/9',
+    <ref *12> FakeEl {
+      attrs: Map(3) {
+        'aria-expanded' => 'false',
+        'class' => 'text-btn inbox-toggle',
+        'id' => 'toggle-inbox'
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:301:3)
+(fail) tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, the settings click opens the dialog and goes on to the scheduled runs step, and 다음 there ends the tour with the done flag, the dialog open and its title focused, and frees the keys [8.26ms]
+331 | 		reopened.toStep(8);
+332 | 		const twice = pressed(reopened);
+333 | 		reopened.toggleSettings.click();
+334 | 		reopened.query("#settings-close")!.click();
+335 | 		reopened.win.flush();
+336 | 		deepStrictEqual([reopened.count(), reopened.settings.hidden, twice, reopened.active()], ["9/9", false, ["settings", "settings"], reopened.next()]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
++   '8/8',
++   true,
+-   '9/9',
+-   false,
+    [
+      'settings',
+-     'settings'
+    ],
++   <ref *12> FakeEl {
++     attrs: Map(3) {
++       'aria-expanded' => 'false',
++       'class' => 'text-btn',
++       'id' => 'toggle-settings'
+-   <ref *22> FakeEl {
+-     attrs: Map(2) {
+-       'class' => 'text-btn tour-next',
+-       'type' => 'button'
+      },
++     bubble: Map(0) {},
+-     bubble: Map(1) {
+-       'click' => [
+-         [Function (anonymous)]
+-       ]
+-     },
+      capture: Map(0) {},
+      children: [],
+      classList: {
+        add: [Function: add],
+        contains: [Function: contains],
+...
+      doc: <ref *1> FakeDocument {
++       activeElement: [Circular *12],
++       body: <ref *19> FakeEl {
+-       activeElement: <ref *23> FakeEl {
+-         attrs: Map(3) {
+-           'aria-expanded' => 'false',
+-           'class' => 'text-btn',
+-           'id' => 'toggle-settings'
+-         },
+-         bubble: Map(0) {},
+-         capture: Map(0) {},
+-         children: [],
+-         classList: {
+-           add: [Function: add],
+-           contains: [Function: contains],
+-           remove: [Function: remove],
+-           toggle: [Function: toggle]
+-         },
+-         dataset: {},
+-         disabled: false,
+-         doc: [Circular *1],
+-         hidden: false,
+-         nodeType: 1,
+-         onclick: [Function (anonymous)],
+-         parent: [Circular *11],
+-         rect: {
+-           bottom: 34,
+-           left: 950,
+-           right: 1020,
+-           top: 10
+-         },
+-         style: {},
+-         tag: 'button',
+-         text: '설정',
+-         value: '',
+-         visibleIf: null,
+-         z: 0
+-       },
+-       body: <ref *18> FakeEl {
+          attrs: Map(0) {},
+          bubble: Map(0) {},
+          capture: Map(0) {},
+          children: [
+            <ref *10> FakeEl {
+...
+                },
++               <ref *13> FakeEl {
+-               <ref *12> FakeEl {
+                  attrs: Map(1) {
+                    'class' => 'chat'
+                  },
+                  bubble: Map(0) {},
+                  capture: Map(0) {},
+...
+                        },
++                       [Circular *12]
+-                       FakeEl {
+-                         attrs: Map(3) {
+-                           'aria-expanded' => 'false',
+-                           'class' => 'text-btn',
+-                           'id' => 'toggle-settings'
+-                         },
+-                         bubble: Map(0) {},
+-                         capture: Map(0) {},
+-                         children: [],
+-                         classList: {
+-                           add: [Function: add],
+-                           contains: [Function: contains],
+-                           remove: [Function: remove],
+-                           toggle: [Function: toggle]
+-                         },
+-                         dataset: {},
+-                         disabled: false,
+-                         doc: [Circular *1],
+-                         hidden: false,
+-                         nodeType: 1,
+-                         onclick: [Function (anonymous)],
+-                         parent: [Circular *11],
+-                         rect: {
+-                           bottom: 34,
+-                           left: 950,
+-                           right: 1020,
+-                           top: 10
+-                         },
+-                         style: {},
+-                         tag: 'button',
+-                         text: '설정',
+-                         value: '',
+-                         visibleIf: null,
+-                         z: 0
+-                       }
+                      ],
+                      classList: {
+                        add: [Function: add],
+                        contains: [Function: contains],
+                        remove: [Function: remove],
+...
+                      onclick: null,
++                     parent: [Circular *13],
+-                     parent: [Circular *12],
+                      rect: {
+                        bottom: 48,
+                        left: 512,
+                        right: 1440,
+                        top: 0
+...
+                    },
++                   <ref *14> FakeEl {
+-                   <ref *13> FakeEl {
+                      attrs: Map(2) {
+                        'class' => 'composer',
+                        'id' => 'composer'
+                      },
+                      bubble: Map(0) {},
+...
+                          onclick: null,
++                         parent: [Circular *14],
+-                         parent: [Circular *13],
+                          rect: {
+                            bottom: 892,
+                            left: 620,
+                            right: 1300,
+                            top: 852
+...
+                      onclick: null,
++                     parent: [Circular *13],
+-                     parent: [Circular *12],
+                      rect: {
+                        bottom: 896,
+                        left: 520,
+                        right: 1430,
+                        top: 850
+...
+                },
++               <ref *15> FakeEl {
+-               <ref *14> FakeEl {
+                  attrs: Map(2) {
+                    'class' => 'inbox',
+                    'id' => 'inbox'
+                  },
+                  bubble: Map(0) {},
+...
+                      onclick: [Function: closeInbox],
++                     parent: [Circular *15],
+-                     parent: [Circular *14],
+                      rect: {
+                        bottom: 34,
+                        left: 1400,
+                        right: 1430,
+                        top: 10
+...
+                },
++               <ref *16> FakeEl {
+-               <ref *15> FakeEl {
+                  attrs: Map(2) {
+                    'class' => 'settings',
+                    'id' => 'settings'
+                  },
+                  bubble: Map(0) {},
+...
+                      onclick: null,
++                     parent: [Circular *16],
+-                     parent: [Circular *15],
+                      rect: {
+                        bottom: 34,
+                        left: 516,
+                        right: 700,
+                        top: 10
+...
+                      onclick: [Function (anonymous)],
++                     parent: [Circular *16],
+-                     parent: [Circular *15],
+                      rect: {
+                        bottom: 34,
+                        left: 900,
+                        right: 930,
+                        top: 10
+...
+                      onclick: null,
++                     parent: [Circular *16],
+-                     parent: [Circular *15],
+                      rect: null,
+                      style: {},
+                      tag: 'button',
+                      text: '안내 투어 다시 보기',
+                      value: '',
+...
+                      onclick: null,
++                     parent: [Circular *16],
+-                     parent: [Circular *15],
+                      rect: {
+                        bottom: 520,
+                        left: 500,
+                        right: 940,
+                        top: 300
+...
+                },
++               <ref *17> FakeEl {
+-               <ref *16> FakeEl {
+                  attrs: Map(2) {
+                    'class' => 'settings agents',
+                    'id' => 'agents'
+                  },
+                  bubble: Map(0) {},
+...
+                      onclick: [Function: renderAgentList],
++                     parent: [Circular *17],
+-                     parent: [Circular *16],
+                      rect: {
+                        bottom: 34,
+                        left: 600,
+                        right: 660,
+                        top: 10
+...
+                      onclick: [Function: closeAgents],
++                     parent: [Circular *17],
+-                     parent: [Circular *16],
+                      rect: {
+                        bottom: 34,
+                        left: 1000,
+                        right: 1030,
+                        top: 10
+...
+                      onclick: null,
++                     parent: [Circular *17],
+-                     parent: [Circular *16],
+                      rect: {
+                        bottom: 860,
+                        left: 400,
+                        right: 1040,
+                        top: 100
+...
+                },
++               <ref *18> FakeEl {
+-               <ref *17> FakeEl {
+                  attrs: Map(2) {
+                    'class' => 'settings manual',
+                    'id' => 'manual'
+                  },
+                  bubble: Map(0) {},
+...
+                      onclick: null,
++                     parent: [Circular *18],
+-                     parent: [Circular *17],
+                      rect: null,
+                      style: {},
+                      tag: 'button',
+                      text: '×',
+                      value: '',
+...
+              onclick: null,
++             parent: [Circular *19],
+-             parent: [Circular *18],
+              rect: {
+                bottom: 900,
+                left: 0,
+                right: 1440,
+                top: 0
+...
+            },
++           <ref *20> FakeEl {
+-           <ref *19> FakeEl {
+              attrs: Map(6) {
+                'aria-label' => 'App tour',
+                'aria-labelledby' => 'zgw-tour-text',
+                'aria-modal' => 'true',
+                'class' => 'tour',
+...
+                  onclick: null,
++                 parent: [Circular *20],
+-                 parent: [Circular *19],
+                  rect: null,
+                  style: {
+                    height: '4px',
+                    left: '0px',
+                    top: '0px',
+...
+                  onclick: null,
++                 parent: [Circular *20],
+-                 parent: [Circular *19],
+                  rect: null,
+                  style: {
+                    height: '36px',
+                    left: '1026px',
+                    top: '4px',
+...
+                  onclick: null,
++                 parent: [Circular *20],
+-                 parent: [Circular *19],
+                  rect: null,
+                  style: {
+                    height: '860px',
+                    left: '0px',
+                    top: '40px',
+...
+                  onclick: null,
++                 parent: [Circular *20],
+-                 parent: [Circular *19],
+                  rect: null,
+                  style: {
+                    height: '36px',
+                    left: '0px',
+                    top: '4px',
+...
+                  onclick: null,
++                 parent: [Circular *20],
+-                 parent: [Circular *19],
+                  rect: null,
+                  style: {
+                    height: '36px',
+                    left: '944px',
+                    top: '4px',
+...
+                  onclick: null,
++                 parent: [Circular *20],
+-                 parent: [Circular *19],
+                  rect: null,
+                  style: {
+                    height: '36px',
+                    left: '944px',
+                    top: '4px',
+...
+                },
++               <ref *21> FakeEl {
+-               <ref *20> FakeEl {
+                  attrs: Map(3) {
+                    'class' => 'tour-bubble',
+                    'data-side' => 'below',
+                    'tabindex' => '-1'
+                  },
+...
+                      onclick: null,
++                     parent: [Circular *21],
+-                     parent: [Circular *20],
+                      rect: null,
+                      style: {},
+                      tag: 'p',
+                      text: 'Settings holds the language, updates and device enrollment, and shows this tour again.',
+                      value: '',
+...
+                      onclick: null,
++                     parent: [Circular *21],
+-                     parent: [Circular *20],
+                      rect: null,
+                      style: {},
+                      tag: 'p',
+                      text: 'Click the highlighted part to go on.',
+                      value: '',
+...
+                    },
++                   <ref *22> FakeEl {
+-                   <ref *21> FakeEl {
+                      attrs: Map(1) {
+                        'class' => 'tour-foot'
+                      },
+                      bubble: Map(0) {},
+                      capture: Map(0) {},
+...
+                          onclick: null,
++                         parent: [Circular *22],
+-                         parent: [Circular *21],
+                          rect: null,
+                          style: {},
+                          tag: 'span',
+                          text: '8/8',
+                          value: '',
+...
+                        },
+-                       [Circular *22],
+                        FakeEl {
+                          attrs: Map(2) {
++                           'class' => 'text-btn tour-next',
++                           'type' => 'button'
++                         },
++                         bubble: Map(1) {
++                           'click' => [
++                             [Function (anonymous)]
++                           ]
++                         },
++                         capture: Map(0) {},
++                         children: [],
++                         classList: {
++                           add: [Function: add],
++                           contains: [Function: contains],
++                           remove: [Function: remove],
++                           toggle: [Function: toggle]
++                         },
++                         dataset: {},
++                         disabled: false,
++                         doc: [Circular *1],
++                         hidden: true,
++                         nodeType: 1,
++                         onclick: null,
++                         parent: [Circular *22],
++                         rect: null,
++                         style: {},
++                         tag: 'button',
++                         text: 'Next',
++                         value: '',
++                         visibleIf: null,
++                         z: 0
++                       },
++                       FakeEl {
++                         attrs: Map(2) {
+                            'class' => 'text-btn tour-skip',
+                            'type' => 'button'
+                          },
+                          bubble: Map(1) {
+                            'click' => [
+...
+                          onclick: null,
++                         parent: [Circular *22],
+-                         parent: [Circular *21],
+                          rect: null,
+                          style: {},
+                          tag: 'button',
+                          text: 'Skip',
+                          value: '',
+...
+                      onclick: null,
++                     parent: [Circular *21],
+-                     parent: [Circular *20],
+                      rect: null,
+                      style: {},
+                      tag: 'div',
+                      text: '',
+                      value: '',
+...
+                  onclick: null,
++                 parent: [Circular *20],
+-                 parent: [Circular *19],
+                  rect: null,
+                  style: {
+                    left: '985px',
+                    top: '52px'
+                  },
+...
+              onclick: null,
++             parent: [Circular *19],
+-             parent: [Circular *18],
+              rect: null,
+              style: {},
+              tag: 'div',
+              text: '',
+              value: '',
+...
+      },
++     hidden: false,
+-     hidden: true,
+      nodeType: 1,
++     onclick: [Function (anonymous)],
++     parent: [Circular *11],
++     rect: {
++       bottom: 34,
++       left: 950,
++       right: 1020,
++       top: 10
++     },
+-     onclick: null,
+-     parent: [Circular *21],
+-     rect: null,
+      style: {},
+      tag: 'button',
++     text: '설정',
+-     text: 'Next',
+      value: '',
+      visibleIf: null,
+      z: 0
+    }
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:336:3)
+(fail) tour-web guard: the 예약 실행 step opens Settings when the dialog is closed and never presses the button of a dialog that is already open [12.24ms]
+350 | 		const scrolled: unknown[] = [];
+351 | 		section.scrollIntoView = (...options: unknown[]) => { scrolled.push(options[0]); };
+352 | 		section.rect = { ...section.rect!, bottom: section.rect!.bottom + 130 };
+353 | 		run.win.mutate(section);
+354 | 		run.win.flush();
+355 | 		deepStrictEqual([scrolled.length > 0, scrolled[0], run.count()], [true, { block: "nearest", inline: "nearest" }, "9/9"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   undefined,
++   '8/8'
+-   true,
+-   {
+-     block: 'nearest',
+-     inline: 'nearest'
+-   },
+-   '9/9'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:355:3)
+(fail) tour-web guard: a 다음 step keeps its element in view when the page changes under it, and a step the user works in is not scrolled [6.72ms]
+362 | 	} },
+363 | 	{ name: "Esc on the 예약 실행 step ends the tour with the dialog open and the focus on its title; without an open dialog the focus goes back to where it was", run: (m) => {
+364 | 		const run = runTour(m);
+365 | 		run.toStep(9);
+366 | 		run.key(run.next(), "Escape");
+367 | 		deepStrictEqual([run.tour.active(), run.settings.hidden, run.active()], [false, false, run.query("#settings .settings-title")]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    false,
+    false,
++   <ref *12> FakeEl {
+-   <ref *15> FakeEl {
+      attrs: Map(3) {
++       'aria-expanded' => 'true',
++       'class' => 'text-btn',
++       'id' => 'toggle-settings'
+-       'class' => 'settings-title',
+-       'id' => 'settings-title',
+-       'tabindex' => '-1'
+      },
+      bubble: Map(0) {},
+      capture: Map(0) {},
+      children: [],
+      classList: {
+...
+      doc: <ref *1> FakeDocument {
++       activeElement: [Circular *12],
+-       activeElement: <ref *23> FakeEl {
+-         attrs: Map(3) {
+-           'aria-expanded' => 'true',
+-           'class' => 'text-btn',
+-           'id' => 'toggle-settings'
+-         },
+-         bubble: Map(0) {},
+-         capture: Map(0) {},
+-         children: [],
+-         classList: {
+-           add: [Function: add],
+-           contains: [Function: contains],
+-           remove: [Function: remove],
+-           toggle: [Function: toggle]
+-         },
+-         dataset: {},
+-         disabled: false,
+-         doc: [Circular *1],
+-         hidden: false,
+-         nodeType: 1,
+-         onclick: [Function (anonymous)],
+-         parent: [Circular *11],
+-         rect: {
+-           bottom: 34,
+-           left: 950,
+-           right: 1020,
+-           top: 10
+-         },
+-         style: {},
+-         tag: 'button',
+-         text: '설정',
+-         value: '',
+-         visibleIf: null,
+-         z: 0
+-       },
+        body: <ref *19> FakeEl {
+          attrs: Map(0) {},
+          bubble: Map(0) {},
+          capture: Map(0) {},
+          children: [
+...
+                },
++               <ref *13> FakeEl {
+-               <ref *12> FakeEl {
+                  attrs: Map(1) {
+                    'class' => 'chat'
+                  },
+                  bubble: Map(0) {},
+                  capture: Map(0) {},
+...
+                        },
++                       [Circular *12]
+-                       FakeEl {
+-                         attrs: Map(3) {
+-                           'aria-expanded' => 'true',
+-                           'class' => 'text-btn',
+-                           'id' => 'toggle-settings'
+-                         },
+-                         bubble: Map(0) {},
+-                         capture: Map(0) {},
+-                         children: [],
+-                         classList: {
+-                           add: [Function: add],
+-                           contains: [Function: contains],
+-                           remove: [Function: remove],
+-                           toggle: [Function: toggle]
+-                         },
+-                         dataset: {},
+-                         disabled: false,
+-                         doc: [Circular *1],
+-                         hidden: false,
+-                         nodeType: 1,
+-                         onclick: [Function (anonymous)],
+-                         parent: [Circular *11],
+-                         rect: {
+-                           bottom: 34,
+-                           left: 950,
+-                           right: 1020,
+-                           top: 10
+-                         },
+-                         style: {},
+-                         tag: 'button',
+-                         text: '설정',
+-                         value: '',
+-                         visibleIf: null,
+-                         z: 0
+-                       }
+                      ],
+                      classList: {
+                        add: [Function: add],
+                        contains: [Function: contains],
+                        remove: [Function: remove],
+...
+                      onclick: null,
++                     parent: [Circular *13],
+-                     parent: [Circular *12],
+                      rect: {
+                        bottom: 48,
+                        left: 512,
+                        right: 1440,
+                        top: 0
+...
+                    },
++                   <ref *14> FakeEl {
+-                   <ref *13> FakeEl {
+                      attrs: Map(2) {
+                        'class' => 'composer',
+                        'id' => 'composer'
+                      },
+                      bubble: Map(0) {},
+...
+                          onclick: null,
++                         parent: [Circular *14],
+-                         parent: [Circular *13],
+                          rect: {
+                            bottom: 892,
+                            left: 620,
+                            right: 1300,
+                            top: 852
+...
+                      onclick: null,
++                     parent: [Circular *13],
+-                     parent: [Circular *12],
+                      rect: {
+                        bottom: 896,
+                        left: 520,
+                        right: 1430,
+                        top: 850
+...
+                },
++               <ref *15> FakeEl {
+-               <ref *14> FakeEl {
+                  attrs: Map(2) {
+                    'class' => 'inbox',
+                    'id' => 'inbox'
+                  },
+                  bubble: Map(0) {},
+...
+                      onclick: [Function: closeInbox],
++                     parent: [Circular *15],
+-                     parent: [Circular *14],
+                      rect: {
+                        bottom: 34,
+                        left: 1400,
+                        right: 1430,
+                        top: 10
+...
+                  children: [
+-                   [Circular *15],
+                    FakeEl {
++                     attrs: Map(3) {
++                       'class' => 'settings-title',
++                       'id' => 'settings-title',
++                       'tabindex' => '-1'
++                     },
++                     bubble: Map(0) {},
++                     capture: Map(0) {},
++                     children: [],
++                     classList: {
++                       add: [Function: add],
++                       contains: [Function: contains],
++                       remove: [Function: remove],
++                       toggle: [Function: toggle]
++                     },
++                     dataset: {},
++                     disabled: false,
++                     doc: [Circular *1],
++                     hidden: false,
++                     nodeType: 1,
++                     onclick: null,
++                     parent: [Circular *16],
++                     rect: {
++                       bottom: 34,
++                       left: 516,
++                       right: 700,
++                       top: 10
++                     },
++                     style: {},
++                     tag: 'h2',
++                     text: '설정',
++                     value: '',
++                     visibleIf: null,
++                     z: 0
++                   },
++                   FakeEl {
+                      attrs: Map(2) {
+                        'class' => 'icon-btn settings-close',
+                        'id' => 'settings-close'
+                      },
+                      bubble: Map(0) {},
+...
+      nodeType: 1,
++     onclick: [Function (anonymous)],
++     parent: [Circular *11],
+-     onclick: null,
+-     parent: [Circular *16],
+      rect: {
+        bottom: 34,
++       left: 950,
++       right: 1020,
+-       left: 516,
+-       right: 700,
+        top: 10
+      },
+      style: {},
++     tag: 'button',
+-     tag: 'h2',
+      text: '설정',
+      value: '',
+      visibleIf: null,
+      z: 0
+    }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:367:3)
+(fail) tour-web guard: Esc on the 예약 실행 step ends the tour with the dialog open and the focus on its title; without an open dialog the focus goes back to where it was [10.18ms]
+(pass) tour-web guard: Esc skips from any step, also with nothing focused, and removes every tab stop and inert mark the tour added [5.31ms]
+390 | 	{ name: "a step whose element is missing is skipped on the keyboard path too", run: (m) => {
+391 | 		const run = runTour(m);
+392 | 		run.toggleInbox.remove();
+393 | 		run.toStep(4);
+394 | 		run.key(run.next(), "Enter");
+395 | 		deepStrictEqual([run.count(), run.active()], ["6/9", run.toggleAgents]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '6/8',
+-   '6/9',
+    <ref *12> FakeEl {
+      attrs: Map(3) {
+        'aria-expanded' => 'false',
+        'class' => 'text-btn',
+        'id' => 'toggle-agents'
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:395:3)
+(fail) tour-web guard: a step whose element is missing is skipped on the keyboard path too [7.84ms]
+396 | 	} },
+397 | 	{ name: "on the phone the sidebar step opens the drawer so the rows are shown and focusable, the profile step opens it again with the profile shown, the drawer closes after that step, and the full-screen inbox is closed before the agents button is framed", run: (m) => {
+398 | 		const run = runTour(m, { phone: true });
+399 | 		deepStrictEqual([run.ownerProfile.isShown(), run.query(".sidebar")!.isShown()], [false, false]);
+400 | 		run.toStep(2);
+401 | 		deepStrictEqual([run.count(), run.app.classList.contains("tour-drawer"), run.rows()[0]!.isShown(), run.ownerProfile.isShown(), run.active()], ["2/9", true, true, false, run.rows()[0]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '2/8',
+-   '2/9',
+    true,
+    true,
+    false,
+    <ref *2> FakeEl {
+      attrs: Map(3) {
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:401:3)
+(fail) tour-web guard: on the phone the sidebar step opens the drawer so the rows are shown and focusable, the profile step opens it again with the profile shown, the drawer closes after that step, and the full-screen inbox is closed before the agents button is framed [5.89ms]
+410 | 		run.key(run.toggleInbox, "Enter");
+411 | 		deepStrictEqual([run.count(), run.toggleInbox.getAttribute("aria-expanded"), run.inbox.hidden, run.active()], ["6/9", "false", true, run.toggleAgents]);
+412 | 	} },
+413 | 	{ name: "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 stays, the composer is focused and typing goes on", run: (m) => {
+414 | 		const run = runTour(m, { disabledInput: true });
+415 | 		deepStrictEqual([run.count(), run.next().hidden, run.query("#zgw-tour .tour-shield")!.hidden, run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert"), run.active(), ids(run.cycle())],
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '1/8',
+-   '1/9',
+    false,
+    false,
+    true,
+    true,
+    <ref *22> FakeEl {
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:415:3)
+(fail) tour-web guard: T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 stays, the composer is focused and typing goes on [5.56ms]
+431 | 		const renamed = run.query("#zgw-tour .tour-text")!.textContent;
+432 | 		deepStrictEqual([renamed.includes("지민"), renamed.includes("Zig")], [true, false]);
+433 | 		run.input.disabled = true;
+434 | 		run.win.mutate(run.input);
+435 | 		run.win.flush();
+436 | 		deepStrictEqual([run.count(), run.next().hidden, run.query("#zgw-tour .tour-shield")!.hidden, run.input.hasAttribute("data-tour-inert"), run.active(), ids(run.cycle())],
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '1/8',
+-   '1/9',
+    false,
+    false,
+    true,
+    <ref *22> FakeEl {
+      attrs: Map(2) {
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:436:3)
+(fail) tour-web guard: T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and the mark is released; the sentence follows the agent's name while the step is shown [5.64ms]
+441 | 	{ name: "T23-B3 sidebar step: rows that arrive late turn the 다음-only step into the row click (다음 stays) with the lists freed, rows that vanish turn it back into 다음 with the lists inert, and a target without a size does not break the paint", run: (m) => {
+442 | 		const late = runTour(m);
+443 | 		for (const row of late.rows()) row.remove();
+444 | 		late.toStep(2);
+445 | 		const lists = () => [late.query("#conv-list")!, late.query("#agent-group")!].map((el) => el.hasAttribute("inert") && el.hasAttribute("data-tour-inert"));
+446 | 		deepStrictEqual([late.count(), late.next().hidden, lists(), late.active()], ["2/9", false, [true, true], late.next()]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '2/8',
+-   '2/9',
+    false,
+    [
+      true,
+      true
+    ],
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:446:3)
+(fail) tour-web guard: T23-B3 sidebar step: rows that arrive late turn the 다음-only step into the row click (다음 stays) with the lists freed, rows that vanish turn it back into 다음 with the lists inert, and a target without a size does not break the paint [6.50ms]
+483 | 	} },
+484 | 	{ name: "다음 shows on 다음 and profile steps and on the steps marked with it (composer, sidebar), never on another click step; it goes on without sending or typing, and the step mark that draws the composer outline follows the step and goes when the tour ends", run: (m) => {
+485 | 		deepStrictEqual([m.nextShown("input", { next: true }), m.nextShown("input", {}), m.nextShown("next", {}), m.nextShown("edit", {}), m.nextShown("click", {}), m.nextShown("click", { next: true }), m.nextShown("click", { next: false }), m.TOUR_STEP_ATTR],
+486 | 			[true, false, true, true, false, true, false, "data-tour-step"]);
+487 | 		const run = runTour(m);
+488 | 		deepStrictEqual([run.count(), run.next().hidden, run.doc.body.getAttribute("data-tour-step")], ["1/9", false, "input"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '1/8',
+-   '1/9',
+    false,
+    'input'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:488:3)
+(fail) tour-web guard: 다음 shows on 다음 and profile steps and on the steps marked with it (composer, sidebar), never on another click step; it goes on without sending or typing, and the step mark that draws the composer outline follows the step and goes when the tour ends [3.31ms]
+501 | 		strictEqual(run.count(), "6/9");
+502 | 		run.key(run.toggleAgents, "Escape");
+503 | 		deepStrictEqual([run.tour.active(), run.doc.body.hasAttribute("data-tour-step")], [false, false]);
+504 | 	} },
+505 | 	{ name: "the step label counts from one of nine", run: (m) => {
+506 | 		deepStrictEqual([m.stepLabel(0), m.stepLabel(8), m.stepLabel(1, 3)], ["1/9", "9/9", "2/3"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '1/8',
++   '9/8',
+-   '1/9',
+-   '9/9',
+    '2/3'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:506:3)
+(fail) tour-web guard: the step label counts from one of nine [2.73ms]
+(pass) tour-web guard: the composer sentence takes the agent's name with exactly one particle in Korean and bare in English [2.29ms]
+(pass) tour-web guard: the hole is the padded union of the sized target boxes, clamped to the screen [3.27ms]
+(pass) tour-web guard: the four shades leave only the hole open [3.01ms]
+(pass) tour-web guard: the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen [2.78ms]
+547 | 	} },
+548 | 	{ name: "F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never drawn over the bubble, and the mark goes when the tour ends or is skipped", run: (m) => {
+549 | 		const run = runTour(m);
+550 | 		strictEqual(run.doc.body.hasAttribute("data-tip-quiet"), true);
+551 | 		run.toStep(5);
+552 | 		deepStrictEqual([run.count(), run.doc.body.hasAttribute("data-tip-quiet")], ["5/9", true]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '5/8',
+-   '5/9',
+    true
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.guards.ts:552:3)
+(fail) tour-web guard: F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never drawn over the bubble, and the mark goes when the tour ends or is skipped [5.43ms]
+21 | afterEach(() => setLanguage("en"));
+22 | 
+23 | for (const guard of GUARDS) test(`tour-web guard: ${guard.name}`, () => guard.run(web));
+24 | 
+25 | test("every target of the nine steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog", () => {
+26 | 	expect(web.TOUR_STEPS).toHaveLength(9);
+                             ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 9
+Received length: 8
+
+      at <anonymous> (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.test.ts:26:25)
+(fail) every target of the nine steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog [3.65ms]
+(pass) the settings dialog holds 안내 투어 다시 보기, and app.js installs the tour once, starts it once at boot only without the done flag, and replays it from that button [3.13ms]
+(pass) the stylesheet draws the tour above every dialog and below the page tooltip, and shows the sidebar drawer only at phone widths [8.28ms]
+89 | 		}
+90 | 		return seen;
+91 | 	};
+92 | 	const enter = () => { press(page.doc, page.doc.activeElement, "Enter"); page.win.flush(); };
+93 | 	tour.start();
+94 | 	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["1/9", "input", ["text-btn tour-next", "text-btn tour-skip", "input"]]);
+                                                               ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "1/9",
++   "1/8",
+    "input",
+    [
+      "text-btn tour-next",
+      "text-btn tour-skip",
+      "input",
+    ],
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.test.ts:94:59)
+(fail) gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 다음 and 건너뛰기, and the 새 세션 step never rotates from the keyboard [2.83ms]
+(pass) F3 V2: the tour marks the page quiet and the stylesheet keeps every page tooltip out of sight while that mark is there [2.29ms]
+(pass) web/tour.d.ts declares every export of web/tour.js [3.16ms]
+140 | 	expect(dictionaryProblems(tourStrings)).toEqual([]);
+141 | 	const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+142 | 	for (const key of Object.keys(tourStrings.en)) expect(names(tourStrings.ko[key]!), key).toEqual(names(tourStrings.en[key]!));
+143 | 	expect(Object.keys(tourStrings.en).filter((key) => !key.startsWith("tour."))).toEqual([]);
+144 | 	setLanguage("ko");
+145 | 	expect(web.stepLabel(2)).toBe("3/9");
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: "3/9"
+Received: "3/8"
+
+      at <anonymous> (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/tour-web.test.ts:145:27)
+(fail) the tour dictionary has the same keys, no blank text and the same placeholders in English and Korean [4.61ms]
+
+test/unit/settings-i18n-web.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../web/i18n/schedules.js' from '~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/settings-i18n-web.test.ts'
+-------------------------------
+
+
+test/unit/web-i18n-c.test.ts:
+(pass) web i18n guard: commands-understand-korean-and-english-in-any-ui-language [7.36ms]
+(pass) web i18n guard: commands-english-names-of-the-status-devices-and-read-commands [2.92ms]
+(pass) web i18n guard: commands-leave-ordinary-chat-alone [2.47ms]
+(pass) web i18n guard: wake-and-cancel-words-work-in-both-languages [2.56ms]
+(pass) web i18n guard: triple-hey-needs-three-calls-in-either-language [2.50ms]
+(pass) web i18n guard: last-sent-strip-follows-the-ui-language [6.76ms]
+(pass) web i18n guard: work-id-copy-toast-follows-the-ui-language [6.17ms]
+(pass) web i18n guard: voice-texts-follow-the-ui-language [7.49ms]
+(pass) web i18n guard: voice-install-progress-and-retry-text [9.47ms]
+(pass) web i18n guard: notification-errors-follow-the-ui-language-when-shown [6.55ms]
+(pass) the dictionaries of these modules have the same keys, no blank text and the same placeholders in en and ko [3.72ms]
+(pass) the icon editor refuses a wrong file in the UI language [7.04ms]
+(pass) blank names and built-in defaults become the default of the UI language [12.45ms]
+(pass) the notification status line follows the UI language while saving, waiting and checking [6.29ms]
+
+test/unit/agent-tool-web.test.ts:
+(pass) guard: a-tool-grant-is-detected-only-from-the-server-purpose-and-digest [0.14ms]
+250 | 		strictEqual(m.toolGrantPayload(toolDecision())?.proposalDigest, DIGEST);
+251 | 	} },
+252 | 	{ name: "every-294-tool-card-answer-needs-the-owner-client-and-an-ordinary-card-does-not", run: ({ decisions: m }) => {
+253 | 		deepStrictEqual(["agent_tool_grant", "agent_tool_action", "agent_tool_migration"].map((purpose) => m.ownerAnswerRequired(toolDecision({ purpose }))), [true, true, true]);
+254 | 		// Improvement 477: main's proposal of a scheduled run is applied only for the verified owner, like a tool card.
+255 | 		strictEqual(m.ownerAnswerRequired(toolDecision({ purpose: "scheduled_run_proposal" })), true);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/agent-tool-web.guards.ts:255:3)
+      at ~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/test/unit/agent-tool-web.test.ts:31:15
+(fail) guard: every-294-tool-card-answer-needs-the-owner-client-and-an-ordinary-card-does-not [0.33ms]
+(pass) guard: the-feature-and-owner-headers-carry-the-exact-names-the-gateway-checks [0.04ms]
+(pass) guard: the-client-nonce-answer-is-read-and-an-expired-session-is-recognised-without-a-replay [0.05ms]
+(pass) guard: the-korean-card-names-the-tool-without-an-operation-row [4.95ms]
+(pass) guard: an-action-card-shows-the-one-shot-copy-with-the-exact-element-and-value-and-takes-the-structured-answer [8.77ms]
+(pass) guard: the-english-card-uses-the-english-dictionary-labels [3.85ms]
+(pass) guard: tool-and-operation-names-fall-back-to-the-identifier-not-to-an-empty-string [0.11ms]
+(pass) guard: composing-a-tool-grant-answer-sends-only-the-server-choice-and-the-proposal-digest [0.06ms]
+(pass) guard: a-plain-confirm-free-text-or-saved-choice-never-becomes-a-grant [0.07ms]
+(pass) guard: the-ordinary-composer-keeps-every-method-rule-beside-the-tool-clause [0.13ms]
+(pass) guard: saved-choices-of-ordinary-methods-stay-readable-beside-the-tool-clause [4.33ms]
+(pass) guard: allow-needs-no-tab-even-for-old-selection-cards [0.11ms]
+(pass) guard: catalog-search-returns-one-tool-with-all-operations-and-any-grant [0.20ms]
+(pass) guard: adding-a-tool-sends-every-catalog-operation-without-aliasing [0.07ms]
+(pass) guard: catalog-search-skips-malformed-tool-rows-before-reading-their-fields [0.04ms]
+(pass) guard: server-codes-of-the-card-are-explained-in-words-never-shown-raw [16.98ms]
+(pass) guard: the-committed-answer-decides-the-outcome-line-with-the-design-copy [8.30ms]
+(pass) guard: scope-lines-describe-known-scopes-and-never-print-an-opaque-handle [0.23ms]
+(pass) guard: the-card-falls-back-to-the-tool-name-alone-and-to-the-generic-forbidden-text [4.57ms]
+(pass) guard: the-permission-list-request-is-bound-to-the-agent-and-the-cursor [0.05ms]
+(pass) guard: grant-rows-carry-tool-target-and-the-design-state-labels-without-operation-copy [9.68ms]
+(pass) guard: the-access-summary-names-the-state-and-the-policy-revision [9.22ms]
+(pass) guard: revoke-and-revoke-all-requests-carry-the-expected-revisions-and-the-operation-id [0.08ms]
+(pass) guard: the-edit-request-keeps-grant-operations-and-sends-only-the-draft-scope [0.07ms]
+(pass) guard: a-scope-draft-starts-from-the-grant-and-lists-only-its-editable-values [0.09ms]
+(pass) guard: scope-text-parses-comma-and-line-lists-trimmed-and-deduplicated [0.07ms]
+(pass) guard: an-edit-is-classified-as-unchanged-narrowing-or-widening-with-the-exact-differences [8.60ms]
+(pass) guard: a-revoke-answer-marks-the-grant-revoked-moves-the-policy-revision-and-names-the-running-work [8.49ms]
+(pass) guard: permission-answers-are-interpreted-by-status-and-code [0.09ms]
+(pass) guard: a-policy-event-reloads-only-the-open-agent-at-a-newer-revision [0.04ms]
+(pass) guard: editor-errors-are-explained-in-words-never-as-codes [12.54ms]
+(pass) Q02: the inbox grant card shows the tool alone and allow sends only the server choice and digest [3.22ms]
+(pass) F3 D3: the card of an agent conversation is headed by that conversation's title, not its id [2.79ms]
+(pass) Q03: deny sends the deny choice, a locked card takes no click, and a resolved card shows the outcome line instead of buttons [3.30ms]
+(pass) Q19: an ordinary confirm keeps its yes/no form and primary button; only the tool purpose gets the grant card [1.92ms]
+(pass) an old pending tab-selection card has no picker and allow grants the tool directly [1.57ms]
+(pass) the English card renders the English dictionary labels on the same DOM [6.39ms]
+(pass) C3: every decision read carries the feature header and a tool grant answer carries the owner headers after one client issue [1.94ms]
+(pass) C3/C8 live: an agent_tool_action card's allow, and a migration card's answer, carry the owner headers like a grant answer [2.29ms]
+(pass) C3: a refused client issue explains itself and sends no answer; an expired nonce is explained and the POST is not replayed [2.89ms]
+(pass) Q17: the editor lists every grant with tool, target, state chip and an accessible switch; switching off revokes at once without a second confirmation [4.41ms]
+(pass) Q17: a revoked row keeps its switch off and disabled with the re-allow explanation; a busy row disables its controls; blocked access shows no access [8.96ms]
+(pass) Q17: scope editing narrows at once and announces a widening before the request; the draft survives a conflict note [4.50ms]
+(pass) C10: revoke all asks once inline, keeps the keep action first, and only the danger confirmation calls the request; pending requests link to the inbox [3.03ms]
+(pass) the editor section explains loading, an older gateway, a failure with retry, and an empty list; opening another agent loads its list [15.49ms]
+(pass) the editor in English renders the English labels on the same DOM [8.00ms]
+(pass) app.js wiring: detail loads send the feature header, the policy event reloads the editor, and the agent editor mounts the section once [2.75ms]
+(pass) desktop styles use the existing tokens: the card rows are a two-column list, the rows reuse the list row look, chips get state tints [0.76ms]
+(pass) phone styles (640px): the card list stacks, every control reaches 44px, the rows wrap and the actions take the full width [0.18ms]
+(pass) every new key exists in both languages with natural polite Korean and natural English [1759.38ms]
+(pass) T26 H: 51 grants load page by page with the cursor; the 51st grant is listed, switchable and revoked by its own request [8.28ms]
+(pass) T26 H: an empty list and a pending-only list can still block all; a double click on the confirmation sends one POST [12.89ms]
+(pass) T26 H: a saved grant shows applying, saved or unknown until the sessions acknowledge it; the summary names the ACK state [18.48ms]
+(pass) T26 F: a stale cursor restarts from the first page; a cursor that stays stale drops the list and offers a retry [11.30ms]
+(pass) T26 F: an expired session, an unavailable list, a network failure and an agent mismatch drop the old list; nothing is posted [21.82ms]
+(pass) T26 A: a late answer of an earlier load and a revoke-all refused by a concurrent change never restore an old list or post again [11.01ms]
+(pass) T26 H: blocked access explains the recovery and moves to the permission search; no request is sent by itself [5.48ms]
+(pass) T29 F1: blocked access with a revoked row offers no inbox way back, and the recovery line names only the permission search [5.29ms]
+(pass) T26 H: thread_close and thread_archive show plain names and short descriptions in the search and add the whole tool; js_kernel_guard never shows [10.80ms]
+(pass) T26 attempt 2 (N2): the search mark of a granted tool is its grant row's state; a grant the sessions have not applied is not shown as allowed [15.35ms]
+(pass) T26 attempt 2 (N1): the editor reads GET /api/agents/:id/runtime for the skill line; a failed or late read never shows applied skills [1.51ms]
+(pass) T26 attempt 2 (V1): a disabled revoke-all looks disabled: no danger fill and no pointer [0.07ms]
+(pass) T26 attempt 3 (F1): the create screen's box draws: a new agent's tool access has a saved agent's shape [0.61ms]
+
+27 tests failed:
+(fail) tour-web guard: the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음 [3.03ms]
+(fail) tour-web guard: advance walks the nine steps and finishes after the last; skip ends where it is; an ended tour does not move [0.15ms]
+(fail) tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on [3.24ms]
+(fail) tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards [2.96ms]
+(fail) tour-web guard: the next target is checked with the tour hidden, so the tour's own shade never counts as covering it [3.15ms]
+(fail) tour-web guard: the sidebar step's 다음: shown beside the rows with the hint that names both ways, it goes on without choosing a conversation, by click, Enter or Space, and frees the rows [2.28ms]
+(fail) tour-web guard: the profile step: it frames #owner-profile and leaves it usable (no shield, no inert mark), 다음 has the focus, a double-click opens the nickname field inside the hole, Enter saves through the page and Esc keeps the old name without ending the tour, and only 다음 goes on [10.78ms]
+(fail) tour-web guard: the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed [4.42ms]
+(fail) tour-web guard: the agent step goes back to the agent list when the agents dialog opens on the editor [9.61ms]
+(fail) tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, the settings click opens the dialog and goes on to the scheduled runs step, and 다음 there ends the tour with the done flag, the dialog open and its title focused, and frees the keys [8.26ms]
+(fail) tour-web guard: the 예약 실행 step opens Settings when the dialog is closed and never presses the button of a dialog that is already open [12.24ms]
+(fail) tour-web guard: a 다음 step keeps its element in view when the page changes under it, and a step the user works in is not scrolled [6.72ms]
+(fail) tour-web guard: Esc on the 예약 실행 step ends the tour with the dialog open and the focus on its title; without an open dialog the focus goes back to where it was [10.18ms]
+(fail) tour-web guard: a step whose element is missing is skipped on the keyboard path too [7.84ms]
+(fail) tour-web guard: on the phone the sidebar step opens the drawer so the rows are shown and focusable, the profile step opens it again with the profile shown, the drawer closes after that step, and the full-screen inbox is closed before the agents button is framed [5.89ms]
+(fail) tour-web guard: T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 stays, the composer is focused and typing goes on [5.56ms]
+(fail) tour-web guard: T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and the mark is released; the sentence follows the agent's name while the step is shown [5.64ms]
+(fail) tour-web guard: T23-B3 sidebar step: rows that arrive late turn the 다음-only step into the row click (다음 stays) with the lists freed, rows that vanish turn it back into 다음 with the lists inert, and a target without a size does not break the paint [6.50ms]
+(fail) tour-web guard: 다음 shows on 다음 and profile steps and on the steps marked with it (composer, sidebar), never on another click step; it goes on without sending or typing, and the step mark that draws the composer outline follows the step and goes when the tour ends [3.31ms]
+(fail) tour-web guard: the step label counts from one of nine [2.73ms]
+(fail) tour-web guard: F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never drawn over the bubble, and the mark goes when the tour ends or is skipped [5.43ms]
+(fail) every target of the nine steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog [3.65ms]
+(fail) gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 다음 and 건너뛰기, and the 새 세션 step never rotates from the keyboard [2.83ms]
+(fail) the tour dictionary has the same keys, no blank text and the same placeholders in English and Korean [4.61ms]
+(fail) guard: every-294-tool-card-answer-needs-the-owner-client-and-an-ordinary-card-does-not [0.33ms]
+
+ 92 pass
+ 27 fail
+ 2 errors
+ 1748 expect() calls
+Ran 119 tests across 5 files. [2.36s]

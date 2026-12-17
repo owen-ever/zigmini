@@ -1,0 +1,1146 @@
+{
+  "task": "improvement 477 todo 9: browser QA of the Scheduled runs settings section and the tour's ninth step",
+  "engine": "Aside CLI repl (browser order 1), version 1.26.906.1630",
+  "engineReason": "The first engine in the order worked: `aside repl` opens its own background tab, sets and clears a viewport override on it and returns screenshots as base64. The BrowserSkill extension and a headless Chrome were not needed.",
+  "gateway": {
+    "fixture": "test/fixtures/scheduled-runs-web-qa.ts",
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun test/fixtures/scheduled-runs-web-qa.ts <stop-file>",
+    "webUrl": "http://127.0.0.1:49787",
+    "model": "fake-1 (test/fixtures/fake-model.ts) on the contract test engine",
+    "language": "ko"
+  },
+  "widths": {
+    "desktop": [
+      1280,
+      800
+    ],
+    "phone": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "checks": 68,
+  "apiProbe": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "tabs before",
+        "count": 25,
+        "activeCount": 1
+      },
+      {
+        "name": "my tab",
+        "ids": [
+          "E08E6F6D96F4F10CA1C52AA7128E69E1"
+        ],
+        "active": [
+          false
+        ],
+        "openTabArity": 1,
+        "api": {
+          "setViewportSize": "function",
+          "emulate": "function",
+          "emulateMedia": "function",
+          "bringToFront": "function"
+        }
+      },
+      {
+        "name": "viewport",
+        "pass": true,
+        "normal": [
+          1440,
+          900,
+          1
+        ],
+        "phone": [
+          390,
+          844,
+          1
+        ],
+        "cleared": [
+          1440,
+          900,
+          1
+        ],
+        "fresh": [
+          1440,
+          900,
+          1
+        ]
+      },
+      {
+        "name": "tabs after",
+        "pass": true,
+        "count": 25
+      }
+    ]
+  },
+  "steps": [
+    {
+      "at": "2026-12-17T08:17:01.716Z",
+      "step": "A-desktop-add",
+      "ok": true,
+      "exit": 0,
+      "ms": 8558,
+      "checks": [
+        {
+          "name": "viewport 1280x800 on my own tab",
+          "pass": true,
+          "detail": {
+            "size": [
+              1280,
+              800
+            ],
+            "myTabs": 1
+          }
+        },
+        {
+          "name": "first visit: the tour starts by itself and counts nine steps",
+          "pass": true,
+          "detail": {
+            "count": "1/9"
+          }
+        },
+        {
+          "name": "the section sits right after the main conversation section and right before cleanup",
+          "pass": true
+        },
+        {
+          "name": "title, the time zone and risk sentence, the empty line and the add button are in Korean",
+          "pass": true,
+          "detail": {
+            "title": "예약 실행",
+            "tz": "Asia/Seoul",
+            "empty": "예약이 없습니다",
+            "add": "예약 추가"
+          }
+        },
+        {
+          "name": "layout of the empty section at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 27
+          }
+        },
+        {
+          "name": "the add form opens with the name field focused, as fixed text, every day",
+          "pass": true
+        },
+        {
+          "name": "a script shows the monospace field and its time limit; the date and weekday rows stay hidden for every day",
+          "pass": true
+        },
+        {
+          "name": "layout of the filled form at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 27
+          }
+        },
+        {
+          "name": "saved: the list shows 1 schedule with its cadence and next run, the gateway has it, and the focus is on the add button",
+          "pass": true,
+          "detail": {
+            "sub": "매일 09:00 · 다음 실행 12. 18. (금) 09:00",
+            "nextAt": "2026-12-18T00:00:00.000Z",
+            "rule": {
+              "kind": "daily",
+              "time": "09:00"
+            },
+            "tz": "Asia/Seoul",
+            "focus": "add"
+          }
+        },
+        {
+          "name": "layout of the list with one schedule at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 25
+          }
+        },
+        {
+          "name": "cleanup: the viewport override is cleared (width, height and DPR equal a fresh tab's)",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              1440,
+              900,
+              1
+            ],
+            "fresh": [
+              1440,
+              900,
+              1
+            ]
+          }
+        },
+        {
+          "name": "cleanup: my tabs are closed and the tab count is as before",
+          "pass": true,
+          "detail": {
+            "mine": 1,
+            "before": 25,
+            "after": 25
+          }
+        }
+      ],
+      "shots": [
+        "01-empty-1280.png",
+        "02-form-1280.png",
+        "02b-form-end-1280.png",
+        "03-saved-1280.png"
+      ],
+      "error": null
+    },
+    {
+      "at": "2026-12-17T08:18:38.442Z",
+      "step": "B1-desktop-test-run",
+      "ok": true,
+      "exit": 0,
+      "ms": 8642,
+      "checks": [
+        {
+          "name": "viewport 1280x800 on my own tab",
+          "pass": true,
+          "detail": {
+            "size": [
+              1280,
+              800
+            ],
+            "myTabs": 1
+          }
+        },
+        {
+          "name": "test run: the result box shows the script's output and says what a real run does with it; the focus is back on the pressed button",
+          "pass": true,
+          "detail": {
+            "result": [
+              [
+                "p",
+                "출력"
+              ],
+              [
+                "pre",
+                "받은 메일을 확인하고 할 일 목록을 보고하세요"
+              ],
+              [
+                "p",
+                "실제 실행에서는 이 글이 새 작업의 지시가 됩니다."
+              ]
+            ],
+            "focus": "test"
+          }
+        },
+        {
+          "name": "layout with the test result at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 25
+          }
+        },
+        {
+          "name": "run now: the row says the run started",
+          "pass": true,
+          "detail": {
+            "note": "실행을 시작했습니다. 결과는 최근 기록에 나옵니다."
+          }
+        },
+        {
+          "name": "the newest record reads 작업 시작 and offers its work id for copying",
+          "pass": true,
+          "detail": {
+            "record": {
+              "state": "started",
+              "source": "manual",
+              "reason": null,
+              "hasWorkId": true
+            },
+            "line": "12. 17. (목) 17:18 · 작업 시작"
+          }
+        },
+        {
+          "name": "layout with the result, the note and the recent record at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 25
+          }
+        },
+        {
+          "name": "one work card appeared in the work status drawing",
+          "pass": true,
+          "detail": {
+            "before": [],
+            "cards": [
+              "예약: 메일 확인입력 대기fake-1 · medium방금"
+            ]
+          }
+        },
+        {
+          "name": "cleanup: the viewport override is cleared (width, height and DPR equal a fresh tab's)",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              1440,
+              900,
+              1
+            ],
+            "fresh": [
+              1440,
+              900,
+              1
+            ]
+          }
+        },
+        {
+          "name": "cleanup: my tabs are closed and the tab count is as before",
+          "pass": true,
+          "detail": {
+            "mine": 1,
+            "before": 25,
+            "after": 25
+          }
+        }
+      ],
+      "shots": [
+        "04-test-output-1280.png",
+        "05-run-started-1280.png",
+        "06-work-card-1280.png"
+      ],
+      "error": null
+    },
+    {
+      "at": "2026-12-17T08:19:35.184Z",
+      "step": "C-desktop-off-empty-time-exit0",
+      "ok": true,
+      "exit": 0,
+      "ms": 8947,
+      "checks": [
+        {
+          "name": "viewport 1280x800 on my own tab",
+          "pass": true,
+          "detail": {
+            "size": [
+              1280,
+              800
+            ],
+            "myTabs": 1
+          }
+        },
+        {
+          "name": "switch off: GET shows enabled false, the row says 꺼짐 and the focus is back on the switch",
+          "pass": true,
+          "detail": {
+            "enabled": false,
+            "nextAt": null,
+            "sub": "매일 09:00 · 꺼짐",
+            "focus": "toggle"
+          }
+        },
+        {
+          "name": "layout of the switched-off row at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 25
+          }
+        },
+        {
+          "name": "edit: the form names the schedule and holds its values, and the row keeps only its switch",
+          "pass": true,
+          "detail": {
+            "title": "메일 확인 편집"
+          }
+        },
+        {
+          "name": "empty time: the error text shows in the form, the time field is marked and focused, and no request leaves the page",
+          "pass": true,
+          "detail": {
+            "err": "시각을 입력하세요.",
+            "sent": [],
+            "revision": [
+              2,
+              2
+            ]
+          }
+        },
+        {
+          "name": "layout of the edit form with its error at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 27
+          }
+        },
+        {
+          "name": "the corrected form is saved with one PUT, the schedule stays off and the focus goes to its Edit button",
+          "pass": true,
+          "detail": {
+            "sent": [
+              "PUT /api/settings/scheduled-runs/5750e2e9-b646-4034-9c6f-f16c0bca6b9e"
+            ],
+            "enabled": false,
+            "revision": 3,
+            "focus": "edit"
+          }
+        },
+        {
+          "name": "a script that prints nothing: the test run says 출력 없음 and that a real run is skipped",
+          "pass": true,
+          "detail": {
+            "empty": [
+              [
+                "p",
+                "출력 없음"
+              ],
+              [
+                "p",
+                "실제 실행에서 출력이 없으면 그 회차를 건너뛰고 작업을 만들지 않습니다."
+              ]
+            ]
+          }
+        },
+        {
+          "name": "layout with the empty result at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 25
+          }
+        },
+        {
+          "name": "cleanup: the viewport override is cleared (width, height and DPR equal a fresh tab's)",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              1440,
+              900,
+              1
+            ],
+            "fresh": [
+              1440,
+              900,
+              1
+            ]
+          }
+        },
+        {
+          "name": "cleanup: my tabs are closed and the tab count is as before",
+          "pass": true,
+          "detail": {
+            "mine": 1,
+            "before": 25,
+            "after": 25
+          }
+        }
+      ],
+      "shots": [
+        "07-off-1280.png",
+        "08-empty-time-1280.png",
+        "09-test-empty-1280.png"
+      ],
+      "error": null
+    },
+    {
+      "at": "2026-12-17T08:20:55.546Z",
+      "step": "D-desktop-blocked-tour",
+      "ok": true,
+      "exit": 0,
+      "ms": 12611,
+      "checks": [
+        {
+          "name": "viewport 1280x800 on my own tab",
+          "pass": true,
+          "detail": {
+            "size": [
+              1280,
+              800
+            ],
+            "myTabs": 1
+          }
+        },
+        {
+          "name": "switched on again: the gateway has it on with a next run",
+          "pass": true,
+          "detail": {
+            "sub": "매일 09:00 · 다음 실행 12. 18. (금) 09:00"
+          }
+        },
+        {
+          "name": "run now while the earlier work is not finished: the row says so and names that work by its title",
+          "pass": true,
+          "detail": {
+            "runNote": "앞 실행이 끝나지 않아 건너뛰었습니다.",
+            "newest": {
+              "state": "skipped_overlap",
+              "reasonKind": "blocked_by"
+            },
+            "blocked": "앞 작업이 안 끝남: 예약: 메일 확인"
+          }
+        },
+        {
+          "name": "layout with the blocked line at 1280",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 25
+          }
+        },
+        {
+          "name": "tour step 9: the settings are open, the ring frames the whole scheduled runs section inside the screen, and the bubble says the step's sentence with 다음",
+          "pass": true,
+          "detail": {
+            "afterAgents": "8/9",
+            "settingsWasOpen": false,
+            "text": "예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다.",
+            "section": {
+              "left": 421,
+              "top": 460.5,
+              "right": 859,
+              "bottom": 747.5,
+              "width": 438,
+              "height": 287
+            },
+            "ring": {
+              "left": 415,
+              "top": 455,
+              "right": 865,
+              "bottom": 754,
+              "width": 450,
+              "height": 299
+            },
+            "bubble": {
+              "left": 460,
+              "top": 318,
+              "right": 820,
+              "bottom": 443,
+              "width": 360,
+              "height": 125
+            }
+          }
+        },
+        {
+          "name": "다음 ends the tour: the settings stay open, the focus is on their title and no tour mark is left",
+          "pass": true,
+          "detail": {
+            "focus": "settings-title"
+          }
+        },
+        {
+          "name": "cleanup: the viewport override is cleared (width, height and DPR equal a fresh tab's)",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              1440,
+              900,
+              1
+            ],
+            "fresh": [
+              1440,
+              900,
+              1
+            ]
+          }
+        },
+        {
+          "name": "cleanup: my tabs are closed and the tab count is as before",
+          "pass": true,
+          "detail": {
+            "mine": 1,
+            "before": 25,
+            "after": 25
+          }
+        }
+      ],
+      "shots": [
+        "03-saved-1280.png",
+        "05b-blocked-1280.png",
+        "10-tour-step9-1280.png"
+      ],
+      "error": null
+    },
+    {
+      "at": "2026-12-17T08:21:50.276Z",
+      "step": "E1-phone-list-form",
+      "ok": true,
+      "exit": 0,
+      "ms": 8894,
+      "checks": [
+        {
+          "name": "viewport 390x844 on my own tab",
+          "pass": true,
+          "detail": {
+            "size": [
+              390,
+              844
+            ],
+            "myTabs": 1
+          }
+        },
+        {
+          "name": "phone: layout of the row with the blocked line, and every control is at least 44px tall",
+          "pass": true,
+          "detail": {
+            "section": [
+              0,
+              390
+            ],
+            "card": [
+              0,
+              390
+            ],
+            "screen": 390,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 44
+          }
+        },
+        {
+          "name": "phone: the recent records read the skip and the started work, newest first",
+          "pass": true,
+          "detail": {
+            "lines": [
+              "12. 17. (목) 17:20 · 건너뜀(앞 실행 진행 중)",
+              "12. 17. (목) 17:18 · 작업 시작"
+            ]
+          }
+        },
+        {
+          "name": "phone: layout with the test output and the recent records",
+          "pass": true,
+          "detail": {
+            "section": [
+              0,
+              390
+            ],
+            "card": [
+              0,
+              390
+            ],
+            "screen": 390,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 44
+          }
+        },
+        {
+          "name": "phone: layout of the edit form with the seven weekday boxes",
+          "pass": true,
+          "detail": {
+            "section": [
+              0,
+              390
+            ],
+            "card": [
+              0,
+              390
+            ],
+            "screen": 390,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 44
+          }
+        },
+        {
+          "name": "phone: layout of the end of the form",
+          "pass": true,
+          "detail": {
+            "section": [
+              0,
+              390
+            ],
+            "card": [
+              0,
+              390
+            ],
+            "screen": 390,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 44
+          }
+        },
+        {
+          "name": "phone: cancel closes the form without a change and the focus goes to the row's Edit button",
+          "pass": true,
+          "detail": {
+            "focus": "edit",
+            "rule": {
+              "kind": "daily",
+              "time": "09:00"
+            }
+          }
+        },
+        {
+          "name": "cleanup: the viewport override is cleared (width, height and DPR equal a fresh tab's)",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              1440,
+              900,
+              1
+            ],
+            "fresh": [
+              1440,
+              900,
+              1
+            ]
+          }
+        },
+        {
+          "name": "cleanup: my tabs are closed and the tab count is as before",
+          "pass": true,
+          "detail": {
+            "mine": 1,
+            "before": 25,
+            "after": 25
+          }
+        }
+      ],
+      "shots": [
+        "11-list-390.png",
+        "12-result-recent-390.png",
+        "13-form-390.png",
+        "13b-form-end-390.png"
+      ],
+      "error": null
+    },
+    {
+      "at": "2026-12-17T08:22:44.677Z",
+      "step": "E2-phone-tour-delete",
+      "ok": true,
+      "exit": 0,
+      "ms": 12887,
+      "checks": [
+        {
+          "name": "viewport 390x844 on my own tab",
+          "pass": true,
+          "detail": {
+            "size": [
+              390,
+              844
+            ],
+            "myTabs": 1
+          }
+        },
+        {
+          "name": "tour step 9: the settings are open, the ring frames the whole scheduled runs section inside the screen, and the bubble says the step's sentence with 다음",
+          "pass": true,
+          "detail": {
+            "afterAgents": "8/9",
+            "settingsWasOpen": false,
+            "text": "예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다.",
+            "section": {
+              "left": 0,
+              "top": 513,
+              "right": 390,
+              "bottom": 844,
+              "width": 390,
+              "height": 331
+            },
+            "ring": {
+              "left": 0,
+              "top": 507,
+              "right": 390,
+              "bottom": 844,
+              "width": 390,
+              "height": 337
+            },
+            "bubble": {
+              "left": 15,
+              "top": 351,
+              "right": 375,
+              "bottom": 495,
+              "width": 360,
+              "height": 144
+            }
+          }
+        },
+        {
+          "name": "phone: 다음 ends the tour with the settings open and the focus on their title",
+          "pass": true,
+          "detail": {
+            "focus": "settings-title"
+          }
+        },
+        {
+          "name": "phone: delete asks first: the sentence names the schedule, Keep has the focus and nothing is deleted yet",
+          "pass": true,
+          "detail": {
+            "sentence": "\"메일 확인\" 예약과 그 실행 기록을 삭제합니다. 이미 시작한 작업은 계속 진행됩니다.",
+            "focus": "keep"
+          }
+        },
+        {
+          "name": "phone: layout of the delete confirmation",
+          "pass": true,
+          "detail": {
+            "section": [
+              0,
+              390
+            ],
+            "card": [
+              0,
+              390
+            ],
+            "screen": 390,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 44
+          }
+        },
+        {
+          "name": "phone: the confirmation deletes: the list is empty, the gateway has no schedule and the focus is on the add button",
+          "pass": true,
+          "detail": {
+            "focus": "add"
+          }
+        },
+        {
+          "name": "phone: layout of the empty section",
+          "pass": true,
+          "detail": {
+            "section": [
+              0,
+              390
+            ],
+            "card": [
+              0,
+              390
+            ],
+            "screen": 390,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 44
+          }
+        },
+        {
+          "name": "phone: layout of the add form as a fixed text that runs once (date row shown, script limit hidden)",
+          "pass": true,
+          "detail": {
+            "section": [
+              0,
+              390
+            ],
+            "card": [
+              0,
+              390
+            ],
+            "screen": 390,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 44
+          }
+        },
+        {
+          "name": "cleanup: the viewport override is cleared (width, height and DPR equal a fresh tab's)",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              1440,
+              900,
+              1
+            ],
+            "fresh": [
+              1440,
+              900,
+              1
+            ]
+          }
+        },
+        {
+          "name": "cleanup: my tabs are closed and the tab count is as before",
+          "pass": true,
+          "detail": {
+            "mine": 1,
+            "before": 25,
+            "after": 25
+          }
+        }
+      ],
+      "shots": [
+        "14-tour-step9-390.png",
+        "15-delete-confirm-390.png",
+        "16-empty-390.png",
+        "17-add-form-text-once-390.png"
+      ],
+      "error": null
+    },
+    {
+      "at": "2026-12-17T08:23:42.583Z",
+      "step": "F-desktop-empty-form",
+      "ok": true,
+      "exit": 0,
+      "ms": 9013,
+      "checks": [
+        {
+          "name": "viewport 1280x800 on my own tab",
+          "pass": true,
+          "detail": {
+            "size": [
+              1280,
+              800
+            ],
+            "myTabs": 1
+          }
+        },
+        {
+          "name": "desktop: after the delete the section is empty again",
+          "pass": true
+        },
+        {
+          "name": "desktop: layout of the empty section",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 27
+          }
+        },
+        {
+          "name": "desktop: the folder field offers the gateway's default folder as its placeholder",
+          "pass": true
+        },
+        {
+          "name": "desktop: layout of the filled add form",
+          "pass": true,
+          "detail": {
+            "section": [
+              421,
+              859
+            ],
+            "card": [
+              420,
+              860
+            ],
+            "screen": 1280,
+            "outside": [],
+            "overlaps": [],
+            "clipped": [],
+            "pageOverflow": false,
+            "minTarget": 27
+          }
+        },
+        {
+          "name": "desktop: chosen weekdays shows the seven boxes, Monday first; the cadence choices are in Korean",
+          "pass": true,
+          "detail": {
+            "options": [
+              "한 번만",
+              "매일",
+              "요일 지정"
+            ],
+            "layout": {
+              "section": [
+                421,
+                859
+              ],
+              "card": [
+                420,
+                860
+              ],
+              "screen": 1280,
+              "outside": [],
+              "overlaps": [],
+              "clipped": [],
+              "pageOverflow": false,
+              "minTarget": 16
+            }
+          }
+        },
+        {
+          "name": "desktop: cancel sends nothing: the gateway still has no schedule",
+          "pass": true
+        },
+        {
+          "name": "cleanup: the viewport override is cleared (width, height and DPR equal a fresh tab's)",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              1440,
+              900,
+              1
+            ],
+            "fresh": [
+              1440,
+              900,
+              1
+            ]
+          }
+        },
+        {
+          "name": "cleanup: my tabs are closed and the tab count is as before",
+          "pass": true,
+          "detail": {
+            "mine": 1,
+            "before": 25,
+            "after": 25
+          }
+        }
+      ],
+      "shots": [
+        "01-empty-1280.png",
+        "02-form-1280.png",
+        "02b-form-end-1280.png",
+        "02c-form-weekly-1280.png"
+      ],
+      "error": null
+    }
+  ],
+  "notes": [
+    "before gateway start: 2026-12-17 16:52:20 KST; free_gib=57.3; fseventsd_rss_mb=19; fseventsd_rss_mb=19; fseventsd_rss_mb=55",
+    "gateway ready http://127.0.0.1:49787 (pid 4154), output last written 17:14:57",
+    "before stop: process tree 9 processes, port 49787, inbox-server temp roots under TMPDIR: 11",
+    "after gateway stop: 2026-12-17 17:24:25 KST; free_gib=57.8; fseventsd_rss_mb=19; fseventsd_rss_mb=9; fseventsd_rss_mb=55"
+  ],
+  "cleanup": {
+    "exitFile": true,
+    "exitCode": "0",
+    "processes": 9,
+    "alive": [],
+    "listeners": 0,
+    "tempRootsLeft": [],
+    "inboxRoots": [
+      11,
+      10
+    ],
+    "stopSeconds": 4
+  }
+}

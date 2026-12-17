@@ -647,8 +647,13 @@ export const TOOL_GRANT_PURPOSE = "agent_tool_grant";
 const TOOL_ACTION_PURPOSE = "agent_tool_action";
 /** C9: the migration card of a legacy agent; every existing scope is one item with its own allow or deny. */
 export const TOOL_MIGRATION_PURPOSE = "agent_tool_migration";
-/** Every 294 tool card the gateway answers only for the verified owner (src/agent/tool-permissions.ts TOOL_PURPOSES). */
-const OWNER_ANSWER_PURPOSES = new Set([TOOL_GRANT_PURPOSE, TOOL_ACTION_PURPOSE, TOOL_MIGRATION_PURPOSE]);
+/** Improvement 477: main's proposal of a scheduled run. Its script later runs with nobody watching, so only the owner's answer applies it. */
+const SCHEDULED_RUN_PURPOSE = "scheduled_run_proposal";
+/**
+ * The cards the gateway answers only for the verified owner: every 294 tool card (src/agent/tool-permissions.ts
+ * TOOL_PURPOSES) and the scheduled run proposal.
+ */
+const OWNER_ANSWER_PURPOSES = new Set([TOOL_GRANT_PURPOSE, TOOL_ACTION_PURPOSE, TOOL_MIGRATION_PURPOSE, SCHEDULED_RUN_PURPOSE]);
 export const AGENT_TOOL_FEATURE = "agent-tool-permissions-v1";
 export const AGENT_TOOL_CLIENT_PATH = "/api/agent-tool-client";
 export const AGENT_TOOL_CLIENT_HEADER = "x-zigmini-agent-tool-client";

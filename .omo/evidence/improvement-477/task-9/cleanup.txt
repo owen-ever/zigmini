@@ -1,0 +1,28 @@
+# cleanup of improvement 477 todo 9 (recorded 2026-12-17 KST)
+
+## browser
+- Every Aside step closed the tabs it opened and cleared its viewport override before closing (checks "cleanup: ..." in browser-qa.json, all passed).
+- Tab count of the browser before and after each step: equal (25 and 25).
+
+## isolated gateway (test/fixtures/scheduled-runs-web-qa.ts inside a heavy test slot)
+- stop file written; the command ended after 4 s with exit code 0 and printed SRQ_CLEANED
+- processes of its tree before the stop: 9; still alive afterwards (kill -0): none
+- listeners on its web port afterwards: 0
+- its temp folder ($TMPDIR/zgw-contract-*) afterwards: removed
+- inbox-server temp folders under $TMPDIR before and after: 11 and 10 (the others belong to other works)
+
+## resources around the heavy commands
+- before gateway start: 2026-12-17 16:52:20 KST; free_gib=57.3; fseventsd_rss_mb=19; fseventsd_rss_mb=19; fseventsd_rss_mb=55
+- gateway ready http://127.0.0.1:49787 (pid 4154), output last written 17:14:57
+- before stop: process tree 9 processes, port 49787, inbox-server temp roots under TMPDIR: 11
+- after gateway stop: 2026-12-17 17:24:25 KST; free_gib=57.8; fseventsd_rss_mb=19; fseventsd_rss_mb=9; fseventsd_rss_mb=55
+- mutation runs: see mutation-resources.txt (free space 57.5 to 57.8 GiB, largest fseventsd RSS 57 to 74 MB; limits 28 GiB and 500 MB)
+
+## ~/.zigmini (file names before the first heavy command and after the last one; data/, heavy-slots/ and node_modules pruned)
+- before: 58979 names, after: 59028 names; none removed, 49 new:
+  - 35 in ~/.zigmini/cache/node-compile-cache (compile cache of bun and node processes that run with the work session's NODE_COMPILE_CACHE)
+  - 14 in ~/.zigmini/git-guard/state (the git guard's records of git commands run by work sessions)
+- nothing new anywhere else outside heavy-slots; data/ was not read.
+
+## scratch
+- All scratch files (logs, screenshots before copying, the scratch mutation runners) are in one folder outside the worktree; it is moved to the Trash after the commit.
