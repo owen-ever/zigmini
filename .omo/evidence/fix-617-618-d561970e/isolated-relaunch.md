@@ -6,8 +6,9 @@
 
 - 이 브랜치(`fix/login-617-618-d561970e`)의 게이트웨이 코드(`src/main.ts`)와 브리지(`host/omo-bridge/bridge.ts`).
 - 엔진: 매니페스트 19판으로 만든 계약 시험 엔진(`5.1.79-zgw.19`).
-- 임시 HOME, `ZIGMINI_HOME`·`ZGW_HOME`, 에이전트 폴더(`auth.json`), 빈 포트. 운영 홈(`~/.zigmini`), 운영 계정, 운영 키체인 항목, `~/.omo/agent/auth.json`, 운영 엔진은 쓰지 않습니다.
+- `ZIGMINI_HOME`·`ZGW_HOME`(게이트웨이 홈), 엔진 에이전트 폴더(`auth.json`), 엔진 기억 폴더, 빈 포트만 임시로 격리합니다. HOME은 실제 사용자 HOME 그대로입니다(2026-12-17 바꿈). 운영 게이트웨이, 운영 엔진, 운영 에이전트 폴더(`~/.omo/agent`), 운영 계정은 쓰지 않습니다.
 - 에이전트 폴더에는 다시 로그인이 필요한 Claude CLI 계정 `default` 하나를 미리 넣습니다(값은 가짜). 그래서 「모델 계정」에 "다시 로그인"이 보입니다.
+- HOME을 실제 HOME으로 두는 이유: Claude Code CLI는 로그인을 사용자의 로그인 키체인에 저장합니다. 임시 HOME에는 기본 키체인이 없어서 첫 실제 로그인이 실패했습니다(`runs/real-signin-attempt1-keychain.md`). 시험 계정의 키체인 항목 이름은 `Claude Code-credentials-<격리 계정 폴더 경로 sha256 앞 8자리>`라서 운영 항목과 다릅니다. 확인이 끝나면 격리 웹에서 그 계정을 지워(엔진이 `claude auth logout`) 항목을 없애고, 이름으로 없어졌는지 확인합니다.
 
 ## 필요한 파일
 

@@ -24,8 +24,11 @@ if (!existsSync(authPath)) {
 
 const freePort = () => { const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() }); const port = server.port as number; server.stop(true); return port; };
 const user = userInfo().username;
+// HOME stays the user's own, as in a real install and in the terminal omo: the Claude Code CLI saves a sign-in in the user's
+// login keychain, which a temp HOME does not have. Only the gateway home, the engine agent folder and the engine memory folder
+// are isolated; the CLI's keychain item for the isolated account folder has its own name (hash of that folder's path).
 const base: Record<string, string> = {
-	HOME: userHome, USER: user, LOGNAME: user, SHELL: "/bin/zsh", TMPDIR: tmp, LANG: "en_US.UTF-8",
+	HOME: homedir(), USER: user, LOGNAME: user, SHELL: "/bin/zsh", TMPDIR: tmp, LANG: "en_US.UTF-8",
 	PATH: [dirname(process.execPath), join(homedir(), ".local", "bin"), process.env.PATH ?? "/usr/bin:/bin:/usr/sbin:/sbin"].join(":"),
 };
 

@@ -3806,6 +3806,18 @@
 
 - 개선 514에 합쳤습니다(2026-12-09 KST). 내용은 개선 514의 "배정 순서(개선 596에서 합침, 2026-12-09)" 절에 있습니다. 운영자 원문: "권장대로 596을 514에 합치도록 내용 수정해." 번호 596은 다시 쓰지 않습니다.
 
+### 619. 앱 「모델 계정」에서 계정 고정·고정 해제(엔진이 지원하는 모든 공급자)
+
+- **요청(2026-12-16 KST, 운영자 원문):** "앱에서도 claude-account pin, unpin 이런 엔진 기능 사용할 수 있게 추가해라." / "다른 provider도 pin, unpin 기능 엔진에 있으면 추가해라"
+- **전(확인됨):** 폰의 계정 경로는 고정을 막았습니다(`POST /api/app/accounts/pin` 404, 계획 web-onboarding-login D6). 맥 웹은 이미 고정을 썼습니다(`src/accounts/api.ts` 맥 경로 `/pin`, `web/accounts.js` accountItem). D6의 고정 제한은 기본값 수락이고 따로 적은 이유가 없습니다. 이유가 있는 제한은 API 키(집 Wi-Fi http로 비밀 값이 지나감)뿐입니다.
+- **엔진 지원(확인됨, 운영 엔진 5.1.79-zgw.18):** 엔진 RPC `account_pin`(`connection-handler.js:2044-2047`, `name`이 null이면 해제)이 모든 공급자의 저장된 고정을 바꿉니다(`core/credential-accounts.js:324-358`). Claude(`/claude-account pin|unpin`), ChatGPT(`/gpt-account`), Cursor(`/cursor-account`), 그 밖의 공급자(`/account <공급자>`) 모두 같은 저장 값을 씁니다. 엔진 패치는 필요 없습니다.
+- **바꾼 것:**
+  1. 게이트웨이: 폰 경로에 `POST /api/app/accounts/pin`을 열었습니다. 맥과 같은 처리(`pinRoute`)를 씁니다. 제거·순서·초기화·시험·로그아웃은 그대로 막습니다.
+  2. 앱: 계정 줄마다 "고정됨" 표시와 "고정"/"고정 해제" 단추를 넣었습니다. "다른 제공자"의 OAuth 공급자도 계정이 있으면 계정 줄과 고정 단추가 보입니다. 환경 변수 계정과 다른 종류 계정(`unused`)은 웹처럼 단추가 없습니다. 실패하면 엔진이 준 이유를 보여 줍니다.
+- **영향 범위:** 게이트웨이 폰 계정 경로, Android 앱 「모델 계정」 화면, 매뉴얼 4.11, 운영 문서 계정 경로, 앱 README. API 키 공급자는 게이트웨이 목록에 계정 줄이 없어(키 하나만 저장) 고정 대상이 아닙니다. 폰에서 실제로 확인하려면 앱 설치가 따로 필요합니다.
+- **담당 / 예정 버전 / 상태:** 작업 d682191c / 다음 MINOR / 수정 완료·배포 대기.
+- **근거:** `src/accounts/api.ts` pinRoute·phoneRoutes, `android/app/src/main/kotlin/dev/zigmini/app/ui/AccountsSettings.kt` AccountRow·accountCanPin·accountPinName, 시험 `test/unit/accounts-api.guards.ts`, `test/contract/accounts-api.contract.test.ts`(격리 게이트웨이에서 폰 고정·해제가 엔진 auth.json의 고정 값을 바꿈), 증거 `.omo/evidence/account-pin-d682191c/`.
+
 ## 운영 메모 (제품 버그 아님)
 
 ### 실행자 증거 로그(.log)에 홈 경로와 계정 이름이 남음 (에이전트 격리 작업 8a5b5044)
