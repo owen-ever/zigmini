@@ -1,0 +1,94 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "export ZGW_OMO_BIN=\$(bun -e \"const m = await import(\\\"./test/fixtures/contract-engine.ts\\\"); console.log(await m.buildContractEngine())\" | tail -1); echo \"engine ready\"; bun test ./test/unit/empty-main-model.test.ts ./test/contract/empty-session-model-restore.test.ts"
+engine ready
+bun test v1.4.2 (744846f84)
+
+test/unit/empty-main-model.test.ts:
+(pass) bug 412: cold empty open restores across providers before a concurrent first prompt [34.20ms]
+(pass) bug 412: a newer saved global selection wins during the cold-empty switch [10.22ms]
+(pass) bug 412: equal, nonempty, retained, streaming and pending opens never make a restore switch [45.11ms]
+151 | 	{ name: "cold empty open restores the level the file had before the open, after the model switch and before a first prompt", async run(m) {
+152 | 		await fixture(m, async ({ hub, calls }) => {
+153 | 			const opening = hub.models("main");
+154 | 			const prompting = hub.sendText("main", "Synthetic user input", source, "owner");
+155 | 			await within(Promise.all([opening, prompting]), "restored open");
+156 | 			deepStrictEqual(calls, ["switch:fixture-b/shared", "thinking:low", "prompt:fixture-b/shared"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'switch:fixture-b/shared',
+-   'thinking:low',
+    'prompt:fixture-b/shared'
+  ]
+
+ generatedMessage: true,
+     actual: [ "switch:fixture-b/shared", "prompt:fixture-b/shared" ],
+   expected: [ "switch:fixture-b/shared",
+  "thinking:low", "prompt:fixture-b/shared"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/unit/empty-main-model.guards.ts:156:4
+      at fixture (~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/unit/empty-main-model.guards.ts:92:9)
+      at run (~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/unit/empty-main-model.guards.ts:152:9)
+(fail) bug 412: cold empty open restores the level the file had before the open, after the model switch and before a first prompt [12.08ms]
+157 | 		}, { fileLevel: "low" });
+158 | 	} },
+159 | 	{ name: "cold empty open on the saved model restores the file's level without a model switch", async run(m) {
+160 | 		await fixture(m, async ({ hub, calls }) => {
+161 | 			await hub.sendText("main", "Synthetic user input", source, "owner");
+162 | 			deepStrictEqual(calls, ["thinking:xhigh", "prompt:fixture-b/shared"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   'thinking:xhigh',
+    'prompt:fixture-b/shared'
+  ]
+
+ generatedMessage: true,
+     actual: [ "prompt:fixture-b/shared" ],
+   expected: [ "thinking:xhigh", "prompt:fixture-b/shared" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/unit/empty-main-model.guards.ts:162:4
+      at fixture (~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/unit/empty-main-model.guards.ts:92:9)
+      at run (~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/unit/empty-main-model.guards.ts:160:9)
+(fail) bug 412: cold empty open on the saved model restores the file's level without a model switch [9.61ms]
+(pass) bug 412: an equal level, a file without a level, nonempty, retained, streaming and pending opens never change the level [55.12ms]
+
+test/contract/empty-session-model-restore.test.ts:
+bun test v1.4.2 (744846f84)
+412: cloning pinned contract engine
+412: empty with a different engine default {"posts":["fixture-412-b"],"marker":"MODEL_B_412","switchDelta":1}
+412: empty with the same model {"posts":["fixture-412-a"],"marker":"MODEL_A_412","switchDelta":0}
+412: nonempty with a different saved global model {"posts":["fixture-412-b"],"marker":"MODEL_B_412","switchDelta":0}
+631: a different engine default model {"posts":["fixture-412-b"],"efforts":["low"],"marker":"MODEL_B_412","live":"low","file":"low","switchDelta":1}
+631: the engine default model {"posts":["fixture-412-a"],"efforts":["low"],"marker":"MODEL_A_412","live":"low","file":"low","switchDelta":0}
+412: cleanup fixtureRootRemoved=true
+
+test/contract/empty-session-model-restore.inproc.ts:
+(pass) bug 412: first cold-reopen turn preserves its model (empty with a different engine default) [2950.91ms]
+(pass) bug 412: first cold-reopen turn preserves its model (empty with the same model) [116.01ms]
+(pass) bug 412: first cold-reopen turn preserves its model (nonempty with a different saved global model) [122.11ms]
+(pass) bug 631: first cold-reopen turn of an empty main keeps its thinking level (a different engine default model) [113.50ms]
+(pass) bug 631: first cold-reopen turn of an empty main keeps its thinking level (the engine default model) [111.25ms]
+
+ 5 pass
+ 0 fail
+ 59 expect() calls
+Ran 5 tests across 1 file. [9.53s]
+(pass) empty-session-model-restore.inproc.ts passes in its own bun test process [10694.90ms]
+
+ 5 pass
+ 2 fail
+ 1 expect() calls
+Ran 7 tests across 2 files. [11.02s]
+error: script "heavy" exited with code 1
+EXIT 1

@@ -5,13 +5,17 @@ import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec,
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/empty-main-model.guards.ts") };
 
-test("bug 412 guards kill fresh code mutations in cold reopen and model ownership", async () => {
+test("bug 412 and 631 guards kill fresh code mutations in cold reopen, model ownership and thinking level restore", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const candidates = enumerateMutants([
 		{ file: "src/hub.ts", anchor: 'conv.id === "main" && resumed && data.attached !== true && state?.messageCount === 0', lines: 2 },
 		{ file: "src/hub.ts", anchor: "wanted?.provider === state.model?.provider", lines: 1 },
 		{ file: "src/hub.ts", anchor: "latest?.provider === wanted.provider", lines: 1 },
 		{ file: "src/hub.ts", anchor: 'name: "zgw.set_model", data: wanted });', lines: 1 },
+		{ file: "src/hub.ts", anchor: 'const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;', lines: 1 },
+		{ file: "src/hub.ts", anchor: "if (fileLevel !== null) {", lines: 1 },
+		{ file: "src/hub.ts", anchor: '>("get_state", { sessionId: data.sessionId });', lines: 1 },
+		{ file: "src/hub.ts", anchor: "if (requestedThinkingLevel(live) !== fileLevel) {", lines: 2 },
 	], [
 		{ name: "remove-restore-wait", pattern: /await this\.requireOmo\(\)\.command/g, replace: () => "void this.requireOmo().command" },
 	]).filter(m => m.operator !== "statement-deletion" && m.operator !== "negation-removal");

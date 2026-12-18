@@ -11,13 +11,16 @@ export const markers = { [A]: "MODEL_A_412", [B]: "MODEL_B_412" } as const;
 
 export function modelEndpoint() {
 	const posts: string[] = [];
+	// The reasoning effort each turn asked the model for (null when the request carried none).
+	const efforts: (string | null)[] = [];
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
 		if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/chat/completions") {
 			return new Response(null, { status: 404 });
 		}
-		const { model } = object(await request.json());
+		const { model, reasoning_effort } = object(await request.json());
 		if (model !== A && model !== B) return new Response(null, { status: 400 });
 		posts.push(model);
+		efforts.push(typeof reasoning_effort === "string" ? reasoning_effort : null);
 		const frame = (delta: Json, finish_reason: string | null) => `data: ${JSON.stringify({
 			id: "fixture-412", object: "chat.completion.chunk", created: 1, model,
 			choices: [{ index: 0, delta, finish_reason }],
@@ -25,7 +28,7 @@ export function modelEndpoint() {
 		return new Response(frame({ role: "assistant", content: markers[model] }, null)
 			+ frame({}, "stop") + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
 	} });
-	return { server, posts };
+	return { server, posts, efforts };
 }
 
 interface Binding {
@@ -36,7 +39,9 @@ interface Binding {
 }
 
 /** The actual registry and RPC handlers own state and cold resume; only the outer transport is in-process. */
-export async function nativeRpc(paths: { readonly temp: string; readonly engine: string; readonly extensions?: readonly string[] },
+export async function nativeRpc(paths: { readonly temp: string; readonly engine: string; readonly extensions?: readonly string[];
+	/** Makes both models reasoning models and sets the engine's default level, like the shared CLI default on a real Mac. */
+	readonly defaultThinkingLevel?: string },
 	port: number, onEvent: (event: OmoEvent) => Promise<void>) {
 	const { temp, engine } = paths;
 	const agentDir = join(temp, "agent");
@@ -57,6 +62,7 @@ export async function nativeRpc(paths: { readonly temp: string; readonly engine:
 		disabledProviders: catalog.builtinProviders().map((item: { readonly id: string }) => item.id).filter((id: string) => id !== provider) }));
 	writeFileSync(join(agentDir, "settings.json"), JSON.stringify({
 		defaultProvider: provider, defaultModel: A, snapshot: false, disabledBuiltinExtensions: ["mcp"],
+		...(paths.defaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: paths.defaultThinkingLevel }),
 		compaction: { speculativeEnabled: false, idleCompactionEnabled: false }, retry: { enabled: false },
 	}));
 	const key = "fixture-local-only";
@@ -67,7 +73,7 @@ export async function nativeRpc(paths: { readonly temp: string; readonly engine:
 	await modelRuntime.registerNativeProvider({ id: provider, name: "Loopback model fixture",
 		getModels: () => [A, B].map(id => ({ id, name: id, provider, api: "openai-completions",
 			baseUrl: `http://127.0.0.1:${port}/v1`, input: ["text"], contextWindow: 200000, maxTokens: 1024,
-			reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } })),
+			reasoning: paths.defaultThinkingLevel !== undefined, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } })),
 		auth: { apiKey: { resolve: async () => ({ auth: {}, source: "fixture" }) } }, stream, streamSimple: stream });
 	const extensions = ["model-control", ...(paths.extensions ?? [])].flatMap(name =>
 		["-e", join(import.meta.dir, `../../host/omo-bridge/${name}.ts`)]);
