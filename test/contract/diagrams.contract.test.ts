@@ -21,11 +21,13 @@ function itemId(event: Envelope): unknown {
 }
 async function history(socket: InboxSocket): Promise<Envelope> {
 	const result = socket.wait((event) => event.type === "history", socket.events.length);
-	socket.socket.send(JSON.stringify({ type: "history.get", conv: "main" }));
+	// One page must hold every fixture answer: the default page (100 events) no longer does since the version 2 fixtures.
+	socket.socket.send(JSON.stringify({ type: "history.get", conv: "main", limit: 500 }));
 	return result;
 }
 function assertHistory(event: Envelope, finals: ReadonlyMap<string, Envelope>) {
 	expect(event.data).toMatchObject({
+		hasMore: false,
 		events: expect.arrayContaining([...finals.values()].map((final) => expect.objectContaining({
 			type: "message.final", seq: final.seq, conv: "main", data: final.data,
 		}))),
