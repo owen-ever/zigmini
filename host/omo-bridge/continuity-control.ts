@@ -201,8 +201,8 @@ export default function continuityControl<Context extends ContinuityContext>(
 	const wakes = new Map<string, number>();
 	const wakeLists = new Map<string, TakeoverItem[]>();
 	let wakeEvidenceInvalid = false;
-	/** A child's execution mode never changes, so each child is asked once. */
-	const childModes = new Map<string, "process" | "in-process">();
+	/** A child's execution mode never changes, and a launched child stays launched, so a settled kind is asked once. */
+	const childKinds = new Map<string, "process" | "in-process">();
 
 	pi.on("session_start", (_event, ctx) => {
 		runtime = ctx;
@@ -246,17 +246,25 @@ export default function continuityControl<Context extends ContinuityContext>(
 		if ([...wakes.entries()].some(([source, count]) => source !== "terminal-monitors" && count > 0)) return result("native_wake_ownership");
 		return result(durable ? durableReadiness(runtime) : null);
 	};
-	const childMode = async (id: string) => {
-		const known = childModes.get(id);
+	/**
+	 * A child's kind from its record snapshot (engine-behavior.md E6). Bug 633: a process child is "starting" until its launch
+	 * ends: pending, or running without the child session id (host-session runner) or pid (child-process runner) its launch records.
+	 * The engine waits at most 5 s for a starting child when the parent closes (omo-task.js settleLaunchesForShutdown(5e3)); a child
+	 * still starting then is never handed over (rpc_detached), so no other session can reconnect it. The takeover waits for it.
+	 */
+	const childKind = async (id: string): Promise<"process" | "starting" | "in-process" | null> => {
+		const known = childKinds.get(id);
 		if (known) return known;
 		try {
 			// mode "tail" returns the record snapshot every time; a repeated "status" read can answer no_progress without it.
 			const output = await pi.executeTool?.("task_output", { task_id: id, mode: "tail", tail_lines: 1 }, { activateInactiveTool: true });
 			const details = record(output) ? output.details : undefined;
 			const snapshot = record(details) ? details.snapshot : undefined;
-			const mode = record(snapshot) ? snapshot.execution_mode : undefined;
+			if (!record(snapshot)) return null;
+			const mode = snapshot.execution_mode;
 			if (mode !== "process" && mode !== "in-process") return null;
-			childModes.set(id, mode);
+			if (mode === "process" && (snapshot.status === "pending" || (snapshot.child_session_id === undefined && snapshot.pid === undefined))) return "starting";
+			childKinds.set(id, mode);
 			return mode;
 		} catch {
 			return null;
@@ -276,16 +284,20 @@ export default function continuityControl<Context extends ContinuityContext>(
 		const tasks = wakeLists.get("senpi-task") ?? [];
 		// More children than listed items: the event left some out, so their kind is unknown.
 		let unclassified = (wakes.get("senpi-task") ?? 0) > tasks.length;
+		let starting = false;
 		for (const item of tasks) {
-			const mode = await childMode(item.id);
-			if (mode === "process") children.push(item);
-			else {
+			const kind = await childKind(item.id);
+			if (kind === "process" || kind === "starting") {
+				children.push(item);
+				if (kind === "starting") starting = true;
+			} else {
 				inProcess.push(item);
-				if (mode === null) unclassified = true;
+				if (kind === null) unclassified = true;
 			}
 		}
 		if (unclassified) unknown.push("child_kind");
 		if (inProcess.length > 0 || unclassified) waiting.push("in_process_children");
+		if (starting) waiting.push("child_launch");
 		const cells = wakeLists.get("senpi-codemode") ?? [];
 		if ((wakes.get("senpi-codemode") ?? 0) > 0) waiting.push("eval_cells");
 		const terminals = wakeLists.get("terminal-background-sessions") ?? [];
