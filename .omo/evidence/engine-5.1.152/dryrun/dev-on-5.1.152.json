@@ -1,0 +1,2852 @@
+{
+ "pristine": "~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152",
+ "manifest": "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json",
+ "files": [
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/pending-requests.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/credential-accounts.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/model-runtime.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.js",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-ai/dist/types.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/omo-ai/bin/lib/package-paths.js",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/settings-manager.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/session-manager.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/session-manager.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/turn-deadline.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/main.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/skill-access.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/tools/bash.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/options.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/image-input.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/runner.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/video-in/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/reference-images.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/extensions/html-render/images.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/extensions/html-render/tool.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/host-tools.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/omo-thread-client.js",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/run-background-jobs.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/index.ts",
+   "state": "changed"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+   "state": "missing"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+   "state": "missing"
+  }
+ ],
+ "patches": [
+  {
+   "patch": "omo-5.1.79-rpc-port.patch",
+   "result": "fails",
+   "error": "patch_context_mismatch:@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -2,6 +2,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -17,4 +18,4 @@",
+       "found": 1,
+       "atLine": 19
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/client-message-identity.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/pending-requests.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -19,6 +19,7 @@",
+       "found": 1,
+       "atLine": 26
+      },
+      {
+       "hunk": "@@ -44,6 +45,8 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -87,4 +90,4 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -65,6 +65,14 @@",
+       "found": 2,
+       "atLine": 65
+      },
+      {
+       "hunk": "@@ -472,4 +480,4 @@",
+       "found": 1,
+       "atLine": 480
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -39,6 +39,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -62,6 +63,7 @@",
+       "found": 1,
+       "atLine": 73
+      },
+      {
+       "hunk": "@@ -173,4 +175,4 @@",
+       "found": 1,
+       "atLine": 197
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -20,6 +20,7 @@",
+       "found": 1,
+       "atLine": 25
+      },
+      {
+       "hunk": "@@ -98,6 +99,11 @@",
+       "found": 1,
+       "atLine": 108
+      },
+      {
+       "hunk": "@@ -634,4 +640,4 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -123,6 +123,9 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -211,4 +214,4 @@",
+       "found": 1,
+       "atLine": 240
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-port.patch",
+   "result": "fails",
+   "error": "patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -32,7 +32,7 @@",
+       "found": 1,
+       "atLine": 34
+      },
+      {
+       "hunk": "@@ -148,6 +148,10 @@",
+       "found": 1,
+       "atLine": 159
+      },
+      {
+       "hunk": "@@ -210,12 +214,14 @@",
+       "found": 1,
+       "atLine": 221
+      },
+      {
+       "hunk": "@@ -304,7 +310,9 @@",
+       "found": 1,
+       "atLine": 315
+      },
+      {
+       "hunk": "@@ -734,6 +742,10 @@",
+       "found": 1,
+       "atLine": 795
+      },
+      {
+       "hunk": "@@ -1084,9 +1096,8 @@",
+       "found": 1,
+       "atLine": 1200
+      },
+      {
+       "hunk": "@@ -2696,4 +2707,4 @@",
+       "found": 1,
+       "atLine": 3149
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -2,7 +2,7 @@",
+       "found": 1,
+       "atLine": 2
+      },
+      {
+       "hunk": "@@ -123,7 +123,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -138,4 +138,4 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -4,7 +4,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -16,7 +16,7 @@",
+       "found": 1,
+       "atLine": 16
+      },
+      {
+       "hunk": "@@ -24,6 +24,7 @@",
+       "found": 1,
+       "atLine": 24
+      },
+      {
+       "hunk": "@@ -61,7 +62,7 @@",
+       "found": 1,
+       "atLine": 61
+      },
+      {
+       "hunk": "@@ -89,9 +90,12 @@",
+       "found": 1,
+       "atLine": 89
+      },
+      {
+       "hunk": "@@ -123,6 +127,6 @@",
+       "found": 1,
+       "atLine": 123
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -68,6 +68,14 @@",
+       "found": 1,
+       "atLine": 74
+      },
+      {
+       "hunk": "@@ -349,6 +357,7 @@",
+       "found": 1,
+       "atLine": 400
+      },
+      {
+       "hunk": "@@ -374,8 +383,14 @@",
+       "found": 1,
+       "atLine": 425
+      },
+      {
+       "hunk": "@@ -539,8 +554,8 @@",
+       "found": 1,
+       "atLine": 647
+      },
+      {
+       "hunk": "@@ -1294,6 +1309,7 @@",
+       "found": 1,
+       "atLine": 1461
+      },
+      {
+       "hunk": "@@ -1430,6 +1446,7 @@",
+       "found": 1,
+       "atLine": 1646
+      },
+      {
+       "hunk": "@@ -2044,6 +2061,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -3002,7 +3020,7 @@",
+       "found": 1,
+       "atLine": 3338
+      },
+      {
+       "hunk": "@@ -3189,4 +3207,4 @@",
+       "found": 1,
+       "atLine": 3536
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-provider-port.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/auth-storage.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/credential-accounts.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -9,7 +9,7 @@",
+       "found": 1,
+       "atLine": 9
+      },
+      {
+       "hunk": "@@ -41,4 +41,4 @@",
+       "found": 1,
+       "atLine": 43
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/model-runtime.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@earendil-works/pi-agent-core/dist/agent.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -211,6 +211,9 @@",
+       "found": 1,
+       "atLine": 248
+      },
+      {
+       "hunk": "@@ -259,4 +262,4 @@",
+       "found": 1,
+       "atLine": 307
+      }
+     ]
+    },
+    {
+     "path": "@earendil-works/pi-agent-core/dist/agent.js",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -310,6 +310,21 @@",
+       "found": 1,
+       "atLine": 369
+      },
+      {
+       "hunk": "@@ -701,4 +716,4 @@",
+       "found": 1,
+       "atLine": 883
+      }
+     ]
+    },
+    {
+     "path": "@earendil-works/pi-ai/dist/types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -92,6 +92,7 @@",
+       "found": 1,
+       "atLine": 93
+      },
+      {
+       "hunk": "@@ -541,6 +542,8 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -1294,4 +1297,4 @@",
+       "found": 1,
+       "atLine": 1361
+      }
+     ]
+    },
+    {
+     "path": "omo-ai/bin/lib/package-paths.js",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -116,7 +116,8 @@",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-runtime-compat.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-recovery.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -385,9 +385,14 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -556,6 +561,8 @@",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-provider-failover.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-long-context.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-memory-receipts.patch",
+   "result": "fails",
+   "error": "patch_replace_match:omo-ai/plugin/extensions/omo.js",
+   "files": [
+    {
+     "path": "omo-ai/plugin/extensions/omo.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace async function z6(e,t){let n=(await e.lsTree(t)).filter(F6);",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-tool-authority.patch",
+   "result": "fails",
+   "error": "patch_context_mismatch:@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -41,6 +41,26 @@",
+       "found": 1,
+       "atLine": 41
+      },
+      {
+       "hunk": "@@ -88,7 +108,7 @@",
+       "found": 1,
+       "atLine": 90
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -3213,5 +3213,41 @@",
+       "found": 1,
+       "atLine": 3535
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-thinking-scope.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/sdk.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/settings-manager.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-original.patch",
+   "result": "fails",
+   "error": "patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -23,6 +23,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -684,6 +685,8 @@",
+       "found": 1,
+       "atLine": 737
+      },
+      {
+       "hunk": "@@ -860,6 +863,8 @@",
+       "found": 1,
+       "atLine": 940
+      },
+      {
+       "hunk": "@@ -1703,6 +1708,12 @@",
+       "found": 1,
+       "atLine": 1916
+      },
+      {
+       "hunk": "@@ -2125,6 +2136,9 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -1,5 +1,6 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -14,6 +15,8 @@",
+       "found": 1,
+       "atLine": 15
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -94,6 +94,19 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/session-manager.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -1,6 +1,7 @@",
+       "found": 1,
+       "atLine": 1
+      },
+      {
+       "hunk": "@@ -73,6 +74,8 @@",
+       "found": 1,
+       "atLine": 78
+      },
+      {
+       "hunk": "@@ -222,6 +225,8 @@",
+       "found": 1,
+       "atLine": 233
+      },
+      {
+       "hunk": "@@ -314,7 +319,13 @@",
+       "found": 1,
+       "atLine": 337
+      },
+      {
+       "hunk": "@@ -378,6 +389,8 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -578,6 +591,7 @@",
+       "found": 1,
+       "atLine": 637
+      },
+      {
+       "hunk": "@@ -609,7 +623,11 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -653,6 +671,8 @@",
+       "found": 1,
+       "atLine": 734
+      },
+      {
+       "hunk": "@@ -696,6 +716,8 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/session-manager.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -3,6 +3,7 @@",
+       "found": 1,
+       "atLine": 5
+      },
+      {
+       "hunk": "@@ -34,6 +35,8 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -77,6 +80,8 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -89,6 +94,8 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -125,6 +125,8 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-original-payload.patch",
+   "result": "fails",
+   "error": "patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -3,6 +3,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -22,5 +23,7 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/sdk.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-settle-order.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-restart-contract.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-gc.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-init-deep-advisor.patch",
+   "result": "fails",
+   "error": "patch_replace_match:omo-ai/plugin/extensions/omo.js",
+   "files": [
+    {
+     "path": "omo-ai/plugin/extensions/omo.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace function _0(e=w0){return{name:\"init-deep-advisor\",register(t",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compile-cache-env.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-resume-release-barrier.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-account-hold-recheck.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-review-policy.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "omo-ai/plugin/extensions/omo-task.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace resourceLoader:$W({cwd:t.cwd,settingsManager:u,",
+       "found": 0
+      },
+      {
+       "hunk": "replace settingsManager:e.settingsManager,noExtensions:!0,noSkills:!",
+       "found": 1
+      },
+      {
+       "hunk": "replace extensionsOverride:t=>(t.runtime.flagValues.set(\"no-ask-user",
+       "found": 1
+      },
+      {
+       "hunk": "replace e.allowTools.map(e=>`${e}=allow`).join(\",\")),t)})}",
+       "found": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-git-guard-env.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-required-question-safe-point.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/turn-deadline.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-session-held-reopen.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-git-master-original.patch",
+   "result": "fails",
+   "error": "patch_replace_match:omo-ai/plugin/extensions/omo.js",
+   "files": [
+    {
+     "path": "omo-ai/plugin/extensions/omo.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace function $M(e){return function(e){return e.git_master??Ua.pa",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "omo-ai/plugin/extensions/omo-task.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace function Qle(e){return function(e){return e.git_master??bd.p",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t02.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/main.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t03.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t05.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/skill-access.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/skill-access.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t07.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/tools/bash.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -54,13 +54,24 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -108,7 +119,7 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -13,6 +13,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -286,7 +287,7 @@",
+       "found": 1,
+       "atLine": 302
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t08.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t09.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/options.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -30,8 +30,10 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/sdk.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -700,9 +700,10 @@",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t11.patch",
+   "result": "fails",
+   "error": "patch_replace_match:omo-ai/plugin/extensions/omo.js",
+   "files": [
+    {
+     "path": "omo-ai/plugin/extensions/omo.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";",
+       "found": 0
+      },
+      {
+       "hunk": "replace register(a,s){p4",
+       "found": 0
+      },
+      {
+       "hunk": "replace v=GN(p.agent)?VN(m,r,p.auto_identity):ZN(p.agent,m,r),",
+       "found": 0
+      },
+      {
+       "hunk": "replace ({recorded:y,resolved:v,memoryRoot:g,configAgentValue:p.agen",
+       "found": 1
+      },
+      {
+       "hunk": "replace register(r,i){let o,a=e.stateDir??s_(process.env),",
+       "found": 0
+      },
+      {
+       "hunk": "replace y=e=>c0(e)",
+       "found": 0
+      },
+      {
+       "hunk": "replace r.registerTool({...iR({stateDir:a})})",
+       "found": 0
+      },
+      {
+       "hunk": "replace ({scan:u,loadRuntime:zM,",
+       "found": 0
+      },
+      {
+       "hunk": "replace factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).confi",
+       "found": 0
+      },
+      {
+       "hunk": "replace function lce(e,t,n,r={}){let i=new Map,",
+       "found": 0
+      },
+      {
+       "hunk": "replace let a=(e.createRuntime??jee)(t,{",
+       "found": 0
+      },
+      {
+       "hunk": "replace function g(e){let t=s(e);if(void 0===t)return;",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t10.patch",
+   "result": "fails",
+   "error": "patch_replace_match:omo-ai/plugin/extensions/omo.js",
+   "files": [
+    {
+     "path": "omo-ai/plugin/extensions/omo.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace function l4(e,t){return{...e,async execute(n,r,i,o,a){let s=",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -4751,1 +4751,6 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -4848,1 +4853,2 @@",
+       "found": 1,
+       "atLine": 4985
+      },
+      {
+       "hunk": "@@ -7658,3 +7664,18 @@",
+       "found": 1,
+       "atLine": 8068
+      }
+     ]
+    },
+    {
+     "path": "omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -2443,3 +2443,13 @@",
+       "found": 1,
+       "atLine": 2449
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t13.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t12.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/image-input.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/runner.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/video-in/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/reference-images.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/extensions/html-render/images.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/extensions/html-render/tool.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/host-tools.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t14.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/main.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "omo-ai/plugin/extensions/omo-task.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace d=ZY({agentMode:o.agentExecutionMode,configMode:t.config.def",
+       "found": 0
+      },
+      {
+       "hunk": "replace a=(r.loadSkills??O6())(e.load_skills??[],i),",
+       "found": 0
+      },
+      {
+       "hunk": "replace i=Ex(e.spec);try{t=await e.client.open({sessionPath:e.sessio",
+       "found": 0
+      },
+      {
+       "hunk": "replace }catch(e){if(e instanceof KE)throw e;let t=function(e){retur",
+       "found": 0
+      },
+      {
+       "hunk": "replace throw new AE({kind:\"session_unavailable\",message:e instanceo",
+       "found": 0
+      },
+      {
+       "hunk": "replace this.buildSpawn=e.buildSpawn??(e=>function(e,t){let n={...fE",
+       "found": 0
+      },
+      {
+       "hunk": "replace function UX(e){if(!AE.is(e))return{errorMessage:qX};",
+       "found": 0
+      },
+      {
+       "hunk": "replace ,FX=new Set(eb),",
+       "found": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t15.patch",
+   "result": "fails",
+   "error": "patch_replace_match:omo-ai/plugin/extensions/omo-task.js",
+   "files": [
+    {
+     "path": "omo-ai/plugin/extensions/omo-task.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace resolve:function(e,n){let r={...n,parent_session_id:e.sessio",
+       "found": 0
+      },
+      {
+       "hunk": "replace zgwT=await(async t=>{if(!0!==t?.governed?.(e.spec.parent_ses",
+       "found": 0
+      },
+      {
+       "hunk": "replace zgwRefusals={agent_child_process_refused:\"a team member of a",
+       "found": 0
+      },
+      {
+       "hunk": "replace zgwSkillRefusal=(t=>{if(void 0!==t)throw Error(t)})(!0===glo",
+       "found": 0
+      },
+      {
+       "hunk": "replace function Fre(e,t,n){let r=e.load_skills??[],i=[],o=[];for(le",
+       "found": 0
+      },
+      {
+       "hunk": "replace h=t=>zre({store:m,cwd:e.engine.runtime.cwd(),loadSkills:e.en",
+       "found": 0
+      },
+      {
+       "hunk": "replace if(\"startOwned\"===n)return(n,r)=>t(r.runId)?new Promise(()=>",
+       "found": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t16.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "omo-ai/plugin/extensions/omo.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace v=CP(OP[e],i);if(\"error\"===v.kind)return FP(v);let y,w=v.val",
+       "found": 0
+      },
+      {
+       "hunk": "replace execute:(e,n,r,i,o)=>h(\"thread_list\",e,n,o,async(e,n)=>await",
+       "found": 0
+      },
+      {
+       "hunk": "replace async function obe(e,t,n,r,i){let o=ST(HP(e,t,n,!0)),a=await",
+       "found": 0
+      },
+      {
+       "hunk": "replace :\"not_live\"===o.kind?l_e:await d_e(o.control,n.model,n.provi",
+       "found": 0
+      },
+      {
+       "hunk": "replace async function d_e(e,t,n){",
+       "found": 0
+      },
+      {
+       "hunk": "replace if(\"match\"!==l.kind)return l;try{i=await e.setModel(l.model.",
+       "found": 0
+      },
+      {
+       "hunk": "replace if(n.model.provider===l.model.provider&&n.model.id===l.model",
+       "found": 0
+      },
+      {
+       "hunk": "replace }(n,e.remote?.permissionPreset?.());if(\"kind\"in l)return l;",
+       "found": 0
+      },
+      {
+       "hunk": "replace else try{g=await f.host.open({...f.request,",
+       "found": 0
+      },
+      {
+       "hunk": "replace if(void 0===n)throw t;g=n}if(\"error\"===g.kind)return g;c=g.t",
+       "found": 0
+      },
+      {
+       "hunk": "replace let s=o?.sessionManager?.getSessionId?.()??t.callerSessionId",
+       "found": 0
+      },
+      {
+       "hunk": "replace o(\"thread_report\",async({value:e,callerId:o,key:a})=>{let s=",
+       "found": 0
+      },
+      {
+       "hunk": "replace o(\"thread_outbox\",async({value:e})=>{let t=e;return await n.",
+       "found": 0
+      },
+      {
+       "hunk": "replace o(\"thread_outbox_ack\",async({value:e})=>{let t=e;return awai",
+       "found": 0
+      },
+      {
+       "hunk": "replace function _be(e){let{options:t,relay:n,failure:r}=e;",
+       "found": 0
+      },
+      {
+       "hunk": "replace recordThreadCreation:e=>t(\"record_thread_creation\",{...e,now",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "omo-ai/plugin/extensions/omo-thread-client.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace void 0===t?{}:{context:{[xe]:JSON.stringify(t)}}",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "omo-ai/plugin/extensions/gateway-store-worker.mjs",
+     "result": "applies"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t17.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t18.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/core/run-background-jobs.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/core/run-background-jobs.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/index.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -33,6 +33,7 @@",
+       "found": 1,
+       "atLine": 33
+      },
+      {
+       "hunk": "@@ -48,6 +49,31 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -156,6 +182,8 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -213,6 +241,8 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -226,6 +256,16 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -240,16 +280,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -264,6 +295,9 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "omo-ai/plugin/extensions/omo-task.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace var nce=\"omo-task\";",
+       "found": 0
+      },
+      {
+       "hunk": "replace e.on(\"session_shutdown\",async(s,d)=>{a?.abort();let l=kse(d)",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t19.patch",
+   "result": "fails",
+   "error": "patch_context_mismatch:@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+     "result": "applies"
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -1,4 +1,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -72,6 +75,45 @@",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+     "result": "patch_context_mismatch",
+     "hunks": [
+      {
+       "hunk": "@@ -13,7 +13,7 @@",
+       "found": 0
+      },
+      {
+       "hunk": "@@ -291,6 +291,7 @@",
+       "found": 1,
+       "atLine": 306
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "omo-ai/plugin/extensions/omo-task.js",
+     "result": "patch_replace_match",
+     "hunks": [
+      {
+       "hunk": "replace execute:async(n,r,i)=>{await Os();let o=BW(r);try{return{con",
+       "found": 0
+      }
+     ]
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/skill-access.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+     "result": "file_missing"
+    }
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-rpc-login.patch",
+   "result": "fails",
+   "error": "ENOENT: no such file or directory, open '~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p152/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js'",
+   "files": [
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/auth-storage.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/core/credential-accounts.js",
+     "result": "file_missing"
+    },
+    {
+     "path": "@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+     "result": "file_missing"
+    }
+   ]
+  }
+ ]
+}
