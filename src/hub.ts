@@ -34,7 +34,7 @@ import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, ag
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { COLLABORATION_DEFINITE_REFUSALS, CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
-import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
+import { requestedThinkingLevel, sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
@@ -4958,6 +4958,9 @@ export class Hub {
 		// Todo 16 (F14): a managed agent's new file gets the identity the gateway chose and recorded before the open; the engine applies
 		// it only when this open creates the file, so a file that appeared at the path in the meantime keeps its own id and is refused.
 		const identity = managed && !resumed ? claimAgentSessionIdentity(this.store, conv.id, sessionPath) : undefined;
+		// Bug 631: the engine opens a message-free file as a new session and records its configured default level in that file,
+		// so main's own level is read before the open. ensureSession restores it when the open was such a cold empty reopen.
+		const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -4982,7 +4985,7 @@ export class Hub {
 					...(managed ? { zgw_tool_binding: bindingContext({ role: "agent", agentId: conv.agentId, convId: conv.id }) } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
-		return { sessionPath, opened, agent, resumed, managed };
+		return { sessionPath, opened, agent, resumed, managed, fileLevel };
 	}
 
 	private watchAsk(conv: string, toolCallId: string, args: unknown): void {
@@ -5038,7 +5041,7 @@ export class Hub {
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
 		let revision = this.modelRevision;
-		const { sessionPath, opened, agent, resumed, managed } = this.openSession(conv);
+		const { sessionPath, opened, agent, resumed, managed, fileLevel } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
@@ -5073,6 +5076,19 @@ export class Hub {
 						const latest = this.savedModel();
 						if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;
 						wanted = latest;
+					}
+					// Bug 631: the same open applied the engine's configured default level instead of the file's. Restore it after
+					// the model, because an unscoped engine's model switch reapplies its remembered level.
+					if (fileLevel !== null) {
+						try {
+							const live = await this.requireOmo().command<{ thinkingLevel?: unknown; thinkingSelection?: unknown }>("get_state", { sessionId: data.sessionId });
+							if (requestedThinkingLevel(live) !== fileLevel) {
+								await this.requireOmo().command("set_thinking_level", { sessionId: data.sessionId, level: fileLevel });
+							}
+						} catch (error) {
+							console.error(`thinking level sync after open failed (${conv.id}): ${errorMessage(error)}`);
+						}
+						if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 					}
 					revision = this.modelRevision;
 				}

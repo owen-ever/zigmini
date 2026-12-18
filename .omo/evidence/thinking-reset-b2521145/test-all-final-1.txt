@@ -1,0 +1,56 @@
+# Excerpt of test-all-final-1.txt (full log kept outside the repository). Lines: TEST_SPLIT/TREE_CHECK summary, every (fail) line with the 14 lines before it, EXIT.
+3:TREE_CHECK before rows=0
+4:TEST_SPLIT contract engine $TMPDIR_C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+5:TEST_SPLIT temp /tmp/zgw-test-pRvs8a
+8800:TEST_SPLIT shared files=432 exit=0
+8817:TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+8861:TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+8882:TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+8922:TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+8952:TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+8953:TEST_SPLIT result shared=432 alone=5 failed=none
+8954:TEST_SPLIT temp removed
+8955:TEST_SPLIT contract engine $TMPDIR_C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+8956:TEST_SPLIT temp /tmp/zgw-test-Lm3kK3
+11552:TEST_SPLIT shared files=153 exit=1
+11563:TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+11574:TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+11606:TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+11607:TEST_SPLIT result shared=153 alone=3 failed=shared
+11608:TEST_SPLIT temp removed
+11609:TREE_CHECK result clean
+11610:error: script "test:all" exited with code 1
+11611:error: script "heavy" exited with code 1
+11612:EXIT 1
+--- before line 11072
+test/contract/engine-rpc-auth.contract.test.ts:
+(pass) an enforcing engine authenticates the bridge and preserves first and next turns [6128.14ms]
+(pass) an enforcing engine rejects a raw requester while the authenticated bridge stays usable [3118.33ms]
+
+test/contract/forced-takeover.contract.test.ts:
+57 | 			const waiter = {
+58 | 				predicate,
+59 | 				resolve: (event: Envelope) => { finish(); resolve(event); },
+60 | 				reject: (error: Error) => { finish(); reject(error); },
+61 | 			};
+62 | 			const timer = setTimeout(() => waiter.reject(new Error("inbox_event_timeout")), timeoutMs);
+                                                         ^
+error: inbox_event_timeout
+      at <anonymous> (~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/fixtures/inbox-server.ts:62:53)
+(fail) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [200319.37ms]
+--- before line 11545
+T18_CONTRACT_EVIDENCE {"case":"F failed termination","receipt":{"stopped":[{"kind":"bash","id":"bash_1"},{"kind":"terminal","id":"bash_2"},{"kind":"eval","id":"t18_cell_f-block"}],"failed":[{"kind":"fixture","id":"fixture-holdout","reason":"fixture: this execution survived the stop"}]},"verdict":{"s
+(pass) T18-F a stop that cannot end an execution: the work is reported broken and never closes as cancelled [2554.85ms]
+T18_CONTRACT_EVIDENCE {"case":"F lost answer","commands":["start:accepted","cancel:rejected"],"work":{"status":"cancelled","reason":"reconcile_cancel_unreachable"},"verdict":{"state":"cancelled","reason":"reported","note":"Cancelled because the cancel command could not reach a work that was not runn
+(pass) T18-F a lost Stop answer: the engine ran the Stop but without its receipt the watcher never closes the work [6725.26ms]
+T18_CONTRACT_EVIDENCE {"case":"A elapsed time","receipt":{"stopped":[{"kind":"bash","id":"bash_1"},{"kind":"terminal","id":"bash_2"},{"kind":"eval","id":"t18_cell_a-time"}],"failed":[]},"transitions":[{"workId":"fca55a8d-55a6-4921-9afc-619d0b58396b","status":"cancelled","alive":{"bg":false,"mon":fal
+(pass) T18-A elapsed time never confirms a Stop: a work with a known child count closes only after its executions really ended [7614.25ms]
+T18_CONTRACT_EVIDENCE {"case":"H child task","receipt":{"stopped":[{"kind":"bash","id":"bash_1"},{"kind":"terminal","id":"bash_2"},{"kind":"task","id":"st_01a28826"}],"failed":[]},"transitions":[{"workId":"09abdf83-fbb7-47bf-ad1c-093d15827023","status":"cancelled","alive":{"bg":false,"mon":false,"bl
+(pass) T18-H Stop of a work with a running child task: the child is cancelled with a receipt before the work closes [2918.36ms]
+
+1 tests skipped:
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+
+
+1 tests failed:
+(fail) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [200319.37ms]
