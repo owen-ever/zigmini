@@ -9,3 +9,12 @@ All runs: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- sh 
 | `after-fix.txt` | after the fix | `tsc --noEmit` OK, 7 pass, 0 fail (contract: effort `low`, live `low`, file `low`). |
 
 Home and temp paths in the outputs are written as `~` and `$TMPDIR`.
+
+## After merging origin/dev 2e565c34 (bug 633 fix by work e8d27219)
+
+| File | Result |
+|---|---|
+| `forced-takeover-*.txt`, `test-all-final-1.txt` | Earlier final test on 189359e2: one failure in `forced-takeover`, also seen on untouched origin/dev (bug 633, fixed later by work e8d27219). |
+| `mutation-anchors-after-dev-merge.txt` | Anchor check on the merged tree: 3289 checked, 0 missing. |
+| `test-all-final-2.txt` | Final test:all on 6dc8449a with `--clean-env`: unit shared=432 alone=5, contract shared=154 alone=3, no failure, tree check clean, exit 0. |
+| `mutation-after-dev-merge.txt` | empty-main-model on the merged tree, new seed 528197451: 12/12 killed. |
