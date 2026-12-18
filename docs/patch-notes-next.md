@@ -1582,6 +1582,34 @@
 - **담당 / 예정 버전 / 상태:** 작업 e8d27219·b2521145 / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/thinking-reset-b2521145/mutation.txt`(실패 줄), `bug632-guard-recheck.txt`(같은 시드 재실행), `.omo/evidence/takeover-reattach-e8d27219/mutation.md`.
 
+### 636. 취소 뒤 강제 종료(interrupt)를 받은 작업이 "확인 중"에 남고 닫히지 않음
+
+- **발견:** 2026-12-19 01:3x KST. 운영자가 작업 c1c1b1b8의 카드가 왜 계속 "확인 중"인지 물었고, main이 찾았습니다. 운영자가 몰랐던 결함입니다. 기록은 작업 e704c70c가 했습니다(코드 수정 없음).
+- **증상(확인됨, 작업 c1c1b1b8의 세션 기록):**
+  1. 01:20:40 main이 협조 취소(명령 3, `cooperative`)를 보냈습니다. 작업의 차례가 돌고 있어 대기열에 들어갔습니다.
+  2. 01:20:59 main이 강제 종료(명령 4, `interrupt`)를 보냈습니다. 게이트웨이는 보내는 순간 작업 상태를 unknown/`interrupt_unconfirmed`로 바꿉니다(`src/work.ts:885`).
+  3. 01:21:00 엔진이 세션을 멈췄습니다(`session-hold` 추가, lifecycle `paused`). 그때 작업이 쓰던 `zgw_work_report`(kind `cancelled`, command_seq 3) 호출은 응답이 `aborted`로 끝나 실행되지 않았습니다. 도구 결과와 `zgw.work_report` 세션 기록이 없습니다. 게이트웨이는 이 세션 기록이 없는 보고를 받지 않습니다(`src/work.ts:571-572`).
+  4. 01:21:02 엔진의 Stop 영수증이 왔습니다. 그 시각의 lifecycle 기록은 `paused`, 하위 작업 0, 백그라운드 없음입니다. 감시기 기준(`ownedQuiet`, `src/work-watch.ts:145-151`)으로 조용한 상태입니다.
+  5. 그 뒤 01:33까지 세션 기록이 없고, 카드는 "확인 중"에 남았습니다. 01:33 main이 새 지시(명령 5)를 보냈고, 작업이 command_seq 5로 `cancelled`를 보고한 01:33:15에 닫혔습니다.
+- **원인(확인됨, 코드 흐름):**
+  1. interrupt 취소는 작업의 보고 없이 작업 감시기가 닫도록 설계되어 있습니다(에이전트 격리 todo 18). 감시기 판정(`src/work-watch.ts:390-409`)은 Stop 영수증이 있고, 멈추지 못한 실행이 없고, 영수증 뒤에 읽은 lifecycle이 조용하면 `cancel_stopped`를 냅니다. 그러면 `evaluate`가 `store.closeStoppedCancel`(`src/store.ts:3811`)로 작업을 cancelled로 닫습니다(`src/work-watch.ts:813`).
+  2. 게이트웨이는 Stop 영수증을 받으면 세션 상태를 읽고, 그 lifecycle을 WorkRouter 옵션 `onLifecycle`로 넘깁니다(`src/work.ts:1140-1149`, 다시 맞추기 때는 `:1219`). 그런데 운영 코드의 WorkRouter 생성(`src/main.ts:471-538`)은 `onLifecycle`을 넘기지 않습니다(`onRuntime`은 `:510`에서 넘김). 그래서 이 lifecycle은 감시기(`watcher.lifecycle`, `src/work-watch.ts:706`)에 닿지 않습니다.
+  3. `onLifecycle`을 감시기에 잇는 곳은 단위 시험 `test/unit/agent-isolation-t18.guards.ts:217`뿐입니다. `src/main.ts`에는 `watcher.lifecycle` 연결이 한 번도 없었습니다(`git log -S`). 운영 2.5.2-beta 설치본의 `src/main.ts`도 같습니다(0건). todo 18 커밋 `5a65e57eb`(2026-11-29)가 두 쪽을 만들었지만 운영 연결은 넣지 않았습니다.
+  4. 감시기가 lifecycle을 받는 다른 길은 엔진의 `session_lifecycle` 이벤트(`src/work-watch.ts:679`)뿐입니다. 세션이 멈추면 이 이벤트가 더 오지 않습니다. 이번 세션의 다음 lifecycle 기록은 01:33:02입니다. 영수증 뒤의 lifecycle이 없으면 판정은 `cancel_unconfirmed`(unknown, `src/work-watch.ts:407`)에 머뭅니다. 시간이 지나도 닫지 않습니다(같은 파일 `:396-398` 주석).
+  5. 정리 기능(housekeeping)의 다시 맞추기도 전달된(`accepted`) 취소는 닫지 않습니다(`src/housekeeping/reconcile/work.ts:115`).
+  6. Stop은 운영자 결정 q1에 따라 주인 입력이 올 때까지 작업 세션의 자동 차례를 막습니다(`src/work.ts:868-873`). 그래서 작업이 스스로 다시 보고해 닫을 수도 없습니다.
+- **추정(확인 안 함):**
+  - 이번에 감시기가 마지막으로 받은 lifecycle 이벤트(세션 기록 01:21:02.058)는 게이트웨이가 영수증을 저장하기 전에 왔다고 봅니다. 그러면 `live.lifecycle.at < receipt.at`이라 `cancel_unconfirmed`입니다. 운영 DB와 작업 API를 읽지 않아 게이트웨이 쪽 수신 시각과 판정 이유는 보지 못했습니다.
+  - 협조 취소 없이 interrupt만 보낸 경우에도 같은 상태로 남을 수 있습니다. 원인 2~4는 협조 취소와 관계가 없기 때문입니다. 단, 영수증 뒤에 엔진이 lifecycle 이벤트를 하나 더 보내면 닫힙니다. 어느 쪽이 보통인지는 재현하지 않았습니다.
+- **처음 설명과 다른 점:** main의 첫 설명은 "01:21:00 작업이 command_seq 3으로 `cancelled`를 보고했고, 더 새 명령(4)이 있어 `staleTerminalReport`(버그 75 규칙, `src/work.ts:183`)가 작업을 닫지 않았다"였습니다. 세션 기록에는 그 보고가 실행된 흔적이 없습니다(증상 3). 버그 75 규칙 자체는 코드대로이지만 이번 원인은 아닙니다. 이 보고가 실행됐더라도 설계상 interrupt 취소를 닫는 쪽은 감시기입니다.
+- **영향 범위:** interrupt 취소(강제 종료)를 받은 작업. 카드가 "확인 중"에 남고 작업이 닫히지 않습니다. 닫히지 않은 취소는 main 세션 교체를 막을 수 있습니다(버그 72, `src/work-watch.ts:812` 주석). 작업 세션 자체는 멈춰 있어 자원은 쓰지 않습니다. 지금 우회: main이 새 지시를 보내 작업이 최신 command_seq로 다시 보고하게 합니다.
+- **고칠 방향 후보(결정은 운영자):**
+  1. 운영 코드에서 WorkRouter의 `onLifecycle`을 `watcher.lifecycle`에 잇습니다(`src/main.ts`). 설계대로 영수증 뒤의 상태 읽기로 닫힙니다. 원인을 직접 고치는 방법입니다. 운영 연결을 지키는 시험이 함께 필요합니다(t18 단위 시험은 연결을 스스로 만들어서 이 누락을 잡지 못함).
+  2. main이 낸 후보: Stop 영수증이 오고 같은 작업의 더 이른 취소 보고가 이미 있으면 cancelled로 닫기. 이번 경우에는 이른 보고가 실행되지 않아 닫지 못합니다.
+  3. main이 낸 후보: interrupt 취소를 보내는 순간 끝 상태로 보기. todo 18의 "멈춘 증거로만 닫는다" 규칙과 맞지 않고, 멈추지 못한 실행(`cancel_stop_failed`)을 놓칩니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 위 파일:줄(origin/dev `c7b59f2b5`). 작업 c1c1b1b8의 세션 기록(`~/.zigmini-gateway/omo-agent/sessions/zgw-work-16bc9a7f….jsonl`) 01:20:40~01:33:30 KST 항목: 명령 3·5 봉투, 01:21:00 `aborted` 응답, lifecycle seq 41~52, `zgw.work_report` 기록 3건(command_seq 1, 2, 5).
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
