@@ -1,0 +1,41 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "bunx tsc --noEmit && echo TSC_OK; export ZGW_OMO_BIN=\$(bun -e \"const m = await import(\\\"./test/fixtures/contract-engine.ts\\\"); console.log(await m.buildContractEngine())\" | tail -1); echo \"engine ready\"; bun test ./test/unit/empty-main-model.test.ts ./test/contract/empty-session-model-restore.test.ts"
+TSC_OK
+engine ready
+bun test v1.4.2 (744846f84)
+
+test/unit/empty-main-model.test.ts:
+(pass) bug 412: cold empty open restores across providers before a concurrent first prompt [38.19ms]
+(pass) bug 412: a newer saved global selection wins during the cold-empty switch [10.33ms]
+(pass) bug 412: equal, nonempty, retained, streaming and pending opens never make a restore switch [46.23ms]
+(pass) bug 412: cold empty open restores the level the file had before the open, after the model switch and before a first prompt [9.71ms]
+(pass) bug 412: cold empty open on the saved model restores the file's level without a model switch [9.88ms]
+(pass) bug 412: an equal level, a file without a level, nonempty, retained, streaming and pending opens never change the level [62.00ms]
+
+test/contract/empty-session-model-restore.test.ts:
+bun test v1.4.2 (744846f84)
+412: cloning pinned contract engine
+412: empty with a different engine default {"posts":["fixture-412-b"],"marker":"MODEL_B_412","switchDelta":1}
+412: empty with the same model {"posts":["fixture-412-a"],"marker":"MODEL_A_412","switchDelta":0}
+412: nonempty with a different saved global model {"posts":["fixture-412-b"],"marker":"MODEL_B_412","switchDelta":0}
+631: a different engine default model {"posts":["fixture-412-b"],"efforts":["low"],"marker":"MODEL_B_412","live":"low","file":"low","switchDelta":1}
+631: the engine default model {"posts":["fixture-412-a"],"efforts":["low"],"marker":"MODEL_A_412","live":"low","file":"low","switchDelta":0}
+412: cleanup fixtureRootRemoved=true
+
+test/contract/empty-session-model-restore.inproc.ts:
+(pass) bug 412: first cold-reopen turn preserves its model (empty with a different engine default) [1558.32ms]
+(pass) bug 412: first cold-reopen turn preserves its model (empty with the same model) [116.70ms]
+(pass) bug 412: first cold-reopen turn preserves its model (nonempty with a different saved global model) [124.61ms]
+(pass) bug 631: first cold-reopen turn of an empty main keeps its thinking level (a different engine default model) [114.74ms]
+(pass) bug 631: first cold-reopen turn of an empty main keeps its thinking level (the engine default model) [139.22ms]
+
+ 5 pass
+ 0 fail
+ 59 expect() calls
+Ran 5 tests across 1 file. [8.08s]
+(pass) empty-session-model-restore.inproc.ts passes in its own bun test process [9293.55ms]
+
+ 7 pass
+ 0 fail
+ 1 expect() calls
+Ran 7 tests across 2 files. [9.64s]
+EXIT 0

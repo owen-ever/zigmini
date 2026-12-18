@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "export ZGW_OMO_BIN=\$(bun -e \"const m = await import(\\\"./test/fixtures/contract-engine.ts\\\"); console.log(await m.buildContractEngine())\" | tail -1); export ZGW_TEST_EVIDENCE_DIR=\"~/Documents/zigmini-output/tmp/b2521145/ft-dev-1\"; mkdir -p \"~/Documents/zigmini-output/tmp/b2521145/ft-dev-1\"; bun test ./test/contract/forced-takeover.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/forced-takeover.contract.test.ts:
+(pass) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [83313.78ms]
+
+ 1 pass
+ 0 fail
+ 30 expect() calls
+Ran 1 test across 1 file. [83.35s]
+EXIT 0
