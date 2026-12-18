@@ -1,0 +1,4 @@
+zigmini merge-check --tested f744ea1d4 --target origin/dev (c7b59f2b5), after merging origin/dev into the branch (3a04cc7e5; conflicts only in CHANGELOG.md and docs/patch-notes-next.md, both sides kept)
+exit 0
+MERGE_CHECK_SUMMARY {"verdict":"docs_only","files":18,"docs":18,"code":[],"versions":[]}
+다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다.

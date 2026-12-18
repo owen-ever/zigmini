@@ -1,0 +1,11 @@
+Shared-process failure seen in test:all attempt 2 (tested 4704a7a0): "diagram web guard: announces node selection with directions marks and groups" failed because another file in the shared bun process left the web UI language on Korean.
+Reproduction: bun test test/unit/web-i18n-c.test.ts test/unit/app-download-web.test.ts test/unit/profile-web.test.ts test/unit/diagram-web.test.ts
+
+Before the fix (guards at 4704a7a0):
+(fail) diagram web guard: announces node selection with directions marks and groups [2.73ms]
+(fail) diagram web guard: announces node selection with directions marks and groups [2.73ms]
+ 97 pass
+ 1 fail
+After the fix (guards set the language and restore it):
+ 99 pass
+ 0 fail

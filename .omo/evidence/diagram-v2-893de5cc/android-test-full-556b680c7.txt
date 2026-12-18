@@ -1,0 +1,4 @@
+./android/build.sh test via heavy android slot, finished 2026-12-18 22:35 KST on 556b680c7 (android/ unchanged from there to f744ea1d4: git diff --stat 556b680c7 f744ea1d4 -- android is empty)
+$ bun host/heavy-slot.ts run android --clean-env -- ./android/build.sh test
+BUILD SUCCESSFUL in 5m 28s
+EXIT=0
