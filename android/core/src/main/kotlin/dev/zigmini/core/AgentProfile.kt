@@ -8,12 +8,14 @@ import dev.zigmini.core.strings.AgentProfileStrings
 // Improvement 87: the app shows the active gateway's agent profile (name and icon) wherever it shows Zig, and the user's
 // nickname on the user's own messages. The gateway keeps the profile (`GET /api/profile`, `profile.updated`); the icon is
 // served at `/api/profile/icon?v=<version>`. The launcher name and icon stay "Zigmini" (Korean: 지그미니).
+// Bug 630: the name functions below take the UI language with no default. An English default let a caller leave the
+// language out, and the Korean screens showed "Me" and "Zig"; now the compiler asks every caller for the language.
 
 /** The agent name shown while the gateway has given none (offline, older gateway). */
-fun defaultAgentName(lang: UiLanguage = UiLanguage.EN): String = I18n.t(AgentProfileStrings, "profile.agentName", lang)
+fun defaultAgentName(lang: UiLanguage): String = I18n.t(AgentProfileStrings, "profile.agentName", lang)
 
 /** The user's name shown while the gateway has given no nickname. */
-fun defaultUserName(lang: UiLanguage = UiLanguage.EN): String = I18n.t(AgentProfileStrings, "profile.userName", lang)
+fun defaultUserName(lang: UiLanguage): String = I18n.t(AgentProfileStrings, "profile.userName", lang)
 
 /** A gateway's profile: null fields are unknown or unset, and the app shows its defaults for them. */
 data class AgentProfile(val nickname: String? = null, val agentName: String? = null, val agentIcon: String? = null)
@@ -44,10 +46,10 @@ fun mergeProfile(current: AgentProfile, data: JsonObject): AgentProfile {
 }
 
 /** The agent's name as the app shows it: the profile's name, or [defaultAgentName]. */
-fun agentDisplayName(name: String?, lang: UiLanguage = UiLanguage.EN): String = cleanName(name) ?: defaultAgentName(lang)
+fun agentDisplayName(name: String?, lang: UiLanguage): String = cleanName(name) ?: defaultAgentName(lang)
 
 /** The user's name as the app shows it: the profile's nickname, or [defaultUserName]. */
-fun userDisplayName(nickname: String?, lang: UiLanguage = UiLanguage.EN): String = cleanName(nickname) ?: defaultUserName(lang)
+fun userDisplayName(nickname: String?, lang: UiLanguage): String = cleanName(nickname) ?: defaultUserName(lang)
 
 private fun cleanName(text: String?): String? {
     val name = text?.trim() ?: return null
@@ -62,7 +64,7 @@ fun avatarLetter(name: String): String {
 }
 
 /** The connection notification's title: the agent's name when the gateway gave one, else the app's name. */
-fun connectionTitle(agentName: String?, lang: UiLanguage = UiLanguage.EN): String =
+fun connectionTitle(agentName: String?, lang: UiLanguage): String =
     I18n.t(AgentProfileStrings, "profile.connectionTitle", lang, "name" to (cleanName(agentName) ?: I18n.t(AgentProfileStrings, "profile.appName", lang)))
 
 /** The icon cache path of gateway [gatewayId]'s icon [version] (`<gatewayId>/<version>`), or null when either is unsafe. */
