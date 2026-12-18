@@ -173,3 +173,33 @@ Output per diagram: `nodes{id:[row,col]}`, `labels{edgeIndex:[row,col]}`, `group
 
 An app built before this change returns null for `version: 2` (`DiagramParser.kt` checks `version == 1`), so the
 block stays an ordinary code block. This is the current, accepted behaviour.
+
+## Decisions added by work 893de5cc (supersede earlier text where they differ)
+
+- Format source: `docs/zigmini-diagram.schema.json` (JSON Schema 2020-12, v1 and v2 in `oneOf`). Limits, keys and
+  types live there. `test/unit/diagram-format.test.ts` checks that the web limits, the per-request rule line, the
+  manual (EN/KO) and every shared case agree with it (a small in-test schema walker, no new dependency).
+- Shared cases moved to `android/core/src/test/resources/diagram-conformance.json`: the Android Docker build mounts
+  only `android/` (`android/build.sh` `-v "$HERE":/work`); same precedent as `compaction-envelopes.json`, which
+  `test/unit/hub.test.ts` reads. Android app tests read it as `../core/src/test/resources/diagram-conformance.json`.
+- Case fields: `padTo` pads the compact body with trailing spaces to that many UTF-16 units. `text` cases carry
+  `max`; `count` cases carry `min` and `max` (the notice placeholders). `layout` and `selection` are optional.
+- Unknown keys at every level (root, group, node, edge) report the first unknown key in UTF-16 sort order.
+- API. Web: `validateDiagram(body)` returns `{ diagram }` or `{ error: { reason, path, min?, max? } }`;
+  `parseDiagram(body)` stays (diagram or null); `diagramLayout(diagram)` returns the logical layout;
+  `diagramSelection(diagram, selection)` returns `{ related: id[], edges: index[] }`. Android mirrors these
+  (`validateChatDiagram`, `parseChatDiagram`, `diagramLogicalLayout`, `diagramSelection`).
+- Selection results: `related` lists the joined nodes in node input order (never the selected node itself);
+  `edges` lists active edge indexes ascending.
+- Announcement: "Selected: <label>[ (changed)][, group <group label>]. Goes to: <to label>[ (<edge label>)][ (both
+  ways)][ (goes back)], .... Comes from: <from label>[...], ...." Parts with no items are left out. Goes to = edges
+  whose `from` is the node; Comes from = edges whose `to` is the node, each in edge input order.
+- Token cost: version 2 only adds optional keys. The same picture in version 2 differs from version 1 only by the
+  digit in `"version":2` (same length). An edge label costs `,"label":"<text>"` instead of an extra label node and
+  a second edge, which version 1 authors used before.
+- Draft changes left by work df9b799d: the manual's diagram section and the rule line are kept (rule line shortened
+  and generated from the schema); the rewrite of the collaboration diagram in the manual was reverted (it changed
+  what the picture says and is not needed; version 1 still renders).
+- Bottom reserve: when a back edge's line starts in the last row (its source row, or its label row when labeled),
+  reserve one row gap (48, or 72 with groups) below the last row so its band stays inside the scroll area.
+- Every non-adjacent segment has its own gutter x; no two lines end on the same point.

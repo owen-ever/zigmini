@@ -12,6 +12,111 @@ runInNewContext(readFileSync(new URL("../../web/vendor/marked.umd.js", import.me
 if (!context.marked) throw new Error("vendored_markdown_missing");
 export const markdown = context.marked;
 
+// OpenUI method A: the same case file drives DiagramGuardTest on Android.
+type ConformanceBody = { readonly body?: unknown; readonly bodyText?: string; readonly padTo?: number };
+type Selection = { readonly node?: string; readonly edge?: number; readonly related: readonly string[]; readonly edges: readonly number[] };
+const conformance = JSON.parse(readFileSync(new URL("../../android/core/src/test/resources/diagram-conformance.json", import.meta.url), "utf8")) as {
+	readonly valid: readonly (ConformanceBody & { readonly name: string; readonly layout?: unknown; readonly selection?: readonly Selection[] })[];
+	readonly invalid: readonly (ConformanceBody & { readonly name: string; readonly reason: string; readonly path: string; readonly min?: number; readonly max?: number })[];
+};
+const conformanceBody = (c: ConformanceBody) => {
+	const text = c.bodyText ?? JSON.stringify(c.body);
+	return c.padTo === undefined ? text : text.padEnd(c.padTo, " ");
+};
+const sharedDiagram = (name: string) => JSON.parse(conformanceBody(conformance.valid.find((c) => c.name === name) as ConformanceBody)) as Diagram;
+
+// A grid-shaped fake page: only box measurement, events and the observer signal are synthetic.
+// The real createDiagram source runs unchanged.
+class FakeElement {
+	className = "";
+	textContent = "";
+	tabIndex = -1;
+	readonly style: Record<string, string> = {};
+	readonly attributes: Record<string, string> = {};
+	readonly dataset: Record<string, string> = {};
+	readonly children: FakeElement[] = [];
+	readonly listeners = new Map<string, (event: unknown) => void>();
+	readonly isConnected = true;
+	readonly classList = {
+		add: (name: string) => { this.className = `${this.className} ${name}`.trim(); },
+		toggle: (name: string, on: boolean) => {
+			const names = new Set(this.className.split(" ").filter(Boolean));
+			if (on) names.add(name); else names.delete(name);
+			this.className = [...names].join(" ");
+		},
+	};
+	constructor(readonly tag: string, readonly page: FakePage) {}
+	has(name: string) { return this.className.split(" ").includes(name); }
+	get lastChild() { return this.children.at(-1); }
+	append(...children: FakeElement[]) { this.children.push(...children); }
+	replaceChildren(...children: FakeElement[]) { this.children.splice(0, this.children.length, ...children); }
+	setAttribute(key: string, text: string) {
+		if (key === "class") this.className = text;
+		else this.attributes[key] = text;
+	}
+	addEventListener(type: string, listener: (event: unknown) => void) { this.listeners.set(type, listener); }
+	removeEventListener(type: string) { this.listeners.delete(type); }
+	focus() { this.page.active = this; }
+	closest() { return this.dataset.node !== undefined || this.dataset.edge !== undefined ? this : null; }
+	getBoundingClientRect() { return this.page.box(this); }
+}
+class FakePage {
+	readonly elements: FakeElement[] = [];
+	active: FakeElement | null = null;
+	measured = 0;
+	readonly observers = new Set<() => void>();
+	createElement = (tag: string) => this.make(tag);
+	createElementNS = (_namespace: string, tag: string) => this.make(tag);
+	getSelection = () => "";
+	get activeElement() { return this.active; }
+	make(tag: string) {
+		const el = new FakeElement(tag, this);
+		this.elements.push(el);
+		return el;
+	}
+	stage() { return this.elements.find((el) => el.className.includes("diagram-stage")) as FakeElement; }
+	// Cells are 80x32 on a 104 px column pitch; row gaps follow the stage's grouped class.
+	box(el: FakeElement) {
+		this.measured++;
+		const stage = this.stage();
+		const gap = stage.has("diagram-grouped") ? 72 : 48;
+		const top = 100 + Number.parseInt(stage.style.paddingTop ?? "0", 10);
+		if (el === stage) {
+			const cells = this.elements.filter((item) => item.style.gridRow && !item.has("diagram-group"));
+			const rows = Math.max(...cells.map((item) => Number(item.style.gridRow)));
+			const columns = Math.max(...cells.map((item) => Number(item.style.gridColumn)));
+			const width = columns * 104 + Number.parseInt(stage.style.paddingRight ?? "24", 10);
+			const height = top - 100 + rows * 32 + (rows - 1) * gap + Number.parseInt(stage.style.paddingBottom ?? "0", 10);
+			return { left: 100, top: 100, width, height, right: 100 + width, bottom: 100 + height };
+		}
+		const left = 100 + (Number(el.style.gridColumn) - 1) * 104;
+		const y = top + (Number(el.style.gridRow) - 1) * (32 + gap);
+		return { left, top: y, width: 80, height: 32, right: left + 80, bottom: y + 32 };
+	}
+}
+function fakeCreate(m: Modules, page: FakePage) {
+	class Observer {
+		constructor(readonly callback: () => void) {}
+		observe() { page.observers.add(this.callback); }
+		disconnect() { page.observers.delete(this.callback); }
+	}
+	return runInNewContext(`${m.source.replace(/^import .*$/gm, "").replace(/^export /gm, "")}\ncreateDiagram`,
+		{ ResizeObserver: Observer, dict: {}, registerStrings: () => {}, t: (key: string, params: Record<string, unknown> = {}) => `${key}${JSON.stringify(params)}` },
+	) as (doc: FakePage, diagram: Diagram, source: string) => { readonly element: FakeElement; readonly selection: unknown; dispose(): void };
+}
+function pathPoints(d: string) {
+	const points: (readonly [number, number])[][] = [];
+	for (const match of d.matchAll(/([MVH])([^MVH]+)/g)) {
+		const numbers = (match[2] ?? "").trim().split(",").map(Number);
+		const previous = points.at(-1)?.at(-1);
+		if (match[1] === "M") points.push([[numbers[0] ?? NaN, numbers[1] ?? NaN]]);
+		else if (previous && match[1] === "V") points.at(-1)?.push([previous[0], numbers[0] ?? NaN]);
+		else if (previous && match[1] === "H") points.at(-1)?.push([numbers[0] ?? NaN, previous[1]]);
+		else throw new Error("unexpected_path_command");
+	}
+	return points;
+}
+
 export function graph(): Diagram {
 	return {
 		version: 1, title: "Request flow",
@@ -27,7 +132,7 @@ const graphParts = (m: Modules, text: string) => m.diagramParts(text, markdown).
 const rejected: readonly [string, () => unknown][] = [
 	["unknown root key", () => ({ ...graph(), url: "/unused" })],
 	["missing required root key", () => ({ version: 1, nodes: graph().nodes })],
-	["unknown version", () => ({ ...graph(), version: 2 })],
+	["unknown version", () => ({ ...graph(), version: 3 })],
 	["string version", () => ({ ...graph(), version: "1" })],
 	["blank title", () => ({ ...graph(), title: "  " })],
 	["long title", () => ({ ...graph(), title: "a".repeat(81) })],
@@ -56,6 +161,151 @@ const rejected: readonly [string, () => unknown][] = [
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "shared cases: every valid body is accepted unchanged", run: (m) => {
+		for (const c of conformance.valid) {
+			const result = m.validateDiagram(conformanceBody(c));
+			ok("diagram" in result, c.name);
+			deepStrictEqual(result.diagram, JSON.parse(conformanceBody(c)), c.name);
+		}
+	} },
+	{ name: "shared cases: every invalid body reports its reason path and bounds", run: (m) => {
+		for (const c of conformance.invalid) {
+			const expected = { reason: c.reason, path: c.path, ...(c.min === undefined ? {} : { min: c.min }), ...(c.max === undefined ? {} : { max: c.max }) };
+			deepStrictEqual(m.validateDiagram(conformanceBody(c)), { error: expected }, c.name);
+			strictEqual(m.parseDiagram(conformanceBody(c)), null, c.name);
+		}
+	} },
+	{ name: "shared cases: logical layout rows columns groups and back edges", run: (m) => {
+		for (const c of conformance.valid.filter((item) => item.layout)) {
+			const diagram = m.parseDiagram(conformanceBody(c));
+			ok(diagram, c.name);
+			const { nodes, labels, groups, back } = m.diagramLayout(diagram);
+			deepStrictEqual({ nodes, labels, groups, back }, c.layout, c.name);
+		}
+	} },
+	{ name: "shared cases: node and edge selection related nodes and active edges", run: (m) => {
+		let checked = 0;
+		for (const c of conformance.valid) {
+			const diagram = m.parseDiagram(conformanceBody(c));
+			ok(diagram, c.name);
+			for (const s of c.selection ?? []) {
+				const selection = s.node === undefined ? { edge: s.edge as number } : { node: s.node };
+				deepStrictEqual(m.diagramSelection(diagram, selection), { related: s.related, edges: s.edges }, `${c.name} ${JSON.stringify(selection)}`);
+				checked++;
+			}
+		}
+		ok(checked >= 5);
+	} },
+	{ name: "announces node selection with directions marks and groups", run: (m) => {
+		const diagram = m.parseDiagram(conformanceBody(conformance.valid.find((c) => c.name === "v2 groups labels and both ways") as ConformanceBody));
+		ok(diagram);
+		strictEqual(m.diagramAnnouncement(diagram, { node: "api" }),
+			"Selected: API (changed), group Gateway. Goes to: Cache, Database (miss). Comes from: Client (request).");
+		strictEqual(m.diagramAnnouncement(diagram, { node: "cache" }),
+			"Selected: Cache, group Gateway. Comes from: API, Database (both ways).");
+		strictEqual(m.diagramAnnouncement(diagram, { edge: 3 }), "Selected: Database → Cache (both ways). Ends: Database, Cache.");
+		strictEqual(m.diagramAnnouncement(diagram, null), "Selection cleared.");
+		const loop = m.parseDiagram(conformanceBody(conformance.valid.find((c) => c.name === "v2 loop with two return edges") as ConformanceBody));
+		ok(loop);
+		strictEqual(m.diagramAnnouncement(loop, { node: "q" }),
+			"Selected: Question. Goes to: Answer. Comes from: Fix (goes back), Check (goes back).");
+	} },
+	{ name: "version 2 lines stay outside every node and label box and mark loops and both ways", run: (m) => {
+		for (const name of ["v2 groups labels and both ways", "v2 loop with two return edges", "v2 lane width from two cells"]) {
+			const diagram = sharedDiagram(name);
+			const page = new FakePage();
+			const view = fakeCreate(m, page)(page, diagram, fence(encode(diagram)));
+			try {
+				for (const notify of page.observers) notify();
+				const stage = page.stage();
+				const bounds = stage.getBoundingClientRect();
+				const boxes = page.elements.filter((el) => el.has("diagram-node") || el.has("diagram-edge-label"))
+					.map((el) => ({ el, box: el.getBoundingClientRect() }));
+				const svg = page.elements.find((el) => el.tag === "svg") as FakeElement;
+				strictEqual(svg.children.length, diagram.edges.length, name);
+				const back = new Set(m.diagramLayout(diagram).back);
+				svg.children.forEach((group, index) => {
+					strictEqual(group.has("diagram-edge-back"), back.has(index), `${name} edge ${index} dashed`);
+					const heads = (group.children[1]?.attributes.d ?? "").split("M").length - 1;
+					strictEqual(heads, diagram.edges[index]?.bidirectional ? 2 : 1, `${name} edge ${index} heads`);
+					for (const line of pathPoints(group.children[0]?.attributes.d ?? "")) {
+						for (const point of line) ok(point[0] >= 0 && point[0] <= bounds.width && point[1] >= 0 && point[1] <= bounds.height, `${name} edge ${index} inside stage`);
+						for (const [a, b] of line.slice(1).map((point, k) => [line[k] as readonly [number, number], point] as const)) {
+							for (const { el, box } of boxes) {
+								const l = box.left - bounds.left;
+								const r = box.right - bounds.left;
+								const t = box.top - bounds.top;
+								const bottom = box.bottom - bounds.top;
+								const crosses = a[0] === b[0]
+									? a[0] > l && a[0] < r && Math.max(a[1], b[1]) > t && Math.min(a[1], b[1]) < bottom
+									: a[1] > t && a[1] < bottom && Math.max(a[0], b[0]) > l && Math.min(a[0], b[0]) < r;
+								strictEqual(crosses, false, `${name} edge ${index} crosses ${el.textContent}`);
+							}
+						}
+					}
+				});
+				const entries = svg.children.flatMap((group) => pathPoints(group.children[0]?.attributes.d ?? "").map((line) => line.at(-1)?.join(",")));
+				strictEqual(new Set(entries).size, entries.length, `${name} two lines never end on one point`);
+				const right = Math.max(...boxes.map(({ box }) => box.right - bounds.left));
+				const lanes = svg.children.flatMap((group) => pathPoints(group.children[0]?.attributes.d ?? "")
+					.flatMap((line) => [...new Set(line.filter(([x]) => x > right).map(([x]) => x))]));
+				strictEqual(new Set(lanes).size, lanes.length, `${name} each long line has its own gutter lane`);
+			} finally {
+				view.dispose();
+			}
+		}
+	} },
+	{ name: "activating a node or edge highlights by class only and the same item clears it", run: (m) => {
+		const diagram = sharedDiagram("v2 groups labels and both ways");
+		const page = new FakePage();
+		const view = fakeCreate(m, page)(page, diagram, fence(encode(diagram)));
+		try {
+			for (const notify of page.observers) notify();
+			const figure = view.element;
+			const viewport = page.elements.find((el) => el.has("diagram-viewport")) as FakeElement;
+			const node = (id: string) => page.elements.find((el) => el.dataset.node === id) as FakeElement;
+			const live = page.elements.find((el) => el.has("diagram-live")) as FakeElement;
+			const svg = page.elements.find((el) => el.tag === "svg") as FakeElement;
+			const before = { measured: page.measured, styles: JSON.stringify(page.elements.map((el) => el.style)), lines: svg.children.slice() };
+			const click = (target: FakeElement | null) => viewport.listeners.get("click")?.({ target: target ?? { closest: () => null } });
+			click(node("api"));
+			deepStrictEqual(["api", "client", "cache", "db", "log"].map((id) => [id, node(id).has("is-selected"), node(id).has("is-related"), node(id).has("is-dimmed")]),
+				[["api", true, false, false], ["client", false, true, false], ["cache", false, true, false], ["db", false, true, false], ["log", false, false, true]]);
+			strictEqual(node("api").attributes["aria-pressed"], "true");
+			deepStrictEqual(svg.children.map((group) => group.has("is-active")), [true, true, true, false]);
+			deepStrictEqual(svg.children.map((group) => group.has("is-dimmed")), [false, false, false, true]);
+			ok(figure.has("diagram-has-selection"));
+			strictEqual(live.textContent, `diagram.selected${JSON.stringify({ item: `API diagram.mark.changed{}, diagram.mark.group${JSON.stringify({ label: "Gateway" })}` })} diagram.goesTo${JSON.stringify({ items: "Cache, Database (miss)" })} diagram.comesFrom${JSON.stringify({ items: "Client (request)" })}`);
+			deepStrictEqual({ measured: page.measured, styles: JSON.stringify(page.elements.map((el) => el.style)), lines: svg.children.slice() }, before);
+			const hit = svg.children[3]?.children[2] as FakeElement;
+			figure.listeners.get("keydown")?.({ key: "Enter", target: hit, preventDefault: () => {} });
+			strictEqual(JSON.stringify(view.selection), JSON.stringify({ edge: 3 }));
+			deepStrictEqual(["db", "cache", "api"].map((id) => node(id).has("is-related")), [true, true, false]);
+			strictEqual(hit.attributes["aria-pressed"], "true");
+			click(hit);
+			strictEqual(view.selection, null);
+			ok(!figure.has("diagram-has-selection") && !node("log").has("is-dimmed"));
+			strictEqual(live.textContent, "diagram.cleared{}");
+			click(node("cache"));
+			click(null);
+			strictEqual(view.selection, null);
+			click(node("cache"));
+			figure.listeners.get("keydown")?.({ key: "Escape", target: node("cache"), preventDefault: () => {} });
+			strictEqual(view.selection, null);
+			for (const notify of page.observers) notify();
+			click(node("db"));
+			for (const notify of page.observers) notify();
+			ok(svg.children[3]?.has("is-active") && svg.children[0]?.has("is-dimmed"), "a redraw keeps the highlight");
+		} finally {
+			view.dispose();
+		}
+		strictEqual(page.observers.size, 0);
+	} },
+	{ name: "a complete invalid fence becomes a notice part with the exact source", run: (m) => {
+		const input = fence(encode({ ...graph(), edges: [{ from: "request", to: "reply", label: "yes" }] }));
+		deepStrictEqual(m.diagramParts(`before\n\n${input}\n\nafter`, markdown).map((part) => "html" in part ? "html" : part),
+			["html", { invalid: { reason: "key", path: "edges[0].label" }, source: input }, "html"]);
+	} },
 	...rejected.map(([name, value]) => ({
 		name: `rejects ${name}`,
 		run: (m: Modules) => strictEqual(m.parseDiagram(encode(value())), null),
@@ -119,7 +369,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			readonly attributes: Record<string, string> = {};
 			readonly children: LayoutElement[] = [];
 			readonly isConnected = true;
+			readonly dataset: Record<string, string> = {};
+			readonly classes = new Set<string>();
+			readonly classList = {
+				add: (name: string) => this.classes.add(name),
+				toggle: (name: string, on: boolean) => on ? this.classes.add(name) : this.classes.delete(name),
+			};
 			constructor(readonly tag: string) {}
+			get lastChild() { return this.children.at(-1); }
+			addEventListener() {}
+			removeEventListener() {}
 			append(...children: LayoutElement[]) { this.children.push(...children); }
 			replaceChildren(...children: LayoutElement[]) { this.children.splice(0, this.children.length, ...children); }
 			setAttribute(key: string, text: string) { this.attributes[key] = text; }
@@ -156,14 +415,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const svg = elements.find((el) => el.tag === "svg");
 				ok(stage && svg);
 				strictEqual(svg.children.length, 3);
+				for (const group of svg.children) strictEqual(group.children[0]?.attributes.d, group.children[2]?.attributes.d);
 				const bounds = stage.getBoundingClientRect();
 				const boxes = elements.filter((el) => el.className === "diagram-node")
 					.map((el) => el.getBoundingClientRect());
-				const skip = svg.children[0]?.attributes.d;
+				const skip = svg.children[0]?.children[0]?.attributes.d;
 				ok(skip);
 				let previous: readonly [number, number] | null = null;
 				const points: (readonly [number, number])[] = [];
-				for (const match of skip.split(" m")[0]?.matchAll(/([MVH])([^MVH]+)/g) ?? []) {
+				for (const match of skip.matchAll(/([MVH])([^MVH]+)/g)) {
 					const numbers = (match[2] ?? "").trim().split(",").map(Number);
 					let point: readonly [number, number];
 					switch (match[1]) {
@@ -230,12 +490,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			fence().replace("zigmini-diagram", "json"),
 		]) strictEqual(graphParts(m, input).length, 0, input);
 	} },
-	{ name: "keeps complete invalid unknown cyclic oversized sources visible", run: (m) => {
-		for (const body of ["{", encode({ ...graph(), version: 2 }), encode(rejected.at(-1)?.[1]()), " ".repeat(16_384) + encode(graph())]) {
+	{ name: "keeps complete invalid unknown cyclic oversized sources as notices with their source", run: (m) => {
+		for (const [body, reason] of [["{", "json"], [encode({ ...graph(), version: 3 }), "version"],
+			[encode(rejected.at(-1)?.[1]()), "cycle"], [" ".repeat(16_384) + encode(graph()), "size"]] as const) {
 			const input = fence(body);
 			const parts = m.diagramParts(input, markdown);
 			strictEqual(graphParts(m, input).length, 0);
-			deepStrictEqual(parts, [{ html: markdown.parser(markdown.lexer(input, { gfm: true, breaks: true }), { gfm: true, breaks: true }) }]);
+			strictEqual(parts.length, 1);
+			const part = parts[0];
+			ok(part && "invalid" in part);
+			strictEqual(part.invalid.reason, reason);
+			strictEqual(part.source, input);
 		}
 	} },
 	{ name: "preserves ordinary table code image HTML and link parser behavior", run: (m) => {
