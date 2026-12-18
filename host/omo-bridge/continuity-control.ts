@@ -30,8 +30,10 @@ export type ContinuityContext = {
 export interface ContinuityExtensionApi<Context extends ContinuityContext = ContinuityContext> {
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
-	readonly rpc: { handle(name: string, handler: () => unknown): void };
+	readonly rpc: { handle(name: string, handler: (data?: unknown) => unknown): void };
 	readonly events: { on(name: string, handler: (data: unknown) => void): () => void };
+	/** The engine's `pi.executeTool`: a registered tool run outside the transcript. The takeover RPCs use task_output and task_send. */
+	executeTool?(name: string, params: unknown, options?: { activateInactiveTool?: boolean }): Promise<unknown>;
 	on(event: "session_start", handler: (event: unknown, ctx: Context) => void): void;
 }
 
@@ -41,30 +43,86 @@ function record(value: unknown): value is RecordValue {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function durableReadiness(ctx: ContinuityContext): string | null {
-	if (!ctx.goalStoreFile) return "goal_store_unavailable";
+export interface TakeoverItem {
+	readonly id: string;
+	readonly label?: string;
+	readonly startedAt?: string;
+}
+
+/**
+ * Work 6f7ef2d9: what a forced new session of main carries over or stops. Children in their own process (category tasks)
+ * keep running and are reconnected; everything in `cut` ends when the old session closes (engine-behavior.md E2, E3, E9).
+ */
+export interface TakeoverCarry {
+	readonly goal: { readonly objective: string; readonly status: string } | null;
+	readonly todos: readonly { readonly phase: string; readonly content: string; readonly status: string }[];
+	readonly children: readonly TakeoverItem[];
+	readonly cut: {
+		readonly cells: readonly TakeoverItem[];
+		readonly terminals: readonly TakeoverItem[];
+		readonly monitors: readonly TakeoverItem[];
+		readonly tools: readonly { readonly id: string; readonly name: string; readonly args: string }[];
+		readonly inProcess: readonly TakeoverItem[];
+		readonly other: readonly TakeoverItem[];
+	};
+	readonly unknown: readonly string[];
+}
+
+const LIST_MAX = 32;
+const LABEL_MAX = 120;
+const ARGS_MAX = 200;
+const TEXT_MAX = 300;
+
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+/** A wake source's items (`items`, else the legacy `monitors`), as the engine keeps them (lifecycle-wait-items.js). */
+function wakeItems(data: RecordValue): TakeoverItem[] {
+	const raw = data.items ?? data.monitors;
+	if (!Array.isArray(raw)) return [];
+	const items: TakeoverItem[] = [];
+	for (const entry of raw) {
+		if (!record(entry) || typeof entry.id !== "string" || entry.id.trim() === "") continue;
+		const started = entry.startedAtMs;
+		items.push({
+			id: entry.id,
+			...(typeof entry.description === "string" && entry.description !== "" ? { label: clip(entry.description, LABEL_MAX) } : {}),
+			...(typeof started === "number" && Number.isFinite(started) && Math.abs(started) <= 8.64e15 ? { startedAt: new Date(started).toISOString() } : {}),
+		});
+		if (items.length === LIST_MAX) break;
+	}
+	return items;
+}
+
+type GoalState = { readonly goal: { readonly objective: string; readonly status: string } | null } | { readonly unknown: string };
+
+function readGoal(ctx: ContinuityContext): GoalState {
+	if (!ctx.goalStoreFile) return { unknown: "goal_store_unavailable" };
 	try {
 		const stored: unknown = JSON.parse(readFileSync(ctx.goalStoreFile, "utf8"));
-		if (!record(stored) || stored.version !== 1) return "goal_store_unknown";
+		if (!record(stored) || stored.version !== 1) return { unknown: "goal_store_unknown" };
 		const goal = stored.goal;
-		if (goal !== null) {
-			if (
-				!record(goal) ||
-				goal.threadId !== ctx.sessionManager.getSessionId() ||
-				typeof goal.id !== "string" ||
-				typeof goal.objective !== "string" ||
-				!["tokensUsed", "timeUsedSeconds", "createdAt", "updatedAt"].every(
-					(key) => Number.isSafeInteger(goal[key]) && Number(goal[key]) >= 0,
-				)
-			) {
-				return "goal_identity_unknown";
-			}
-			if (goal.status !== "complete") return "unfinished_goal";
+		if (goal === null) return { goal: null };
+		if (
+			!record(goal) ||
+			goal.threadId !== ctx.sessionManager.getSessionId() ||
+			typeof goal.id !== "string" ||
+			typeof goal.objective !== "string" ||
+			!["tokensUsed", "timeUsedSeconds", "createdAt", "updatedAt"].every(
+				(key) => Number.isSafeInteger(goal[key]) && Number(goal[key]) >= 0,
+			)
+		) {
+			return { unknown: "goal_identity_unknown" };
 		}
+		return { goal: goal.status === "complete" ? null : { objective: goal.objective, status: String(goal.status) } };
 	} catch (error) {
-		if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) return "goal_store_unreadable";
+		if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) return { unknown: "goal_store_unreadable" };
+		return { goal: null };
 	}
+}
 
+type TodoState = { readonly todos: TakeoverCarry["todos"] } | { readonly unknown: string };
+
+function readTodos(ctx: ContinuityContext): TodoState {
 	let todo: unknown;
 	let sawTodo = false;
 	for (const entry of ctx.sessionManager.getBranch()) {
@@ -77,43 +135,56 @@ function durableReadiness(ctx: ContinuityContext): string | null {
 			todo = entry.message.details;
 		}
 	}
-	if (sawTodo) {
-		if (!record(todo) || (todo.schema !== undefined && todo.schema !== "v2") || !Array.isArray(todo.phases)) {
-			return "todo_state_unknown";
-		}
-		for (const phase of todo.phases) {
-			if (!record(phase) || typeof phase.name !== "string" || !Array.isArray(phase.tasks)) {
-				return "todo_state_unknown";
-			}
-			for (const task of phase.tasks) {
-				if (
-					!record(task) ||
-					typeof task.content !== "string" ||
-					(task.status !== "completed" && task.status !== "abandoned")
-				) {
-					return "unfinished_todo";
-				}
+	if (!sawTodo) return { todos: [] };
+	if (!record(todo) || (todo.schema !== undefined && todo.schema !== "v2") || !Array.isArray(todo.phases)) return { unknown: "todo_state_unknown" };
+	const open: { phase: string; content: string; status: string }[] = [];
+	for (const phase of todo.phases) {
+		if (!record(phase) || typeof phase.name !== "string" || !Array.isArray(phase.tasks)) return { unknown: "todo_state_unknown" };
+		for (const task of phase.tasks) {
+			if (!record(task) || typeof task.content !== "string") return { unknown: "unfinished_todo" };
+			if (task.status !== "completed" && task.status !== "abandoned") {
+				open.push({ phase: phase.name, content: clip(task.content, LABEL_MAX), status: typeof task.status === "string" ? task.status : "unknown" });
 			}
 		}
 	}
+	return { todos: open };
+}
 
-	// Bug 86: only a tool call without its result can still be running. Work that outlives its tool call (task children,
-	// detached eval cells, background terminals, open questions) is owned through wake_source_state, which
-	// readiness checks before this; a settled call of any tool name leaves nothing behind.
-	const entries = ctx.sessionManager.getEntries();
+// Bug 86: only a tool call without its result can still be running. Work that outlives its tool call (task children,
+// detached eval cells, background terminals, open questions) is owned through wake_source_state, which
+// readiness checks before this; a settled call of any tool name leaves nothing behind.
+function unresolvedToolCalls(entries: readonly Entry[]): { id: string; name: string; args: string }[] {
 	const results = new Set(
 		entries.flatMap((entry) =>
 			entry.message?.role === "toolResult" && entry.message.toolCallId ? [entry.message.toolCallId] : [],
 		),
 	);
+	const open: { id: string; name: string; args: string }[] = [];
 	for (const entry of entries) {
 		if (entry.message?.role !== "assistant" || !Array.isArray(entry.message.content)) continue;
 		for (const part of entry.message.content) {
 			if (!record(part) || part.type !== "toolCall") continue;
-			if (typeof part.id !== "string" || !results.has(part.id)) return "tool_result_unresolved";
+			if (typeof part.id === "string" && results.has(part.id)) continue;
+			open.push({ id: typeof part.id === "string" ? part.id : "", name: typeof part.name === "string" ? part.name : "", args: clip(JSON.stringify(part.arguments ?? null), ARGS_MAX) });
 		}
 	}
-	return null;
+	return open;
+}
+
+function durableReadiness(ctx: ContinuityContext): string | null {
+	const goal = readGoal(ctx);
+	if ("unknown" in goal) return goal.unknown;
+	if (goal.goal !== null) return "unfinished_goal";
+	const todos = readTodos(ctx);
+	if ("unknown" in todos) return todos.unknown;
+	if (todos.todos.length > 0) return "unfinished_todo";
+	return unresolvedToolCalls(ctx.sessionManager.getEntries()).length > 0 ? "tool_result_unresolved" : null;
+}
+
+function resultText(result: unknown): string {
+	const content = record(result) ? result.content : undefined;
+	if (!Array.isArray(content)) return "";
+	return clip(content.flatMap((part) => (record(part) && typeof part.text === "string" ? [part.text] : [])).join(" "), TEXT_MAX);
 }
 
 export default function continuityControl<Context extends ContinuityContext>(
@@ -128,7 +199,10 @@ export default function continuityControl<Context extends ContinuityContext>(
 
 	let runtime: ContinuityContext | undefined;
 	const wakes = new Map<string, number>();
+	const wakeLists = new Map<string, TakeoverItem[]>();
 	let wakeEvidenceInvalid = false;
+	/** A child's execution mode never changes, so each child is asked once. */
+	const childModes = new Map<string, "process" | "in-process">();
 
 	pi.on("session_start", (_event, ctx) => {
 		runtime = ctx;
@@ -145,27 +219,131 @@ export default function continuityControl<Context extends ContinuityContext>(
 			return;
 		}
 		wakes.set(data.source, data.activeCount);
+		wakeLists.set(data.source, data.activeCount > 0 ? wakeItems(data) : []);
 	});
+	const result = (reason: string | null) => ({
+		version: 1,
+		status: reason === null ? "ready" : "unknown",
+		reason,
+		sessionPath: runtime?.sessionManager.getSessionFile(),
+		sessionId: runtime?.sessionManager.getSessionId(),
+	});
+	const nativeBusy = (ctx: ContinuityContext): string | null => {
+		if (!ctx.isIdle()) return "native_run";
+		if (ctx.hasPendingMessages()) return "native_queue";
+		if (ctx.isCompacting?.() !== false) return "native_compaction";
+		return null;
+	};
 	// Bug 72 proposal 4: a forced rotation (session file or compaction limit) still needs an idle native with no queued
 	// input, no compaction and no active wake owner, but not the durable goal, todo and tool-history proofs.
 	const readiness = (durable: boolean) => {
-		const sessionPath = runtime?.sessionManager.getSessionFile();
-		const result = (reason: string | null) => ({
-			version: 1,
-			status: reason === null ? "ready" : "unknown",
-			reason,
-			sessionPath,
-			sessionId: runtime?.sessionManager.getSessionId(),
-		});
 		if (!runtime) return result("gateway_main_unavailable");
-		if (!runtime.isIdle()) return result("native_run");
-		if (runtime.hasPendingMessages()) return result("native_queue");
-		if (runtime.isCompacting?.() !== false) return result("native_compaction");
+		const busy = nativeBusy(runtime);
+		if (busy !== null) return result(busy);
 		if (wakeEvidenceInvalid || !wakes.has("senpi-task")) return result("task_registry_uninitialized");
-		// Bug 153: session shutdown stops terminal monitors; monitoring now belongs to a separate OMO process.
+		// Bug 153: a terminal monitor never holds a rotation. close_session stops it with the session; it does not move to
+		// another process (work 2cd97c9e probe1), so a forced new session lists it as stopped.
 		if ([...wakes.entries()].some(([source, count]) => source !== "terminal-monitors" && count > 0)) return result("native_wake_ownership");
 		return result(durable ? durableReadiness(runtime) : null);
 	};
+	const childMode = async (id: string) => {
+		const known = childModes.get(id);
+		if (known) return known;
+		try {
+			// mode "tail" returns the record snapshot every time; a repeated "status" read can answer no_progress without it.
+			const output = await pi.executeTool?.("task_output", { task_id: id, mode: "tail", tail_lines: 1 }, { activateInactiveTool: true });
+			const details = record(output) ? output.details : undefined;
+			const snapshot = record(details) ? details.snapshot : undefined;
+			const mode = record(snapshot) ? snapshot.execution_mode : undefined;
+			if (mode !== "process" && mode !== "in-process") return null;
+			childModes.set(id, mode);
+			return mode;
+		} catch {
+			return null;
+		}
+	};
+	/** What a forced new session carries over and stops, and the kinds that end with the old session but may still finish. */
+	async function takeoverItems(ctx: ContinuityContext): Promise<{ carry: TakeoverCarry; waiting: string[] }> {
+		const unknown: string[] = [];
+		const waiting: string[] = [];
+		const children: TakeoverItem[] = [];
+		const inProcess: TakeoverItem[] = [];
+		const other: TakeoverItem[] = [];
+		if (wakeEvidenceInvalid || !wakes.has("senpi-task")) {
+			unknown.push("task_registry");
+			waiting.push("task_registry_unknown");
+		}
+		const tasks = wakeLists.get("senpi-task") ?? [];
+		// More children than listed items: the event left some out, so their kind is unknown.
+		let unclassified = (wakes.get("senpi-task") ?? 0) > tasks.length;
+		for (const item of tasks) {
+			const mode = await childMode(item.id);
+			if (mode === "process") children.push(item);
+			else {
+				inProcess.push(item);
+				if (mode === null) unclassified = true;
+			}
+		}
+		if (unclassified) unknown.push("child_kind");
+		if (inProcess.length > 0 || unclassified) waiting.push("in_process_children");
+		const cells = wakeLists.get("senpi-codemode") ?? [];
+		if ((wakes.get("senpi-codemode") ?? 0) > 0) waiting.push("eval_cells");
+		const terminals = wakeLists.get("terminal-background-sessions") ?? [];
+		if ((wakes.get("terminal-background-sessions") ?? 0) > 0) waiting.push("terminals");
+		const known = new Set(["senpi-task", "senpi-codemode", "terminal-background-sessions", "terminal-monitors"]);
+		for (const [source, count] of wakes) {
+			if (known.has(source) || count === 0) continue;
+			waiting.push(`native_wake:${source}`);
+			const items = wakeLists.get(source) ?? [];
+			other.push(...(items.length > 0 ? items.map((item) => ({ ...item, label: item.label ? `${source}: ${item.label}` : source })) : [{ id: source, label: source }]));
+		}
+		const tools = unresolvedToolCalls(ctx.sessionManager.getEntries()).slice(0, LIST_MAX);
+		if (tools.length > 0) waiting.push("tool_calls");
+		const goal = readGoal(ctx);
+		if ("unknown" in goal && goal.unknown !== "goal_store_unavailable") unknown.push("goal");
+		const todos = readTodos(ctx);
+		if ("unknown" in todos) unknown.push("todo");
+		return {
+			waiting,
+			carry: {
+				goal: "goal" in goal ? goal.goal : null,
+				todos: "todos" in todos ? todos.todos.slice(0, LIST_MAX) : [],
+				children,
+				cut: { cells, terminals, monitors: wakeLists.get("terminal-monitors") ?? [], tools, inProcess, other: other.slice(0, LIST_MAX) },
+				unknown,
+			},
+		};
+	}
+	// Work 6f7ef2d9: a forced new session of main. Unlike the forced readiness above, live background owners do not refuse:
+	// the answer lists them, and `waiting` names the kinds the gateway waits for (up to its cap) before it closes the session.
+	const takeover = async () => {
+		if (!runtime) return { ...result("gateway_main_unavailable"), waiting: [], carry: null };
+		const items = await takeoverItems(runtime);
+		return { ...result(nativeBusy(runtime)), ...items };
+	};
 	pi.rpc.handle("zgw.continuity_readiness", () => readiness(true));
 	pi.rpc.handle("zgw.continuity_readiness_forced", () => readiness(false));
+	pi.rpc.handle("zgw.continuity_readiness_takeover", takeover);
+	// Work 6f7ef2d9 (G5): the new main session sends each category child of the closed one a cross-session task_send, so the
+	// child's later results and completion notices come to this session (engine-behavior.md E1, E2).
+	pi.rpc.handle("zgw.continuity_reattach", async (data) => {
+		if (
+			!record(data) || !Array.isArray(data.tasks) || data.tasks.length === 0 || data.tasks.length > LIST_MAX ||
+			!data.tasks.every((id) => typeof id === "string" && /^st_[0-9a-z]+$/i.test(id)) ||
+			typeof data.message !== "string" || data.message.trim() === "" || !pi.executeTool
+		) {
+			throw new Error("invalid_reattach");
+		}
+		const results: { id: string; outcome: string; text: string }[] = [];
+		for (const id of data.tasks as string[]) {
+			try {
+				const sent = await pi.executeTool("task_send", { to: id, message: data.message, all_scope: true }, { activateInactiveTool: true });
+				const details = record(sent) ? sent.details : undefined;
+				results.push({ id, outcome: record(details) && typeof details.kind === "string" ? details.kind : "sent", text: resultText(sent) });
+			} catch (error) {
+				results.push({ id, outcome: "error", text: clip(error instanceof Error ? error.message : String(error), TEXT_MAX) });
+			}
+		}
+		return { version: 1, results };
+	});
 }

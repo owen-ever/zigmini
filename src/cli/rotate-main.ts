@@ -15,6 +15,10 @@ import { type LaunchdContext, type LaunchdDeps, ownProcess, parseConfigEnv, star
  * session.rotated event. With --restart it first stops the gateway, checks that every process is gone and that no
  * main session is parked for the next engine, starts the gateway again and only then rotates. Every step is a line in
  * <home>/logs/rotate-main.log.
+ *
+ * With --force (for a main that never becomes free) the runner does not wait for the turn: it asks the gateway to
+ * schedule the rotation, which the gateway runs after the turn ends, and follows the session.force frames until the
+ * result.
  */
 
 export const ROTATE_COMMAND = "rotate-main";
@@ -35,25 +39,29 @@ export const EXIT_TIMEOUT = 4;
 
 export interface RotateOptions {
 	readonly restart: boolean;
+	readonly force: boolean;
 	readonly waitMs: number;
 	readonly foreground: boolean;
 }
 
-export const ROTATE_HELP = `사용법: zigmini rotate-main [--restart] [--wait <초>] [--foreground]
+export const ROTATE_HELP = `사용법: zigmini rotate-main [--restart] [--wait <초>] [--foreground] [--force]
   main 대화를 새 엔진 세션으로 교체합니다(웹의 "새 세션" 버튼과 같은 요청).
   main 차례가 진행 중이면 끝날 때까지 기다립니다(--wait, 기본 ${DEFAULT_WAIT_S}초).
   다른 원인이 교체를 막으면 그 원인을 로그에 쓰고 끝납니다.
   --restart     먼저 게이트웨이를 멈추고(zigmini stop) 다시 켠 뒤(zigmini start) 교체합니다
+  --force       main이 작업 중이어도 진행 중인 차례가 끝나길 기다려 새 세션으로 옮기며, 새 세션은 인계 메모로 이어 갑니다
   --foreground  분리하지 않고 이 터미널에서 실행합니다(기본: 분리 실행, 결과는 로그에)
   로그: <홈>/logs/${LOG_FILE}`;
 
 export function parseRotateArgs(args: readonly string[]): RotateOptions | string {
 	let restart = false;
+	let force = false;
 	let foreground = false;
 	let waitS = DEFAULT_WAIT_S;
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
 		if (arg === "--restart" && !restart) restart = true;
+		else if (arg === "--force" && !force) force = true;
 		else if (arg === "--foreground" && !foreground) foreground = true;
 		else if (arg === "--wait" && i + 1 < args.length) {
 			const value = args[++i]!;
@@ -61,12 +69,13 @@ export function parseRotateArgs(args: readonly string[]): RotateOptions | string
 			waitS = Number(value);
 		} else return `잘못된 인자: ${arg}`;
 	}
-	return { restart, waitMs: waitS * 1000, foreground };
+	if (force && restart) return "--force와 --restart는 함께 쓸 수 없습니다";
+	return { restart, force, waitMs: waitS * 1000, foreground };
 }
 
 /** The arguments the detached runner gets: the parsed options again, always in the foreground. */
 export function runnerArgs(options: RotateOptions): string[] {
-	return [ROTATE_RUN_COMMAND, ...(options.restart ? ["--restart"] : []), "--wait", String(options.waitMs / 1000)];
+	return [ROTATE_RUN_COMMAND, ...(options.restart ? ["--restart"] : []), ...(options.force ? ["--force"] : []), "--wait", String(options.waitMs / 1000)];
 }
 
 export interface Blocker {
@@ -114,11 +123,15 @@ export type Gate =
 	| { readonly kind: "wait"; readonly why: string }
 	| { readonly kind: "blocked"; readonly why: string };
 
-/** What the health says about rotating main now: a main turn, an update or a not-ready engine is waited for; anything else stops. */
-export function gate(health: HealthView | null): Gate {
+/**
+ * What the health says about rotating main now: a main turn, an update or a not-ready engine is waited for; anything else
+ * stops. A forced rotation waits only for the engine and the update: the gateway itself handles what else holds main.
+ */
+export function gate(health: HealthView | null, force = false): Gate {
 	if (health === null) return { kind: "wait", why: "health 응답 없음" };
 	if (!health.ready) return { kind: "wait", why: `엔진 준비 안 됨(omo=${health.omo ?? "?"})` };
 	if (health.maintenanceHeld) return { kind: "wait", why: "업데이트·유지보수 진행 중" };
+	if (force) return { kind: "ready" };
 	if (health.blockers === null) return { kind: "blocked", why: "main 대화에 엔진 세션이 없습니다(교체할 세션 없음)" };
 	const other = health.blockers.filter((blocker) => blocker.kind !== "main_turn");
 	if (other.length > 0) return { kind: "blocked", why: `교체를 막는 원인: ${describeBlockers(health.blockers)}` };
@@ -143,9 +156,23 @@ export function rotationProblems(outcome: { before: string | null; from: string;
 	return problems;
 }
 
+/** The data of one session.force frame: where the gateway is with a forced rotation. */
+export interface ForceState {
+	readonly state: string;
+	readonly waitUntil?: string;
+	readonly waiting?: readonly string[];
+	readonly message?: string;
+}
+
+export type ForceOutcome =
+	| Extract<RotateOutcome, { kind: "rotated" | "error" | "timeout" }>
+	| { readonly kind: "failed" | "closed"; readonly message: string };
+
 export interface RotateDeps {
 	readonly health: () => Promise<unknown>;
 	readonly rotate: (timeoutMs: number) => Promise<RotateOutcome>;
+	/** One forced rotation request, followed until its result; onState gets every session.force frame of main. */
+	readonly forceRotate: (timeoutMs: number, onState: (state: ForceState) => void) => Promise<ForceOutcome>;
 	readonly exists: (path: string) => boolean;
 	readonly now: () => number;
 	readonly sleep: (ms: number) => Promise<void>;
@@ -161,11 +188,11 @@ export interface RotateDeps {
 
 type Waited = { readonly kind: "ready"; readonly health: HealthView } | { readonly kind: "blocked"; readonly why: string } | { readonly kind: "timeout"; readonly why: string };
 
-async function waitIdle(deps: RotateDeps, deadline: number): Promise<Waited> {
+async function waitIdle(deps: RotateDeps, deadline: number, force = false): Promise<Waited> {
 	let last = "";
 	for (;;) {
 		const health = readHealth(await deps.health());
-		const state = gate(health);
+		const state = gate(health, force);
 		if (state.kind === "ready") return { kind: "ready", health: health! };
 		if (state.kind === "blocked") return state;
 		if (state.why !== last) deps.log("wait", state.why);
@@ -186,6 +213,13 @@ function stopped(deps: RotateDeps, waited: Exclude<Waited, { kind: "ready" }>, w
 	return finish(deps, EXIT_TIMEOUT, `TIMEOUT ${waitMs / 1000}초 안에 main 차례가 끝나지 않아 교체하지 않았습니다. 마지막 상태: ${waited.why}`);
 }
 
+function finishRotated(deps: RotateDeps, outcome: Extract<RotateOutcome, { kind: "rotated" }>): number {
+	deps.log("rotated", `이전 ${outcome.from} → 새 ${outcome.to}`);
+	const problems = rotationProblems(outcome, deps.exists);
+	if (problems.length > 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join("; ")}`);
+	return finish(deps, EXIT_OK, `ROTATED 이전 ${outcome.from} → 새 ${outcome.to}`);
+}
+
 /** Waits for main to be free and rotates it; a rotation refused because a turn started meanwhile waits again. */
 async function rotateWhenIdle(deps: RotateDeps, options: RotateOptions, deadline: number): Promise<number> {
 	for (;;) {
@@ -201,11 +235,40 @@ async function rotateWhenIdle(deps: RotateDeps, options: RotateOptions, deadline
 		}
 		if (outcome.kind === "timeout") return finish(deps, EXIT_FAILED, `FAILED ${ROTATED_WAIT_MS / 1000}초 안에 session.rotated 이벤트가 오지 않았습니다`);
 		if (outcome.kind === "error") return finish(deps, EXIT_FAILED, `FAILED 게이트웨이가 교체를 거절했습니다: ${outcome.message}`);
-		deps.log("rotated", `이전 ${outcome.from} → 새 ${outcome.to}`);
-		const problems = rotationProblems(outcome, deps.exists);
-		if (problems.length > 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join("; ")}`);
-		return finish(deps, EXIT_OK, `ROTATED 이전 ${outcome.from} → 새 ${outcome.to}`);
+		return finishRotated(deps, outcome);
 	}
+}
+
+function forceStateLine(state: ForceState): string {
+	return [state.state, state.waitUntil && `waitUntil=${state.waitUntil}`, state.waiting?.length && `waiting=${state.waiting.join(",")}`, state.message]
+		.filter(Boolean).join(" ");
+}
+
+/** --force: one request once the gateway can take it; the gateway schedules the rotation and reports its progress. */
+async function forceRotation(deps: RotateDeps, waitMs: number, deadline: number): Promise<number> {
+	const waited = await waitIdle(deps, deadline, true);
+	if (waited.kind !== "ready") {
+		return finish(deps, EXIT_TIMEOUT, `TIMEOUT ${waitMs / 1000}초 안에 게이트웨이가 준비되지 않아 강제 교체를 요청하지 않았습니다. 마지막 상태: ${waited.why}`);
+	}
+	const holders = waited.health.blockers ?? [];
+	if (holders.length > 0) deps.log("wait", `게이트웨이가 교체 전에 기다리는 원인: ${describeBlockers(holders)}`);
+	deps.log("rotate", "conversation.rotate force 보냄");
+	let reserved = false;
+	let last = "";
+	const outcome = await deps.forceRotate(Math.max(0, deadline - deps.now()), (state) => {
+		if (state.state === "scheduled" || state.state === "waiting") reserved = true;
+		const line = forceStateLine(state);
+		if (line !== last) deps.log("force", line);
+		last = line;
+	});
+	if (outcome.kind === "rotated") return finishRotated(deps, outcome);
+	if (outcome.kind === "failed") return finish(deps, EXIT_FAILED, `FAILED 게이트웨이가 강제 교체를 끝내지 못했습니다: ${outcome.message}`);
+	if (outcome.kind === "error") return finish(deps, EXIT_FAILED, `FAILED 게이트웨이가 강제 교체를 거절했습니다: ${outcome.message}`);
+	if (outcome.kind === "closed") {
+		return finish(deps, EXIT_FAILED, `FAILED 결과를 받기 전에 연결이 끝났습니다(${outcome.message}). 게이트웨이가 다시 시작되었다면 강제 교체 예약은 사라졌습니다`);
+	}
+	const left = reserved ? "게이트웨이에 강제 교체 예약이 남아 있습니다" : "예약 응답을 받지 못했습니다";
+	return finish(deps, EXIT_TIMEOUT, `TIMEOUT ${waitMs / 1000}초 안에 강제 교체 결과가 오지 않았습니다. ${left}`);
 }
 
 async function waitProcessesGone(deps: RotateDeps): Promise<readonly string[]> {
@@ -229,8 +292,9 @@ async function recover(deps: RotateDeps, why: string): Promise<number> {
 }
 
 export async function runRotate(options: RotateOptions, deps: RotateDeps): Promise<number> {
-	deps.log("start", `mode=${options.restart ? "restart" : "rotate"} wait=${options.waitMs / 1000}s`);
+	deps.log("start", `mode=${options.restart ? "restart" : options.force ? "force" : "rotate"} wait=${options.waitMs / 1000}s`);
 	const deadline = deps.now() + options.waitMs;
+	if (options.force) return await forceRotation(deps, options.waitMs, deadline);
 	if (!options.restart) return await rotateWhenIdle(deps, options, deadline);
 
 	const waited = await waitIdle(deps, deadline);
@@ -261,49 +325,83 @@ export async function runRotate(options: RotateOptions, deps: RotateDeps): Promi
 
 interface SnapshotConversation { readonly id?: unknown; readonly threadId?: unknown }
 
-/** One conversation.rotate over the gateway WebSocket, read like the web page: hello, the snapshot, then the request. */
-export function socketRotate(url: string, timeoutMs: number): Promise<RotateOutcome> {
+interface Frame { readonly type?: unknown; readonly conv?: unknown; readonly data?: unknown; readonly seq?: unknown }
+interface FrameData { readonly from?: unknown; readonly to?: unknown; readonly message?: unknown; readonly state?: unknown }
+
+/**
+ * One request about main over the gateway WebSocket, sent like the web page does it: hello, the snapshot, then the
+ * request. `read` gets every later frame of main until it returns the result.
+ */
+function socketRequest<T>(url: string, timeoutMs: number, request: Record<string, unknown>,
+	ends: { readonly timeout: T; readonly closed: (message: string) => T },
+	read: (frame: Frame, data: FrameData, before: string | null) => T | null): Promise<T> {
 	return new Promise((resolve) => {
 		const ws = new WebSocket(url);
 		let before: string | null = null;
 		let sent = false;
 		let done = false;
-		const end = (outcome: RotateOutcome): void => {
+		const end = (outcome: T): void => {
 			if (done) return;
 			done = true;
 			clearTimeout(timer);
 			try { ws.close(); } catch { /* already closed */ }
 			resolve(outcome);
 		};
-		const timer = setTimeout(() => end({ kind: "timeout" }), timeoutMs);
+		const timer = setTimeout(() => end(ends.timeout), timeoutMs);
 		ws.onopen = () => ws.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "0.1.0" } }));
 		ws.onmessage = (event) => {
-			let message: { type?: unknown; conv?: unknown; data?: unknown };
+			let frame: Frame;
 			try {
-				message = JSON.parse(String(event.data));
+				frame = JSON.parse(String(event.data));
 			} catch {
 				return;
 			}
-			if (message.type === "state.snapshot" && !sent) {
-				const conversations = (message.data as { conversations?: unknown } | null)?.conversations;
+			if (frame.type === "state.snapshot" && !sent) {
+				const conversations = (frame.data as { conversations?: unknown } | null)?.conversations;
 				const main = Array.isArray(conversations) ? (conversations as SnapshotConversation[]).find((conv) => conv?.id === CONV) : undefined;
 				before = typeof main?.threadId === "string" ? main.threadId : null;
 				sent = true;
-				ws.send(JSON.stringify({ type: "conversation.rotate", conv: CONV }));
+				ws.send(JSON.stringify(request));
 				return;
 			}
-			if (!sent || message.conv !== CONV) return;
-			const data = (message.data ?? {}) as { from?: unknown; to?: unknown; message?: unknown };
-			if (message.type === "session.rotated" && typeof data.from === "string" && typeof data.to === "string") {
-				end({ kind: "rotated", before, from: data.from, to: data.to });
-			} else if (message.type === "error") {
-				const text = typeof data.message === "string" ? data.message : JSON.stringify(data);
-				end(isTextOf(text, ROTATION_HELD_MESSAGE) ? { kind: "held", message: text } : { kind: "error", message: text });
-			}
+			if (!sent || frame.conv !== CONV) return;
+			const outcome = read(frame, (frame.data ?? {}) as FrameData, before);
+			if (outcome !== null) end(outcome);
 		};
-		ws.onerror = () => end({ kind: "error", message: "WebSocket 연결 오류" });
-		ws.onclose = () => end({ kind: "error", message: "WebSocket 연결이 닫혔습니다" });
+		ws.onerror = () => end(ends.closed("WebSocket 연결 오류"));
+		ws.onclose = () => end(ends.closed("WebSocket 연결이 닫혔습니다"));
 	});
+}
+
+function rotatedFrame(frame: Frame, data: FrameData, before: string | null): Extract<RotateOutcome, { kind: "rotated" }> | null {
+	if (frame.type !== "session.rotated" || typeof data.from !== "string" || typeof data.to !== "string") return null;
+	return { kind: "rotated", before, from: data.from, to: data.to };
+}
+
+const errorText = (data: FrameData): string => typeof data.message === "string" ? data.message : JSON.stringify(data);
+
+/** One conversation.rotate for main. */
+export function socketRotate(url: string, timeoutMs: number): Promise<RotateOutcome> {
+	return socketRequest<RotateOutcome>(url, timeoutMs, { type: "conversation.rotate", conv: CONV },
+		{ timeout: { kind: "timeout" }, closed: (message) => ({ kind: "error", message }) },
+		(frame, data, before) => {
+			if (frame.type !== "error") return rotatedFrame(frame, data, before);
+			const text = errorText(data);
+			return isTextOf(text, ROTATION_HELD_MESSAGE) ? { kind: "held", message: text } : { kind: "error", message: text };
+		});
+}
+
+/** One forced conversation.rotate for main, followed through its session.force frames to the rotation or the failure. */
+export function socketForceRotate(url: string, timeoutMs: number, onState: (state: ForceState) => void): Promise<ForceOutcome> {
+	return socketRequest<ForceOutcome>(url, timeoutMs, { type: "conversation.rotate", conv: CONV, force: true },
+		{ timeout: { kind: "timeout" }, closed: (message) => ({ kind: "closed", message }) },
+		(frame, data, before) => {
+			// An error with seq is a conversation event (the running turn's own failure), not the answer to this request.
+			if (frame.type === "error") return frame.seq === undefined ? { kind: "error", message: errorText(data) } : null;
+			if (frame.type !== "session.force" || typeof data.state !== "string") return rotatedFrame(frame, data, before);
+			onState(data as ForceState);
+			return data.state === "failed" ? { kind: "failed", message: errorText(data) } : null;
+		});
 }
 
 /** Main session records the engine parked for its successor: <agent dir>/rpc-host-daemon/<host>/handover-parked/*.json. */
@@ -364,6 +462,7 @@ export function systemRotateDeps(launchd: LaunchdDeps, ctx: LaunchdContext): Rot
 			}
 		},
 		rotate: (timeoutMs) => socketRotate(`ws://127.0.0.1:${ctx.paths.ports.web}/ws`, timeoutMs),
+		forceRotate: (timeoutMs, onState) => socketForceRotate(`ws://127.0.0.1:${ctx.paths.ports.web}/ws`, timeoutMs, onState),
 		exists: existsSync,
 		now: Date.now,
 		sleep: (ms) => Bun.sleep(ms),
@@ -405,7 +504,7 @@ export async function rotateCommand(args: readonly string[], launchd: LaunchdDep
 	const logFile = join(ctx.paths.logs, LOG_FILE);
 	if (!options.foreground) {
 		const pid = detach(ctx, options);
-		launchd.out(`분리 실행을 시작했습니다: pid ${pid}, 모드 ${options.restart ? "재시작 후 교체" : "교체"}. 결과: ${logFile}\n`);
+		launchd.out(`분리 실행을 시작했습니다: pid ${pid}, 모드 ${options.restart ? "재시작 후 교체" : options.force ? "강제 교체" : "교체"}. 결과: ${logFile}\n`);
 		return EXIT_OK;
 	}
 	return await runRotate(options, systemRotateDeps(launchd, ctx));

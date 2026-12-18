@@ -1799,23 +1799,23 @@ describe("Hub session rotation", () => {
 		expect(prompts()).toEqual(["첫 메시지", "두 번째"]);
 	});
 
-	test("the automatic sweep treats six hours as eligibility and rotates only a used quiet session", async () => {
+	test("the automatic sweep treats three hours as eligibility and rotates only a used quiet session", async () => {
 		let offset = 0;
 		const { hub, omo, store } = rotating({ offsetMs: () => offset });
 		await hub.sendText("main", "오늘 할 일", src, "owner");
 		consumePrompt(hub, omo);
 		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const before = store.getConversation("main")?.threadId;
-		offset = 5 * HOUR;
+		offset = 2 * HOUR;
 		await hub.sweepSessions();
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
 		expect(store.getConversation("main")?.threadId).toBe(before);
-		offset = 7 * HOUR;
+		offset = 4 * HOUR;
 		await hub.sweepSessions();
 		const rotated = store.getConversation("main")?.threadId;
 		expect(rotated).not.toBe(before);
 		omo.commands.length = 0;
-		offset = 14 * HOUR;
+		offset = 8 * HOUR;
 		await hub.sweepSessions();
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
 		expect(store.getConversation("main")?.threadId).toBe(rotated);

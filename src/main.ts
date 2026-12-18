@@ -55,7 +55,7 @@ import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
-import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
+import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, rotateRefusal, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
@@ -68,7 +68,7 @@ import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
 import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
-import { type ClientMessage, type Envelope, PROTOCOL_VERSION, ROTATION_HELD_MESSAGE, type Source } from "./protocol.ts";
+import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -289,7 +289,8 @@ const hub = new Hub(
 		sttLanguage: config.sttLanguage,
 		transcript,
 		media: { dir: config.mediaDir, hostDir: config.mediaHostDir ?? undefined },
-		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs },
+		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs,
+			...(config.sessionTakeoverWaitMs === undefined ? {} : { takeoverWaitMs: config.sessionTakeoverWaitMs }) },
 		versionReport: createVersionReport({
 			omoStatus: () => omo.currentStatus,
 			protocolInfo: () => omo.protocolInfo,
@@ -802,17 +803,37 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				ws.send(envelope("error", { message: String(e) }, msg.conv)),
 			);
 			return;
+		case "conversation.force.preview": {
+			const preview = await hub.forcedRotationPreview(msg.conv).catch((e) => {
+				ws.send(envelope("error", { message: String(e) }, msg.conv));
+				return null;
+			});
+			if (preview) ws.send(envelope("conversation.force.preview", preview, msg.conv));
+			return;
+		}
 		case "conversation.rotate": {
 			if ("open" in msg && msg.open !== true) {
 				ws.send(envelope("error", { message: "invalid_open" }, msg.conv));
 				return;
 			}
+			// Work 6f7ef2d9: the forced new session is scheduled, never refused for a running turn; its progress is session.force.
+			if ("force" in msg) {
+				if (msg.force !== true || "open" in msg) {
+					ws.send(envelope("error", { message: "invalid_force", code: "invalid_force" }, msg.conv));
+					return;
+				}
+				try {
+					hub.requestForcedRotation(msg.conv);
+				} catch (e) {
+					const agent = e instanceof Error && e.message === FORCE_AGENT_UNSUPPORTED;
+					ws.send(envelope("error", agent ? { message: say(FORCE_AGENT_REFUSED), code: FORCE_AGENT_UNSUPPORTED } : { message: String(e) }, msg.conv));
+				}
+				return;
+			}
 			const rotated = await hub.rotateSession(msg.conv, "manual").then(() => true, (e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE)
-					: e instanceof Error && e.message === AGENTS_LOCKED ? AGENTS_LOCKED : String(e);
-				// A held rotation also carries the stable code the web's "지금 적용" reads, whatever the language (agent-ux todo 21).
-				const held = e instanceof Error && e.message === "turn_running";
-				ws.send(envelope("error", held ? { message, code: "turn_running" } : { message }, msg.conv));
+				// A held rotation carries a stable code whatever the language: "turn_running" (the web's "지금 적용", agent-ux todo 21) or
+				// "rotation_held" (work 6f7ef2d9 command 2); the New session button opens its card on either.
+				ws.send(envelope("error", rotateRefusal(e), msg.conv));
 				return false;
 			});
 			// The rotation already stands; a failed open leaves the next input to open the session as before.

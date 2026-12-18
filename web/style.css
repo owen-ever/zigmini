@@ -1170,3 +1170,28 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.pe-tool-actions { width: 100%; justify-content: flex-start; }
 	.pe-tool-switch { min-height: 44px; }
 }
+/* Forced new session (work 6f7ef2d9). The header line of a forced change reuses .transition-status, but its texts are far longer
+   than "Switching session": they may shrink and wrap, so the header's buttons keep their room on a phone. The session-change
+   label itself stays as it was. */
+.transition-status.forced { flex: 0 1 auto; min-width: 0; }
+/* The confirm card is the page's one native <dialog>; showModal keeps focus inside it and Esc cancels. The dialog is only a
+   frame (no fill, border or padding of its own) around a .settings-card, over the settings overlay's shade as its backdrop
+   and inset 24px like that overlay. Every colour is a page token, so the browser's light or dark dialog defaults never show.
+   At 640px and below the card fills the screen like the settings cards. */
+.force-dialog { width: min(100% - 48px, 440px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--text); overflow: visible; }
+.force-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.force-card { width: 100%; max-height: calc(100dvh - 48px); }
+.force-intro { padding: 16px 16px 0; }
+.force-reason { padding: 16px; }
+.force-lines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+/* A goal can be thousands of characters long: the card shows its first three lines. */
+.force-lines [data-part="goal"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.force-card .update-note[data-part="unknown"] { color: var(--warn); }
+.force-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.force-foot .enroll-message:empty { display: none; }
+.force-foot .update-buttons { margin-top: 0; }
+@media (max-width: 640px) {
+	.force-dialog { width: 100%; }
+	.force-card { max-height: none; }
+	.force-foot .text-btn { min-height: 44px; }
+}

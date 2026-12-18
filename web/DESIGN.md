@@ -223,3 +223,34 @@ only this copy goes. Dictionaries: `collab.*`, `agents.targets.*`, `agents.file.
 Verification: test/unit/agent-collaboration-web.test.ts (guards doubling as mutation watchers in
 test/mutation/agent-collaboration-web.test.ts) and the Aside browser QA test/fixtures/agent-collaboration-web-qa.ts at
 1440x900 and 390x844 in both colour schemes (the UI ships one dark palette; light is the media emulation).
+
+## 12. New session of main and its held card (work 6f7ef2d9)
+Brief. One New session button; a separate forced-change button is left out on purpose (operator decision 2026-12-18). Primary
+action of the card: Change anyway, the one danger button, on a card that first says why the plain new session is held, then
+what the forced change moves and what it stops. Also left out: a close "×" (Cancel and Esc do it), progress inside the card,
+and any wording of its own in app.js.
+Entry: the header's New session button (`#rotate-session`). An agent conversation asks its question and rotates at once. Main
+first asks the gateway what holds its session (`conversation.force.preview`), and only the answer to that press counts, while
+main is still the open conversation. No `blockers`: the plain question, then the plain request. Blockers: the card. Not
+available: the card with only its reason. A plain request that the gateway holds after all (error code `turn_running` or
+`rotation_held`) keeps its error line in the chat and asks the gateway again; that answer can only open the card, it never
+repeats the plain question.
+Card: the page's one native `<dialog>` opened with showModal, so the browser keeps focus inside and Esc cancels; a click on
+the backdrop cancels too. The dialog is only a frame: the card inside is a `settings-card` (440px, 8px radius, the settings
+shade as backdrop, full screen at 640px and below) and every colour is a page token, so the browser's light or dark dialog
+defaults never show. Title: New session is held. Body: the intro as an `update-note`, then four `settings-section` groups
+with the standard `section-label` titles (Why it is held, When, Moves to the new session, Stops when the old session closes)
+and 13px `update-line` rows. Why it is held has one row per kind of the gateway's `blockers`, in the gateway's order; a kind
+the page does not know shows as Other background work. A count row names up to three items and ends in "…" when there are
+more; a goal is clipped to three lines. Under the last group the wait note is muted and the note about state the gateway
+could not read uses `--warn`. An unavailable preview is titled New session and shows only its reason and Cancel. Footer:
+Change anyway (`text-btn danger`), then Cancel; the card opens focused on Cancel, like the other confirmations, and the
+buttons are 44px high on phones. If the request cannot be sent, the card stays open and says Disconnected in a live status
+line.
+Status: `session.force` frames reuse the header's `transition-status` line (`#session-transition`, `--warn`): scheduled, or
+waiting with the local end time. Done and failed clear it, a running session change shows its own label instead, and a lost
+connection clears it because the frames are never stored. These texts are far longer than the session-change label, so with
+them the line may shrink and wrap (`.transition-status.forced`) and the header buttons keep their room on a phone.
+Texts: `head.forceStatus.*` and `force.*` in web/i18n/main.js, composed by web/force-session.js; app.js
+sets them as DOM text only. Verification: test/unit/force-session-web.test.ts (guards doubling as mutation watchers in
+test/mutation/force-session-web.test.ts). Desktop, phone, light and dark browser QA belongs to the integration lane.
