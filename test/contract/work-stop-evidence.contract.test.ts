@@ -116,11 +116,8 @@ beforeAll(async () => {
 		sessionDir: h.sessionDir, permissionPreset: "full-access", ackTimeoutMs: 5_000, onPublished() {},
 		onUpdate: () => { track(); changes.emit("change"); },
 		onError: (error) => { errors.push(error); changes.emit("change"); },
-		onWorkEvent: (workId, event) => watcher.observe(workId, event),
-		onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
-		onLifecycle: (workId, lifecycle) => watcher.lifecycle(workId, lifecycle),
-		children: (workId) => watcher.children(workId),
-		onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
+		// Bug 636: the same watcher hooks the gateway wires in src/main.ts.
+		...watcher.routerHooks(),
 	});
 	store.createConversation("main", "main");
 	store.setThread("main", mainPath());

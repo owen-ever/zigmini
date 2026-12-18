@@ -1,0 +1,15 @@
+# 버그 636 고친 뒤: routerHooks에 onLifecycle을 넣고 main.ts가 routerHooks를 씀
+# 명령: bun test test/unit/agent-isolation-t18.test.ts -t "Bug 636|T18 wiring" (깨끗한 환경)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-isolation-t18.test.ts:
+✓ T18 wiring: the router sends a session Stop, stores its receipt and hands a state read after it to the watcher, which closes the work once [31.90ms]
+✓ Bug 636: with the router hooks the gateway wires, an interrupt (alone or after a queued cooperative cancel) closes the work from the state read after its Stop receipt, with no later lifecycle event [30.11ms]
+✓ T18 wiring: a quiet session_lifecycle event alone schedules the evaluation that closes a confirmed cancel [13.00ms]
+✓ T18 wiring: a session_lifecycle event is the watcher's lifecycle evidence; an unreadable one is ignored [11.52ms]
+
+ 4 pass
+ 16 filtered out
+ 0 fail
+Ran 4 tests across 1 file. [152.00ms]

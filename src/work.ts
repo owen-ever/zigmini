@@ -18,7 +18,8 @@ import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdi
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 import { homedir } from "node:os";
 import { branchChanges } from "./merge/classify.ts";
-import { isMergeNotice } from "./merge/notice.ts";
+import { asksNoReport, isMergeNotice } from "./merge/notice.ts";
+import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
@@ -49,10 +50,6 @@ type State = {
 	model?: unknown;
 	thinkingLevel?: unknown;
 };
-/**
- * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
- * monitors). The run goes on; it is neither stopped nor done.
- */
 /** main's own instruct to a work (its owner input): not a watcher status request and not a merge notice. */
 function ownerInstruct(command: WorkCommand): boolean {
 	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload);
@@ -63,9 +60,15 @@ function stoppedSince(commands: readonly WorkCommand[], command: WorkCommand): b
 	const stop = earlier.filter((c) => c.kind === "cancel" && record(c.payload) && c.payload.mode === "interrupt" && c.delivery !== "pending").at(-1);
 	return stop !== undefined && !earlier.some((c) => c.seq > stop.seq && ownerInstruct(c) && c.delivery === "accepted");
 }
+/**
+ * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
+ * monitors). The run goes on; it is neither stopped nor done.
+ * Work 567c0b80: a `running` lifecycle with isStreaming false is the gap between two engine turns of the same run (a queued
+ * notification or a rule re-injection turn is about to start), so every active engine state counts as the run going on.
+ */
 export function sessionWaiting(state: State): boolean {
 	const lifecycle = state.lifecycle?.state;
-	if (lifecycle === "waiting_children" || lifecycle === "waiting_background") return true;
+	if (typeof lifecycle === "string" && LIFECYCLE_ACTIVE.has(lifecycle)) return true;
 	// Bug 475: the engine ranks a person's wait above child and background waits, and a turn of a run that called ask_user_question
 	// ends in a question wait even after the answer came. With no question or dialog open, the run still goes on while the child
 	// tasks or background work it names are live.
@@ -194,7 +197,8 @@ const REPORT_RULE = "Report completed or failed with the highest command_seq of 
 	"After a newer main or user command, a report on an older command_seq does not close the work. " +
 	"Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. " +
 	"A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. " +
-	"Use waitForAnswer false only when the work may continue without the answer.";
+	"Use waitForAnswer false only when the work may continue without the answer. " +
+	"A command whose payload has \"report\": \"none\" needs no report of its own.";
 const QUESTION_WITHOUT_DECISION = "No inbox question is open for this work. Ask the user with ask_user_question first " +
 	"(waitForAnswer true for a required confirmation, which then needs no kind=question report; " +
 	"waitForAnswer false only if the work may continue without the answer and you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
@@ -681,8 +685,9 @@ export class WorkRouter {
 				updates: page, updates_total: updates.length, next_before: end > page.length ? page[0]?.id ?? null : null,
 				questions: workQuestions(this.store.allDecisions(`work:${work.id}`), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
 		}
+		if (request.operation === "send" && p.no_report !== undefined && typeof p.no_report !== "boolean") throw new RoutingError("invalid_no_report", 400);
 		if (request.operation === "send" && p.retry_command_id !== undefined) {
-			if (p.instructions !== undefined || p.supersedes_command_id !== undefined) throw new RoutingError("invalid_retry", 400);
+			if (p.instructions !== undefined || p.supersedes_command_id !== undefined || p.no_report !== undefined) throw new RoutingError("invalid_retry", 400);
 			const command = this.store.getWorkCommand(required(p.retry_command_id));
 			if (!command || command.workId !== work.id || command.delivery !== "pending") throw new RoutingError("command_not_pending");
 			this.schedule(work.id);
@@ -691,6 +696,9 @@ export class WorkRouter {
 		const kind = request.operation === "cancel" ? "cancel" : "instruct";
 		const payload: RecordValue = kind === "cancel" ? { reason: required(p.reason), mode: p.mode ?? "cooperative" } : { instructions: required(p.instructions) };
 		if (kind === "cancel" && payload.mode !== "cooperative" && payload.mode !== "interrupt") throw new RoutingError("invalid_cancel_mode", 400);
+		// Work 567c0b80: main's instruction that needs no answer ("wait for a later instruction"); reconcile and the watcher keep
+		// judging the command before it.
+		if (kind === "instruct" && p.no_report === true) payload.report = "none";
 		// A replay returns the durable command even if its target has subsequently completed or been superseded.
 		let existing = this.store.listWorkCommands(work.id).find((c) => c.requestKey === request.requestKey);
 		if (p.supersedes_command_id !== undefined) payload.supersedes_command_id = required(p.supersedes_command_id);
@@ -1485,9 +1493,10 @@ export class WorkRouter {
 		const work = this.store.getWork(workId);
 		if (!work) return null;
 		const commands = this.store.listWorkCommands(workId);
-		// Bug 475: a merge notice (work 3680071a) asks for no report, so the command a work answers is the one before it, as the work
-		// watcher judges. A report on a later notice's seq answers that command too, as the store's `current` rule reads it.
-		const latest = commands.filter((c) => !isMergeNotice(c.payload)).at(-1);
+		// Bug 475: a merge notice (work 3680071a) or main's no-report instruct (work 567c0b80) asks for no report, so the command a work
+		// answers is the one before it, as the work watcher judges. A report on a later such seq answers that command too, as the
+		// store's `current` rule reads it.
+		const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);
 		const reported = this.store.listWorkUpdates(workId)
 			.some((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher") && u.commandSeq !== null && latest !== undefined && u.commandSeq >= latest.seq);
 		const state = this.lastState.get(workId);

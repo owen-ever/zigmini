@@ -1,0 +1,48 @@
+# 버그 636 고치기 전: routerHooks가 운영 main.ts와 같은 연결(onLifecycle 없음)일 때
+# 명령: bun test test/unit/agent-isolation-t18.test.ts -t "Bug 636|T18 wiring" (깨끗한 환경)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-isolation-t18.test.ts:
+230 | 			const receipt = store.listWorkUpdates(work.id).find((update) => update.sourceKey.startsWith("owned-stop:"));
+231 | 			deepStrictEqual(receipt?.details, { stopped: [{ kind: "terminal", id: "bash_1" }], failed: [] });
+232 | 			strictEqual(receipt?.summary, "owned_stop_received");
+233 | 			// No explicit evaluate: the quiet state read after the receipt schedules the evaluation that closes the work.
+234 | 			for (let i = 0; i < 20 && store.getWork(work.id)?.status !== "cancelled"; i++) await new Promise((resolve) => setImmediate(resolve));
+235 | 			strictEqual(store.getWork(work.id)?.status, "cancelled");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'unknown'
+- 'cancelled'
+
+ generatedMessage: true,
+     actual: "unknown",
+   expected: "cancelled",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zgw-wt/feat-stall-watch-567c0b80/test/unit/agent-isolation-t18.guards.ts:235:4
+✗ T18 wiring: the router sends a session Stop, stores its receipt and hands a state read after it to the watcher, which closes the work once [39.54ms]
+291 | 					await router.dispatch(work.id);
+292 | 				}
+293 | 				store.addWorkCommand(work.id, { kind: "cancel", requestKey: "cancel-2", sourceSessionPath: MAIN, payload: { reason: "stop", mode: "interrupt" } });
+294 | 				await router.dispatch(work.id);
+295 | 				await Promise.race([done, new Promise<never>((_, reject) => {
+296 | 					timer = setTimeout(() => reject(new Error(`bug 636: not closed (cooperative first: ${cooperativeFirst}; status ${store.getWork(work.id)?.status}; ` +
+                                               ^
+error: bug 636: not closed (cooperative first: false; status unknown; verdict cancel_unconfirmed)
+      at <anonymous> (~/Developer/zgw-wt/feat-stall-watch-567c0b80/test/unit/agent-isolation-t18.guards.ts:296:42)
+✗ Bug 636: with the router hooks the gateway wires, an interrupt (alone or after a queued cooperative cancel) closes the work from the state read after its Stop receipt, with no later lifecycle event [5024.23ms]
+✓ T18 wiring: a quiet session_lifecycle event alone schedules the evaluation that closes a confirmed cancel [15.15ms]
+✓ T18 wiring: a session_lifecycle event is the watcher's lifecycle evidence; an unreadable one is ignored [10.05ms]
+
+ 2 pass
+ 16 filtered out
+ 2 fail
+Ran 4 tests across 1 file. [5.17s]
+
+Command exited with code 1
+[hasError]

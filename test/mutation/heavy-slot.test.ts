@@ -16,6 +16,9 @@ const EQUIVALENT: Record<string, string> = {
 	// Work 63902443 (bug 607 sweep).
 	"host/heavy-slot.ts#statement-deletion#0#return false;#copy2":
 		"isLeftover's catch (heavy-slot.ts:125): without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+	// Work 567c0b80.
+	"host/heavy-slot.ts#relational-flip#0#while (groupAlive(pgid) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);":
+		"untilGone's wall-clock bound: `<=` instead of `<` differs only when Date.now() equals the bound to the millisecond, and then adds one more 50 ms poll of a group that is still alive; the signals sent and the result do not change",
 };
 
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
