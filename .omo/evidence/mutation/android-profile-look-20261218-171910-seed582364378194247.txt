@@ -1,0 +1,2 @@
+seed=582364378194247 mutants=1 excluded=0 candidates=1 chosen=1
+profileLook@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.ProfileLook

@@ -64,7 +64,7 @@ internal fun StatusGatewayList(state: UiState, onSelect: (String) -> Unit, modif
             ) {
                 AgentAvatar(
                     (if (active) state.agentAvatar else null) ?: state.gatewayAvatars[entry.gatewayId],
-                    agentDisplayName(entry.name), Modifier, size = 24,
+                    agentDisplayName(entry.name, LocalUiLanguage.current), Modifier, size = 24,
                 )
                 Text(entry.name ?: entry.baseUrl, color = Zig.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(statusGatewayLine(active, state.connection, LocalUiLanguage.current), color = if (active) Zig.text else Zig.muted, fontSize = 12.sp, maxLines = 1)

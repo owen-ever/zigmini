@@ -1,0 +1,8 @@
+{
+  "firstReattach": "\"reattached\":[{\"id\":\"st_01a2884f\",\"outcome\":\"revived\",\"text\":\"Revived st_01a2884f (run epoch 1).\"}],\"instruction\":\"The gateway moved this conversation to this new session because the user forced a new session while work was in progress. Read the handoff. Before you redo anything, check how far each ",
+  "id": "st_01a2884f",
+  "firstHopManualSend": "FT_SENT Delivered to st_01a2884f as steer.",
+  "secondReattach": "\"reattached\":[{\"id\":\"st_01a2884f\",\"outcome\":\"not_continuable\",\"text\":\"Task st_01a2884f has no resident session in this process. Use task_output to read the final result.\"}],\"instruction\":\"The gateway moved this conversation to this new session because the user forced a new session while work was in ",
+  "secondHopSend": "FT_SENT Task st_01a2884f has no resident session in this process. Use task_output to read the final result.",
+  "completion": "none: Error: inbox_event_timeout"
+}

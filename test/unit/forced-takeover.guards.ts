@@ -8,7 +8,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 // running turn, an open dialog or question, and up to TAKEOVER_WAIT_MS for background items; it carries the unfinished goal,
 // todo items, still-running category children and the list of stopped items in the handoff memo; afterwards the gateway
 // reconnects the category children to the new session and sends the memo once. Also the new automatic limits (3 h idle
-// 10 min, 20 MB, 5 update compactions).
+// 10 min, 20 MB, 5 update compactions). Bug 633: a category child that is still starting holds the takeover until its launch ends.
 // They take the modules as parameters so the mutation run can execute them against a mutated copy of src/ and the bridge.
 // node:assert is used so a killed mutant does not fail the test.
 
@@ -23,7 +23,7 @@ export interface Modules {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "function takeoverItems(" },
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const takeover = async () => {" },
-	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const childMode = async (id: string) => {" },
+	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const childKind = async (id: string)" },
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "pi.rpc.handle(\"zgw.continuity_reattach\"" },
 	{ file: "src/hub.ts", anchor: "export const FORCE_ROTATE_MAX_BYTES", lines: 4 },
 	{ file: "src/hub.ts", anchor: "requestForcedRotation(convId: string)" },
@@ -104,12 +104,16 @@ function bridge(m: Modules, tools: Record<string, (params: Record<string, unknow
 	return { native, wake, takeover, ready, reattach, call, result, goal, goalStoreFile, todo, entries, calls, beforeStart, cleanup };
 }
 
-/** task_output's answer: the record snapshot carries the child's execution mode (engine-behavior.md E6). */
+/**
+ * task_output's answer: the record snapshot carries the child's execution mode (engine-behavior.md E6) and, once its launch ended,
+ * the child session id (host-session runner).
+ */
 const outputOf = (modes: Record<string, string>) => (params: Record<string, unknown>) => {
 	const id = String(params.task_id);
 	if (id === "st_err") throw new Error("task host down");
 	if (!(id in modes)) return { content: [{ type: "text", text: `No task '${id}' in this session.` }], details: { kind: "not_found", reason: "missing" } };
-	return { content: [{ type: "text", text: `${id} [running] transcript` }], details: { kind: "transcript", snapshot: { task_id: id, status: "running", execution_mode: modes[id] } } };
+	return { content: [{ type: "text", text: `${id} [running] transcript` }], details: { kind: "transcript",
+		snapshot: { task_id: id, status: "running", execution_mode: modes[id], ...(modes[id] === "process" ? { child_session_id: `child-${id}` } : {}) } } };
 };
 
 async function withBridge(m: Modules, tools: Parameters<typeof bridge>[1], run: (b: ReturnType<typeof bridge>) => Promise<void>): Promise<void> {
@@ -388,6 +392,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([answer.waiting, answer.carry.unknown, answer.carry.cut.inProcess], [["in_process_children"], ["child_kind"], []],
 				"a child the event does not list is unknown and waited for");
 		}) },
+	{ name: "a-category-child-still-starting-holds-the-takeover-until-its-launch-ends", run: (m) => {
+		const snapshots: Record<string, Record<string, unknown>> = {
+			st_new: { status: "running", execution_mode: "process" },
+			st_queued: { status: "pending", execution_mode: "process", child_session_id: "child-q" },
+			st_pid: { status: "running", execution_mode: "process", pid: 4242 },
+		};
+		return withBridge(m, { task_output: (params) => ({ content: [], details: { kind: "transcript", snapshot: { task_id: params.task_id, ...snapshots[String(params.task_id)] } } }) }, async (b) => {
+			const only = (id: string) => b.wake({ source: "senpi-task", kind: "children", activeCount: 1, items: [{ id, description: `child ${id}` }] });
+			only("st_new");
+			let answer = await b.takeover();
+			deepStrictEqual([answer.status, answer.waiting, answer.carry.children.map((item) => item.id), answer.carry.unknown], ["ready", ["child_launch"], ["st_new"], []],
+				"a child without its child session id is still starting: carried and waited for");
+			snapshots.st_new = { status: "running", execution_mode: "process", child_session_id: "child-new" };
+			answer = await b.takeover();
+			deepStrictEqual([answer.waiting, answer.carry.children.map((item) => item.id)], [[], ["st_new"]], "its launch ended");
+			snapshots.st_new = { status: "running", execution_mode: "process" };
+			deepStrictEqual((await b.takeover()).waiting, [], "a launched child is not read again");
+			strictEqual(b.calls.filter((call) => call.params.task_id === "st_new").length, 2);
+			only("st_queued");
+			deepStrictEqual((await b.takeover()).waiting, ["child_launch"], "a pending child has not started");
+			deepStrictEqual((await b.takeover()).waiting, ["child_launch"], "a starting child is read again");
+			only("st_pid");
+			deepStrictEqual((await b.takeover()).waiting, [], "a child-process child with its pid has started");
+		});
+	} },
 	{ name: "reattach-sends-one-cross-session-task-send-per-child", run: (m) =>
 		withBridge(m, { task_send: (params) => {
 			if (params.to === "st_09bad") throw new Error("host down");
@@ -514,6 +543,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.omo.named("extension_request", "zgw.continuity_reattach").length, 1, "the children are reconnected once");
 		strictEqual(t.omo.named("send_custom_message", "zgw.session_takeover").length, 1, "the memo is sent once");
 		strictEqual(t.omo.count("close_session"), 1);
+	}) },
+	{ name: "a-starting-child-holds-the-forced-rotation-and-the-notice-names-it", run: (m) => withRig(m, async (t) => {
+		await t.hub.commands("main");
+		t.omo.takeover = { status: "ready", reason: null, waiting: ["child_launch"], carry: { ...emptyCarry(), children: children("st_new") } };
+		t.hub.requestForcedRotation("main");
+		await t.drain();
+		strictEqual(t.omo.count("close_session"), 0, "the old session stays open while the child starts");
+		deepStrictEqual(t.force(), ["scheduled", "waiting"]);
+		const said = (t.events.find((event) => event.type === "notice" && (event.data as { kind?: string }).kind === "session-force-waiting")!.data as { message: string }).message;
+		ok(/subtasks that are still starting|아직 시작 중인 하위 작업/.test(said) && !said.includes("child_launch"), said);
+		await t.tick(5_000);
+		strictEqual(t.omo.count("close_session"), 0, "still starting at the next check");
+		t.omo.takeover = { status: "ready", reason: null, waiting: [], carry: { ...emptyCarry(), children: children("st_new") } };
+		await t.tick(5_000);
+		await t.omo.waitFor("send_custom_message", 1);
+		await t.drain();
+		deepStrictEqual(t.rotated(), ["manual_force"], "closed once the launch ended");
+		deepStrictEqual((t.omo.named("extension_request", "zgw.continuity_reattach")[0]!.params.data as { tasks: string[] }).tasks, ["st_new"]);
 	}) },
 	{ name: "a-forced-rotation-with-nothing-to-carry-sends-no-continuation", run: (m) => withRig(m, async (t) => {
 		await t.hub.commands("main");

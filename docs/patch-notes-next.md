@@ -315,8 +315,9 @@
 | 623 | [서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 전날 밤이나 한 시간 늦게 울림](#623-서머타임이-시작하거나-끝나는-날-00000059-반복-알림이-전날-밤이나-한-시간-늦게-울림) | 미착수 | 미정 | 미배정 |
 | 625 | [게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)](#625-게이트웨이만-다시-시작한-뒤-main-교체가-session_retirement_unconfirmed로-거절됨엔진에-옛-게이트웨이의-세션-첨부가-남음) | 미착수 | 미정 | 미배정 |
 | 626 | [뮤테이션 감시 묶음 3개(command21-header, agent-tool-resume, work-question-handoff)에서 새 시드가 살아남는 변이를 뽑음](#626-뮤테이션-감시-묶음-3개command21-header-agent-tool-resume-work-question-handoff에서-새-시드가-살아남는-변이를-뽑음) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
-| 629 | [강제 교체로 다시 연결한 하위 작업이 다음 main 교체에서 빠짐(새 세션의 하위 작업 목록에 없음)](#629-강제-교체로-다시-연결한-하위-작업이-다음-main-교체에서-빠짐새-세션의-하위-작업-목록에-없음) | 미착수(운영자 결정 필요) | 미정 | 미배정 |
-| 630 | [Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임](#630-android-앱-한국어-화면에서-닉네임이-없을-때-사용자-이름이-나-대신-me로-보임) | 미착수 | 미정 | 미배정 |
+| 629 | [강제 교체로 다시 연결한 하위 작업이 다음 main 교체에서 빠짐(새 세션의 하위 작업 목록에 없음)](#629-강제-교체로-다시-연결한-하위-작업이-다음-main-교체에서-빠짐새-세션의-하위-작업-목록에-없음) | 미착수 — 엔진 5.1.100 재검토 때 새 엔진에서 고쳐졌는지 확인한 뒤 처리 | 미정 | 미배정 |
+| 630 | [Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임](#630-android-앱-한국어-화면에서-닉네임이-없을-때-사용자-이름이-나-대신-me로-보임) | 수정 완료·배포 대기 | 다음 배포 | 작업 bef29f90 |
+| 633 | [강제 교체가 도는 하위 작업을 다시 연결하지 못할 때가 있음(not_continuable), 계약 시험 forced-takeover가 들쭉날쭉 실패함](#633-강제-교체가-도는-하위-작업을-다시-연결하지-못할-때가-있음not_continuable-계약-시험-forced-takeover가-들쭉날쭉-실패함) | 수정 완료·배포 대기 | 다음 배포 | 작업 e8d27219 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -1513,15 +1514,43 @@
 - **원인(확인됨, 코드 흐름):** 엔진은 하위 작업을 처음 띄운 세션의 목록에만 둡니다(엔진 근거 E2·E5, `.omo/evidence/force-rotate-6f7ef2d9/engine-behavior.md`). 게이트웨이는 다시 연결한 작업 id를 교체가 끝난 뒤 기억하지 않습니다(`src/hub.ts` `continueTakeover`). 브리지의 교체 준비 확인(`host/omo-bridge/continuity-control.ts`)은 지금 세션의 목록만 읽습니다.
 - **영향 범위:** 강제 교체로 다시 연결한 하위 작업이 아직 도는 동안 생기는 다음 main 교체. 첫 강제 교체 자체는 영향이 없습니다.
 - **결정할 것(운영자):** (가) 게이트웨이가 다시 연결한 작업 id를 기억하고, 다음 교체 뒤에도 다시 연결하고 메모에 적기(교체는 기다리지 않음), (나) (가)에 더해 보통 교체도 그 작업이 끝날 때까지 기다리기(작업이 끝났는지 알 방법이 엔진에 필요), (다) 그대로 두고 엔진 재검토(5.1.100 등)에서 다루기.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수(운영자 결정 필요).
+  - 2026-12-18 운영자는 (가)를 골랐고, 작업 e8d27219가 (가)를 시험 구현해 탐침을 돌렸습니다. 아래 엔진 한계를 확인한 뒤 운영자가 "이번엔 633만"으로 다시 정했습니다. (가) 코드는 넣지 않았습니다.
+- **엔진 한계(확인됨, 코드 흐름과 탐침, 작업 e8d27219):** 게이트웨이만으로는 (가)의 "다음 교체 뒤에도 다시 연결"을 할 수 없습니다.
+  1. 엔진 `omo-ai/plugin/extensions/omo-task.js`(5.1.79, sha256 `894b1cf8…`)는 세션을 닫을 때 `parent_session_id`가 그 세션인 하위 작업만 넘깁니다(`rpc_detached`, 2:868044 `D1`, 2:866089 세션 종료 처리).
+  2. 다른 세션의 all_scope `task_send`로 되살려도(2:682210) `parent_session_id`는 처음 띄운 세션 그대로입니다.
+  3. 그래서 강제 교체 1에서 새 세션 B로 되살린 하위 작업은 B를 닫을 때 넘겨지지 않습니다. 다음 세션 C의 all_scope `task_send`는 `not_continuable`("no resident session in this process")을 받고, 하위 작업의 완료 알림은 닫힌 B로 가서 사라집니다.
+  - 탐침(계약 엔진 5.1.79-zgw.19, 강제 교체 2번): 교체 1 뒤 다시 연결 `revived`, 교체 2 뒤 게이트웨이 다시 연결과 C의 `task_send` 모두 `not_continuable`, C에 완료 알림 없음. 하위 작업 기록에 두 번째 `rpc_detached`가 없습니다.
+  - 이 맥의 엔진 사본 5.1.79, 5.1.79-zgw.6~19는 모두 같은 검사를 씁니다. 5.1.91 이상은 확인하지 않았습니다.
+  - 고칠 방향 후보(엔진): 닫히는 세션이 자기 등록부에 살아 있는 하위 작업도 넘기게 하거나, 되살린 세션을 부모로 바꾸게 합니다. 그 뒤에 (가)의 게이트웨이 쪽(기억·다시 연결·메모)을 넣습니다. 시험 구현은 증거의 `bug629-draft.diff.txt`에 있습니다.
+- **근거:** `.omo/evidence/takeover-reattach-e8d27219/bug629-probe.md`, `bug629-probe.json`, `bug629-draft.diff.txt`.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수 — 엔진 5.1.100 재검토 때 새 엔진에서 고쳐졌는지 확인한 뒤 처리.
 
 ### 630. Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임
 
 - **발견:** 2026-12-18 KST, 작업 6f7ef2d9의 Android 하위 작업이 한국어 화면 캡처에서 찾았습니다. 운영자가 몰랐던 결함입니다.
 - **증상(확인됨, 캡처):** 게이트웨이 프로필에 닉네임이 없으면, 한국어 화면의 채팅 줄에도 사용자 이름이 "Me"로 나옵니다. 웹은 같은 경우 "나"를 씁니다(`web/i18n/main.js` `profile.me`).
-- **원인(확인됨, 코드 흐름):** `android/core/.../AgentProfile.kt:47,50`의 `agentDisplayName`·`userDisplayName`은 언어를 받지만 기본값이 영어입니다. `android/app/.../ui/Profile.kt:33,35`가 언어를 넘기지 않고 부릅니다.
-- **영향 범위:** 닉네임이 없는 설치의 Android 한국어 화면. 기능 동작은 같습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **원인(확인됨, 코드 흐름):** `android/core/.../AgentProfile.kt:47,50`의 `agentDisplayName`·`userDisplayName`은 언어를 받지만 기본값이 영어입니다. `android/app/.../ui/Profile.kt:33,35`가 언어를 넘기지 않고 부릅니다. 같은 이유로 작업 상태 화면의 게이트웨이 줄(`ui/StatusGateways.kt:67`)도 이름 없는 게이트웨이 그림의 설명을 한국어 화면에서 "Zig"로 달았습니다.
+- **영향 범위:** 닉네임이나 에이전트 이름이 없는 설치의 Android 한국어 화면. 기능 동작은 같습니다.
+- **수정:** 이름 함수 5개(`defaultAgentName`, `defaultUserName`, `agentDisplayName`, `userDisplayName`, `connectionTitle`)의 영어 기본값을 없얗습니다. 이제 컴파일러가 모든 호출에 언어를 요구합니다. `Profile.kt`는 게이트웨이 UI 언어를, `StatusGateways.kt`는 화면 언어를 넘깁니다. 시험: `ProfileLanguageScreenTest`(한국어·영어 채팅 줄, 게이트웨이 줄), `ProfileLookGuardTest`와 변이 실행 `ProfileLookMutationTest`.
+- **담당:** 작업 bef29f90. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** `.omo/evidence/bug630-bef29f90/`.
+
+### 633. 강제 교체가 도는 하위 작업을 다시 연결하지 못할 때가 있음(not_continuable), 계약 시험 forced-takeover가 들쭉날쭉 실패함
+
+- **발견:** 2026-12-18 KST, 작업 b2521145(버그 631)의 최종 `test:all`. 운영자가 몰랐던 결함입니다. 원인 조사와 수정은 작업 e8d27219입니다.
+- **증상(확인됨):** `test/contract/forced-takeover.contract.test.ts` 사례 2(강제 교체 중 도는 카테고리 하위 작업 다시 연결)가 가끔 실패합니다. 실패한 실행의 `zgw.continuity_reattach` 결과는 `not_continuable`("Task ... has no resident session in this process")이고, 하위 작업의 결과와 완료 알림이 새 main에 오지 않습니다.
+- **반복 측정(고치기 전, origin/dev `2441827f`, 단독 실행):** 20회 중 2회 실패(1차 10회 중 2회, 2차 10회 중 0회). 작업 b2521145는 4회 중 3회 실패를 봤습니다. 실패는 다른 작업의 `test:all`과 겹친 때 모였습니다(맥 부하, 추정).
+- **원인(확인됨, 코드 흐름 + 결정적 재현 2/2):**
+  1. 엔진 `omo-task.js`(5.1.79, sha256 `894b1cf8…`)는 부모 세션이 닫힐 때 시작 중인 하위 작업을 최대 5초 기다립니다(2:1256260 `settleLaunchesForShutdown(5e3)`, 2:819008). 그 뒤 자기 등록부에 있는 하위 작업만 `rpc_detached`로 넘깁니다(2:866089, 2:867152).
+  2. 5초 안에 시작이 끝나지 않은 하위 작업은 넘겨지지 않습니다. 기록은 `running`/`resident`로 남고 어느 세션에도 연결이 없습니다. 새 세션의 all_scope `task_send`는 `not_continuable`을 받습니다(2:701198).
+  3. 게이트웨이는 하위 작업이 시작 중인지 보지 않고 옛 main 세션을 닫았습니다(`src/hub.ts` rotateSession, `host/omo-bridge/continuity-control.ts` takeoverItems).
+  4. 계약 시험에서 하위 작업 시작(작업 호스트 세션 열기)은 띄운 뒤 약 4.5~5초 걸리고, 게이트웨이는 띄운 뒤 0.6~1.3초에 옛 세션을 닫습니다. 여유가 1초 안팎이라 부하가 있으면 넘칩니다. 실패 회차의 닫기 시간은 5040~5166ms(5초 한도), 통과 회차는 3938~5033ms였습니다.
+  - 결정적 재현: 하위 작업 시작만 8초 늦추는 시험용 확장(`test/fixtures/slow-child-launch.ts`)과 새 계약 시험(`test/contract/forced-takeover-launch.contract.test.ts`)이 고치기 전 코드에서 2/2 실패했습니다. 닫기 5054·5057ms, 닫기 뒤에도 기록에 child_session_id가 없고 `rpc_detached`가 되지 않았습니다.
+  - 추정: 원래 시험의 자연 실패 2회도 같은 길입니다(닫기 시간과 결과 문구가 같음). 그 두 회차는 기록 파일 관측을 넣기 전이라 기록 상태는 보지 못했습니다.
+  - 처음 추정(옛 세션 닫기와 다시 연결 사이의 경합)은 맞지 않았습니다. 실패 회차의 다시 연결은 통과 회차보다 늦게 갔고, 기다려도 기록은 바뀌지 않았습니다.
+- **고친 방법:** 강제 교체 준비 확인(`zgw.continuity_readiness_takeover`)이 카테고리 하위 작업의 기록 스냅샷(`task_output`)을 봅니다. `pending`이거나 시작이 남기는 child_session_id·pid가 없으면 "시작 중"으로 보고 대기 종류 `child_launch`를 알립니다. 게이트웨이는 기존 대기(5초마다 다시 확인, 상한 5분)로 시작이 끝난 뒤에 옛 세션을 닫습니다. 시작이 끝난 하위 작업은 엔진의 5초 기다림 안에서 넘겨지므로 다시 연결됩니다. 엔진은 고치지 않았습니다.
+- **영향 범위:** 개선 628의 강제 교체가 띄운 지 얼마 안 된 카테고리 하위 작업을 만날 때. 고친 뒤에는 그 하위 작업의 시작이 끝날 때까지 교체가 조금(보통 5초 안팎) 늦어집니다.
+- **담당 / 예정 버전 / 상태:** 작업 e8d27219 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/takeover-reattach-e8d27219/before-fix.md`(고치기 전 회차별 닫기 시간·결과·기록 상태), `after-fix.md`(고친 뒤 반복 측정). 엔진 위치는 위 줄:열입니다.
 
 ### 631. 메시지가 없는 main 세션을 다시 열면 추론 레벨이 공용 기본값(high)으로 바뀜
 
@@ -1541,19 +1570,9 @@
 - **발견:** 2026-12-18 KST, 작업 b2521145(버그 631)의 뮤테이션 실행. `src/hub.ts`를 감시하는 54개 파일 중 `rotation-ownership`만 15/16으로 실패했습니다.
 - **증상(확인됨):** `host/omo-bridge/continuity-control.ts:168`의 `name: typeof part.name === "string" ? ...`를 `!==`로 바꾼 변이가 살아남았습니다.
 - **원인(확인됨, 코드 흐름):** 개선 628(작업 6f7ef2d9, `7a6b1c0b`)이 이 줄에 열린 도구 호출의 이름·인자를 넣었습니다. 강제 교체 목록(`zgw.continuity_readiness_takeover`의 `cut.tools`)이 이 값을 씁니다. 이 줄은 `rotation-ownership` 뮤테이션 영역(버그 86 주석부터 16줄)에 들어 있지만, 그 감시 시험은 준비 상태(호출 개수)만 보고 이름은 보지 않았습니다. 이 작업의 변경은 이 파일과 그 감시를 바꾸지 않았습니다.
-- **고친 방법:** `test/unit/rotation-ownership.guards.ts`의 첫 감시가 열린 호출마다 강제 교체 목록에 그 호출의 id와 이름이 나오는지 확인합니다. 제품 동작은 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 작업 b2521145 / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/thinking-reset-b2521145/mutation.txt`(실패 줄), `bug632-guard-recheck.txt`(같은 시드 재실행).
-
-### 633. 강제 교체가 도는 하위 작업을 다시 연결하지 못할 때가 있음(not_continuable), 계약 시험 forced-takeover가 들쭉날쭉 실패함
-
-- **발견:** 2026-12-18 KST, 작업 b2521145(버그 631)의 최종 `test:all`. 운영자가 몰랐던 결함입니다.
-- **증상(확인됨):** `test/contract/forced-takeover.contract.test.ts`가 사례 2(강제 교체 중 도는 카테고리 하위 작업 다시 연결)에서 완료 알림을 180초 동안 못 받고 `inbox_event_timeout`으로 실패합니다. 실패한 실행에서 게이트웨이의 `zgw.continuity_reattach` 결과는 `not_continuable`("Task ... has no resident session in this process")입니다. 통과한 실행에서는 같은 단계가 `revived`입니다.
-- **재현(확인됨):** 단독 실행 기준. origin/dev `2441827f` 그대로 2번 중 1번 실패, 같은 origin/dev에 이 작업의 `src/hub.ts`만 넣어 1번 실패, 이 작업 브랜치 2번(최종 `test:all` 포함) 실패. 실패·통과 실행의 게이트웨이→엔진 명령 순서는 다시 연결 요청까지 같습니다(rpc 기록 대조). 버그 631 보정은 이 시험에서 한 번도 동작하지 않았습니다(열기 뒤 `get_state`·`set_thinking_level` 없음).
-- **원인(일부 확인됨):** 엔진 `omo-ai/plugin/extensions/omo-task.js`의 `sendToTask`는 하위 작업의 live handle이 없고 `residency_state`가 `rpc_detached`가 아니면 되살리지 않고 `not_continuable`을 돌려줍니다(코드 확인). 게이트웨이는 옛 main 세션을 닫고 새 세션을 연 뒤 곧바로 다시 연결을 보냅니다. 그때 하위 작업 상태가 아직 `rpc_detached`로 바뀌지 않았는지는 기록으로 확인하지 못했습니다(추정: 닫기와 다시 연결 사이의 경합).
-- **영향 범위:** 개선 628의 강제 교체로 도는 카테고리 하위 작업을 다시 연결하는 경우. 다시 연결이 실패하면 그 작업의 결과와 완료 알림이 새 main에 오지 않습니다(버그 627·629와 같은 결과). 게이트웨이 변경을 dev에 머지하는 모든 작업의 `test:all`이 이 시험 때문에 실패할 수 있습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(운영자 결정 필요).
-- **근거:** `.omo/evidence/thinking-reset-b2521145/forced-takeover-*.txt`, `test-all-final-1.txt`(발췌). 단독 실행의 rpc 기록과 게이트웨이 로그는 이 맥의 `~/Documents/zigmini-output/b2521145-evidence/`에만 있습니다.
+- **고친 방법:** 작업 e8d27219가 같은 변이를 잡는 감시(강제 교체 목록에 열린 호출의 id와 이름, 이름이 없으면 빈 문자열)를 `test/unit/rotation-ownership.guards.ts`에 넣었습니다(`be55d7b7`). 이 작업이 처음 넣은 같은 확인은 dev를 합칠 때 그 감시로 하나로 정리했습니다. 제품 동작은 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 작업 e8d27219·b2521145 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/thinking-reset-b2521145/mutation.txt`(실패 줄), `bug632-guard-recheck.txt`(같은 시드 재실행), `.omo/evidence/takeover-reattach-e8d27219/mutation.md`.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 

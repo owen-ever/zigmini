@@ -498,6 +498,8 @@ const TAKEOVER_WAIT_KIND: Record<string, Text> = {
 	terminals: { en: "background terminals", ko: "백그라운드 터미널" },
 	tool_calls: { en: "tool calls without a result", ko: "결과 없는 도구 호출" },
 	in_process_children: { en: "subtasks inside the main session", ko: "main 안에서 도는 하위 작업" },
+	// Bug 633: a category subtask that has not finished starting; the engine hands it over only after its start.
+	child_launch: { en: "subtasks that are still starting", ko: "아직 시작 중인 하위 작업" },
 	native_wake: { en: "other background work ({source})", ko: "다른 백그라운드 작업({source})" },
 };
 

@@ -1,0 +1,617 @@
+# 버그 629 (가) 시험 구현(브랜치에 넣지 않음, 운영자 결정 2026-12-18). origin/dev 2441827f 기준 diff.
+# 탐침 시험 원본은 아래 두 번째 절입니다.
+
+diff --git a/host/omo-bridge/continuity-control.ts b/host/omo-bridge/continuity-control.ts
+index a012163c4..6d43454ba 100644
+--- a/host/omo-bridge/continuity-control.ts
++++ b/host/omo-bridge/continuity-control.ts
+@@ -5,6 +5,7 @@ type Entry = {
+ 	readonly type: string;
+ 	readonly customType?: string;
+ 	readonly data?: unknown;
++	readonly details?: unknown;
+ 	readonly message?: {
+ 		readonly role: string;
+ 		readonly content: unknown;
+@@ -69,6 +70,7 @@ export interface TakeoverCarry {
+ }
+ 
+ const LIST_MAX = 32;
++const TASK_ID = /^st_[0-9a-z]+$/i;
+ const LABEL_MAX = 120;
+ const ARGS_MAX = 200;
+ const TEXT_MAX = 300;
+@@ -181,6 +183,24 @@ function durableReadiness(ctx: ContinuityContext): string | null {
+ 	return unresolvedToolCalls(ctx.sessionManager.getEntries()).length > 0 ? "tool_result_unresolved" : null;
+ }
+ 
++/**
++ * Bug 629: the children whose completion notice reached this session. senpi-task delivers it as an `omo-senpi:wake` message whose
++ * details name each `senpi-task.completion` with its task_id; a child the gateway reconnected reports to the session that reconnected it.
++ */
++function completedChildren(entries: readonly Entry[]): Set<string> {
++	const ids = new Set<string>();
++	for (const entry of entries) {
++		if (entry.type !== "custom_message" || entry.customType !== "omo-senpi:wake" || !record(entry.details)) continue;
++		const producers = entry.details.producerDetails;
++		if (!Array.isArray(producers)) continue;
++		for (const producer of producers) {
++			if (!record(producer) || producer.customType !== "senpi-task.completion" || !Array.isArray(producer.details)) continue;
++			for (const done of producer.details) if (record(done) && typeof done.task_id === "string") ids.add(done.task_id);
++		}
++	}
++	return ids;
++}
++
+ function resultText(result: unknown): string {
+ 	const content = record(result) ? result.content : undefined;
+ 	if (!Array.isArray(content)) return "";
+@@ -329,7 +349,7 @@ export default function continuityControl<Context extends ContinuityContext>(
+ 	pi.rpc.handle("zgw.continuity_reattach", async (data) => {
+ 		if (
+ 			!record(data) || !Array.isArray(data.tasks) || data.tasks.length === 0 || data.tasks.length > LIST_MAX ||
+-			!data.tasks.every((id) => typeof id === "string" && /^st_[0-9a-z]+$/i.test(id)) ||
++			!data.tasks.every((id) => typeof id === "string" && TASK_ID.test(id)) ||
+ 			typeof data.message !== "string" || data.message.trim() === "" || !pi.executeTool
+ 		) {
+ 			throw new Error("invalid_reattach");
+@@ -346,4 +366,15 @@ export default function continuityControl<Context extends ContinuityContext>(
+ 		}
+ 		return { version: 1, results };
+ 	});
++	// Bug 629: which of the children an earlier rotation reconnected still run. The engine lists them only under the session that started
++	// them (engine-behavior.md E5), so the gateway names them; one whose completion notice reached this session has ended.
++	pi.rpc.handle("zgw.continuity_adopted", (data) => {
++		if (!record(data) || !Array.isArray(data.tasks) || data.tasks.length > LIST_MAX || !data.tasks.every((id) => typeof id === "string" && TASK_ID.test(id))) {
++			throw new Error("invalid_adopted");
++		}
++		if (!runtime) throw new Error("gateway_main_unavailable");
++		const done = completedChildren(runtime.sessionManager.getEntries());
++		const tasks = data.tasks as string[];
++		return { version: 1, running: tasks.filter((id) => !done.has(id)), ended: tasks.filter((id) => done.has(id)) };
++	});
+ }
+diff --git a/src/hub.ts b/src/hub.ts
+index 762354a1a..8f190d965 100644
+--- a/src/hub.ts
++++ b/src/hub.ts
+@@ -295,6 +295,15 @@ interface TakeoverCarry {
+ }
+ 
+ const EMPTY_CARRY: TakeoverCarry = { goal: null, todos: [], children: [], cut: { cells: [], terminals: [], monitors: [], tools: [], inProcess: [], other: [] }, unknown: [] };
++/** Bug 629: the task_send outcomes after which a reconnected child is not remembered any more (it has ended or is gone). */
++const REATTACH_ENDED: ReadonlySet<string> = new Set(["not_continuable", "not_found"]);
++
++/** Bug 629: `carry` with the still-running children an earlier rotation reconnected (each once), and their state when unread. */
++function withReattached(carry: TakeoverCarry, reattached: { readonly running: readonly ForcePreviewItem[]; readonly unknown: boolean }): TakeoverCarry {
++	const listed = new Set(carry.children.map((child) => child.id));
++	return { ...carry, children: [...carry.children, ...reattached.running.filter((child) => !listed.has(child.id))],
++		unknown: reattached.unknown ? [...carry.unknown, "reattached_children"] : carry.unknown };
++}
+ 
+ interface TakeoverReadiness {
+ 	readonly version: unknown;
+@@ -2568,6 +2577,7 @@ export class Hub {
+ 		rt.rotationDone = latch.promise;
+ 		rt.finishRotation = latch.resolve;
+ 		this.emit(convId, "session.transition", { active: true, label: say(HUB_TEXT.sessionTransition) }, false);
++		let reconnect: readonly ForcePreviewItem[] = [];
+ 		try {
+ 			// Todo 16 (F15): a managed agent's file the gateway has no identity record for (a file from before the check) is never opened;
+ 			// the rotation starts a new file for the conversation instead, which gets its own identity at its first open.
+@@ -2633,6 +2643,7 @@ export class Hub {
+ 			// session rather than start the next one at another level. Bug 432: never a fallback rung's level.
+ 			const thinkingLevel = sessionThinkingLevel(state, readiness.sessionPath);
+ 			if (!thinkingLevel) throw new Error("session_thinking_level_unknown");
++			const reattached = await this.reattachedChildren(convId, sessionId);
+ 			if (
+ 				generation !== this.generation || this.omoStatus !== "ready" ||
+ 				rt.sessionId !== sessionId ||
+@@ -2645,13 +2656,17 @@ export class Hub {
+ 			const entry = takeover ? this.takeovers.get(convId) : undefined;
+ 			const answer = takeover ? readTakeoverReadiness(readiness) : null;
+ 			if (entry && answer && this.takeoverWaiting(convId, entry, answer.waiting)) throw new Error("takeover_waiting");
++			const carry = answer ? withReattached(answer.carry, reattached)
++				: reattached.running.length !== 0 || reattached.unknown ? withReattached(EMPTY_CARRY, reattached) : null;
+ 			// Any rotation hands main's open waits of the closed session to the next one (inbox resume); bug 72.
+ 			this.retireScopedQuestions(convId, sessionId);
+ 			const retirement: SessionRetirement = {
+ 				sessionId, sessionPath: source, from, reason, thinkingLevel,
+-				handoff: this.buildHandoff(convId, reason, source, handoffThrough, answer?.carry ?? null),
++				handoff: this.buildHandoff(convId, reason, source, handoffThrough, carry),
+ 			};
+-			if (entry && answer) entry.rotated = { carry: answer.carry, memo: retirement.handoff };
++			if (entry && carry) entry.rotated = { carry, memo: retirement.handoff };
++			// Bug 629: every child the next session reconnects is remembered before the old session closes, so a restart in between keeps it.
++			this.store.setReattachedChildren(convId, carry?.children ?? []);
+ 			let closeAcknowledged = false;
+ 			try {
+ 				await this.requireOmo().command("close_session", { sessionId });
+@@ -2673,7 +2688,7 @@ export class Hub {
+ 				throw error;
+ 			}
+ 			this.finishRetirement(convId, retirement);
+-			return this.store.getConversation(convId) ?? conv;
++			if (!takeover) reconnect = carry?.children ?? [];
+ 		} finally {
+ 			rt.rotating = false;
+ 			this.emit(convId, "session.transition", { active: false, label: null }, false);
+@@ -2685,6 +2700,61 @@ export class Hub {
+ 				void this.notifyWorkUpdates(convId);
+ 			}
+ 		}
++		// Bug 629: after any other rotation the next session reconnects the still-running children at once, so their completion notices
++		// reach it; the memo still goes with the next message. A forced rotation does this in continueTakeover with its memo.
++		if (reconnect.length !== 0) await this.reconnectAfterRotation(convId, reconnect);
++		return this.store.getConversation(convId) ?? conv;
++	}
++
++	/**
++	 * Bug 629: the children an earlier rotation reconnected that still run, asked of the session about to close (a child whose completion
++	 * notice reached it has ended; the list drops it). When the session cannot answer, all of them are carried and named unknown.
++	 */
++	private async reattachedChildren(convId: string, sessionId: string): Promise<{ running: ForcePreviewItem[]; unknown: boolean }> {
++		const remembered = this.store.getReattachedChildren(convId);
++		if (remembered.length === 0) return { running: [], unknown: false };
++		try {
++			const answer = await this.requireOmo().command<{ running?: unknown }>("extension_request",
++				{ sessionId, name: "zgw.continuity_adopted", data: { tasks: remembered.map((child) => child.id) } });
++			const running = new Set(Array.isArray(answer?.running) ? answer.running : []);
++			return { running: remembered.filter((child) => running.has(child.id)), unknown: false };
++		} catch (error) {
++			console.error(`reattached children (${convId}): ${errorMessage(error)}`);
++			return { running: remembered, unknown: true };
++		}
++	}
++
++	private async reconnectAfterRotation(convId: string, children: readonly ForcePreviewItem[]): Promise<void> {
++		try {
++			const conv = this.store.getConversation(convId);
++			if (!conv) return;
++			const { sessionId } = await this.ensureSession(conv);
++			await this.reattachChildren(convId, sessionId, children);
++		} catch (error) {
++			console.error(`reconnecting children after rotation failed (${convId}): ${errorMessage(error)}`);
++		}
++	}
++
++	/**
++	 * Work 6f7ef2d9 (G5): the new session sends each child a cross-session task_send, so its later results and completion notices come to
++	 * this session. Bug 629: the children it reached stay remembered for the next rotation; one that has ended is dropped.
++	 */
++	private async reattachChildren(convId: string, sessionId: string, children: readonly ForcePreviewItem[]): Promise<{ id: string; outcome: string; text: string }[]> {
++		const tasks = children.map((child) => child.id);
++		let reattached: { id: string; outcome: string; text: string }[];
++		try {
++			const answer = await this.requireOmo().command<{ results?: unknown }>("extension_request",
++				{ sessionId, name: "zgw.continuity_reattach", data: { tasks, message: TAKEOVER_CHILD_MESSAGE } });
++			const results = (Array.isArray(answer?.results) ? answer.results : []) as { id?: unknown; outcome?: unknown; text?: unknown }[];
++			reattached = tasks.map((id) => {
++				const found = results.find((result) => result?.id === id);
++				return { id, outcome: typeof found?.outcome === "string" ? found.outcome : "unknown", text: typeof found?.text === "string" ? found.text : "" };
++			});
++		} catch (error) {
++			reattached = tasks.map((id) => ({ id, outcome: "error", text: errorMessage(error) }));
++		}
++		this.store.setReattachedChildren(convId, children.filter((child) => !REATTACH_ENDED.has(reattached.find((result) => result.id === child.id)!.outcome)));
++		return reattached;
+ 	}
+ 
+ 	/**
+@@ -3185,6 +3255,15 @@ export class Hub {
+ 			}
+ 		}
+ 		const blockers = reason === null ? await this.plainRotationBlockers(convId, holds, carry) : [];
++		// Bug 629: children an earlier rotation reconnected carry over too; they never hold a plain New session, so they join after the blockers.
++		if (reason === null && this.store.getReattachedChildren(convId).length !== 0) {
++			try {
++				carry = withReattached(carry, await this.reattachedChildren(convId, (await this.ensureSession(conv)).sessionId));
++			} catch (error) {
++				console.error(`forced session preview children (${convId}): ${errorMessage(error)}`);
++				unknown.push("reattached_children");
++			}
++		}
+ 		const status = entry ? this.takeoverStatus(entry) : null;
+ 		return {
+ 			available: reason === null, reason, blockers,
+@@ -3331,7 +3410,7 @@ export class Hub {
+ 	}
+ 
+ 	/** Work 6f7ef2d9 (G3, G4): the forced rotation's carry in the memo, so the next session can check what ended and continue. */
+-	private handoffTakeoverItems(carry: TakeoverCarry): string[] {
++	private handoffTakeoverItems(carry: TakeoverCarry, forced = true): string[] {
+ 		const item = (entry: ForcePreviewItem) => `${entry.id}${entry.label ? `: ${entry.label}` : ""}${entry.startedAt ? ` (시작 ${entry.startedAt})` : ""}`;
+ 		const lines: string[] = [];
+ 		if (carry.goal) lines.push(`- 끝나지 않은 목표(goal): ${carry.goal.objective} (상태 ${carry.goal.status}). 목표는 이전 세션에 묶여 있어 새 세션에 옮겨지지 않습니다. 아직 필요하면 create_goal로 다시 만드세요.`);
+@@ -3352,7 +3431,7 @@ export class Hub {
+ 		];
+ 		if (stopped.length !== 0) lines.push("- 이전 세션을 닫으면서 멈춘 일. 다시 하기 전에 이미 끝난 효과(커밋, push, 파일 쓰기, 보낸 메시지)가 있는지 먼저 확인하고, 없을 때만 새로 시작하세요:", ...stopped);
+ 		if (carry.unknown.length !== 0) lines.push(`- 게이트웨이가 읽지 못한 상태: ${carry.unknown.join(", ")}. 이전 세션 기록에서 직접 확인하세요.`);
+-		return lines.length === 0 ? [] : ["강제 교체 인계(게이트웨이가 이전 세션에서 읽은 상태입니다):", ...lines];
++		return lines.length === 0 ? [] : [`${forced ? "강제 교체 인계" : "교체 인계"}(게이트웨이가 이전 세션에서 읽은 상태입니다):`, ...lines];
+ 	}
+ 
+ 	/**
+@@ -3364,21 +3443,7 @@ export class Hub {
+ 		const conv = this.store.getConversation(convId);
+ 		if (!conv || this.handoffTakeoverItems(carry).length === 0) return;
+ 		const { sessionId } = await this.ensureSession(conv);
+-		let reattached: { id: string; outcome: string; text: string }[] = [];
+-		if (carry.children.length !== 0) {
+-			const tasks = carry.children.map((child) => child.id);
+-			try {
+-				const answer = await this.requireOmo().command<{ results?: unknown }>("extension_request",
+-					{ sessionId, name: "zgw.continuity_reattach", data: { tasks, message: TAKEOVER_CHILD_MESSAGE } });
+-				const results = (Array.isArray(answer?.results) ? answer.results : []) as { id?: unknown; outcome?: unknown; text?: unknown }[];
+-				reattached = tasks.map((id) => {
+-					const found = results.find((result) => result?.id === id);
+-					return { id, outcome: typeof found?.outcome === "string" ? found.outcome : "unknown", text: typeof found?.text === "string" ? found.text : "" };
+-				});
+-			} catch (error) {
+-				reattached = tasks.map((id) => ({ id, outcome: "error", text: errorMessage(error) }));
+-			}
+-		}
++		const reattached = carry.children.length === 0 ? [] : await this.reattachChildren(convId, sessionId, carry.children);
+ 		await this.requireOmo().command("send_custom_message", {
+ 			sessionId, customType: "zgw.session_takeover", display: false, triggerTurn: true, deliverAs: "followUp",
+ 			content: JSON.stringify({ handoff: memo, works: this.workSummary(convId), reattached, instruction: TAKEOVER_INSTRUCTION }),
+@@ -3432,7 +3497,7 @@ export class Hub {
+ 			`[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (${this.reasonLabel(reason, "ko")}).`,
+ 			from ? `이전 세션의 전체 기록은 ${from} 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.` : "",
+ 			...this.handoffOpenItems(conv),
+-			...(carry ? this.handoffTakeoverItems(carry) : []),
++			...(carry ? this.handoffTakeoverItems(carry, reason === "manual_force") : []),
+ 			"아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.",
+ 			"---",
+ 			...lines,
+diff --git a/src/store.ts b/src/store.ts
+index 1d6e4f23f..367797ac5 100644
+--- a/src/store.ts
++++ b/src/store.ts
+@@ -741,6 +741,7 @@ export class Store {
+ 		if (!columns.some((c) => c.name === "thinking_level")) this.db.exec("ALTER TABLE conversations ADD COLUMN thinking_level TEXT");
+ 		if (!columns.some((c) => c.name === "agent_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN agent_id TEXT");
+ 		if (!columns.some((c) => c.name === "hidden")) this.db.exec("ALTER TABLE conversations ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
++		if (!columns.some((c) => c.name === "reattached_children")) this.db.exec("ALTER TABLE conversations ADD COLUMN reattached_children TEXT");
+ 		if (columns.some((c) => c.name === "persona_id")) {
+ 			this.db.transaction(() => {
+ 				const legacy = this.db.query<{ id: string; persona_id: string }, []>(
+@@ -3114,6 +3115,20 @@ export class Store {
+ 		this.db.query("UPDATE conversations SET handoff = ? WHERE id = ?").run(handoff, convId);
+ 	}
+ 
++	/**
++	 * Bug 629: the category children a rotation reconnected to this conversation's session with a cross-session task_send. The engine
++	 * lists a child only under the session that started it, so the gateway keeps them here, across rotations and restarts, until a later
++	 * rotation finds them ended. JSON items { id, label?, startedAt? }.
++	 */
++	getReattachedChildren(convId: string): { id: string; label?: string; startedAt?: string }[] {
++		const row = this.db.query<{ reattached_children: string | null }, [string]>("SELECT reattached_children FROM conversations WHERE id = ?").get(convId);
++		return row?.reattached_children ? JSON.parse(row.reattached_children) as { id: string; label?: string; startedAt?: string }[] : [];
++	}
++
++	setReattachedChildren(convId: string, children: readonly { id: string; label?: string; startedAt?: string }[]): void {
++		this.db.query("UPDATE conversations SET reattached_children = ? WHERE id = ?").run(children.length === 0 ? null : JSON.stringify(children), convId);
++	}
++
+ 	/** Points the conversation at a fresh omo session file; the old file stays on disk. */
+ 	rotateThread(convId: string, threadId: string, startedAt: string, handoff: string | null, thinkingLevel: string | null): void {
+ 		this.db
+diff --git a/test/unit/forced-takeover.guards.ts b/test/unit/forced-takeover.guards.ts
+index 5faa5c0aa..6b41a6390 100644
+--- a/test/unit/forced-takeover.guards.ts
++++ b/test/unit/forced-takeover.guards.ts
+@@ -1,14 +1,15 @@
+ import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
+ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
+ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+ 
+ // Mutation guard tests for work 6f7ef2d9: a forced new session of main (web, app, `zigmini rotate-main --force`) waits for a
+ // running turn, an open dialog or question, and up to TAKEOVER_WAIT_MS for background items; it carries the unfinished goal,
+ // todo items, still-running category children and the list of stopped items in the handoff memo; afterwards the gateway
+ // reconnects the category children to the new session and sends the memo once. Also the new automatic limits (3 h idle
+-// 10 min, 20 MB, 5 update compactions).
++// 10 min, 20 MB, 5 update compactions). Bug 629: the children a rotation reconnected are remembered and reconnected after the next
++// rotation of any kind until a completion notice or task_send shows they ended.
+ // They take the modules as parameters so the mutation run can execute them against a mutated copy of src/ and the bridge.
+ // node:assert is used so a killed mutant does not fail the test.
+ 
+@@ -25,6 +26,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
+ 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const takeover = async () => {" },
+ 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const childMode = async (id: string) => {" },
+ 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "pi.rpc.handle(\"zgw.continuity_reattach\"" },
++	{ file: "host/omo-bridge/continuity-control.ts", anchor: "function completedChildren(" },
++	{ file: "host/omo-bridge/continuity-control.ts", anchor: "pi.rpc.handle(\"zgw.continuity_adopted\"" },
++	{ file: "src/hub.ts", anchor: "function withReattached(" },
++	{ file: "src/hub.ts", anchor: "private async reattachedChildren(" },
++	{ file: "src/hub.ts", anchor: "private async reattachChildren(" },
++	{ file: "src/hub.ts", anchor: "const carry = answer ? withReattached(", lines: 12 },
++	{ file: "src/store.ts", anchor: "getReattachedChildren(convId: string)", lines: 8 },
+ 	{ file: "src/hub.ts", anchor: "export const FORCE_ROTATE_MAX_BYTES", lines: 4 },
+ 	{ file: "src/hub.ts", anchor: "requestForcedRotation(convId: string)" },
+ 	{ file: "src/hub.ts", anchor: "private async driveTakeover(convId: string)" },
+@@ -47,7 +55,7 @@ type Carry = {
+ 	unknown: string[];
+ };
+ type Takeover = { version: number; status: string; reason: string | null; sessionId?: string; sessionPath?: string; waiting: string[]; carry: Carry };
+-type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolCallId?: string; toolName?: string; details?: unknown } };
++type Entry = { id: string; type: string; customType?: string; data?: unknown; details?: unknown; message?: { role: string; content: unknown; toolCallId?: string; toolName?: string; details?: unknown } };
+ 
+ const emptyCarry = (): Carry => ({ goal: null, todos: [], children: [], cut: { cells: [], terminals: [], monitors: [], tools: [], inProcess: [], other: [] }, unknown: [] });
+ 
+@@ -77,6 +85,8 @@ function bridge(m: Modules, tools: Record<string, (params: Record<string, unknow
+ 	const native = { idle: true, pending: false, compacting: false };
+ 	const goalStoreFile = join(dir, "goal.json");
+ 	const beforeStart = rpc.get("zgw.continuity_readiness_takeover")!() as Promise<Takeover>;
++	let adoptedBeforeStart = "";
++	try { rpc.get("zgw.continuity_adopted")!({ tasks: [] }); } catch (error) { adoptedBeforeStart = (error as Error).message; }
+ 	hooks.get("session_start")!({}, {
+ 		goalStoreFile,
+ 		isIdle: () => native.idle,
+@@ -93,6 +103,7 @@ function bridge(m: Modules, tools: Record<string, (params: Record<string, unknow
+ 	const takeover = async () => await rpc.get("zgw.continuity_readiness_takeover")!() as Takeover;
+ 	const ready = () => rpc.get("zgw.continuity_readiness")!() as { status: string; reason: string | null };
+ 	const reattach = async (data: unknown) => await rpc.get("zgw.continuity_reattach")!(data) as { version: number; results: { id: string; outcome: string; text: string }[] };
++	const adopted = (data: unknown) => rpc.get("zgw.continuity_adopted")!(data) as { version: number; running: string[]; ended: string[] };
+ 	const call = (id: string, name: string, args: unknown) => entries.push({ id: `${id}-call`, type: "message",
+ 		message: { role: "assistant", content: [{ type: "toolCall", id, name, arguments: args }] } });
+ 	const result = (id: string) => entries.push({ id: `${id}-result`, type: "message", message: { role: "toolResult", toolCallId: id, content: [] } });
+@@ -101,7 +112,7 @@ function bridge(m: Modules, tools: Record<string, (params: Record<string, unknow
+ 	const todo = (tasks: { content: string; status: string }[]) => entries.push({ id: `todo-${entries.length}`, type: "custom",
+ 		customType: "senpi.todo-state", data: { schema: "v2", phases: [{ name: "Build", tasks }] } });
+ 	const cleanup = () => rmSync(dir, { recursive: true, force: true });
+-	return { native, wake, takeover, ready, reattach, call, result, goal, goalStoreFile, todo, entries, calls, beforeStart, cleanup };
++	return { native, wake, takeover, ready, reattach, adopted, adoptedBeforeStart, call, result, goal, goalStoreFile, todo, entries, calls, beforeStart, cleanup };
+ }
+ 
+ /** task_output's answer: the record snapshot carries the child's execution mode (engine-behavior.md E6). */
+@@ -133,6 +144,9 @@ class FakeOmo {
+ 	durable: { status: string; reason: string | null } = { status: "ready", reason: null };
+ 	reattach: { id: string; outcome: string; text: string }[] | null = null;
+ 	failReattach = false;
++	/** Bug 629: the children whose completion notice the session got (zgw.continuity_adopted answers them as ended). */
++	ended: string[] = [];
++	failAdopted = false;
+ 	failCustom = false;
+ 	private readonly waiters: { type: string; count: number; resolve: () => void }[] = [];
+ 	waitFor(type: string, count: number): Promise<void> {
+@@ -166,6 +180,11 @@ class FakeOmo {
+ 		if (type === "extension_request" && String(params.name).startsWith("zgw.continuity_readiness")) {
+ 			return { version: 1, ...(params.name === "zgw.continuity_readiness" ? this.durable : { status: "ready", reason: null }), sessionId: `native-${this.opens}`, sessionPath: this.sessionPath };
+ 		}
++		if (type === "extension_request" && params.name === "zgw.continuity_adopted") {
++			if (this.failAdopted) throw new Error("adopted_refused");
++			const tasks = (params.data as { tasks: string[] }).tasks;
++			return { version: 1, running: tasks.filter((id) => !this.ended.includes(id)), ended: tasks.filter((id) => this.ended.includes(id)) };
++		}
+ 		if (type === "extension_request" && params.name === "zgw.continuity_reattach") {
+ 			if (this.failReattach) throw new Error("reattach_refused");
+ 			const data = params.data as { tasks: string[] };
+@@ -409,6 +428,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
+ 			strictEqual(most.results.length, 32, "thirty-two children are the most one request names");
+ 			strictEqual(b.calls.length, 35, "a refused request sends nothing");
+ 		}) },
++	{ name: "a-reconnected-child-whose-completion-notice-reached-this-session-has-ended", run: (m) =>
++		withBridge(m, {}, async (b) => {
++			strictEqual(b.adoptedBeforeStart, "gateway_main_unavailable", "asked before the session started");
++			b.entries.push({ id: "wake-1", type: "custom_message", customType: "omo-senpi:wake", details: { producerDetails: [
++				{ customType: "senpi-task.completion", details: [{ task_id: "st_done", status: "completed" }, { task_id: "st_failed", status: "error" }] },
++				{ customType: "senpi-dag.completion", details: [{ task_id: "st_dag" }] }] } });
++			b.entries.push({ id: "other-1", type: "custom_message", customType: "zgw.session_takeover", details: { producerDetails: [
++				{ customType: "senpi-task.completion", details: [{ task_id: "st_quoted" }] }] } });
++			b.entries.push({ id: "custom-1", type: "custom", customType: "omo-senpi:wake", details: { producerDetails: [
++				{ customType: "senpi-task.completion", details: [{ task_id: "st_queued" }] }] } });
++			deepStrictEqual(b.adopted({ tasks: ["st_done", "st_run", "st_failed", "st_dag", "st_quoted", "st_queued"] }),
++				{ version: 1, running: ["st_run", "st_dag", "st_quoted", "st_queued"], ended: ["st_done", "st_failed"] });
++			deepStrictEqual(b.adopted({ tasks: [] }), { version: 1, running: [], ended: [] });
++			for (const bad of [{ tasks: "st_done" }, { tasks: ["../etc"] }, { tasks: [7] }, null, { tasks: Array.from({ length: 33 }, (_, i) => `st_${i}`) }]) {
++				let refused = "";
++				try { b.adopted(bad); } catch (error) { refused = (error as Error).message; }
++				strictEqual(refused, "invalid_adopted", JSON.stringify(bad).slice(0, 60));
++			}
++			strictEqual(b.adopted({ tasks: Array.from({ length: 32 }, (_, i) => `st_${i}`) }).running.length, 32, "thirty-two children are the most one request names");
++			strictEqual(b.calls.length, 0, "no tool runs: the session's own notices decide");
++		}) },
+ 
+ 	{ name: "a-forced-rotation-asked-during-a-main-turn-runs-right-after-that-turn", run: (m) => withRig(m, async (t) => {
+ 		await t.start("long work");
+@@ -655,6 +695,97 @@ export const GUARDS: readonly Guard<Modules>[] = [
+ 		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, ["main_turn"], "a busy native is a running turn");
+ 	}) },
+ 
++	{ name: "a-reconnected-child-is-remembered-and-reconnected-after-the-next-forced-rotation", run: (m) => withRig(m, async (t) => {
++		await t.hub.commands("main");
++		t.omo.takeover = { status: "ready", reason: null, waiting: [], carry: { ...emptyCarry(), children: children("st_p1") } };
++		t.hub.requestForcedRotation("main");
++		await t.omo.waitFor("send_custom_message", 1);
++		await t.drain();
++		deepStrictEqual(t.store.getReattachedChildren("main"), children("st_p1"), "the reconnected child is remembered with its label");
++		strictEqual(t.omo.count("extension_request", "zgw.continuity_adopted"), 0, "nothing was remembered before, nothing is asked");
++		t.omo.takeover = { status: "ready", reason: null, waiting: [], carry: emptyCarry() };
++		const preview = await t.hub.forcedRotationPreview("main");
++		deepStrictEqual(preview.carry.children.map((item) => item.id), ["st_p1"], "the card names the child the new session does not list");
++		deepStrictEqual(preview.blockers, [], "a reconnected child never holds a plain New session");
++		t.hub.requestForcedRotation("main");
++		await t.omo.waitFor("send_custom_message", 2);
++		await t.drain();
++		deepStrictEqual(t.rotated(), ["manual_force", "manual_force"]);
++		const asked = t.omo.named("extension_request", "zgw.continuity_adopted");
++		strictEqual(asked.at(-1)!.params.sessionId, "rpc-2", "the session that got the child's notices is asked before it closes");
++		const reattach = t.omo.named("extension_request", "zgw.continuity_reattach");
++		strictEqual(reattach.length, 2);
++		strictEqual(reattach[1]!.params.sessionId, "rpc-3", "sent from the newest session");
++		deepStrictEqual((reattach[1]!.params.data as { tasks: string[] }).tasks, ["st_p1"]);
++		const memo = (JSON.parse(String(t.omo.named("send_custom_message", "zgw.session_takeover")[1]!.params.content)) as { handoff: string }).handoff;
++		ok(memo.includes("st_p1: child st_p1") && memo.includes("계속 도는 하위 작업"), memo);
++		deepStrictEqual(t.store.getReattachedChildren("main").map((item) => item.id), ["st_p1"]);
++	}) },
++	{ name: "an-ended-reconnected-child-is-dropped-and-not-reconnected", run: (m) => withRig(m, async (t) => {
++		await t.hub.commands("main");
++		t.store.setReattachedChildren("main", children("st_a", "st_b"));
++		t.omo.ended = ["st_a"];
++		t.hub.requestForcedRotation("main");
++		await t.omo.waitFor("send_custom_message", 1);
++		await t.drain();
++		deepStrictEqual((t.omo.named("extension_request", "zgw.continuity_reattach")[0]!.params.data as { tasks: string[] }).tasks, ["st_b"]);
++		const memo = (JSON.parse(String(t.omo.named("send_custom_message", "zgw.session_takeover")[0]!.params.content)) as { handoff: string }).handoff;
++		ok(memo.includes("st_b") && !memo.includes("st_a"), memo);
++		deepStrictEqual(t.store.getReattachedChildren("main").map((item) => item.id), ["st_b"], "an ended child leaves the list");
++		t.omo.reattach = [{ id: "st_b", outcome: "not_continuable", text: "Task st_b is completed." }];
++		t.hub.requestForcedRotation("main");
++		await t.omo.waitFor("send_custom_message", 2);
++		await t.drain();
++		deepStrictEqual(t.store.getReattachedChildren("main"), [], "a child its task_send cannot continue leaves the list");
++		t.hub.requestForcedRotation("main");
++		await t.omo.waitFor("close_session", 3);
++		await t.drain();
++		strictEqual(t.omo.named("extension_request", "zgw.continuity_reattach").length, 2, "an empty list reconnects nothing");
++		strictEqual(t.omo.named("extension_request", "zgw.continuity_adopted").length, 2, "an empty list asks nothing");
++	}) },
++	{ name: "a-plain-rotation-reconnects-remembered-children-and-keeps-the-memo-for-the-next-message", run: (m) => withRig(m, async (t) => {
++		await t.hub.commands("main");
++		t.store.setReattachedChildren("main", children("st_a"));
++		await t.hub.rotateSession("main", "manual");
++		await t.drain();
++		deepStrictEqual(t.rotated(), ["manual"]);
++		const reattach = t.omo.named("extension_request", "zgw.continuity_reattach");
++		strictEqual(reattach.length, 1);
++		strictEqual(reattach[0]!.params.sessionId, "rpc-2", "sent from the new session");
++		deepStrictEqual((reattach[0]!.params.data as { tasks: string[] }).tasks, ["st_a"]);
++		strictEqual(t.omo.count("send_custom_message", "zgw.session_takeover"), 0, "a plain rotation starts no turn of its own");
++		const memo = t.store.getSessionMeta("main").handoff ?? "";
++		ok(memo.includes("교체 인계(") && !memo.includes("강제 교체 인계") && memo.includes("st_a: child st_a"), memo);
++		deepStrictEqual(t.store.getReattachedChildren("main").map((item) => item.id), ["st_a"]);
++		t.omo.failReattach = true;
++		await t.hub.rotateSession("main", "manual");
++		await t.drain();
++		deepStrictEqual(t.store.getReattachedChildren("main").map((item) => item.id), ["st_a"], "a failed reconnect keeps the child for the next rotation");
++	}) },
++	{ name: "an-unreadable-reconnected-list-is-carried-and-named-unknown", run: (m) => withRig(m, async (t) => {
++		await t.hub.commands("main");
++		t.store.setReattachedChildren("main", children("st_a"));
++		t.omo.failAdopted = true;
++		deepStrictEqual((await t.hub.forcedRotationPreview("main")).carry.children.map((item) => item.id), ["st_a"]);
++		await t.hub.rotateSession("main", "manual");
++		await t.drain();
++		deepStrictEqual((t.omo.named("extension_request", "zgw.continuity_reattach")[0]!.params.data as { tasks: string[] }).tasks, ["st_a"]);
++		const memo = t.store.getSessionMeta("main").handoff ?? "";
++		ok(memo.includes("reattached_children") && memo.includes("st_a"), memo);
++	}) },
++	{ name: "the-reconnected-list-survives-a-gateway-restart", run: (m) => withRig(m, async (t) => {
++		t.store.setReattachedChildren("main", children("st_a", "st_b"));
++		const again = new m.store.Store(dirname(dirname(t.path)));
++		try {
++			deepStrictEqual(again.getReattachedChildren("main"), children("st_a", "st_b"));
++			again.setReattachedChildren("main", []);
++			deepStrictEqual(t.store.getReattachedChildren("main"), []);
++			deepStrictEqual(again.getReattachedChildren("nope"), [], "an unknown conversation remembers nothing");
++		} finally {
++			again.close();
++		}
++	}) },
++
+ 	{ name: "a-held-plain-new-session-is-refused-with-a-held-code", run: (m) => {
+ 		const refusal = (m.hub as unknown as { rotateRefusal(error: unknown): { message: string; code?: string } }).rotateRefusal;
+ 		strictEqual(refusal(new Error("turn_running")).code, "turn_running");
+
+
+# test/contract/probe-629.contract.test.ts (탐침, 커밋하지 않음)
+
+import { expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import type { Envelope } from "../../src/protocol.ts";
+import { cleanupInbox, type InboxSocket, startInboxServer } from "../fixtures/inbox-server.ts";
+
+// PROBE-629 (scratch, never committed): does a category child that a forced takeover reconnected to session B
+// accept a second cross-session task_send from session C after B closes?
+const MODEL = new URL("../fixtures/forced-takeover-model.ts", import.meta.url).pathname;
+type Data = Record<string, unknown>;
+const data = (event: Envelope) => (event.data ?? {}) as Data;
+const finalText = (event: Envelope) => event.type === "message.final" ? String(data(event).text ?? "") : "";
+
+test("probe 629: second hop", async () => {
+	const server = await startInboxServer({
+		modelFixture: MODEL,
+		omoConfig: { categories: { quick: { model: "fake/fake-1" } } },
+		env: { ZGW_OMO_PERMISSION_PRESET: "full-access", ZGW_SESSION_TAKEOVER_WAIT_MS: "20000", ZGW_SESSION_SWEEP_MS: "2000" },
+	});
+	const sockets: InboxSocket[] = [];
+	const out: Record<string, unknown> = {};
+	try {
+		const h = server.harness;
+		const control = (operation: "hold" | "entered" | "release", id: string) =>
+			fetch(`${h.fakeModelUrl}/__control/${operation}/${id}`, { method: operation === "entered" ? "GET" : "POST", signal: AbortSignal.timeout(120_000) });
+		const modelLog = () => (existsSync(h.fakeModelLog) ? readFileSync(h.fakeModelLog, "utf8") : "").split("\n").filter(Boolean)
+			.map((line) => JSON.parse(line) as { role: string; lastUser: string });
+		const device = await server.pair();
+		const socket = await device.connect();
+		sockets.push(socket);
+		const send = (frame: unknown) => socket.socket.send(JSON.stringify(frame));
+		const say = (text: string) => send({ type: "input.text", conv: "main", data: { text } });
+		const mark = () => socket.events.length;
+		const answered = (after: number, text: string, ms = 120_000) => socket.wait((event) => finalText(event).includes(text), after, ms);
+		const force = async () => {
+			const from = mark();
+			send({ type: "conversation.rotate", conv: "main", force: true });
+			await socket.wait((event) => event.type === "session.rotated" && event.conv === "main", from, 120_000);
+			await answered(from, "FT_TAKEOVER_SEEN");
+			return modelLog().filter((r) => r.role === "main" && r.lastUser.includes("\"reattached\"")).at(-1)?.lastUser ?? "";
+		};
+		await control("hold", "child-c1");
+		let from = mark();
+		say("FT_SPAWN c1");
+		await answered(from, "FT_SPAWNED c1");
+		await control("entered", "child-c1");
+		const first = await force();
+		const id = /st_[0-9a-f]{8}/.exec(first)?.[0] ?? "";
+		out.firstReattach = first.slice(first.indexOf("\"reattached\""), first.indexOf("\"reattached\"") + 300);
+		out.id = id;
+		from = mark();
+		say(`FT_SEND ${id}`);
+		out.firstHopManualSend = finalText(await answered(from, "FT_SENT", 120_000));
+		const second = await force();
+		out.secondReattach = second.slice(second.indexOf("\"reattached\""), second.indexOf("\"reattached\"") + 300);
+		from = mark();
+		say(`FT_SEND ${id}`);
+		const sent = await answered(from, "FT_SENT", 120_000);
+		out.secondHopSend = finalText(sent);
+		await control("release", "child-c1");
+		from = mark();
+		try {
+			const notice = await answered(from, "FT_COMPLETION_SEEN", 90_000);
+			out.completion = finalText(notice);
+		} catch (error) {
+			out.completion = `none: ${String(error)}`;
+		}
+		console.log(`PROBE629 ${JSON.stringify(out)}`);
+		expect(id).not.toBe("");
+	} finally {
+		const dir = process.env.ZGW_TEST_EVIDENCE_DIR;
+		if (dir) await Bun.write(`${dir}/probe-629.json`, `${JSON.stringify(out, null, 2)}\n`);
+		await cleanupInbox(server, sockets);
+	}
+}, 600_000);
+
+
+# test/fixtures/forced-takeover-model.ts 탐침 변경(FT_SEND, 커밋하지 않음)
+
+diff --git a/test/fixtures/forced-takeover-model.ts b/test/fixtures/forced-takeover-model.ts
+index cba4d472d..eb1c8200b 100644
+--- a/test/fixtures/forced-takeover-model.ts
++++ b/test/fixtures/forced-takeover-model.ts
+@@ -114,6 +114,12 @@ Bun.serve({
+ 				code: "await new Promise((resolve) => setTimeout(resolve, 600_000)); return \"FT_CELL_END\";" });
+ 			return answer("FT_BG_STARTED");
+ 		}
++		const probeSend = /FT_SEND (st_[0-9a-z]+)/.exec(current); // PROBE-629
++		if (probeSend) {
++			const id = `ft_send_${turn}`;
++			if (!result(id)) return tool(id, "task_send", { to: probeSend[1], message: "probe: keep working", all_scope: true });
++			return answer(`FT_SENT ${text(result(id)).slice(0, 300)}`);
++		}
+ 		if (/\bFT_TODO\b/.test(current)) {
+ 			const id = `ft_todo_${turn}`;
+ 			if (!result(id)) return tool(id, "todo", { op: "init", items: ["FT todo item"] });
