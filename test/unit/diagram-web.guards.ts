@@ -6,7 +6,15 @@ import type * as DiagramModule from "../../web/diagram.js";
 import type { Diagram, DiagramMarkdown } from "../../web/diagram.js";
 import type { Guard } from "../fixtures/mutation.ts";
 
-type Modules = typeof DiagramModule & { readonly source: string };
+import type * as I18nModule from "../../web/i18n.js";
+type Modules = typeof DiagramModule & { readonly source: string; readonly i18n: typeof I18nModule };
+
+// The web UI language is module state; other files in the shared test process may switch it.
+function inLanguage(m: Modules, language: "en" | "ko", check: () => void) {
+	const previous = m.i18n.getLanguage();
+	m.i18n.setLanguage(language);
+	try { check(); } finally { m.i18n.setLanguage(previous); }
+}
 const context: { marked?: DiagramMarkdown } = {};
 runInNewContext(readFileSync(new URL("../../web/vendor/marked.umd.js", import.meta.url), "utf8"), context);
 if (!context.marked) throw new Error("vendored_markdown_missing");
@@ -196,7 +204,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		ok(checked >= 5);
 	} },
-	{ name: "announces node selection with directions marks and groups", run: (m) => {
+	{ name: "announces node selection with directions marks and groups", run: (m) => inLanguage(m, "en", () => {
 		const diagram = m.parseDiagram(conformanceBody(conformance.valid.find((c) => c.name === "v2 groups labels and both ways") as ConformanceBody));
 		ok(diagram);
 		strictEqual(m.diagramAnnouncement(diagram, { node: "api" }),
@@ -209,7 +217,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(loop);
 		strictEqual(m.diagramAnnouncement(loop, { node: "q" }),
 			"Selected: Question. Goes to: Answer. Comes from: Fix (goes back), Check (goes back).");
-	} },
+	}) },
+	{ name: "announces in Korean when the UI is Korean", run: (m) => inLanguage(m, "ko", () => {
+		const diagram = m.parseDiagram(conformanceBody(conformance.valid.find((c) => c.name === "v2 groups labels and both ways") as ConformanceBody));
+		ok(diagram);
+		strictEqual(m.diagramAnnouncement(diagram, { node: "cache" }), "선택함: Cache, 묶음 Gateway. 들어오는 흐름: API, Database (양방향).");
+		strictEqual(m.diagramAnnouncement(diagram, null), "선택을 풀었습니다.");
+	}) },
 	{ name: "version 2 lines stay outside every node and label box and mark loops and both ways", run: (m) => {
 		for (const name of ["v2 groups labels and both ways", "v2 loop with two return edges", "v2 lane width from two cells"]) {
 			const diagram = sharedDiagram(name);
@@ -562,5 +576,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export async function load(_srcDir: string, rootDir: string): Promise<Modules> {
 	const file = join(rootDir, "web/diagram.js");
-	return { ...await import(file), source: readFileSync(file, "utf8") };
+	return { ...await import(file), source: readFileSync(file, "utf8"), i18n: await import(join(rootDir, "web/i18n.js")) };
 }
