@@ -1,0 +1,95 @@
+{
+  "seed": 1150251373,
+  "ms": 727,
+  "results": [
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#group.info = info?.kind === kind ? info : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 317,
+      "operator": "equality-flip",
+      "before": "\t\t\tgroup.info = info?.kind === kind ? info : null;",
+      "after": "\t\t\tgroup.info = info?.kind !== kind ? info : null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#return holder.kind !== null && holder.startedAt !== null ? Date.parse(holder.startedAt) + HEAVY_LIMIT_MS[holder.kind] : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 336,
+      "operator": "equality-flip",
+      "before": "\treturn holder.kind !== null && holder.startedAt !== null ? Date.parse(holder.startedAt) + HEAVY_LIMIT_MS[holder.kind] : null;",
+      "after": "\treturn holder.kind === null && holder.startedAt !== null ? Date.parse(holder.startedAt) + HEAVY_LIMIT_MS[holder.kind] : null;",
+      "killedBy": "holderDeadline uses the recorded deadline, else the start plus the kind limit, else nothing: test",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (key === this.key) return;",
+      "file": "src/heavy-slots.ts",
+      "line": 386,
+      "operator": "equality-flip",
+      "before": "\t\tif (key === this.key) return;",
+      "after": "\t\tif (key !== this.key) return;",
+      "killedBy": "notifies only when the snapshot changes across watcher starts: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#return typeof value === \"string\" && value !== \"\" && basename(value) === value ? value : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\treturn typeof value === \"string\" && value !== \"\" && basename(value) === value ? value : null;",
+      "after": "\treturn typeof value !== \"string\" && value !== \"\" && basename(value) === value ? value : null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (keys === 6 && root === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\tif (keys === 6 && root === null) return null;",
+      "after": "\tif (keys === 6 && root !== null) return null;",
+      "killedBy": "bug 558: records the root only for a spawned session and reads it back as the sixth key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type !== \"session\") return { id: null, root: null };",
+      "file": "src/heavy-slots.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\t\tif (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type !== \"session\") return { id: null, root: null };",
+      "after": "\t\tif (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type === \"session\") return { id: null, root: null };",
+      "killedBy": "bug 558: reads the session id and the root of a spawned session from the first line only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 181,
+      "operator": "equality-flip",
+      "before": "\tif (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "after": "\tif (keys === 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 189,
+      "operator": "equality-flip",
+      "before": "\tif (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "after": "\tif (!Number.isFinite(time.valueOf()) || time.toISOString() === startedAt) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

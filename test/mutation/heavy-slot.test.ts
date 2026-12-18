@@ -9,7 +9,9 @@ import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/heavy-slot.guards.t
 // The shared runMutant copies src/ only, so this run copies host/heavy-slot.ts and its dependencies to a temp
 // tree, changes one line, and runs the guards against the import and the subprocess of that copy.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts") };
+// Work 567c0b80: the guards now run real command groups (limit, grace kill, perl alarm, three signals), so the unmutated control takes
+// about 4 s; the mutant limit stays ten times the control (runControl's rule) and the run stays inside the 300 s file limit.
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts"), timeoutMs: 45_000 };
 
 // Bug 520 replaced the four race-only `force: true` removals with discard(), whose final removal has no force flag.
 const EQUIVALENT: Record<string, string> = {

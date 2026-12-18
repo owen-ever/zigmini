@@ -1,0 +1,195 @@
+# 1차 뮤테이션 실행(바뀐 파일 감시 35개, 새 무작위 시드) 요약, 2026-12-18T19:23:53.599Z
+# 결과: 33 통과, 2 실패(heavy-slot: 대조 실행이 변이 한도의 1/10 초과, work-bounds: 대조에서 guard 기대값이 새 규칙과 다름). 살아남은 변이 0.
+
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/
+MUTATION_SELECTED accounts-web.test.ts <- target src/main.ts
+MUTATION_SELECTED agent-isolation-t18.test.ts <- target src/work-watch.ts; target src/work.ts; test code test/unit/agent-isolation-t18.guards.ts
+MUTATION_SELECTED compaction-notices.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED compaction-original-input.test.ts <- target src/work.ts
+MUTATION_SELECTED decision-reconcile.test.ts <- target src/work.ts
+MUTATION_SELECTED dialog-reopen.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED engine-5148-compaction.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED engine-compaction-preservation.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED event-type-index.test.ts <- target src/work.ts
+MUTATION_SELECTED heavy-slot.test.ts <- target host/heavy-slot.ts; test code test/mutation/heavy-slot.test.ts; test code test/unit/heavy-slot.guards.ts
+MUTATION_SELECTED heavy-slots.test.ts <- target src/heavy-slots.ts; test code test/mutation/heavy-slots.test.ts; test code test/unit/heavy-slots.guards.ts
+MUTATION_SELECTED hub-text.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED merge-turn.test.ts <- target src/merge/notice.ts
+MUTATION_SELECTED notification-server.test.ts <- target src/work.ts
+MUTATION_SELECTED provider-retry.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED reconcile-stall.test.ts <- target src/work.ts
+MUTATION_SELECTED reconcile-work.test.ts <- target src/merge/notice.ts; target src/work.ts; test code test/unit/reconcile-work.guards.ts
+MUTATION_SELECTED rotation-hold.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED scheduled-runs.test.ts <- target src/work.ts
+MUTATION_SELECTED session-entries.test.ts <- target src/work.ts
+MUTATION_SELECTED settings-text.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED stale-report.test.ts <- target src/work.ts
+MUTATION_SELECTED thinking-scope.test.ts <- target src/work.ts
+MUTATION_SELECTED work-bounds.test.ts <- target src/work-watch.ts; target src/work.ts
+MUTATION_SELECTED work-broken-card.test.ts <- target src/work-status.ts; target src/work-watch.ts
+MUTATION_SELECTED work-failed-card.test.ts <- target src/work-status.ts
+MUTATION_SELECTED work-model.test.ts <- target src/work-status.ts; target src/work-watch.ts; target src/work.ts
+MUTATION_SELECTED work-notice.test.ts <- target src/work.ts
+MUTATION_SELECTED work-question-handoff.test.ts <- target src/work.ts; test code test/unit/work-question-handoff.guards.ts
+MUTATION_SELECTED work-reconnect.test.ts <- target src/work.ts
+MUTATION_SELECTED work-retitle.test.ts <- target host/omo-bridge/task-control.ts; target src/work.ts
+MUTATION_SELECTED work-watch-compaction-log.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED work-watch-interrupt.test.ts <- target src/work-watch.ts
+MUTATION_SELECTED work-watch-stall.test.ts <- target src/work-watch.ts; test code test/mutation/work-watch-stall.test.ts; test code test/unit/work-watch-stall.guards.ts
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183023.537Z-mutation-select.json
+MUTATION_RUN contract engine <사용자 캐시>/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+MUTATION_SEED seed=1836583635
+(pass) accounts api routing guards kill every seeded mutant of their region [2609.03ms]
+(pass) accounts api link guards kill every seeded mutant of their region [1306.01ms]
+(pass) accounts api login guards kill every seeded mutant of their region [1534.45ms]
+(pass) accounts api phone guards kill every seeded mutant of their region [2157.46ms]
+(pass) accounts api listing guards kill every seeded mutant of their region [2074.12ms]
+(pass) accounts api writes guards kill every seeded mutant of their region [573.60ms]
+(pass) accounts api status guards kill every seeded mutant of their region [2947.54ms]
+(pass) accounts api body guards kill every seeded mutant of their region [2871.57ms]
+(pass) accounts api reply guards kill every seeded mutant of their region [566.70ms]
+MUTATION_RESULT seed=1836583635 mutants=133 survived=0
+MUTATION_SEED seed=1332414648
+(pass) accounts guards kill every seeded mutant of their source [1932.98ms]
+(pass) setup guards kill every seeded mutant of their source [1400.20ms]
+(pass) route guards kill every seeded mutant of their source [2626.90ms]
+MUTATION_EVIDENCE ./.omo/evidence/mutation/web-onboarding-login-task-7-seed1332414648.json
+MUTATION_RESULT seed=1332414648 mutants=64 killed=64 survived=0
+MUTATION_SEED seed=1409947222 suite=gateway sample=24 candidates=166 excluded=4
+MUTATION_SEED seed=1409947222 suite=engine sample=12 candidates=25 excluded=4
+MUTATION_RESULT seed=1409947222 killed=36/36 ms=11281
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183100.042Z-agent-isolation-t18-seed1409947222.json
+(pass) agent isolation todo 18 guards kill a seeded sample of code mutants of the cancel evidence, the Stop receipt and the owned-execution Stop [11281.69ms]
+MUTATION_SEED seed=8081468 sample=8 candidates=42 excluded=0
+MUTATION_RESULT seed=8081468 killed=8/8 ms=2091
+(pass) compaction notice guards kill a bounded seeded sample of actual code mutants [2093.22ms]
+MUTATION_SEED seed=626439125 sample=8 candidates=77 excluded=1
+MUTATION_RESULT seed=626439125 killed=8/8 ms=2659
+(pass) original input receipt guards kill a bounded seeded sample of actual code mutants [2663.23ms]
+MUTATION_SEED seed=449898467 sample=16 candidates=19 excluded=0
+MUTATION_RESULT seed=449898467 killed=16/16 ms=3806
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183109.136Z-decision-reconcile-seed449898467.json
+(pass) bug 113 guard tests kill a seeded sample of code mutants of the decision reconcile on an OMO status change [3808.38ms]
+MUTATION_SEED seed=406899532 sample=10 candidates=18 excluded=0
+MUTATION_RESULT seed=406899532 killed=10/10 ms=2409
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183111.660Z-dialog-reopen-seed406899532.json
+(pass) bug 453 guards kill a fresh seeded sample of dialog reopen mutants [2410.59ms]
+MUTATION_SEED seed=2095260568 sample=2 candidates=2
+MUTATION_RESULT seed=2095260568 killed=2/2
+(pass) 5148 preservation and idle guards kill real failure and blocking mutations [1193.79ms]
+MUTATION_SEED seed=2196684063 sample=8 candidates=46
+MUTATION_RESULT seed=2196684063 killed=8/8
+(pass) preservation guards kill bounded fresh actual code mutants [6367.91ms]
+MUTATION_SEED seed=1723982204 sample=5 candidates=5 excluded=0
+MUTATION_RESULT seed=1723982204 killed=5/5 ms=1076
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183120.529Z-event-type-index-seed1723982204.json
+(pass) bug 445 guard tests kill a seeded sample of code mutants of the event type indexes [1077.21ms]
+MUTATION_SEED seed=52364712 sample=16 candidates=184 excluded=2
+error: mutation_control_slow: 4016 ms is over a tenth of the 10000 ms mutant limit
+(fail) improvement 40 guard tests kill a seeded sample of code mutants of heavy-slot.ts [4029.38ms]
+MUTATION_FILE_FAILED file=heavy-slot.test.ts seed=52364712
+MUTATION_SEED seed=1150251373 sample=8 candidates=62
+MUTATION_RESULT seed=1150251373 killed=8/8 ms=727
+(pass) improvement 371 guards kill a bounded seeded sample of heavy slot boundary mutants [729.47ms]
+MUTATION_SEED seed=294933609 sample=8 candidates=18 excluded=0
+MUTATION_RESULT seed=294933609 killed=8/8 ms=1892
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183127.381Z-hub-text-seed294933609.json
+(pass) the hub text guard tests kill a seeded sample of code mutants of the hub language selection [1893.72ms]
+MUTATION_SEED seed=2993029083 sample=40 candidates=152 excluded=1
+MUTATION_RESULT seed=2993029083 killed=40/40 ms=3828
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183131.405Z-merge-turn-seed2993029083.json
+(pass) work 3680071a merge turn guards kill a seeded sample of source mutants of src/merge/queue.ts and notice.ts [3933.71ms]
+MUTATION_SEED seed=839641432 sample=16 candidates=37 excluded=0
+MUTATION_RESULT seed=839641432 killed=16/16
+(pass) server notification guards kill a bounded fresh seeded code mutation sample [4133.41ms]
+MUTATION_SEED seed=1459523891 sample=25 candidates=32 excluded=0
+MUTATION_RESULT seed=1459523891 killed=25/25
+(pass) bug 421 guards kill fresh code mutations in retry eligibility, dispatch, native admission and waiting status [26509.93ms]
+MUTATION_SEED seed=1823110985 sample=20 candidates=76 excluded=2
+MUTATION_RESULT seed=1823110985 killed=20/20 ms=5746
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183208.086Z-reconcile-stall-seed1823110985.json
+(pass) bug 335 stall guard tests kill a seeded sample of stall check and router mutants [5748.41ms]
+MUTATION_SEED seed=1927781077 sample=20 candidates=190 excluded=0
+MUTATION_RESULT seed=1927781077 killed=20/20 ms=5383
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183213.597Z-reconcile-work-seed1927781077.json
+(pass) bug 282 reconcile guard tests kill a seeded sample of classifier and router trigger mutants [5384.97ms]
+MUTATION_SEED seed=1559879945 sample=16 candidates=34 excluded=2
+MUTATION_RESULT seed=1559879945 killed=16/16 ms=3799
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183217.514Z-rotation-hold-seed1559879945.json
+(pass) bug 72 guard tests kill a seeded sample of code mutants of the cancel close and the rotation holds [3801.62ms]
+MUTATION_SEED seed=707326763 sample=24 candidates=521 excluded=15
+MUTATION_RESULT seed=707326763 killed=24/24 survivors=0 ms=6814
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/improvement-477/mutation/2026-12-18T183224.457Z-scheduled-runs-seed707326763.json
+(pass) improvement 477 guards kill a fresh seeded sample of scheduled-run code mutants (time math, script runner, store, loop, API, proposals) [6824.05ms]
+MUTATION_SEED seed=2114964683 sample=20 candidates=107 excluded=0
+MUTATION_RESULT seed=2114964683 killed=20/20 ms=4587
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183229.190Z-session-entries-seed2114964683.json
+(pass) bug 573 guard tests kill a seeded sample of paged session read mutants [4588.38ms]
+MUTATION_SEED seed=1295293449 sample=8 candidates=26 excluded=0
+MUTATION_RESULT seed=1295293449 killed=8/8 ms=2280
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183231.593Z-settings-text-seed1295293449.json
+(pass) the settings text guard tests kill a seeded sample of code mutants of the settings-panel texts [2281.79ms]
+MUTATION_SEED seed=2009610176 sample=12 candidates=19 excluded=0
+MUTATION_RESULT seed=2009610176 killed=12/12 ms=1991
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183233.681Z-stale-report-seed2009610176.json
+(pass) bug 75 guard tests kill a seeded sample of code mutants of the stale terminal report notice [1991.82ms]
+MUTATION_SEED bug 369 work start level (src/work.ts, src/thinking-scope.ts) seed=1137658247 sample=12 candidates=15
+MUTATION_RESULT bug 369 work start level (src/work.ts, src/thinking-scope.ts) seed=1137658247 killed=12/12 ms=2699
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183236.475Z-thinking-scope-work-seed1137658247.json
+(pass) bug 369 guards kill seeded mutants of the work start level (main's live level, its session file, refusal) [2700.03ms]
+MUTATION_SEED bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts) seed=634863973 sample=12 candidates=20
+MUTATION_RESULT bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts) seed=634863973 killed=12/12 ms=2994
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183239.471Z-thinking-scope-rotation-seed634863973.json
+(pass) bug 369 guards kill seeded mutants of the rotation level carry (read before close, stored, passed on creation) [2995.65ms]
+MUTATION_SEED bug 369 level readers (src/thinking-scope.ts) seed=607696278 sample=12 candidates=23
+MUTATION_RESULT bug 369 level readers (src/thinking-scope.ts) seed=607696278 killed=12/12 ms=2740
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183242.212Z-thinking-scope-helpers-seed607696278.json
+(pass) bug 369 guards kill seeded mutants of the level readers (engine state, session file) [2741.01ms]
+MUTATION_SEED bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) seed=199126600 sample=2 candidates=2
+MUTATION_RESULT bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) seed=199126600 killed=2/2 ms=754
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183242.966Z-thinking-scope-fallback-seed199126600.json
+(pass) bug 432 guards kill seeded mutants of the fallback rung level read (rotation and work start) [754.53ms]
+MUTATION_SEED seed=1312738449 sample=20 candidates=90 excluded=1
+error: mutation_control_killed: a-cancel-closes-only-with-a-known-zero-child-count: Expected values to be strictly equal:
+(fail) usage-leak guard tests kill a seeded sample of work list and get bound mutants [202.71ms]
+MUTATION_FILE_FAILED file=work-bounds.test.ts seed=1312738449
+MUTATION_SEED seed=925716056 sample=14 candidates=73 excluded=1
+MUTATION_RESULT seed=925716056 killed=14/14 ms=2825
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183246.305Z-work-broken-card-seed925716056.json
+(pass) broken work card guards (bug 597) kill a seeded sample of code mutants of the card and board rules [2827.78ms]
+MUTATION_SEED seed=1794287294 sample=14 candidates=17 excluded=0
+MUTATION_RESULT seed=1794287294 killed=14/14 ms=2696
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183249.093Z-work-failed-card-seed1794287294.json
+(pass) failed work card guards (bug 624) kill a seeded sample of code mutants of the board's clear rules [2697.41ms]
+MUTATION_SEED seed=693660303 sample=24 candidates=149 excluded=5
+MUTATION_RESULT seed=693660303 killed=24/24 ms=4854
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183254.049Z-work-model-seed693660303.json
+(pass) work model guard tests kill a seeded sample of model record and web card mutants [4856.95ms]
+MUTATION_SEED seed=694543941 sample=9 candidates=9 excluded=0
+MUTATION_RESULT seed=694543941 killed=9/9 ms=1522
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183255.681Z-work-notice-seed694543941.json
+(pass) bug 442 guard tests kill a seeded sample of code mutants of the work native notice policy [1522.95ms]
+MUTATION_SEED seed=1912224810 sample=16 candidates=170 excluded=0
+MUTATION_RESULT seed=1912224810 killed=16/16 ms=4683
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183300.454Z-work-question-handoff-seed1912224810.json
+(pass) bug 127 guard tests kill a seeded sample of code mutants of the work question handoff [4687.02ms]
+MUTATION_SEED seed=301470287 sample=12 candidates=14 excluded=0
+MUTATION_RESULT seed=301470287 killed=12/12 ms=2800
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183303.376Z-work-reconnect-seed301470287.json
+(pass) work reconnect guards kill a fresh seeded sample of router mutants [2801.51ms]
+MUTATION_SEED seed=864076736 sample=20 candidates=22 excluded=0
+MUTATION_RESULT seed=864076736 killed=20/20 ms=4024
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183307.497Z-work-retitle-seed864076736.json
+(pass) work retitle guard tests kill a seeded sample of retitle mutants [4025.44ms]
+MUTATION_SEED seed=1476973960 sample=8 candidates=28 excluded=2
+MUTATION_RESULT seed=1476973960 killed=8/8 ms=1957
+(pass) work compaction log guards kill a bounded seeded sample of actual code mutants [1959.18ms]
+MUTATION_SEED seed=807928620 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=807928620 killed=10/10 ms=1121
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183310.782Z-work-watch-interrupt-seed807928620.json
+(pass) bug 108 guards kill a fresh seeded sample of interrupted-work watcher mutants [1121.92ms]
+MUTATION_SEED seed=1971245098 sample=16 candidates=65 excluded=0
+MUTATION_RESULT seed=1971245098 killed=16/16 ms=2435
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-18T183313.285Z-work-watch-stall-seed1971245098.json
+(pass) work 567c0b80 guards kill a fresh seeded sample of the work watcher's stall-rule mutants [2436.80ms]
+MUTATION_RUN files=35 passed=33 failed=2 timedOut=0 notRun=0 seconds=168
