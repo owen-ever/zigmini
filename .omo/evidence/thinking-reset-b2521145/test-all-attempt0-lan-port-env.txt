@@ -1,0 +1,49 @@
+# Excerpt of test-all-attempt0-lan-port-env.txt (full log kept outside the repository). Lines: TEST_SPLIT/TREE_CHECK summary, every (fail) line with the 14 lines before it, EXIT.
+3:TREE_CHECK before rows=0
+4:TEST_SPLIT contract engine $TMPDIR_C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+5:TEST_SPLIT temp /tmp/zgw-test-zXsw4Y
+8800:TEST_SPLIT shared files=432 exit=0
+8817:TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+8861:TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+8882:TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+8922:TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+8952:TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+8953:TEST_SPLIT result shared=432 alone=5 failed=none
+8954:TEST_SPLIT temp removed
+8955:TEST_SPLIT contract engine $TMPDIR_C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+8956:TEST_SPLIT temp /tmp/zgw-test-lG7odR
+10248:error: script "heavy" was terminated by signal SIGHUP (Terminal hung up)
+10249:error: script "test:all" exited with code 143
+10250:TEST_SPLIT temp_cleanup_failed ENOENT: no such file or directory, lstat '/private/tmp/zgw-test-lG7odR'
+--- before line 8997
+1396 | 	fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost(), websocket });
+1397 | const lanServer = config.lanPort
+1398 | 	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
+              ^
+error: Failed to start server. Is port 8701 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at ~/Developer/zgw-wt/fix-thinking-reset-b2521145/src/main.ts:1398:8
+
+Bun v1.4.2 (macOS arm64)
+
+      at <anonymous> (~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/contract/harness.ts:188:26)
+(fail) (unnamed) [1510.76ms]
+--- before line 9050
+1396 | 	fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost(), websocket });
+1397 | const lanServer = config.lanPort
+1398 | 	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
+              ^
+error: Failed to start server. Is port 8701 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at ~/Developer/zgw-wt/fix-thinking-reset-b2521145/src/main.ts:1398:8
+
+Bun v1.4.2 (macOS arm64)
+
+      at <anonymous> (~/Developer/zgw-wt/fix-thinking-reset-b2521145/test/contract/harness.ts:188:26)
+(fail) (unnamed) [1590.98ms]

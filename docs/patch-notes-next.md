@@ -1545,6 +1545,16 @@
 - **담당 / 예정 버전 / 상태:** 작업 b2521145 / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/thinking-reset-b2521145/mutation.txt`(실패 줄), `bug632-guard-recheck.txt`(같은 시드 재실행).
 
+### 633. 강제 교체가 도는 하위 작업을 다시 연결하지 못할 때가 있음(not_continuable), 계약 시험 forced-takeover가 들쭉날쭉 실패함
+
+- **발견:** 2026-12-18 KST, 작업 b2521145(버그 631)의 최종 `test:all`. 운영자가 몰랐던 결함입니다.
+- **증상(확인됨):** `test/contract/forced-takeover.contract.test.ts`가 사례 2(강제 교체 중 도는 카테고리 하위 작업 다시 연결)에서 완료 알림을 180초 동안 못 받고 `inbox_event_timeout`으로 실패합니다. 실패한 실행에서 게이트웨이의 `zgw.continuity_reattach` 결과는 `not_continuable`("Task ... has no resident session in this process")입니다. 통과한 실행에서는 같은 단계가 `revived`입니다.
+- **재현(확인됨):** 단독 실행 기준. origin/dev `2441827f` 그대로 2번 중 1번 실패, 같은 origin/dev에 이 작업의 `src/hub.ts`만 넣어 1번 실패, 이 작업 브랜치 2번(최종 `test:all` 포함) 실패. 실패·통과 실행의 게이트웨이→엔진 명령 순서는 다시 연결 요청까지 같습니다(rpc 기록 대조). 버그 631 보정은 이 시험에서 한 번도 동작하지 않았습니다(열기 뒤 `get_state`·`set_thinking_level` 없음).
+- **원인(일부 확인됨):** 엔진 `omo-ai/plugin/extensions/omo-task.js`의 `sendToTask`는 하위 작업의 live handle이 없고 `residency_state`가 `rpc_detached`가 아니면 되살리지 않고 `not_continuable`을 돌려줍니다(코드 확인). 게이트웨이는 옛 main 세션을 닫고 새 세션을 연 뒤 곧바로 다시 연결을 보냅니다. 그때 하위 작업 상태가 아직 `rpc_detached`로 바뀌지 않았는지는 기록으로 확인하지 못했습니다(추정: 닫기와 다시 연결 사이의 경합).
+- **영향 범위:** 개선 628의 강제 교체로 도는 카테고리 하위 작업을 다시 연결하는 경우. 다시 연결이 실패하면 그 작업의 결과와 완료 알림이 새 main에 오지 않습니다(버그 627·629와 같은 결과). 게이트웨이 변경을 dev에 머지하는 모든 작업의 `test:all`이 이 시험 때문에 실패할 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(운영자 결정 필요).
+- **근거:** `.omo/evidence/thinking-reset-b2521145/forced-takeover-*.txt`, `test-all-final-1.txt`(발췌). 단독 실행의 rpc 기록과 게이트웨이 로그는 이 맥의 `~/Documents/zigmini-output/b2521145-evidence/`에만 있습니다.
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
