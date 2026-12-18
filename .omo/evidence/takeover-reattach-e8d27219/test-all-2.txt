@@ -1,0 +1,48 @@
+# test:all 2차 (작업 e8d27219, 커밋 54379531 = 최신 origin/dev 5267d23a + 이 작업)
+# 명령: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all
+# 다시 돌린 이유: zigmini merge-check --tested cdf2b510 --target origin/dev 종료 1(verdict code). dev에 Android 코드(버그 630, 작업 bef29f90)가 들어왔고, 이 작업은 test/unit/rotation-ownership.guards.ts를 더 고쳤습니다.
+# Android 시험: 이 작업은 android/를 바꾸지 않았습니다. 합친 트리의 android/는 dev 5267d23a와 바이트가 같고, 그 Android 시험은 작업 bef29f90이 통과했습니다(.omo/evidence/bug630-bef29f90/final-android-test-summary.txt). 같은 입력의 통과 증거를 다시 쓰고, 지시대로 Android 시험은 돌리지 않았습니다.
+# 발췌: 명령, 묶음별 결과, 끝 줄
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=0
+TEST_SPLIT temp /tmp/zgw-test-WGEuD7
+ 0 fail
+Ran 7131 tests across 432 files. [459.78s]
+ 0 fail
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 0 fail
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 0 fail
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 0 fail
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 0 fail
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=432 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT temp /tmp/zgw-test-5ynBQd
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+ 0 fail
+Ran 609 tests across 154 files. [3975.56s]
+ 0 fail
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 0 fail
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 0 fail
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=154 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+TESTALL_EXIT 0

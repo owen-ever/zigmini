@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.zigmini.app.R
 import dev.zigmini.app.UiState
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.agentDisplayName
 import dev.zigmini.core.avatarLetter
 import dev.zigmini.core.userDisplayName
@@ -30,9 +31,11 @@ import dev.zigmini.core.userDisplayName
  */
 data class ProfileLook(val agentName: String, val agentAvatar: ImageBitmap?, val userName: String)
 
-internal fun profileLook(state: UiState) = ProfileLook(agentDisplayName(state.agentName), state.agentAvatar, userDisplayName(state.nickname))
+internal fun profileLook(state: UiState) =
+    ProfileLook(agentDisplayName(state.agentName, state.uiLanguage), state.agentAvatar, userDisplayName(state.nickname, state.uiLanguage))
 
-val LocalProfile = compositionLocalOf { ProfileLook(agentDisplayName(null), null, userDisplayName(null)) }
+/** Outside [ZigApp] the language is [LocalUiLanguage]'s default, English, so the default names are English too. */
+val LocalProfile = compositionLocalOf { ProfileLook(agentDisplayName(null, UiLanguage.EN), null, userDisplayName(null, UiLanguage.EN)) }
 
 /** The agent's picture: [image] when the gateway has a custom icon, else the built-in `zigmini_profile`. */
 @Composable

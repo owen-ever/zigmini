@@ -70,7 +70,8 @@ function bridge(m: Modules) {
 	const call = (id: string, name: string) => entries.push({ id: `${id}-call`, type: "message",
 		message: { role: "assistant", content: [{ type: "text", text: "working" }, { type: "toolCall", id, name }] } });
 	const result = (id: string) => entries.push({ id: `${id}-result`, type: "message", message: { role: "toolResult", toolCallId: id, content: [] } });
-	return { wake, ready, call, result, entries, native, beforeStart };
+	const takeover = async () => await rpc.get("zgw.continuity_readiness_takeover")!() as { carry: { cut: { tools: { id: string; name: string }[] } } };
+	return { wake, ready, call, result, takeover, entries, native, beforeStart };
 }
 
 const src = { channel: "web" as const, adapter: "test" };
@@ -195,6 +196,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			b.result(id);
 			strictEqual(b.ready(), null, `a settled ${name} call leaves nothing behind`);
 		}
+	} },
+	// Work e8d27219: the same scan names each unresolved call by its id and tool for the forced takeover's list; the plain readiness
+	// above reads only whether one exists.
+	{ name: "an-unresolved-call-is-named-by-its-id-and-tool", run: async (m) => {
+		const b = bridge(m);
+		b.wake("senpi-task", 0);
+		b.call("c1", "bash");
+		b.entries.push({ id: "odd-call", type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: 7, name: 9 }] } });
+		deepStrictEqual((await b.takeover()).carry.cut.tools.map((tool) => [tool.id, tool.name]), [["c1", "bash"], ["", ""]],
+			"a call without a string id or name is listed with empty ones");
 	} },
 	{ name: "a-live-wake-owner-still-holds-the-main-session", run: (m) => {
 		const b = bridge(m);
