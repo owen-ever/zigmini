@@ -50,6 +50,7 @@ Tree: commit `bcd1fddc` on `origin/dev` `b57d73aa` (origin/dev did not move duri
 
 | Gate | Result |
 |---|---|
+| `test:all` (heavy test slot, clean env, real security baseline) on commit `29248a72` | exit 0 (12:43-14:02 KST): unit 432 shared + 5 alone, contract 153 shared + 3 alone, 0 failures, `TREE_CHECK result clean`. The run before it on `bcd1fddc` had 0 failures too but exit 1, because I edited this file while it ran (TREE_CHECK caught it); the evidence was then committed and the run repeated. |
 | Mutation, server-side watchers (59 files, fresh seeds, run 10:48-11:06 KST) | 59 passed, 0 failed, 0 not run, 0 survivors, 1128 s (`mutation-server-files.log`). The watched server files were hash-checked unchanged before the commit (`server-files-at-mutation.sha256`), as main's command 5 allowed. |
 | Mutation, remaining watchers on the final commit (13 web files) | 13 passed, 0 failed, 0 not run, 84 s (`mutation-web-files.log`) |
 | Android gate `./android/build.sh test` (Android lane, on an `android/` tree equal to the commit) | exit 0: core 221 tests (1 skipped), app 744 (10 skipped, the two live-fixture classes), 0 failures, debug APK built |
