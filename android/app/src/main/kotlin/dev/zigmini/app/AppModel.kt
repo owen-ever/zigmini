@@ -49,9 +49,13 @@ import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.ForcePreview
+import dev.zigmini.core.NewSessionStep
 import dev.zigmini.core.SessionForce
 import dev.zigmini.core.canForceSession
 import dev.zigmini.core.forcePreviewOf
+import dev.zigmini.core.isRotationHeld
+import dev.zigmini.core.newSessionFrame
+import dev.zigmini.core.newSessionStep
 import dev.zigmini.core.sessionForceOf
 import dev.zigmini.core.DEVICE_COOKIE
 import dev.zigmini.core.GatewayEntry
@@ -183,10 +187,10 @@ private class Session(@Volatile var entry: GatewayEntry?, @Volatile var credenti
 enum class Screen { Loading, Pairing, Chat, Unreachable }
 
 /**
- * The forced-new-session dialog (plan force-rotate-6f7ef2d9): the conversation the gateway was asked about and its
- * preview, null until the gateway answers.
+ * The open New session dialog (plan force-rotate-6f7ef2d9, command 2): the conversation it is for and, for the main
+ * conversation, the gateway's preview, null until the gateway answers. An agent conversation never gets one.
  */
-data class ForceRequest(val conv: String, val preview: ForcePreview? = null)
+data class NewSessionRequest(val conv: String, val preview: ForcePreview? = null)
 
 data class UiState(
     val serverUrl: String = DEFAULT_SERVER,
@@ -232,8 +236,8 @@ data class UiState(
     /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
     val models: ModelInfo? = null,
     val switchingModel: Boolean = false,
-    /** The open forced-new-session dialog; null shows none. */
-    val forceRequest: ForceRequest? = null,
+    /** The open New session dialog; null shows none. */
+    val newSessionRequest: NewSessionRequest? = null,
     /** This conversation's `session.force` status on the current socket connection: live only, so a lost connection clears it. */
     val forceStatus: SessionForce? = null,
     val recording: Boolean = false,
@@ -488,6 +492,12 @@ class AppModel internal constructor(
     private var activitySnapshotSeen = false
     /** Same handshake for the work status list: this connection's snapshot is its baseline for `work.status` revisions. */
     private var workStatusSnapshotSeen = false
+
+    /**
+     * The conversation whose preview was asked again because the gateway held its plain New session (plan
+     * force-rotate-6f7ef2d9, command 2). That answer opens the dialog only when something holds or refuses the change.
+     */
+    private var heldRotate: String? = null
     private val dismissingWork = mutableSetOf<String>()
     val images: ImageLoader = HttpImageLoader(userAgent, saver = { bytes, mime, name -> saveToGallery(app.contentResolver, bytes, mime, name) }) { url ->
         val s = session
@@ -834,7 +844,7 @@ class AppModel internal constructor(
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, accounts = AccountsState(),
-                forceRequest = null, forceStatus = null,
+                newSessionRequest = null, forceStatus = null,
             )
         }
     }
@@ -847,6 +857,8 @@ class AppModel internal constructor(
         // it, and the next connection's snapshot is the new baseline (a restarted gateway may count revisions from 1 again).
         if (state != GatewaySocket.State.OPEN) {
             activitySnapshotSeen = false
+            // The preview asked again after a refusal answers one socket: a lost connection ends that wait.
+            heldRotate = null
             connectionGeneration++
             notificationGeneration++
         }
@@ -877,7 +889,7 @@ class AppModel internal constructor(
                 // The attention notice belongs to the connection that reported it; the next snapshot carries the current one.
                 accounts = if (state == GatewaySocket.State.OPEN) it.accounts else it.accounts.copy(attention = emptyList(), loading = false),
                 // The preview answers one socket and the status is never stored: neither outlives the connection.
-                forceRequest = if (state == GatewaySocket.State.OPEN) it.forceRequest else null,
+                newSessionRequest = if (state == GatewaySocket.State.OPEN) it.newSessionRequest else null,
                 forceStatus = if (state == GatewaySocket.State.OPEN) it.forceStatus else null,
             )
         }
@@ -1040,10 +1052,22 @@ class AppModel internal constructor(
                 _ui.update { it.copy(versionNotice = notice, gatewayVersion = notice.current) }
             }
             "accounts.attention" -> accountsAttentionOf(e.data)?.let(::applyAccountsAttention)
-            // Only the answer for the conversation asked about fills the open dialog.
-            "conversation.force.preview" -> _ui.update { state ->
-                val request = state.forceRequest?.takeIf { it.conv == e.conv } ?: return@update state
-                state.copy(forceRequest = request.copy(preview = forcePreviewOf(e.data)))
+            "conversation.force.preview" -> {
+                val preview = forcePreviewOf(e.data)
+                val afterRefusal = heldRotate == e.conv
+                if (afterRefusal) heldRotate = null
+                _ui.update { state ->
+                    val open = state.newSessionRequest
+                    when {
+                        // Only the answer for the conversation asked about fills the open dialog.
+                        open != null -> if (open.conv == e.conv) state.copy(newSessionRequest = open.copy(preview = preview)) else state
+                        // After a refusal the chat's error line already answered the press, so the plain confirm is not asked a
+                        // second time (the web page does the same): the dialog opens only to say what holds or refuses the change.
+                        afterRefusal && e.conv == state.chat.conv && newSessionStep(e.conv, preview) != NewSessionStep.Plain ->
+                            state.copy(newSessionRequest = NewSessionRequest(e.conv, preview))
+                        else -> state
+                    }
+                }
             }
             "session.force" -> sessionForceOf(e.data)?.let { status ->
                 _ui.update { if (e.conv == it.chat.conv) it.copy(forceStatus = status) else it }
@@ -1095,6 +1119,10 @@ class AppModel internal constructor(
                 }
                 if (e.type == "message.user" && e.conv == "main" && !e.isDecisionCommand) {
                     _ui.update { it.copy(userMessageSignal = it.userMessageSignal + 1) }
+                }
+                // A plain New session of main that the gateway held after its preview named no blocker: ask again what holds it.
+                if (e.type == "error" && e.conv == _ui.value.chat.conv && isRotationHeld(e.conv, e.str("code")) && sendFrame(ClientMessages.forcePreview(e.conv))) {
+                    heldRotate = e.conv
                 }
                 if (e.type == "error" || e.type == "action.resolved") {
                     e.str("actionId")?.let { id ->
@@ -1964,24 +1992,29 @@ class AppModel internal constructor(
     }
 
     /**
-     * The model menu's "강제 새 세션" (plan force-rotate-6f7ef2d9): asks the gateway what a forced change of this conversation
-     * would move and stop. The dialog opens at once and waits for the answer; nothing opens when the request was not sent.
+     * The model menu's "새 세션" (plan force-rotate-6f7ef2d9, command 2). An agent conversation opens the plain confirm at
+     * once. The main conversation first asks the gateway what holds a plain change and what a forced one would move and
+     * stop: its dialog opens at once and waits for the answer, and nothing opens when the request was not sent.
      */
-    fun openForceSession() {
+    fun openNewSession() {
+        heldRotate = null
         val conv = _ui.value.chat.conv
-        if (!canForceSession(conv)) return
-        if (sendFrame(ClientMessages.forcePreview(conv))) _ui.update { it.copy(forceRequest = ForceRequest(conv)) }
+        if (!canForceSession(conv) || sendFrame(ClientMessages.forcePreview(conv))) _ui.update { it.copy(newSessionRequest = NewSessionRequest(conv)) }
     }
 
-    /** The dialog's "강제 교체": schedules the change its preview allowed and closes the dialog. A refusal arrives as an `error` frame. */
-    fun confirmForceSession() {
-        val request = _ui.value.forceRequest ?: return
-        if (request.preview?.available != true) return
-        _ui.update { it.copy(forceRequest = null) }
-        sendFrame(ClientMessages.forceRotate(request.conv))
+    /**
+     * The dialog's confirm button: the plain rotate, or the forced one when the gateway said the plain one is held. The
+     * dialog closes. A refusal arrives as an `error` frame; when the gateway held a plain rotate, the app asks the preview
+     * again and that answer opens the dialog if something holds the change.
+     */
+    fun confirmNewSession() {
+        val request = _ui.value.newSessionRequest ?: return
+        val frame = newSessionFrame(request.conv, request.preview) ?: return
+        _ui.update { it.copy(newSessionRequest = null) }
+        sendFrame(frame)
     }
 
-    fun closeForceSession() = _ui.update { it.copy(forceRequest = null) }
+    fun closeNewSession() = _ui.update { it.copy(newSessionRequest = null) }
 
     /**
      * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.

@@ -1995,7 +1995,8 @@ test("agent-ux todo 21: 지금 적용 is offered only after a save that changed 
 	let reloads = 0;
 	let current: unknown = conv;
 	const fns = appFunctions<{ showAgentStatus(text: string, kind?: string, apply?: unknown): void; renderApplyNow(): void; applyAgentNow(): Promise<void>; rotateCurrentSession(): void }>(
-		app, ["showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "rotateCurrentSession"], {
+		app, ["showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "confirmRotation", "rotateCurrentSession", "askForcePreview"], {
+			forceView: { asked: null, refused: false, conv: null, preview: null },
 			agentEls: { status, applyNow: button }, agentView, agentState, applyWaits, state, t, currentConversation: () => current, loadAgents: () => { reloads += 1; return Promise.resolve(); },
 			confirm: (message: string) => { asked.push(message); return answer; },
 			send: (message: Record<string, unknown>) => { sent.push(message); reply(message); return true; },
@@ -2040,7 +2041,8 @@ test("agent-ux todo 21: 지금 적용 is offered only after a save that changed 
 		await fns.applyAgentNow();
 		expect([status.textContent, status.className, button.hidden, button.disabled, applyWaits.size]).toEqual([line, "agents-status error", hidden, false, 0]);
 	}
-	// The header new-session button: open:true for the stale agent conversation, today's request for main and for a current agent.
+	// The header new-session button: open:true for the stale agent conversation and today's request for a current agent. Main
+	// first asks the gateway what holds its session (work 6f7ef2d9; test/unit/force-session-web.test.ts follows the answer).
 	sent.length = 0;
 	asked.length = 0;
 	fns.rotateCurrentSession();
@@ -2053,8 +2055,8 @@ test("agent-ux todo 21: 지금 적용 is offered only after a save that changed 
 	fns.rotateCurrentSession();
 	answer = false;
 	fns.rotateCurrentSession();
-	expect(sent).toEqual([{ type: "conversation.rotate", conv: "c1", open: true }, { type: "conversation.rotate", conv: "main" }, { type: "conversation.rotate", conv: "c1" }]);
-	expect(asked).toEqual(["새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.", t("head.newSession.confirm"), t("head.newSession.confirm"), t("head.newSession.confirm")]);
+	expect(sent).toEqual([{ type: "conversation.rotate", conv: "c1", open: true }, { type: "conversation.force.preview", conv: "main" }, { type: "conversation.rotate", conv: "c1" }]);
+	expect(asked).toEqual(["새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.", t("head.newSession.confirm"), t("head.newSession.confirm")]);
 });
 
 test("agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rotation settles the page reloads the gateway's agent list, so after agent_open_failed the header is plain, the next click sends a plain rotate and the failure line stays", async () => {
@@ -2093,7 +2095,7 @@ test("agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rot
 	const sent: Record<string, unknown>[] = [];
 	let reply: () => void = () => {};
 	const fns = appFunctions<{ loadAgents(): Promise<void>; showAgentStatus(text: string, kind?: string, apply?: unknown): void; applyAgentNow(): Promise<void>; rotateCurrentSession(): void; renderAgentHeader(): void }>(
-		app, ["writeAgents", "loadAgents", "renderAgentHeader", "showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "rotateCurrentSession"], {
+		app, ["writeAgents", "loadAgents", "renderAgentHeader", "showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "confirmRotation", "rotateCurrentSession"], {
 			agentApi, agentEls, agentState, agentView, applyWaits, AGENTS_PATH: agents.AGENTS_PATH, t, STALE_TITLE: agents.STALE_TITLE, state: { current: "c1" }, console,
 			currentConversation: () => conv, confirm: () => true, send: (message: Record<string, unknown>) => { sent.push(message); reply(); return true; },
 			setTimeout: () => 1, clearTimeout: () => {}, renderAgentGroup: () => { landed += 1; notify(); }, repaintSpeaker: () => {}, renderAgentList: () => {}, refreshTargetRows: () => {},
@@ -2182,7 +2184,7 @@ test("agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every 
 		const agentState = { list: initial, loaded: true, writes: 0 };
 		const state = { current: "c1", conversations: [conv] };
 		const fns = appFunctions<{ loadAgents(): Promise<void>; receiveAgentUpdate(data: unknown): void; receiveAgentApplied(conv: string, data: unknown): void; showAgentStatus(text: string, kind?: string, apply?: unknown): void; rotateCurrentSession(): void }>(
-			app, ["writeAgents", "loadAgents", "receiveAgentUpdate", "receiveAgentApplied", "renderAgentHeader", "showAgentStatus", "renderApplyNow", "rotateCurrentSession"], {
+			app, ["writeAgents", "loadAgents", "receiveAgentUpdate", "receiveAgentApplied", "renderAgentHeader", "showAgentStatus", "renderApplyNow", "confirmRotation", "rotateCurrentSession"], {
 				agentApi: (request: { method: string; path: string }) => {
 					if (request.method !== "GET" || request.path !== agents.AGENTS_PATH) throw new Error(`unexpected ${request.method} ${request.path}`);
 					return new Promise((resolve) => {

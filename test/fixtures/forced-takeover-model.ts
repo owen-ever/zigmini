@@ -3,6 +3,7 @@
 // - "FT_HOLD <id>": the request waits on gate main-<id> (POST /__control/hold/<id> first), then answers "FT_HOLD_DONE <id>";
 // - "FT_SPAWN <tag>": one background category child (task, category quick) whose prompt is "FT_CHILD_RUN <tag>", then "FT_SPAWNED <tag>";
 // - "FT_BG": one eval cell that starts a background terminal, one detached eval cell, then "FT_BG_STARTED";
+// - "FT_TODO": one todo list with an unfinished item ("FT todo item"), then "FT_TODO_SET";
 // - "FT_ASK": one non-blocking question (ask_user_question or request_user_input, whichever the session offers), then "FT_ASKED";
 // - a takeover message of the gateway ("zgw.session_takeover" content): "FT_TAKEOVER_SEEN";
 // - a task completion notice: "FT_COMPLETION_SEEN <task ids>";
@@ -112,6 +113,11 @@ Bun.serve({
 			if (!result(cell)) return tool(cell, "eval", { language: "js", summary: "FT detached cell", on_timeout: "detach",
 				code: "await new Promise((resolve) => setTimeout(resolve, 600_000)); return \"FT_CELL_END\";" });
 			return answer("FT_BG_STARTED");
+		}
+		if (/\bFT_TODO\b/.test(current)) {
+			const id = `ft_todo_${turn}`;
+			if (!result(id)) return tool(id, "todo", { op: "init", items: ["FT todo item"] });
+			return answer("FT_TODO_SET");
 		}
 		if (/\bFT_ASK\b/.test(current)) {
 			const id = `ft_ask_${turn}`;

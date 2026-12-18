@@ -25,6 +25,13 @@ export interface ForcePreviewItem {
 	readonly startedAt?: string;
 }
 
+export const FORCE_BLOCKER_KINDS = [
+	"main_turn", "dialog", "question", "goal", "todo", "children", "eval_cells", "terminals", "tool_calls", "in_process_children", "other",
+] as const;
+export type ForceBlockerKind = (typeof FORCE_BLOCKER_KINDS)[number];
+/** Error code of a plain `conversation.rotate` that the engine-side checks held (a held turn keeps the code `turn_running`). */
+export const ROTATION_HELD_CODE = "rotation_held";
+
 /** Work 6f7ef2d9: the `conversation.force.preview` answer, shown in the confirm card before a forced new session. */
 export interface ForcePreview {
 	readonly available: boolean;
@@ -34,6 +41,11 @@ export interface ForcePreview {
 	readonly turnRunning: boolean;
 	readonly dialogs: number;
 	readonly questions: number;
+	/**
+	 * Why a plain New session is held right now, in FORCE_BLOCKER_KINDS order; empty means it goes through. The New session
+	 * button shows the confirm card only when this is not empty (operator decision 2026-12-18, one button).
+	 */
+	readonly blockers: readonly ForceBlockerKind[];
 	/** The longest wait for background work in `cut` before the old session closes. */
 	readonly waitMs: number;
 	readonly carry: {

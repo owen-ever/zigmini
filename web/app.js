@@ -68,7 +68,7 @@ import { applyCollaborationEvent, applyRequestReceipt, artifactPath, cancelOutco
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
-import { forceCard, forceStatus } from "./force-session.js";
+import { forceCard, forceStatus, rotationHeld } from "./force-session.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
@@ -501,8 +501,7 @@ fetch("/api/profile")
 
 /**
  * The open conversation's session change in the header (forced change: work 6f7ef2d9). The status line names a running session
- * change, else a forced change that is scheduled or waiting. Only a running change locks the composer and the session buttons.
- * The forced-change button belongs to a non-agent conversation alone.
+ * change, else a forced change that is scheduled or waiting. Only a running change locks the composer and the session button.
  */
 function renderSessionTransition() {
 	const active = state.sessionTransitions.has(state.current);
@@ -514,10 +513,9 @@ function renderSessionTransition() {
 	status.classList.toggle("forced", forced !== null);
 	els.composer.classList.toggle("transitioning", active);
 	els.composer.setAttribute("aria-busy", String(active));
-	for (const id of ["input", "send", "attach", "mic", "rotate-session", "force-session"]) {
+	for (const id of ["input", "send", "attach", "mic", "rotate-session"]) {
 		$(id).disabled = active;
 	}
-	$("force-session").hidden = headerView(currentConversation(), agentState.list).agent;
 	documents.render();
 }
 
@@ -1772,6 +1770,7 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "error":
 			if (e.data?.submissionId) finishDocumentSubmission(e, false);
 			if (typeof e.data?.actionId === "string") onActionError(e.data);
+			receiveRotationHeld(e);
 			break;
 		case "history":
 			{
@@ -2982,31 +2981,48 @@ slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
 // Bug 283: while the open agent's definition changed, the question says that the new session applies it, and the
 // request opens that session at once (agent-ux todo 21); main and an unchanged agent keep the plain rotation.
-function rotateCurrentSession() {
+function confirmRotation() {
 	const view = headerView(currentConversation(), agentState.list);
 	if (!confirm(t(staleNotice(view).confirmKey))) return;
 	send(rotateRequest(state.current, view));
 }
+
+// Work 6f7ef2d9, the one New session button: an agent conversation asks its question and rotates at once. Main first asks the
+// gateway what holds its session, because a plain rotation of a held session is refused; receiveForcePreview acts on the answer.
+function rotateCurrentSession() {
+	if (headerView(currentConversation(), agentState.list).agent) confirmRotation();
+	else askForcePreview(false);
+}
 $("rotate-session").onclick = rotateCurrentSession;
 
-// Forced new session (work 6f7ef2d9): the main conversation can move to a new engine session even while it works. This block
-// asks the gateway what the change would move and stop, shows the answer as a confirm card and sends the request;
-// web/force-session.js decides every text. `asked` is the conversation whose preview the button asked for; `conv` and `preview`
-// are the open card's conversation and the gateway's answer.
+// New session of main (work 6f7ef2d9). Nothing holds the session: the plain question and request, as in an agent conversation.
+// Something holds it (a running turn, an open question, background work): a card says why, and what a forced change would move
+// and stop; its danger button sends the forced request, which the gateway schedules. web/force-session.js decides every text.
+// `asked` is the conversation whose preview the page asked for, and `refused` says that it asked because the gateway had just
+// held a plain request; `conv` and `preview` are the open card's conversation and the gateway's answer.
 const forceEls = {
-	button: $("force-session"), dialog: $("force-dialog"), title: $("force-title"), body: $("force-body"), note: $("force-note"),
+	dialog: $("force-dialog"), title: $("force-title"), body: $("force-body"), note: $("force-note"),
 	confirm: $("force-confirm"), cancel: $("force-cancel"),
 };
-const forceView = { asked: null, conv: null, preview: null };
+const forceView = { asked: null, refused: false, conv: null, preview: null };
 
-function askForcePreview() {
+function askForcePreview(refused) {
 	forceView.asked = send({ type: "conversation.force.preview", conv: state.current }) ? state.current : null;
+	forceView.refused = refused;
 }
 
-/** Only the answer to this page's own click opens the card, and only while that conversation is still the open one. */
+/**
+ * Only the answer to this page's own request counts, and only while that conversation is still the open one. Nothing holds
+ * the session: the plain question and request. After a refusal the gateway's error line already answered that press, so the
+ * question is not asked a second time. Otherwise the card opens.
+ */
 function receiveForcePreview(e) {
 	if (e.conv !== forceView.asked || e.conv !== state.current) return;
 	forceView.asked = null;
+	if (forceCard(e.data, timeLabel) === null) {
+		if (!forceView.refused) confirmRotation();
+		return;
+	}
 	forceView.conv = e.conv;
 	forceView.preview = e.data;
 	forceEls.note.textContent = "";
@@ -3014,6 +3030,15 @@ function receiveForcePreview(e) {
 	forceEls.dialog.showModal();
 	// Like the page's other confirmations, the card opens on the choice that changes nothing.
 	forceEls.cancel.focus();
+}
+
+/**
+ * The gateway held main's plain request after all (a turn that started after its preview): the page asks again what holds the
+ * session, and that answer opens the card. An agent conversation has no forced change: its refusal stays the chat's error line.
+ */
+function receiveRotationHeld(e) {
+	if (e.conv !== state.current || !rotationHeld(e.data) || headerView(currentConversation(), agentState.list).agent) return;
+	askForcePreview(true);
 }
 
 /** The open card drawn from the gateway's preview in the UI language; every text is set as DOM text. */
@@ -3058,7 +3083,6 @@ function confirmForce() {
 	forceEls.dialog.close();
 }
 
-forceEls.button.onclick = askForcePreview;
 forceEls.confirm.onclick = confirmForce;
 forceEls.cancel.onclick = () => forceEls.dialog.close();
 forceEls.dialog.addEventListener("close", () => {

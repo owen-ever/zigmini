@@ -5,7 +5,8 @@ import { join } from "node:path";
 import * as rm from "../../src/cli/rotate-main.ts";
 import { HELP } from "../../src/cli/main.ts";
 import { ROTATION_HELD_MESSAGE } from "../../src/protocol.ts";
-import { textIn } from "../../src/server-text.ts";
+import { isTextOf, textIn } from "../../src/server-text.ts";
+import { rotateRefusal } from "../../src/hub.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import type { LaunchdContext, LaunchdDeps } from "../../src/cli/launchd.ts";
 import { FROM, GUARDS, TO } from "./rotate-main.guards.ts";
@@ -178,8 +179,10 @@ test("the CLI help lists rotate-main with its options", () => {
 	expect(rm.ROTATE_HELP).toContain("[--force]");
 });
 
-test("the gateway answers a held rotation with the shared message the runner waits on", async () => {
-	const source = await Bun.file(join(import.meta.dir, "../../src/main.ts")).text();
-	// main.ts sends the held message in the UI language (say), which the runner recognizes in either language.
-	expect(source).toMatch(/e\.message === "turn_running" \? (say\()?ROTATION_HELD_MESSAGE/);
+test("the gateway answers a held rotation with the shared message the runner waits on", () => {
+	// main.ts answers a refused plain rotation with rotateRefusal (src/hub.ts): the held text in the UI language, which the
+	// runner recognizes in either language.
+	const refusal = rotateRefusal(new Error("turn_running"));
+	expect(refusal.code).toBe("turn_running");
+	expect(isTextOf(refusal.message, ROTATION_HELD_MESSAGE)).toBe(true);
 });

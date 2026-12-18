@@ -51,6 +51,12 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 			send({ type: "conversation.force.preview", conv: "main" });
 			return data(await socket.wait((event) => event.type === "conversation.force.preview" && event.conv === "main", after, 60_000));
 		};
+		// A plain New session (no force) that the gateway holds answers an error with a stable code; the web then shows the card.
+		const plainRefused = async () => {
+			const after = mark();
+			send({ type: "conversation.rotate", conv: "main" });
+			return data(await socket.wait((event) => event.type === "error" && event.conv === "main", after, 60_000));
+		};
 		const force = (after: number) => {
 			send({ type: "conversation.rotate", conv: "main", force: true });
 			return socket.wait((event) => event.type === "session.force" && event.conv === "main" && data(event).state === "scheduled", after, 30_000);
@@ -66,6 +72,8 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 		await control("entered", "main-t1");
 		const during = await preview();
 		expect(during).toMatchObject({ available: true, turnRunning: true, waitMs: WAIT_MS });
+		expect(during.blockers).toContain("main_turn");
+		expect((await plainRefused()).code).toBe("turn_running");
 		await force(from);
 		const first = rotated(from);
 		await control("release", "main-t1");
@@ -86,6 +94,7 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 		const children = (spawned.carry as { children: { id: string }[] }).children;
 		expect(children.length).toBe(1);
 		const childId = children[0]!.id;
+		expect(spawned.blockers).toContain("children");
 		expect((spawned.cut as Record<string, unknown[]>).inProcess).toEqual([]);
 		from = mark();
 		await force(from);
@@ -109,6 +118,7 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 		const cut = busy.cut as Record<string, { id: string }[]>;
 		expect(cut.cells!.length).toBeGreaterThan(0);
 		expect(cut.terminals!.length).toBeGreaterThan(0);
+		expect(busy.blockers).toEqual(expect.arrayContaining(["eval_cells", "terminals"]));
 		from = mark();
 		await force(from);
 		const waiting = await socket.wait((event) => event.type === "session.force" && data(event).state === "waiting", from, 30_000);
@@ -142,6 +152,22 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 		send({ type: "input.action", conv: "main", data: { actionId: String(data(card).actionId), cancel: true } });
 		await four;
 		evidence.case4 = { actionId: data(card).actionId, health: health.rotation?.main };
+
+		// (3b) An unfinished todo list holds a plain New session but not the forced one; the memo carries it.
+		from = mark();
+		say("FT_TODO");
+		await answered(from, "FT_TODO_SET");
+		const todo = await preview();
+		expect(todo.blockers).toContain("todo");
+		// The engine's todo continuation may run a turn at once (held as turn_running); either held code opens the card.
+		expect(["turn_running", "rotation_held"]).toContain(String((await plainRefused()).code));
+		from = mark();
+		await force(from);
+		await rotated(from);
+		await answered(from, "FT_TAKEOVER_SEEN");
+		const todoMemo = modelLog().filter((request) => request.role === "main" && request.lastUser.includes("\"reattached\"")).at(-1)?.lastUser ?? "";
+		expect(todoMemo).toContain("FT todo item");
+		evidence.case3b = { blockers: todo.blockers };
 
 		// (5) The default size limit: the session file at 20 MB rotates main at the next sweep.
 		from = mark();

@@ -4,7 +4,7 @@ import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
-import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type Trust } from "./protocol.ts";
+import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type Trust } from "./protocol.ts";
 import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -236,6 +236,8 @@ export const TAKEOVER_WAIT_MS = 5 * 60 * 1000;
 export const TAKEOVER_POLL_MS = 5_000;
 const TAKEOVER_READINESS = "zgw.continuity_readiness_takeover";
 const NATIVE_BUSY: ReadonlySet<string> = new Set(["native_run", "native_queue", "native_compaction"]);
+/** The plain readiness reasons the New session card names directly (host/omo-bridge/continuity-control.ts durableReadiness). */
+const PLAIN_REASON_KIND: Readonly<Record<string, ForceBlockerKind>> = { unfinished_goal: "goal", unfinished_todo: "todo", tool_result_unresolved: "tool_calls" };
 /** The errors after which a scheduled forced new session tries again; any other error ends it as failed. */
 const TAKEOVER_RETRY: ReadonlySet<string> = new Set(["turn_running", "session_native_busy", "takeover_waiting", "maintenance_held"]);
 const TAKEOVER_CHILD_MESSAGE = "Your parent main session was replaced by a new session (the user forced a new session). Keep working on your current task. " +
@@ -498,6 +500,18 @@ const TAKEOVER_WAIT_KIND: Record<string, Text> = {
 	in_process_children: { en: "subtasks inside the main session", ko: "main 안에서 도는 하위 작업" },
 	native_wake: { en: "other background work ({source})", ko: "다른 백그라운드 작업({source})" },
 };
+
+/**
+ * The error frame data of a refused plain `conversation.rotate`. Work 6f7ef2d9 command 2: both held codes (a held turn, or the
+ * engine-side checks) make the New session button ask the preview again and show the held card.
+ */
+export function rotateRefusal(error: unknown): { message: string; code?: string } {
+	const reason = error instanceof Error ? error.message : String(error);
+	if (reason === "turn_running") return { message: say(ROTATION_HELD_MESSAGE), code: "turn_running" };
+	if (reason === AGENTS_LOCKED) return { message: AGENTS_LOCKED };
+	if (reason === "session_native_busy" || reason.startsWith("session_ownership_unknown:")) return { message: String(error), code: ROTATION_HELD_CODE };
+	return { message: String(error) };
+}
 
 function takeoverWaitLabel(kind: string, lang: Language): string {
 	const [base, source = ""] = kind.split(/:(.*)/);
@@ -3170,9 +3184,10 @@ export class Hub {
 				unknown.push("readiness");
 			}
 		}
+		const blockers = reason === null ? await this.plainRotationBlockers(convId, holds, carry) : [];
 		const status = entry ? this.takeoverStatus(entry) : null;
 		return {
-			available: reason === null, reason,
+			available: reason === null, reason, blockers,
 			scheduled: status ? { requestedAt: status.requestedAt, waitUntil: status.waitUntil } : null,
 			turnRunning: holds.some((hold) => hold.kind === "main_turn"),
 			dialogs: holds.filter((hold) => hold.kind === "dialog").length,
@@ -3182,6 +3197,36 @@ export class Hub {
 			cut: carry.cut,
 			unknown: [...carry.unknown, ...unknown],
 		};
+	}
+
+	/**
+	 * Command 2 of work 6f7ef2d9: why a plain New session (manual rotation) is held now, named by kind. The gateway's own holds,
+	 * then the bridge's plain readiness; when that refuses, every listed item that holds it is named, and a reason no list
+	 * explains is "other". Unreadable readiness also counts as "other": the card then offers the forced change.
+	 */
+	private async plainRotationBlockers(convId: string, holds: readonly RotationBlocker[], carry: TakeoverCarry): Promise<ForceBlockerKind[]> {
+		const kinds = new Set<ForceBlockerKind>(holds.map((hold) => hold.kind === "main_turn" || hold.kind === "dialog" || hold.kind === "question" ? hold.kind : "other"));
+		let plain: { status?: unknown; reason?: unknown } | undefined;
+		try {
+			const { sessionId } = await this.ensureSession(this.store.getConversation(convId)!);
+			plain = await this.requireOmo().command<{ status?: unknown; reason?: unknown }>("extension_request", { sessionId, name: "zgw.continuity_readiness" });
+		} catch (error) {
+			console.error(`new session preview readiness (${convId}): ${errorMessage(error)}`);
+		}
+		if (plain?.status !== "ready") {
+			const reason = String(plain?.reason);
+			const cut = carry.cut;
+			const listed: readonly [boolean, ForceBlockerKind][] = [
+				[carry.goal !== null, "goal"], [carry.todos.length !== 0, "todo"], [carry.children.length !== 0, "children"],
+				[cut.cells.length !== 0, "eval_cells"], [cut.terminals.length !== 0, "terminals"], [cut.tools.length !== 0, "tool_calls"],
+				[cut.inProcess.length !== 0, "in_process_children"], [cut.other.length !== 0, "other"],
+			];
+			for (const [present, kind] of listed) if (present) kinds.add(kind);
+			const named = NATIVE_BUSY.has(reason) ? "main_turn" : PLAIN_REASON_KIND[reason];
+			if (named) kinds.add(named);
+			else if (reason !== "native_wake_ownership" || !listed.some(([present]) => present)) kinds.add("other");
+		}
+		return FORCE_BLOCKER_KINDS.filter((kind) => kinds.has(kind));
 	}
 
 	private takeoverWaitMs(): number {

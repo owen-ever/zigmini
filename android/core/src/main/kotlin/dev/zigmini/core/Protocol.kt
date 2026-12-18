@@ -468,8 +468,16 @@ object ClientMessages {
         put("data", JsonObject(emptyMap()))
     }
 
-    /** Asks what a forced new session would move and stop now; the gateway answers this socket with `conversation.force.preview`. */
+    /**
+     * Asks what holds a plain new session now and what a forced one would move and stop; the gateway answers this socket
+     * with `conversation.force.preview`.
+     */
     fun forcePreview(conv: String): String = frame("conversation.force.preview") {
+        put("conv", conv)
+    }
+
+    /** Starts a new engine session for [conv]; a change the gateway holds comes back as an `error` frame (`turn_running` or `rotation_held`). */
+    fun rotate(conv: String): String = frame("conversation.rotate") {
         put("conv", conv)
     }
 

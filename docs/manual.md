@@ -34,8 +34,7 @@ model or saved model profiles; an installed gateway needs an update to receive i
 | --- | --- |
 | Zig face button | Shows work status. At phone width it switches to the work status view. |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
-| New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". |
-| Force a new session | Main conversation only. Moves the conversation to a new session even while it works. A card shows first. It says when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Force change or Cancel. A running turn finishes first. Open confirmations or questions must close first. The gateway waits up to 5 minutes for background work, then closes the old session. |
+| New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
 | 음성 켜짐 / 음성 꺼짐 (voice on/off) | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. |
 | 음성 설치 (install voice) | Shown only on an npm install without voice. It downloads and installs the voice servers. |
 | 박수 감지 (clap detection) | Two claps turn wake word listening on or off. |
@@ -51,7 +50,7 @@ Notice lines can also show up in the header.
 - Schema notice: the agent engine's data format is newer than the gateway's.
 - New version notice: click it to open the update area in settings.
 - "세션 교체 중": a session switch is running. You can't send messages meanwhile.
-- "Forced change scheduled": a forced new session waits for the running turn to end.
+- "Forced change scheduled": a forced change waits for the running turn to end.
 - "Forced change: waiting for background work (until {time})": the forced change waits for background work. At that time the gateway closes the old session anyway.
 
 The ▲ button beside the message list jumps to your previous message. The ▼ button jumps to your next one. Double-click ▼ to jump to the bottom.
@@ -761,6 +760,6 @@ Main commands for the Mac terminal:
 - `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation or version values only), 1 code changed, 2 error, 3 conflict. See "Merge turn and merge notices" in the operator guide.
 - `zigmini security import-baseline [--dry-run]`: adds an old plain-text list to the security baseline while the gateway runs.
 - `zigmini rotate-main [--restart]`: moves the main conversation to a new session, like "새 세션" (new session). Ask the operator first. See the operator guide.
-- `zigmini rotate-main --force`: the same as Force a new session. Ask the operator first.
+- `zigmini rotate-main --force`: the same as Change anyway on the New session card. Ask the operator first.
 
 For the full list, see the Commands section of the setup guide (`docs/setup.md`).

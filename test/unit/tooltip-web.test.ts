@@ -7,7 +7,6 @@ import { GUARDS } from "./tooltip-web.guards.ts";
 
 // Bug 90: the web draws its own tooltip instead of relying on the browser's title tooltip.
 // Bug 161: only 새 세션, the voice buttons, 확인함, 이벤트 and (improvement af188563) the settings info icons keep a tooltip.
-// Work 6f7ef2d9: 강제 새 세션, the header button beside 새 세션, keeps one too (the web entry's tooltip of that work's spec).
 
 for (const guard of GUARDS) test(`tooltip-web guard: ${guard.name}`, () => guard.run(web));
 
@@ -20,11 +19,11 @@ test("app.js installs the page tooltip once at start", () => {
 	expect(app.match(/installTooltips\(document, window\)/g)?.length).toBe(1);
 });
 
-const KEPT = ["rotate-session", "force-session", "toggle-voice", "voice-install", "toggle-clap", "toggle-wake", "toggle-tts", "mic", "toggle-inbox", "toggle-dev"];
+const KEPT = ["rotate-session", "toggle-voice", "voice-install", "toggle-clap", "toggle-wake", "toggle-tts", "mic", "toggle-inbox", "toggle-dev"];
 /** The settings info icons: each keeps the full description of its switch as the tip (improvement af188563). */
 const KEPT_INFO_TIPS = ["settings.security.message.detail", "settings.security.repo.detail"];
 
-test("only 새 세션, 강제 새 세션, the voice buttons, 확인함, 이벤트 and the settings info icons are marked to keep a tooltip, each with its text", () => {
+test("only 새 세션, the voice buttons, 확인함, 이벤트 and the settings info icons are marked to keep a tooltip, each with its text", () => {
 	const html = read("web/index.html");
 	const ids: string[] = [];
 	const tips: string[] = [];

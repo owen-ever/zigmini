@@ -1509,7 +1509,7 @@
 - **증상(확인됨):**
   1. 강제 교체 뒤 게이트웨이는 아직 도는 카테고리 하위 작업에 all_scope `task_send`를 보내 새 main 세션에 다시 연결합니다. 그 뒤 결과와 완료 알림은 새 세션에 옵니다(계약 시험 `test/contract/forced-takeover.contract.test.ts` 사례 2).
   2. 그러나 새 세션의 하위 작업 목록에는 그 작업이 없습니다. 계약 시험 기록에서 다시 연결한 뒤 새 세션의 `omo.task.updated`는 빈 목록이고, `wake_source_state`(senpi-task)에도 그 작업이 없습니다. 시험용 게이트웨이에서 다시 연 확인 카드도 그 작업을 "계속 도는 하위 작업"에 넣지 않았습니다(작업은 아직 도는 중).
-  3. 그래서 그 작업이 끝나기 전에 main이 다시 교체되면(나이 3시간, 20MB, 압축 5번, 새 세션, 강제 새 세션) 교체는 그 작업을 기다리지도, 다시 연결하지도, 인계 메모에 적지도 않습니다. 그 뒤 끝난 작업의 답은 닫힌 세션으로 가서 사라질 수 있습니다(버그 627과 같은 결과).
+  3. 그래서 그 작업이 끝나기 전에 main이 다시 교체되면(나이 3시간, 20MB, 압축 5번, 새 세션, 새 세션 확인 카드의 강제 교체) 교체는 그 작업을 기다리지도, 다시 연결하지도, 인계 메모에 적지도 않습니다. 그 뒤 끝난 작업의 답은 닫힌 세션으로 가서 사라질 수 있습니다(버그 627과 같은 결과).
 - **원인(확인됨, 코드 흐름):** 엔진은 하위 작업을 처음 띄운 세션의 목록에만 둡니다(엔진 근거 E2·E5, `.omo/evidence/force-rotate-6f7ef2d9/engine-behavior.md`). 게이트웨이는 다시 연결한 작업 id를 교체가 끝난 뒤 기억하지 않습니다(`src/hub.ts` `continueTakeover`). 브리지의 교체 준비 확인(`host/omo-bridge/continuity-control.ts`)은 지금 세션의 목록만 읽습니다.
 - **영향 범위:** 강제 교체로 다시 연결한 하위 작업이 아직 도는 동안 생기는 다음 main 교체. 첫 강제 교체 자체는 영향이 없습니다.
 - **결정할 것(운영자):** (가) 게이트웨이가 다시 연결한 작업 id를 기억하고, 다음 교체 뒤에도 다시 연결하고 메모에 적기(교체는 기다리지 않음), (나) (가)에 더해 보통 교체도 그 작업이 끝날 때까지 기다리기(작업이 끝났는지 알 방법이 엔진에 필요), (다) 그대로 두고 엔진 재검토(5.1.100 등)에서 다루기.
@@ -4006,7 +4006,7 @@
 
 - **요청(운영자, 2026-12-18):** main이 작업 중이면 새 세션 교체가 막히므로, 작업 상태를 이어받아 강제로 새 세션으로 바꾸는 기능. 결정 원문: "1) 가+나 / 2) 가 / 3) 가 / 4) 다시 띄우는거 말고 이어받을 방법 없냐? / 5) 나", 조사 뒤 "(가)로 진행". 자동 교체 기준: "시간 초과 기준을 3시간으로 줄이자", "파일 크기 20mb로 줄이고 압축 횟수 5번으로 수정", "그리고 대화가 10분 조용할 때로".
 - **확정 내용과 구현(확인됨, 작업 6f7ef2d9):**
-  1. 부르는 곳: 웹 머리줄 "강제 새 세션" 단추와 확인 카드(`web/force-session.js`), Android 앱 "강제 새 세션" 항목과 확인 창, CLI `zigmini rotate-main --force`(`src/cli/rotate-main.ts`). 셋 다 `conversation.rotate`에 `force: true`를 보냅니다. 확인 카드는 `conversation.force.preview`로 넘어가는 것과 멈추는 것을 보여 줍니다. 에이전트 대화는 거절합니다(`force_agent_unsupported`).
+  1. 부르는 곳: 웹 머리줄 "새 세션" 단추와 막힘 카드(`web/force-session.js`), Android 앱 모델 메뉴의 "새 세션" 항목과 막힘 창, CLI `zigmini rotate-main --force`(`src/cli/rotate-main.ts`). 셋 다 `conversation.rotate`에 `force: true`를 보냅니다. 확인 카드는 `conversation.force.preview`로 넘어가는 것과 멈추는 것을 보여 줍니다. 에이전트 대화는 거절합니다(`force_agent_unsupported`).
   2. 진행 중인 main 차례는 멈추지 않습니다. 예약하고 그 차례가 끝난 직후 바꿉니다(`src/hub.ts` `requestForcedRotation`, `driveTakeover`, 차례 정산 뒤 다시 시도, 5초마다 다시 확인).
   3. 끝나지 않은 goal·todo는 막지 않고 인계 메모에 넣습니다(`host/omo-bridge/continuity-control.ts` `zgw.continuity_readiness_takeover`, `src/hub.ts` `handoffTakeoverItems`).
   4. 게이트웨이만 고쳤습니다. G1: 분리된 eval 셀, 백그라운드 터미널, 결과 없는 도구 호출, main 안의 하위 작업은 최대 5분(`TAKEOVER_WAIT_MS`, `ZGW_SESSION_TAKEOVER_WAIT_MS`) 기다린 뒤 닫습니다. G3: 브리지가 wake_source_state 목록(하위 작업·셀·터미널·감시의 id·설명·시작 시각)과 결과 없는 도구 호출(이름, 인수 요약)을 돌려주고 메모에 넣습니다. G4: 메모에 옛 하위 작업 id와 이어받는 방법(task_send에 all_scope: true, task_output은 못 씀)을 씁니다. G5: 새 세션이 열리면 아직 도는 category 하위 작업에 all_scope task_send를 대신 보내고(`zgw.continuity_reattach`), 메모를 한 번만 새 세션의 차례로 보냅니다(`zgw.session_takeover`). 이미 한 일이 두 번 되지 않게: 예약·재연결·메모 전송은 한 번만 하고, 옛 차례는 다시 보내지 않으며, 메모가 다음 메시지에 또 붙지 않게 지웁니다.
@@ -4015,6 +4015,7 @@
 - **상한 5분의 근거:** 분리된 eval 셀은 엔진 기본 실행 한도가 300초입니다(`senpi-codemode/src/config/settings.ts:141`). 그래서 기본 셀은 5분 안에 끝납니다. 백그라운드 터미널과 main 안의 하위 작업은 스스로 끝나는 시간이 없으므로, 더 기다리면 사용자가 요청한 교체만 늦어집니다.
 - **엔진 동작 근거:** G5가 기대는 엔진 동작(all_scope 재연결, wake_source_state 목록 내용, close_session 동작)은 파일:줄과 함께 `.omo/evidence/force-rotate-6f7ef2d9/engine-behavior.md`에 있습니다. 엔진을 바꿀 때 이 표를 다시 확인합니다.
 - **알려진 한계:** 예약은 실행 중인 게이트웨이 메모리에만 있습니다(다시 시작하면 사라짐). 주인이 없는 짧은 사이에 끝난 category 하위 작업의 답은 사라집니다(버그 627, 엔진). main 안의 하위 작업은 닫을 때 멈춥니다. 다시 연결한 하위 작업은 다음 교체에서 빠집니다(버그 629).
+- **2026-12-18 운영자 결정:** 따로 있던 강제 교체 단추를 없애고 "새 세션" 단추 하나로 합쳤습니다. 단추를 하나로 두고, 교체가 막혔을 때만 막힌 이유와 "강제로 바꾸기"가 있는 카드를 보여 주기 위해서입니다.
 - **관련:** 개선 144(48시간·10MB 안)를 대체합니다.
 - **담당:** 작업 6f7ef2d9. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 

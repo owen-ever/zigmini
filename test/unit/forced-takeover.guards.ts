@@ -34,6 +34,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private handoffTakeoverItems(carry: TakeoverCarry)" },
 	{ file: "src/hub.ts", anchor: "private async continueTakeover(" },
 	{ file: "src/hub.ts", anchor: "async forcedRotationPreview(convId: string)" },
+	{ file: "src/hub.ts", anchor: "private async plainRotationBlockers(convId: string" },
+	{ file: "src/hub.ts", anchor: "export function rotateRefusal(error: unknown)" },
 ];
 
 type Item = { id: string; label?: string; startedAt?: string };
@@ -127,6 +129,8 @@ class FakeOmo {
 	opens = 0;
 	streaming = false;
 	takeover: Omit<Takeover, "version" | "sessionId" | "sessionPath"> = { status: "ready", reason: null, waiting: [], carry: emptyCarry() };
+	/** The plain (durable) readiness a New session asks; the forced readiness stays ready. */
+	durable: { status: string; reason: string | null } = { status: "ready", reason: null };
 	reattach: { id: string; outcome: string; text: string }[] | null = null;
 	failReattach = false;
 	failCustom = false;
@@ -160,7 +164,7 @@ class FakeOmo {
 			return { version: 1, ...this.takeover, sessionId: `native-${this.opens}`, sessionPath: this.sessionPath };
 		}
 		if (type === "extension_request" && String(params.name).startsWith("zgw.continuity_readiness")) {
-			return { version: 1, status: "ready", reason: null, sessionId: `native-${this.opens}`, sessionPath: this.sessionPath };
+			return { version: 1, ...(params.name === "zgw.continuity_readiness" ? this.durable : { status: "ready", reason: null }), sessionId: `native-${this.opens}`, sessionPath: this.sessionPath };
 		}
 		if (type === "extension_request" && params.name === "zgw.continuity_reattach") {
 			if (this.failReattach) throw new Error("reattach_refused");
@@ -618,7 +622,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			cut: { ...emptyCarry().cut, cells: [{ id: "cell-1", label: "watch" }] } } };
 		const questions = (t.hub as unknown as { questions: Map<string, { scope: string }> }).questions;
 		questions.set("q-card", { scope: "conv:main" });
+		t.omo.durable = { status: "unknown", reason: "native_wake_ownership" };
 		const preview = await t.hub.forcedRotationPreview("main");
+		deepStrictEqual(preview.blockers, ["main_turn", "question", "children", "eval_cells"], "why a plain New session is held, in the fixed order");
 		strictEqual(preview.questions, 1);
 		strictEqual(preview.dialogs, 0);
 		strictEqual(preview.available, true);
@@ -632,6 +638,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.hub.requestForcedRotation("main");
 		ok((await t.hub.forcedRotationPreview("main")).scheduled, "a scheduled change is shown");
 	}) },
+
+	{ name: "the-preview-says-whether-a-plain-new-session-is-held-and-why", run: (m) => withRig(m, async (t) => {
+		await t.hub.commands("main");
+		t.omo.takeover = { status: "ready", reason: null, waiting: [], carry: { ...emptyCarry(), cut: { ...emptyCarry().cut, monitors: [{ id: "mon_1", label: "log" }] } } };
+		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, [], "an idle main with only a monitor is not held");
+		t.omo.durable = { status: "unknown", reason: "unfinished_goal" };
+		t.omo.takeover = { status: "ready", reason: null, waiting: ["tool_calls"], carry: { ...emptyCarry(), goal: { objective: "ship", status: "active" },
+			todos: [{ phase: "Build", content: "fix", status: "pending" }], cut: { ...emptyCarry().cut, tools: [{ id: "call-1", name: "bash", args: "{}" }],
+				terminals: [{ id: "bash_1", label: "server" }], inProcess: [{ id: "st_in", label: "inside" }], other: [{ id: "run-1", label: "dag" }] } } };
+		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, ["goal", "todo", "terminals", "tool_calls", "in_process_children", "other"]);
+		t.omo.durable = { status: "unknown", reason: "task_registry_uninitialized" };
+		t.omo.takeover = { status: "ready", reason: null, waiting: [], carry: emptyCarry() };
+		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, ["other"], "a reason no list explains is named other");
+		t.omo.durable = { status: "unknown", reason: "native_run" };
+		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, ["main_turn"], "a busy native is a running turn");
+	}) },
+
+	{ name: "a-held-plain-new-session-is-refused-with-a-held-code", run: (m) => {
+		const refusal = (m.hub as unknown as { rotateRefusal(error: unknown): { message: string; code?: string } }).rotateRefusal;
+		strictEqual(refusal(new Error("turn_running")).code, "turn_running");
+		strictEqual(refusal(new Error("session_ownership_unknown:unfinished_goal")).code, "rotation_held");
+		strictEqual(refusal(new Error("session_native_busy")).code, "rotation_held");
+		strictEqual(refusal(new Error("session_thinking_level_unknown")).code, undefined, "other failures are not held");
+		strictEqual(refusal(new Error("session_thinking_level_unknown")).message, "Error: session_thinking_level_unknown");
+	} },
 
 	{ name: "five-update-compactions-force-a-rotation-by-default", run: (m) => withRig(m, async (t) => {
 		await t.hub.commands("main");

@@ -42,3 +42,22 @@ wait for it nor reconnect it. Recorded as bug 629 in `docs/patch-notes-next.md`;
 - "Could not confirm that the message was processed" under the held message: `src/hub.ts` input acknowledgement after
   30 s (`workNotificationAckMs`), unchanged code; the scripted model held the turn longer than that.
 - "박수 감지를 켜지 못했습니다: Permission denied": the test gateway's clap detection without microphone access.
+
+## Command 2: the New session button (2026-12-18 11:10-11:16 KST)
+
+Same isolated test gateway setup (temp gateway home and engine agent folder, contract engine 5.1.79-zgw.19, scripted
+model), takeover wait cap 60 s (`ZGW_SESSION_TAKEOVER_WAIT_MS=60000`), Korean UI. Each step: Aside CLI one-shot
+`aside repl` with its own tab, closed at the end (`CLOSED`). The scratch control server sent chat inputs and held or
+released the scripted model; the web page itself was driven only through its New session button (#rotate-session).
+
+| Case | What the page showed | Gateway events |
+|---|---|---|
+| Nothing holds it | no card (`#force-dialog` not opened) | `session.rotated` reason `manual` (the plain rotate) |
+| (1) A held main turn | card "새 세션이 막혀 있습니다", why: "차례가 진행 중입니다"; after "강제로 바꾸기" status "강제 교체 예약됨" | no rotation while held; answer seq 24, `turn.completed` seq 26, `session.rotated` `manual_force` seq 28 |
+| (2) A running category subtask | why: "하위 작업이 돌고 있습니다"; moves: "계속 도는 하위 작업 1개(새 세션에 다시 연결)" | rotated seq 45; memo turn with `task_send(all_scope: true)`, reattach outcome `revived`; the subtask's completion notice reached the new main (seq 50, "FT_COMPLETION_SEEN st_...") |
+| (3) Detached eval cell and background terminal | why: "eval 셀이 돌고 있습니다", "백그라운드 터미널이 돌고 있습니다"; stops: the cell and the terminal; status "강제 교체: 백그라운드 작업을 기다리는 중(11:15까지)" | `session.rotated` `manual_force` at 11:15:44 KST, after the cap; the memo names the eval cell, the background terminal and "이전 세션을 닫으면서 멈춘 일"; the terminal process is gone |
+| (4) An open question | why: "질문이 열려 있습니다"; when: "열린 확인 창이나 질문 1개가 먼저 닫혀야 합니다."; status "강제 교체 예약됨" | a settled turn in between did not rotate; `/api/health` showed the schedule and the `question` blocker; closing the question rotated (`manual_force`) |
+
+Screenshots: `~/Documents/zigmini-output/force-rotate-6f7ef2d9/screens/qa1-held-card-turn.jpg`, `qa1-scheduled.jpg`,
+`qa2-held-card-child.jpg`, `qa3-held-card-background.jpg`, `qa3-waiting.jpg`, `qa4-held-card-question.jpg`.
+The test gateway was stopped and its two temp folders were removed.

@@ -14,10 +14,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /*
- * Forced new session (plan force-rotate-6f7ef2d9): the main conversation moves to a new engine session even while it
- * works. The gateway answers `conversation.force.preview` with what the change would move and stop ([ForcePreview]) and
- * broadcasts the live `session.force` status ([SessionForce]) once a change is scheduled. Both are read tolerantly: a
- * missing or malformed field is its empty default, so a gateway of another version never breaks the dialog.
+ * New session (plan force-rotate-6f7ef2d9, command 2): one entry starts a new engine session. An agent conversation
+ * confirms and sends the plain `conversation.rotate`. For the main conversation the gateway first answers
+ * `conversation.force.preview` ([ForcePreview]): what holds a plain change now (`blockers`) and what a forced one would
+ * move and stop. Without blockers the same plain confirm follows. With them the dialog says why the change is held, and
+ * its confirm sends the forced rotate, which the gateway schedules even while the conversation works. The gateway
+ * broadcasts the live `session.force` status ([SessionForce]) once a forced change is scheduled. Both frames are read
+ * tolerantly: a missing or malformed field is its empty default, so a gateway of another version never breaks the dialog.
  */
 
 /** Only the main conversation has the forced change; an agent conversation is refused with `force_agent_unsupported`. */
@@ -68,6 +71,8 @@ data class ForcePreview(
     val cut: ForceCut = ForceCut(),
     /** The parts of the state the gateway could not read. */
     val unknown: List<String> = emptyList(),
+    /** The kinds of work that hold a plain new session now, as the gateway named them; empty lets the plain change through. */
+    val blockers: List<String> = emptyList(),
 )
 
 private val NO_PREVIEW = ForcePreview()
@@ -122,8 +127,37 @@ fun forcePreviewOf(data: JsonElement?): ForcePreview {
             other = cut.itemsAt("other"),
         ),
         unknown = o.stringsAt("unknown"),
+        blockers = o.stringsAt("blockers"),
     )
 }
+
+/** What the New session dialog offers for a conversation and the gateway's answer about it. */
+enum class NewSessionStep { Loading, Unavailable, Plain, Held }
+
+/**
+ * An agent conversation reads no preview: its new session is always the plain one. The main conversation waits for the
+ * gateway's preview, which refuses the change, lets the plain one through (no blockers) or names what holds it.
+ */
+fun newSessionStep(conv: String, preview: ForcePreview?): NewSessionStep {
+    if (!canForceSession(conv)) return NewSessionStep.Plain
+    if (preview == null) return NewSessionStep.Loading
+    if (!preview.available) return NewSessionStep.Unavailable
+    return if (preview.blockers.isEmpty()) NewSessionStep.Plain else NewSessionStep.Held
+}
+
+/** The frame the dialog's confirm button sends: the plain rotate, the forced one for a held change, or null when the step has no confirm. */
+fun newSessionFrame(conv: String, preview: ForcePreview?): String? {
+    val step = newSessionStep(conv, preview)
+    if (step == NewSessionStep.Plain) return ClientMessages.rotate(conv)
+    if (step == NewSessionStep.Held) return ClientMessages.forceRotate(conv)
+    return null
+}
+
+/**
+ * True for the `error` code of a plain `conversation.rotate` of the main conversation that the gateway held: a running
+ * turn (`turn_running`) or an engine-side check (`rotation_held`). The app then asks the preview again and shows why.
+ */
+fun isRotationHeld(conv: String, code: String?): Boolean = canForceSession(conv) && (code == "turn_running" || code == "rotation_held")
 
 enum class ForceState(val wire: String) { Scheduled("scheduled"), Waiting("waiting"), Done("done"), Failed("failed") }
 
@@ -152,8 +186,8 @@ private fun clockOf(iso: String?, zone: ZoneId): String? =
 
 private fun say(key: String, lang: UiLanguage, vararg params: Pair<String, String>): String = I18n.t(ForceSessionStrings, key, lang, *params)
 
-/** The entry's label, which is also the dialog's title. */
-fun forceSessionLabel(lang: UiLanguage = UiLanguage.EN): String = say("force.title", lang)
+/** The entry's label, which also titles the plain confirm and names its button. */
+fun newSessionLabel(lang: UiLanguage = UiLanguage.EN): String = say("force.title", lang)
 
 /**
  * The status line of a scheduled forced change, or null when none runs (no status, done or failed). A waiting state
@@ -168,8 +202,11 @@ fun sessionForceLine(status: SessionForce?, lang: UiLanguage = UiLanguage.EN, zo
 /** One line of the dialog; a [heading] names the section of the lines after it. */
 data class ForceDialogLine(val text: String, val heading: Boolean = false)
 
-/** The confirm dialog. [confirm] is the label of the button that sends the forced change; null offers only [cancel]. */
-data class ForceDialog(val title: String, val lines: List<ForceDialogLine>, val confirm: String?, val cancel: String)
+/**
+ * The New session dialog. [confirm] is the label of the button that sends the change; null offers only [cancel].
+ * [danger] marks the confirm of a held change, which forces it.
+ */
+data class ForceDialog(val title: String, val lines: List<ForceDialogLine>, val confirm: String?, val cancel: String, val danger: Boolean = false)
 
 /** A count line names at most this many of its items. */
 private const val FORCE_NAMES = 3
@@ -204,6 +241,20 @@ private fun minutesOf(waitMs: Long): String {
 private fun reasonLine(reason: String?, lang: UiLanguage): ForceDialogLine? = reason?.let {
     val key = "force.reason.$it"
     line(if (key in ForceSessionStrings) say(key, lang) else it)
+}
+
+/** The kinds that can hold a plain new session, in the dialog's order: the gateway's contract, the same list as the web page's. */
+private val HELD_KINDS = listOf("main_turn", "dialog", "question", "goal", "todo", "children", "eval_cells", "terminals", "tool_calls", "in_process_children", "other")
+
+/**
+ * Why the plain change is held: each kind once and in the contract's order, whatever order the gateway sent. A kind this
+ * app does not know counts as other background work.
+ */
+private fun blockerLines(blockers: List<String>, lang: UiLanguage): List<ForceDialogLine> = buildList {
+    val held = HashSet<String>()
+    for (kind in blockers) held.add(if (kind in HELD_KINDS) kind else "other")
+    add(heading("force.held.why", lang))
+    for (kind in HELD_KINDS) if (kind in held) add(line(say("force.held.why.$kind", lang)))
 }
 
 private fun whenLines(preview: ForcePreview, lang: UiLanguage, zone: ZoneId): List<ForceDialogLine> = buildList {
@@ -243,15 +294,19 @@ private fun cutLines(preview: ForcePreview, lang: UiLanguage): List<ForceDialogL
 }
 
 /**
- * The confirm dialog for [preview]: null while the gateway has not answered yet (only a waiting line and Cancel), a
- * preview that is not available (only its reason and Cancel), or what the change moves and stops with both buttons.
- * Times are shown in [zone].
+ * The New session dialog of [conv], by its [newSessionStep]. The plain confirm asks once and its button is named like
+ * the entry. For the main conversation [preview] is null while the gateway has not answered yet (only a waiting line and
+ * Cancel); a preview that is not available shows only its reason and Cancel; one with blockers says why the plain change
+ * is held and what the forced change moves and stops, and its confirm forces the change. Times are shown in [zone].
  */
-fun forceDialog(preview: ForcePreview?, lang: UiLanguage = UiLanguage.EN, zone: ZoneId = ZoneId.systemDefault()): ForceDialog {
+fun newSessionDialog(conv: String, preview: ForcePreview?, lang: UiLanguage = UiLanguage.EN, zone: ZoneId = ZoneId.systemDefault()): ForceDialog {
     val title = say("force.title", lang)
     val cancel = I18n.t(ScreensStrings, "screens.cancel", lang)
-    if (preview == null) return ForceDialog(title, listOf(line(I18n.t(ScreensStrings, "screens.loadingList", lang))), null, cancel)
-    if (!preview.available) return ForceDialog(title, listOfNotNull(reasonLine(preview.reason, lang)), null, cancel)
-    val lines = listOf(line(say("force.intro", lang))) + whenLines(preview, lang, zone) + carryLines(preview.carry, lang) + cutLines(preview, lang)
-    return ForceDialog(title, lines, say("force.confirm", lang), cancel)
+    val step = newSessionStep(conv, preview)
+    if (step == NewSessionStep.Plain) return ForceDialog(title, listOf(line(say("force.plain.ask", lang)), line(say("force.plain.note", lang))), title, cancel, false)
+    if (preview == null) return ForceDialog(title, listOf(line(I18n.t(ScreensStrings, "screens.loadingList", lang))), null, cancel, false)
+    if (step == NewSessionStep.Unavailable) return ForceDialog(title, listOfNotNull(reasonLine(preview.reason, lang)), null, cancel, false)
+    val lines = listOf(line(say("force.held.intro", lang))) + blockerLines(preview.blockers, lang) + whenLines(preview, lang, zone) +
+        carryLines(preview.carry, lang) + cutLines(preview, lang)
+    return ForceDialog(say("force.held.title", lang), lines, say("force.held.confirm", lang), cancel, true)
 }

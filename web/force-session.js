@@ -1,6 +1,7 @@
-// Forced new session (work 6f7ef2d9): what the confirm card and the header status line say. Only decisions live here, with no
-// DOM, so test/unit/force-session-web.test.ts can exercise them: app.js draws the card from forceCard() as DOM text and the
-// status line from forceStatus(). The texts are rows of web/i18n/main.js, which app.js registers.
+// New session of the main conversation (work 6f7ef2d9): what the card and the header status line say. The one New session
+// button asks the gateway what holds main's session; while something does, the card says why and offers the forced change.
+// Only decisions live here, with no DOM, so test/unit/force-session-web.test.ts can exercise them: app.js draws the card from
+// forceCard() as DOM text and the status line from forceStatus(). The texts are rows of web/i18n/main.js, which app.js registers.
 // The gateway's frames are read tolerantly, as the contract asks of every client: a missing or malformed field becomes its
 // empty default, so an answer this page cannot read shows as "not available" and never as a guess.
 import { t } from "./i18n.js";
@@ -8,6 +9,10 @@ import { t } from "./i18n.js";
 /** How many items a count line names before "…". */
 const NAME_LIMIT = 3;
 const REASONS = ["agent", "engine_not_ready", "maintenance"];
+/** What can hold a plain new session, in the card's order: the gateway's kinds. A kind this page does not know shows as "other". */
+const HELD_KINDS = ["main_turn", "dialog", "question", "goal", "todo", "children", "eval_cells", "terminals", "tool_calls", "in_process_children", "other"];
+/** The codes of the error frame that refuses a plain new session because something holds it: a turn, or the engine-side checks. */
+const HELD_CODES = ["turn_running", "rotation_held"];
 /** The background work a forced change stops, in the card's order. */
 const CUT_KINDS = ["cells", "terminals", "monitors", "tools", "inProcess", "other"];
 /** The kinds the gateway waits for before it closes the old session; a monitor never ends by itself. */
@@ -40,6 +45,12 @@ function names(value) {
 	return (Array.isArray(value) ? value : []).filter(isRecord).map((item) => text(item.label) || text(item.name) || text(item.id));
 }
 
+/** The kinds that hold a plain new session, each once and in the card's order; an entry that is not text names none. */
+function heldKinds(value) {
+	const kinds = (Array.isArray(value) ? value : []).filter((kind) => typeof kind === "string").map((kind) => (HELD_KINDS.includes(kind) ? kind : "other"));
+	return HELD_KINDS.filter((kind) => kinds.includes(kind));
+}
+
 /** The gateway's preview as the card needs it; `waitMinutes` is the wait cap, waitMs / 60000. */
 function readPreview(data) {
 	const preview = record(data);
@@ -48,6 +59,7 @@ function readPreview(data) {
 	return {
 		available: preview.available === true,
 		reason: REASONS.includes(preview.reason) ? preview.reason : null,
+		held: heldKinds(preview.blockers),
 		requestedAt: instant(record(preview.scheduled).requestedAt),
 		turnRunning: preview.turnRunning === true,
 		holds: count(preview.dialogs) + count(preview.questions),
@@ -103,20 +115,23 @@ function cutSection(preview) {
 }
 
 /**
- * The confirm card for the gateway's preview (`data` of a conversation.force.preview frame) in the UI language. `formatTime`
- * turns an ISO time into the page's local time. An unavailable preview gives only its reason and the cancel button.
+ * The card the New session button opens for the gateway's preview (`data` of a conversation.force.preview frame) in the UI
+ * language, or null when nothing holds the session: no card shows then, and the page asks its plain question. A held session
+ * gives why it is held first, then what the forced change does. An unavailable preview gives only its reason and the cancel
+ * button. `formatTime` turns an ISO time into the page's local time.
  */
 export function forceCard(data, formatTime) {
 	const preview = readPreview(data);
-	const title = t("head.forceSession");
 	const cancel = { id: "cancel", label: t("common.cancel") };
 	if (!preview.available) {
 		const unavailableReason = preview.reason === null ? null : t(`force.unavailable.${preview.reason}`);
-		return { available: false, title, intro: null, unavailableReason, sections: [], buttons: [cancel] };
+		return { available: false, title: t("head.newSession"), intro: null, unavailableReason, sections: [], buttons: [cancel] };
 	}
+	if (preview.held.length === 0) return null;
 	return {
-		available: true, title, intro: t("force.intro"), unavailableReason: null,
+		available: true, title: t("force.title"), intro: t("force.intro"), unavailableReason: null,
 		sections: [
+			{ id: "held", title: t("force.held.title"), lines: preview.held.map((kind) => line(kind, `force.held.${kind}`)), notes: [] },
 			{ id: "when", title: t("force.when.title"), lines: whenLines(preview, formatTime), notes: [] },
 			{ id: "carry", title: t("force.carry.title"), lines: carryLines(preview), notes: [] },
 			cutSection(preview),
@@ -136,4 +151,9 @@ export function forceStatus(data, formatTime) {
 	if (frame.state === "waiting" && until !== "") return t("head.forceStatus.waiting", { time: formatTime(until) });
 	if (frame.state === "scheduled" || frame.state === "waiting") return t("head.forceStatus.scheduled");
 	return null;
+}
+
+/** Whether an error frame's `data` says that the gateway held a plain new session; the card then offers the forced change. */
+export function rotationHeld(data) {
+	return HELD_CODES.includes(record(data).code);
 }

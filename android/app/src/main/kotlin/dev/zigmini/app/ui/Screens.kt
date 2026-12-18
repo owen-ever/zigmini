@@ -113,7 +113,7 @@ import dev.zigmini.app.InboxNotice
 import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.inboxFocusDone
 import dev.zigmini.app.inboxNoticeOf
-import dev.zigmini.app.ForceRequest
+import dev.zigmini.app.NewSessionRequest
 import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
@@ -196,9 +196,8 @@ import dev.zigmini.core.DecisionView
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.MAIN_CONV
 import dev.zigmini.core.accepts
-import dev.zigmini.core.canForceSession
-import dev.zigmini.core.forceDialog
-import dev.zigmini.core.forceSessionLabel
+import dev.zigmini.core.newSessionDialog
+import dev.zigmini.core.newSessionLabel
 import dev.zigmini.core.sessionForceLine
 import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.responseOf
@@ -235,10 +234,10 @@ class AppActions(
     val revokeHostDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
     val removeAttachment: (String) -> Unit = {},
     val interrupt: () -> Unit = {},
-    /** The model menu's "강제 새 세션" and the two buttons of its dialog (plan force-rotate-6f7ef2d9). */
-    val openForceSession: () -> Unit = {},
-    val confirmForceSession: () -> Unit = {},
-    val closeForceSession: () -> Unit = {},
+    /** The model menu's "새 세션" and the two buttons of its dialog (plan force-rotate-6f7ef2d9, command 2). */
+    val openNewSession: () -> Unit = {},
+    val confirmNewSession: () -> Unit = {},
+    val closeNewSession: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
     val decideHeld: (String, Boolean) -> Unit = { _, _ -> },
     val reloadSecurity: () -> Unit = {},
@@ -723,7 +722,7 @@ fun ChatScreen(
     }
     // The message list keeps its scroll position while the work status screen stands in for it.
     val messages = rememberSaveableStateHolder()
-    state.forceRequest?.let { ForceSessionDialog(it, actions.confirmForceSession, actions.closeForceSession) }
+    state.newSessionRequest?.let { NewSessionDialog(it, actions.confirmNewSession, actions.closeNewSession) }
     Column(Modifier.fillMaxSize()) {
         ChatHeader(state, actions, inboxButton, onVersion)
         if (state.statusOpen) {
@@ -911,7 +910,7 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         },
         inbox = { InboxButton(state.confirmationBadge, inboxButton) { actions.setInboxOpen(true) } },
         model = models?.let { info ->
-            @Composable { ModelPicker(info, state.switchingModel, actions.setModel, force = actions.openForceSession.takeIf { canForceSession(state.chat.conv) }) }
+            @Composable { ModelPicker(info, state.switchingModel, actions.setModel, actions.openNewSession) }
         },
         voice = if (state.voiceAvailable) { { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } } } else null,
     )
@@ -1047,10 +1046,10 @@ internal val PROVIDER_LABELS = mapOf("anthropic-subscription" to "Claude", "chat
 
 /**
  * The omo model in use; tapping lists what omo offers, grouped by provider, and switches on pick. The menu ends with
- * "강제 새 세션" when [force] is given: the main conversation only (plan force-rotate-6f7ef2d9).
+ * "새 세션" for every conversation (plan force-rotate-6f7ef2d9, command 2); [newSession] opens its dialog.
  */
 @Composable
-private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit, force: (() -> Unit)? = null) {
+private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit, newSession: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         PillButton(
@@ -1080,17 +1079,15 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
                     )
                 }
             }
-            if (force != null) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.neutral))
-                DropdownMenuItem(
-                    text = { Text(forceSessionLabel(LocalUiLanguage.current)) },
-                    onClick = {
-                        open = false
-                        force()
-                    },
-                    modifier = Modifier.testTag("force-session"),
-                )
-            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.neutral))
+            DropdownMenuItem(
+                text = { Text(newSessionLabel(LocalUiLanguage.current)) },
+                onClick = {
+                    open = false
+                    newSession()
+                },
+                modifier = Modifier.testTag("new-session"),
+            )
         }
     }
 }
@@ -2700,7 +2697,7 @@ internal fun VersionNoticeBar(
     }
 }
 
-/** A dialog line that is not a heading shows at most this many rows: a goal or a list of names can be long. */
+/** A line under a heading of the dialog shows at most this many rows: a goal or a list of names can be long. */
 private const val FORCE_LINE_ROWS = 4
 
 /** A hairline at one edge of a scrolling list, drawn only while more of the list lies beyond that edge. */
@@ -2710,14 +2707,17 @@ private fun ScrollEdge(more: Boolean) {
 }
 
 /**
- * The forced-new-session confirm (plan force-rotate-6f7ef2d9), a Material dialog like the update confirm of
- * [VersionNoticeBar]. The gateway's preview says what the change moves and stops; the lines scroll and the buttons stay.
- * "강제 교체" is offered only for a preview that allows the change: until the gateway answers, and for a refusal, only 취소.
+ * The New session dialog (plan force-rotate-6f7ef2d9, command 2), a Material dialog like the update confirm of
+ * [VersionNoticeBar]: the plain confirm, or for a change the gateway holds why it is held and what a forced change moves
+ * and stops. The lines scroll and the buttons stay. The dialog's own words before its first heading show in full; the
+ * confirm of a held change forces it and shows in the error text color. Until the gateway answers, and for a refusal,
+ * only 취소 is offered.
  */
 @Composable
-internal fun ForceSessionDialog(request: ForceRequest, confirm: () -> Unit, close: () -> Unit) {
+internal fun NewSessionDialog(request: NewSessionRequest, confirm: () -> Unit, close: () -> Unit) {
     val lang = LocalUiLanguage.current
-    val dialog = remember(request.preview, lang) { forceDialog(request.preview, lang) }
+    val dialog = remember(request, lang) { newSessionDialog(request.conv, request.preview, lang) }
+    val listed = dialog.lines.indexOfFirst { it.heading }
     AlertDialog(
         onDismissRequest = close,
         title = { Text(dialog.title) },
@@ -2726,14 +2726,14 @@ internal fun ForceSessionDialog(request: ForceRequest, confirm: () -> Unit, clos
             Column {
                 ScrollEdge(more = scroll.canScrollBackward)
                 Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("force-session-text"),
+                    Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("new-session-text"),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    for (line in dialog.lines) {
+                    dialog.lines.forEachIndexed { index, line ->
                         if (line.heading) {
                             Text(line.text, color = Zig.text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                         } else {
-                            Text(line.text, maxLines = FORCE_LINE_ROWS, overflow = TextOverflow.Ellipsis)
+                            Text(line.text, maxLines = if (listed in 0..index) FORCE_LINE_ROWS else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -2741,9 +2741,13 @@ internal fun ForceSessionDialog(request: ForceRequest, confirm: () -> Unit, clos
             }
         },
         confirmButton = {
-            dialog.confirm?.let { label -> TextButton(onClick = confirm, modifier = Modifier.testTag("force-session-confirm")) { Text(label) } }
+            dialog.confirm?.let { label ->
+                TextButton(onClick = confirm, modifier = Modifier.testTag("new-session-confirm")) {
+                    Text(label, color = if (dialog.danger) Zig.errorText else Color.Unspecified)
+                }
+            }
         },
-        dismissButton = { TextButton(onClick = close, modifier = Modifier.testTag("force-session-cancel")) { Text(dialog.cancel) } },
+        dismissButton = { TextButton(onClick = close, modifier = Modifier.testTag("new-session-cancel")) { Text(dialog.cancel) } },
     )
 }
 

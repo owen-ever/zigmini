@@ -6,8 +6,9 @@ import type * as WebI18n from "../../web/i18n.js";
 import type { Dictionary, UiLanguage } from "../../web/i18n.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Mutation guard tests for work 6f7ef2d9 (web/force-session.js: the confirm card and the header status line of a forced
-// session change). They take the modules as a parameter so the mutation run can execute them against a mutated copy.
+// Mutation guard tests for work 6f7ef2d9 (web/force-session.js: the card the New session button opens for main while its
+// session is held, and the header status line of a forced session change). They take the modules as a parameter so the
+// mutation run can execute them against a mutated copy.
 // No sentence of the dictionary is written here: a guard names the row of web/i18n/main.js a text must be (its key) and the
 // values that row must carry (a count, names, a time), and compares the text with that row filled in by this file.
 
@@ -29,13 +30,17 @@ const OBJECTIVE = "Ship the forced session change";
 /** A time formatter whose output a guard can find in a text: no clock and no time zone. */
 export const stamp = (iso: string): string => `[${iso}]`;
 
-/** A preview in which nothing waits, moves or stops; a guard changes only the fields it is about. */
+/** A preview in which nothing holds a plain new session, waits, moves or stops: it opens no card. */
 export const EMPTY: ForcePreview = {
-	available: true, reason: null, scheduled: null, turnRunning: false, dialogs: 0, questions: 0, waitMs: 300_000,
+	available: true, reason: null, scheduled: null, turnRunning: false, dialogs: 0, questions: 0, blockers: [], waitMs: 300_000,
 	carry: { works: 0, decisions: 0, goal: null, todos: [], children: [] },
 	cut: { cells: [], terminals: [], monitors: [], tools: [], inProcess: [], other: [] },
 	unknown: [],
 };
+/** The same preview with one thing that holds a plain new session, so its card opens; a guard changes only the fields it is about. */
+export const HELD: ForcePreview = { ...EMPTY, blockers: ["other"] };
+/** What can hold a plain new session: the gateway's kinds in its order (the contract of work 6f7ef2d9, command 2). */
+const KINDS = ["main_turn", "dialog", "question", "goal", "todo", "children", "eval_cells", "terminals", "tool_calls", "in_process_children", "other"] as const;
 
 export const item = (id: string, label?: string): { readonly id: string; readonly label?: string } => (label === undefined ? { id } : { id, label });
 export const tool = (id: string, name: string): { readonly id: string; readonly name: string; readonly args: string } => ({ id, name, args: "{}" });
@@ -68,14 +73,60 @@ function section(card: ForceCard, id: ForceCardSection["id"]): ForceCardSection 
 	return found;
 }
 
+/** The card of `preview`; a preview that opens no card fails the guard. */
+export function cardOf(m: Modules, preview: unknown): ForceCard {
+	const card = m.web.forceCard(preview, stamp);
+	if (card === null) throw new Error("card_missing");
+	return card;
+}
+
 const ids = (lines: readonly ForceCardLine[]): string[] => lines.map((line) => line.id);
 const textOf = (lines: readonly ForceCardLine[], id: string): string | undefined => lines.find((line) => line.id === id)?.text;
-const whenLines = (m: Modules, fields: Partial<ForcePreview>): readonly ForceCardLine[] => section(m.web.forceCard({ ...EMPTY, ...fields }, stamp), "when").lines;
-const carryLines = (m: Modules, carry: Partial<Carry>): readonly ForceCardLine[] => section(m.web.forceCard({ ...EMPTY, carry: { ...EMPTY.carry, ...carry } }, stamp), "carry").lines;
+const heldLines = (m: Modules, blockers: readonly unknown[]): readonly ForceCardLine[] => section(cardOf(m, { ...EMPTY, blockers }), "held").lines;
+const whenLines = (m: Modules, fields: Partial<ForcePreview>): readonly ForceCardLine[] => section(cardOf(m, { ...HELD, ...fields }), "when").lines;
+const carryLines = (m: Modules, carry: Partial<Carry>): readonly ForceCardLine[] => section(cardOf(m, { ...HELD, carry: { ...HELD.carry, ...carry } }), "carry").lines;
 const cutSection = (m: Modules, cut: Partial<Cut>, fields: Partial<ForcePreview> = {}): ForceCardSection =>
-	section(m.web.forceCard({ ...EMPTY, ...fields, cut: { ...EMPTY.cut, ...cut } }, stamp), "cut");
+	section(cardOf(m, { ...HELD, ...fields, cut: { ...HELD.cut, ...cut } }), "cut");
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a preview in which nothing holds a plain new session opens no card, whatever would wait, move or stop, and one kind is enough to open it", run: (m) => inEachLanguage(m, () => {
+		strictEqual(m.web.forceCard(EMPTY, stamp), null);
+		const busy = {
+			...EMPTY, scheduled: { requestedAt: REQUESTED, waitUntil: WAIT_UNTIL }, turnRunning: true, dialogs: 2, questions: 1,
+			carry: { ...EMPTY.carry, works: 2, children: [item("st_a")] }, cut: { ...EMPTY.cut, cells: [item("cell-a")] }, unknown: ["monitors"],
+		};
+		strictEqual(m.web.forceCard(busy, stamp), null);
+		strictEqual(cardOf(m, { ...busy, blockers: ["goal"] }).available, true);
+		// A list this page cannot read names nothing that holds the session.
+		for (const blockers of [undefined, null, "main_turn", 3, { 0: "main_turn" }, [5, null, { kind: "goal" }, ["main_turn"]]]) {
+			strictEqual(m.web.forceCard({ ...EMPTY, blockers }, stamp), null, JSON.stringify(blockers));
+		}
+	}) },
+	{ name: "the held section gives every kind that can hold a plain new session its own row", run: (m) => inEachLanguage(m, (lang) => {
+		for (const kind of KINDS) {
+			const lines = heldLines(m, [kind]);
+			deepStrictEqual(ids(lines), [kind]);
+			isRow(m, lang, textOf(lines, kind), `force.held.${kind}`);
+		}
+	}) },
+	{ name: "the held section lists each kind once in the gateway's order, and a kind this page does not know as other", run: (m) => inEachLanguage(m, (lang) => {
+		deepStrictEqual(ids(heldLines(m, [...KINDS])), [...KINDS]);
+		deepStrictEqual(ids(heldLines(m, [...KINDS].reverse())), [...KINDS]);
+		deepStrictEqual(ids(heldLines(m, ["question", "main_turn", "question"])), ["main_turn", "question"]);
+		const strange = heldLines(m, ["sleeping", "dialog"]);
+		deepStrictEqual(ids(strange), ["dialog", "other"]);
+		isRow(m, lang, textOf(strange, "other"), "force.held.other");
+		// Several unknown kinds, with or without the gateway's own "other", are one line.
+		deepStrictEqual(ids(heldLines(m, ["sleeping", "other", "napping", ""])), ["other"]);
+	}) },
+	{ name: "only an error with the code turn_running or rotation_held says that the gateway held a plain new session", run: (m) => {
+		for (const code of ["turn_running", "rotation_held"]) strictEqual(m.web.rotationHeld({ message: "held", code }), true, code);
+		const others = [
+			{ message: "turn_running" }, { message: "refused", code: "force_agent_unsupported" }, { message: "refused", code: "invalid_force" }, { code: "" }, { code: 5 },
+			{ code: ["turn_running"] }, {}, null, undefined, "turn_running", ["turn_running"],
+		];
+		for (const data of others) strictEqual(m.web.rotationHeld(data), false, JSON.stringify(data));
+	} },
 	{ name: "the when section lists a scheduled change with its request time, a running turn, and the open confirmations and questions as one count", run: (m) => inEachLanguage(m, (lang) => {
 		const lines = whenLines(m, { scheduled: { requestedAt: REQUESTED, waitUntil: null }, turnRunning: true, dialogs: 2, questions: 1 });
 		deepStrictEqual(ids(lines), ["scheduled", "turnRunning", "holds"]);
@@ -166,22 +217,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "an unavailable preview gives only the reason of its kind and the cancel button, whatever else it carries", run: (m) => inEachLanguage(m, (lang) => {
 		for (const reason of ["agent", "engine_not_ready", "maintenance"] as const) {
-			const card = m.web.forceCard({ ...EMPTY, available: false, reason, turnRunning: true, cut: { ...EMPTY.cut, cells: [item("cell-a")] }, unknown: ["monitors"] }, stamp);
+			const card = cardOf(m, { ...HELD, available: false, reason, turnRunning: true, cut: { ...EMPTY.cut, cells: [item("cell-a")] }, unknown: ["monitors"] });
+			// Nothing has to hold the session for this card: the reason alone opens it.
+			deepStrictEqual(m.web.forceCard({ ...EMPTY, available: false, reason }, stamp), card);
 			strictEqual(card.available, false);
-			isRow(m, lang, card.title, "head.forceSession");
+			isRow(m, lang, card.title, "head.newSession");
 			isRow(m, lang, card.unavailableReason, `force.unavailable.${reason}`);
 			deepStrictEqual([card.intro, card.sections], [null, []]);
 			deepStrictEqual(card.buttons.map((button) => button.id), ["cancel"]);
 			isRow(m, lang, card.buttons[0]?.label, "common.cancel");
 		}
 	}) },
-	{ name: "an available preview gives the title, the intro, the three sections in order and the force button before cancel", run: (m) => inEachLanguage(m, (lang) => {
+	{ name: "a held preview gives the held title, the intro, the four sections in order and the change button before cancel", run: (m) => inEachLanguage(m, (lang) => {
 		// A reason only explains an unavailable preview.
-		const card = m.web.forceCard({ ...EMPTY, reason: "maintenance" }, stamp);
+		const card = cardOf(m, { ...HELD, reason: "maintenance" });
 		deepStrictEqual([card.available, card.unavailableReason], [true, null]);
-		isRow(m, lang, card.title, "head.forceSession");
+		isRow(m, lang, card.title, "force.title");
 		isRow(m, lang, card.intro, "force.intro");
-		deepStrictEqual(card.sections.map((part) => part.id), ["when", "carry", "cut"]);
+		deepStrictEqual(card.sections.map((part) => part.id), ["held", "when", "carry", "cut"]);
 		for (const part of card.sections) isRow(m, lang, part.title, `force.${part.id}.title`);
 		deepStrictEqual(card.buttons.map((button) => button.id), ["confirm", "cancel"]);
 		isRow(m, lang, card.buttons[0]?.label, "force.confirm");
@@ -189,26 +242,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "a missing or malformed field reads as its empty default", run: (m) => inEachLanguage(m, () => {
 		// Nothing readable: the card of an unavailable preview that names no reason, with only the cancel button.
-		const blank = m.web.forceCard({ ...EMPTY, available: false }, stamp);
+		const blank = cardOf(m, { ...EMPTY, available: false });
 		deepStrictEqual([blank.available, blank.intro, blank.unavailableReason, blank.sections, blank.buttons.map((button) => button.id)], [false, null, null, [], ["cancel"]]);
-		for (const junk of [null, undefined, 5, "preview", [], {}, { ...EMPTY, available: "true" }, { ...EMPTY, available: false, reason: "locked" }]) {
+		for (const junk of [null, undefined, 5, "preview", [], {}, { ...HELD, available: "true" }, { ...HELD, available: false, reason: "locked" }]) {
 			deepStrictEqual(m.web.forceCard(junk, stamp), blank, JSON.stringify(junk));
 		}
 		// An available preview keeps what it can read and drops the rest.
 		const messy = {
 			available: true, reason: 7, scheduled: { requestedAt: "soon", waitUntil: null }, turnRunning: "yes", dialogs: "2", questions: -1, waitMs: "300000",
+			blockers: ["todo", 7, "main_turn", null, "todo", "sleeping", { kind: "goal" }],
 			carry: { works: 1.5, decisions: null, goal: { objective: 5, status: "active" }, todos: "three", children: [null, "st_a", item("st_b", "research"), { label: 4 }] },
 			cut: { cells: { 0: item("cell-a") }, terminals: [item("term-a", ""), { id: 9 }], tools: [tool("call-a", "bash"), 3], monitors: null },
 			unknown: ["monitors", 4, "", null],
 		};
 		const clean: ForcePreview = {
-			...EMPTY, waitMs: 0,
+			...EMPTY, waitMs: 0, blockers: ["main_turn", "todo", "other"],
 			carry: { ...EMPTY.carry, children: [item("st_b", "research"), item("")] },
 			cut: { ...EMPTY.cut, terminals: [item("term-a"), item("")], tools: [tool("call-a", "bash")] },
 			unknown: ["monitors"],
 		};
-		const card = m.web.forceCard(messy, stamp);
-		deepStrictEqual(card, m.web.forceCard(clean, stamp));
+		const card = cardOf(m, messy);
+		deepStrictEqual(card, cardOf(m, clean));
+		deepStrictEqual(ids(section(card, "held").lines), ["main_turn", "todo", "other"]);
 		deepStrictEqual(ids(section(card, "when").lines), ["now"]);
 		deepStrictEqual(ids(section(card, "carry").lines), ["recent", "children"]);
 		deepStrictEqual(ids(section(card, "cut").lines), ["terminals", "tools"]);
@@ -237,6 +292,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/force-session.js", anchor: "function count(" },
 	{ file: "web/force-session.js", anchor: "function instant(" },
 	{ file: "web/force-session.js", anchor: "function names(" },
+	{ file: "web/force-session.js", anchor: "function heldKinds(" },
 	{ file: "web/force-session.js", anchor: "function readPreview(" },
 	{ file: "web/force-session.js", anchor: "function line(" },
 	{ file: "web/force-session.js", anchor: "function countLine(" },
@@ -245,6 +301,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/force-session.js", anchor: "function cutSection(" },
 	{ file: "web/force-session.js", anchor: "export function forceCard(" },
 	{ file: "web/force-session.js", anchor: "export function forceStatus(" },
+	{ file: "web/force-session.js", anchor: "export function rotationHeld(" },
 ];
 
 /** Imports what the guards test from a tree (this repository, or a mutant tree the mutation run prepared) and registers its dictionary. */
