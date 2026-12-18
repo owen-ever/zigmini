@@ -1,47 +1,47 @@
 command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all
-tree: 470f1745644035692c513cb87051621e00dc8196
-TREE_CHECK before rows=3
+tree: 331374fdf655a941339c879992db238ec499937f (origin/dev 2441827f + this work's two commits)
+TREE_CHECK before rows=0
 TEST_SPLIT contract engine $TMPDIR_ROOT/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
-TEST_SPLIT temp /tmp/zgw-test-eJYsNH
-Ran 7131 tests across 432 files. [493.11s]
+TEST_SPLIT temp /tmp/zgw-test-EKHrME
+Ran 7128 tests across 432 files. [477.21s]
 TEST_SPLIT shared files=432 exit=0
-Ran 8 tests across 1 file. [3.68s]
+Ran 8 tests across 1 file. [3.60s]
 TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
-Ran 35 tests across 1 file. [12.94s]
+Ran 35 tests across 1 file. [13.53s]
 TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
-Ran 10 tests across 1 file. [762.00ms]
+Ran 10 tests across 1 file. [857.00ms]
 TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
 SECURITY_BASELINE_SOURCE baseline
-(pass) every file git tracks has no private string, home folder path or user name of this Mac [29973.88ms]
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [32642.11ms]
 SECURITY_BASELINE_SOURCE baseline
 SECURITY_BASELINE_SOURCE baseline
-Ran 28 tests across 1 file. [163.12s]
+Ran 28 tests across 1 file. [172.06s]
 TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
-Ran 21 tests across 1 file. [56.10s]
+Ran 21 tests across 1 file. [56.88s]
 TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
 TEST_SPLIT result shared=432 alone=5 failed=none
 TEST_SPLIT temp removed
 TEST_SPLIT contract engine $TMPDIR_ROOT/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
-TEST_SPLIT temp /tmp/zgw-test-cfJ63u
-Ran 4 tests across 1 file. [8.24s]
-Ran 22 tests across 1 file. [53.84s]
-Ran 9 tests across 1 file. [8.04s]
-Ran 11 tests across 1 file. [23.51s]
-Ran 8 tests across 1 file. [8.12s]
-Ran 9 tests across 1 file. [12.73s]
-Ran 3 tests across 1 file. [7.58s]
-Ran 17 tests across 1 file. [8.76s]
-Ran 6 tests across 1 file. [8.01s]
-Ran 8 tests across 1 file. [8.29s]
-Ran 5 tests across 1 file. [9.51s]
-(pass) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [71442.54ms]
-Ran 608 tests across 153 files. [4033.18s]
+TEST_SPLIT temp /tmp/zgw-test-xhmakq
+Ran 4 tests across 1 file. [8.02s]
+Ran 22 tests across 1 file. [58.02s]
+Ran 9 tests across 1 file. [9.37s]
+Ran 11 tests across 1 file. [24.21s]
+Ran 8 tests across 1 file. [8.86s]
+Ran 9 tests across 1 file. [14.35s]
+Ran 3 tests across 1 file. [7.87s]
+Ran 17 tests across 1 file. [9.27s]
+Ran 6 tests across 1 file. [7.72s]
+Ran 8 tests across 1 file. [7.85s]
+Ran 3 tests across 1 file. [10.98s]
+(pass) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [71791.66ms]
+Ran 608 tests across 153 files. [4235.04s]
 TEST_SPLIT shared files=153 exit=0
-Ran 2 tests across 1 file. [33.81s]
+Ran 2 tests across 1 file. [34.36s]
 TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
-Ran 2 tests across 1 file. [26.07s]
+Ran 2 tests across 1 file. [29.79s]
 TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
-Ran 13 tests across 1 file. [73.68s]
+Ran 13 tests across 1 file. [75.61s]
 TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
 TEST_SPLIT result shared=153 alone=3 failed=none
 TEST_SPLIT temp removed
