@@ -16,8 +16,9 @@ This file holds the results that are committed.
 | Command 2: held refusal codes `turn_running` / `rotation_held` (`rotateRefusal`) | 1 fail, function missing (`before-fix-refusal-code.log`) | 25 pass (`after-fix-refusal-code.log`) |
 | Existing tests pinned to the old limits (`hub.test.ts` age sweep, `hub-text.guards.ts` reason labels) | 2 fail in the unit pre-run | pass with 3 h / 20 MB / 5 |
 
-New tests: 52 TypeScript (40 mutation guards: forced takeover 24, web 11, CLI 5; 12 plain tests) and 39 Android
-(10 mutation guards). Mutation guards: 50 of 91 (55 %).
+New tests, command 1: 52 TypeScript (40 mutation guards: forced takeover 24, web 11, CLI 5; 12 plain tests) and 39 Android
+(10 mutation guards). Command 2: 2 server guards, 21 new or changed web tests (7 guards), 15 Android tests (4 guards).
+Mutation guards overall: 63 of 129 (49 %).
 
 ## B. Isolated test gateway, contract engine, scripted model
 
@@ -44,3 +45,12 @@ See `web-qa.md` (Aside CLI, desktop and phone width, English and Korean) and the
 `~/Documents/zigmini-output/force-rotate-6f7ef2d9/screens/`.
 
 ## D. Final gates
+
+Tree: commit `bcd1fddc` on `origin/dev` `b57d73aa` (origin/dev did not move during the work, so nothing to merge).
+
+| Gate | Result |
+|---|---|
+| Mutation, server-side watchers (59 files, fresh seeds, run 10:48-11:06 KST) | 59 passed, 0 failed, 0 not run, 0 survivors, 1128 s (`mutation-server-files.log`). The watched server files were hash-checked unchanged before the commit (`server-files-at-mutation.sha256`), as main's command 5 allowed. |
+| Mutation, remaining watchers on the final commit (13 web files) | 13 passed, 0 failed, 0 not run, 84 s (`mutation-web-files.log`) |
+| Android gate `./android/build.sh test` (Android lane, on an `android/` tree equal to the commit) | exit 0: core 221 tests (1 skipped), app 744 (10 skipped, the two live-fixture classes), 0 failures, debug APK built |
+| Android mutation `ForceSessionMutationTest` | full sweep seed 644481097: 412 mutants, 139 excluded, 273 killed, 0 survivors; fresh seed 878524017: 20 chosen, 20 killed (`.omo/evidence/mutation/android-force-session-*`) |
