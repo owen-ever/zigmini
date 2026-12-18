@@ -102,9 +102,24 @@ When backpressure occurs on the front transmission, the bridge keeps one pending
 
 ### Keeping busy sessions
 
-The gateway replaces the session file of the main conversation with a new file and passes a handoff note in two cases: the age rotation (the session is older than 6 hours and the conversation has been quiet for 20 minutes) and a manual replacement ("새 세션" (New session)). Both wait only while a main turn runs and while main has an open dialog or question. The bridge also waits while a tool call has no result or async work is alive (a child task, a detached eval cell, a background terminal, a monitor). Unfinished works, unreported work results and inbox decisions do not hold the replacement. They go to the new session (handoff note, `ZGW_WORK_STATE`, one work notice). `rotation` in `/api/health` shows what holds the replacement now.
+The gateway replaces the session file of the main conversation with a new file and passes a handoff note in two cases: the age rotation (the session is older than 3 hours and the conversation has been quiet for 10 minutes) and a manual replacement ("새 세션" (New session)). Both wait only while a main turn runs and while main has an open dialog or question. The bridge also waits while a tool call has no result or async work is alive (a child task, a detached eval cell, a background terminal, a monitor). Unfinished works, unreported work results and inbox decisions do not hold the replacement. They go to the new session (handoff note, `ZGW_WORK_STATE`, one work notice). `rotation` in `/api/health` shows what holds the replacement now.
 
-A manual replacement also proceeds when the main turn holds only residue: a message the engine refused because compaction did not complete (the gateway closes that input and does not send it again), an input no engine run will consume, or a work notice whose send already ended. It still requires the engine to report no running turn, compaction, retry, queued input or question, and known ownership. The residue closes as `interrupted` and is never replayed. Automatic (age, size, compaction count) replacements still wait.
+A manual replacement also proceeds when the main turn holds only residue: a message the engine refused because compaction did not complete (the gateway closes that input and does not send it again), an input no engine run will consume, or a work notice whose send already ended. It still requires the engine to report no running turn, compaction, retry, queued input or question, and known ownership. The residue closes as `interrupted` and is never replayed. Automatic (age, size, compaction count) replacements still wait. Two automatic limits force a replacement: the session file reaches 20 MB, or 5 update compactions have run. `ZGW_SESSION_MAX_AGE_MS` and `ZGW_SESSION_IDLE_MS` override the age and the quiet time.
+
+#### Force a new session
+
+"Force a new session" (web header, Android app) and `zigmini rotate-main --force` move the main conversation to a new session even while it works. An agent conversation is refused; use New session there. The web and the app first show a confirm card. It lists when the change happens, what moves, what stops and the wait limit.
+
+- Running turn: the request never stops it. The gateway schedules the change and switches right after the turn ends. An open approval dialog or a native question still holds it.
+- Background work: detached eval cells, background terminals, tool calls without a result, subtasks inside the main session and other background owners end with the old session. The gateway waits up to 5 minutes for them (`ZGW_SESSION_TAKEOVER_WAIT_MS` changes it), then closes the old session. A detached eval cell has a default run budget of 300 seconds in the engine, so a default cell has ended by then. Terminals and in-process subtasks have no own end, so a longer wait only delays the change. While it waits, the web and the app show "Forced change: waiting for background work (until {time})".
+- Never wait: monitors and subtasks in their own process (category tasks). An unfinished goal or todo list doesn't hold the change either.
+- Handoff memo: the gateway writes the unfinished goal, the unfinished todo items, the subtasks that keep running and the list of stopped items (including monitors) into the memo.
+- Subtasks: after the switch the gateway sends a cross-session `task_send` (all_scope) to each category subtask that still runs. Its later results and completion notices then go to the new main session.
+- New turn: the gateway then sends the memo to the new session once, as its own turn. The new main checks how far each item got before it continues. Nothing the old session did is sent again. When nothing was carried or stopped, no extra turn starts, and the memo goes with the next message.
+- Restart: the schedule lives only in the running gateway. A gateway restart drops it.
+- Status: `/api/health` shows it under `rotation.<conversation>.takeover` (`requestedAt`, `waitUntil`, `waiting`). The `session.force` event reports `scheduled`, `waiting`, `done` or `failed`. The chat also gets notices.
+- Known limit (bug 627, engine): a category subtask that finishes in the short gap while no main session owns it loses its answer.
+- Known limit (bug 629): a reconnected subtask is not in the new session's own task list. If main rotates again before it ends, that rotation doesn't wait for it, reconnect it or name it in the memo.
 
 Context cleanup is left to the native automatic compaction of the engine. One failed or cancelled compaction keeps the session and does not send the existing input again. When two blocking compactions of the same session fail in a row (one count per request ID; a completed compaction resets the count; a cancelled one neither counts nor resets), the gateway opens a fresh session without waiting for the old one. The old session is detached first, so its late output does not reach the conversation, and it gets one abort and one close attempt. Its file stays on disk. The handoff note names that file and carries only the recent exchange; read only the end of the file when more context is needed. Works, decisions and messages not yet sent carry over; refused messages and past answers or approvals are not replayed. With an older runtime that does not report a ready state, it does not assume idle and keeps the existing session.
 
@@ -165,6 +180,7 @@ With engine `5.1.51-zgw.8` (manifest revision 8, improvement 357), an empty, abn
 
 ```bash
 zigmini rotate-main [--restart] [--wait <seconds>] [--foreground]
+zigmini rotate-main --force [--wait <seconds>] [--foreground]
 ```
 
 - Permission: running it on the production gateway is an operational action. It needs the operator's permission every time, and the command doesn't replace that permission. An agent, the main session included, must ask first. `--restart` also stops every running engine work, the same as `zigmini stop`.
@@ -174,6 +190,7 @@ zigmini rotate-main [--restart] [--wait <seconds>] [--foreground]
 - Check after rotation: on `session.rotated` it checks the session files. The previous file is main's thread before the rotation and exists on disk. The new file differs from it, sits in the same folder and has a `zgw-main-` name.
 - `--restart`: it waits for main as above. Then it checks that no main session record is parked for the next engine (`<agent dir>/rpc-host-daemon/*/handover-parked/*.json`). If one exists, it stops before it touches the gateway. Next it runs `zigmini stop` and waits up to 60 s until every gateway, bridge and engine process of this install is gone. It checks the parked records again. If a main record is there now, it stops and doesn't start the gateway, and the operator runs `zigmini start` after checking. Otherwise it runs `zigmini start`, waits for ready health, waits for main and sends the rotation. If stop fails, processes stay or start fails, it starts the gateway again (one retry) and never sends the rotation. It doesn't use `zigmini restart`. Like `zigmini restart`, it needs the permission consent.
 - Log: `<home>/logs/rotate-main.log` (default `~/.zigmini/logs/rotate-main.log`). Each step is one line: ISO time, `[runner pid]`, step and result.
+- `--force`: it sends the forced request ("Force a new session") once the gateway is ready. It doesn't wait for main's turn; the gateway schedules the change. Then it follows the progress in the log until `ROTATED`, `FAILED` or `TIMEOUT`. On `TIMEOUT` the schedule can still be in the gateway. `--force` with `--restart` is a usage error.
 - Results: `ROTATED` (exit 0), `FAILED` (1), `BLOCKED` (3), `TIMEOUT` (4).
 
 ### Agent rule files
@@ -713,6 +730,7 @@ another process, including for a read-only query.
 
 Persistent terminal monitors no longer hold age, manual, or size rotation. Closing the old session stops its
 monitors. The gateway does not transfer or re-arm them; keep long-lived monitoring in a separate OMO process.
+A forced new session lists the stopped monitors in the handoff memo.
 
 ## Security notes
 

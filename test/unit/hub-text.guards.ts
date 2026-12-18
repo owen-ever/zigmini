@@ -40,16 +40,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "rotation-reasons-are-named-in-the-asked-language", run: (m) => withHub(m, async ({ hub }) => {
 		const label = (reason: string, lang: "en" | "ko") => (hub as unknown as { reasonLabel(reason: string, lang: string): string }).reasonLabel(reason, lang);
-		strictEqual(label("size", "en"), "the session file reached 50 MB");
-		strictEqual(label("size", "ko"), "세션 파일이 50MB에 닿음");
-		strictEqual(label("compactions", "en"), "compaction ran 10 more times");
-		strictEqual(label("compactions", "ko"), "압축이 10번 더 이어짐");
+		strictEqual(label("size", "en"), "the session file reached 20 MB");
+		strictEqual(label("size", "ko"), "세션 파일이 20MB에 닿음");
+		strictEqual(label("compactions", "en"), "compaction ran 5 more times");
+		strictEqual(label("compactions", "ko"), "압축이 5번 더 이어짐");
 		ok(label("compaction_failed", "en").startsWith("the conversation summary failed "));
 		ok(label("compaction_failed", "ko").startsWith("대화 요약이 "));
 		strictEqual(label("manual", "en"), "requested directly");
 		strictEqual(label("manual", "ko"), "직접 요청");
-		strictEqual(label("age", "en"), "the session passed 6 hours and is idle");
-		strictEqual(label("age", "ko"), "세션이 6시간을 넘겨 쉬는 중");
+		strictEqual(label("manual_force", "en"), "forced by the user while work was in progress");
+		strictEqual(label("manual_force", "ko"), "사용자가 작업 중에 강제로 새 세션을 요청함");
+		strictEqual(label("age", "en"), "the session passed 3 hours and is idle");
+		strictEqual(label("age", "ko"), "세션이 3시간을 넘겨 쉬는 중");
 	}) },
 	{ name: "a-refused-compact-notice-is-said-in-the-ui-language-and-a-protected-payload-fails", run: (m) => withHub(m, async ({ hub, events }) => {
 		const refuse = (protectedPayload: boolean) =>

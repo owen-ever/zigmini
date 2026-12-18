@@ -468,6 +468,17 @@ object ClientMessages {
         put("data", JsonObject(emptyMap()))
     }
 
+    /** Asks what a forced new session would move and stop now; the gateway answers this socket with `conversation.force.preview`. */
+    fun forcePreview(conv: String): String = frame("conversation.force.preview") {
+        put("conv", conv)
+    }
+
+    /** Schedules the forced new session; a refusal comes back as an `error` frame (`force_agent_unsupported` for an agent conversation). */
+    fun forceRotate(conv: String): String = frame("conversation.rotate") {
+        put("conv", conv)
+        put("force", true)
+    }
+
     /**
      * A chat-card answer. When the card's decision is known, [expectedRevision] and [submissionId] let the gateway apply it
      * only against the revision the user saw; without them it checks the live request itself (older clients).

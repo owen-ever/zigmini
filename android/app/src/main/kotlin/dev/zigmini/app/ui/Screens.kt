@@ -113,6 +113,7 @@ import dev.zigmini.app.InboxNotice
 import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.inboxFocusDone
 import dev.zigmini.app.inboxNoticeOf
+import dev.zigmini.app.ForceRequest
 import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
@@ -195,6 +196,10 @@ import dev.zigmini.core.DecisionView
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.MAIN_CONV
 import dev.zigmini.core.accepts
+import dev.zigmini.core.canForceSession
+import dev.zigmini.core.forceDialog
+import dev.zigmini.core.forceSessionLabel
+import dev.zigmini.core.sessionForceLine
 import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.responseOf
 import dev.zigmini.core.view
@@ -230,6 +235,10 @@ class AppActions(
     val revokeHostDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
     val removeAttachment: (String) -> Unit = {},
     val interrupt: () -> Unit = {},
+    /** The model menu's "강제 새 세션" and the two buttons of its dialog (plan force-rotate-6f7ef2d9). */
+    val openForceSession: () -> Unit = {},
+    val confirmForceSession: () -> Unit = {},
+    val closeForceSession: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
     val decideHeld: (String, Boolean) -> Unit = { _, _ -> },
     val reloadSecurity: () -> Unit = {},
@@ -714,6 +723,7 @@ fun ChatScreen(
     }
     // The message list keeps its scroll position while the work status screen stands in for it.
     val messages = rememberSaveableStateHolder()
+    state.forceRequest?.let { ForceSessionDialog(it, actions.confirmForceSession, actions.closeForceSession) }
     Column(Modifier.fillMaxSize()) {
         ChatHeader(state, actions, inboxButton, onVersion)
         if (state.statusOpen) {
@@ -744,6 +754,9 @@ fun ChatScreen(
                 waiting = state.confirmationBadge, openInbox = { actions.setInboxOpen(true) })
         }
         state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
+        sessionForceLine(state.forceStatus, LocalUiLanguage.current)?.let {
+            Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("force-session-status"))
+        }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         val bottom = chatBottomRowsOf(state.memoOpen, state.appUpdate != null)
         if (bottom.appUpdate) state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
@@ -897,7 +910,9 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
             }
         },
         inbox = { InboxButton(state.confirmationBadge, inboxButton) { actions.setInboxOpen(true) } },
-        model = models?.let { info -> @Composable { ModelPicker(info, state.switchingModel, actions.setModel) } },
+        model = models?.let { info ->
+            @Composable { ModelPicker(info, state.switchingModel, actions.setModel, force = actions.openForceSession.takeIf { canForceSession(state.chat.conv) }) }
+        },
         voice = if (state.voiceAvailable) { { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } } } else null,
     )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
@@ -1030,9 +1045,12 @@ private fun CountBadge(count: Int) {
 
 internal val PROVIDER_LABELS = mapOf("anthropic-subscription" to "Claude", "chatgpt-subscription" to "GPT")
 
-/** The omo model in use; tapping lists what omo offers, grouped by provider, and switches on pick. */
+/**
+ * The omo model in use; tapping lists what omo offers, grouped by provider, and switches on pick. The menu ends with
+ * "강제 새 세션" when [force] is given: the main conversation only (plan force-rotate-6f7ef2d9).
+ */
 @Composable
-private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit) {
+private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit, force: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         PillButton(
@@ -1061,6 +1079,17 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
                         modifier = Modifier.testTag("model-option"),
                     )
                 }
+            }
+            if (force != null) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.neutral))
+                DropdownMenuItem(
+                    text = { Text(forceSessionLabel(LocalUiLanguage.current)) },
+                    onClick = {
+                        open = false
+                        force()
+                    },
+                    modifier = Modifier.testTag("force-session"),
+                )
             }
         }
     }
@@ -2669,6 +2698,53 @@ internal fun VersionNoticeBar(
             }
         }
     }
+}
+
+/** A dialog line that is not a heading shows at most this many rows: a goal or a list of names can be long. */
+private const val FORCE_LINE_ROWS = 4
+
+/** A hairline at one edge of a scrolling list, drawn only while more of the list lies beyond that edge. */
+@Composable
+private fun ScrollEdge(more: Boolean) {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(if (more) Zig.neutral else Color.Transparent))
+}
+
+/**
+ * The forced-new-session confirm (plan force-rotate-6f7ef2d9), a Material dialog like the update confirm of
+ * [VersionNoticeBar]. The gateway's preview says what the change moves and stops; the lines scroll and the buttons stay.
+ * "강제 교체" is offered only for a preview that allows the change: until the gateway answers, and for a refusal, only 취소.
+ */
+@Composable
+internal fun ForceSessionDialog(request: ForceRequest, confirm: () -> Unit, close: () -> Unit) {
+    val lang = LocalUiLanguage.current
+    val dialog = remember(request.preview, lang) { forceDialog(request.preview, lang) }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(dialog.title) },
+        text = {
+            val scroll = rememberScrollState()
+            Column {
+                ScrollEdge(more = scroll.canScrollBackward)
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("force-session-text"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for (line in dialog.lines) {
+                        if (line.heading) {
+                            Text(line.text, color = Zig.text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+                        } else {
+                            Text(line.text, maxLines = FORCE_LINE_ROWS, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                ScrollEdge(more = scroll.canScrollForward)
+            }
+        },
+        confirmButton = {
+            dialog.confirm?.let { label -> TextButton(onClick = confirm, modifier = Modifier.testTag("force-session-confirm")) { Text(label) } }
+        },
+        dismissButton = { TextButton(onClick = close, modifier = Modifier.testTag("force-session-cancel")) { Text(dialog.cancel) } },
+    )
 }
 
 /** The "새 앱 버전" row: the served version, the unknown-sources hint and the download button. */

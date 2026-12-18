@@ -48,6 +48,11 @@ import dev.zigmini.app.ui.HttpImageLoader
 import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.ConversationActivity
+import dev.zigmini.core.ForcePreview
+import dev.zigmini.core.SessionForce
+import dev.zigmini.core.canForceSession
+import dev.zigmini.core.forcePreviewOf
+import dev.zigmini.core.sessionForceOf
 import dev.zigmini.core.DEVICE_COOKIE
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
@@ -177,6 +182,12 @@ private class Session(@Volatile var entry: GatewayEntry?, @Volatile var credenti
 
 enum class Screen { Loading, Pairing, Chat, Unreachable }
 
+/**
+ * The forced-new-session dialog (plan force-rotate-6f7ef2d9): the conversation the gateway was asked about and its
+ * preview, null until the gateway answers.
+ */
+data class ForceRequest(val conv: String, val preview: ForcePreview? = null)
+
 data class UiState(
     val serverUrl: String = DEFAULT_SERVER,
     val screen: Screen = Screen.Loading,
@@ -221,6 +232,10 @@ data class UiState(
     /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
     val models: ModelInfo? = null,
     val switchingModel: Boolean = false,
+    /** The open forced-new-session dialog; null shows none. */
+    val forceRequest: ForceRequest? = null,
+    /** This conversation's `session.force` status on the current socket connection: live only, so a lost connection clears it. */
+    val forceStatus: SessionForce? = null,
     val recording: Boolean = false,
     val voiceBusy: Boolean = false,
     val notice: String? = null,
@@ -819,6 +834,7 @@ class AppModel internal constructor(
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, accounts = AccountsState(),
+                forceRequest = null, forceStatus = null,
             )
         }
     }
@@ -860,6 +876,9 @@ class AppModel internal constructor(
                 securityBaseline = if (state == GatewaySocket.State.OPEN) it.securityBaseline else it.securityBaseline.copy(loading = false, busy = false),
                 // The attention notice belongs to the connection that reported it; the next snapshot carries the current one.
                 accounts = if (state == GatewaySocket.State.OPEN) it.accounts else it.accounts.copy(attention = emptyList(), loading = false),
+                // The preview answers one socket and the status is never stored: neither outlives the connection.
+                forceRequest = if (state == GatewaySocket.State.OPEN) it.forceRequest else null,
+                forceStatus = if (state == GatewaySocket.State.OPEN) it.forceStatus else null,
             )
         }
         if (state != GatewaySocket.State.OPEN) {
@@ -1021,6 +1040,14 @@ class AppModel internal constructor(
                 _ui.update { it.copy(versionNotice = notice, gatewayVersion = notice.current) }
             }
             "accounts.attention" -> accountsAttentionOf(e.data)?.let(::applyAccountsAttention)
+            // Only the answer for the conversation asked about fills the open dialog.
+            "conversation.force.preview" -> _ui.update { state ->
+                val request = state.forceRequest?.takeIf { it.conv == e.conv } ?: return@update state
+                state.copy(forceRequest = request.copy(preview = forcePreviewOf(e.data)))
+            }
+            "session.force" -> sessionForceOf(e.data)?.let { status ->
+                _ui.update { if (e.conv == it.chat.conv) it.copy(forceStatus = status) else it }
+            }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
             // Every conversation's decisions: the inbox and its badge are global.
@@ -1935,6 +1962,26 @@ class AppModel internal constructor(
     fun interrupt() {
         sendFrame(ClientMessages.interrupt(_ui.value.chat.conv))
     }
+
+    /**
+     * The model menu's "강제 새 세션" (plan force-rotate-6f7ef2d9): asks the gateway what a forced change of this conversation
+     * would move and stop. The dialog opens at once and waits for the answer; nothing opens when the request was not sent.
+     */
+    fun openForceSession() {
+        val conv = _ui.value.chat.conv
+        if (!canForceSession(conv)) return
+        if (sendFrame(ClientMessages.forcePreview(conv))) _ui.update { it.copy(forceRequest = ForceRequest(conv)) }
+    }
+
+    /** The dialog's "강제 교체": schedules the change its preview allowed and closes the dialog. A refusal arrives as an `error` frame. */
+    fun confirmForceSession() {
+        val request = _ui.value.forceRequest ?: return
+        if (request.preview?.available != true) return
+        _ui.update { it.copy(forceRequest = null) }
+        sendFrame(ClientMessages.forceRotate(request.conv))
+    }
+
+    fun closeForceSession() = _ui.update { it.copy(forceRequest = null) }
 
     /**
      * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.

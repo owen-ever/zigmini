@@ -77,6 +77,7 @@
         </span>
         <span class="model-pending" id="model-pending" hidden></span>
         <button class="text-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">New session</button>
+        <button type="button" class="text-btn" id="force-session" data-tip-keep data-i18n="head.forceSession" data-i18n-tip="head.forceSession.tip">Force a new session</button>
         <button class="text-btn" id="toggle-voice" data-tip-keep data-i18n-tip="head.voice.tip" aria-pressed="true">Voice on</button>
         <button class="text-btn" id="voice-install" data-tip-keep data-i18n-tip="head.voiceInstall.tip" hidden>Install voice</button>
         <button class="text-btn" id="toggle-clap" data-tip-keep data-i18n-tip="head.clap.tip" aria-pressed="false">Clap detection off</button>
@@ -353,6 +354,23 @@
     <div class="dev-log" id="dev-log"></div>
   </aside>
 </div>
+<!-- Work 6f7ef2d9: the confirm card of a forced session change, the page's one native modal dialog. app.js draws its title, body
+     and button labels from web/force-session.js. -->
+<dialog class="force-dialog" id="force-dialog" aria-labelledby="force-title">
+  <div class="settings-card force-card">
+    <header class="settings-head">
+      <h2 class="settings-title" id="force-title">Force a new session</h2>
+    </header>
+    <div class="settings-body" id="force-body"></div>
+    <footer class="force-foot">
+      <p class="enroll-message error" id="force-note" role="status" aria-live="polite"></p>
+      <div class="update-buttons">
+        <button type="button" class="text-btn danger" id="force-confirm">Force change</button>
+        <button type="button" class="text-btn" id="force-cancel">Cancel</button>
+      </div>
+    </footer>
+  </div>
+</dialog>
 <script src="/vendor/marked.umd.js"></script>
 <script src="/vendor/purify.min.js"></script>
 <script src="/vendor/qrcode.js"></script>

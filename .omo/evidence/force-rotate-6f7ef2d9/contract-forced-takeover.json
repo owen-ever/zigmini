@@ -1,0 +1,97 @@
+{
+  "case1": {
+    "answerSeq": 10,
+    "turnCompletedSeq": 12,
+    "rotatedSeq": 14,
+    "preview": {
+      "available": true,
+      "reason": null,
+      "scheduled": null,
+      "turnRunning": true,
+      "dialogs": 0,
+      "questions": 0,
+      "waitMs": 20000,
+      "carry": {
+        "works": 0,
+        "decisions": 3,
+        "goal": null,
+        "todos": [],
+        "children": []
+      },
+      "cut": {
+        "cells": [],
+        "terminals": [],
+        "monitors": [],
+        "tools": [],
+        "inProcess": [],
+        "other": []
+      },
+      "unknown": []
+    }
+  },
+  "case2": {
+    "childId": "st_01a28665",
+    "rotatedSeq": 31,
+    "completionAnswer": "FT_COMPLETION_SEEN st_01a28665",
+    "reattached": "<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\n- /tasks shows this session's children; task_output is for one midpoint status or transcript peek (mode:\"tail\" for recent output).\n- task_send always steers a message into the addressed child, while task_cancel ends it.\n- Team mail is steered into the recipient's running turn. Use task_send for updates; team mail never queues as editable follow-up work.\nIf no independent work remains, end your turn.\n</omo-senpi-task>\n<environment_context>\n  <cwd><tmp>  <current_date>2026-12-17</current_date>\n</environment_context>\n{\"handoff\":\"[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (사용자가 작업 중에 강제로 새 세션을 요청함).\\n이전 세션의 전체 기록은 <tmp> 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.\\n열린 결정(받은편지함). 사용자의 답은 ZGW_DECISION_COMMAND로 옵니다:\\n- b53bf06c-f590-44ca-83b6-6899279cb16d: Expired ordinary fixture (needs_review)\\n- 59b58d8b-7a9a-4aa6-9e3c-e6a5fe979f06: Required permission display fixture (needs_review)\\n- 43aac77b-9fba-46cd-9cb2-295d45057bdb: Pending display fixture (needs_review)\\n강제 교체 인계(게이트웨이가 이전 세션에서 읽은 상태입니다):\\n- 계속 도는 하위 작업(별도 프로세스의 카테고리 작업). 게이트웨이가 새 세션에서 task_send(all_scope: true)로 다시 연결합니다. task_output은 새 세"
+  },
+  "case3": {
+    "waiting": {
+      "state": "waiting",
+      "requestedAt": "2026-12-17T23:45:49.427Z",
+      "waitUntil": "2026-12-17T23:46:09.489Z",
+      "waiting": [
+        "eval_cells",
+        "terminals"
+      ]
+    },
+    "rotatedAt": "2026-12-17T23:46:09.554Z",
+    "cut": {
+      "cells": [
+        {
+          "id": "ft_cell_3",
+          "label": "FT detached cell",
+          "startedAt": "2026-12-17T23:45:19.362Z"
+        }
+      ],
+      "terminals": [
+        {
+          "id": "bash_1",
+          "label": "sleep 600; echo FT_LATE_BG",
+          "startedAt": "2026-12-17T23:45:19.088Z"
+        }
+      ],
+      "monitors": []
+    }
+  },
+  "case4": {
+    "actionId": "conv:main::97b85699-3b02-4758-a00b-77d92575e596",
+    "health": {
+      "blocked": true,
+      "blockedSince": null,
+      "blockers": [
+        {
+          "kind": "main_turn",
+          "state": "running"
+        },
+        {
+          "kind": "main_turn",
+          "state": "unfinished_turn"
+        },
+        {
+          "kind": "question",
+          "id": "conv:main::97b85699-3b02-4758-a00b-77d92575e596"
+        }
+      ],
+      "takeover": {
+        "requestedAt": "2026-12-17T23:46:09.888Z",
+        "waitUntil": null,
+        "waiting": []
+      }
+    }
+  },
+  "case5": {
+    "from": true,
+    "reason": "size"
+  }
+}

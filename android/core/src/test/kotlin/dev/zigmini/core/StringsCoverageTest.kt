@@ -2,6 +2,7 @@ package dev.zigmini.core
 
 import dev.zigmini.core.strings.AgentProfileStrings
 import dev.zigmini.core.strings.ChatStrings
+import dev.zigmini.core.strings.ForceSessionStrings
 import dev.zigmini.core.strings.GatewayUpdateStrings
 import dev.zigmini.core.strings.ManualStrings
 import dev.zigmini.core.strings.NotifyRoutingStrings
@@ -15,6 +16,7 @@ class StringsCoverageTest {
         val all = mapOf(
             "Chat" to ChatStrings, "TurnStats" to TurnStatsStrings, "WorkStatus" to WorkStatusStrings, "NotifyRouting" to NotifyRoutingStrings,
             "AgentProfile" to AgentProfileStrings, "GatewayUpdate" to GatewayUpdateStrings, "Manual" to ManualStrings,
+            "ForceSession" to ForceSessionStrings,
         )
         for ((name, dict) in all) assertEquals(emptyList<String>(), I18n.blankKeys(dict), name)
     }

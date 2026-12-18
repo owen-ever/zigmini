@@ -77,6 +77,36 @@ test("socketRotate reports a gateway that is not listening", async () => {
 	expect((await rm.socketRotate(`ws://127.0.0.1:${port}/ws`, 10_000)).kind).toBe("error");
 });
 
+test("socketForceRotate sends one forced rotate, reports session.force frames and ends on the rotated event", async () => {
+	const seen: unknown[] = [];
+	const states: rm.ForceState[] = [];
+	const url = gateway((send, message) => {
+		seen.push(message);
+		send({ type: "session.force", conv: "work-x", data: { state: "failed", message: "other conversation" } });
+		send({ type: "session.force", conv: "main", data: { state: "scheduled", requestedAt: "2026-12-17T00:00:00.000Z" } });
+		// A conversation event (it carries seq), such as the running turn's own error, is not the answer to this request.
+		send({ type: "error", conv: "main", seq: 7, data: { message: "model error in the running turn" } });
+		send({ type: "session.rotated", conv: "main", data: { reason: "manual_force", from: FROM, to: TO } });
+	});
+	expect(await rm.socketForceRotate(url, 10_000, (state) => states.push(state))).toEqual({ kind: "rotated", before: FROM, from: FROM, to: TO });
+	expect(seen).toEqual([{ type: "conversation.rotate", conv: "main", force: true }]);
+	expect(states).toEqual([{ state: "scheduled", requestedAt: "2026-12-17T00:00:00.000Z" } as rm.ForceState]);
+});
+
+test("socketForceRotate ends on a failed state, a refusal, a closed socket and its time limit", async () => {
+	const states: rm.ForceState[] = [];
+	const ignore = () => {};
+	const failed = gateway((send) => send({ type: "session.force", conv: "main", data: { state: "failed", message: "handoff_failed" } }));
+	expect(await rm.socketForceRotate(failed, 10_000, (state) => states.push(state))).toEqual({ kind: "failed", message: "handoff_failed" });
+	expect(states.map((state) => state.state)).toEqual(["failed"]);
+	const refused = gateway((send) => send({ type: "error", conv: "main", data: { message: "maintenance_held" } }));
+	expect(await rm.socketForceRotate(refused, 10_000, ignore)).toEqual({ kind: "error", message: "maintenance_held" });
+	const closing = gateway(() => { for (const server of servers) server.stop(true); });
+	expect((await rm.socketForceRotate(closing, 10_000, ignore)).kind).toBe("closed");
+	const silent = gateway(() => {});
+	expect(await rm.socketForceRotate(silent, 300, ignore)).toEqual({ kind: "timeout" });
+});
+
 test("parkedMainSessions finds only main session records in every engine host folder", () => {
 	const dir = temp();
 	expect(rm.parkedMainSessions(dir)).toEqual([]);
@@ -128,11 +158,13 @@ test("rotateCommand detaches by default with the runner arguments and names the 
 	const io = launchdIo();
 	const launched: rm.RotateOptions[] = [];
 	expect(await rm.rotateCommand(["--restart", "--wait", "30"], io.deps, ctx, (_ctx, options) => { launched.push(options); return 4242; })).toBe(rm.EXIT_OK);
-	expect(launched).toEqual([{ restart: true, waitMs: 30_000, foreground: false }]);
+	expect(launched).toEqual([{ restart: true, force: false, waitMs: 30_000, foreground: false }]);
 	expect(io.out.join("")).toContain("pid 4242");
 	expect(io.out.join("")).toContain(join(ctx.paths.logs, "rotate-main.log"));
 	expect(await rm.rotateCommand(["--wait", "zero"], io.deps, ctx, () => { throw new Error("must not launch"); })).toBe(rm.EXIT_USAGE);
 	expect(io.err.join("")).toContain("--wait");
+	expect(await rm.rotateCommand(["--force"], io.deps, ctx, () => 4343)).toBe(rm.EXIT_OK);
+	expect(io.out.join("")).toContain("pid 4343, 모드 강제 교체");
 });
 
 test("logLine writes one line with time, runner pid, step and result", () => {
@@ -142,6 +174,8 @@ test("logLine writes one line with time, runner pid, step and result", () => {
 test("the CLI help lists rotate-main with its options", () => {
 	expect(HELP).toContain("rotate-main [--restart] [--wait <초>] [--foreground]");
 	expect(HELP).toContain("rotate-main.log");
+	expect(HELP).toContain("[--foreground] [--force]");
+	expect(rm.ROTATE_HELP).toContain("[--force]");
 });
 
 test("the gateway answers a held rotation with the shared message the runner waits on", async () => {

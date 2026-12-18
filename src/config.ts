@@ -27,6 +27,8 @@ export interface GatewayConfig {
 	sessionMaxAgeMs: number;
 	sessionIdleMs: number;
 	sessionSweepMs: number;
+	/** Work 6f7ef2d9: ZGW_SESSION_TAKEOVER_WAIT_MS, a forced new session's wait for background work; unset keeps the Hub's five minutes. */
+	sessionTakeoverWaitMs: number | undefined;
 	transcriptDir: string;
 	mediaDir: string;
 	/** The media folder's path on the Mac when the gateway runs in a container (told to the agent with attachments). */
@@ -77,9 +79,11 @@ export function loadConfig(): GatewayConfig {
 		ttsVoice: process.env.ZGW_TTS_VOICE || null,
 		ttsSummaryModels: env("ZGW_TTS_SUMMARY_MODELS", "anthropic-subscription=claude-sonnet-5,chatgpt-subscription=gpt-6-luna-fast"),
 		approvalTimeoutMs: Number(env("ZGW_APPROVAL_TIMEOUT_MS", String(10 * 60 * 1000))),
-		sessionMaxAgeMs: Number(env("ZGW_SESSION_MAX_AGE_MS", String(6 * 60 * 60 * 1000))),
-		sessionIdleMs: Number(env("ZGW_SESSION_IDLE_MS", String(20 * 60 * 1000))),
+		// Work 6f7ef2d9 (user decision 2026-12-18): 3 h and 10 quiet minutes (6 h and 20 minutes before); src/hub.ts keeps the same defaults.
+		sessionMaxAgeMs: Number(env("ZGW_SESSION_MAX_AGE_MS", String(3 * 60 * 60 * 1000))),
+		sessionIdleMs: Number(env("ZGW_SESSION_IDLE_MS", String(10 * 60 * 1000))),
 		sessionSweepMs: Number(env("ZGW_SESSION_SWEEP_MS", String(5 * 60 * 1000))),
+		sessionTakeoverWaitMs: env("ZGW_SESSION_TAKEOVER_WAIT_MS", "") === "" ? undefined : Number(env("ZGW_SESSION_TAKEOVER_WAIT_MS", "")),
 		transcriptDir: paths.transcripts,
 		mediaDir: paths.media,
 		mediaHostDir: process.env.ZGW_MEDIA_HOST_DIR || null,
