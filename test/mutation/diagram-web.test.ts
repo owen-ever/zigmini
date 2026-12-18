@@ -79,6 +79,7 @@ const REPLACEMENTS: readonly (readonly [string, string])[] = [
 	["if (event.key !== \"Enter\" && event.key !== \" \") return;", "if (event.key !== \" \") return;"],
 	["svg.replaceChildren(...edgeGroups);", "svg.replaceChildren(...edgeGroups); return;"],
 	["token.type === \"code\" && token.lang === \"zigmini-diagram\"", "token.type === \"code\""],
+	["(Number(!x.adjacent) - Number(!y.adjacent))", "0"],
 ];
 
 function candidates(source: string, replacements: typeof REPLACEMENTS, group?: "marked"): Mutant[] {

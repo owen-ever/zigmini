@@ -244,6 +244,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 						}
 					}
 				});
+				if (name === "v2 groups labels and both ways") {
+					// API leaves to the miss label (adjacent) and to Cache (gutter): the gutter line takes the right port.
+					const start = (index: number) => pathPoints(svg.children[index]?.children[0]?.attributes.d ?? "")[0]?.[0]?.[0] ?? NaN;
+					ok(start(1) > start(2), `${name} gutter exit right of the adjacent exit`);
+				}
 				const entries = svg.children.flatMap((group) => pathPoints(group.children[0]?.attributes.d ?? "").map((line) => line.at(-1)?.join(",")));
 				strictEqual(new Set(entries).size, entries.length, `${name} two lines never end on one point`);
 				const right = Math.max(...boxes.map(({ box }) => box.right - bounds.left));

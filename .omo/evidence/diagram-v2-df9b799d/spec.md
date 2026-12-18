@@ -203,3 +203,7 @@ block stays an ordinary code block. This is the current, accepted behaviour.
 - Bottom reserve: when a back edge's line starts in the last row (its source row, or its label row when labeled),
   reserve one row gap (48, or 72 with groups) below the last row so its band stays inside the scroll area.
 - Every non-adjacent segment has its own gutter x; no two lines end on the same point.
+- Ports: at an exit and at an entry, adjacent segments come first (sorted by the other end's column, then edge index)
+  and gutter segments last, so a line that turns right to the gutter never crosses another line under the item.
+- An empty fence (closing line right after the opening line) is not an exact fence on either platform: it stays an
+  ordinary code block, no notice (the web expression needs one body line).

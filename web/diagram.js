@@ -441,8 +441,10 @@ function versionTwoRoutes(diagram, layout, boxes, labelBoxes, bounds, grouped) {
 	});
 	const port = (key, list, pick) => {
 		const entry = items.get(key);
+		// Gutter lines run to the right edge, so they take the rightmost port and never cross a line under the item.
 		const sorted = list.filter((segment) => segment[pick] === key)
-			.sort((x, y) => (x[pick === "start" ? "b" : "a"].col - y[pick === "start" ? "b" : "a"].col) || (x.index - y.index));
+			.sort((x, y) => (Number(!x.adjacent) - Number(!y.adjacent))
+				|| (x[pick === "start" ? "b" : "a"].col - y[pick === "start" ? "b" : "a"].col) || (x.index - y.index));
 		return new Map(sorted.map((segment, k) => [segment,
 			entry.centre ? entry.left + entry.width / 2 : entry.left + entry.width * (k + 1) / (sorted.length + 1)]));
 	};

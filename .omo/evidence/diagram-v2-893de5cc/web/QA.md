@@ -41,3 +41,12 @@
 
 - In one early run the loop node click left the live region empty. Four later runs (desktop and phone, mouse and
   `element.click()`) announced and highlighted correctly; the early run's cause was not found.
+
+## Before (origin/dev 2441827fb, same fixture texts)
+
+- `web-desktop-before-1..4.png`, `web-phone-before-1..4.png`: the v1 flow draws; the v2 groups block, the v2 loop
+  block and the v1 block with an edge label all show as raw one-line JSON code blocks with no reason.
+- The before worktree was removed after the captures; both QA servers printed `DIAGRAM_QA_CLEANED`.
+
+Screenshots are local evidence (`.omo/**/*.png` is not committed); a copy is kept for the report under
+`~/Documents/zigmini-output/diagram-v2-893de5cc/`.
