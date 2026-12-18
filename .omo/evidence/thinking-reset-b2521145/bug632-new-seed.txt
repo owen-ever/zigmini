@@ -1,0 +1,35 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation rotation-ownership
+$ bun scripts/mutation-run.ts rotation-ownership
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=4320
+MUTATION_RUN contract engine $TMPDIR_C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/rotation-ownership.test.ts:
+MUTATION_SEED seed=662824883 sample=16 candidates=55 excluded=1
+MUTATION_CONTROL ms=243 limit=10000
+MUTANT {"file":"src/hub.ts","line":3140,"operator":"number-shift","before":"...(open.length > 0","after":"...(open.length > 1","killedBy":"an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: the next session gets the open decision"}
+MUTANT {"file":"host/omo-bridge/continuity-control.ts","line":166,"operator":"equality-flip","before":"if (!record(part) || part.type !== \"toolCall\") continue;","after":"if (!record(part) || part.type === \"toolCall\") continue;","killedBy":"a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: the open eval call is listed by its name"}
+MUTANT {"file":"src/hub.ts","line":3137,"operator":"number-shift","before":"this.workSummary(conv).length > 0","after":"this.workSummary(conv).length > 1","killedBy":"an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: the next session is told where the works are"}
+MUTANT {"file":"src/hub.ts","line":3096,"operator":"logical-flip","before":"blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));","after":"blocker.kind === \"main_turn\" && (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));","killedBy":"an-age-or-manual-rotation-waits-only-for-a-main-turn: the health lists only the main turn"}
+MUTANT {"file":"host/omo-bridge/continuity-control.ts","line":246,"operator":"relational-flip","before":"if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");","after":"if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count >= 0)) return result(\"native_wake_ownership\");","killedBy":"a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: an empty session is ready"}
+MUTANT {"file":"src/hub.ts","line":3399,"operator":"logical-flip","before":"now - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&","after":"now - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) ||","killedBy":"an-age-rotation-waits-the-full-quiet-time: one millisecond short of the quiet time"}
+MUTANT {"file":"src/hub.ts","line":3394,"operator":"negation-removal","before":"if (!used) return false;","after":"if (used) return false;","killedBy":"an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":3391,"operator":"boolean-flip","before":"if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;","after":"if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, true)) return false;","killedBy":"an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: a work's question does not hold main"}
+MUTANT {"file":"src/hub.ts","line":3391,"operator":"boolean-flip","before":"if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;","after":"if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return true;","killedBy":"an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line"}
+MUTANT {"file":"src/hub.ts","line":3400,"operator":"relational-flip","before":"quietFor >= (this.options.rotation?.idleMs ?? ROTATE_IDLE_MS)","after":"quietFor > (this.options.rotation?.idleMs ?? ROTATE_IDLE_MS)","killedBy":"an-age-rotation-waits-the-full-quiet-time: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":3391,"operator":"logical-flip","before":"if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;","after":"if (!conv.threadId?.startsWith(\"/\") && this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;","killedBy":"an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line"}
+MUTANT {"file":"src/hub.ts","line":3391,"operator":"statement-deletion","before":"if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;","after":"","killedBy":"an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line"}
+MUTANT {"file":"host/omo-bridge/continuity-control.ts","line":164,"operator":"logical-flip","before":"if (entry.message?.role !== \"assistant\" || !Array.isArray(entry.message.content)) continue;","after":"if (entry.message?.role !== \"assistant\" && !Array.isArray(entry.message.content)) continue;","killedBy":"a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: undefined is not an object (evaluating 'entry.message.content')"}
+MUTANT {"file":"src/hub.ts","line":3086,"operator":"relational-flip","before":"return this.rotationHoldsFor(conv, forced).length > 0;","after":"return this.rotationHoldsFor(conv, forced).length >= 0;","killedBy":"an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":3096,"operator":"equality-flip","before":"blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));","after":"blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind !== \"question\")));","killedBy":"an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: works, reports and decisions do not hold rotation"}
+MUTANT {"file":"src/hub.ts","line":3096,"operator":"negation-removal","before":"blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));","after":"blocker.kind === \"main_turn\" || (forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));","killedBy":"an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: only main's own question"}
+MUTATION_RESULT seed=662824883 killed=16/16 ms=4134
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-thinking-reset-b2521145/.omo/evidence/mutation/2026-12-18T053631.991Z-rotation-ownership-seed662824883.json
+(pass) bugs 86/72 guard tests kill a seeded sample of code mutants of the main session readiness and rotation holds [4136.65ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.21s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=4
+EXIT 0

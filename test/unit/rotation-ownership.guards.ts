@@ -70,7 +70,12 @@ function bridge(m: Modules) {
 	const call = (id: string, name: string) => entries.push({ id: `${id}-call`, type: "message",
 		message: { role: "assistant", content: [{ type: "text", text: "working" }, { type: "toolCall", id, name }] } });
 	const result = (id: string) => entries.push({ id: `${id}-result`, type: "message", message: { role: "toolResult", toolCallId: id, content: [] } });
-	return { wake, ready, call, result, entries, native, beforeStart };
+	// Bug 632: the forced new session lists each open call by id and name, so the open-call reader is observed by name too.
+	const openCalls = async () => {
+		const answer = await rpc.get("zgw.continuity_readiness_takeover")!() as { carry: { cut: { tools: { id: string; name: string }[] } } };
+		return answer.carry.cut.tools.map(({ id, name }) => ({ id, name }));
+	};
+	return { wake, ready, call, result, openCalls, entries, native, beforeStart };
 }
 
 const src = { channel: "web" as const, adapter: "test" };
@@ -180,7 +185,7 @@ async function hubRig(m: Modules, logs: string[], options: RigOptions) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result", run: (m) => {
+	{ name: "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result", run: async (m) => {
 		const b = bridge(m);
 		deepStrictEqual(b.beforeStart, { version: 1, status: "unknown", reason: "gateway_main_unavailable", sessionPath: undefined, sessionId: undefined });
 		b.wake("senpi-task", 0);
@@ -192,6 +197,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const [id, name] of [["e1", "eval"], ["m1", "memory"], ["t1", "task"], ["p1", "apply_patch"], ["w1", "webfetch"]] as const) {
 			b.call(id, name);
 			strictEqual(b.ready(), "tool_result_unresolved", `${name} without its result`);
+			deepStrictEqual(await b.openCalls(), [{ id, name }], `the open ${name} call is listed by its name`);
 			b.result(id);
 			strictEqual(b.ready(), null, `a settled ${name} call leaves nothing behind`);
 		}
