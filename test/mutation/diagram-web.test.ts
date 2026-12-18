@@ -9,7 +9,9 @@ const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/diagram-web.guards.ts"),
 	copy: [FILE, "web/i18n.js", "web/i18n/diagram.js"],
 };
-const EQUIVALENT: Readonly<Record<number, string>> = {};
+const EQUIVALENT: Readonly<Record<number, string>> = {
+	54: "The exact raw opening-fence expression /^```zigmini-diagram\\r?\\n/ also enforces the language, so no input reaches validation without it.",
+};
 
 // Bug 503 renderer options: every seed runs all of these.
 const MARKED_REPLACEMENTS: readonly (readonly [string, string])[] = [

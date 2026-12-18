@@ -543,8 +543,12 @@ export function createDiagram(doc, diagram, source, initialSelection = null) {
 		box.style.gridRow = `${range[0] + 1} / ${range[1] + 2}`;
 		box.style.gridColumn = `${range[2] + 1} / ${range[3] + 2}`;
 		box.setAttribute("aria-hidden", "true");
-		box.append(element(doc, "span", "diagram-group-label", group.label));
-		stage.append(box);
+		// The name is its own grid item above the lines (the box sits below them), so a line never hides it.
+		const tag = element(doc, "span", "diagram-group-label", group.label);
+		tag.style.gridRow = String(range[0] + 1);
+		tag.style.gridColumn = `${range[2] + 1} / ${range[3] + 2}`;
+		tag.setAttribute("aria-hidden", "true");
+		stage.append(box, tag);
 	}
 	const nodes = new Map();
 	const rows = new Map();

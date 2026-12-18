@@ -201,7 +201,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .diagram-edge-label.is-active { color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
 .diagram-stage.diagram-grouped { row-gap: 72px; }
 .diagram-group { position: relative; z-index: -2; margin: -8px; border: 1px dashed var(--border); border-radius: 8px; background: rgba(148, 155, 164, 0.08); pointer-events: none; }
-.diagram-group-label { position: absolute; bottom: calc(100% + 4px); left: 4px; color: var(--muted); font-size: 0.8em; white-space: pre; }
+.diagram-group-label { position: relative; z-index: 1; align-self: start; justify-self: start; margin: -32px 0 0 -8px; padding: 1px 6px; border-radius: 4px; background: var(--bg-card); color: var(--muted); font-size: 0.8em; line-height: 1.4; white-space: pre; pointer-events: none; }
 .diagram-invalid-reason { margin: 0; padding: 0 12px 12px; color: var(--muted); overflow-wrap: anywhere; }
 .diagram-source { border-top: 1px solid var(--border); min-width: 0; }
 .diagram-source summary { min-height: 44px; padding: 12px; color: var(--text); cursor: pointer; }

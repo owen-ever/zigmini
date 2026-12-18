@@ -82,7 +82,7 @@ class FakePage {
 		const gap = stage.has("diagram-grouped") ? 72 : 48;
 		const top = 100 + Number.parseInt(stage.style.paddingTop ?? "0", 10);
 		if (el === stage) {
-			const cells = this.elements.filter((item) => item.style.gridRow && !item.has("diagram-group"));
+			const cells = this.elements.filter((item) => item.style.gridRow && !item.has("diagram-group") && !item.has("diagram-group-label"));
 			const rows = Math.max(...cells.map((item) => Number(item.style.gridRow)));
 			const columns = Math.max(...cells.map((item) => Number(item.style.gridColumn)));
 			const width = columns * 104 + Number.parseInt(stage.style.paddingRight ?? "24", 10);
