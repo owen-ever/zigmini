@@ -1,0 +1,22 @@
+# Excerpt of the final test:all on 6dc8449a (env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all). Full log kept outside the repository.
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine $TMPDIR_C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-MFT84P
+TEST_SPLIT shared files=432 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=432 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine $TMPDIR_C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-QQjS9J
+TEST_SPLIT shared files=154 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=154 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+EXIT 0
