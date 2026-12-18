@@ -91,8 +91,6 @@ function signature(): string {
 	const list = (key: string) => `[{${keys(at(v2, key, "items"))}}]`;
 	return `{${keys(v2, { groups: list("groups"), nodes: list("nodes"), edges: list("edges") })}}`;
 }
-const limitLine = () => `nodes ${limits.nodesMin}~${limits.nodes}, edges 0~${limits.edges}, groups 0~${limits.groups}, `
-	+ `title ${limits.title}, groups.label ${limits.groupLabel}, nodes.label ${limits.nodeLabel}, edges.label ${limits.edgeLabel}`;
 
 test("the web parser limits are the schema limits", () => {
 	expect(DIAGRAM_LIMITS).toEqual(limits);
@@ -124,10 +122,9 @@ test("the shared cases hold every schema limit at its maximum and one past it", 
 		.toEqual([limits.groups, limits.nodes, limits.edges]);
 });
 
-test("the per-request agent rule states the schema signature and limits", () => {
+test("the per-request agent rule states the schema signature", () => {
 	const rule = read("assets/agent/gateway-request-rules.md");
 	expect(rule).toContain(`\`${signature()}\``);
-	expect(rule).toContain(limitLine());
 });
 
 test("the manuals show the schema limits and link the format source", () => {
