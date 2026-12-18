@@ -115,35 +115,79 @@ off-screen nodes. Open its source control to select and copy the original JSON.
 Referencing the message sends its original text, not an image or a local path.
 History and reconnect use the same stored text. No upload or external renderer is needed.
 
-For agents, use this complete block in the assistant's message body:
+Agents write version 2. Version 1 blocks still render as before. Put the complete
+block in the assistant's message body:
 
 ````markdown
 ```zigmini-diagram
-{"version":1,"title":"Request flow","nodes":[{"id":"request","label":"Request"},{"id":"gateway","label":"Gateway"},{"id":"reply","label":"Reply"}],"edges":[{"from":"request","to":"gateway"},{"from":"gateway","to":"reply"}]}
+{"version":2,"title":"Request check with a retry","groups":[{"id":"gw","label":"Gateway"}],"nodes":[{"id":"request","label":"Request"},{"id":"check","label":"Check the input","group":"gw","changed":true},{"id":"store","label":"Store","group":"gw"},{"id":"reply","label":"Reply"}],"edges":[{"from":"request","to":"check"},{"from":"check","to":"store","label":"valid"},{"from":"check","to":"request","label":"retry"},{"from":"store","to":"reply"}]}
 ```
 ````
 
-The supported format is a small directed acyclic graph, not Mermaid or arbitrary
-SVG/HTML. Branching edges express a structure. Nodes appear top-to-bottom; nodes
-at the same depth follow their input order.
+This example has a group (Gateway), two edge labels, a changed node (Check the input)
+and a loop (retry goes back to Request). The format is a small directed graph, not
+Mermaid or arbitrary SVG/HTML. Nodes appear top to bottom. Nodes at the same depth
+follow their input order. Each group is a lane with its own columns.
 
-- Root keys: required `version: 1`, `nodes`, `edges`; optional `title`.
-- Each node has only `id` and `label`. Use 1–16 nodes with unique IDs matching
-  `[A-Za-z][A-Za-z0-9_-]{0,31}`. Labels are nonblank plain text, at most 48 Unicode code points.
-- Each edge has only `from` and `to`, naming existing nodes. Use 0–24 edges.
-  Duplicate edges, self-links and cycles are not supported.
-- The optional title is nonblank plain text, at most 80 Unicode code points.
-  Titles and labels cannot contain control characters U+0000–U+001F or U+007F.
-- JSON is at most 16,384 UTF-16 code units. Extra keys are not supported.
-  Use unindented triple backticks and the exact language name shown above.
+- Root keys: required `version: 2`, `nodes`, `edges`. Optional `title` and `groups`.
+- Group keys: exactly `id` and `label`. Group IDs are unique among groups.
+- Node keys: required `id` and `label`. Optional `group` (the ID of a defined group)
+  and `changed` (`true` marks the node as changed).
+- Node IDs are unique and match `[A-Za-z][A-Za-z0-9_-]{0,31}`.
+- Edge keys: required `from` and `to`, naming two different existing nodes. Optional
+  `label` and `bidirectional` (`true` draws arrowheads at both ends).
+- No other keys are allowed anywhere. Leave out optional keys you don't need: the same
+  picture costs the same characters in version 1 and version 2.
 
-Unfinished, invalid or unsupported blocks remain visible as source. When a streamed
-block becomes complete and valid, chat can render it. Diagram text cannot run
-scripts, load URLs or read files. An older client displays the code block instead.
+In the source repository, the format source is the JSON Schema
+`docs/zigmini-diagram.schema.json`. Tests check that the web and Android renderers,
+the agent rule and this section match it.
+
+Limits:
+
+| Item | Limit |
+| --- | --- |
+| Nodes | 1 to 16 |
+| Edges | 0 to 24 |
+| Groups | 0 to 8 |
+| Title | 80 characters |
+| Group label | 32 characters |
+| Node label | 48 characters |
+| Edge label | 24 characters |
+| Whole JSON body | 16,384 UTF-16 code units |
+
+Characters here are Unicode code points. Title and labels are nonblank plain text
+with no control characters (U+0000 to U+001F, U+007F). The same `from` and `to`
+pair can't appear twice. A reversed pair is also rejected when either edge is
+`bidirectional`. Use one bidirectional edge for a two-way link.
+
+Loops are allowed. An edge that goes back up the flow is drawn as a dashed line
+along the right side, so the main flow still reads top to bottom. A bidirectional
+edge has an arrowhead at each end. A changed node gets a warning-color border and a
+bar on its left edge. Version 1 has no groups, edge labels, changed nodes or loops.
+
+Use unindented triple backticks and the exact language name shown above. An
+unfinished block (still streaming) stays visible as source. A complete block that
+breaks a rule shows the notice "Can't draw this diagram" with the reason, for example
+`edges[2].label must be 1 to 24 characters of plain text.` The original source stays
+available under the source control. Diagram text can't run scripts, load URLs or
+read files.
+
+Click or tap a node to highlight it, its edges and the nodes it connects to. The rest
+dims. Click or tap an edge (or its label) to highlight that edge and its two ends. With
+the keyboard, focus a node or edge and press Enter or Space. Press Escape, activate the
+same item again or click empty diagram space to clear the selection. Screen readers
+announce the selection, for example "Selected: Gateway. Goes to: Store, Reply. Comes
+from: Request." Highlighting only changes colours. The layout and scroll position never
+move, and text in nodes stays selectable.
+
+An Android app older than this change shows a version 2 block as a plain code block.
+Update the app to see the diagram.
+
 The per-request instruction says that people understand faster when they can see it.
 When a reply explains a flow (order, steps, state changes), a structure (components
 and their relations) or a cause and its result, the agent adds a diagram in this
-`zigmini-diagram` format. Other replies do not require a diagram. When a reply
+`zigmini-diagram` format. Other replies don't require a diagram. When a reply
 compares or summarizes several items by the same criteria (for example current
 state, problem, fix direction), the agent uses a table.
 

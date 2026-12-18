@@ -1,0 +1,218 @@
+Fail-first run for work 893de5cc (Android side of zigmini-diagram version 2 and diagram interaction).
+State: the new and changed tests plus API stubs only (validateChatDiagram, diagramLogicalLayout, diagramSelection, scene, hit and text functions return fixed empty values; markdownBlocks unchanged).
+Run on a copy of android/ taken at that state (~/Documents/zigmini-output/tmp/diagram-v2-893de5cc/red), so the implementation could go on in the worktree while the heavy slot was busy.
+Command: cd ~/Developer/zgw-wt/feat-diagram-v2-df9b799d && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android --clean-env -- <copy>/android/build.sh app-test 'dev.zigmini.app.*Diagram*'
+Result: exit 1, 50 tests completed, 38 failed (the 12 that pass are the unchanged version 1 behaviours).
+$ bun host/heavy-slot.ts run android --clean-env -- "~/Documents/zigmini-output/tmp/diagram-v2-893de5cc/red/android/build.sh" app-test "dev.zigmini.app.*Diagram*"
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+슬롯 대기: android (사용 중: 63006, 68455)
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:checkDebugAarMetadata
+> Task :app:processDebugNavigationResources
+> Task :app:compileDebugNavigationResources
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:mergeDebugResources
+> Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:javaPreCompileDebug
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugUnitTestKotlin
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/HostRevokeMutationTest.kt:13:34 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'Any?'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+ChatDiagramTest > aCompleteRefusedFenceShowsWhyAndKeepsItsExactSource FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:410
+
+ChatDiagramTest > diagramLabelsNeverReachTheImageLoaderEvenWhenInvalidOrUnfinished FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:141
+
+ChatDiagramTest > versionTwoGroupsCaptureAtPhoneWidth FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:464
+
+ChatDiagramTest > theSelectionSurvivesTextThatStreamsInAfterTheDiagram FAILED
+    java.lang.IllegalStateException at ChatDiagramTest.kt:96
+
+ChatDiagramTest > versionTwoPlacesLanesLabelRowsAndGroupNamesAndNamesEveryItem FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:371
+
+ChatDiagramTest > enterAndSpaceToggleAFocusedNodeOrEdgeAndEscapeClears FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:300
+
+ChatDiagramTest > versionTwoCapturesBeforeAndAfterSelectingANodeAndAnEdge FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:445
+
+ChatDiagramTest > theNoticeFollowsTheLanguageAndFillsTheBounds FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:426
+
+ChatDiagramTest > aTapWithinTwelveDpOfALineSelectsTheEdgeAndEmptySpaceClears FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:96
+
+ChatDiagramTest > highlightingMovesNothingAndKeepsBothScrollPositions FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:331
+
+ChatDiagramTest > tappingANodeMarksItsRelationsAndTheSameTapClears FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:225
+
+ChatDiagramTest > tappingAnEdgeHandleOrItsLabelCellSelectsThatEdgeAndItsEnds FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:252
+
+ChatDiagramTest > invalidFencesGetTheNoticeAndOrdinaryFencesAndTablesStayReadable FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:201
+
+ChatDiagramTest > versionTwoInTheChatStaysClearOfTheFloatingNavigationAndTakesSelection FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:477
+
+ChatDiagramTest > anUnfinishedFenceStaysTextUntilItsClosingLineArrives FAILED
+    java.lang.AssertionError at ChatDiagramTest.kt:439
+
+DiagramConformanceTest > everySharedValidCaseIsAcceptedWithItsLayoutAndSelection FAILED
+    java.lang.AssertionError at DiagramConformanceTest.kt:127
+
+DiagramConformanceTest > parseStillGivesTheDiagramOrNull FAILED
+    java.lang.AssertionError at DiagramConformanceTest.kt:140
+
+DiagramConformanceTest > everySharedInvalidCaseGivesItsReasonPathAndBounds FAILED
+    java.lang.AssertionError at DiagramConformanceTest.kt:129
+
+DiagramGuardTest > strictSchemaRejectsUnsupportedFieldsAndTypes FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:410
+
+DiagramGuardTest > groupsAreCheckedBeforeNodesInTheirOwnNameSpace FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:413
+
+DiagramGuardTest > labelRowsLanesAndGroupRangesFollowTheGrid FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:418
+
+DiagramGuardTest > selectionListsJoinedNodesAndActiveEdges FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:419
+
+DiagramGuardTest > nodesAreCheckedIdLabelGroupChanged FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:414
+
+DiagramGuardTest > nestingCountsBracketsOutsideStringsOnly FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:416
+
+DiagramGuardTest > theFirstFailingCheckGivesTheReasonAndPath FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:412
+
+DiagramGuardTest > returningEdgesAreFoundDepthFirstFromTheRoots FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:417
+
+DiagramGuardTest > edgesAreCheckedEndsSelfLabelBothWaysRepeat FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:415
+
+DiagramGuardTest > aCompleteFenceWithARefusedBodyBecomesANoticeBlockWithTheExactSource FAILED
+    java.lang.AssertionError at DiagramGuardTest.kt:461
+
+DiagramSceneTest > theDiagramDictionaryHasBothLanguagesWithTheSamePlaceholders FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:200
+
+DiagramSceneTest > aLaneIsAtLeastAsWideAsItsGroupLabel FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:101
+
+DiagramSceneTest > versionTwoSpreadsPortsSharesGapBandsAndRoutesTheReturnByTheGutter FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:74
+
+DiagramSceneTest > theTextAlternativeListsEdgesGroupMembersAndChangedNodes FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:158
+
+DiagramSceneTest > versionOneSceneKeepsItsCentredLevelsGapsAndRoutes FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:57
+
+DiagramSceneTest > versionTwoWithoutGroupsUsesTheNarrowGapAndReservesSpaceAboveAndBelowAReturn FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:92
+
+DiagramSceneTest > aTapPicksTheNodeThenTheLabelCellThenTheNearestLineWithinReach FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:110
+
+DiagramSceneTest > announcementsNameTheSelectionItsMarksAndItsRelationsInEdgeOrder FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:129
+
+DiagramSceneTest > versionOneWithoutASkippedLevelReservesNoGutterAndScalesWithDensity FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:68
+
+DiagramSceneTest > everyReasonHasANoticeLineThatFillsItsPathAndBounds FAILED
+    java.lang.AssertionError at DiagramSceneTest.kt:176
+
+50 tests completed, 38 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///work/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 3m 25s
+33 actionable tasks: 33 executed
+error: script "heavy" exited with code 1

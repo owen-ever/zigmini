@@ -8,6 +8,9 @@ sealed interface MarkdownBlock {
     data class Text(val text: String) : MarkdownBlock
     data class Diagram(val diagram: ChatDiagram, val source: String) : MarkdownBlock
 
+    /** A complete exact `zigmini-diagram` fence whose body the format refuses: the notice shows why, and keeps the original fence. */
+    data class DiagramInvalid(val reason: String, val path: String, val min: Int?, val max: Int?, val source: String) : MarkdownBlock
+
     /** A table: the [header] cells, one [align] per column, and the body [rows], each cut or padded to the header's cell count. */
     data class Table(val header: List<String>, val align: List<TableAlign>, val rows: List<List<String>>) : MarkdownBlock {
         val columns: Int get() = header.size
@@ -42,15 +45,18 @@ fun markdownBlocks(text: String): List<MarkdownBlock> {
         val line = lines[i]
         if (!inFence && line == "```zigmini-diagram") {
             val end = (i + 1 until lines.size).firstOrNull { lines[it] == "```" }
-            if (end != null) {
+            // The fence needs a body line, as on the web: a closing line right after the opening line stays an ordinary code block.
+            if (end != null && end > i + 1) {
                 val body = text.substring(starts[i + 1], starts[end]).removeSuffix("\n").removeSuffix("\r")
-                val diagram = parseChatDiagram(body)
-                if (diagram != null) {
-                    flush()
-                    blocks += MarkdownBlock.Diagram(diagram, text.substring(starts[i], starts[end] + lines[end].length))
-                    i = end + 1
-                    continue
+                val source = text.substring(starts[i], starts[end] + lines[end].length)
+                flush()
+                // A complete fence is always a diagram block: the drawing, or the notice that says why it cannot be drawn.
+                blocks += when (val result = validateChatDiagram(body)) {
+                    is DiagramValidation.Valid -> MarkdownBlock.Diagram(result.diagram, source)
+                    is DiagramValidation.Invalid -> MarkdownBlock.DiagramInvalid(result.reason, result.path, result.min, result.max, source)
                 }
+                i = end + 1
+                continue
             }
         }
         if (line.trimStart().startsWith("```")) inFence = !inFence

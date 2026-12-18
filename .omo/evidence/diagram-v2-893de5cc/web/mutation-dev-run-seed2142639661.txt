@@ -1,0 +1,93 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_COUNT=32" "ZGW_MUTATION_SEED=2142639661" bun test test/mutation/diagram-web.test.ts
+bun test v1.4.2 (744846f84)
+
+test/mutation/diagram-web.test.ts:
+MUTATION_CONTROL ms=97 limit=10000
+MUTATION_SEED seed=2142639661 sample=36 candidates=59 excluded=0
+MUTATION_EQUIVALENT {}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-marked-1","line":317,"operator":"source-boundary-replacement","before":"\t\ttokenizer: { del: (src) => src.startsWith(\"~~\") ? false : undefined },","after":"\t\ttokenizer: { del: (src) => undefined },","killedBy":"bug 503 preserves intentional strikethrough next to literal tildes: Expected values to be strictly deep-equal:","verdict":"killed","ms":79}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-marked-0","line":317,"operator":"source-boundary-replacement","before":"\t\ttokenizer: { del: (src) => src.startsWith(\"~~\") ? false : undefined },","after":"\t\ttokenizer: { del: (src) => false },","killedBy":"bug 503 keeps single tildes in the reported table cells: Expected values to be strictly deep-equal:","verdict":"killed","ms":80}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-marked-2","line":317,"operator":"source-boundary-replacement","before":"\t\ttokenizer: { del: (src) => src.startsWith(\"~~\") ? false : undefined },","after":"\t\ttokenizer: { del: (src) => src.startsWith(\"~\") ? false : undefined },","killedBy":"bug 503 keeps single tildes in the reported table cells: Expected values to be strictly deep-equal:","verdict":"killed","ms":84}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-marked-3","line":315,"operator":"source-boundary-replacement","before":"\t\tbreaks: true,","after":"\t\tbreaks: false,","killedBy":"bug 503 preserves single tildes across a line break: Expected values to be strictly deep-equal:","verdict":"killed","ms":89}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-7","line":98,"operator":"source-boundary-replacement","before":"\tif (value.nodes.length < LIMIT.nodesMin || value.nodes.length > LIMIT.nodes) {","after":"\tif (value.nodes.length < 0 || value.nodes.length > LIMIT.nodes) {","killedBy":"shared cases: every invalid body reports its reason path and bounds: v2 zero nodes","verdict":"killed","ms":65}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-5","line":88,"operator":"source-boundary-replacement","before":"\t\tif (value.groups.length > LIMIT.groups) return fail(\"count\", \"groups\", { min: 0, max: LIMIT.groups });","after":"\t\tif (value.groups.length > LIMIT.groups + 1) return fail(\"count\", \"groups\", { min: 0, max: LIMIT.groups });","killedBy":"shared cases: every invalid body reports its reason path and bounds: nine groups","verdict":"killed","ms":64}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-11","line":111,"operator":"source-boundary-replacement","before":"\t\tif (Object.hasOwn(node, \"changed\") && typeof node.changed !== \"boolean\") return fail(\"type\", `${path}.changed`);","after":"\t\tif (Object.hasOwn(node, \"changed\") && false) return fail(\"type\", `${path}.changed`);","killedBy":"shared cases: every invalid body reports its reason path and bounds: changed not boolean","verdict":"killed","ms":63}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-14","line":124,"operator":"source-boundary-replacement","before":"\t\tif (!ids.has(edge.to)) return fail(\"ref\", `${path}.to`);","after":"\t\tif (false) return fail(\"ref\", `${path}.to`);","killedBy":"shared cases: every invalid body reports its reason path and bounds: edge to unknown node","verdict":"killed","ms":63}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-32","line":252,"operator":"source-boundary-replacement","before":"\t\tcolumns.set(key, [start, start + width - 1]);","after":"\t\tcolumns.set(key, [start, start + width]);","killedBy":"shared cases: logical layout rows columns groups and back edges: v2 groups labels and both ways","verdict":"killed","ms":64}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-26","line":43,"operator":"source-boundary-replacement","before":"\treturn ID.test(value) && !seen.has(value) ? null : fail(\"id\", path);","after":"\treturn ID.test(value) ? null : fail(\"id\", path);","killedBy":"shared cases: every invalid body reports its reason path and bounds: duplicate group id","verdict":"killed","ms":69}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-15","line":125,"operator":"source-boundary-replacement","before":"\t\tif (edge.from === edge.to) return fail(\"self\", path);","after":"\t\tif (false) return fail(\"self\", path);","killedBy":"shared cases: every invalid body reports its reason path and bounds: self edge","verdict":"killed","ms":65}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-53","line":680,"operator":"source-boundary-replacement","before":"\t\tsvg.replaceChildren(...edgeGroups);","after":"\t\tsvg.replaceChildren(...edgeGroups); return;","killedBy":"activating a node or edge highlights by class only and the same item clears it: a redraw keeps the highlight","verdict":"killed","ms":77}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-52","line":636,"operator":"source-boundary-replacement","before":"\t\tif (event.key !== \"Enter\" && event.key !== \" \") return;","after":"\t\tif (event.key !== \" \") return;","killedBy":"activating a node or edge highlights by class only and the same item clears it: Expected values to be strictly equal:","verdict":"killed","ms":75}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-36","line":308,"operator":"source-boundary-replacement","before":"\tif (comes.length > 0) parts.push(t(\"diagram.comesFrom\", { items: comes.join(\", \") }));","after":"\tif (false) parts.push(t(\"diagram.comesFrom\", { items: comes.join(\", \") }));","killedBy":"announces node selection with directions marks and groups: Expected values to be strictly equal:","verdict":"killed","ms":78}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-0","line":67,"operator":"source-boundary-replacement","before":"\tif (body.length > LIMIT.body) return fail(\"size\");","after":"\tif (body.length > LIMIT.body + 1) return fail(\"size\");","killedBy":"shared cases: every invalid body reports its reason path and bounds: body over the size limit","verdict":"killed","ms":86}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-38","line":357,"operator":"source-boundary-replacement","before":"\t\tparts.push(\"diagram\" in result ? { diagram: result.diagram, source } : { invalid: result.error, source });","after":"\t\tif (\"diagram\" in result) parts.push({ diagram: result.diagram, source }); else ordinary.push(token);","killedBy":"a complete invalid fence becomes a notice part with the exact source: Expected values to be strictly deep-equal:","verdict":"killed","ms":91}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-25","line":37,"operator":"source-boundary-replacement","before":"\tconst shown = SHOWN_KEY.test(unknown) ? unknown : \"?\";","after":"\tconst shown = unknown;","killedBy":"shared cases: every invalid body reports its reason path and bounds: unknown key with a shown placeholder","verdict":"killed","ms":94}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-49","line":613,"operator":"source-boundary-replacement","before":"\t\tconst same = next && selection && next.node === selection.node && next.edge === selection.edge;","after":"\t\tconst same = false;","killedBy":"activating a node or edge highlights by class only and the same item clears it: Expected values to be strictly equal:","verdict":"killed","ms":87}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-24","line":35,"operator":"source-boundary-replacement","before":"\tconst unknown = Object.keys(value).filter((key) => !required.includes(key) && !optional.includes(key)).sort()[0];","after":"\tconst unknown = Object.keys(value).filter((key) => !required.includes(key) && !optional.includes(key))[0];","killedBy":"shared cases: every invalid body reports its reason path and bounds: first unknown root key in sort order","verdict":"killed","ms":70}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-23","line":22,"operator":"source-boundary-replacement","before":"\treturn value.trim().length > 0 && [...value].length <= limit && !CONTROL.test(value);","after":"\treturn value.length > 0 && [...value].length <= limit && !CONTROL.test(value);","killedBy":"shared cases: every invalid body reports its reason path and bounds: blank title","verdict":"killed","ms":89}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-1","line":58,"operator":"source-boundary-replacement","before":"\t\t\tif (++depth > LIMIT.depth) return false;","after":"\t\t\tif (++depth > LIMIT.depth + 1) return false;","killedBy":"shared cases: every invalid body reports its reason path and bounds: nesting deeper than 8","verdict":"killed","ms":73}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-48","line":407,"operator":"source-boundary-replacement","before":"\t\tconst route = skips ? `V${mid} H${gutter} V${y2 - 24} H${x2}` : `V${mid} H${x2}`;","after":"\t\tconst route = skips ? `V${mid} H${gutter} V${y2 + 24} H${x2}` : `V${mid} H${x2}`;","killedBy":"routes A to C around B in a skip-level graph at native and enlarged sizes: path intersects a native node at scale 1","verdict":"killed","ms":80}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-43","line":662,"operator":"source-boundary-replacement","before":"\t\t\tgroup.setAttribute(\"class\", back.has(index) ? \"diagram-edge diagram-edge-back\" : \"diagram-edge\");","after":"\t\t\tgroup.setAttribute(\"class\", \"diagram-edge\");","killedBy":"version 2 lines stay outside every node and label box and mark loops and both ways: v2 loop with two return edges edge 2 dashed","verdict":"killed","ms":80}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-10","line":109,"operator":"source-boundary-replacement","before":"\t\t\tif (!groups.has(node.group)) return fail(\"ref\", `${path}.group`);","after":"\t\t\tif (false) return fail(\"ref\", `${path}.group`);","killedBy":"shared cases: every invalid body reports its reason path and bounds: undefined node group","verdict":"killed","ms":79}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-13","line":123,"operator":"source-boundary-replacement","before":"\t\tif (!ids.has(edge.from)) return fail(\"ref\", `${path}.from`);","after":"\t\tif (false) return fail(\"ref\", `${path}.from`);","killedBy":"shared cases: every invalid body reports its reason path and bounds: edge from unknown node","verdict":"killed","ms":80}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-45","line":521,"operator":"source-boundary-replacement","before":"\t\tstage.style.paddingTop = `${enterTop ? (grouped ? 72 : 48) : groupTop ? 32 : 0}px`;","after":"\t\tstage.style.paddingTop = \"0px\";","killedBy":"version 2 lines stay outside every node and label box and mark loops and both ways: v2 loop with two return edges edge 2 inside stage","verdict":"killed","ms":74}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-30","line":162,"operator":"source-boundary-replacement","before":"\t\t\tdepths.set(child, Math.max(depths.get(child), depths.get(id) + 1));","after":"\t\t\tdepths.set(child, Math.min(depths.get(child), depths.get(id) + 1));","killedBy":"shared cases: logical layout rows columns groups and back edges: v1 flow","verdict":"killed","ms":74}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-21","line":22,"operator":"source-boundary-replacement","before":"\treturn value.trim().length > 0 && [...value].length <= limit && !CONTROL.test(value);","after":"\treturn value.trim().length > 0 && [...value].length < limit && !CONTROL.test(value);","killedBy":"shared cases: every valid body is accepted unchanged: v2 every limit at its maximum","verdict":"killed","ms":72}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-39","line":447,"operator":"source-boundary-replacement","before":"\t\t\tentry.centre ? entry.left + entry.width / 2 : entry.left + entry.width * (k + 1) / (sorted.length + 1)]));","after":"\t\t\tentry.centre ? entry.left + entry.width / 2 : entry.left + entry.width / 2]));","killedBy":"version 2 lines stay outside every node and label box and mark loops and both ways: v2 groups labels and both ways two lines never end on one point","verdict":"killed","ms":80}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-29","line":187,"operator":"source-boundary-replacement","before":"\tconst roots = [...diagram.nodes.filter((node) => indegree.get(node.id) === 0), ...diagram.nodes];","after":"\tconst roots = [...diagram.nodes];","killedBy":null,"verdict":"survived","ms":94}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-16","line":127,"operator":"source-boundary-replacement","before":"\t\t\tconst label = text(edge.label, `${path}.label`, LIMIT.edgeLabel);","after":"\t\t\tconst label = text(edge.label, `${path}.label`, LIMIT.edgeLabel + 1);","killedBy":"shared cases: every invalid body reports its reason path and bounds: edge label 25","verdict":"killed","ms":73}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-46","line":406,"operator":"source-boundary-replacement","before":"\t\tconst skips = rows.get(edge.to) > rows.get(edge.from) + 1;","after":"\t\tconst skips = false;","killedBy":"routes A to C around B in a skip-level graph at native and enlarged sizes: path intersects a native node at scale 1","verdict":"killed","ms":89}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-54","line":348,"operator":"source-boundary-replacement","before":"\t\tconst fence = token.type === \"code\" && token.lang === \"zigmini-diagram\"","after":"\t\tconst fence = token.type === \"code\"","killedBy":null,"verdict":"survived","ms":92}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-41","line":485,"operator":"source-boundary-replacement","before":"\t\t\tif (segment.adjacent) return `M${sx},${sy} V${exitY} H${ex} V${ey}`;","after":"\t\t\tif (false) return `M${sx},${sy} V${exitY} H${ex} V${ey}`;","killedBy":"version 2 lines stay outside every node and label box and mark loops and both ways: v2 groups labels and both ways edge 0 inside stage","verdict":"killed","ms":76}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-42","line":494,"operator":"source-boundary-replacement","before":"\t\tif (edge.bidirectional) {","after":"\t\tif (false) {","killedBy":"version 2 lines stay outside every node and label box and mark loops and both ways: v2 groups labels and both ways edge 3 heads","verdict":"killed","ms":81}
+MUTANT {"file":"web/diagram.js","id":"diagram-web-diagram-22","line":22,"operator":"source-boundary-replacement","before":"\treturn value.trim().length > 0 && [...value].length <= limit && !CONTROL.test(value);","after":"\treturn value.trim().length > 0 && [...value].length <= limit && true;","killedBy":"shared cases: every invalid body reports its reason path and bounds: edge label control character","verdict":"killed","ms":83}
+MUTATION_RESULT seed=2142639661 killed=34/36
+111 | 		results.push(result);
+112 | 		console.log(`MUTANT ${JSON.stringify(result)}`);
+113 | 	}
+114 | 	const survivors = results.filter((result) => result.killedBy === null);
+115 | 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
+116 | 	expect(survivors).toEqual([]);
+                         ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "after": "	const roots = [...diagram.nodes];",
++     "before": "	const roots = [...diagram.nodes.filter((node) => indegree.get(node.id) === 0), ...diagram.nodes];",
++     "file": "web/diagram.js",
++     "id": "diagram-web-diagram-29",
++     "killedBy": null,
++     "line": 187,
++     "ms": 94,
++     "operator": "source-boundary-replacement",
++     "verdict": "survived",
++   },
++   {
++     "after": "		const fence = token.type === "code"",
++     "before": "		const fence = token.type === "code" && token.lang === "zigmini-diagram"",
++     "file": "web/diagram.js",
++     "id": "diagram-web-diagram-54",
++     "killedBy": null,
++     "line": 348,
++     "ms": 92,
++     "operator": "source-boundary-replacement",
++     "verdict": "survived",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 24
+
+      at <anonymous> (~/Developer/zgw-wt/feat-diagram-v2-df9b799d/test/mutation/diagram-web.test.ts:116:20)
+(fail) diagram guards kill a bounded seeded sample of real-source mutations [4068.28ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.10s]
+error: script "heavy" exited with code 1
+EXIT=1
+
+NOTE: development run before the fix. Survivor 29 (DFS start order) led to the new shared case "v2 loop entered at its second node from a later root"; survivor 54 is equivalent (reason in EQUIVALENT).

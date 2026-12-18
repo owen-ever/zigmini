@@ -58,6 +58,7 @@ fun AnswerMarkdown(
             is MarkdownBlock.Text -> AnswerParagraph(markdownLite(block.text + if (index == blocks.lastIndex) cursor else ""), style = style)
             is MarkdownBlock.Table -> MarkdownTable(block)
             is MarkdownBlock.Diagram -> MarkdownDiagram(block)
+            is MarkdownBlock.DiagramInvalid -> MarkdownDiagramInvalid(block)
         }
         if (streaming && blocks.lastOrNull() !is MarkdownBlock.Text) AnswerParagraph(cursor)
     }
