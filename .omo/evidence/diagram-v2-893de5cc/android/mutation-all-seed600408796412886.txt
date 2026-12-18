@@ -1,0 +1,485 @@
+Mutation run of the diagram contract (work 893de5cc): every bytecode mutant of the parser (DiagramParserKt: validation, back edges, levels)
+and of the logical layout (DiagramLayoutKt: grid, selection, lines and ports) against all guards of DiagramGuardTest and DiagramConformanceTest.
+Command: cd ~/Developer/zgw-wt/feat-diagram-v2-df9b799d && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation --clean-env -- env ZGW_MUTANTS=all ./android/build.sh mutation '' 'dev.zigmini.app.DiagramMutationTest'
+Result: exit 0 (no survivor). The log of the test follows; its first line holds the seed and the counts.
+seed=600408796412886 mutants=480 excluded=21 candidates=459 chosen=459 perMutantTimeoutSeconds=5
+excluded parser diagramString@ARETURN#0:returnNull: this return already returns null
+excluded parser diagramString@ARETURN#1:returnNull: this return already returns null
+excluded parser diagramBoolean@ARETURN#0:returnNull: this return already returns null
+excluded parser diagramBoolean@ARETURN#1:returnNull: this return already returns null
+excluded parser diagramBoolean@ICONST_1#0:1to2: ill-typed (mutator rule): a boolean argument of Boolean.valueOf cannot be 2
+excluded parser diagramBoolean@ICONST_0#0:0to-1: ill-typed (mutator rule): a boolean argument of Boolean.valueOf cannot be -1
+excluded parser diagramBoolean@ARETURN#4:returnNull: this return already returns null
+excluded parser diagramVersion@ARETURN#0:returnNull: this return already returns null
+excluded parser diagramVersion@ARETURN#1:returnNull: this return already returns null
+excluded parser diagramVersion@ARETURN#4:returnNull: this return already returns null
+excluded parser diagramNestingAllowed@ICONST_1#0:1to2: assigns true to the boolean local escaped (#0) or quoted (#1); each is read only by a zero test (IFEQ), so 2 is as true as 1
+excluded parser diagramNestingAllowed@ICONST_1#1:1to2: assigns true to the boolean local escaped (#0) or quoted (#1); each is read only by a zero test (IFEQ), so 2 is as true as 1
+excluded parser diagramShape@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded parser diagramShape@ARETURN#2:returnNull: this return already returns null
+excluded parser diagramTextError@ARETURN#1:returnNull: this return already returns null
+excluded parser diagramIdError@ARETURN#1:returnNull: this return already returns null
+excluded parser diagramCountError@ARETURN#1:returnNull: this return already returns null
+excluded parser validateChatDiagram@ICONST_1#0:1to2: boolean v2 stays true (only tested against zero)
+excluded parser diagramLevels@ARETURN#0:returnNull: this return already returns null
+excluded layout diagramLogicalLayout@ICONST_0#0:0to1: the loop that writes each node's level starts at level 1 instead of 0; a level 0 node keeps the 0 that its array cell starts with
+excluded layout diagramLogicalLayout@ICONST_1#0:1to2: assigns true to the boolean local labeled, which is read only by a zero test (IFEQ), so 2 is as true as 1
+layout diagramLogicalLayout@IFNE#1:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramPortBefore@ICONST_0#0:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=1), gutter=false, exit=DiagramPort
+parser validateChatDiagram@ARETURN#16:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramLines@IFEQ#1:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramLevels@IF_ICMPNE#0:negate killed: 9 guard(s): java.lang.AssertionError
+layout diagramLines@ICONST_0#6:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramVersion@ICONST_1#0:1to2 killed: 7 guard(s): java.lang.AssertionError: {"version":1,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to": expected null
+layout diagramLogicalLayout@IFEQ#1:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramSelection@ICONST_0#0:0to-1 killed: 2 guard(s): java.lang.AssertionError: diagramSelection threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 4
+layout diagramPortBefore@ICONST_1#0:1to2 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=1), gutter=false, exit=DiagramPort
+parser diagramPlain@ICONST_0#1:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException
+parser validateChatDiagram@ARETURN#13:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramLevels@ISUB#0:toIADD killed: 10 guard(s): java.lang.AssertionError
+parser validateChatDiagram@SIPUSH#0:16384to16383 killed: 3 guard(s): java.lang.AssertionError
+parser diagramLevels@IF_ICMPGE#0:negate killed: 10 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+parser diagramNestingAllowed@ICONST_0#1:0to1 killed: 3 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StackOverflowError
+layout diagramLogicalLayout@IF_ICMPGE#3:boundary killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+parser validateChatDiagram@ARETURN#31:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@ICONST_0#0:0to-1 killed: 5 guard(s): java.lang.AssertionError: {"version":1,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to": expected null
+parser diagramVersion@ICONST_1#0:1to0 killed: 3 guard(s): java.lang.AssertionError: expected:<1> but was:<0>
+parser validateChatDiagram@ARETURN#10:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@IF_ICMPGE#2:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@ICONST_0#5:0to-1 killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 1
+parser validateChatDiagram@ARETURN#30:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@IFEQ#9:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#8:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramPortBefore@ICONST_0#0:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=1), gutter=false, exit=DiagramPort
+layout diagramLogicalLayout@IF_ICMPGE#6:boundary killed: 3 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index 4 out of bounds for length 4
+parser validateChatDiagram@ICONST_0#6:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 1
+parser diagramShape@ARETURN#0:returnNull killed: 4 guard(s): java.lang.AssertionError: validateChatDiagram threw java.lang.ClassCastException: class kotlinx.serialization.json.JsonLiteral cannot be cast to class kotlinx.s
+parser diagramShape@ICONST_1#0:1to0 killed: 3 guard(s): java.lang.AssertionError: {"version":2} expected:<Invalid(reason=missing, path=nodes, min=null, max=null)> but was:<Invalid(reason=missing, path=.nodes, min=nul
+parser diagramLevels@IF_ICMPGE#2:boundary killed: 14 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+parser validateChatDiagram@IFNONNULL#3:negate killed: 6 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":"a","label":"Group"}],"nodes":[{"id":"a","label":"A","group":"a"}],"edges":[]}: expected a diagram, got I
+parser validateChatDiagram@ICONST_0#6:0to1 killed: 11 guard(s): java.lang.AssertionError
+parser validateChatDiagram@BIPUSH#2:32to31 killed: 3 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":"g","label":" "}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=text, path=groups
+parser validateChatDiagram@BIPUSH#4:48to49 killed: 3 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
+parser diagramVersion@ARETURN#3:returnNull killed: 12 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1"}]
+parser diagramLevels@IF_ICMPEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IF_ICMPLE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramLevels@IF_ICMPEQ#1:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[[n0, n1], []]>
+parser validateChatDiagram@BIPUSH#1:8to7 killed: 3 guard(s): java.lang.AssertionError: {"version":2,"groups":[5,5,5,5,5,5,5,5,5],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=count, path=groups, mi
+layout diagramLogicalLayout@IF_ICMPNE#1:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramLogicalLayout@ICONST_0#0:0to-1 killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 3
+layout diagramPortBefore@IF_ICMPEQ#0:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramVisit@IF_ICMPGE#0:boundary killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+parser validateChatDiagram@ARETURN#9:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramBackEdges@ICONST_1#0:1to2 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@ARETURN#28:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@BIPUSH#3:16to15 killed: 4 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFGE#0:boundary killed: 11 guard(s): java.lang.AssertionError
+parser diagramLevels@ICONST_0#6:0to1 killed: 3 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[[n1]]>
+layout diagramLogicalLayout@ARETURN#0:returnNull killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout returned null
+parser diagramPlain@ICONST_0#2:0to-1 killed: 3 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
+parser diagramTextError@ARETURN#2:returnNull killed: 7 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
+parser diagramLevels@ICONST_0#2:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+layout diagramLogicalLayout@IFNE#2:negate killed: 3 guard(s): java.lang.AssertionError: expected:<{request=DiagramCell(row=0, col=0), check=DiagramCell(row=1, col=1), store=DiagramCell(row=3, col=1), reply=DiagramCell(row=
+layout diagramLogicalLayout@IF_ICMPGE#6:negate killed: 2 guard(s): java.lang.AssertionError: expected:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, colStart=1, colEnd=2)}> but was:<{}>
+layout diagramLogicalLayout@ICONST_0#11:0to1 killed: 2 guard(s): java.lang.AssertionError: expected:<{g1=DiagramGroupRange(rowStart=0, rowEnd=0, colStart=0, colEnd=0), g2=DiagramGroupRange(rowStart=0, rowEnd=0, colStart=1, co
+layout diagramLines@ICONST_0#1:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramPlain@IF_ICMPNE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramLevels@IF_ICMPGE#3:boundary killed: 14 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+parser diagramIdError@ARETURN#2:returnNull killed: 3 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":"9g","label":5}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=id, path=groups[0]
+parser diagramNestingAllowed@ICONST_0#3:0to1 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+parser validateChatDiagram@IFEQ#17:negate killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"a","to":"b"},{"from":"b","to":"a","bidirectiona
+parser diagramNestingAllowed@BIPUSH#0:92to91 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"a\"[[[[[[[[[["}],"edges":[]}: expected a diagram, got Invalid(reason=json, path=, min=null, m
+parser diagramLevels@ICONST_1#1:1to2 killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0], [n1]]> but was:<[[n0], [], [n1]]>
+parser diagramLevels@IADD#1:toISUB killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0], [n1]]> but was:<[[n0, n1]]>
+parser validateChatDiagram@IFEQ#5:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@ICONST_0#2:0to-1 killed: 1 guard(s): java.lang.AssertionError: {"":1,"version":2,"nodes":[{"id":"a","label":"A"}],"edges":[],"x":[[[[[[[[1]]]]]]]]} expected:<Invalid(reason=json, path=, min=null, m
+layout diagramLines@IF_ICMPGE#0:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramShape@IFEQ#2:negate killed: 5 guard(s): java.lang.AssertionError: {"version":2} expected:<Invalid(reason=missing, path=nodes, min=null, max=null)> but was:<Invalid(reason=type, path=nodes, min=null, m
+parser validateChatDiagram@ARETURN#22:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramLogicalLayout@IFEQ#4:negate killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.util.NoSuchElementException
+parser validateChatDiagram@ICONST_0#7:0to-1 killed: 7 guard(s): java.lang.AssertionError: expected:<[true, false, true]> but was:<[true, true, true]>
+parser validateChatDiagram@ARETURN#24:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramIdError@ARETURN#0:returnNull killed: 2 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":5,"label":5}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=type, path=groups[0].
+parser diagramNestingAllowed@BIPUSH#1:34to35 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+layout diagramLines@ICONST_0#4:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramLevels@ICONST_0#3:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+parser validateChatDiagram@ARETURN#20:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramLogicalLayout@IF_ICMPGE#0:boundary killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index 3 out of bounds for length 3
+parser validateChatDiagram@IFEQ#14:negate killed: 9 guard(s): java.lang.AssertionError
+layout diagramSelection@IFEQ#1:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[b, c, d], edges=[0, 3])>
+parser validateChatDiagram@IFNULL#15:negate killed: 5 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+layout diagramSelection@IFEQ#5:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[a, b, c], edges=[0, 1, 2])>
+parser validateChatDiagram@IFNONNULL#6:negate killed: 11 guard(s): java.lang.AssertionError
+layout diagramSelection@IFEQ#0:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[b, c, d], edges=[0, 1, 2, 3])>
+parser validateChatDiagram@IFNE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#3:negate killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0"
+parser diagramBoolean@ARETURN#2:returnNull killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser diagramVisit@ICONST_1#2:1to2 killed: 6 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser diagramShape@IFNE#0:negate killed: 6 guard(s): java.lang.AssertionError: {"version":2} expected:<Invalid(reason=missing, path=nodes, min=null, max=null)> but was:<Invalid(reason=missing, path=.nodes, min=nul
+layout diagramLogicalLayout@IADD#2:toISUB killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramPlain@ICONST_0#3:0to1 killed: 1 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=	x, group=null, changed=false), DiagramNode(id=n1, lab
+layout diagramLogicalLayout@IFEQ#2:negate killed: 3 guard(s): java.lang.AssertionError: expected:<{request=DiagramCell(row=0, col=0), check=DiagramCell(row=1, col=1), store=DiagramCell(row=3, col=1), reply=DiagramCell(row=
+parser validateChatDiagram@IFNONNULL#7:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@IF_ICMPNE#1:negate killed: 11 guard(s): java.lang.AssertionError
+parser diagramInvalid@ARETURN#0:returnNull killed: 7 guard(s): java.lang.AssertionError: {"version":1,"extra":0,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n expected null
+parser diagramVisit@IF_ICMPNE#0:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0, 1]>
+parser diagramBackEdges@ICONST_0#3:0to1 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"x","label":"X"},{"id":"y","label":"Y"}],"edges":[{"from":"y","to":"x"},{"from":"x","to":"y"}]}: expected 
+parser validateChatDiagram@SIPUSH#0:16384to16385 killed: 3 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=Node 0, group=null, changed=false), DiagramNode(id=n1,
+parser diagramBoolean@IFEQ#0:negate killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser validateChatDiagram@BIPUSH#0:80to79 killed: 4 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFEQ#7:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@IF_ICMPLE#0:boundary killed: 1 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[1]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=key, path=x, min=null, max=null
+parser diagramVisit@ICONST_0#1:0to-1 killed: 3 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"p","label":"P"},{"id":"q","label":"Q"},{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"p
+layout diagramLogicalLayout@IADD#0:toISUB killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"p","label":"P"},{"id":"q","label":"Q"},{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"p
+parser diagramBackEdges@IF_ICMPGE#2:boundary killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+parser diagramString@IFEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ICONST_1#1:1to2 killed: 6 guard(s): java.lang.AssertionError: {"version":1.0,"nodes":[{"id":"a","label":"A"}],"edges":[]}: expected a diagram, got Invalid(reason=count, path=nodes, min=2, max=16)
+parser diagramCountError@IF_ICMPLE#0:boundary killed: 4 guard(s): java.lang.AssertionError
+layout diagramLines@ICONST_0#2:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLogicalLayout@IFNONNULL#0:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@ARETURN#21:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@ARETURN#8:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramVisit@ICONST_1#0:1to2 killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0, 1]>
+parser validateChatDiagram@ICONST_2#0:2to3 killed: 11 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser validateChatDiagram@IFNONNULL#4:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@IFNE#0:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramPortBefore@ICONST_1#0:1to0 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=1), gutter=false, exit=DiagramPort
+parser diagramBoolean@ICONST_1#0:1to0 killed: 5 guard(s): java.lang.AssertionError: expected:<[true]> but was:<[false]>
+parser diagramLevels@ARETURN#1:returnNull killed: 14 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ICONST_2#0:2to1 killed: 12 guard(s): java.lang.AssertionError: {"version":1,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to": expected null
+parser diagramPlain@IF_ICMPLE#1:boundary killed: 1 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=x, group=null, changed=false), DiagramNode(id=n1, lab
+layout diagramPortBefore@IF_ICMPLE#0:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=1), gutter=false, exit=DiagramPort
+parser parseChatDiagram@IFEQ#0:negate killed: 4 guard(s): java.lang.AssertionError
+parser diagramBackEdges@ICONST_0#0:0to-1 killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+parser validateChatDiagram@ARETURN#4:returnNull killed: 3 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramLevels@IF_ICMPGE#1:boundary killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+parser diagramLevels@IADD#0:toISUB killed: 10 guard(s): java.lang.AssertionError
+parser diagramBoolean@IFNONNULL#0:negate killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser diagramBackEdges@IF_ICMPGE#3:boundary killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+parser validateChatDiagram@ICONST_0#5:0to1 killed: 9 guard(s): java.lang.AssertionError: expected a diagram: {"version":1,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[]}
+parser diagramLevels@ICONST_0#3:0to1 killed: 10 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@ICONST_1#1:1to0 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"[[[[[[[[[["}],"edges":[]}: expected a diagram, got Invalid(reason=json, path=, min=null, max=
+layout diagramGutter@IADD#0:toISUB killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramGutter@ICONST_1#1:1to2 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramGutter@IF_ICMPEQ#0:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramPlain@IF_ICMPGE#0:negate killed: 4 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=x
+layout diagramLogicalLayout@ICONST_0#9:0to-1 killed: 3 guard(s): java.lang.AssertionError: expected:<{1=DiagramCell(row=2, col=1), 2=DiagramCell(row=2, col=2)}> but was:<{1=DiagramCell(row=2, col=0), 2=DiagramCell(row=2, col=
+parser validateChatDiagram@BIPUSH#6:24to25 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"a","to":"b","label":"","bidirectional":5}]} exp
+parser diagramLevels@IF_ICMPGE#0:boundary killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+layout diagramLogicalLayout@IF_ICMPGE#3:negate killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.util.NoSuchElementException
+parser diagramShape@ARETURN#1:returnNull killed: 5 guard(s): java.lang.AssertionError: {"version":2} expected:<Invalid(reason=missing, path=nodes, min=null, max=null)> but was:<Invalid(reason=type, path=nodes, min=null, m
+parser diagramLevels@ICONST_0#0:0to1 killed: 3 guard(s): java.lang.AssertionError: expected:<[[n2], [n1], [n0]]> but was:<[[n2], [n0, n1]]>
+parser diagramBackEdges@IF_ICMPGE#2:negate killed: 5 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser validateChatDiagram@IFNULL#7:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@BIPUSH#6:24to23 killed: 3 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"a","to":"b","label":"","bidirectional":5}]} exp
+layout diagramLines@ICONST_0#5:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@IFEQ#15:negate killed: 9 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@IFEQ#1:negate killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+parser diagramLevels@INVOKESTATIC#2:tomin killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0], [n1]]> but was:<[[n0, n1]]>
+parser diagramVersion@IFEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramLevels@IF_ICMPGE#3:negate killed: 14 guard(s): java.lang.AssertionError
+parser diagramLevels@IF_ICMPGT#0:boundary killed: 2 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[]>
+parser validateChatDiagram@IFNONNULL#2:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNONNULL#5:negate killed: 11 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@ICONST_0#4:0to-1 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"x\\"}],"edges":[],"x":[[[[[[[[1]]]]]]]]} expected:<Invalid(reason=json, path=, min=null, max=
+parser diagramNestingAllowed@IF_ICMPNE#0:negate killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+layout diagramLogicalLayout@IFNULL#0:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@ARETURN#1:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramLines@ICONST_0#3:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramBoolean@IFEQ#1:negate killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser validateChatDiagram@IFNONNULL#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramBackEdges@IF_ICMPGE#0:negate killed: 7 guard(s): java.lang.AssertionError: validateChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+parser validateChatDiagram@IFNE#1:negate killed: 6 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":"a","label":"Group"}],"nodes":[{"id":"a","label":"A","group":"a"}],"edges":[]}: expected a diagram, got I
+parser validateChatDiagram@ARETURN#26:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramShape@IFEQ#3:negate killed: 7 guard(s): java.lang.AssertionError: {"version":1,"extra":0,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n expected null
+layout diagramLogicalLayout@IFNONNULL#2:negate killed: 3 guard(s): java.lang.AssertionError: expected:<{request=DiagramCell(row=0, col=0), check=DiagramCell(row=1, col=1), store=DiagramCell(row=3, col=1), reply=DiagramCell(row=
+layout diagramLogicalLayout@IF_ICMPGE#0:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramPlain@ICONST_0#4:0to-1 killed: 4 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=x
+parser diagramVisit@ICONST_0#0:0to-1 killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+parser diagramLevels@ICONST_1#2:1to0 killed: 10 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#5:negate killed: 6 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":5,"label":5}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=type, path=groups[0].
+parser diagramPlain@ICONST_1#0:1to0 killed: 15 guard(s): java.lang.AssertionError
+parser diagramPlain@BIPUSH#0:31to30 killed: 1 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=x, group=null, changed=false), DiagramNode(id=n1, lab
+layout diagramLines@IF_ICMPGE#0:boundary killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.IndexOutOfBoundsException: Index 4 out of bounds for length 4
+parser diagramBackEdges@ICONST_0#2:0to1 killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0]>
+parser diagramBackEdges@ICONST_0#1:0to-1 killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+layout diagramSelection@IFEQ#4:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[d], edges=[0, 1, 2])>
+layout diagramLogicalLayout@ISUB#0:toIADD killed: 2 guard(s): java.lang.AssertionError: expected:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, colStart=1, colEnd=2)}> but was:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, col
+parser diagramLevels@ICONST_1#1:1to0 killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0], [n1]]> but was:<[[n0, n1]]>
+layout diagramPortBefore@IF_ICMPLE#0:boundary killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@ICONST_0#1:0to-1 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"groups":[5,5,5,5,5,5,5,5,5],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=count, path=groups, mi
+parser validateChatDiagram@IFEQ#19:negate killed: 8 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=Node 0, group=null, changed=false), DiagramNode(id=n1,
+parser diagramTextError@ARETURN#0:returnNull killed: 6 guard(s): java.lang.AssertionError: {"version":1,"nodes":[{"id":"n0","label":42},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1"}]} expected null, but was:<
+parser diagramIdError@IFNONNULL#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ARETURN#29:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@IF_ICMPLE#0:boundary killed: 3 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNONNULL#1:negate killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0"
+parser diagramShape@ARETURN#3:returnNull killed: 7 guard(s): java.lang.AssertionError: {"version":1,"extra":0,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n expected null
+layout diagramLogicalLayout@IF_ICMPGE#5:negate killed: 3 guard(s): java.lang.AssertionError: expected:<{1=DiagramCell(row=2, col=1), 2=DiagramCell(row=2, col=2)}> but was:<{}>
+parser diagramNestingAllowed@ICONST_0#2:0to1 killed: 1 guard(s): java.lang.AssertionError: {"":1,"version":2,"nodes":[{"id":"a","label":"A"}],"edges":[],"x":[[[[[[[[1]]]]]]]]} expected:<Invalid(reason=json, path=, min=null, m
+parser diagramPlain@IFEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@IF_ICMPGE#1:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@BIPUSH#4:48to47 killed: 4 guard(s): java.lang.AssertionError
+parser diagramTextError@IFEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramVersion@ICONST_2#0:2to1 killed: 11 guard(s): java.lang.AssertionError: expected:<2> but was:<1>
+parser diagramShape@IFEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramLevels@ICONST_0#2:0to1 killed: 13 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@ICONST_0#1:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramPlain@ICONST_0#2:0to1 killed: 3 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
+parser validateChatDiagram@IF_ICMPGE#1:boundary killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException: Index 2 out of bounds for length 2
+layout diagramLines@IF_ICMPGE#2:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramGutter@ICONST_0#0:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@IFNULL#11:negate killed: 6 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0","changed":true},{"id":"n1","label":"Node 1"}],"edges":[{"from":"
+parser validateChatDiagram@IFGE#0:negate killed: 11 guard(s): java.lang.AssertionError
+parser diagramLevels@IF_ICMPGT#0:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[]>
+parser diagramVisit@ICONST_1#1:1to0 killed: 6 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser diagramNestingAllowed@IFEQ#0:negate killed: 3 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StackOverflowError
+parser validateChatDiagram@ICONST_0#3:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 2
+layout diagramGutter@ICONST_0#0:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramPortBefore@ICONST_1#1:1to0 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@ICONST_0#2:0to-1 killed: 7 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 0
+parser diagramPlain@ICONST_0#0:0to-1 killed: 7 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=, group=null, changed=false), DiagramNode(id=n1, label
+parser validateChatDiagram@ARETURN#12:returnNull killed: 1 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@ARETURN#6:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramNestingAllowed@ICONST_0#6:0to-1 killed: 3 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StackOverflowError
+parser validateChatDiagram@IFGE#1:negate killed: 11 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ARETURN#3:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramLevels@IF_ICMPGE#4:boundary killed: 14 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+layout diagramLogicalLayout@ICONST_0#3:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramLogicalLayout@IADD#1:toISUB killed: 3 guard(s): java.lang.AssertionError: expected:<{1=DiagramCell(row=2, col=1), 2=DiagramCell(row=2, col=2)}> but was:<{1=DiagramCell(row=2, col=1), 2=DiagramCell(row=2, col=
+layout diagramLogicalLayout@ICONST_0#10:0to1 killed: 3 guard(s): java.lang.AssertionError: expected:<{0=DiagramCell(row=1, col=0), 2=DiagramCell(row=4, col=0)}> but was:<{2=DiagramCell(row=4, col=0)}>
+parser diagramPlain@ICONST_0#0:0to1 killed: 7 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=, group=null, changed=false), DiagramNode(id=n1, label
+parser diagramShape@IFEQ#4:negate killed: 6 guard(s): java.lang.AssertionError: {"version":2,"b":1,"B":2,"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=key, path=B, min=null, max=null)> but w
+parser diagramPlain@IF_ICMPLE#1:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ICONST_0#4:0to-1 killed: 3 guard(s): java.lang.AssertionError: expected:<[true, false]> but was:<[true, true]>
+parser diagramLevels@ICONST_0#5:0to1 killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[]>
+parser diagramPlain@ICONST_0#3:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StringIndexOutOfBoundsException: String index out of range: -1
+parser diagramNestingAllowed@ICONST_1#2:1to0 killed: 15 guard(s): java.lang.AssertionError
+parser diagramBoolean@ICONST_0#0:0to1 killed: 3 guard(s): java.lang.AssertionError: expected:<[true, false, false]> but was:<[true, true, false]>
+layout diagramLogicalLayout@ICONST_0#2:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@ARETURN#32:returnNull killed: 14 guard(s): java.lang.AssertionError
+layout diagramLines@IFNULL#0:negate killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.NullPointerException: Cannot invoke "dev.zigmini.app.ui.DiagramCell.getRow()" because "start" is null
+layout diagramLogicalLayout@ICONST_0#4:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramLevels@IFNE#1:negate killed: 14 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#1:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ARETURN#25:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@ARETURN#23:returnNull killed: 1 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramLevels@IFNE#2:negate killed: 10 guard(s): java.lang.AssertionError
+layout diagramLines@IF_ICMPGE#2:boundary killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.IndexOutOfBoundsException: Index 6 out of bounds for length 6
+parser validateChatDiagram@ARETURN#19:returnNull killed: 1 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramLogicalLayout@IF_ICMPNE#2:negate killed: 3 guard(s): java.lang.AssertionError: expected:<{1=DiagramCell(row=2, col=1), 2=DiagramCell(row=2, col=2)}> but was:<{1=DiagramCell(row=0, col=1), 2=DiagramCell(row=0, col=
+parser validateChatDiagram@IFNULL#13:negate killed: 11 guard(s): java.lang.AssertionError
+layout diagramPortBefore@IF_ICMPGE#0:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLogicalLayout@ICONST_0#5:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramLogicalLayout@IF_ICMPGE#2:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@IFEQ#18:negate killed: 7 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"a","to":"b"},{"from":"b","to":"a","bidirectiona
+layout diagramPortBefore@ICONST_1#1:1to2 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramVersion@IFNONNULL#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IF_ICMPGE#2:boundary killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException: Index 1 out of bounds for length 1
+layout diagramLogicalLayout@ICONST_0#8:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramLevels@IF_ICMPGE#2:negate killed: 11 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#14:negate killed: 6 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser diagramBackEdges@ICONST_0#3:0to-1 killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+parser diagramNestingAllowed@ICONST_0#5:0to-1 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+layout diagramLogicalLayout@IF_ICMPGE#1:boundary killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+layout diagramLogicalLayout@ICONST_1#0:1to0 killed: 3 guard(s): java.lang.AssertionError: expected:<{request=DiagramCell(row=0, col=0), check=DiagramCell(row=1, col=1), store=DiagramCell(row=3, col=1), reply=DiagramCell(row=
+parser diagramShape@IFNE#3:negate killed: 11 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@ICONST_0#11:0to-1 killed: 3 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 4
+layout diagramSelection@IF_ICMPNE#0:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[a, b], edges=[1])> but was:<DiagramHighlight(related=[a, b, c, d], edges=[0, 2, 3])>
+parser diagramNestingAllowed@IF_ICMPLE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFEQ#10:negate killed: 6 guard(s): java.lang.AssertionError: {"version":1,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","label" expected null
+layout diagramLogicalLayout@ICONST_0#2:0to-1 killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 3
+parser validateChatDiagram@IFEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramLevels@ICONST_1#2:1to2 killed: 10 guard(s): java.lang.AssertionError
+layout diagramSelection@IFNE#1:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[a], edges=[0, 1, 2])>
+parser diagramBackEdges@IF_ICMPGE#3:negate killed: 10 guard(s): java.lang.AssertionError: validateChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+parser diagramLevels@ICONST_0#4:0to1 killed: 10 guard(s): java.lang.AssertionError
+parser diagramVisit@IFEQ#0:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0, 1]>
+layout diagramPortBefore@IF_ICMPGE#0:boundary killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@ICONST_0#3:0to1 killed: 15 guard(s): java.lang.AssertionError
+parser diagramPlain@ICONST_0#4:0to1 killed: 4 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=x
+parser validateChatDiagram@IFEQ#2:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFEQ#11:negate killed: 11 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@ICONST_0#5:0to1 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+layout diagramLines@IFEQ#3:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramPlain@IF_ICMPGE#0:boundary killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StringIndexOutOfBoundsException: String index out of range: 6
+parser diagramString@IFNONNULL#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramPlain@BIPUSH#0:31to32 killed: 8 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#2:negate killed: 7 guard(s): java.lang.AssertionError
+parser validateChatDiagram@BIPUSH#3:16to17 killed: 2 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=Node 0, group=null, changed=false), DiagramNode(id=n1,
+parser diagramLevels@IF_ICMPGE#1:negate killed: 14 guard(s): java.lang.AssertionError
+parser diagramLevels@ICONST_1#0:1to0 killed: 5 guard(s): java.lang.AssertionError: expected:<[[n2], [n1], [n0]]> but was:<[[n2], [n0, n1]]>
+parser validateChatDiagram@ARETURN#2:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramShape@IFNE#1:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramBackEdges@IFNE#0:negate killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramPortBefore@IF_ICMPGE#1:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@IFNULL#12:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@ICONST_0#3:0to-1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramBackEdges@IF_ICMPGE#1:negate killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramLogicalLayout@ICONST_0#8:0to-1 killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 3
+parser diagramVersion@ARETURN#2:returnNull killed: 10 guard(s): java.lang.AssertionError
+parser parseChatDiagram@IFNULL#0:negate killed: 4 guard(s): java.lang.AssertionError
+parser diagramString@ARETURN#2:returnNull killed: 15 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@ICONST_0#9:0to1 killed: 3 guard(s): java.lang.AssertionError: expected:<{1=DiagramCell(row=2, col=1), 2=DiagramCell(row=2, col=2)}> but was:<{1=DiagramCell(row=2, col=2), 2=DiagramCell(row=2, col=
+parser diagramVersion@IFEQ#1:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramVisit@ICONST_1#1:1to2 killed: 6 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser validateChatDiagram@BIPUSH#1:8to9 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"groups":[5,5,5,5,5,5,5,5,5],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=count, path=groups, mi
+parser validateChatDiagram@ARETURN#15:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@ARETURN#18:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramLevels@ICONST_0#1:0to-1 killed: 14 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+parser diagramBackEdges@ICONST_0#1:0to1 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"p","label":"P"},{"id":"q","label":"Q"},{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"p
+parser validateChatDiagram@IFEQ#1:negate killed: 8 guard(s): java.lang.AssertionError: {"version":1,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to": expected null
+parser validateChatDiagram@BIPUSH#0:80to81 killed: 3 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
+parser validateChatDiagram@ICONST_0#2:0to1 killed: 6 guard(s): java.lang.AssertionError: {"version":2,"groups":[5],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=type, path=groups[0], min=null, max=nu
+layout diagramLines@ICONST_0#3:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramNestingAllowed@ICONST_1#2:1to2 killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ARETURN#0:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@IFGE#1:boundary killed: 8 guard(s): java.lang.AssertionError: expected a diagram: {"version":1,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"},{"id":"n2","label":"Node 2"}],"edg
+parser diagramNestingAllowed@ICONST_0#4:0to1 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"x\\"}],"edges":[],"x":[[[[[[[[1]]]]]]]]} expected:<Invalid(reason=json, path=, min=null, max=
+parser diagramShape@ICONST_0#0:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"groups":[{}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=missing, path=groups[0].id, min=null,
+parser diagramVisit@ICONST_1#2:1to0 killed: 6 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser diagramNestingAllowed@ICONST_0#0:0to-1 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+parser validateChatDiagram@BIPUSH#2:32to33 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":"g","label":" "}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=text, path=groups
+parser validateChatDiagram@IF_ICMPGE#1:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#10:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramNestingAllowed@ICONST_0#6:0to1 killed: 3 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StackOverflowError
+layout diagramLogicalLayout@ICONST_0#4:0to-1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramCountError@IF_ICMPLT#0:boundary killed: 9 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0"
+parser validateChatDiagram@ICONST_0#0:0to1 killed: 5 guard(s): java.lang.AssertionError: {"version":1,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to": expected null
+parser diagramShape@IFNE#2:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ICONST_0#1:0to1 killed: 3 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0"
+parser validateChatDiagram@IFEQ#3:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFEQ#4:negate killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0"
+parser parseChatDiagram@ARETURN#0:returnNull killed: 4 guard(s): java.lang.AssertionError
+parser diagramLevels@IF_ICMPGE#4:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[[]]>
+layout diagramLogicalLayout@ICONST_0#6:0to-1 killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 3
+parser diagramLevels@ICONST_0#5:0to-1 killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[[], [n0, n1]]>
+parser validateChatDiagram@IFEQ#8:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramSelection@IF_ICMPGE#0:boundary killed: 2 guard(s): java.lang.AssertionError: diagramSelection threw java.lang.IndexOutOfBoundsException: Index 4 out of bounds for length 4
+parser diagramVersion@ICONST_2#0:2to3 killed: 11 guard(s): java.lang.AssertionError: expected:<2> but was:<3>
+layout diagramLogicalLayout@IFEQ#5:negate killed: 2 guard(s): java.lang.AssertionError: expected:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, colStart=1, colEnd=2)}> but was:<{gw=DiagramGroupRange(rowStart=0, rowEnd=4, col
+parser diagramVisit@IF_ICMPGE#0:negate killed: 10 guard(s): java.lang.AssertionError: validateChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+parser validateChatDiagram@IFEQ#13:negate killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.util.NoSuchElementException
+parser diagramNestingAllowed@IF_ICMPGE#0:boundary killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StringIndexOutOfBoundsException: String index out of range: 16384
+parser diagramCountError@ARETURN#0:returnNull killed: 4 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=Node 0, group=null, changed=false), DiagramNode(id=n1,
+parser validateChatDiagram@IFNE#2:negate killed: 7 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser diagramShape@IFEQ#1:negate killed: 6 guard(s): java.lang.AssertionError: {"version":2} expected:<Invalid(reason=missing, path=nodes, min=null, max=null)> but was:<Invalid(reason=missing, path=.nodes, min=nul
+parser diagramVisit@ICONST_0#1:0to1 killed: 3 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"p","label":"P"},{"id":"q","label":"Q"},{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"p
+parser diagramPlain@BIPUSH#1:127to126 killed: 2 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=x, group=null, changed=false), DiagramNode(id=n1, lab
+parser diagramBackEdges@ICONST_0#0:0to1 killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0]>
+parser validateChatDiagram@IFNULL#4:negate killed: 6 guard(s): java.lang.AssertionError: validateChatDiagram threw java.lang.ClassCastException: class kotlinx.serialization.json.JsonLiteral cannot be cast to class kotlinx.s
+parser diagramVisit@ICONST_1#0:1to0 killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0, 1]>
+parser diagramLevels@ICONST_0#4:0to-1 killed: 14 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+parser diagramTextError@IFNONNULL#0:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramLines@ICONST_0#6:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramBackEdges@IFNE#1:negate killed: 5 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser diagramNestingAllowed@ICONST_0#1:0to-1 killed: 3 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StackOverflowError
+layout diagramPortBefore@IF_ICMPGE#1:boundary killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLines@IFEQ#0:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLogicalLayout@ICONST_0#7:0to-1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramBackEdges@ICONST_0#2:0to-1 killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+parser diagramPlain@IF_ICMPLE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramShape@IFNONNULL#1:negate killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.NullPointerException: Parameter specified as non-null is null: method kotlin.text.Regex.matches, para
+layout diagramLines@ICONST_1#0:1to2 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramPortBefore@ICONST_0#1:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@ARETURN#5:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramLines@ICONST_0#7:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLogicalLayout@IF_ICMPNE#0:negate killed: 3 guard(s): java.lang.AssertionError: expected:<{request=DiagramCell(row=0, col=0), check=DiagramCell(row=1, col=1), store=DiagramCell(row=3, col=1), reply=DiagramCell(row=
+layout diagramGutter@ICONST_1#1:1to0 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramVersion@IFEQ#2:negate killed: 14 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@ICONST_1#1:1to2 killed: 2 guard(s): java.lang.AssertionError: expected:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, colStart=1, colEnd=2)}> but was:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, col
+layout diagramSelection@IFNE#0:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[b, c, d], edges=[1, 2, 3])>
+parser diagramNestingAllowed@ICONST_0#0:0to1 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[1]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=key, path=x, min=null, max=null
+parser validateChatDiagram@ICONST_1#1:1to0 killed: 2 guard(s): java.lang.AssertionError: parseChatDiagram threw java.util.NoSuchElementException
+layout diagramLines@ICONST_0#4:0to-1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramLevels@ICONST_1#0:1to2 killed: 10 guard(s): java.lang.AssertionError
+layout diagramGutter@ICONST_1#0:1to2 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser validateChatDiagram@ARETURN#27:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser validateChatDiagram@ARETURN#17:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramNestingAllowed@IF_ICMPGE#0:negate killed: 4 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StringIndexOutOfBoundsException: String index out of range: 0
+layout diagramLines@IFEQ#2:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramNestingAllowed@BIPUSH#2:8to7 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[1]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=key, path=x, min=null, max=null
+parser diagramNestingAllowed@ICONST_1#0:1to0 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"a\"[[[[[[[[[["}],"edges":[]}: expected a diagram, got Invalid(reason=json, path=, min=null, m
+parser diagramIdError@IFEQ#0:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@IFEQ#0:negate killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 0
+parser diagramBackEdges@IF_ICMPGE#1:boundary killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+parser validateChatDiagram@ICONST_0#4:0to1 killed: 3 guard(s): java.lang.AssertionError: expected:<[true, false]> but was:<[true, true]>
+parser diagramBackEdges@IF_ICMPGE#0:boundary killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+layout diagramLogicalLayout@ICONST_0#1:0to-1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramPlain@ICONST_0#1:0to1 killed: 1 guard(s): java.lang.AssertionError: group label 33 expected:<Invalid(reason=text, path=groups[0].label, min=null, max=32)> but was:<Valid(diagram=ChatDiagram(title=null, 
+parser validateChatDiagram@IFEQ#6:negate killed: 7 guard(s): java.lang.AssertionError: {"version":1,"nodes":[{"id":"n0","label":"Node 0","changed":true},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","t expected null
+layout diagramLines@ICONST_1#0:1to0 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLines@IF_ICMPGE#1:negate killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramLevels@ICONST_0#6:0to-1 killed: 14 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+layout diagramPortBefore@ICONST_0#1:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramPlain@ICONST_1#0:1to2 killed: 15 guard(s): java.lang.AssertionError
+parser diagramCountError@IF_ICMPLT#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFNULL#6:negate killed: 6 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":"g","label":5}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=type, path=groups[0
+layout diagramLines@IF_ICMPGE#1:boundary killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.IndexOutOfBoundsException: Index 6 out of bounds for length 6
+layout diagramLines@ICONST_0#0:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramCountError@IF_ICMPLE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramShape@IFNONNULL#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IFEQ#12:negate killed: 11 guard(s): java.lang.AssertionError
+layout diagramLines@ICONST_0#0:0to-1 killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 4
+parser diagramBackEdges@IFEQ#0:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0]>
+parser diagramShape@ICONST_0#0:0to-1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"groups":[{}],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=missing, path=groups[0].id, min=null,
+layout diagramLogicalLayout@ICONST_0#10:0to-1 killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 3
+parser validateChatDiagram@IF_ICMPNE#0:negate killed: 12 guard(s): java.lang.AssertionError: {"version":1,"groups":[],"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to": expected null
+parser validateChatDiagram@ARETURN#11:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+parser diagramIdError@IFNE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@IF_ICMPGE#0:negate killed: 7 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0
+parser diagramLevels@IF_ICMPNE#1:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[[n0, n1]]> but was:<[[]]>
+layout diagramLogicalLayout@ICONST_0#7:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramVisit@IFNE#0:negate killed: 5 guard(s): java.lang.AssertionError: expected:<[1]> but was:<[0]>
+parser validateChatDiagram@IFNULL#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser validateChatDiagram@ICONST_0#5:0to-1 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]} expe
+layout diagramLogicalLayout@IF_ICMPGE#2:boundary killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index 1 out of bounds for length 1
+layout diagramLines@ICONST_0#5:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLogicalLayout@IF_ICMPGE#4:boundary killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+parser validateChatDiagram@ICONST_0#7:0to1 killed: 7 guard(s): java.lang.AssertionError: expected:<[true, false, true]> but was:<[true, true, true]>
+parser diagramNestingAllowed@BIPUSH#0:92to93 killed: 1 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"a\"[[[[[[[[[["}],"edges":[]}: expected a diagram, got Invalid(reason=json, path=, min=null, m
+layout diagramLines@IFNONNULL#0:negate killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.NullPointerException: Cannot invoke "dev.zigmini.app.ui.DiagramCell.getRow()" because "end" is null
+parser validateChatDiagram@BIPUSH#5:24to25 killed: 3 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=Node 0, group=null, changed=false), DiagramNode(id=n1,
+layout diagramGutter@ICONST_1#0:1to0 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+parser diagramLevels@ICONST_0#0:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+layout diagramLogicalLayout@IFNE#3:negate killed: 2 guard(s): java.lang.AssertionError: expected:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, colStart=1, colEnd=2)}> but was:<{}>
+layout diagramLogicalLayout@IFEQ#3:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@ICONST_1#0:1to0 killed: 11 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser diagramVersion@IFEQ#3:negate killed: 12 guard(s): java.lang.AssertionError: {"version":3,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1"}]} expected null, but
+layout diagramLogicalLayout@IF_ICMPGE#4:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@IFEQ#16:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"}],"edges":[{"from":"a","to":"b"},{"from":"b","to":"a","bidirectiona
+parser validateChatDiagram@IF_ICMPNE#1:negate killed: 11 guard(s): java.lang.AssertionError
+parser diagramLevels@IFNE#0:negate killed: 7 guard(s): java.lang.AssertionError: expected:<[[n2], [n1], [n0]]> but was:<[[n2], [n0, n1]]>
+parser validateChatDiagram@BIPUSH#5:24to23 killed: 4 guard(s): java.lang.AssertionError
+parser diagramBoolean@IFEQ#2:negate killed: 7 guard(s): java.lang.AssertionError: expected a diagram: {"version":2,"nodes":[{"id":"n0","label":"Node 0"},{"id":"n1","label":"Node 1"}],"edges":[{"from":"n0","to":"n1","
+parser diagramBackEdges@ICONST_1#0:1to0 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser validateChatDiagram@ARETURN#7:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramSelection@ARETURN#0:returnNull killed: 2 guard(s): java.lang.AssertionError: diagramSelection returned null
+layout diagramLines@ARETURN#0:returnNull killed: 1 guard(s): java.lang.AssertionError: diagramLines returned null
+parser diagramString@IFNE#0:negate killed: 15 guard(s): java.lang.AssertionError
+parser diagramPlain@BIPUSH#1:127to128 killed: 2 guard(s): java.lang.AssertionError: expected null, but was:<ChatDiagram(title=null, nodes=[DiagramNode(id=n0, label=x, group=null, changed=false), DiagramNode(id=n1, lab
+parser diagramLevels@IFEQ#0:negate killed: 10 guard(s): java.lang.AssertionError
+parser diagramBackEdges@ARETURN#0:returnNull killed: 11 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.NullPointerException: Cannot invoke "java.util.List.contains(Object)" because "back" is null
+parser validateChatDiagram@IF_ICMPGE#0:boundary killed: 7 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0
+parser diagramBoolean@ARETURN#3:returnNull killed: 3 guard(s): java.lang.AssertionError: {"version":2,"groups":[{"id":"g","label":"G"}],"nodes":[{"id":"a","label":"A","group":"g","changed":true},{"id":"b","label":"B","chang
+layout diagramSelection@ICONST_0#0:0to1 killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[b, c], edges=[1, 2])>
+parser diagramNestingAllowed@BIPUSH#2:8to9 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+layout diagramSelection@IF_ICMPGE#0:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[], edges=[])>
+layout diagramLogicalLayout@IF_ICMPGE#5:boundary killed: 4 guard(s): java.lang.AssertionError: diagramLogicalLayout threw java.lang.IndexOutOfBoundsException: Index 3 out of bounds for length 3
+layout diagramSelection@IFEQ#3:negate killed: 2 guard(s): java.lang.AssertionError: expected:<DiagramHighlight(related=[b, c], edges=[0, 1, 2])> but was:<DiagramHighlight(related=[], edges=[0, 1, 2])>
+layout diagramLogicalLayout@IFNULL#1:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b"},{"from":"b"
+parser validateChatDiagram@IFNULL#9:negate killed: 15 guard(s): java.lang.AssertionError
+layout diagramLines@ICONST_0#1:0to1 killed: 1 guard(s): java.lang.AssertionError: expected:<[DiagramLine(edge=0, order=0, start=DiagramCell(row=0, col=0), end=DiagramCell(row=1, col=0), gutter=false, exit=DiagramPort
+layout diagramLines@ICONST_0#2:0to-1 killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 6
+parser diagramNestingAllowed@BIPUSH#1:34to33 killed: 2 guard(s): java.lang.AssertionError: {"version":2,"x":[[[[[[[[1]]]]]]]],"nodes":[{"id":"a","label":"A"}],"edges":[]} expected:<Invalid(reason=json, path=, min=null, max=nu
+layout diagramSelection@IFEQ#2:negate killed: 2 guard(s): java.lang.AssertionError: diagramSelection threw java.lang.ClassCastException: class dev.zigmini.app.ui.DiagramSelection$Node cannot be cast to class dev.zigmin
+parser diagramBoolean@IFEQ#3:negate killed: 3 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A","changed":1}],"edges":[]} expected:<Invalid(reason=type, path=nodes[0].changed, min=null, 
+parser validateChatDiagram@ARETURN#14:returnNull killed: 2 guard(s): java.lang.AssertionError: validateChatDiagram returned null
+layout diagramLogicalLayout@ICONST_1#1:1to0 killed: 2 guard(s): java.lang.AssertionError: expected:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, colStart=1, colEnd=2)}> but was:<{gw=DiagramGroupRange(rowStart=1, rowEnd=3, col
+layout diagramLines@ICONST_0#7:0to-1 killed: 1 guard(s): java.lang.AssertionError: diagramLines threw java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 6
+parser diagramPlain@IF_ICMPLE#0:boundary killed: 3 guard(s): java.lang.AssertionError
+layout diagramLogicalLayout@IFNONNULL#1:negate killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+layout diagramLogicalLayout@ICONST_0#6:0to1 killed: 4 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"start","label":"START"}],"edges":[{"from":"b","to":"a"},{"f
+parser diagramVisit@ICONST_0#0:0to1 killed: 6 guard(s): java.lang.AssertionError: {"version":2,"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"from":"a","to":"b","bidirection
+parser diagramLevels@ICONST_0#1:0to1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+parser diagramNestingAllowed@ICONST_0#3:0to-1 killed: 15 guard(s): java.lang.AssertionError: parseChatDiagram threw java.lang.StringIndexOutOfBoundsException: String index out of range: -1

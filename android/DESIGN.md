@@ -196,8 +196,10 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
 
 ### Inline chat diagrams
 
-`zigmini-diagram` complete fences use the version 1 bounded DAG contract. Invalid or unfinished
-fences remain code. `MarkdownDiagram` uses `deep` background, `neutral` 1dp border, 4dp corners,
+`zigmini-diagram` complete fences use the version 1 or version 2 contract (`docs/zigmini-diagram.schema.json`).
+Unfinished fences remain code. A complete fence that the format refuses shows a notice: `deep` box,
+15sp SemiBold title, 13sp `errorText` reason, and the source toggle. Version 1 keeps the drawing below.
+`MarkdownDiagram` uses `deep` background, `neutral` 1dp border, 4dp corners,
 12dp padding, 24dp node gaps and 48dp level gaps. Native selectable labels use 15sp/22sp text;
 nodes wrap at the smaller of 220dp and the visible diagram width minus its 24dp padding,
 and grow vertically with font scale. Edges use `muted`, 1dp strokes and 6dp arrowheads.
@@ -214,8 +216,20 @@ Controls never overlay labels and keep their font size. Scroll semantics support
 focusable viewports support arrow keys. The diagram description lists directed edges.
 The source toggle sits below navigation and opens native selectable 13sp/19sp monospace source,
 with its own bounded 240dp viewport. Local foldout/scroll state is keyed by the original fence.
+Version 2 uses the logical grid shared with the web: one lane of columns per group, a label row
+under a level that a labeled edge leaves, 24dp between columns, 48dp between rows or 72dp with
+groups. Group boxes are `bg` with a 1dp `neutral` line and 6dp corners; the group name is 12sp Bold
+`muted` in a 32dp strip above the first member row. Edge labels are 13sp `muted` text in their own
+cell. A changed node has a `warn` border and a 3dp `warn` bar on its left. Returning edges are
+dashed and use the right gutter; both-ways edges have two arrowheads. A tap or Enter/Space on a node
+or an edge selects it: the node gets a 2dp `accent` border on `highlight`, joined nodes a `botName`
+border, active edges 2dp `botName`, and the rest 40% opacity. The same item, empty space or Escape
+clears it. A selection never changes a size, a position or the scroll, and a polite live region
+announces it.
 Tags: `md-diagram`, `md-diagram-grid`, `md-diagram-node`, `md-diagram-left`,
-`md-diagram-right`, `md-diagram-source-toggle`, `md-diagram-source`.
+`md-diagram-right`, `md-diagram-source-toggle`, `md-diagram-source`, `md-diagram-edge`,
+`md-diagram-edge-label`, `md-diagram-group`, `md-diagram-status`, `md-diagram-invalid`,
+`md-diagram-invalid-title`, `md-diagram-invalid-reason`.
 Real emulator light/dark and 1.5 font-scale verification belongs to the parent QA lane.
 
 Only the mascot moves on its own. `BouncingAvatar` sways edge to edge inside its 36dp column (±3dp around the center)

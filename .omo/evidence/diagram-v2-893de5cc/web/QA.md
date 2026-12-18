@@ -50,3 +50,9 @@
 
 Screenshots are local evidence (`.omo/**/*.png` is not committed); a copy is kept for the report under
 `~/Documents/zigmini-output/diagram-v2-893de5cc/`.
+
+## Final captures after the port change (commit 0212fb1c3)
+
+- `web-desktop-final-*.png`, `web-phone-final-*.png`: under API the line to the "miss" label now leaves left of the
+  gutter line to Cache, so the two no longer cross under the node. Highlight and announcements unchanged
+  ("Selected: API (changed), group Gateway. Goes to: Cache, Database (miss). Comes from: Browser (request).").
