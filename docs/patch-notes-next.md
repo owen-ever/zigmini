@@ -316,7 +316,7 @@
 | 625 | [게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)](#625-게이트웨이만-다시-시작한-뒤-main-교체가-session_retirement_unconfirmed로-거절됨엔진에-옛-게이트웨이의-세션-첨부가-남음) | 미착수 | 미정 | 미배정 |
 | 626 | [뮤테이션 감시 묶음 3개(command21-header, agent-tool-resume, work-question-handoff)에서 새 시드가 살아남는 변이를 뽑음](#626-뮤테이션-감시-묶음-3개command21-header-agent-tool-resume-work-question-handoff에서-새-시드가-살아남는-변이를-뽑음) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
 | 629 | [강제 교체로 다시 연결한 하위 작업이 다음 main 교체에서 빠짐(새 세션의 하위 작업 목록에 없음)](#629-강제-교체로-다시-연결한-하위-작업이-다음-main-교체에서-빠짐새-세션의-하위-작업-목록에-없음) | 미착수(운영자 결정 필요) | 미정 | 미배정 |
-| 630 | [Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임](#630-android-앱-한국어-화면에서-닉네임이-없을-때-사용자-이름이-나-대신-me로-보임) | 미착수 | 미정 | 미배정 |
+| 630 | [Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임](#630-android-앱-한국어-화면에서-닉네임이-없을-때-사용자-이름이-나-대신-me로-보임) | 수정 완료·배포 대기 | 다음 배포 | 작업 bef29f90 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -1519,9 +1519,10 @@
 
 - **발견:** 2026-12-18 KST, 작업 6f7ef2d9의 Android 하위 작업이 한국어 화면 캡처에서 찾았습니다. 운영자가 몰랐던 결함입니다.
 - **증상(확인됨, 캡처):** 게이트웨이 프로필에 닉네임이 없으면, 한국어 화면의 채팅 줄에도 사용자 이름이 "Me"로 나옵니다. 웹은 같은 경우 "나"를 씁니다(`web/i18n/main.js` `profile.me`).
-- **원인(확인됨, 코드 흐름):** `android/core/.../AgentProfile.kt:47,50`의 `agentDisplayName`·`userDisplayName`은 언어를 받지만 기본값이 영어입니다. `android/app/.../ui/Profile.kt:33,35`가 언어를 넘기지 않고 부릅니다.
-- **영향 범위:** 닉네임이 없는 설치의 Android 한국어 화면. 기능 동작은 같습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **원인(확인됨, 코드 흐름):** `android/core/.../AgentProfile.kt:47,50`의 `agentDisplayName`·`userDisplayName`은 언어를 받지만 기본값이 영어입니다. `android/app/.../ui/Profile.kt:33,35`가 언어를 넘기지 않고 부릅니다. 같은 이유로 작업 상태 화면의 게이트웨이 줄(`ui/StatusGateways.kt:67`)도 이름 없는 게이트웨이 그림의 설명을 한국어 화면에서 "Zig"로 달았습니다.
+- **영향 범위:** 닉네임이나 에이전트 이름이 없는 설치의 Android 한국어 화면. 기능 동작은 같습니다.
+- **수정:** 이름 함수 5개(`defaultAgentName`, `defaultUserName`, `agentDisplayName`, `userDisplayName`, `connectionTitle`)의 영어 기본값을 없얗습니다. 이제 컴파일러가 모든 호출에 언어를 요구합니다. `Profile.kt`는 게이트웨이 UI 언어를, `StatusGateways.kt`는 화면 언어를 넘깁니다. 시험: `ProfileLanguageScreenTest`(한국어·영어 채팅 줄, 게이트웨이 줄), `ProfileLookGuardTest`와 변이 실행 `ProfileLookMutationTest`.
+- **담당:** 작업 bef29f90. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** `.omo/evidence/bug630-bef29f90/`.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
