@@ -184,6 +184,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .diagram-node { width: max-content; justify-self: center; align-self: start; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-input); color: var(--text); white-space: pre; font: inherit; }
 .diagram-edges { position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; overflow: visible; }
 .diagram-edges path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+/* Diagram highlight (zigmini-diagram v2 spec): only colour, opacity and stroke width change, so layout never moves. */
+.diagram-edges .diagram-edge-hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.diagram-edges .diagram-edge-hit:focus-visible { stroke: var(--text); stroke-opacity: 0.3; outline: none; }
+.diagram-edge-back .diagram-edge-line { stroke-dasharray: 5 4; }
+.diagram-edges .is-active .diagram-edge-line, .diagram-edges .is-active .diagram-edge-head { stroke: var(--accent); stroke-width: 2.5; }
+.diagram-edges .is-dimmed { opacity: 0.25; }
+.diagram-node[role="button"] { cursor: pointer; }
+.diagram-node:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.diagram-node-changed { border-color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+.diagram-node.is-related { border-color: var(--accent); }
+.diagram-node.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.diagram-node-changed.is-selected { box-shadow: inset 3px 0 0 var(--warn), 0 0 0 2px var(--accent); }
+.diagram-node.is-dimmed, .diagram-edge-label.is-dimmed { opacity: 0.35; }
+.diagram-edge-label { justify-self: center; align-self: center; padding: 1px 6px; border-radius: 4px; background: var(--bg-card); color: var(--muted); font-size: 0.85em; white-space: pre; cursor: pointer; }
+.diagram-edge-label.is-active { color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
+.diagram-stage.diagram-grouped { row-gap: 72px; }
+.diagram-group { position: relative; z-index: -2; margin: -8px; border: 1px dashed var(--border); border-radius: 8px; background: rgba(148, 155, 164, 0.08); pointer-events: none; }
+.diagram-group-label { position: relative; z-index: 1; align-self: start; justify-self: start; margin: -32px 0 0 -8px; padding: 1px 6px; border-radius: 4px; background: var(--bg-card); color: var(--muted); font-size: 0.8em; line-height: 1.4; white-space: pre; pointer-events: none; }
+.diagram-invalid-reason { margin: 0; padding: 0 12px 12px; color: var(--muted); overflow-wrap: anywhere; }
 .diagram-source { border-top: 1px solid var(--border); min-width: 0; }
 .diagram-source summary { min-height: 44px; padding: 12px; color: var(--text); cursor: pointer; }
 .msg-text .diagram-source pre { margin: 0; max-height: 24rem; overflow: auto; border: 0; border-radius: 0 0 8px 8px; background: var(--bg-input); }

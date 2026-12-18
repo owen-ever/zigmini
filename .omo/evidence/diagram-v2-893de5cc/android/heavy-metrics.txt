@@ -1,0 +1,17 @@
+2026-12-18 18:36:41 fail-first run (app-test *Diagram* on the tests+stubs snapshot) before: free_GiB=39.6 fseventsd_MB=43.6
+2026-12-18 18:45:56 fail-first run after: free_GiB=40.5 fseventsd_MB=26.5 (exit 1 as intended: 50 tests, 38 failed)
+2026-12-18 18:46:14 diagram tests run 1 (app-test *Diagram*) before: free_GiB=40.5 fseventsd_MB=25.8
+2026-12-18 18:56:49 green-1 after: free_GiB=40.3 fseventsd_MB=17.1 (exit 1)
+2026-12-18 18:59:57 diagram tests run 2 (app-test *Diagram*) before: free_GiB=40.1 fseventsd_MB=23.0
+2026-12-18 19:11:42 green-2 after: free_GiB=40.0 fseventsd_MB=7.1 (exit 0)
+2026-12-18 19:12:07 mutation run 1 (all mutants, DiagramMutationTest) before: free_GiB=40.0 fseventsd_MB=17.1
+2026-12-18 20:37:48 mutation-1 after: free_GiB=39.6 fseventsd_MB=23.4 (exit 1)
+2026-12-18 20:39:32 mutation run 2 (all mutants, DiagramMutationTest) before: free_GiB=39.5 fseventsd_MB=26.0
+2026-12-18 20:55:42 mutation-2 after: free_GiB=39.4 fseventsd_MB=37.0 (exit 1)
+2026-12-18 20:57:45 mutation run 3 (all mutants, DiagramMutationTest) before: free_GiB=39.8 fseventsd_MB=36.3
+2026-12-18 21:31:06 mutation run 3 was cancelled while it was still queued for its slot (never started); the port order decision arrived, so the code changed first
+2026-12-18 21:31:06 mutation run 4 (all mutants, with the port order) before: free_GiB=39.5 fseventsd_MB=29.9
+2026-12-18 22:20:02 mutation-4 after: free_GiB=39.3 fseventsd_MB=84.2 (exit 0)
+2026-12-18 22:20:31 full Android check (./android/build.sh test) before: free_GiB=39.3 fseventsd_MB=79.0
+2026-12-18 22:23:26 full-test after: free_GiB=39.1 fseventsd_MB=40.0 (exit 0)
+2026-12-18 22:25:28 end of work: free_GiB=39.1 fseventsd_MB=21.5; temporary folder ~/Documents/zigmini-output/tmp/diagram-v2-893de5cc moved to the Trash; no container or lock of this task left
