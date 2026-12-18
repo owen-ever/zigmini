@@ -62,12 +62,16 @@ const body = (c: { body?: Json; bodyText?: string; padTo?: number }) => {
 	return c.padTo === undefined ? text : text.padEnd(c.padTo, " ");
 };
 const v2 = defs.v2 as Schema;
+const num = (value: Json | undefined): number => {
+	if (typeof value !== "number") throw new Error("schema_limit_missing");
+	return value;
+};
 const limits = {
-	body: schema["x-zigmini-body-max"], depth: schema["x-zigmini-depth-max"],
-	title: at(v2, "title").maxLength,
-	groups: at(v2, "groups").maxItems, groupLabel: at(v2, "groups", "items", "label").maxLength,
-	nodesMin: at(v2, "nodes").minItems, nodes: at(v2, "nodes").maxItems, nodeLabel: at(v2, "nodes", "items", "label").maxLength,
-	edges: at(v2, "edges").maxItems, edgeLabel: at(v2, "edges", "items", "label").maxLength,
+	body: num(schema["x-zigmini-body-max"]), depth: num(schema["x-zigmini-depth-max"]),
+	title: num(at(v2, "title").maxLength),
+	groups: num(at(v2, "groups").maxItems), groupLabel: num(at(v2, "groups", "items", "label").maxLength),
+	nodesMin: num(at(v2, "nodes").minItems), nodes: num(at(v2, "nodes").maxItems), nodeLabel: num(at(v2, "nodes", "items", "label").maxLength),
+	edges: num(at(v2, "edges").maxItems), edgeLabel: num(at(v2, "edges", "items", "label").maxLength),
 };
 
 // The compact signature agents read in the per-request rule. Optional keys carry "?"; boolean flags show the one
