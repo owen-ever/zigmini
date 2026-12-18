@@ -1,0 +1,18 @@
+disk_free_gib_before=32.7387
+$ bun run heavy test --clean-env -- bun test test/contract/detached-child-answer.contract.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/detached-child-answer.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/detached-child-answer.contract.test.ts:
+D627_CONTRACT_ENGINE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-b33f1f942db7c50e/omo/5.1.79-zgw.14 (E2 5.1.79 revision 14 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch, omo-5.1.79-rpc-login.patch, omo-5.1.79-detached-child-answer.patch; candidate manifest sha256 9931fc8a22352b71c3f82455218b88bf984c9494166ce192f20e0f12c35acb6b)
+(pass) 627 reopen: the same parent session reopened gets the child's real answer, completed, in its notice and task_output [8297.80ms]
+(pass) 627 all_scope task_send: another session's send finds the child's real answer instead of an error; the parent reads it back [3611.88ms]
+D627_CONTRACT_EVIDENCE [{"case":"reopen","id":"st_01a289f6","before":{"status":"running","residency_state":"rpc_detached"},"after":{"status":"completed","residency_state":"resident"},"notice":"task completion name:st_01a289f6 id:st_01a289f6 category:d627-worker(openai/fixture-terminal) fallback:openai/fixture-terminal->fixture status:completed duration:7.22s tools:0\\nresult:\\\"CHILD_DONE:d627-reopen\\\"\\nnext:Use task_send({ to: \\\"st_01a289f6\\\", message: \\\"...\\\" }) to continue.\"}]}]","output":"[{\"type\":\"text\",\"text\":\"st_01a289f6 [completed] model fixture\\nCHILD_DONE:d627-reopen\\nnote: host_notice:shard_alt_root /private/tmp/omo-rpc-844af936/p-d07e5963c77410c3.sock\"}]"},{"case":"all_scope task_send","id":"st_01a289f7","before":{"status":"running","residency_state":"rpc_detached"},"sent":"[{\"type\":\"text\",\"text\":\"Task st_01a289f7 could not be revived: task ownership or status changed before delivery Use task_output to read the final result.\"}]","reply":"not delivered","after":{"status":"completed","residency_state":"resident"},"otherSessionOutput":"[{\"type\":\"text\",\"text\":\"No task 'st_01a289f7' in this session.\"}]","parentOutput":"[{\"type\":\"text\",\"text\":\"st_01a289f7 [completed] model fixture\\nCHILD_DONE:d627-send\"}]"}]
+D627_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+
+ 2 pass
+ 0 fail
+ 14 expect() calls
+Ran 2 tests across 1 file. [22.73s]
+EXIT=0
+disk_free_gib_after=32.7366
