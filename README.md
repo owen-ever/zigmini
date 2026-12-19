@@ -1,12 +1,12 @@
 English | [한국어](README.ko.md)
 
-<p align="center"><img src="docs/images/zig-icon.png" alt="Zig, the zigmini agent icon" width="96"></p>
+<p align="center"><img src="docs/images/zig-icon.png" alt="Zig, the agent icon of zigmini" width="96"></p>
 
 # zigmini
 
 **Your Mac's AI agent, wherever you are. Chat with it, hand it long work, and answer its questions from your phone.**
 
-![zigmini on the Mac web screen and on an Android phone: the work status board with Zig in the middle and work slots around it, next to the chat with Zig](docs/images/hero.png)
+![zigmini, on the Mac web screen and on an Android phone: the work status board with Zig in the middle and work slots around it, next to the chat with Zig](docs/images/hero.png)
 
 zigmini: a personal AI agent gateway that runs on your own Mac. It connects an AI agent engine to a web screen on the Mac and to an Android app. The agent signs in with the model account you already have (for example a Claude or ChatGPT subscription) and works with the files and tools on that Mac. launchd starts the gateway when you log in to macOS. Docker is not necessary.
 
@@ -55,7 +55,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ## How it works
 
-![How zigmini works: on the Mac, launchd starts the gateway and the bridge. The browser and the Android app connect to the gateway, the gateway to the bridge and the engine, and the engine to the model provider outside the Mac](docs/images/architecture.svg)
+![How zigmini's parts work: on the Mac, launchd starts the gateway and the bridge. The browser and the Android app connect to the gateway, the gateway to the bridge and the engine, and the engine to the model provider outside the Mac](docs/images/architecture.svg)
 
 - The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone.
 - The **bridge** starts the engine and connects it to the gateway. The main conversation with Zig and each work run as separate engine sessions.
