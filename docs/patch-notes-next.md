@@ -1731,6 +1731,32 @@
 - **담당:** 작업 57ee72a7. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 위 파일:줄(origin/dev `d9841461`). 작업 cb41408a의 dev 머지 `fee4968b`. 작업 0b7186e6의 `test:all` 실패 보고(07fb0596). 작업 fda16da0의 재현(`doc-links.test.ts` 한 파일 실행, `classifyChanges`·`isDocPath` 직접 호출. 격리 홈과 임시 파일은 정리함).
 
+### 644. 같은 맥에서 `test:all` 두 개가 겹치면 fresh-install-check 정리 시험이 다른 실행의 `pgrep`를 남은 프로세스로 잡아 실패함
+
+- **영향 범위:** 운영 게이트웨이 동작에는 영향이 없습니다. 같은 맥에서 `test:all` 두 개가 겹쳐 돌 때만 시험이 실패합니다. 모든 설치의 개발 절차(dev 머지 전 `test:all`)에 해당합니다.
+- **발견:** 2026-12-20 01:25 KST 무렵. 작업 57c21371(버그 642)과 작업 57ee72a7(버그 643)의 `test:all`이 무거운 명령 슬롯에서 5초 차이로 겹쳐 시작했습니다. 둘 다 `test/unit/fresh-install-check.test.ts`의 "cleanup of a run that left nothing is clean and does nothing" 한 건만 실패했습니다. 원인 확인과 기록은 작업 e237d0af가 했습니다. 코드는 고치지 않았습니다.
+- **증상(확인됨):** 작업 57ee72a7의 1회차 기록(`test-all-1795053b.log`, 7204 통과·1 실패)에서 이 시험의 결과는 `ok: false`, `actions: []`, `problems: ["process_left: 93595 pgrep -fl zigmini-qa-32-19990101000000"]`입니다. 즉 남은 프로세스로 잡힌 것은 `pgrep` 명령 자체입니다. 두 작업이 각자 혼자 다시 돌린 2회차는 통과했습니다.
+- **원인(확인됨, origin/dev `ae89b07c` 코드 흐름과 재현):**
+  1. 시험이 고정 실행 번호를 씁니다. `test/unit/fresh-install-check.test.ts:14`가 `cleanupRun(layout("19990101000000"))`를 부릅니다. 이 번호는 모든 실행에서 같습니다. 실행 폴더도 기본값 `QA_ROOT`(`scripts/fresh-install-check.ts:45`) 아래 같은 이름입니다(`layout`, `:258-273`).
+  2. 정리 단계는 명령줄 글자로 프로세스를 찾습니다. `scripts/fresh-install-check.ts:501-504`의 `processesOf`는 `pgrep -fl zigmini-qa-32-<번호>`(`DIR_PREFIX`, `:42`)를 돌리고 자기 프로세스(`process.pid`)만 뺍니다. `cleanupRun`은 찾은 프로세스에 SIGTERM, 그다음 SIGKILL을 보내고(`:544-554`), 그 사이 10초 동안 250ms마다 다시 찾습니다(`:555-556`). 마지막에 한 번 더 찾아 남은 것을 `problems`로 냅니다(`:564`, `cleanupState` `:519-527`). 시험은 `actions`와 `problems`가 모두 빈 목록이어야 통과합니다(`test/unit/fresh-install-check.test.ts:15-16`).
+  3. 같은 시험이 동시에 두 번 돌면, 한쪽이 띄운 `pgrep -fl zigmini-qa-32-19990101000000`의 명령줄에 바로 그 검색 글자가 들어 있습니다. 그래서 다른 쪽은 그 `pgrep`를 "이 실행이 남긴 프로세스"로 봅니다. 시점에 따라 상대 `pgrep`에 신호를 보내 `actions`가 차거나, 마지막 확인에서 `problems`에 남아 실패합니다. 상대에게 신호를 보내면 10초 다시 찾기 동안 서로를 계속 볼 수 있어, 두 실행이 함께 실패하기 쉽습니다(추정).
+  4. 재현(작업 e237d0af): 다른 작업의 시험을 건드리지 않게 고유 검색어 `zigmini-qa-32-repro<시각>`을 썼습니다. macOS `pgrep -f`는 자기 자신과 조상 프로세스는 빼지만(검색어를 명령줄에 넣은 셸 안에서 불러도 0건), 동시에 도는 다른 `pgrep`는 빼지 않습니다. 다른 `pgrep` 반복이 없을 때 300번 중 0번, 있을 때 300번 중 300번 잡혔습니다.
+- **원인(추정, 확인 안 함):** 93595번 `pgrep`가 작업 57c21371 실행의 것인지는 기록으로 확인하지 않았습니다. 같은 명령줄을 만드는 것은 이 시험뿐(또는 손으로 부른 `--cleanup 19990101000000`)이므로 57c21371의 것으로 봅니다. 57c21371 쪽 실패 내용은 그 작업의 보고("같은 번호의 다른 프로세스를 띄워 실패를 재현함")만 근거입니다.
+- **같은 방식의 다른 시험(origin/dev `git grep`, `pgrep`·`pkill`·`ps` 사용처):**
+  - 실행마다 같은 글자로 찾아 같은 위험이 있음(추정, 재현 안 함): `test/contract/scheduled-runs.contract.test.ts:239`의 `pgrep -f zgw-sched-`는 실행마다 같은 글자로 모든 일정 스크립트를 찾습니다. 이 명령은 `/bin/sh -c`로 돕니다(`:194-195`). `:202`와 `:239`를 감싼 셸의 명령줄에도 `zgw-sched-`가 들어 있습니다. 그래서 동시에 도는 다른 실행의 셸이나 일정 스크립트가 잡히면 `anySchedulerScript`가 비지 않아(`:241`) 실패할 수 있습니다. 이 시험은 신호를 보내지 않고 검사만 합니다.
+  - 고정 포트(추정, 이번 실패와는 무관): 같은 정리 시험은 고정 포트 18640~18645(`scripts/fresh-install-check.ts:46`, `:271`)도 `busyPorts`로 봅니다(`:506-508`, `:524`). 같은 맥에서 실제 새 설치 확인(`bun scripts/fresh-install-check.ts`, 릴리스 게이트)이 돌고 있으면 포트가 남은 것으로 보고 실패할 수 있습니다.
+  - 첫 줄만 쓰는 검색(확인 안 함): `test/fixtures/attachments/documents/resource-supervision.ts:16`은 `pgrep -f <helper 실행 파일 경로>`의 첫 줄을 자기 helper로 씁니다. 실행 파일 경로가 실행끼리 같으면 다른 실행의 helper를 잡을 수 있습니다. 경로가 실행마다 다른지는 확인하지 않았습니다.
+  - 실행마다 고유한 글자(임시 폴더, 난수 표시)로 찾아 이 문제가 없는 곳: `test/unit/android-build-lock.guards.ts:243-246`(임시 폴더), `test/contract/daemon-compile-cache.contract.test.ts:36`, `test/unit/mutation-safe.test.ts:92`·`:113`, `test/unit/mutation-runner.guards.ts:125-150`, `test/e2e/web-onboarding.ts:385`, `test/contract/agent-tool-registry.contract.test.ts:181` 등 임시 폴더로 거르는 `ps` 검사, `test/contract/forced-takeover.contract.test.ts:22-25`.
+- **영향:** 겹친 두 작업이 모두 `test:all`(약 80분)을 한 번 더 돌렸습니다. 무거운 명령 슬롯은 test 종류를 동시에 2개까지 허용하므로(`host/heavy-slot.ts:57-58`, `KIND_CAPS` test 2, `TOTAL_CAP` 2) 같은 일이 다시 생길 수 있습니다.
+- **고칠 방향 후보:**
+  1. 시험이 실행마다 고유한 번호와 폴더를 씁니다. 예: `isRunId`를 통과하는 난수 14자리, 그리고 `layout`의 두 번째 인자로 임시 `qaRoot`를 줌. 위험: 다른 실행의 `pgrep`는 검색어가 달라 잡히지 않지만, 고정 포트 검사(위)는 그대로 남습니다. 시험만 고치므로 `--cleanup`의 검색 방식(2)은 그대로입니다.
+  2. `processesOf`가 명령줄 글자가 아니라 이 실행이 띄운 프로세스만 봅니다. 예: 실행이 기록한 pid·프로세스 묶음만 멈추거나, 검색 결과에서 검색 도구 자신(`pgrep`, `ps`, 감싼 셸)을 뺌. 위험: `--cleanup <id>`는 죽은 실행이 남긴 것을 찾는 기능이라 pid 기록이 없을 수 있습니다. `pgrep`만 빼면 다른 도구의 명령줄은 여전히 잡힙니다. 지금 코드는 남의 프로세스에 SIGKILL을 보낼 수 있으므로, 이 방향은 시험뿐 아니라 `--cleanup`의 안전과도 관계가 있습니다.
+  3. test 슬롯을 동시 1개로 줄입니다(`KIND_CAPS.test` 1). 위험: 증상만 막는 방법입니다. 두 작업의 `test:all`이 차례로 돌아 기다리는 시간이 늘고, 시험의 문제(1, 2)는 그대로입니다. 설치별 규칙 10번(test 2)도 바꿔야 하며 운영자 결정입니다.
+  - 작업 e237d0af 의견: 1과 2를 함께 고치고, 같은 성질의 `scheduled-runs` 검사(`:239`)도 그 시험의 임시 폴더 경로로 좁히는 것을 권합니다. 고칠지와 방향은 정하지 않았습니다.
+- **관련 항목:** 개선 638(작업 정지 감시, 무거운 명령의 시간 상한·끝 기록)은 같은 슬롯 체계(`host/heavy-slot.ts`)를 바꿨지만 동시 실행 수는 바꾸지 않았습니다. 버그 270(시간 한도 시험 분리, `test/timing-sensitive.json`)은 시간 때문에 실패하는 시험을 다룹니다. 이번 실패는 시간이 아니라 프로세스 이름 겹침이라 그 목록으로 해결되지 않습니다. 버그 598(fseventsd 메모리)과의 관계는 확인하지 않았습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 위 파일:줄(origin/dev `ae89b07c`). 작업 57c21371·57ee72a7의 보고와 기록(2026-12-20 01:25 KST 시작, 57ee72a7 1회차 `test-all-1795053b.log`). 작업 e237d0af의 `pgrep` 재현(고유 검색어, 임시 스크립트는 지움).
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
