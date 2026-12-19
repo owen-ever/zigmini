@@ -755,7 +755,7 @@
   - 펜스 줄바꿈, 들여쓰기, 노드 수, 라벨 길이, 한글은 이번 실패의 원인이 아닙니다(성공 블록에 한글과 47자 라벨 있음).
 - **같은 원인의 다른 경로(확인됨):** 매뉴얼 §2.13 협업 도식(`docs/manual.md:433-435`, `docs/manual.ko.md:433-435`)도 그려지지 않습니다. 펜스 줄에 설명 문장이 붙어 웹 `:114` 정규식과 Android `:36` 줄 비교를 통과하지 못하고, 본문에도 순환이 있습니다. 웹 설정 "매뉴얼"(`web/app.js:5351-5384`)이 같은 렌더러를 씁니다. 커밋 `abf9af91`에서 들어왔습니다.
 - **영향 범위:** 웹·Android 채팅에서 에이전트(main, 작업, 등록 에이전트)가 쓴 도식 중 형식 밖 인자나 순환이 있는 것 전부. 매뉴얼 화면의 협업 도식. 데이터 손실은 없습니다(원문은 코드 블록으로 남음).
-- **진행(작업 893de5cc, 개선 634):** 후보 A(형식 원본 `docs/zigmini-diagram.schema.json`과 웹·Android·설명서·규칙 대조 시험)를 했습니다. 형식 2판이 선 `label`과 순환을 받습니다. 완성된 블록이 규칙을 어기면 조용히 코드 블록이 되지 않고 "그릴 수 없는 도식입니다"와 이유를 보입니다. 매 요청 규칙이 형식과 한도를 한 줄로 알립니다(원인 4). 실패한 3개 블록 모양(1판에 `label`)은 이제 이유 `key`, 위치 `edges[N].label` 안내로 보입니다.
+- **진행(작업 893de5cc, 개선 634):** 후보 A(형식 원본 `docs/zigmini-diagram.schema.json`과 웹·Android·설명서·규칙 대조 시험)를 했습니다. 형식 2판이 선 `label`과 순환을 받습니다. 완성된 블록이 규칙을 어기면 조용히 코드 블록이 되지 않고 "그릴 수 없는 도식입니다"와 이유를 보입니다. 매 요청 규칙이 형식을 한 줄로 알리고, 새 칸(groups, edges.label, changed, bidirectional, 되돌아가는 선)을 언제 쓰는지 안내합니다(원인 4). 한도 문장은 2026-12-19 운영자 지시로 규칙에서 뺐고(작업 2ccc923d), 한도는 화면이 계속 검사합니다. 실패한 3개 블록 모양(1판에 `label`)은 이제 이유 `key`, 위치 `edges[N].label` 안내로 보입니다.
 - **담당 / 예정 버전 / 상태:** 작업 893de5cc(일부) / 다음 배포(일부) / 후보 A·안내·규칙은 수정 완료·배포 대기. 후보 B(도식 도구)와 C(보내기 전 검사)는 미배정·미착수.
 - **고칠 방향(핵심 요구사항):** 운영자 원문: "아니 이거 버그야 병신아 수정해야됨. 애초에 인자가 그딴식으로 누락되거나 더해질 수 없게 만들어라. 작업 예정에 추가해." 에이전트가 만드는 도식에서 인자가 빠지거나 정의에 없는 인자가 더해지는 일이 구조적으로 생길 수 없어야 합니다. 렌더러가 조용히 코드로 되돌리는 동작만 손보는 임시방편은 해결이 아닙니다.
 - **해결 후보:**
@@ -4134,7 +4134,7 @@
   2. 누르기: 노드를 누르면 들어오는·나가는 선과 이어진 노드를 강조하고 나머지는 흐리게 합니다. 선(또는 선 이름)을 누르면 그 선과 양 끝을 강조합니다. 다시 누르기, 빈 곳, Escape로 풉니다. 키보드(Enter·Space)와 화면 낭독기 알림을 지원합니다. 색만 바뀌고 배치와 스크롤은 그대로입니다.
   3. 깨진 블록: 완성된 블록이 규칙을 어기면 "그릴 수 없는 도식입니다"와 이유(오류 코드별 짧은 문장, 칸 위치)를 보이고 원문 보기를 유지합니다.
   4. 형식 원본: `docs/zigmini-diagram.schema.json`. 공통 시험 사례: `android/core/src/test/resources/diagram-conformance.json`(웹 `test/unit/diagram-web.guards.ts`, Android `DiagramConformanceTest`가 함께 읽음). 대조 시험: `test/unit/diagram-format.test.ts`(웹 한도, 매 요청 규칙 한 줄, 설명서 한도 표).
-- **토큰:** 같은 그림은 1판과 2판의 글자 수가 같습니다(version 숫자만 다름). 매 요청 규칙의 도식 문장은 177자에서 495자로 늘었습니다(형식과 한도를 한 줄로 알림).
+- **토큰:** 같은 그림은 1판과 2판의 글자 수가 같습니다(version 숫자만 다름). 매 요청 규칙의 도식 문장은 177자에서 495자로 늘었습니다(형식과 한도를 한 줄로 알림). 2026-12-19 운영자 지시로 도식 문단을 다시 정리해 476자가 됐습니다(설명서 안내·한도 문장·되돌아가는 흐름 문장을 빼고 새 칸 쓰임새 한 문장을 더함, 작업 2ccc923d).
 - **호환:** 이 변경 전 Android 앱은 2판 블록을 일반 코드 블록으로 보입니다(파서가 version 1만 받음). 앱을 업데이트하면 그려집니다.
 - **참고:** 상호작용 방식은 archify(tt-a1i/archify, Apache-2.0)의 초점 보기(그린 관계만 강조, 바깥 누르기·Escape로 닫기, 그림을 바꾸지 않음)를 참고했고 코드는 가져오지 않았습니다.
 - **근거:** `.omo/evidence/diagram-v2-df9b799d/spec.md`(형식·검사 순서·배치·그리기·누르기 명세), `.omo/evidence/diagram-v2-893de5cc/`(시험·화면 증거).
@@ -4148,6 +4148,49 @@
 - **올리기 전에 정할 것:** omo-ai 5.1.112부터 세션 시작 때 프로젝트 `.omo/evidence`의 30일 넘은 폴더를 자동으로 지웁니다(#10799). `evidence.retention_days: 0`을 넣을 위치를 정해야 합니다. 그 밖의 운영 동작 변화는 검토 문서 6절입니다.
 - **근거:** `.omo/evidence/engine-5.1.152/changelog-review.md`(결론, 크기 측정, 버그 627·629·633, 깨지는 곳, 변경 기록 743항목 분류, 배포 방법 비교). 12-06 검토(작업 17c0c021, 5.1.100까지)를 이어받았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수 — 운영자의 방향 결정 대기.
+
+### 640. 모든 Claude 계정이 막혔을 때 채팅에 엔진 오류 원문 대신 쉬운 안내를 보이고, 원문은 로그에 남기기
+
+- **요청(운영자, 2026-12-19 KST):** 게이트웨이 채팅에 아래 계정 차단 알림이 그대로 나옵니다. 운영자 요청은 "이런거 보여주지 말고 이건 로그로 남게하고, 사용자한테는 계정 로그인 다시시도 하라는 안내가 나오도록 수정"입니다. 화면에 나온 글(계정 이름은 바꿔 적음):
+
+  ```text
+  오류: All Claude accounts for anthropic-subscription are currently blocked (rate limit or auth errors).
+  Soonest automatic retry: 2026-12-19T07:01:48.921Z.
+  <계정 이름 1>: rate_limit until 2026-12-21T06:49:00.301Z
+  <계정 이름 2>: auth_error until 2026-12-19T07:01:48.921Z - run /login anthropic-subscription for this account
+  /claude-account list - inspect account states
+  /login anthropic-subscription - add another account
+  No request was sent: the account pool refused it locally. (retry-after-ms: 172749451)
+  ```
+
+- **무엇이 문제인가:** 이 글은 엔진이 터미널 사용자에게 보여 주려고 만든 글입니다. 영어이고, 계정 이름이 나오고, 게이트웨이 화면에서 쓸 수 없는 엔진 명령어(`/login`, `/claude-account list`)와 내부 값(`retry-after-ms`)이 들어 있습니다. 시각은 UTC입니다. 웹·앱 사용자는 이 글만 읽고 무엇을 해야 하는지 알 수 없습니다.
+- **지금 동작(확인됨, origin/dev 02a523a8c의 코드 흐름):**
+  1. 엔진이 글을 만듭니다. "All Claude accounts ... are currently blocked (rate limit or auth errors).", "Soonest automatic retry", 계정별 줄, 명령어 두 줄은 엔진의 `anthropic-subscription/guidance.js:18, 57-61`에 있습니다. "No request was sent: the account pool refused it locally."는 `credential-pool/classify.js:28`, `(retry-after-ms: N)`은 `anthropic-subscription/stream-guidance.js:57`에 있습니다(이 맥에 설치된 엔진 `5.1.79-zgw.18`의 senpi `dist/core`에서 확인).
+  2. 게이트웨이 hub가 차례의 오류 글을 받습니다. 답 메시지가 오류로 끝나면 `src/hub.ts:4060-4061`이 `message.errorMessage`를 `turnError`에 넘기고 `error` 이벤트로 냅니다. 입력을 보내는 중에 난 오류는 `src/hub.ts:3628-3629`가 같은 `turnError`에 넘깁니다.
+  3. `turnError`(`src/hub.ts:3641-3645`)는 글에 `authentication_failed: Claude sign-in `(`ENGINE_SIGN_IN_ERROR`, `src/hub.ts:387`)이 있을 때만 쉬운 안내(`HUB_TEXT.signInAgain`, `src/hub.ts:404`: "모델 계정에 다시 로그인해야 합니다. 설정 > 모델 계정에서 다시 로그인해 주세요.")와 `action: "login"`으로 바꿉니다. 계정 차단 글에는 이 문구가 없습니다. 그래서 `continuityError`(`src/hub.ts:3647-`)로 가고, 대화 길이 초과 글도 아니므로 원문이 `{ message }`로 그대로 나갑니다.
+  4. 웹은 `web/app.js:1501-1504`에서 `action`이 `login`이 아니면 `chat.error`("오류: {message}", `web/i18n/main.js:183`)로 원문을 한 줄로 보입니다. `action`이 `login`이면 「다시 로그인」 단추가 붙은 줄(`signInLine`, `web/app.js:714-722`)을 보입니다.
+  5. 앱은 `android/core/.../Chat.kt:223`에서 `error` 이벤트를 언제나 `chat.error`("오류: {message}", `ChatStrings.kt:16`) 글로만 보입니다. 앱 채팅에는 `action: "login"`을 읽는 코드가 없어서, 쉬운 안내가 와도 「모델 계정」으로 가는 단추는 없습니다.
+  6. 작업 카드도 같은 원문을 씁니다. 작업 감시는 작업 세션의 오류 글을 `lastError.message`로 잡고(`src/work-watch.ts:646-647`, 재시도 소진은 `:677`), 고장 판정의 메모에 "모델 오류: " 뒤 80자, 근거에 300자를 넣습니다(`src/work-watch.ts:422-425`).
+  7. `emit`(`src/hub.ts:5379-5384`)은 이벤트를 대화 기록에 저장하고 화면에 보냅니다. 이 경로에는 `console` 로그 호출이 없습니다.
+- **지금 동작(추정):**
+  - 게이트웨이 로그(`~/.zigmini/logs/gateway.log`)에는 이 원문이 남지 않습니다. 위 7의 코드 흐름으로 본 것이고, 실제 로그 파일은 이 작업에서 확인하지 않았습니다. 원문은 대화 기록과 엔진의 세션 기록에 남습니다.
+  - 작업 카드에 나오는 글이 화면에서 어떻게 잘려 보이는지는 실제 화면으로 확인하지 않았습니다.
+- **관련 항목:**
+  - 버그 420(Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤): 같은 엔진 글입니다. 그 항목의 "고칠 방향 후보 2"는 로그에 계정별 막힘 이유와 풀리는 시각을 남기고, 계정 이름 대신 번호를 쓰자는 것입니다.
+  - 버그 609(계정 하나만 막혀도 Claude 전체가 "다시 로그인 필요"로 보임, 2.5.1-beta에서 수정): 「모델 계정」 화면과 채팅 위 알림의 "다시 로그인 필요" 판정입니다. 이 개선의 안내가 가리킬 화면입니다.
+  - 웹 온보딩 계획의 todo 7·8(`web/app.js:714`, `src/hub.ts:3637-3640`의 주석): 채팅 오류를 로그인 안내와 단추로 바꾸는 기존 구조입니다. 이 개선은 이 구조에 계정 차단 글을 더하는 방식으로 풀 수 있습니다.
+  - 버그 617(「다시 로그인」 실패 때 엔진의 영어 이유 글이 화면에 붙음): 엔진 글이 화면에 나오는 다른 자리입니다.
+  - 버그 223(요약 실패의 `account_blocked` 안내, `src/hub.ts:145`): 계정 풀이 요청을 보내지 않았을 때 쓰는 기존 쉬운 안내 문구입니다. 요약 경로에만 씁니다.
+- **정할 것(운영자 결정, 미정):**
+  1. 안내가 가리킬 곳: 설정의 「모델 계정」 화면으로 할지.
+  2. 한도 초과(`rate_limit`)와 인증 오류(`auth_error`)를 다르게 안내할지. 한도 초과는 다시 로그인해도 풀리지 않을 수 있습니다. 위 사례는 한 계정이 한도, 다른 계정이 인증 오류입니다.
+  3. 다음 자동 재시도 시각을 현지 시간으로 보일지.
+  4. 원문을 남길 로그 위치(게이트웨이 로그인지)와 계정 이름을 로그에 그대로 쓸지(버그 420 후보는 번호).
+  5. 작업 카드·고장 카드에 나오는 같은 원문도 바꿀지.
+  6. 앱 채팅에도 「모델 계정」으로 가는 단추를 넣을지(지금은 웹에만 있음).
+- **영향 범위:** 모든 설치의 웹·앱 채팅 화면(main과 에이전트 대화). 정할 것 5를 포함하면 작업 현황의 카드도 들어갑니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 코드는 바꾸지 않았습니다(작업 7dc77693은 기록만 함).
+- **근거:** 위 파일:줄(origin/dev 02a523a8c), 엔진 `5.1.79-zgw.18`의 senpi `dist/core/extensions/builtin/anthropic-subscription/guidance.js`·`stream-guidance.js`, `dist/core/credential-pool/classify.js`.
 
 ## 운영 메모 (제품 버그 아님)
 
