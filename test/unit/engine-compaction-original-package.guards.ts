@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 20,
+	revision: 21,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -74,6 +74,7 @@ const PINNED = {
 		"omo-5.1.79-agent-isolation-t19.patch": "41954ff5ccd0cd5fbf600620550abe4c07d7af4a300f196d2a82ca662d2337c5",
 		"omo-5.1.79-rpc-login.patch": "acc006d03e00f905f0184f34c42b8d65ad777223d53fd53efea7d201c2144eb0",
 		"omo-5.1.79-detached-child-answer.patch": "6b9f008aba534c50e1b1e8f29df61b508aa3eb4bd6afc136f8d2b8737ec5f9d7",
+		"omo-5.1.79-fallback-restore.patch": "3a0d320345c06008782b254477a7df493fb2b9e0ef50c4b5be63c26ea63103fa",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
 	reviewFiles: [
@@ -128,6 +129,8 @@ const PINNED = {
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
 		// Revision 19 (bugs 617, 618): the rpc-login patch adds login-prompts.js.
 		"@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+		// Revision 21 (bug 641): the fallback-restore patch adds credential-recovery.js.
+		"@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */
