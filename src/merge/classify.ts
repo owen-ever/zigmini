@@ -9,9 +9,19 @@
  * Such a commit changes no code, so it must not make every work test the same code twice. A file counts as version-only
  * only when every changed line is such a value (and, for package.json, nothing else in the parsed object differs);
  * anything else, including an added or deleted file, is code.
+ *
+ * Documentation tests (bug 643): some tests read documentation files (README.md and docs/setup.md for the command names,
+ * every linked Markdown file for its links, the diagram schema in docs/, the manuals). A documentation change merged with
+ * no test at all broke dev (README.md, merge fee4968b). A repository lists those tests in test/doc-tests.json, with the
+ * documentation that no test reads (`untested`). A change to any other documentation file then gives the verdict
+ * doc_tests: run only the listed tests, which take seconds, not the full test. A repository without the file keeps the
+ * old rule (every documentation change needs no test).
  */
 
-/** Paths that no runtime code or test reads: top-level *.md, docs/, .omo/, and *.md under android/ or host/. */
+/**
+ * Documentation paths: top-level *.md, docs/, .omo/, and *.md under android/ or host/. Tests may read some of them; see
+ * DOC_TESTS_FILE.
+ */
 export function isDocPath(path: string): boolean {
 	if (path.startsWith("docs/") || path.startsWith(".omo/")) return true;
 	if (!path.endsWith(".md")) return false;
@@ -19,25 +29,70 @@ export function isDocPath(path: string): boolean {
 	return path.startsWith("android/") || path.startsWith("host/");
 }
 
-export type MergeVerdict = "same" | "docs_only" | "code" | "conflict";
+/** The repository's list of documentation tests (bug 643), read from the tree a merge would produce. */
+export const DOC_TESTS_FILE = "test/doc-tests.json";
+
+export interface DocTests {
+	/** Test files to run when documentation that a test reads changed. */
+	readonly tests: readonly string[];
+	/** Documentation that no test or runtime code reads: a folder ending in "/" or one file path. */
+	readonly untested: readonly string[];
+}
+
+const DOC_TEST_FILE = /^test\/[^\s]+\.test\.ts$/;
+
+function pathList(value: unknown, field: string): string[] {
+	if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && item !== "" && !item.includes(".."))) {
+		throw new Error(`doc_tests_invalid:${field}`);
+	}
+	return [...value] as string[];
+}
+
+/** Parses test/doc-tests.json; throws doc_tests_invalid:<field> when it is not the expected shape. */
+export function parseDocTests(text: string): DocTests {
+	let value: unknown;
+	try {
+		value = JSON.parse(text);
+	} catch {
+		throw new Error("doc_tests_invalid:json");
+	}
+	if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("doc_tests_invalid:json");
+	const { tests, untested } = value as Record<string, unknown>;
+	const list = { tests: pathList(tests, "tests"), untested: pathList(untested, "untested") };
+	if (list.tests.length === 0 || !list.tests.every((file) => DOC_TEST_FILE.test(file))) throw new Error("doc_tests_invalid:tests");
+	return list;
+}
+
+/** True when no listed test reads documentation path `path`. */
+export function untestedDoc(list: DocTests, path: string): boolean {
+	return list.untested.some((entry) => entry.endsWith("/") ? path.startsWith(entry) : path === entry);
+}
+
+export type MergeVerdict = "same" | "docs_only" | "doc_tests" | "code" | "conflict";
 
 export interface MergeCheckResult {
 	verdict: MergeVerdict;
 	files: string[];
 	docs: string[];
+	/** The documentation files among `docs` that a listed documentation test reads. */
+	docTests: string[];
+	/** The documentation tests to run: the list's tests when `docTests` is not empty, else none. */
+	tests: string[];
 	/** package.json and build.gradle(.kts) files whose changes are only version values. */
 	versions: string[];
 	code: string[];
 	conflicts: string[];
 }
 
-export const MERGE_CHECK_EXIT = { noRetest: 0, retest: 1, error: 2, conflict: 3 } as const;
+export const MERGE_CHECK_EXIT = { noRetest: 0, retest: 1, error: 2, conflict: 3, docTests: 4 } as const;
 
 export function verdictExit(verdict: MergeVerdict): number {
 	switch (verdict) {
 		case "same":
 		case "docs_only":
 			return MERGE_CHECK_EXIT.noRetest;
+		case "doc_tests":
+			return MERGE_CHECK_EXIT.docTests;
 		case "code":
 			return MERGE_CHECK_EXIT.retest;
 		case "conflict":
@@ -84,7 +139,11 @@ export async function resolveTarget(repo: string, target: string, log: MergeLog 
 	return known.code === 0 ? remote : target;
 }
 
-export interface ChangeSplit { docs: string[]; versions: string[]; code: string[] }
+/**
+ * Changed paths by kind. `docs`, `versions` and `code` split the paths; `docTests` is the part of `docs` that a listed
+ * documentation test reads, and `tests` the documentation tests to run for them (both empty without test/doc-tests.json).
+ */
+export interface ChangeSplit { docs: string[]; docTests: string[]; tests: string[]; versions: string[]; code: string[] }
 
 /** A "version": "<value>" JSON line; whether it was the top-level key is checked on the parsed files. */
 const PACKAGE_VERSION_LINE = /^\s*"version"\s*:\s*"[^"\\]*"\s*,?\s*$/;
@@ -137,12 +196,22 @@ async function versionOnly(repo: string, from: string, to: string, path: string)
 	return old !== null && now !== null && Bun.deepEquals(old, now);
 }
 
-/** Splits changed `paths` between tree-ishes `from` and `to` into documentation, version-only files and code, in input order. */
+/**
+ * Splits changed `paths` between tree-ishes `from` and `to` into documentation, version-only files and code, in input
+ * order. The documentation test list is read from `to`, the tree the change leads to.
+ */
 export async function classifyChanges(repo: string, from: string, to: string, paths: readonly string[]): Promise<ChangeSplit> {
-	const kinds = await Promise.all(paths.map(async (path): Promise<keyof ChangeSplit> =>
-		isDocPath(path) ? "docs" : await versionOnly(repo, from, to, path) ? "versions" : "code"));
-	const split: ChangeSplit = { docs: [], versions: [], code: [] };
+	const [kinds, listText] = await Promise.all([
+		Promise.all(paths.map(async (path): Promise<"docs" | "versions" | "code"> =>
+			isDocPath(path) ? "docs" : await versionOnly(repo, from, to, path) ? "versions" : "code")),
+		blob(repo, to, DOC_TESTS_FILE),
+	]);
+	const split: ChangeSplit = { docs: [], docTests: [], tests: [], versions: [], code: [] };
 	paths.forEach((path, index) => split[kinds[index]!].push(path));
+	if (listText === null) return split;
+	const list = parseDocTests(listText);
+	split.docTests = split.docs.filter((path) => !untestedDoc(list, path));
+	if (split.docTests.length > 0) split.tests = [...list.tests];
 	return split;
 }
 
@@ -165,17 +234,18 @@ export async function mergeCheck(options: { repo: string; tested: string; branch
 	// git also exits 1 with no output for an unknown ref; a real conflict always prints the merged tree first.
 	if (merged.code === 1 && merged.lines.length > 0) {
 		const conflicts = [...new Set(merged.lines.slice(1))];
-		return { verdict: "conflict", files: conflicts, docs: [], versions: [], code: [], conflicts };
+		return { verdict: "conflict", files: conflicts, docs: [], docTests: [], tests: [], versions: [], code: [], conflicts };
 	}
 	if (merged.code !== 0) throw gitError(args, merged.code, merged.stderr);
 	const tree = merged.lines[0]!;
 	const from = `${options.tested}^{tree}`;
 	const files = await gitLines(options.repo, ["diff", "--name-only", from, tree]);
-	const { docs, versions, code } = await classifyChanges(options.repo, from, tree, files);
-	const verdict: MergeVerdict = files.length === 0 ? "same" : code.length === 0 ? "docs_only" : "code";
-	return { verdict, files, docs, versions, code, conflicts: [] };
+	const { docs, docTests, tests, versions, code } = await classifyChanges(options.repo, from, tree, files);
+	const verdict: MergeVerdict = files.length === 0 ? "same" : code.length > 0 ? "code" : docTests.length > 0 ? "doc_tests" : "docs_only";
+	return { verdict, files, docs, docTests, tests, versions, code, conflicts: [] };
 }
 
 export function summaryLine(result: MergeCheckResult): string {
-	return `MERGE_CHECK_SUMMARY ${JSON.stringify({ verdict: result.verdict, files: result.files.length, docs: result.docs.length, code: result.code, versions: result.versions })}`;
+	return `MERGE_CHECK_SUMMARY ${JSON.stringify({ verdict: result.verdict, files: result.files.length, docs: result.docs.length, code: result.code,
+		versions: result.versions, docTests: result.docTests, tests: result.tests })}`;
 }

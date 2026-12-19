@@ -1,0 +1,13 @@
+{
+  "tests": [
+    "test/unit/diagram-format.test.ts",
+    "test/unit/doc-links.test.ts",
+    "test/unit/fresh-install-check.test.ts",
+    "test/unit/manual.test.ts",
+    "test/unit/package-shape.test.ts"
+  ],
+  "untested": [
+    ".omo/",
+    "CHANGELOG.md"
+  ]
+}
