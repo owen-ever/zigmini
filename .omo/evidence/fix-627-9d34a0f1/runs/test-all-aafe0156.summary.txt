@@ -1,0 +1,153 @@
+# test:all on aafe0156 (origin/dev b3e101e9 merged). Summary lines only: the full output holds fixture values the security check flags, so it is not committed.
+# Lines kept: the command, per-file pass/fail/skip counts, "Ran N tests" lines, TREE_CHECK lines, exit code, disk free.
+
+## run 1 (every test passed; exit 1 only because this run wrote its own result file inside the worktree, which TREE_CHECK reports)
+disk_free_gib_before=32.0233
+$ bun run heavy test --clean-env -- bun run test:all
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=2
+ 7154 pass
+ 0 fail
+Ran 7154 tests across 434 files. [440.73s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.50s]
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [12.93s]
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [746.00ms]
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [159.56s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [55.52s]
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.86s]
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [55.78s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [7.92s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [23.08s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [8.87s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [13.28s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [7.71s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [9.64s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [8.54s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [8.15s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [12.88s]
+ 613 pass
+ 1 skip
+ 0 fail
+Ran 614 tests across 155 files. [4292.93s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [38.24s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [29.56s]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [77.52s]
+TREE_CHECK changed .omo/evidence/fix-627-9d34a0f1/runs/test-all-aafe0156.raw.txt.tmp before=?? after=??
+TREE_CHECK result changed=1
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+EXIT=1
+disk_free_gib_after=29.4017
+
+## run 2 (result file written outside the worktree)
+disk_free_gib_before=29.3304
+$ bun run heavy test --clean-env -- bun run test:all
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=2
+ 7154 pass
+ 0 fail
+Ran 7154 tests across 434 files. [453.04s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.54s]
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [13.05s]
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [805.00ms]
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [162.65s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [55.16s]
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.86s]
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [53.85s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [8.08s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [23.69s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [8.35s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [13.24s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [8.54s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [11.79s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [15.33s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [10.35s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [10.30s]
+ 613 pass
+ 1 skip
+ 0 fail
+Ran 614 tests across 155 files. [4069.96s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [37.47s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [29.97s]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [77.41s]
+TREE_CHECK result clean
+EXIT=0
+disk_free_gib_after=28.4914

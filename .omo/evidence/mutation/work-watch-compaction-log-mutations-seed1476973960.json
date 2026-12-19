@@ -1,0 +1,100 @@
+{
+  "seed": 1476973960,
+  "candidates": 28,
+  "excluded": {
+    "src/work-watch.ts#return-change#0#return null;": "a string result has no string error/provider/model fields, same as null",
+    "src/work-watch.ts#statement-deletion#0#return null;": "undefined is falsy like null, so the observation gets no described fields either way"
+  },
+  "ms": 1957,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const turnStopped = command.delivery === \"rejected\";",
+      "file": "src/work-watch.ts",
+      "line": 611,
+      "operator": "equality-flip",
+      "before": "\tconst turnStopped = command.delivery === \"rejected\";",
+      "after": "\tconst turnStopped = command.delivery !== \"rejected\";",
+      "killedBy": "one-failed-compaction-after-the-report-is-a-warning-not-broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/work-watch.ts#boolean-flip#0#if (live.compactionFailures === null) return false;",
+      "file": "src/work-watch.ts",
+      "line": 865,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tif (live.compactionFailures === null) return false;",
+      "after": "\t\t\t\t\tif (live.compactionFailures === null) return true;",
+      "killedBy": "an-applied-compaction-ends-the-run-of-failures: an applied compaction with no failures to end changes no verdict",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 804,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "after": "\t\t\tconst route = typeof event.reason === \"string\" || COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "killedBy": "route-is-sanitized-and-non-string-described-fields-are-not-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#else if (details.failureKind === null) live.compactionFailures = null;",
+      "file": "src/work-watch.ts",
+      "line": 729,
+      "operator": "equality-flip",
+      "before": "\t\t\t\telse if (details.failureKind === null) live.compactionFailures = null;",
+      "after": "\t\t\t\telse if (details.failureKind !== null) live.compactionFailures = null;",
+      "killedBy": "the-run-of-failures-survives-a-restart: false == true",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (outcome.status === \"completed\") {",
+      "file": "src/work-watch.ts",
+      "line": 860,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (outcome.status === \"completed\") {",
+      "after": "\t\t\t\tif (outcome.status !== \"completed\") {",
+      "killedBy": "failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return described;",
+      "file": "src/work-watch.ts",
+      "line": 806,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn described;",
+      "after": "",
+      "killedBy": "failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (live.compactionFailures === null) return false;",
+      "file": "src/work-watch.ts",
+      "line": 865,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (live.compactionFailures === null) return false;",
+      "after": "",
+      "killedBy": "an-applied-compaction-ends-the-run-of-failures: an applied compaction with no failures to end changes no verdict",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "file": "src/work-watch.ts",
+      "line": 612,
+      "operator": "logical-flip",
+      "before": "\tif (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "after": "\tif (failures || (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "killedBy": "one-failed-compaction-after-the-report-is-a-warning-not-broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 150
+    }
+  ],
+  "survivors": []
+}

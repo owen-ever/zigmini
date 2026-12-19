@@ -333,8 +333,13 @@ const watcher = new WorkWatcher(store, {
 		return compactionFailureLog(COMPACTION_FAILURE_KINDS.find((known) => known === kind) ?? "provider", failure, hub.knownModelSet,
 			(text) => sanitizeProviderError(text, checker));
 	},
+	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
+	heavySlots: () => heavySlots.snapshot(),
 }, watchConfigFromEnv());
-const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => workStatus.schedule());
+const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
+	workStatus.schedule();
+	watcher.schedule();
+});
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
 }), () => heavySlots.snapshot());
@@ -506,11 +511,8 @@ const work = new WorkRouter(store, omo, {
 	onSettled(owner) {
 		decisions.settled(owner.scope);
 	},
-	onWorkEvent: (workId, event) => watcher.observe(workId, event),
-	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
-	onProviderRetry: (workId, at) => watcher.providerRetry(workId, at),
-	children: (workId) => watcher.children(workId),
-	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
+	// Bug 636: every watcher hook comes from the watcher itself, so the state read after a Stop receipt (onLifecycle) reaches it.
+	...watcher.routerHooks(),
 	audit: housekeepingAudit,
 	onReconciled: () => housekeepingScan("work_event"),
 	onWorkEnded: () => housekeepingScan("work_event"),

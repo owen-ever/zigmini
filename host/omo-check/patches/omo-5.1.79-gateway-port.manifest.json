@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 19,
+  "revision": 20,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.19",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.20",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -49,7 +49,8 @@
     "omo-5.1.79-agent-isolation-t17.patch",
     "omo-5.1.79-agent-isolation-t18.patch",
     "omo-5.1.79-agent-isolation-t19.patch",
-    "omo-5.1.79-rpc-login.patch"
+    "omo-5.1.79-rpc-login.patch",
+    "omo-5.1.79-detached-child-answer.patch"
   ],
   "files": [
     {
@@ -60,7 +61,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "894b1cf8cfda84f72310745ec12e8fbf9aabf16851ab1bd9562cda5865ba423b"
+      "patchedSha256": "fcd51dec700fbd11808b167b45287946e024425ccd3069c52cd2620c5c1550c7"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",

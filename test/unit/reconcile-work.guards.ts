@@ -19,6 +19,7 @@ export interface Modules {
 	readonly client: typeof import("../../src/omo/client.ts");
 	readonly text: typeof import("../../src/server-text.ts");
 	readonly watch: typeof import("../../src/work-watch.ts");
+	readonly notice: typeof import("../../src/merge/notice.ts");
 }
 
 const CLASSIFIER = "src/housekeeping/reconcile/work.ts";
@@ -32,9 +33,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "this.learnChildren(work.id, binding, opened.state?.sessionId);", lines: 1 },
 	{ file: "src/work.ts", anchor: "private learnChildren(" },
 	// Bug 475: the command a quiet work answers, and a human wait over live child or background work.
-	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !isMergeNotice(c.payload)).at(-1);", lines: 3 },
+	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);", lines: 3 },
 	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
 	{ file: "src/work.ts", anchor: "function liveWaits(" },
+	// Work 567c0b80: an instruct that asks for no report is not the command a quiet work answers.
+	{ file: "src/merge/notice.ts", anchor: "export function asksNoReport(" },
 ];
 
 const CREATED = "2026-11-04T01:00:00.000Z";
@@ -206,6 +209,43 @@ const RUNNING = ["running", "session_waiting", []];
 /** A work that reported stays running with its report's reason. */
 const REPORTED = ["running", "working", []];
 const STOPPED = ["unknown", "runtime_not_running", []];
+
+// Work 567c0b80 cause 1: the get_state read came between two engine turns of the same run (isStreaming false, lifecycle running),
+// as recorded for works 9d34a0f1 (lifecycle seq 91) and df9b799d (seq 5 and 12, a rule re-injection turn after a repetition abort).
+const BETWEEN_TURNS: Record<string, unknown> = {
+	"9d34a0f1 seq 91": { state: "running", waitingOn: { children: 0, background: [{ source: "terminal-background-sessions", activeCount: 1 }, MONITOR] } },
+	"df9b799d seq 5": { state: "running", waitingOn: { children: 0, background: [] } },
+	"df9b799d seq 12": { state: "running", waitingOn: { children: 0, background: [] } },
+};
+/** df9b799d seq 8: the engine paused the run (repetition) and nothing is left to wake it. A real stop. */
+const ENGINE_PAUSED_STOP = { state: "waiting_human", waitingOn: { children: 0, background: [] } };
+
+/**
+ * Work 567c0b80 cause 2 (work b2521145): the work reported `waiting` on seq 2, then main sent seq 3 with `payload` and the work
+ * did not report on it. The session then settles in a human wait with nothing live. Returns [status, A2 alerts as [seq, row]].
+ */
+async function afterSilentInstruct(m: Modules, payload: Record<string, unknown>) {
+	let result: unknown[] = [];
+	await withRig(m, async (t) => {
+		await t.bind();
+		const main = t.store.getConversation("main")!.threadId!;
+		const instruct = (requestKey: string, body: Record<string, unknown>) => {
+			const command = t.store.addWorkCommand(t.work.id, { kind: "instruct", requestKey, sourceSessionPath: main, payload: body });
+			t.store.setWorkCommandDelivery(command.id, "accepted");
+			return command;
+		};
+		strictEqual(instruct("seq-2", { instructions: "check the plan" }).seq, 2);
+		t.store.recordWorkUpdate(t.work.id, { sourceKey: "report-2", kind: "waiting", commandSeq: 2, summary: "waiting for the next instruction", details: {} });
+		strictEqual(instruct("seq-3", payload).seq, 3);
+		t.backdate(["created_at", "accepted_at"]);
+		t.world.lifecycle = ENGINE_PAUSED_STOP;
+		t.event({ type: "agent_settled", reason: "stop" });
+		await t.drain();
+		result = [t.store.getWork(t.work.id)?.status, t.alerts().map((u) => [u.commandSeq, (u.details as Record<string, unknown>).row])];
+		deepStrictEqual(t.errors, []);
+	});
+	return result;
+}
 
 async function closedBy(m: Modules, fields: Record<string, unknown>) {
 	let result: { status: string | undefined; reason: string | null | undefined; audit: AuditLine[] } | null = null;
@@ -537,10 +577,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[false, false, false, false], "no live wait under the human wait");
 		deepStrictEqual([waits({ state: "waiting_human", waitingOn: { children: "1", background: {} } }), waits({ state: "waiting_human", waitingOn: { children: 0, background: [null, { activeCount: "1" }] } }),
 			waits({ state: "waiting_human", waitingOn: null })], [false, false, false], "malformed waits");
-		for (const state of ["running", "paused", "held", "done", "failed"]) strictEqual(waits({ state, waitingOn: { children: 1, background: [MONITOR] } }), false, state);
+		for (const state of ["paused", "held", "done", "failed"]) strictEqual(waits({ state, waitingOn: { children: 1, background: [MONITOR] } }), false, state);
 		deepStrictEqual([waits(waitingHuman([MONITOR]), { pendingQuestions: [{ id: "ask-1" }] }), waits(waitingHuman([MONITOR]), { pendingDialogs: [{ id: "d-1" }] })],
 			[false, false], "an open question or dialog is a person's wait");
 		deepStrictEqual([waits(waitingHuman([MONITOR]), { pendingQuestions: [], pendingDialogs: [] }), waits(waitingHuman([MONITOR]), { pendingQuestions: null })], [true, true]);
+	} },
+	// Work 567c0b80 cause 1: the engine runs the next turn of the same run, so a read between turns is no stop.
+	{ name: "stall-567-session-waiting-counts-every-active-engine-state", run: ({ work: { sessionWaiting } }) => {
+		const waits = (lifecycle: unknown) => sessionWaiting({ isStreaming: false, lifecycle } as never);
+		deepStrictEqual(Object.values(BETWEEN_TURNS).map(waits), [true, true, true]);
+		deepStrictEqual([waits({ state: "running" }), waits({ state: "running", waitingOn: null })], [true, true]);
+		strictEqual(waits(ENGINE_PAUSED_STOP), false, "a paused run with nothing live is a stop");
+	} },
+	{ name: "stall-567-a-read-between-engine-turns-keeps-the-work-and-a-real-stop-still-asks-main", run: async (m) => {
+		const seen: Record<string, unknown> = {};
+		const expected: Record<string, unknown> = {};
+		for (const [key, lifecycle] of Object.entries(BETWEEN_TURNS)) {
+			seen[key] = view(await settledIn(m, lifecycle, { notice: false, reportSeq: null }));
+			expected[key] = RUNNING;
+		}
+		seen["df9b799d seq 8"] = view(await settledIn(m, ENGINE_PAUSED_STOP, { notice: false, reportSeq: null }));
+		expected["df9b799d seq 8"] = [...STOPPED.slice(0, 2), A2_ON_START];
+		deepStrictEqual(seen, expected);
+	} },
+	// Work 567c0b80 cause 2: main's instruct with `no_report` (payload report "none") needs no report, so a quiet work is judged on the
+	// command before it, which the work answered. The same instruct without the flag still asks main.
+	{ name: "stall-567-a-no-report-instruct-is-not-the-command-a-quiet-work-answers", run: async (m) => {
+		deepStrictEqual({
+			noReport: await afterSilentInstruct(m, { instructions: "wait for a later instruction", report: "none" }),
+			proseOnly: await afterSilentInstruct(m, { instructions: "wait for a later instruction; no answer needed" }),
+		}, { noReport: ["unknown", []], proseOnly: ["unknown", [[3, "A2"]]] });
+	} },
+	{ name: "stall-567-asks-no-report-is-a-merge-notice-or-report-none", run: ({ notice: { asksNoReport, isMergeNotice } }) => {
+		deepStrictEqual([asksNoReport({ notice: "merge", instructions: "merged" }), asksNoReport({ instructions: "x", report: "none" })], [true, true]);
+		deepStrictEqual([asksNoReport({ instructions: "x" }), asksNoReport({ instructions: "x", report: "all" }), asksNoReport({ notice: "other" }),
+			asksNoReport(null), asksNoReport([]), asksNoReport("none"), asksNoReport(undefined)], [false, false, false, false, false, false, false]);
+		strictEqual(isMergeNotice({ instructions: "x", report: "none" }), false, "a no-report instruct is still main's own command");
 	} },
 ];
 
@@ -551,4 +623,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	client: await import(join(src, "omo/client.ts")),
 	text: await import(join(src, "server-text.ts")),
 	watch: await import(join(src, "work-watch.ts")),
+	notice: await import(join(src, "merge/notice.ts")),
 });

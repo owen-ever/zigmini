@@ -1,0 +1,231 @@
+{
+  "target": "bug 573 paged session reads (session-entries, stall record reader, WorkRouter report/evidence/main/stall reads)",
+  "seed": 2114964683,
+  "count": 20,
+  "candidates": 107,
+  "excluded": {},
+  "ms": 4587,
+  "results": [
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#2#if (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "after": "\t\t\t\tif (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state !== \"string\") lifecycle = data.state;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 0: the whole record",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#return entry !== undefined && expected !== null && userMessages.some((message) => message.split(\"\\n\").includes(expected));",
+      "file": "src/work.ts",
+      "line": 1078,
+      "operator": "equality-flip",
+      "before": "\t\t\t\treturn entry !== undefined && expected !== null && userMessages.some((message) => message.split(\"\\n\").includes(expected));",
+      "after": "\t\t\t\treturn entry === undefined && expected !== null && userMessages.some((message) => message.split(\"\\n\").includes(expected));",
+      "killedBy": "router-a-main-report-without-a-ledger-reads-back-to-its-command-only: read back to the command only (33551222 bytes)",
+      "verdict": "killed",
+      "ms": 271
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#logical-flip#0#if (todo === null && entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 84,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (todo === null && entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);",
+      "after": "\t\t\t\tif (todo === null || entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: undefined is not an object (evaluating 'phase of phases')",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#0#return lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;",
+      "after": "\t\t\treturn lastActivityAt === null && lifecycle !== null && todo !== null && lastReport !== null;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!ledger || ledger.sessionPath !== sessionPath) return null;",
+      "file": "src/work.ts",
+      "line": 1083,
+      "operator": "logical-flip",
+      "before": "\t\tif (!ledger || ledger.sessionPath !== sessionPath) return null;",
+      "after": "\t\tif (!ledger && ledger.sessionPath !== sessionPath) return null;",
+      "killedBy": "router-a-main-ledger-of-another-session-is-stale: null",
+      "verdict": "killed",
+      "ms": 285
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#logical-flip#1#return lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;",
+      "after": "\t\t\treturn lastActivityAt !== null && lifecycle !== null || todo !== null && lastReport !== null;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 0: pages from the end give the forward record",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#2#return lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;",
+      "after": "\t\t\treturn lastActivityAt !== null && lifecycle !== null && todo === null && lastReport !== null;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 0: pages from the end give the forward record",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const expected = record(input?.data) && typeof input.data.text === \"string\" ? input.data.text : null;",
+      "file": "src/work.ts",
+      "line": 1070,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst expected = record(input?.data) && typeof input.data.text === \"string\" ? input.data.text : null;",
+      "after": "\t\t\tconst expected = record(input?.data) && typeof input.data.text !== \"string\" ? input.data.text : null;",
+      "killedBy": "router-a-main-report-without-a-ledger-reads-back-to-its-command-only: read back to the command only (33551222 bytes)",
+      "verdict": "killed",
+      "ms": 272
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#0#if (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "after": "\t\t\t\tif (lifecycle !== null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 0: the whole record",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/omo/session-entries.ts#logical-flip#0#return error instanceof OmoCommandError && error.code.startsWith(\"Entry not found\");",
+      "file": "src/omo/session-entries.ts",
+      "line": 17,
+      "operator": "logical-flip",
+      "before": "\treturn error instanceof OmoCommandError && error.code.startsWith(\"Entry not found\");",
+      "after": "\treturn error instanceof OmoCommandError || error.code.startsWith(\"Entry not found\");",
+      "killedBy": "entry-not-found-is-only-the-engine-refusal-of-an-unknown-id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/omo/session-entries.ts#statement-deletion#0#if (visit(page.entries)) return \"enough\";",
+      "file": "src/omo/session-entries.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\t\tif (visit(page.entries)) return \"enough\";",
+      "after": "",
+      "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!read || !live()) throw new RoutingError(\"source_session_not_current\", 403);",
+      "file": "src/work.ts",
+      "line": 572,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!read || !live()) throw new RoutingError(\"source_session_not_current\", 403);",
+      "after": "",
+      "killedBy": "router-a-report-read-that-ends-after-the-router-stopped-is-not-current: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#1#if (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "after": "\t\t\t\tif (lifecycle === null && entry.customType !== LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 0: the whole record",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#logical-flip#0#const time = typeof entry.timestamp === \"string\" && Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tconst time = typeof entry.timestamp === \"string\" && Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;",
+      "after": "\t\t\t\tconst time = typeof entry.timestamp === \"string\" || Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 9: the whole record",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/omo/session-entries.ts#statement-deletion#0#if (asked >= limitBytes) return \"limit\";",
+      "file": "src/omo/session-entries.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\t\tif (asked >= limitBytes) return \"limit\";",
+      "after": "",
+      "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!entry && read.stop === \"limit\") throw new RoutingError(\"report_entry_unread\");",
+      "file": "src/work.ts",
+      "line": 575,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!entry && read.stop === \"limit\") throw new RoutingError(\"report_entry_unread\");",
+      "after": "\t\t\tif (!entry && read.stop !== \"limit\") throw new RoutingError(\"report_entry_unread\");",
+      "killedBy": "router-a-report-not-within-the-limit-is-unread-not-a-mismatch: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/omo/session-entries.ts#statement-deletion#0#if (!live()) return null;#copy2",
+      "file": "src/omo/session-entries.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!live()) return null;",
+      "after": "",
+      "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: a read that is no longer live stops",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (page.entries.some(reported)) return { entries: page.entries, stop: \"enough\" };",
+      "file": "src/work.ts",
+      "line": 1051,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (page.entries.some(reported)) return { entries: page.entries, stop: \"enough\" };",
+      "after": "",
+      "killedBy": "router-a-short-session-report-reads-only-the-page-after-the-cursor: one read after the cursor, as before",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return stop && { entry, userMessages };",
+      "file": "src/work.ts",
+      "line": 1080,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn stop && { entry, userMessages };",
+      "after": "",
+      "killedBy": "router-a-main-report-without-a-ledger-reads-back-to-its-command-only: this.options.mainLedger is not a function. (In 'this.options.mainLedger(conv, sessionId)', 'this.options.mainLedger' is undefined)",
+      "verdict": "killed",
+      "ms": 266
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#0#if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) >= at(lastActivityAt))) lastActivityAt = time;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) >= at(lastActivityAt))) lastActivityAt = time;",
+      "after": "\t\t\t\tif ((entry.type !== \"message\" || report) && time !== null && (lastActivityAt === null || at(time) >= at(lastActivityAt))) lastActivityAt = time;",
+      "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 0: the whole record",
+      "verdict": "killed",
+      "ms": 128
+    }
+  ],
+  "survivors": []
+}

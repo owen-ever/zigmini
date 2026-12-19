@@ -315,9 +315,11 @@
 | 623 | [서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 전날 밤이나 한 시간 늦게 울림](#623-서머타임이-시작하거나-끝나는-날-00000059-반복-알림이-전날-밤이나-한-시간-늦게-울림) | 미착수 | 미정 | 미배정 |
 | 625 | [게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)](#625-게이트웨이만-다시-시작한-뒤-main-교체가-session_retirement_unconfirmed로-거절됨엔진에-옛-게이트웨이의-세션-첨부가-남음) | 미착수 | 미정 | 미배정 |
 | 626 | [뮤테이션 감시 묶음 3개(command21-header, agent-tool-resume, work-question-handoff)에서 새 시드가 살아남는 변이를 뽑음](#626-뮤테이션-감시-묶음-3개command21-header-agent-tool-resume-work-question-handoff에서-새-시드가-살아남는-변이를-뽑음) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
+| 627 | [부모 세션이 닫힌 동안 끝난 하위 작업(category)의 답이 사라지고, 부모가 다시 연결하면 "답 없음" 오류가 됨(엔진의 기록 읽기가 session-lifecycle 줄에서 멈춤)](#627-부모-세션이-닫힌-동안-끝난-하위-작업category의-답이-사라지고-부모가-다시-연결하면-답-없음-오류가-됨엔진의-기록-읽기가-session-lifecycle-줄에서-멈춤) | 수정 완료·배포 대기 | 다음 배포 | 작업 9d34a0f1 |
 | 629 | [강제 교체로 다시 연결한 하위 작업이 다음 main 교체에서 빠짐(새 세션의 하위 작업 목록에 없음)](#629-강제-교체로-다시-연결한-하위-작업이-다음-main-교체에서-빠짐새-세션의-하위-작업-목록에-없음) | 미착수 — 엔진 5.1.152에서도 같음(작업 c1c1b1b8). 엔진 업그레이드 방향 결정 뒤 처리 | 미정 | 미배정 |
 | 630 | [Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임](#630-android-앱-한국어-화면에서-닉네임이-없을-때-사용자-이름이-나-대신-me로-보임) | 수정 완료·배포 대기 | 다음 배포 | 작업 bef29f90 |
 | 633 | [강제 교체가 도는 하위 작업을 다시 연결하지 못할 때가 있음(not_continuable), 계약 시험 forced-takeover가 들쭉날쭉 실패함](#633-강제-교체가-도는-하위-작업을-다시-연결하지-못할-때가-있음not_continuable-계약-시험-forced-takeover가-들쭉날쭉-실패함) | 수정 완료·배포 대기 | 다음 배포 | 작업 e8d27219 |
+| 637 | [check-omo.sh의 단위 시험에서 에이전트 격리 시험 119건이 isolation_base_engine_missing으로 실패함(격리 기반 엔진을 만들지 않음)](#637-check-omosh의-단위-시험에서-에이전트-격리-시험-119건이-isolation_base_engine_missing으로-실패함격리-기반-엔진을-만들지-않음) | 미착수 | 미정 | 미배정 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -1508,8 +1510,14 @@
   - 5.1.86(파일별 구조 마지막 버전)에는 이 수정이 없습니다(확인됨).
   - 5.1.88 이상은 지금 패치 방식으로 올릴 수 없습니다. 방향을 정하기 전에는 고칠 방향 후보 1(5.1.79에 건너뛸 종류 3개를 넣는 작은 엔진 패치)이 가장 빠른 길입니다(추정).
   - 근거: `.omo/evidence/engine-5.1.152/changelog-review.md` 3절, `bug627/check-reader.ts`, `bug627/reader-result-5.1.152.jsonl`.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 재현 기록 `.omo/evidence/detached-child-answer-e86e82b7/`(probe4 기록, 하위 작업 기록 파일 사본, `RJ` 대조 결과 `rj-check.txt`)와 `.omo/evidence/rotation-inherit-2cd97c9e/`(probe1, probe2, probe3). 두 폴더는 이 맥에만 있고 커밋하지 않았습니다. 엔진 위치는 위 열 번호입니다(`omo-task.js` sha256 `894b1cf8…`, 운영 `5.1.79-zgw.18`과 계약 리비전 19가 같음).
+- **고친 방법(2026-12-19 KST, 작업 9d34a0f1, 고칠 방향 후보 1):** 엔진 패치 `omo-5.1.79-detached-child-answer.patch`가 `omo-task.js`의 건너뛸 종류 목록(`TJ`)에 senpi lifecycle 기록 3종(`session-lifecycle`, `work-custody`, `child-lifecycle`)을 더합니다. 매니페스트 20판(`5.1.79-zgw.20`)이고, 바뀐 파일은 `omo-task.js` 하나입니다(패치 뒤 sha256 `fcd51dec…`). 다른 패치 단계는 바꾸지 않았습니다.
+  - 상위 근거(확인됨, 코드 대조): npm omo-ai 5.1.91의 같은 목록에 같은 3종이 같은 순서로 있습니다. 5.1.91은 `session-lifecycle` 줄을 따로 읽어 작업 보관 정보(`workEvidence`)를 남기고, 읽기 함수를 감싸는 함수도 더했습니다. 이 둘은 5.1.91 기능에 딸린 변경이라 넣지 않았습니다. 마지막 답을 찾는 동작은 두 판이 같습니다.
+  - 고치기 전 실패(확인됨): 계약 시험 `test/contract/detached-child-answer.contract.test.ts`가 19판에서 두 경우 모두 실패합니다. (가) 같은 세션 다시 열기: 기록 `error`, 알림과 `task_output` 모두 "child turn produced no assistant output". (나) 다른 세션 all_scope `task_send`: 기록 `error`, 보낸 쪽은 "task ownership or status changed before delivery".
+  - 고친 뒤 통과(확인됨): 20판에서 두 경우 모두 기록 `completed`입니다. (가)는 알림 `status:completed`와 `task_output`에 실제 답이 있습니다. (나)는 다시 연 부모의 `task_output`에 실제 답이 있습니다.
+  - 남는 동작(확인됨, 20판): (나)의 `task_send`는 여전히 같은 문구로 거절되고, 보낸 메시지는 전달되지 않습니다. 되살리기 안의 대조가 기록을 `completed`로 바꾸기 때문입니다(위 "추정"이 맞음). 거절 안내는 `task_output`을 쓰라고 하지만, 보낸 세션의 `task_output`은 "No task '<id>' in this session."입니다(이 엔진의 `task_output`에는 all_scope가 없음). 답은 원래 부모 세션을 다시 열어 읽을 수 있습니다. 이 동작은 이 수정의 범위 밖입니다.
+  - 엔진 시험: 격리 홈의 `./check-omo.sh 5.1.79`(`--accept` 없음)가 `5.1.79-zgw.20`을 만들었습니다. 연동 테스트 29/29 통과. 단위 테스트는 7019 통과, 120 실패입니다. 119건은 check-omo가 격리 기반 엔진을 만들지 않아 생긴 에이전트 격리 시험 실패이고(버그 637), 1건(git-guard-memory)은 같은 후보로 따로 돌리면 9/9 통과합니다. 패치와 관계없는 실패입니다(코드 흐름으로 확인, git-guard-memory 1건의 원인은 추정: 한 프로세스에 모든 단위 시험을 돌릴 때의 간섭).
+- **담당 / 예정 버전 / 상태:** 작업 9d34a0f1 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/fix-627-9d34a0f1/`(README, 고치기 전·뒤 시험 기록, 엔진 시험 요약). 재현 기록 `.omo/evidence/detached-child-answer-e86e82b7/`(probe4 기록, 하위 작업 기록 파일 사본, `RJ` 대조 결과 `rj-check.txt`)와 `.omo/evidence/rotation-inherit-2cd97c9e/`(probe1, probe2, probe3). 두 폴더는 이 맥에만 있고 커밋하지 않았습니다. 엔진 위치는 위 열 번호입니다(`omo-task.js` sha256 `894b1cf8…`, 운영 `5.1.79-zgw.18`과 계약 리비전 19가 같음).
 
 ### 629. 강제 교체로 다시 연결한 하위 작업이 다음 main 교체에서 빠짐(새 세션의 하위 작업 목록에 없음)
 
@@ -1582,6 +1590,16 @@
 - **담당 / 예정 버전 / 상태:** 작업 e8d27219·b2521145 / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/thinking-reset-b2521145/mutation.txt`(실패 줄), `bug632-guard-recheck.txt`(같은 시드 재실행), `.omo/evidence/takeover-reattach-e8d27219/mutation.md`.
 
+
+### 637. check-omo.sh의 단위 시험에서 에이전트 격리 시험 119건이 isolation_base_engine_missing으로 실패함(격리 기반 엔진을 만들지 않음)
+
+- **발견:** 2026-12-19 01:37 KST, 작업 9d34a0f1(버그 627)의 격리 홈 `./check-omo.sh 5.1.79`. 운영자는 아직 모릅니다.
+- **증상:** check-omo의 단위 테스트(`bun test test/unit`)에서 에이전트 격리 시험(T02~T18, QA-T08, 후보 매니페스트 해시 확인) 119건이 실패하고, `isolation_base_engine_missing: <격리 홈>/omo/5.1.79-zgw.14` 오류가 납니다. check-omo는 단위 테스트에 실패가 있으면 "기능 실패"로 판정하므로, 엔진 패치에 문제가 없어도 판정이 늘 실패가 됩니다.
+- **원인(확인됨, 코드 흐름):** check-omo는 `ZGW_OMO_BIN`을 시험할 후보로 정해 단위 테스트를 돌립니다(`host/omo-check/check.ts` `suiteEnv`). 에이전트 격리 시험은 엔진을 `isolationBaseRoot`(`test/fixtures/contract-engine.ts`)로 찾고, 매니페스트에 격리 패치가 있으면 후보 옆의 기반 엔진(`5.1.79-zgw.14`, 매니페스트 14판)을 씁니다. check-omo는 후보만 만들고 이 기반 엔진은 만들지 않습니다. 계약 엔진 캐시(`bun test/fixtures/contract-engine.ts`)는 기반 엔진도 만들므로 `test:all`에서는 이 문제가 없습니다.
+- **영향 범위:** 엔진 사전 검증(check-omo)의 판정. 에이전트 격리 패치가 들어간 매니페스트 15판부터 격리 홈의 check-omo는 늘 단위 테스트 실패가 됩니다(추정, 15~19판에서 직접 돌리지는 않음). 제품 동작과 `test:all`에는 영향이 없습니다.
+- **고칠 방향 후보:** check-omo가 후보를 만들 때 매니페스트의 격리 기반(`isolationBaseManifest`)도 같은 홈에 만들거나, 단위 테스트에 `AGENT_TOOL_ENGINE_SOURCE`를 넘깁니다. 관련: 버그 532(기본 계약 엔진 경로의 해시 불일치, 시험 환경).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/fix-627-9d34a0f1/runs/engine-check-rev20.raw.txt`, `engine-check-rev20.summary.json`, `test/fixtures/contract-engine.ts` `isolationBaseRoot`.
 ### 636. 취소 뒤 강제 종료(interrupt)를 받은 작업이 "확인 중"에 남고 닫히지 않음
 
 - **발견:** 2026-12-19 01:3x KST. 운영자가 작업 c1c1b1b8의 카드가 왜 계속 "확인 중"인지 물었고, main이 찾았습니다. 운영자가 몰랐던 결함입니다. 기록은 작업 e704c70c가 했습니다(코드 수정 없음).
@@ -1607,8 +1625,35 @@
   1. 운영 코드에서 WorkRouter의 `onLifecycle`을 `watcher.lifecycle`에 잇습니다(`src/main.ts`). 설계대로 영수증 뒤의 상태 읽기로 닫힙니다. 원인을 직접 고치는 방법입니다. 운영 연결을 지키는 시험이 함께 필요합니다(t18 단위 시험은 연결을 스스로 만들어서 이 누락을 잡지 못함).
   2. main이 낸 후보: Stop 영수증이 오고 같은 작업의 더 이른 취소 보고가 이미 있으면 cancelled로 닫기. 이번 경우에는 이른 보고가 실행되지 않아 닫지 못합니다.
   3. main이 낸 후보: interrupt 취소를 보내는 순간 끝 상태로 보기. todo 18의 "멈춘 증거로만 닫는다" 규칙과 맞지 않고, 멈추지 못한 실행(`cancel_stop_failed`)을 놓칩니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 567c0b80, 방향 1):** 감시기로 가는 WorkRouter 연결을 감시기 한 곳(`WorkWatcher.routerHooks()`, `src/work-watch.ts`)에서 만듭니다. `src/main.ts`, 단위 시험(`test/unit/agent-isolation-t18.guards.ts`), 계약 시험(`test/contract/work-stop-evidence.contract.test.ts`)이 같은 연결을 씁니다. 반환 형식이 `Required<Pick<WorkRouterOptions, …>>`이라 `onLifecycle`이 빠지면 타입 검사가 막습니다. 시험 "Bug 636"은 취소 뒤 강제 종료, 강제 종료만 두 경우를 엔진 상태 `paused`, 영수증 뒤 lifecycle 이벤트 없음으로 재현합니다. 고치기 전(운영 `main.ts`와 같은 연결)에는 `unknown`/`cancel_unconfirmed`에 남고, 고친 뒤에는 `cancelled`로 닫힙니다(확인됨, `.omo/evidence/567c0b80/bug636-before.txt`, `bug636-after.txt`).
+- **담당:** 작업 567c0b80. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 위 파일:줄(origin/dev `c7b59f2b5`). 작업 c1c1b1b8의 세션 기록(`~/.zigmini-gateway/omo-agent/sessions/zgw-work-16bc9a7f….jsonl`) 01:20:40~01:33:30 KST 항목: 명령 3·5 봉투, 01:21:00 `aborted` 응답, lifecycle seq 41~52, `zgw.work_report` 기록 3건(command_seq 1, 2, 5).
+
+### 639. 작업이 차례를 이어 가거나 지시대로 기다리는데 main에 "보고 없이 멈췄습니다" 확인 알림이 감
+
+- **발견:** 2026-12-18~19 KST. 운영자와 main이 헛알림으로 지적했습니다(작업 9d34a0f1, b2521145, df9b799d). 기록과 수정은 작업 567c0b80이 했습니다.
+- **증상(확인됨, 정리 기능 감사 기록 `~/.zigmini/logs/housekeeping.jsonl`):** 12-18~19에 다시 맞추기의 확인 알림 `reconcile_confirm_no_report`(A2 줄)가 4번 났고, 4번 모두 헛알림입니다.
+
+  | 시각(KST) | 작업 | 상태를 읽은 순간 | 실제 |
+  | --- | --- | --- | --- |
+  | 12-18 17:20:02 | b2521145 | 사람 기다림(`waiting_human`), 조용함 | main이 명령 3에 "이 지시에는 답하지 않아도 됩니다"라고 썼고, 작업은 명령 2에 `waiting`을 보고한 뒤 기다림 |
+  | 12-18 17:30:51 | df9b799d | `running`, 실행 중 아님 | 엔진 "같은 말 반복" 규칙이 차례를 끊고(17:30:49) 같은 실행의 다음 차례를 넣음(17:30:51.5 대기열, 51.9 시작) |
+  | 12-18 17:34:54 | df9b799d | `running`, 실행 중 아님 | 같은 규칙. 17:34:53.8 끊김, 53.9 대기열, 54.3 시작 |
+  | 12-19 01:33:56 | 9d34a0f1 | `running`, 실행 중 아님 | 감시 알림으로 연 차례 사이(01:33:56.27 다음 알림 대기열, 56.56 시작). 01:33:57.6에 `waiting_background`로 끝남 |
+
+  - b2521145은 10분 뒤(17:30:02) 작업 감시자의 상태 보고 요청도 한 번 더 받았습니다(같은 원인 2).
+- **원인(확인됨, 코드 흐름과 세션 기록):**
+  1. 다시 맞추기는 작업 차례가 끝날 때마다(`agent_settled` → `reconcile` → `reconcileAfterDispatch`) 상태를 한 번 읽습니다. 실행 중이 아니고(isStreaming false) 마지막 지시에 보고가 없으면 A2로 main을 깨웁니다(`src/housekeeping/reconcile/work.ts`). 엔진이 같은 실행의 다음 차례를 대기열에 넣은 동안 lifecycle은 `running`인데, `src/work.ts` `sessionWaiting`은 `waiting_children`·`waiting_background`만 "실행이 이어짐"으로 봤습니다. 세 읽기의 감사 기록 `waiting:false, quiet:false`는 그때 상태가 `running`이었음을 보입니다. 다른 상태였다면 둘 중 하나가 true입니다. 세션 기록의 lifecycle 항목도 같습니다.
+  2. main의 지시에는 "보고 필요 없음"을 적는 형식이 없었습니다. 보고가 필요 없는 명령은 머지 예고뿐이었습니다(`isMergeNotice`). main이 글로 쓴 "답하지 않아도 됨"을 게이트웨이는 읽을 수 없어, 보고 없는 지시로 판정했습니다.
+- **추정(재현 안 함):** 엔진 규칙이 차례를 끊고 다음 차례를 넣기 전(df9b799d에서 2초, 130ms)에는 lifecycle이 잠깐 `waiting_human`입니다. 이 틈에 상태를 읽으면 A2가 다시 날 수 있습니다. 이번 4건은 그 틈에 읽지 않았습니다. 상태 읽기만으로는 이 틈과 실제 멈춤(17:32 `engine-paused`)을 구별할 수 없습니다.
+- **수정(작업 567c0b80):**
+  1. `sessionWaiting`이 엔진의 활동 상태 전부(`running`, `waiting_children`, `waiting_background`, `src/engine/session-record.ts` `LIFECYCLE_ACTIVE`)를 실행이 이어지는 것으로 봅니다. 실제 멈춤(엔진 `engine-paused` 뒤 `waiting_human`)은 읽으면 그대로 A2를 냅니다.
+  2. main의 `zgw_work_send`에 `no_report`(참/거짓)를 더했습니다. 참이면 명령에 `report: "none"`을 저장하고, 다시 맞추기와 작업 감시자는 머지 예고처럼 그 앞 명령의 보고로 판정합니다(`src/merge/notice.ts` `asksNoReport`). 작업에 가는 봉투 규칙에 "report가 none인 명령은 따로 보고하지 않아도 된다"는 한 문장을 더했습니다. 머지 예고만의 규칙(버그 75, 236, 508)은 바꾸지 않았습니다. 보고가 필요 없는 지시도 main의 명령입니다.
+  3. 작업 감시자도 엔진 lifecycle이 활동 중이면 상태 보고 요청을 보내지 않습니다(개선 638). 실제 멈춤은 개선 638의 정지 감시가 마지막 기록 뒤 10분에 main을 깨웁니다.
+- **시험:** `test/unit/reconcile-work.guards.ts`와 `test/unit/work.test.ts`가 위 네 읽기의 엔진 상태를 그대로 넣어 재현합니다. 고치기 전에는 확인 알림이 기록되고, 고친 뒤에는 기록되지 않습니다. 17:32의 실제 멈춤은 고친 뒤에도 알림이 납니다(확인됨, `.omo/evidence/567c0b80/lane-guards-before.txt`).
+- **영향 범위:** 차례를 이어 가거나 백그라운드를 기다리는 모든 작업, main이 답이 필요 없는 지시를 보낸 작업. main이 헛알림으로 깨어 토큰을 쓰고, 운영자에게 잘못 물을 수 있었습니다.
+- **담당:** 작업 567c0b80. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
+- **근거:** 감사 기록 4줄(위 시각). 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-ca770a92….jsonl`(9d34a0f1, lifecycle seq 91~93), `zgw-work-3f72f5ec….jsonl`(df9b799d, seq 4~13), `zgw-work-2efe1664….jsonl`(b2521145, seq 145~146, 명령 3의 4번 항목).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
@@ -4130,6 +4175,30 @@
 - **올리기 전에 정할 것:** omo-ai 5.1.112부터 세션 시작 때 프로젝트 `.omo/evidence`의 30일 넘은 폴더를 자동으로 지웁니다(#10799). `evidence.retention_days: 0`을 넣을 위치를 정해야 합니다. 그 밖의 운영 동작 변화는 검토 문서 6절입니다.
 - **근거:** `.omo/evidence/engine-5.1.152/changelog-review.md`(결론, 크기 측정, 버그 627·629·633, 깨지는 곳, 변경 기록 743항목 분류, 배포 방법 비교). 12-06 검토(작업 17c0c021, 5.1.100까지)를 이어받았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수 — 운영자의 방향 결정 대기.
+
+### 638. 작업 정지 감시를 게이트웨이로: 무거운 명령의 시간 상한·끝 기록, 10분 정지 판정
+
+- **요청(운영자, 2026-12-19 01시대 KST):** "네 권장대로 패치 진행하는데 그전에 질문." / "10분+조건 좋아보이는데" / "진행해". 목적: (1) 작업 세션이 긴 시험을 기다릴 때 반복 셀로 확인하지 않고 감시로 기다려 토큰을 줄임(12-18 작업 4개 기록으로 약 7%, 도식 확장 작업은 17.6%). (2) main이 작업마다 손으로 거는 "30분 정지 감시"를 게이트웨이 기능으로 옮김. (3) 정상 기다림에 나는 헛알림을 없앰(버그 639). 모든 설치에 들어가고, 운영자가 채울 새 설정은 없습니다.
+- **구현(작업 567c0b80):**
+  1. 무거운 명령 슬롯(`host/heavy-slot.ts`): 실행마다 시간 상한이 있습니다. 종류별 기본값은 12-18 정상 최장 실행의 1.5배를 10분 단위로 올리고 최소 30분입니다. test 150분(정상 최장 99.8분), android 30분(5.6분), omo-check 30분(13.8분, 2건)입니다. mutation은 90분입니다(26.8분, 단 뮤테이션 실행기 자체 한도 60분과 엔진 빌드를 넘김). `--limit <분>`으로 명령마다 바꿉니다. 상한을 넘기면 명령의 프로세스 묶음 전체를 멈추고(SIGTERM, 10초 뒤 SIGKILL) 종료 코드 124로 끝냅니다. 바깥 `perl -e 'alarm shift; exec @ARGV' N …`도 그대로 동작합니다(종료 코드 142, 끝 기록에 SIGALRM). 슬롯마다 `run.json`(상한, 마감 시각)을 남기고, 끝날 때 `.end-<시작 ms>-<PID>.json`(종류, 명령, 시작·끝 시각, 세션, 종료 코드, 신호, 시간 초과 여부, 상한)을 남깁니다. 끝 기록은 24시간 뒤 지웁니다. 예전에는 슬롯 도구가 SIGTERM·SIGINT를 받으면 슬롯만 풀고 명령은 계속 돌았습니다(확인됨, 고치기 전 시험 "the command outlived the runner"). 이제 명령도 멈춥니다.
+  2. 작업 감시자(`src/work-watch.ts` `stallJudge`): 멈춘 작업의 세션 기록(파일의 마지막 쓰기)이 10분 넘게 그대로이면 다음으로 판정합니다. 끝난 작업(completed·failed·cancelled)은 보지 않습니다.
+
+     | 사실 | 판정 | main을 깨우는 때 |
+     | --- | --- | --- |
+     | 그 세션의 무거운 명령이 마감 전에 실행 중, 또는 슬롯을 기다리는데 잡은 명령들이 마감 전 | 정상 | 깨우지 않음(마감 시각에 다시 판정) |
+     | 그 세션의 명령, 또는 기다리는 슬롯을 잡은 명령이 마감을 1분 넘김 | 멈춤 | 세션 기록이 10분 없을 때 |
+     | 그 세션의 명령이 끝났는데 끝난 뒤 세션 기록이 없음 | 작업이 깨어나지 못함 | 끝난 뒤 10분 |
+     | 무거운 명령 없음, 엔진이 활동 중(차례, 하위 작업, 백그라운드) | 슬롯 밖 긴 기다림 | 마지막 기록 뒤 150분(가장 긴 슬롯 상한. 슬롯 밖에서 가장 길게 정상으로 기다리는 것도 다른 세션의 전체 시험) |
+     | 무거운 명령 없음, 엔진이 활동 중 아님, 마지막 보고가 진행(progress) | 멈춤 | 10분 |
+     | 무거운 명령 없음, 엔진이 활동 중 아님, 보고 없음 | 기존 흐름: 10분 뒤 작업에 상태 보고 요청, 10분 더 답이 없으면 고장 알림 | 20분(고장 알림) |
+     | 마지막 보고가 기다림(waiting), 또는 답할 카드가 열림 | 기다림 | 깨우지 않음 |
+
+  3. 깨울 때는 main에 작업 알림 하나를 남깁니다(키 `watch:stall:<작업>:<마지막 기록 시각>`). 같은 정지는 재시작 뒤에도 한 번만 깨웁니다. 알림에는 마지막 기록 시각, 무거운 명령 상태, 엔진 상태를 씁니다. 운영자 카드는 열지 않고, 작업 상태도 바꾸지 않습니다.
+  4. 엔진 lifecycle이 활동 중이거나 무거운 명령이 정지를 설명하면 작업에 상태 보고 요청을 보내지 않습니다. 차례가 도는 동안 열린 도구 호출도 무거운 명령이 마감 전이면 응답 없음으로 보지 않습니다.
+  5. 공통 규칙 15번: 작업이 긴 명령의 결과를 "끝나거나 멈추면 깨우는 감시(엔진 monitor)"로 확인하게 바꿨습니다.
+- **남은 것:** `host/omo-check/check.ts`를 직접 실행하면 omo-check 슬롯을 상한·끝 기록 없이 잡습니다(세션 정보도 없어 어느 작업에도 묶이지 않음). `bun run heavy omo-check -- ./check-omo.sh`로 돌리면 상한과 끝 기록이 있습니다. main이 손으로 거는 30분 감시 규칙(공통 규칙 15번 앞부분)은 운영자 결정 전이라 그대로 둡니다.
+- **근거:** `.omo/evidence/567c0b80/`(12-18 실행 시간 측정 `heavy-run-durations-20261218.md`, 고치기 전·뒤 시험, 실제 경로 확인 `heavy-slot-real-path.md`).
+- **담당:** 작업 567c0b80. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 
 ### 640. 모든 Claude 계정이 막혔을 때 채팅에 엔진 오류 원문 대신 쉬운 안내를 보이고, 원문은 로그에 남기기
 

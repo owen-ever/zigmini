@@ -277,8 +277,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "bug-343-a-session-waits-only-for-its-children-or-background-work", run: (m) => {
 		const waits = (state: unknown) => m.work.sessionWaiting({ isStreaming: false, lifecycle: { state } });
+		// Work 567c0b80: `running` with isStreaming false is the gap between two turns of the same run, so it waits too.
 		deepStrictEqual(["waiting_children", "waiting_background", "running", "waiting_human", "done", "paused", undefined].map(waits),
-			[true, true, false, false, false, false, false]);
+			[true, true, true, false, false, false, false]);
 		strictEqual(m.work.sessionWaiting({ isStreaming: false }), false);
 		strictEqual(m.work.sessionWaiting({ isStreaming: false, lifecycle: null }), false);
 	} },
@@ -291,7 +292,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(live.map((on) => waits("waiting_human", on)), [true, true, true]);
 		deepStrictEqual(idle.map((on) => waits("waiting_human", on)), idle.map(() => false));
 		// Another lifecycle state never takes the human-wait branch, whatever it names as live.
-		for (const state of ["running", "done", "paused", undefined]) deepStrictEqual(live.map((on) => waits(state, on)), [false, false, false]);
+		for (const state of ["done", "paused", undefined]) deepStrictEqual(live.map((on) => waits(state, on)), [false, false, false]);
 		// An open question or dialog is a wait for the person, not for the run to go on.
 		for (const extra of [{ pendingQuestions: [{}] }, { pendingDialogs: [{}] }]) strictEqual(waits("waiting_human", live[0], extra), false);
 		strictEqual(waits("waiting_human", live[0], { pendingQuestions: [], pendingDialogs: [] }), true);

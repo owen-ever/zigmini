@@ -213,8 +213,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		};
 		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed() {} });
 		const router = new m.work.WorkRouter(store, omo as never, { sessionDir: "/sessions", permissionPreset: "full-access", onPublished() {}, onUpdate() {}, onError() {},
-			onWorkEvent: (id, event) => watcher.observe(id, event), onRuntime: (id, streaming) => watcher.runtime(id, streaming),
-			onLifecycle: (id, value) => watcher.lifecycle(id, value), children: (id) => watcher.children(id), onChildTasks: (id, tasks) => watcher.childTasks(id, tasks) });
+			...watcher.routerHooks() });
 		try {
 			watcher.beginObserving();
 			await router.onStatus("ready");
@@ -241,6 +240,68 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.stop();
 			router.stop();
 			store.close();
+		}
+	} },
+	{ name: "Bug 636: with the router hooks the gateway wires, an interrupt (alone or after a queued cooperative cancel) closes the work from the state read after its Stop receipt, with no later lifecycle event", run: async (m) => {
+		// The c1c1b1b8 incident (patch note 636): the run streams, main sends a cooperative cancel that queues, then an interrupt. The engine
+		// holds the session (`paused`, nothing owned) and sends no lifecycle event after its receipt, so only the router's state read can close it.
+		for (const cooperativeFirst of [false, true]) {
+			const dir = mkdtempSync(join(tmpdir(), "zgw-bug636-guard-"));
+			GUARD_TEMPS.push(dir);
+			const store = new m.store.Store(dir);
+			const MAIN = "/sessions/main.jsonl";
+			store.createConversation("main", "main");
+			store.setThread("main", MAIN);
+			let lifecycle: unknown = { state: "running", waitingOn: { children: 0, background: [] } };
+			let prompts = 0;
+			const { work } = store.createWork({ ownerConv: "main", title: "t", goal: "g", cwd: "/w", sessionPath: "/sessions/w.jsonl",
+				requestKey: "start", sourceSessionPath: MAIN, payload: { instructions: "go" } });
+			const omo = {
+				currentStatus: "ready",
+				send() {},
+				async command(type: string) {
+					if (type === "list_sessions") return { sessions: [{ sessionId: "main", sessionPath: MAIN, status: "open" }] };
+					if (type === "open_session") return { sessionId: "s1", state: { isStreaming: false } };
+					if (type === "get_entries") return { entries: [], leafId: null };
+					if (type === "get_state") return { isStreaming: false, lifecycle };
+					if (type === "interrupt") {
+						lifecycle = { state: "paused", waitingOn: { children: 0, background: [] } };
+						return { interrupted: true, background: { stopped: [{ kind: "turn", id: "t1" }], failed: [] } };
+					}
+					if (type === "prompt") return { disposition: ++prompts > 1 ? "queued" : "started" };
+					return {};
+				},
+			};
+			let closed: () => void = () => {};
+			const done = new Promise<void>((resolve) => { closed = resolve; });
+			const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {},
+				changed() { if (store.getWork(work.id)?.status === "cancelled") closed(); } });
+			const router = new m.work.WorkRouter(store, omo as never, { sessionDir: "/sessions", permissionPreset: "full-access", onPublished() {}, onUpdate() {}, onError() {},
+				...watcher.routerHooks() });
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			try {
+				watcher.beginObserving();
+				await router.onStatus("ready");
+				watcher.resume();
+				await router.dispatch(work.id);
+				watcher.childTasks(work.id, []);
+				watcher.runtime(work.id, true);
+				if (cooperativeFirst) {
+					store.addWorkCommand(work.id, { kind: "cancel", requestKey: "cancel-1", sourceSessionPath: MAIN, payload: { reason: "stop", mode: "cooperative" } });
+					await router.dispatch(work.id);
+				}
+				store.addWorkCommand(work.id, { kind: "cancel", requestKey: "cancel-2", sourceSessionPath: MAIN, payload: { reason: "stop", mode: "interrupt" } });
+				await router.dispatch(work.id);
+				await Promise.race([done, new Promise<never>((_, reject) => {
+					timer = setTimeout(() => reject(new Error(`bug 636: not closed (cooperative first: ${cooperativeFirst}; status ${store.getWork(work.id)?.status}; ` +
+						`verdict ${watcher.verdict(store.getWork(work.id)!).reason})`)), 5_000);
+				})]);
+			} finally {
+				clearTimeout(timer);
+				watcher.stop();
+				router.stop();
+				store.close();
+			}
 		}
 	} },
 	{ name: "T18 engine boundary: an engine without the session Stop gets the old abort and a receipt naming the gap; another refusal is not swallowed", run: async (m) => {
@@ -298,12 +359,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.resume();
 			const live = () => (watcher as unknown as { lives: Map<string, Live> }).lives.get("w")?.lifecycle;
 			watcher.observe("w", { type: "session_lifecycle", lifecycle: { state: "running", waitingOn: { children: 0, background: [] } } } as never);
-			deepStrictEqual(live(), { quiet: false, at: T0 });
+			deepStrictEqual(live(), { quiet: false, at: T0, state: "running" });
 			now = T0 + 5;
 			watcher.observe("w", { type: "session_lifecycle", lifecycle: { state: "x" } } as never);
-			deepStrictEqual(live(), { quiet: false, at: T0 });
+			deepStrictEqual(live(), { quiet: false, at: T0, state: "running" });
 			watcher.lifecycle("w", quietLifecycle);
-			deepStrictEqual(live(), { quiet: true, at: T0 + 5 });
+			deepStrictEqual(live(), { quiet: true, at: T0 + 5, state: "done" });
 		} finally {
 			watcher.stop();
 			store.close();
