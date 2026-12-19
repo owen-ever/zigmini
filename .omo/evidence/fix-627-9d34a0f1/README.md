@@ -67,3 +67,21 @@ npm `omo-ai@5.1.79`와 `omo-ai@5.1.91`의 `plugin/extensions/omo-task.js`를 받
 - 오류 문구로 보인 것은 `isolation_base_engine_missing`(10)과 이미 알려진 `engine_5179_guard_needs_contract_engine`(1)입니다.
 
 요약: `runs/engine-check-rev20.summary.json`. 원래 기록: `runs/engine-check-rev20.raw.txt`. 격리 홈은 시험 뒤 휴지통으로 옮겼습니다.
+
+## 최종 시험 (dev 머지 전)
+
+모두 `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <종류> --clean-env -- <명령>`입니다. 전체 출력에는 보안검사가 잡는 시험용 값이 있어 커밋하지 않고, 통과·실패 수와 종료 코드 줄만 요약으로 남겼습니다.
+
+| 커밋 | 기준 | 명령 | 결과 |
+| --- | --- | --- | --- |
+| `aafe0156` | origin/dev `b3e101e9`을 합친 트리 | test:all 1회차 | 종료 1. 단위 7154 통과·0 실패, 계약 613 통과·1 건너뜀·0 실패. 결과 파일을 작업 폴더 안에 써서 TREE_CHECK가 그 파일을 잡음(`runs/test-all-aafe0156.summary.txt`) |
+| `aafe0156` | 같음 | test:all 2회차(결과 파일을 저장소 밖에 씀) | 종료 0. 단위 7154·0, 계약 613 통과·1 건너뜀·0 실패, TREE_CHECK clean |
+| `aafe0156` | 같음 | test:mutation(새 시드) | 종료 0. 4개 파일 통과, 살아남은 변이 0. 시드 628149714(133개), 930339665(이 패치 감시 3/3), 534976864(15/15). 기준 줄 3290개 누락 0(`runs/mutation-aafe0156.raw.txt`) |
+| `21b133a1` | origin/dev `cb79ebed`를 합친 트리 | test:all | 종료 0. 단위 7154 통과·0 실패, 계약 613 통과·1 건너뜀·0 실패, TREE_CHECK clean. fseventsd 10.9MB → 9.1MB(`runs/test-all-21b133a1.summary.txt`) |
+| `21b133a1` | 같음 | test:mutation --list(대상 코드를 찾는지만 확인) | 종료 0. 4개 파일 선택, 기준 줄 3290개 누락 0(`runs/mutation-list-21b133a1.txt`) |
+
+`aafe0156` 뒤 origin/dev가 움직였고 `zigmini merge-check`가 CHANGELOG.md 충돌(종료 3)을 냈습니다. 그래서 최신 origin/dev를 합친 `21b133a1`에서 test:all을 다시 돌렸습니다. 중간에 작업 567c0b80의 브랜치를 합친 트리(`36f2617e`)로 시작한 test:all은 그 작업의 시험이 통과하지 않아 멈췄고, 브랜치에서 그 머지를 뺐습니다(push한 적 없는 로컬 브랜치).
+
+새 시험 사례: 계약 2, 단위 5, 뮤테이션 감시 1파일(실행마다 감시 3개). 뮤테이션 감시는 10개 중 3개(30%)입니다.
+
+보안검사(`zigmini scan`): `runs/scan-commit1.txt`, `scan-commit2.txt`, `scan-commit3.txt` 모두 종료 0, 발견 0건. 한 번은 발견 8건(high-entropy-assignment 6, credential-assignment 2)이 나왔고, 위치는 이 작업의 test:all 전체 출력 기록 2개였습니다. 그 기록을 커밋 대상에서 빼고 요약으로 바꾼 뒤 0건입니다. 기준과 허용 목록은 바꾸지 않았습니다.
