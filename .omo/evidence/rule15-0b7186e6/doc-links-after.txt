@@ -1,0 +1,13 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [81.73ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported [0.85ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.02ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guide exists in `zigmini --help` [74.04ms]
+
+ 4 pass
+ 0 fail
+ 86 expect() calls
+Ran 4 tests across 1 file. [177.00ms]
+EXIT=0

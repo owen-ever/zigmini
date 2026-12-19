@@ -1,0 +1,11 @@
+# test-all-d0cde04e-run1.summary.txt
+run 1 on d0cde04e (2026-12-19 22:48 KST): all tests passed, tree check failed because the output file was inside the worktree
+pass=8029 fail=0
+TEST_SPLIT result shared=436 alone=5 failed=none
+TEST_SPLIT result shared=155 alone=3 failed=none
+TREE_CHECK changed .omo/evidence/rule15-0b7186e6/test-all-d0cde04e.raw.txt before=?? after=??
+TREE_CHECK result changed=1
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+EXIT=1
+END 2026-12-20 00:06:19 KST
