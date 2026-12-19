@@ -1,0 +1,5 @@
+# test-all-8363db4f-stopped.summary.txt
+on 8363db4f, stopped by this work after merge-check verdict conflict (exit 3)
+pass=2175 fail=0
+error: script "test:all" exited with code 143
+error: script "heavy" exited with code 143
