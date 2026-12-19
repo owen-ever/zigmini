@@ -1,5 +1,39 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 20: a category child's answer survives its parent's absence (bug 627, work 9d34a0f1)
+
+Revision 20 builds `5.1.79-zgw.20` from the same pins. The 40 revision 19 patches are unchanged and come first;
+`omo-5.1.79-detached-child-answer.patch` comes last. It changes one statement of `omo-ai/plugin/extensions/omo-task.js` (a
+`@@ replace @@` block), so the manifest still lists 173 files and only that file's `patchedSha256` changes
+(`894b1cf8...` to `fcd51dec...`). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 41
+patches, re-derived from stock with the repository's own `applyPatch` (the same replay reproduces revision 19 byte for byte). The
+isolation candidate fixture lists the patch after `omo-5.1.79-rpc-login.patch`.
+
+- Cause (CONFIRMED by a failing contract run on revision 19 and by running the bundle's own reader on a saved transcript): when a
+  parent session closes, the engine detaches its process children and stops tracking their results. When the parent comes back (the
+  same session reopened, or another session's all_scope `task_send`), the engine reattaches the child and reads the child's transcript
+  tail backwards for its last answer (`RJ`, classifying each line with `MJ`). A custom line whose type is not in the skip set `TJ`
+  stops that read before any message is found. senpi 2026.11.18-3 writes a `custom`/`session-lifecycle` line after every turn (its
+  lifecycle kinds are `session-lifecycle`, `work-custody` and `child-lifecycle`), so a child that finished while its parent was away
+  had that line last, the read found no answer, the reconcile completed it with an empty answer, and the result tracking turned that
+  into `error` "child turn produced no assistant output". Another session's `task_send` was refused with "task ownership or status
+  changed before delivery", because the reconcile inside the revive had already changed the record to `error`.
+- Fix: the patch adds the three senpi lifecycle kinds to `TJ`. A transcript that ends with them is read past them to the answer; any
+  other custom line still stops the read.
+- Upstream: npm omo-ai 5.1.91 is the first version with these three kinds in the skip set (5.1.88 to 5.1.90 do not have them). The
+  5.1.91 reader also differs in ways this patch does not take, because they serve 5.1.91 features: it reads a `session-lifecycle`
+  line as its own kind `lifecycle` (before the skip set) to report the line's work-custody evidence (`workEvidence`), and its callers go
+  through a wrapper that returns nothing for a missing or unparsable file and adds `finishedText`, `needsContinuation` and
+  `endsAtIgnoredUserPrompt`. For finding the last answer both readers behave the same: neither stops at a lifecycle line.
+
+Guards: `test/unit/engine-5179-detached-child-answer.guards.ts` evaluates the patched bundle's own reader (`TJ` through `CJ`) and
+reads transcripts shaped like a child's: the answer followed by each lifecycle kind is found, and any other custom line after the
+answer still stops the read. `test/mutation/engine-5179-detached-child-answer.test.ts` kills mutants that leave one lifecycle kind
+out. End to end: `test/contract/detached-child-answer.contract.test.ts` lets a category child (process mode) finish while its parent
+session is closed, then reopens the parent (the record ends `completed`, the completion notice and `task_output` carry the answer) or
+sends to the child from another session with all_scope (the record ends `completed` and the reopened parent's `task_output` carries
+the answer). `test/unit/engine-compaction-original-package.guards.ts` pins revision 20 and the new patch's bytes.
+
 ## OMO 5.1.79 revision 19: the RPC login signs a Claude CLI account in again and passes the device ID (bugs 617, 618, work d561970e)
 
 Revision 19 builds `5.1.79-zgw.19` from the same pins. The 39 revision 18 patches are unchanged and come first;

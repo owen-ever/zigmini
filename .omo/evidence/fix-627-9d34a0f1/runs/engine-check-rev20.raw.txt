@@ -1,0 +1,559 @@
+disk_free_gib_before=32.5966
+$ bun run heavy omo-check --clean-env -- env ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-627-omocheck.Ab9bs0 ZGW_OMO_AGENT_DIR=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-627-omocheck.Ab9bs0/agent ./check-omo.sh 5.1.79
+$ bun host/heavy-slot.ts run omo-check --clean-env -- env "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-627-omocheck.Ab9bs0" "ZGW_OMO_AGENT_DIR=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-627-omocheck.Ab9bs0/agent" ./check-omo.sh "5.1.79"
+[2026-12-19 01:23:34] omo 5.1.79 시험 시작 (게이트웨이가 쓰는 omo: 고정 없음, 전역 omo)
+[2026-12-19 01:23:34] omo 5.1.79 설치를 확인합니다
+[2026-12-19 01:23:44] omo 5.1.79 에 게이트웨이 패치를 적용한 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.20 를 시험합니다
+[2026-12-19 01:23:44] thread gateway 스키마: 저장소 없음 (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/agent/gateway/gateway.sqlite), 후보 5.1.79-zgw.20 지원 14, 운영 고정 없음
+[2026-12-19 01:37:22]   연동 테스트: 통과 29, 실패 0
+[2026-12-19 01:37:22]   단위 테스트: 통과 7019, 실패 120 — (fail) T13 engine: an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install | (fail) T13 engine: a restore waits for the host's activate, an abort before or during the wait rejects and leaves no waiter | (fail) T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it | (fail) T13 engine: a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse | (fail) T13 engine: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session | (fail) T13 engine: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse | (fail) T13 engine: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle | (fail) the candidate manifest's t13 hashes match the patched engine the shared contract fixture builds | (fail) T12 an ordinary session gets no media scope; a managed session without its executor and an aborted call start nothing | (fail) T12 a media scope maps knowledge paths into its copy and refuses outside, dot-dot, empty, NUL and non-outputs targets | (fail) T12 a media scope reads only regular copy files within the limit, never a link, and its release publishes once | (fail) T12 look_at reads its files from the copy, refuses a renamed image, and opens no launch for an attachment or inline data | (fail) T12 read_video attaches the copy's clip and refuses a renamed, empty or outside video; the container check matches each type | (fail) T12 generate_image sends references from the copy and publishes under outputs/ only, never over an existing file or without the write grant | (fail) T12 show_html_page inlines copy images only, publishes its page under outputs/, hands it with the policy and never routes a governed call | (fail) the candidate manifest's t12 hashes match the patched engine the shared contract fixture builds | (fail) T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model | (fail) T09 E2 external agent lanes are refused only for governed sessions including API aliases | (fail) T09 E2 Claude SDK name-form search and fetch require their exact grants after late hooks | (fail) T09 E2 the SDK scopes direct and auxiliary runtime sends to the owning session and actual target | (fail) T09 E3 a governed Claude SDK query keeps every permission control the engine built; a hook may change only tool names, prompt and reasoning | (fail) T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants | (fail) T09 last check: an ungoverned session is unchanged; a governed one sends a variant only under the current grant of its own logical tool | (fail) T09 server search hooks: OpenAI, Anthropic, OpenRouter and Moonshot variants follow their own logical tool's grant, and the sections follow it too | (fail) T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session | (fail) T09/P09 Anthropic bash: a governed session gets the native schema and its prompt section only under the bash grant and only while bash is a direct tool; codemode withholds both; an ungoverned session stays stock | (fail) T09 native image saving: a governed session's image goes only through its output owner under the current grant; an ungoverned one keeps its path | (fail) T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other entry or list form is refused before send | (fail) T09 V9-3b-R1/R2: a Claude SDK query is sent as the checked data copy; hidden and accessor controls are refused, symbol keys left out, and the deny hooks stay the engine's own | (fail) the candidate manifest's t09 hashes match the patched engine the shared contract fixture builds | (fail) t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store | (fail) t11 engine H: a main session keeps the operator's configured memory store | (fail) t11 engine F: an agent session without a trusted memory root (missing, relative, not normalized, or no agent id) has no memory tool and writes nothing | (fail) t11 engine A: another agent cannot search, read or write into an agent's memory by path or query | (fail) t11 engine A: an agent's onboarding history scan finds nothing of the operator, also for the operator's workspace_root; a main session finds it | (fail) t11 engine H: an agent's turn carries its own memory and no onboarding tour or operator data; a main turn keeps the tour | (fail) t11 engine F: after a restart an agent session keeps its own memory, and a binding recorded in the operator's store is never reused | (fail) t11 engine F: a registered agent session's settled turns start no memory facts run; a main session's still do | (fail) t11 engine F: a registered agent session starts no memory dream or reflection run, also on request; a main session's dream still runs | (fail) the candidate manifest's t11 hashes match the patched engine the shared contract fixture builds | (fail) (unnamed) | (fail) T18 engine: owned-execution sources answer per session; a source's failure or throw is a failed receipt, never a success | (fail) T18 engine: stopAll stops the jobs of every turn once, with a receipt each | (fail) T18 engine: interrupt background session stops the turn first, then every owned execution, also when no turn runs | (fail) T18 q1 engine: a held registered agent refuses input that is not the interactive user's; nothing else is refused | (fail) QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address | (fail) QA-T08-H/F provider fetch: each hop is checked; 303 and a POST's 302 continue as GET, 307 keeps the POST; statuses and headers pass through | (fail) QA-T08-F webfetch governed: a redirect to the gateway, to a loopback literal or outside the grant is refused before any connection | (fail) QA-T08-H/F webfetch governed, a grant naming no origin: public origins and their redirects are fetched; the gateway, loopback, private answers and credential pages get zero requests | (fail) QA-T08-F DNS: a protected or mixed answer is refused; the connection uses only the address checked for that hop | (fail) QA-T08-F revoke during the response and abort: the received body is never released | (fail) QA-T08-F size cap: a declared and a streamed body over 5 MB are refused on the governed path | (fail) QA-T08-A encoded and literal targets are refused before any lookup | (fail) QA-T08-F webfetch governed on E2: a signed-in host and an app shell are never read through a browser, only over the fenced fetch; ungoverned reads keep both browser routes | (fail) QA-T08-H ungoverned (CLI, main, work) webfetch keeps the engine's own path: no fence lookup, loopback still reachable | (fail) QA-T08 address classifier: loopback, private, link-local, shared, mapped and reserved addresses are protected; public ones are not | (fail) QA-T08 policy resources: a webfetch/web_search grant naming nothing covers its public targets, a named grant only what it names, an MCP resource grant naming nothing only the granted MCP tools' servers, an opaque tool only its exact arguments | (fail) QA-T08-H/F MCP resources: a governed list without a server shows only the allowed servers; another server's read is refused with no read | (fail) QA-T08-F MCP mentions: a governed input expands only servers its mcp_read_resource grant names; a refused mention stays as typed and is never read | (fail) QA-T08-H/F web_search governed: provider sends go through the fence; a provider redirect to the gateway is refused; ungoverned search is unchanged | (fail) QA-T08-H/A MCP grant identity: the gateway's MCP grant runs exactly that server tool from the MCP extension; another tool, an extension spelling the same identity and a non-MCP path never match | (fail) QA-T08 ledger grants through the gateway's enginePolicy get the decided verdicts from the engine authority (web grants naming no site, named sites, protected targets, MCP resource servers) | (fail) the candidate manifest's t08 hashes match the patched engine the shared contract fixture builds | (fail) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit | (fail) T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused | (fail) T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command | (fail) T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity | (fail) T14 engine: a child sends only to its root parent's model and allowed fallbacks; other sessions are not fenced by it | (fail) T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone | (fail) T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes | (fail) T14 engine: a second session object holding the parent's own id never inherits from that parent | (fail) T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start | (fail) T14 transfer: the child's launches, file rule, models, owner and skills are the parent's | (fail) T14 transfer: the parent's end stops the child; an invalid, foreign, reused or unconfirmed transfer never opens one | (fail) T14 transfer wire: only a hello with the token opens a channel; the parent answers asks only, reports a failed ask, sends a snapshot only when it changed, and releases a launch when the child goes | (fail) T14 transfer: a child holds nothing its parent cannot give now: no file rule, no unreadable snapshot, no replaced parent, no later grant over a denied start, no launch after the channel closed | (fail) T14 transfer: a refresh reaches through a child that is itself the child of a parent in another process | (fail) QA-T05-A skill MCP discovery registers only the applied skills' bound declarations; a changed or non-allowed one registers none | (fail) QA-T05-A a managed session's turn with no bound skill leaves none of an earlier turn's skills revealable | (fail) QA-T05-F a malformed applied manifest on the bus is ignored without a session, or binds no skill, and never throws | (fail) QA-T05-F an invocation whose skill file changes after the gateway's check is refused by the engine and expands nothing | (fail) QA-T05-A the engine refuses a skill outside the applied manifest that a later input transform injects after the gateway's check | (fail) the candidate manifest's t05 hashes match the patched engine the shared contract fixture builds | (fail) T15 engine: a governed parent's workpool worker resolves in process mode with the parent's lineage (it inherits over the channel) | (fail) T15 engine: the worker's mode still follows the plan, the config and the auto gate | (fail) T15 engine: a planner error and a worker past the depth limit are refused before any start | (fail) T15 engine: the host-session open transfers a governed parent's authority to every child, team members included, and to no other | (fail) T15 engine: a transfer that fails refuses the child with the named code and keeps the cause | (fail) T15 engine: the task tool names a known refusal code from the message or its cause; unknown codes and the retired member refusal stay generic | (fail) T15 engine: the shared skill check refuses a governed session's unapplied skill with the registry's reason and leaves every other call alone | (fail) T15 engine: a governed session's workflow node naming an unapplied skill is refused before its skills file is written; an applied one is prepended | (fail) T15 engine: the materializer reports a skill the loader cannot find and passes its home and extra folders to the default loader | (fail) T15 engine: a node's launch re-checks its skills against the parent's current manifest: unapplied or missing refused, applied and ungoverned unchanged | (fail) T07 engine: an ordinary session has no executor; a managed one without an executor refuses every launch; a registered one is used | (fail) T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released) | (fail) T17 engine: an ordinary session is not governed and its wakes are not judged | (fail) T17 engine: a governed wake defers while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority | (fail) T17 engine (F1-r4): a loop tick the agent's schedule_wakeup set needs that grant; a tick of the owner's own loop needs only the bind | (fail) T17 engine (F1-r4, bug 580): a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, nobody (fixed, first) or unknown (a dynamic crash remnant) | (fail) T17 engine: a user stop refuses every wake until the user's release; a deadline stop refuses until the user's next message; an unreadable branch refuses | (fail) T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands | (fail) T17 engine: the same blocker is compared without case or spacing differences | (fail) T17 engine: goal turns count distinct turns of the same goal and blocker back to the user's release, the current turn included | (fail) T17 engine (F1): only the gateway's original-input receipt of a person is the owner speaking; any other or no origin is not | (fail) T17 wiring (F1): the direct-input lifecycle releases for the owner's own admitted message only, not a peer's request, a rejected or an extension input | (fail) T17 wiring (F6/F7): an owner command releases through the same decision; a peer's, an extension's or an unknown-origin command does not | (fail) T17 engine: blocked is refused while a channel is live, then before three goal turns, and allowed at three | (fail) T17 engine (F2 R4-r3): the loop extension admits a tick by who set its wake: the agent's schedule_wakeup needs that grant, the owner's loop only the bind, and a held tick runs once the bind applies | (fail) T17 engine (bug 580): a dynamic loop's crash remnant (its source unknown) is sent only under the schedule_wakeup grant; refused, it is recorded; an ungoverned session's remnant runs | (fail) T17 engine (todo 18 F-RESTORE): every authority registration and retirement calls each listener once; an unsubscribed one hears nothing | (fail) T16 ownership: a governed session owns itself and the threads the store records as created by it; its session file grants nothing | (fail) T16 refusal: answers, devices, fuzzy names and every target that is neither self nor a created id are refused before anything runs | (fail) T16 self decision point (operator decision 3755c9bf): the agent never closes or archives its own session; every other thread tool may act on it | (fail) T16 model ceiling: a governed caller's threads start on its own model and stay inside its model and allowed fallbacks | (fail) T16 bindings: a governed caller reads or acknowledges only a binding listed for its own session; a failed lookup refuses | (fail) T16 list: a governed caller's thread list keeps only itself and the threads it created; other results and ungoverned callers are unchanged | (fail) T16 relocation: a governed session moves only to a destination its relocate_session grant names; an ungoverned one is unchanged | (fail) T16 omo.js helper: ownership comes from the store's creation record of the caller; refusals are scope_denied with the reason | (fail) T16 omo.js helper: models, create profile, devices, the authority hand-over and bindings | (fail) T16 relocate-session: a governed session lists and moves only to granted destinations; the app is never asked about another
+[2026-12-19 01:37:22]   단위 테스트 실패 출력 (마지막 65536바이트 / 전체 1088655바이트):
+         ^
+error: engine_5179_guard_needs_contract_engine
+      at patchedEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/engine-5179-patched.ts:40:60)
+      at async load (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/engine-5179-init-deep-advisor.guards.ts:41:24)
+-------------------------------
+
+
+test/unit/agent-tool-delivery-recovery.test.ts:
+(pass) agent tool delivery recovery guard: C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation [12.04ms]
+(pass) agent tool delivery recovery guard: C5: a reservation of a generation live in this process is never taken over and is not offered as ready [9.55ms]
+(pass) agent tool delivery recovery guard: C5: the dead generation that re-reserves its own row after the restart (a reconnecting session) is live again and keeps it [11.16ms]
+(pass) agent tool delivery recovery guard: C5: a started row of a dead generation is never taken over or offered again (outcome unknown, no re-run) [9.96ms]
+(pass) agent tool delivery recovery guard: C5: the production deliverer of a new generation recovers a dead reservation exactly once [12.21ms]
+(pass) agent tool delivery recovery guard: a revoke after the reserve wins over a stale session ACK: start returns cancelled, never policy_conflict [9.18ms]
+(pass) agent tool delivery recovery guard: a revoke before the reserve: reserve leaves the cancelled row as it is and start reports cancelled [10.41ms]
+(pass) agent tool delivery recovery guard: the production deliverer returns cancelled when a revoke lands between the engine ACK and its record; other ACK errors propagate [10.80ms]
+(pass) agent tool delivery recovery guard: revoke and revoke-all publish agent.tool_permissions.updated once after success; a refused revoke publishes nothing [9.62ms]
+
+test/unit/frame-socket.test.ts:
+(pass) bug 221: the-write-queue-keeps-unwritten-bytes-in-order-until-flushed [0.12ms]
+(pass) bug 221: handshake-head-waits-splits-and-limits-at-the-exact-boundary [0.07ms]
+(pass) bug 221: accept-key-matches-the-rfc-6455-example [0.01ms]
+(pass) bug 221: client-frames-use-each-length-form-and-mask-the-payload [2.15ms]
+(pass) bug 221: server-frames-parse-each-length-form-and-report-the-exact-bytes-still-needed [0.21ms]
+(pass) bug 221: invalid-server-frames-are-protocol-errors [0.07ms]
+(pass) bug 221: byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly [265.58ms]
+(pass) bug 221: a-bad-frame-or-a-refused-handshake-fails-without-messages [1.13ms]
+(pass) bug 221: a-bun-websocket-server-receives-headers-and-echoes-large-and-small-text-in-order [12.53ms]
+(pass) bug 221: stray-or-interrupted-continuations-fail-with-1002 [0.75ms]
+(pass) bug 221: a-close-without-a-status-reports-1005-and-replies-1000 [0.35ms]
+(pass) bug 221: a-final-two-byte-frame-arriving-alone-is-delivered [1.38ms]
+(pass) bug 221: an-unterminated-handshake-over-16-kib-fails-with-1006 [0.32ms]
+(pass) bug 221: an-empty-ping-gets-an-empty-masked-pong [0.32ms]
+(pass) bug 221: handshake-accept-mismatch-and-empty-status-fail-before-open [0.51ms]
+(pass) bug 221: a-handshake-head-at-the-limit-opens-and-one-byte-more-fails [0.54ms]
+(pass) bug 221: messages-and-fragment-totals-over-the-limit-fail-with-1009 [0.48ms]
+(pass) bug 221: close-before-open-and-a-refused-connection-close-once-with-1006 [7.99ms]
+(pass) bug 221: an-8-mib-send-is-written-whole-through-partial-writes [43.31ms]
+(pass) bug 221: an-unanswered-close-finishes-after-the-close-wait [1002.94ms]
+
+test/unit/agent-isolation-t16.test.ts:
+(pass) T16 catalog: thread_close, thread_archive and the relocation tools have their adapter and reach the engine policy [0.48ms]
+agent tool policy not acknowledged (cmxt7odcf2): revision 0
+agent startup warnings failed (cmxt7odcf2): invalid warnings response
+agent tool policy not acknowledged (cmxt7odcf2): revision 0
+agent startup warnings failed (cmxt7odcf2): invalid warnings response
+session rotation (cmxt7odcf2): the retired session's thinking level is unknown; the next session starts at the configured default
+agent tool policy not acknowledged (cmxt7odcf2): revision 0
+agent startup warnings failed (cmxt7odcf2): invalid warnings response
+session rotation (cmxt7odcf2): the retired session's thinking level is unknown; the next session starts at the configured default
+agent tool policy not acknowledged (cmxt7odcf2): revision 0
+agent startup warnings failed (cmxt7odcf2): invalid warnings response
+(pass) T16 Hub identity (F14, F15): a new file gets the id the Hub chose and recorded before the open; a file planted in that gap, an edited file and a pre-change file are refused; a rotation recovers without opening the refused file [46.73ms]
+session rotation (cmxt7odd42): the retired session's thinking level is unknown; the next session starts at the configured default
+agent tool policy not acknowledged (cmxt7odd42): revision 0
+agent startup warnings failed (cmxt7odd42): invalid warnings response
+agent tool policy not acknowledged (cmxt7oddk2): revision 0
+agent startup warnings failed (cmxt7oddk2): invalid warnings response
+session rotation (cmxt7oddk2): the retired session's thinking level is unknown; the next session starts at the configured default
+agent tool policy not acknowledged (cmxt7oddz2): revision 0
+agent startup warnings failed (cmxt7oddz2): invalid warnings response
+agent tool policy not acknowledged (cmxt7oddz2): revision 0
+agent startup warnings failed (cmxt7oddz2): invalid warnings response
+agent tool policy not acknowledged (cmxt7oddz2): revision 0
+agent startup warnings failed (cmxt7oddz2): invalid warnings response
+(pass) T16 Hub recovery (F15): an unrecorded file is retired without any open; a mismatched one through its refused open; a genuine file and other failures are never retired [63.22ms]
+(pass) T16 Hub identity (F14, F15): the recorded id is the one the gateway chose; admission names unrecorded and mismatched files apart [0.21ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 ownership: a governed session owns itself and the threads the store records as created by it; its session file grants nothing [1.85ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 refusal: answers, devices, fuzzy names and every target that is neither self nor a created id are refused before anything runs [0.17ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 self decision point (operator decision 3755c9bf): the agent never closes or archives its own session; every other thread tool may act on it [0.06ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 model ceiling: a governed caller's threads start on its own model and stay inside its model and allowed fallbacks [0.08ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 bindings: a governed caller reads or acknowledges only a binding listed for its own session; a failed lookup refuses [0.12ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 list: a governed caller's thread list keeps only itself and the threads it created; other results and ungoverned callers are unchanged [0.06ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 relocation: a governed session moves only to a destination its relocate_session grant names; an ungoverned one is unchanged [0.07ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 omo.js helper: ownership comes from the store's creation record of the caller; refusals are scope_denied with the reason [0.13ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 omo.js helper: models, create profile, devices, the authority hand-over and bindings [0.19ms]
+(pass) T16 omo.js wiring: thread tool calls (receipt and exec path), resolving a thread and the list pass the caller to the helper; a refusal returns before the stock call [1.03ms]
+(pass) T16 omo.js wiring: a model change and a new thread's profile, device, authority hand-over and confirmation go through the helper before the stock call [0.79ms]
+(pass) T16 omo.js wiring: report, outbox and ack check the caller's binding first; nothing is read or acknowledged after a refusal [0.42ms]
+(pass) T16 thread client: the authority hand-over context survives next to the initial-skills context [0.07ms]
+143 | 	if (env.AGENT_TOOL_ENGINE_SOURCE) return env.AGENT_TOOL_ENGINE_SOURCE;
+144 | 	const root = contractEngineRoot(env, inputs, exists);
+145 | 	const base = isolationBaseManifest(inputs.version, inputs.manifestText === null ? null : JSON.parse(inputs.manifestText) as PatchManifest);
+146 | 	if (base === null) return root;
+147 | 	const built = join(dirname(root), engineBuildId(inputs.version, base.revision));
+148 | 	if (!exists(join(built, "node_modules"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? "\u0000", "~")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);
+                                                           ^
+error: isolation_base_engine_missing: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-627-omocheck.Ab9bs0/omo/5.1.79-zgw.14; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE
+      at isolationBaseRoot (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/fixtures/contract-engine.ts:148:54)
+      at buildEngineTree (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:85:17)
+      at loadEngine (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t13.guards.ts:115:27)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:97:46)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/unit/agent-isolation-t16.guards.ts:168:19)
+(fail) T16 relocate-session: a governed session lists and moves only to granted destinations; the app is never asked about another [0.10ms]
+
+test/unit/usage-command.test.ts:
+(pass) usage guard: pool-slots-pin-and-email-redaction [5.62ms]
+(pass) usage guard: expiry-boundary-missing-token-and-unsupported [0.11ms]
+(pass) usage guard: provider-headers-and-chatgpt-account-id [0.38ms]
+(pass) usage guard: claude-cli-account-reads-its-own-keychain-item [0.32ms]
+(pass) usage guard: claude-cli-credential-expiry-and-malformed-items [0.23ms]
+(pass) usage guard: claude-cli-credential-file-off-macos [0.95ms]
+(pass) usage guard: claude-windows-from-limits-or-fields [0.23ms]
+(pass) usage guard: codex-windows-sorted-by-span-with-reset-sources [0.14ms]
+(pass) usage guard: http-error-and-empty-body [0.08ms]
+(pass) usage guard: rate-limited-keeps-last-windows [0.32ms]
+(pass) usage guard: timeout-abort-and-connection-errors [0.12ms]
+(pass) usage guard: pool-last-use-is-the-newest-positive-stamp [0.10ms]
+(pass) usage guard: report-lines [0.21ms]
+(pass) usage guard: report-modes-read-the-agent-folder [0.90ms]
+(pass) /usage command > only the bare command matches [0.05ms]
+(pass) /usage command > every slot is listed with remaining percent, reset time, pin and last use, without tokens, emails or account ids [1.24ms]
+(pass) /usage command > Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433) [0.70ms]
+(pass) /usage command > off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked [0.78ms]
+(pass) /usage command > auth.json, the pool file and the Claude CLI credential file are only read, never written [0.95ms]
+(pass) /usage command > Grok and Kimi slots, an expired token, an API-key provider and a missing token [0.72ms]
+(pass) /usage command > Docker mode answers that the command is unavailable without reading the agent folder [0.22ms]
+(pass) /usage command > a missing, broken or empty auth.json gets its own answer [0.66ms]
+(pass) /usage command > a hung provider times out as one failed slot [22.13ms]
+(pass) /usage command > an unreadable provider response and a refused connection are reported without the server text [0.14ms]
+(pass) /usage command > malformed auth.json shapes yield no rows instead of throwing [0.08ms]
+
+test/unit/empty-main-model.test.ts:
+(pass) bug 412: cold empty open restores across providers before a concurrent first prompt [11.83ms]
+(pass) bug 412: a newer saved global selection wins during the cold-empty switch [10.31ms]
+(pass) bug 412: equal, nonempty, retained, streaming and pending opens never make a restore switch [44.48ms]
+(pass) bug 412: cold empty open restores the level the file had before the open, after the model switch and before a first prompt [10.05ms]
+(pass) bug 412: cold empty open on the saved model restores the file's level without a model switch [15.60ms]
+(pass) bug 412: an equal level, a file without a level, nonempty, retained, streaming and pending opens never change the level [53.74ms]
+
+test/unit/agent-collaboration-stop.test.ts:
+collaboration dispatch failed (main): rpc_get_state_failed
+(pass) F2-1 a dispatch whose get_state RPC fails logs it, reports dispatch_failed and keeps the input queued, with no unhandled rejection [14.77ms]
+(pass) F2-1 a dispatch whose session open goes stale (engine disconnected) ends quietly at info level with the input still queued [12.90ms]
+(pass) F2-2 a user stop of a running peer execution records its owner cancel, ends it once and frees the conversation [12.55ms]
+(pass) F2-2 a stop records nothing for an owner turn, another conversation, a settled run or a request already cancelling [12.43ms]
+(pass) F2-2 only a reply to a root requester executes no request, so only its stopped run settles without a cancel [13.17ms]
+
+test/unit/bridge-ascii-json.test.ts:
+(pass) bug 220: large-unicode-json-remains-ascii-and-round-trips [4.16ms]
+
+test/unit/hub.test.ts:
+(pass) agent snapshot guard: snapshot-omits-hidden-conversation-and-activity-but-id-lookup-recovers-it [10.31ms]
+compaction_failed {"failureKind":"invalid_model","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_missing","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_expired","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"org_denied","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"model_unavailable","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"timeout","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"incomplete","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"empty","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"context_budget","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"stale","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"account_blocked","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: all-structured-failures-use-safe-recovery-actions [13.69ms]
+(pass) compaction notice guard: request-dedup-survives-a-new-hub-and-separates-requests [11.13ms]
+(pass) compaction notice guard: warmup-never-emits-chat-or-completion-records [9.11ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: actual-abort-differs-from-failed-extension-and-old-engine [10.40ms]
+(pass) native completed-turn statistics > native stats persist once on the matching final and stay out of answer text [7.75ms]
+(pass) native completed-turn statistics > bug 457: an engine tps still sending zgw.turn_* neither replaces the gateway turn nor adds a row [7.11ms]
+(pass) native completed-turn statistics > foreign sessions and timestamps cannot bind statistics to a registered answer [7.47ms]
+(pass) native completed-turn statistics > aborted and failed final answers cannot receive successful statistics [15.03ms]
+(pass) native completed-turn statistics > a gateway publication cannot inherit the preceding native answer's statistics [7.77ms]
+(pass) native completed-turn statistics > a textless final sharing a timestamp with an earlier tool reply cannot receive that reply's statistics [7.31ms]
+(pass) native completed-turn statistics > same-millisecond tool and final replies attach statistics to the final position only [7.33ms]
+(pass) native main reply notifications > live completion reconciles every native message including identical tool-use replies [8.84ms]
+(pass) native main reply notifications > post-persistence entry hook closes message_end identity gap and ignores foreign sessions [10.20ms]
+(pass) native main reply notifications > recovery includes enabled downtime entries once and excludes native failures [12.08ms]
+(pass) native main reply notifications > activation snapshots historical main entries even when the ledger was already populated [8.49ms]
+(pass) native main reply notifications > synthetic work publication and failed chat finals do not create reply notifications [7.42ms]
+(pass) Hub message references > resolves canonical text in the current conversation and deduplicates selected identities [7.50ms]
+(pass) Hub message references > rejects a missing source before accepting a message [7.01ms]
+(pass) Hub message references > rejects a other-conversation source before accepting a message [6.59ms]
+(pass) Hub message references > rejects a delta source before accepting a message [6.54ms]
+(pass) Hub message references > rejects a notice source before accepting a message [6.69ms]
+(pass) Hub message references > rejects a empty source before accepting a message [6.50ms]
+(pass) Hub message references > rejects malformed references null [6.59ms]
+(pass) Hub message references > rejects malformed references "1" [7.05ms]
+(pass) Hub message references > rejects malformed references -1 [6.79ms]
+(pass) Hub message references > rejects malformed references 1.5 [6.59ms]
+(pass) Hub message references > rejects malformed references "1" [6.46ms]
+(pass) Hub message references > rejects malformed references {"seq":1,"text":"forged"} [6.95ms]
+(pass) Hub message references > rejects more than four distinct references [7.51ms]
+(pass) Hub message references > allows reference-only input without recursively expanding older references [7.78ms]
+(pass) Hub message references > treats slash text with references as user input rather than a gateway command [7.90ms]
+(pass) Hub message references > recovers definitely-unsent input with the same canonical reference snapshots [8.09ms]
+(pass) Hub message references > bug 99: recovery sends every definitely-unsent input once, in order, and never an already dispatched one [9.56ms]
+(pass) Hub message references > forwards referenced images once while preserving their original message identity [7.97ms]
+(pass) Hub message references > rejects a reference whose image is unavailable instead of silently dropping context [7.39ms]
+(pass) Hub message references > rejects reference images exceeding the existing attachment bound [7.73ms]
+(pass) Hub conversation activity > publishes initial activity after conversation creation [6.95ms]
+(pass) Hub conversation activity > activity follows main and durable worker state without changing turn authority [8.75ms]
+(pass) Hub conversation activity > activity recovery rejects stale completion and keeps snapshot observation separate from publication [7.33ms]
+(pass) Hub (native omo RPC) > native reload replaces an unanswered question from the same owning tool without losing required intent [11.30ms]
+(pass) Hub (native omo RPC) > native identity binds transformed skill/template messages, not started ACK or equal prose [9.78ms]
+(pass) Hub (native omo RPC) > manual rotation retires an ambiguous input only on a proven-idle engine and never replays it [7.97ms]
+(pass) Hub (native omo RPC) > bootstrap settle cannot complete an acknowledged user input before native consumption [8.07ms]
+(pass) Hub (native omo RPC) > identical user inputs keep separate identities and carry the unconsumed input [8.41ms]
+(pass) Hub (native omo RPC) > reconnect cannot use an unrelated old final to complete an acknowledged input [7.87ms]
+(pass) Hub (native omo RPC) > reconnect completes the exact consumed input once without replay [8.02ms]
+(pass) Hub (native omo RPC) > native commands keep their syntax and handled receipts do not claim model consumption [7.88ms]
+(pass) Hub (native omo RPC) > /version is answered by the gateway as a notice and never reaches omo [6.91ms]
+(pass) Hub (native omo RPC) > /usage is answered by the gateway as a notice, never reaches omo, and is listed once in the slash menu [7.32ms]
+(pass) Hub (native omo RPC) > without a usage reporter /usage stays ordinary input [7.07ms]
+(pass) Hub (native omo RPC) > without a version reporter /version stays ordinary input [7.67ms]
+(pass) Hub (native omo RPC) > an absolute path is ordinary user text, not a native command [8.67ms]
+(pass) Hub (native omo RPC) > first message opens a retained read-only session, then prompts; a running turn is steered [8.74ms]
+(pass) Hub (native omo RPC) > a fresh session keeps native effective automatic compaction before the first prompt [7.41ms]
+(pass) Hub (native omo RPC) > interrupt aborts the turn and cancels a pending permission prompt so the turn can end [7.86ms]
+(pass) Hub (native omo RPC) > an aborted answer is reported as a notice, not an error [7.35ms]
+(pass) Hub (native omo RPC) > assistant streaming maps to delta/final and settle completes the turn [8.26ms]
+(pass) Hub (native omo RPC) > a legacy app-server thread id is replaced by an absolute session path [7.03ms]
+(pass) Hub (native omo RPC) > thinking streams and finalizes under the same item as the answer [7.42ms]
+(pass) Hub (native omo RPC) > events of unknown sessions are ignored [6.60ms]
+(pass) Hub (native omo RPC) > permission select is relayed and the chosen option goes back as extension_ui_response [7.26ms]
+(pass) Hub (native omo RPC) > confirm and input dialogs map to confirmed / value responses [7.26ms]
+(pass) Hub (native omo RPC) > an ask_user_question request shows one card, the answer goes back as answers/comment, and omo's resolution closes it [7.63ms]
+(pass) Hub (native omo RPC) > native dialog and question cards carry their observed durable decision identities [12.01ms]
+(pass) Hub (native omo RPC) > main and worker questions displayed in one conversation keep independent identities and answer routes [8.68ms]
+(pass) Hub (native omo RPC) > main settle, interrupt, and rotation leave worker-owned UI requests answerable [10.52ms]
+(pass) Hub (native omo RPC) > disconnect rejects stale worker handles, then replay binds the card to the reconnected owner [8.27ms]
+(pass) Hub (native omo RPC) > generic dialogs retain their source IDs, survive owner loss, replay once, and reject stale handles [8.22ms]
+(pass) Hub (native omo RPC) > a raw alias shared by a generic dialog and grouped question is rejected before dispatch [9.31ms]
+(pass) Hub (native omo RPC) > released stale events and pending sync cannot establish authority before a legitimate reattachment [8.40ms]
+(pass) Hub (native omo RPC) > disconnected events cannot bind an unstarted transport or consume generic cards [10.85ms]
+(pass) Hub (native omo RPC) > connecting with no unfinished turn opens no session [8.42ms]
+(pass) Hub (native omo RPC) > voice input is transcribed and marked with the voice trust tier [9.03ms]
+(pass) Hub recovery after a gateway restart > a turn still running in omo is reattached, missed answers are filled, and live events finish it [9.80ms]
+(pass) Hub recovery after a gateway restart > a turn that finished while the gateway was down shows its answer and completes, advancing the ledger cursor [9.04ms]
+(pass) Hub recovery after a gateway restart > a legacy continuation with uncertain consumption is not dispatched again [9.03ms]
+(pass) Hub recovery after a gateway restart > a prompt that never reached omo is sent again as the original instruction [7.37ms]
+(pass) Hub recovery after a gateway restart > failed activity recovery remains unknown instead of claiming idle [6.98ms]
+(pass) Hub recovery after a gateway restart > a question still pending in omo is re-armed without a second card, and a card omo no longer has is closed [7.71ms]
+(pass) Hub recovery after a gateway restart > an open question card alone reattaches the session after a restart, even with no unfinished turn [7.68ms]
+(pass) Hub ask_user_question whose card never arrives > re-attaching picks up the question omo still waits on and shows it as a card [9.53ms]
+(pass) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice [9.11ms]
+(pass) Hub ask_user_question whose card never arrives > a card that arrives normally cancels the recovery [7.39ms]
+(pass) Hub session rotation > manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once [10.23ms]
+(pass) Hub session rotation > the hand-off names the agent's lines with the agent name the gateway keeps [9.42ms]
+(pass) Hub session rotation > missing or unknown readiness retains the exact source without closing it [8.94ms]
+(pass) Hub session rotation > input queued during readiness invalidates retirement and dispatches once on the source [9.61ms]
+(pass) Hub session rotation > input admitted after close starts waits and dispatches once on the successor [9.99ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+(pass) Hub session rotation > uncertain close pins queued input until inventory confirms retirement [12.10ms]
+(pass) Hub session rotation > uncertain retirement close-error reconciles ownership before input replay [10.68ms]
+(pass) Hub session rotation > uncertain retirement retained-attachment reconciles ownership before input replay [10.51ms]
+(pass) Hub session rotation > uncertain retirement malformed-registry reconciles ownership before input replay [10.35ms]
+(pass) Hub session rotation > gateway reports and pending approvals hold ordinary manual retirement [7.40ms]
+(pass) Hub session rotation > an admitted model change holds retirement until its native mutation finishes [7.49ms]
+(pass) Hub session rotation > rotation is refused while a turn is running [7.78ms]
+(pass) Hub session rotation > a session file over the old size limit stays on the same session [10.25ms]
+(pass) Hub session rotation > the automatic sweep treats three hours as eligibility and rotates only a used quiet session [9.90ms]
+(pass) Hub session rotation > a synchronous overflow failure keeps the session and never replays the prompt [8.26ms]
+(pass) Hub session rotation > an asynchronous overflow failure keeps the session and never replays the prompt [8.78ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > public Android envelopes match notices emitted by the real Hub [8.17ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > blocking compaction deduplicates safe progress and structured failure through reconnect [9.16ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction cancellation and failure are surfaced without replacing the session [9.14ms]
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [9.13ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [9.39ms]
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [8.82ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [8.89ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [9.09ms]
+(pass) Hub image attachments > attached uploads reach omo as image blocks with their Mac path, and the echo lists them; unknown names are dropped [8.00ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [7.71ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [7.30ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [7.07ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [6.81ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [6.97ms]
+(pass) Hub model choice > explicit model selection still changes an attached session [7.35ms]
+(pass) Hub model choice > the list is what omo offers, without dated snapshots of an offered alias, and names the current model [7.79ms]
+(pass) Hub model choice > choosing a model switches the open session, tells every client, and survives a restart [9.23ms]
+(pass) Hub model choice > a switch held until compaction is reported as pending, not as the current model, and clears once it applies [8.30ms]
+(pass) Hub model choice > a hold found by reading the model (e.g. after a gateway restart) is announced once it applies [8.32ms]
+(pass) Hub model choice > an immediate switch reports no pending model [7.95ms]
+(pass) Hub model choice > a model omo does not offer is refused and nothing is remembered [8.03ms]
+(pass) Hub security check (improvement 165) > receipt write failure rolls back accepted input before recovery and restart [12.77ms]
+(pass) Hub security check (improvement 165) > a message with a finding is held: no prompt, no stored event, the card goes out as a broadcast; send delivers it [8.00ms]
+(pass) Hub security check (improvement 165) > a dropped held message never reaches omo or the store [7.72ms]
+(pass) Hub security check (improvement 165) > a referenced message with a finding blocks the new message too [7.28ms]
+(pass) Hub security check (improvement 165) > a clean message and a guarded message with the check off reach omo [15.74ms]
+(pass) Hub security check (improvement 165) > held dispatch uses inspected references and never resolves edited reference ids [8.84ms]
+(pass) Hub security check (improvement 165) > same message submission returns its held identity before any second dispatch [7.98ms]
+(pass) Hub security check (improvement 165) > held provider errors never copy sensitive exception text into general events [7.82ms]
+
+120 tests failed:
+(fail) T13 engine: an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install [1.41ms]
+(fail) T13 engine: a restore waits for the host's activate, an abort before or during the wait rejects and leaves no waiter [0.10ms]
+(fail) T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it [0.12ms]
+(fail) T13 engine: a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse [0.08ms]
+(fail) T13 engine: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session [0.07ms]
+(fail) T13 engine: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse [0.07ms]
+(fail) T13 engine: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle [0.43ms]
+(fail) the candidate manifest's t13 hashes match the patched engine the shared contract fixture builds [0.66ms]
+(fail) T12 an ordinary session gets no media scope; a managed session without its executor and an aborted call start nothing [2.22ms]
+(fail) T12 a media scope maps knowledge paths into its copy and refuses outside, dot-dot, empty, NUL and non-outputs targets [0.32ms]
+(fail) T12 a media scope reads only regular copy files within the limit, never a link, and its release publishes once [0.16ms]
+(fail) T12 look_at reads its files from the copy, refuses a renamed image, and opens no launch for an attachment or inline data [0.12ms]
+(fail) T12 read_video attaches the copy's clip and refuses a renamed, empty or outside video; the container check matches each type [0.14ms]
+(fail) T12 generate_image sends references from the copy and publishes under outputs/ only, never over an existing file or without the write grant [0.14ms]
+(fail) T12 show_html_page inlines copy images only, publishes its page under outputs/, hands it with the policy and never routes a governed call [0.20ms]
+(fail) the candidate manifest's t12 hashes match the patched engine the shared contract fixture builds [0.59ms]
+(fail) T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model [1.02ms]
+(fail) T09 E2 external agent lanes are refused only for governed sessions including API aliases [0.11ms]
+(fail) T09 E2 Claude SDK name-form search and fetch require their exact grants after late hooks [0.13ms]
+(fail) T09 E2 the SDK scopes direct and auxiliary runtime sends to the owning session and actual target [0.29ms]
+(fail) T09 E3 a governed Claude SDK query keeps every permission control the engine built; a hook may change only tool names, prompt and reasoning [0.21ms]
+(fail) T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants [0.11ms]
+(fail) T09 last check: an ungoverned session is unchanged; a governed one sends a variant only under the current grant of its own logical tool [0.12ms]
+(fail) T09 server search hooks: OpenAI, Anthropic, OpenRouter and Moonshot variants follow their own logical tool's grant, and the sections follow it too [0.12ms]
+(fail) T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session [0.16ms]
+(fail) T09/P09 Anthropic bash: a governed session gets the native schema and its prompt section only under the bash grant and only while bash is a direct tool; codemode withholds both; an ungoverned session stays stock [0.08ms]
+(fail) T09 native image saving: a governed session's image goes only through its output owner under the current grant; an ungoverned one keeps its path [0.19ms]
+(fail) T09 V9-3-N1: a governed Claude SDK tool list is sent only as a plain array of single-name strings; any other entry or list form is refused before send [0.12ms]
+(fail) T09 V9-3b-R1/R2: a Claude SDK query is sent as the checked data copy; hidden and accessor controls are refused, symbol keys left out, and the deny hooks stay the engine's own [0.21ms]
+(fail) the candidate manifest's t09 hashes match the patched engine the shared contract fixture builds [0.51ms]
+(fail) t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store [1.17ms]
+(fail) t11 engine H: a main session keeps the operator's configured memory store [0.11ms]
+(fail) t11 engine F: an agent session without a trusted memory root (missing, relative, not normalized, or no agent id) has no memory tool and writes nothing [0.14ms]
+(fail) t11 engine A: another agent cannot search, read or write into an agent's memory by path or query [0.14ms]
+(fail) t11 engine A: an agent's onboarding history scan finds nothing of the operator, also for the operator's workspace_root; a main session finds it [0.11ms]
+(fail) t11 engine H: an agent's turn carries its own memory and no onboarding tour or operator data; a main turn keeps the tour [0.13ms]
+(fail) t11 engine F: after a restart an agent session keeps its own memory, and a binding recorded in the operator's store is never reused [0.12ms]
+(fail) t11 engine F: a registered agent session's settled turns start no memory facts run; a main session's still do [0.08ms]
+(fail) t11 engine F: a registered agent session starts no memory dream or reflection run, also on request; a main session's dream still runs [0.11ms]
+(fail) the candidate manifest's t11 hashes match the patched engine the shared contract fixture builds [0.58ms]
+(fail) (unnamed) [0.06ms]
+(fail) T18 engine: owned-execution sources answer per session; a source's failure or throw is a failed receipt, never a success [1.67ms]
+(fail) T18 engine: stopAll stops the jobs of every turn once, with a receipt each [0.09ms]
+(fail) T18 engine: interrupt background session stops the turn first, then every owned execution, also when no turn runs [0.14ms]
+(fail) T18 q1 engine: a held registered agent refuses input that is not the interactive user's; nothing else is refused [0.07ms]
+(fail) QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address [0.82ms]
+(fail) QA-T08-H/F provider fetch: each hop is checked; 303 and a POST's 302 continue as GET, 307 keeps the POST; statuses and headers pass through [0.04ms]
+(fail) QA-T08-F webfetch governed: a redirect to the gateway, to a loopback literal or outside the grant is refused before any connection [0.04ms]
+(fail) QA-T08-H/F webfetch governed, a grant naming no origin: public origins and their redirects are fetched; the gateway, loopback, private answers and credential pages get zero requests [0.03ms]
+(fail) QA-T08-F DNS: a protected or mixed answer is refused; the connection uses only the address checked for that hop [0.03ms]
+(fail) QA-T08-F revoke during the response and abort: the received body is never released [0.03ms]
+(fail) QA-T08-F size cap: a declared and a streamed body over 5 MB are refused on the governed path [0.04ms]
+(fail) QA-T08-A encoded and literal targets are refused before any lookup [0.03ms]
+(fail) QA-T08-F webfetch governed on E2: a signed-in host and an app shell are never read through a browser, only over the fenced fetch; ungoverned reads keep both browser routes [0.03ms]
+(fail) QA-T08-H ungoverned (CLI, main, work) webfetch keeps the engine's own path: no fence lookup, loopback still reachable [0.03ms]
+(fail) QA-T08 address classifier: loopback, private, link-local, shared, mapped and reserved addresses are protected; public ones are not [0.12ms]
+(fail) QA-T08 policy resources: a webfetch/web_search grant naming nothing covers its public targets, a named grant only what it names, an MCP resource grant naming nothing only the granted MCP tools' servers, an opaque tool only its exact arguments [0.18ms]
+(fail) QA-T08-H/F MCP resources: a governed list without a server shows only the allowed servers; another server's read is refused with no read [0.17ms]
+(fail) QA-T08-F MCP mentions: a governed input expands only servers its mcp_read_resource grant names; a refused mention stays as typed and is never read [0.14ms]
+(fail) QA-T08-H/F web_search governed: provider sends go through the fence; a provider redirect to the gateway is refused; ungoverned search is unchanged [0.04ms]
+(fail) QA-T08-H/A MCP grant identity: the gateway's MCP grant runs exactly that server tool from the MCP extension; another tool, an extension spelling the same identity and a non-MCP path never match [0.09ms]
+(fail) QA-T08 ledger grants through the gateway's enginePolicy get the decided verdicts from the engine authority (web grants naming no site, named sites, protected targets, MCP resource servers) [0.18ms]
+(fail) the candidate manifest's t08 hashes match the patched engine the shared contract fixture builds [0.53ms]
+(fail) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit [211.68ms]
+(fail) T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused [8.28ms]
+(fail) T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command [0.22ms]
+(fail) T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity [0.12ms]
+(fail) T14 engine: a child sends only to its root parent's model and allowed fallbacks; other sessions are not fenced by it [0.09ms]
+(fail) T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone [0.11ms]
+(fail) T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes [0.14ms]
+(fail) T14 engine: a second session object holding the parent's own id never inherits from that parent [0.06ms]
+(fail) T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start [0.14ms]
+(fail) T14 transfer: the child's launches, file rule, models, owner and skills are the parent's [0.17ms]
+(fail) T14 transfer: the parent's end stops the child; an invalid, foreign, reused or unconfirmed transfer never opens one [0.21ms]
+(fail) T14 transfer wire: only a hello with the token opens a channel; the parent answers asks only, reports a failed ask, sends a snapshot only when it changed, and releases a launch when the child goes [0.18ms]
+(fail) T14 transfer: a child holds nothing its parent cannot give now: no file rule, no unreadable snapshot, no replaced parent, no later grant over a denied start, no launch after the channel closed [0.31ms]
+(fail) T14 transfer: a refresh reaches through a child that is itself the child of a parent in another process [0.08ms]
+(fail) QA-T05-A skill MCP discovery registers only the applied skills' bound declarations; a changed or non-allowed one registers none [8.69ms]
+(fail) QA-T05-A a managed session's turn with no bound skill leaves none of an earlier turn's skills revealable [7.01ms]
+(fail) QA-T05-F a malformed applied manifest on the bus is ignored without a session, or binds no skill, and never throws [0.15ms]
+(fail) QA-T05-F an invocation whose skill file changes after the gateway's check is refused by the engine and expands nothing [7.53ms]
+(fail) QA-T05-A the engine refuses a skill outside the applied manifest that a later input transform injects after the gateway's check [7.49ms]
+(fail) the candidate manifest's t05 hashes match the patched engine the shared contract fixture builds [0.66ms]
+(fail) T15 engine: a governed parent's workpool worker resolves in process mode with the parent's lineage (it inherits over the channel) [0.59ms]
+(fail) T15 engine: the worker's mode still follows the plan, the config and the auto gate [0.07ms]
+(fail) T15 engine: a planner error and a worker past the depth limit are refused before any start [0.05ms]
+(fail) T15 engine: the host-session open transfers a governed parent's authority to every child, team members included, and to no other [0.07ms]
+(fail) T15 engine: a transfer that fails refuses the child with the named code and keeps the cause [0.05ms]
+(fail) T15 engine: the task tool names a known refusal code from the message or its cause; unknown codes and the retired member refusal stay generic [0.05ms]
+(fail) T15 engine: the shared skill check refuses a governed session's unapplied skill with the registry's reason and leaves every other call alone [0.06ms]
+(fail) T15 engine: a governed session's workflow node naming an unapplied skill is refused before its skills file is written; an applied one is prepended [0.09ms]
+(fail) T15 engine: the materializer reports a skill the loader cannot find and passes its home and extra folders to the default loader [0.07ms]
+(fail) T15 engine: a node's launch re-checks its skills against the parent's current manifest: unapplied or missing refused, applied and ungoverned unchanged [0.07ms]
+(fail) T07 engine: an ordinary session has no executor; a managed one without an executor refuses every launch; a registered one is used [2.13ms]
+(fail) T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released) [0.21ms]
+(fail) T17 engine: an ordinary session is not governed and its wakes are not judged [0.55ms]
+(fail) T17 engine: a governed wake defers while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority [0.10ms]
+(fail) T17 engine (F1-r4): a loop tick the agent's schedule_wakeup set needs that grant; a tick of the owner's own loop needs only the bind [0.10ms]
+(fail) T17 engine (F1-r4, bug 580): a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, nobody (fixed, first) or unknown (a dynamic crash remnant) [0.42ms]
+(fail) T17 engine: a user stop refuses every wake until the user's release; a deadline stop refuses until the user's next message; an unreadable branch refuses [0.09ms]
+(fail) T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands [0.06ms]
+(fail) T17 engine: the same blocker is compared without case or spacing differences [0.04ms]
+(fail) T17 engine: goal turns count distinct turns of the same goal and blocker back to the user's release, the current turn included [0.07ms]
+(fail) T17 engine (F1): only the gateway's original-input receipt of a person is the owner speaking; any other or no origin is not [0.05ms]
+(fail) T17 wiring (F1): the direct-input lifecycle releases for the owner's own admitted message only, not a peer's request, a rejected or an extension input [0.39ms]
+(fail) T17 wiring (F6/F7): an owner command releases through the same decision; a peer's, an extension's or an unknown-origin command does not [0.08ms]
+(fail) T17 engine: blocked is refused while a channel is live, then before three goal turns, and allowed at three [0.06ms]
+(fail) T17 engine (F2 R4-r3): the loop extension admits a tick by who set its wake: the agent's schedule_wakeup needs that grant, the owner's loop only the bind, and a held tick runs once the bind applies [0.47ms]
+(fail) T17 engine (bug 580): a dynamic loop's crash remnant (its source unknown) is sent only under the schedule_wakeup grant; refused, it is recorded; an ungoverned session's remnant runs [0.10ms]
+(fail) T17 engine (todo 18 F-RESTORE): every authority registration and retirement calls each listener once; an unsubscribed one hears nothing [0.05ms]
+(fail) T16 ownership: a governed session owns itself and the threads the store records as created by it; its session file grants nothing [1.85ms]
+(fail) T16 refusal: answers, devices, fuzzy names and every target that is neither self nor a created id are refused before anything runs [0.17ms]
+(fail) T16 self decision point (operator decision 3755c9bf): the agent never closes or archives its own session; every other thread tool may act on it [0.06ms]
+(fail) T16 model ceiling: a governed caller's threads start on its own model and stay inside its model and allowed fallbacks [0.08ms]
+(fail) T16 bindings: a governed caller reads or acknowledges only a binding listed for its own session; a failed lookup refuses [0.12ms]
+(fail) T16 list: a governed caller's thread list keeps only itself and the threads it created; other results and ungoverned callers are unchanged [0.06ms]
+(fail) T16 relocation: a governed session moves only to a destination its relocate_session grant names; an ungoverned one is unchanged [0.07ms]
+(fail) T16 omo.js helper: ownership comes from the store's creation record of the caller; refusals are scope_denied with the reason [0.13ms]
+(fail) T16 omo.js helper: models, create profile, devices, the authority hand-over and bindings [0.19ms]
+(fail) T16 relocate-session: a governed session lists and moves only to granted destinations; the app is never asked about another [0.10ms]
+
+ 7019 pass
+ 120 fail
+ 24 errors
+ 18056 expect() calls
+Ran 7139 tests across 438 files. [756.13s]
+  단위 테스트 실패 출력 끝
+[2026-12-19 01:37:22] omo 5.1.79-zgw.20 (senpi 2026.11.18-3): 기능 실패, 호스트 저장소 호환 unverified
+error: script "heavy" exited with code 1
+EXIT=1
+disk_free_gib_after=32.5254
