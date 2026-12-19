@@ -47,7 +47,7 @@ export const RUN_REGIONS: readonly MutationRegion[] = [
 
 export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "test/fixtures/mutation-supervisor.pl",
 	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts", "src/security/repo-scan.ts",
-	"src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts", "src/runtime/paths.ts",
+	"src/security/dex-strings.ts", "src/security/image-text.ts", "src/security/terms.ts", "src/security/baseline.ts", "src/runtime/paths.ts",
 	"src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"] as const;
 
 /** Bug 137: the bun the guards start; under the runner's own mutation suite a link in a sandbox, never the real path. */
