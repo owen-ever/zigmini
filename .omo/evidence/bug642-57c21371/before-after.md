@@ -30,3 +30,27 @@ Seed 27 is the PNG the bug note reproduced with `zigmini scan` (exit 1, `byRule 
   on a segment length past the end. Added the guard "jpeg scan marker without its 0xff byte": a fake scan header after a
   0x00 byte would hide the scan data if the check were gone.
 - Second full run (same seed 3833046802, all 23, heavy mutation slot): 23/23 killed, 0 survived, no crash or load kill.
+
+## Final gates
+
+- test:all on 1645bb7f8 (origin/dev 0f871c11 and fix/rule15-watch-0b7186e6 merged in), `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all`:
+  - run 1: exit 1, one failure, test/unit/fresh-install-check.test.ts "cleanup of a run that left nothing is clean and does nothing"
+    (actions held one `kill -TERM <pid> (already gone)`). Another work's test:all started 5 s later and ran at the same time (heavy-slot end
+    records). The test looks for every process whose command line holds its fixed run id and signals it; a decoy process with that id made
+    it fail alone (reproduced). Not caused by this work; reported to main as a bug candidate.
+  - run 2 (alone): exit 0. tsc passed; unit shared=437 alone=5 failed=none; contract shared=155 alone=3 failed=none; TREE_CHECK clean.
+  - ~/.zigmini (depth 2, heavy-slots excluded): no new entries before vs after.
+- test:mutation (files that watch the changed files, 13 selected, anchors checked=3325 missing=0):
+  - run 1: 12/13 files passed. private-strings (seed 580128265) 19/20: `src/security/repo-scan.ts#logical-flip#1#|| !("hashes" in parsed) || !Array.isArray(parsed.hashes)`
+    survived. Equivalent: the original and the mutant gave the same result for 10 hash-file shapes (missing, string, number, object, null,
+    boolean, empty, invalid, valid, object with length). Added to EQUIVALENT with the reason.
+  - run 2: 12/13 files passed. security-scan-cli (seed 2023760951) 31/32: `allowable: finding.allowable === true` to `=== false` in
+    `src/cli/scan.ts` survived (an observable change, no guard checked it). Added guard
+    reveal-rows-carry-located-values-and-only-a-true-allowable-flag; it fails with that mutant and passes without it.
+  - Both survivors are on lines this work did not change; the suites were selected because they watch repo-scan.ts.
+  - run 3 on ea59c7ff2 (after the EQUIVALENT entry and the new report guard): 13/13 files passed, 0 survivors, anchors missing=0.
+- Checks of ea59c7ff2 (changed after the test:all of 1645bb7f8: only test/mutation/private-strings.test.ts,
+  test/unit/security-scan-cli-report.guards.ts, CHANGELOG.md and evidence; no product code):
+  - heavy test: `tsc --noEmit` and test/unit/security-scan-cli-report, security-scan-cli, private-image, private-strings: 124 pass, 0 fail.
+  - heavy test: the unit files that load the changed guard file through security-scan-cli.guards.ts (security-scan-cli-allow, -baseline,
+    -probe, -sync, security-baseline-export): 78 pass, 0 fail.

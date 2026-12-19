@@ -29,6 +29,8 @@ const EQUIVALENT: Record<string, string> = {
 	"src/security/repo-scan.ts#statement-deletion#0#if (name !== id) throw new Error(`private_scan_git_batch:${id}`);": "a check that git cat-file answered in order; git always does, so removing it changes no result (it is what kills the off-by-one mutants of the parser)",
 	"src/security/repo-scan.ts#logical-flip#0#if (typeof parsed !== \"object\" || parsed === null || !(\"salt\" in parsed) || parsed.salt !== HASH_SALT":
 		"JSON primitives and null cannot be valid hash objects. The changed initial predicate either rejects them later or throws at the salt in check; the enclosing catch maps both paths to the same private_scan_hashes_invalid error. Valid objects take the unchanged salt/hash checks.",
+	"src/security/repo-scan.ts#logical-flip#1#|| !(\"hashes\" in parsed) || !Array.isArray(parsed.hashes)":
+		"With && a present non-array hashes value is no longer rejected here, but JSON.parse never gives a non-array value an every method, so the next check (parsed.hashes.every) throws a TypeError, which the enclosing catch maps to the same private_scan_hashes_invalid error; a missing hashes key still fails both parts. Same result for missing, string, number, object, null, boolean, empty, invalid and valid hashes (work 57c21371, seed 580128265).",
 	"src/security/repo-scan.ts#logical-flip#1#if (!value || !range || (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) || isAllowed(rule.id, value, ALLOW, file)) continue;":
 		"Nonempty d-flag captures have ranges. This only adds below-entropy occurrence keys, which findPrivate already rejects for the same rule/value; entropy depends only on the value, so those keys are never read.",
 };
