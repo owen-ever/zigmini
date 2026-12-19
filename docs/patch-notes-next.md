@@ -1703,6 +1703,33 @@
 - **담당:** 작업 57c21371. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** 위 파일:줄(origin/dev `fee4968b`). 작업 cb41408a 보고(첫 판 그림의 가드·scan 1건, 다시 저장 뒤 0건). 작업 37535b69의 재현(위 절차, 임시 폴더는 정리함).
 
+### 643. "문서만" 판정이 시험이 읽는 문서(README 등)도 문서로 보아, 문서만 바꾼 머지가 시험 없이 dev를 깨뜨림
+
+- **영향 범위:** 운영 게이트웨이 동작에는 영향이 없습니다. 개발 절차에서 생깁니다. 시험이 읽는 문서를 "문서만"으로 보고 `test:all` 없이 dev에 머지하면, dev 자체가 `test:all`에서 실패할 수 있습니다. 그러면 그 뒤에 머지하려는 모든 작업의 최종 시험이 실패합니다. 판정 코드는 패키지에 들어 있으므로 모든 설치의 `zigmini merge-check`와 머지 차례(`zgw_merge`)의 "문서만" 값에 해당합니다.
+- **발견:** 2026-12-19 KST. 작업 0b7186e6의 `test:all`(07fb0596, 22:30~22:41 KST)이 origin/dev에서 실패했습니다. 원인 확인과 기록은 작업 fda16da0이 했습니다.
+- **증상(확인됨):** 작업 cb41408a(리드미 그림)는 `README.md`, `README.ko.md`, `docs/images/*`, `CHANGELOG.md`만 바꾸었습니다. 그래서 "문서만"으로 보고 `zigmini scan`만 돌린 뒤 dev에 머지했습니다(`fee4968b`). 이 머지가 `README.md:3`에 그림 설명 "Zig, the zigmini agent icon"을 넣었습니다(머지 전 `README.md`에는 "zigmini agent"가 0번, 머지 뒤 1번). 단위 시험 `test/unit/doc-links.test.ts:96-107`은 `README.md`와 `docs/setup.md`의 "zigmini <소문자 단어>"를 모두 CLI 명령으로 보고 `zigmini --help`에 있는지 검사합니다(`:101-106`). 그래서 "agent"를 찾지 못해 실패합니다. 작업 fda16da0이 origin/dev `d9841461`에서 이 시험 파일 하나를 격리 홈으로 돌려 같은 실패(`Expected: "agent"`, `Received: "missing: agent"`, 3건 통과 1건 실패)를 재현했습니다.
+- **원인(확인됨, origin/dev `d9841461` 코드 흐름과 재현):**
+  1. 판정 함수 하나가 "문서"를 정합니다. `src/merge/classify.ts:14-20`의 `isDocPath`는 `docs/`와 `.omo/` 아래 모든 파일, 최상위 `*.md`, `android/`·`host/` 아래 `*.md`를 문서로 봅니다. 주석(`:14`)은 "런타임 코드나 시험이 읽지 않는 경로"라고 하지만, 실제로는 시험과 런타임이 읽는 파일이 들어 있습니다(아래 3).
+  2. 이 판정을 두 곳이 씁니다.
+     - `zigmini merge-check`: `classifyChanges`(`classify.ts:141-147`)로 나눈 뒤 코드가 없으면 `docs_only`(`:175`)이고, 종료 코드 0(`:36-46`, "다시 시험하지 않음")입니다. CLI는 "다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다."를 출력합니다(`src/cli/merge-check.ts:34-38`). 공통 규칙 20번(`assets/agent/gateway-rules.md:63`)은 종료 코드 0이면 시험을 다시 돌리지 않는다고 합니다.
+     - 머지 차례(`zgw_merge`): `branchChanges`(`classify.ts:153-158`)의 코드 목록이 비면 `docsOnly`가 참입니다(`src/merge/queue.ts:236`, `:259`). 문서만 작업의 `claim`은 다른 작업이 차례를 가져도 바로 승인되고(`queue.ts:110`), 다른 작업의 앞 줄로 세지 않습니다(`:111`). 예고에도 "문서나 버전 값만: yes"로 나갑니다(`:130`). 운영 문서도 "문서만 머지는 다른 작업의 시험을 무효로 만들지 않는다"고 씁니다(`docs/operator.md:663`, `docs/operator.ko.md:686`).
+  3. 시험과 런타임이 읽는데 `isDocPath`가 문서로 보는 파일(origin/dev 기준, 작업 fda16da0이 `isDocPath`를 직접 불러 모두 참임을 확인):
+     - `README.md`, `docs/setup.md`: `test/unit/doc-links.test.ts:101`(명령 이름 검사). `docs/setup.md`는 `test/unit/fresh-install-check.guards.ts:203`도 읽습니다.
+     - `README.md`, `README.ko.md`, `AGENTS.md`, `THIRD_PARTY_NOTICES.md`, `docs/**/*.md`, `host/**/*.md`, `android/**/*.md`: `test/unit/doc-links.test.ts:10`(`SCOPE`, 상대 링크와 제목 앵커 검사).
+     - `THIRD_PARTY_NOTICES.md`: `test/unit/package-shape.test.ts:47`.
+     - `docs/manual.md`, `docs/manual.ko.md`: 계약 시험 `test/contract/manual.contract.test.ts:27-28`이 읽고, 런타임도 읽습니다. 게이트웨이가 `/api/manual`로 보여 주고(`src/manual.ts:9`, `:24-25`), 패키지에 들어갑니다(`scripts/package-shape.ts:18`).
+  4. 작업 fda16da0이 `classifyChanges`를 `fee4968b^1`→`fee4968b`에 직접 돌렸습니다. 9개 파일이 모두 `docs`, `code`는 빈 목록이었습니다. 즉 `merge-check`와 머지 차례도 이 머지를 "문서만"으로 판정합니다.
+- **원인(추정, 확인 안 함):** 작업 cb41408a가 `test:all`을 건너뛴 직접 근거는 작업 쪽 규칙입니다. 이 설치의 규칙(설치별 규칙 파일)과 작업 지시에 "문서나 버전 값만 바꾼 커밋은 `zigmini scan`만 돌린다"가 있습니다. 이 규칙도 1의 전제("문서는 시험이 읽지 않는다")와 같습니다. cb41408a가 `merge-check`나 머지 차례의 `docs_only` 값을 실제로 봤는지는 게이트웨이 기록으로 확인하지 않았습니다.
+- **관련 항목:** `doc-links.test.ts:102`의 정규식은 코드 블록이 아닌 본문 글("the zigmini agent icon")도 명령으로 읽습니다. 이것은 이번 실패를 드러낸 시험 쪽 성질이고, 1~3의 판정 문제와는 따로입니다. README 문구 수정은 작업 0b7186e6이 합니다.
+- **고칠 방향 후보(정하지 않음):**
+  1. 시험이나 런타임이 읽는 문서를 `isDocPath`에서 빼서 코드로 판정합니다. 위험: `doc-links.test.ts`의 `SCOPE`가 거의 모든 `*.md`를 읽으므로, "문서만" 판정이 사실상 없어집니다. 문서 한 줄 머지에도 `test:all`을 돌리게 되어 시간과 무거운 명령 슬롯을 씁니다.
+  2. "문서만" 머지에도 문서를 읽는 시험만 돌립니다(예: `doc-links`, `package-shape`, `fresh-install-check` 가드, 매뉴얼을 바꿨으면 매뉴얼 계약 시험). `merge-check`와 머지 전 절차가 그 목록을 알려 줍니다. 위험: 문서를 읽는 시험이 새로 생기면 목록을 같이 고쳐야 합니다. 목록이 어긋나면 같은 문제가 다시 생깁니다. 규칙 문구(공통 규칙 20번, 설치별 규칙의 "scan만")도 바꾸어야 하고, 설치별 규칙 변경은 운영자 결정입니다.
+  3. 2의 목록을 한 곳에 두고 어긋남을 시험으로 막습니다. 예: 저장소 파일을 읽는 시험·런타임 코드의 경로를 모아 `classify.ts`의 상수와 대조하는 단위 시험. 위험: 경로를 문자열로 조합하는 코드는 정적으로 다 찾지 못할 수 있습니다.
+  4. 시험 쪽에서 `doc-links.test.ts`의 명령 이름 검사를 코드 블록·인라인 코드 안의 "zigmini <명령>"만 보게 좁힙니다. 위험: 이번 증상은 줄지만 판정 문제(1~3)는 그대로입니다. 본문 글에 쓴 틀린 명령 이름은 더는 잡지 못합니다. 단독으로 쓰면 증상만 막는 방법입니다.
+  - `isDocPath` 주석(`classify.ts:14`)은 어느 후보를 고르든 실제 동작에 맞게 고쳐야 합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 위 파일:줄(origin/dev `d9841461`). 작업 cb41408a의 dev 머지 `fee4968b`. 작업 0b7186e6의 `test:all` 실패 보고(07fb0596). 작업 fda16da0의 재현(`doc-links.test.ts` 한 파일 실행, `classifyChanges`·`isDocPath` 직접 호출. 격리 홈과 임시 파일은 정리함).
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
