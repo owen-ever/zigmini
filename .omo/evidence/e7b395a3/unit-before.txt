@@ -1,0 +1,19 @@
+FAIL 5179 bug 641: a sign-in during a transient fallback reverts to the original model at the next turn boundary
+  the sign-in releases the original at the next turn boundary
+  
+  false !== true
+  
+PASS 5179 bug 641: a sign-in leaves a refusal pin in place
+PASS 5179 bug 641: an episode without a recorded sign-in id is not released by a later one
+FAIL 5179 bug 641: a scoped session keeps its own level on the fallback model and back after a sign-in
+  Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'fake/fable:medium'
+FAIL 5179 bug 641: a scoped level the fallback model lacks is clamped there and comes back on the original
+  Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'fake/fable:medium'
+PASS 5179 bug 641: terminal OMO (no session scope) and a scoped session without a level keep the chain entry's level
+BEFORE_FIX failed=3/6

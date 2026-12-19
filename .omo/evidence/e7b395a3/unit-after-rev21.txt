@@ -1,0 +1,30 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "bun test/fixtures/contract-engine.ts && bun test test/unit/engine-5179-fallback-restore.test.ts test/unit/engine-compaction-original-package.test.ts test/unit/engine-5179-detached-child-answer.test.ts"
+CONTRACT_ENGINE <cache>/zgw-contract-engine/5.1.79-9898bd135e04acab/omo/5.1.79-zgw.21/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+test/unit/engine-5179-detached-child-answer.test.ts:
+(pass) 5179 detached-child-answer: a child answer followed by senpi's session-lifecycle line is still the last answer [1.34ms]
+(pass) 5179 detached-child-answer: a child answer followed by senpi's work-custody line is still the last answer [0.61ms]
+(pass) 5179 detached-child-answer: a child answer followed by senpi's child-lifecycle line is still the last answer [0.54ms]
+(pass) 5179 detached-child-answer: any other custom line after the answer still stops the read before it [0.94ms]
+(pass) 5179 detached-child-answer patch binds omo-task.js to the manifest [45.75ms]
+test/unit/engine-compaction-original-package.test.ts:
+(pass) 357 compaction package: current candidate and runtime share exact patch bindings [374.27ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch [147.64ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch [171.96ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong patched hash of a new file [266.31ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong pristine hash of a changed file [76.55ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without a file the payload patch changes [170.85ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a stock tree without a file the original patch changes [71.39ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without the payload patch [192.54ms]
+test/unit/engine-5179-fallback-restore.test.ts:
+(pass) 5179 bug 641: a sign-in during a transient fallback reverts to the original model at the next turn boundary [127.43ms]
+(pass) 5179 bug 641: a sign-in leaves a refusal pin in place [0.15ms]
+(pass) 5179 bug 641: an episode without a recorded sign-in id is not released by a later one [0.20ms]
+(pass) 5179 bug 641: a scoped session keeps its own level on the fallback model and back after a sign-in [0.19ms]
+(pass) 5179 bug 641: a scoped level the fallback model lacks is clamped there and comes back on the original [0.15ms]
+(pass) 5179 bug 641: terminal OMO (no session scope) and a scoped session without a level keep the chain entry's level [0.20ms]
+(pass) 5179 fallback-restore patch binds agent-session.js and credential-recovery.js [43.42ms]
+ 20 pass
+ 0 fail
+Ran 20 tests across 3 files. [1.83s]
+EXIT 0
