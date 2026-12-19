@@ -320,6 +320,7 @@
 | 630 | [Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임](#630-android-앱-한국어-화면에서-닉네임이-없을-때-사용자-이름이-나-대신-me로-보임) | 수정 완료·배포 대기 | 다음 배포 | 작업 bef29f90 |
 | 633 | [강제 교체가 도는 하위 작업을 다시 연결하지 못할 때가 있음(not_continuable), 계약 시험 forced-takeover가 들쭉날쭉 실패함](#633-강제-교체가-도는-하위-작업을-다시-연결하지-못할-때가-있음not_continuable-계약-시험-forced-takeover가-들쭉날쭉-실패함) | 수정 완료·배포 대기 | 다음 배포 | 작업 e8d27219 |
 | 637 | [check-omo.sh의 단위 시험에서 에이전트 격리 시험 119건이 isolation_base_engine_missing으로 실패함(격리 기반 엔진을 만들지 않음)](#637-check-omosh의-단위-시험에서-에이전트-격리-시험-119건이-isolation_base_engine_missing으로-실패함격리-기반-엔진을-만들지-않음) | 미착수 | 미정 | 미배정 |
+| 642 | [보안검사가 그림 같은 이진 파일의 압축 데이터에서 우연히 맞는 글자를 이메일로 잡음 (헛검출)](#642-보안검사가-그림-같은-이진-파일의-압축-데이터에서-우연히-맞는-글자를-이메일로-잡음-헛검출) | 미착수 | 미정 | 미배정 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -1676,6 +1677,27 @@
 - **영향 범위:** 차례를 이어 가거나 백그라운드를 기다리는 모든 작업, main이 답이 필요 없는 지시를 보낸 작업. main이 헛알림으로 깨어 토큰을 쓰고, 운영자에게 잘못 물을 수 있었습니다.
 - **담당:** 작업 567c0b80. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 감사 기록 4줄(위 시각). 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-ca770a92….jsonl`(9d34a0f1, lifecycle seq 91~93), `zgw-work-3f72f5ec….jsonl`(df9b799d, seq 4~13), `zgw-work-2efe1664….jsonl`(b2521145, seq 145~146, 명령 3의 4번 항목).
+
+### 642. 보안검사가 그림 같은 이진 파일의 압축 데이터에서 우연히 맞는 글자를 이메일로 잡음 (헛검출)
+
+- **영향 범위:** 운영 게이트웨이 동작에는 영향이 없습니다. 저장소에 이진 파일(그림, 압축 파일 등)을 커밋·push·머지할 때만 생깁니다. 모든 설치에 해당합니다. 커밋 전 Git 보안검사 가드와 `zigmini scan`이 막으므로, 그 파일을 올리지 못합니다. 개인정보 노출은 없습니다.
+- **발견:** 2026-12-19 KST, 작업 cb41408a(리드미 그림). 운영자가 "버그로 기록"을 골랐고, 원인 확인과 기록은 작업 37535b69가 했습니다.
+- **증상(확인됨, 작업 cb41408a 보고):** 리드미 그림 `docs/images/feature-work.png` 첫 판(맥 웹 화면을 크기만 맞춘 PNG, IHDR·IDAT·IEND 덩어리만 있고 글자 메타데이터 없음)이 커밋 전 Git 보안검사 가드와 `zigmini scan` 둘 다에서 `email` 규칙 1건으로 막혔습니다(scan 종료 코드 1). 걸린 곳은 IDAT(압축된 점 데이터) 안의 7글자입니다. 그림에 이메일은 없습니다. 압축 단계만 바꿔 다시 저장하자 두 검사 모두 0건이 되었습니다(dev `fee4968b`). 걸린 값은 기록하지 않습니다.
+- **원인(확인됨, origin/dev `fee4968b` 코드 흐름):**
+  1. 두 경로가 같은 함수로 모입니다. 커밋 전 가드는 패키지 CLI를 `scan <저장소> --scope staged`로 띄웁니다(`src/security/git-guard.ts:50` `scanCommand`, `:1017`). CLI는 staged 범위를 `scanBlobs`로 검사합니다(`src/cli/scan.ts:331`). `scanBlobs`는 `git cat-file blob`으로 읽은 바이트를 `scanBytes`에 넘깁니다(`src/security/repo-scan.ts:513-514`). 작업 사본 검사(`scanPrivateFiles` `:406-411`)와 Git 객체 검사(`scanGitObjects` `:632`)도 `scanBytes`를 씁니다.
+  2. `scanBytes`는 ZIP(`isZip`)과 DEX(`dexStrings`, `:367`)가 아니면 앞 8000바이트에 NUL(0) 바이트가 있는지만 봅니다(`isBinary`, `:347`). PNG는 8바이트 머리 바로 뒤 IHDR 길이 칸에 0 바이트가 있으므로 늘 이진 파일로 판정되고, `scanBinary`로 갑니다(`:379`).
+  3. `scanBinary`(`:283`)는 파일 전체를 UTF-8과 UTF-16LE(두 바이트 정렬)로 읽고, 출력 가능한 글자가 4개 이상 이어진 조각을 모두 꺼냅니다(`binaryStrings` `:249`, `PRINTABLE_RUN` `:241`). 파일 형식은 보지 않으므로, 압축된 점 데이터도 글자로 읽습니다.
+  4. 꺼낸 조각은 `locatedPrivate(text, set, true, file)`로 검사합니다(`:163`). 이진 표시(`binary=true`)는 `findPrivate`에서 `PATTERNS` 세 규칙(mac-address, nas-volume-path, phone-model)만 뺍니다(`src/security/terms.ts:110`). 노출 규칙 전체(`EXPOSURE_RULES`, `terms.ts:8`, 출처 `src/security/secret-scan.rules.json`)는 이진 파일에도 그대로 적용합니다(`terms.ts:112`, 위치 계산은 `repo-scan.ts:180`). `email` 규칙(`secret-scan.rules.json:14`)은 "글자@글자.글자글자" 모양이면 맞으므로, 무작위 바이트에서 최소 6~7글자만 우연히 맞아도 걸립니다.
+- **재현(확인됨, 지어낸 값):** 무작위 색(xorshift32, 시드 1부터)으로 512×512 RGB PNG를 만들고(`zlib.deflateSync` 기본 단계, 글자 덩어리 없음) `scanBytes`로 검사했습니다. 시드 27의 그림(787,252바이트)에서 `email` 1건(7글자)이 나왔습니다. 같은 그림을 빈 임시 Git 저장소에 `git add`하고 설치된 `zigmini scan`(2.5.2-beta)을 돌리면 `--scope staged`(가드와 같은 범위)와 `--scope tracked` 모두 종료 코드 1, `byRule {"email":1}`입니다. 걸린 값은 출력하지 않았습니다.
+- **추정(확인 안 함):** 시드 1~26의 그림(각 약 0.79MB)은 걸리지 않았으므로, 압축 데이터 수십 MB에 한 번쯤 걸리는 빈도로 봅니다(한 번의 실행). dev 머지 전 `test:all`의 개인정보 검사도 같은 검사기를 쓰면 같은 그림에서 실패합니다(확인 안 함).
+- **관련 항목:** 버그 178(DEX 실행 코드 바이트를 이메일로 오인)과 같은 종류입니다. 178은 DEX만 형식을 읽도록(`src/security/dex-strings.ts`) 고쳤고, 다른 이진 파일은 지금도 `binaryStrings`로 통째로 읽습니다. 버그 455는 `binaryStrings`의 메모리 사용을 고친 것이고 이 동작은 바꾸지 않았습니다. APK 안의 다른 항목(예: 리소스 표)은 일부러 `binaryStrings`로 검사합니다(`repo-scan.ts:244` 주석, UTF-16LE는 Android 리소스 표 때문).
+- **고칠 방향 후보(정하지 않음):**
+  1. 이진 파일 판정 뒤 일반 이진 파일은 건너뜀. 위험: PNG 글자 덩어리(tEXt·iTXt·eXIf)나 다른 이진 파일 안의 진짜 개인정보(이메일, 홈 경로)를 놓칩니다. ZIP 항목도 같은 `scanBytes`를 거치므로, APK 리소스 표 검사도 함께 빠집니다.
+  2. 형식별로 글자가 들어 있는 곳만 읽음: DEX처럼(버그 178) PNG는 글자 덩어리(tEXt, 압축을 푼 zTXt·iTXt, eXIf)만 검사하고 IDAT은 읽지 않습니다. 모르는 형식은 지금처럼 검사합니다. 위험: 형식마다 코드가 늘고, 모르는 형식(JPEG, PDF 등)의 헛검출은 남습니다. 형식 판정이 틀리면 진짜 값을 숨길 수 있으므로 DEX처럼 경계 검사가 필요합니다.
+  3. `binaryStrings`로 꺼낸 조각에는 짧은 우연 일치가 잦은 규칙(`email` 등)을 적용하지 않거나 더 긴 조각만 인정함. `PATTERNS`를 이진에서 빼는 지금 방식(`terms.ts:110`)을 넓히는 것입니다. 위험: 이진 파일 안의 진짜 이메일을 놓칩니다. 개인 이름 해시·목록 값·홈 경로 검사는 남습니다.
+  - 압축 단계를 바꿔 다시 저장하는 것은 증상만 피하는 방법입니다. 허용 목록·규칙 변경은 작업이 하지 않습니다(운영자 결정).
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 위 파일:줄(origin/dev `fee4968b`). 작업 cb41408a 보고(첫 판 그림의 가드·scan 1건, 다시 저장 뒤 0건). 작업 37535b69의 재현(위 절차, 임시 폴더는 정리함).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 

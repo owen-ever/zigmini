@@ -1,10 +1,12 @@
 English | [한국어](README.ko.md)
 
-<!-- IMAGE: hero | The Mac web screen and the Android app side by side. Both show the same chat with Zig and a question card from a running work. | 1280x640 PNG -->
+<p align="center"><img src="docs/images/zig-icon.png" alt="Zig, the zigmini agent icon" width="96"></p>
 
 # zigmini
 
 **Your Mac's AI agent, wherever you are. Chat with it, hand it long work, and answer its questions from your phone.**
+
+![zigmini on the Mac web screen and on an Android phone: the work status board with Zig in the middle and work slots around it, next to the chat with Zig](docs/images/hero.png)
 
 zigmini: a personal AI agent gateway that runs on your own Mac. It connects an AI agent engine to a web screen on the Mac and to an Android app. The agent signs in with the model account you already have (for example a Claude or ChatGPT subscription) and works with the files and tools on that Mac. launchd starts the gateway when you log in to macOS. Docker is not necessary.
 
@@ -18,7 +20,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ### 1. Your Mac's agent, on your phone
 
-<!-- IMAGE: feature-phone | Two or three Android app screens: the chat with Zig, an inbox question card, and the vibration notification that opens it. | 1200x800 PNG -->
+![Three Android app screens: an inbox question card that waits for an answer, the chat with the model list open, and a memo above the message box](docs/images/feature-phone.png)
 
 - Chat on the Mac's web screen or in the Android app. Both have the chat with Zig, the inbox (확인함) and the work status board.
 - The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone.
@@ -27,7 +29,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ### 2. Hand off long work
 
-<!-- IMAGE: feature-work | The web work status board with Zig in the middle and several work slots (title, state, model), next to an inbox question from one of the works. | 1200x750 PNG -->
+![The Mac web screen: the work status board with Zig in the middle and work slots with title, state and model, next to the chat with Zig](docs/images/feature-work.png)
 
 - Tell Zig, the default agent, what you need. Zig gives long work to separate work sessions. Each work shows as a slot on the work status board, with its title, state and model.
 - When Zig or a work needs a decision, the question shows as a card in the chat and in the inbox, and the phone gets a notification. Answer in either place.
@@ -36,7 +38,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ### 3. Built-in security checks
 
-<!-- IMAGE: feature-security | A "Security check result" card that holds a message, with made-up values only (fake token, fake path), and an inbox card from the git security guard. | 1200x750 PNG -->
+![A security check card that holds a message with a made-up token and home folder path, next to the inbox card from the git security guard](docs/images/feature-security.png)
 
 - Before a message goes to the engine, the gateway checks it for private keys, tokens and API keys, passwords, cookies, home folder paths, internal addresses and host names, email addresses, phone numbers and device ids. The check runs in gateway memory, with no network or disk access.
 - When it finds something, the gateway holds the message and shows a "Security check result" card. You choose to send it or not. If you don't send it, the values never reach the engine, its session files, the conversation history or the logs.
@@ -53,7 +55,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ## How it works
 
-<!-- IMAGE: architecture | One box for the Mac with launchd, the gateway, the bridge and the engine inside it. Arrows: browser on the Mac and Android app to the gateway, gateway to bridge to engine, engine to the model provider outside the Mac. | 1600x900 PNG or SVG -->
+![How zigmini works: on the Mac, launchd starts the gateway and the bridge. The browser and the Android app connect to the gateway, the gateway to the bridge and the engine, and the engine to the model provider outside the Mac](docs/images/architecture.svg)
 
 - The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone.
 - The **bridge** starts the engine and connects it to the gateway. The main conversation with Zig and each work run as separate engine sessions.

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">How zigmini works</title>
+  <desc id="arch-desc">On your Mac, launchd starts the gateway and the bridge at macOS login. The browser on the Mac and the Android app connect to the gateway. The gateway connects to the bridge, the bridge to the engine, and the engine to a model provider outside the Mac.</desc>
+  <!--
+    README "How it works" figure. Hand-written: edit the numbers directly.
+    Every colour, type size and stroke is a class in the style block below.
+    The palette follows docs/diagrams/architecture.html (paper, ink, coral, blue).
+    The background is a solid light card, so the figure reads the same on light and dark pages.
+  -->
+  <style>
+    /* Palette: one line per colour */
+    .paper, .inner { fill: #f5f5f5; }
+    .zone { fill: #ececec; }
+    .node, .node-quiet { fill: #ffffff; }
+    .node-focus { fill: #fdeee8; stroke: #d9541e; }
+    .detail { fill: #c3c8d0; }
+    text { fill: #2d3142; }
+    .node { stroke: #2d3142; }
+    .t-body, .on-boot, .boot-head { fill: #4f5d75; }
+    .node-quiet, .boot { stroke: #4f5d75; }
+    .zone, .inner { stroke: #7a8399; }
+    .on-flow, .flow-head { fill: #2e5aa8; }
+    .flow { stroke: #2e5aa8; }
+    /* Type scale */
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .t-title { font-size: 30px; font-weight: 600; }
+    .t-zone { font-size: 24px; font-weight: 600; }
+    .t-body { font-size: 20px; font-weight: 400; }
+    .t-label { font-size: 20px; font-weight: 500; }
+    .t-edge { font-size: 19px; font-weight: 500; }
+    .t-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 19px; }
+    .mid { text-anchor: middle; }
+    /* Strokes */
+    .zone, .node-quiet { stroke-width: 2; }
+    .node, .node-focus { stroke-width: 2.5; }
+    .inner { stroke-width: 1.5; }
+    .flow { fill: none; stroke-width: 3; }
+    .boot { fill: none; stroke-width: 2.5; stroke-dasharray: 9 7; }
+  </style>
+
+  <rect class="paper" width="1600" height="900" rx="32"/>
+
+  <g transform="translate(0 6)">
+    <!-- Your Mac -->
+    <rect class="zone" x="452" y="56" width="780" height="776" rx="24"/>
+    <text class="t-zone" x="488" y="104">Your Mac</text>
+
+    <!-- launchd starts the gateway and the bridge (dashed) -->
+    <path class="boot" d="M642 204V276M1036 204V276"/>
+    <path class="boot-head" d="M642 289l-7.5-16h15zM1036 289l-7.5-16h15z"/>
+    <text class="t-edge on-boot" x="660" y="253">starts</text>
+    <text class="t-edge on-boot" x="1054" y="253">starts</text>
+
+    <!-- Request path (solid): app and browser to gateway, gateway to bridge to engine to model provider -->
+    <path class="flow" d="M188 438H472M642 704V600M796 362H860M1036 432V480M1196 638H1272"/>
+    <path class="flow-head" d="M485 438l-16-7.5v15zM642 587l-7.5 16h15zM873 362l-16-7.5v15zM1036 493l-7.5-16h15zM1285 638l-16-7.5v15z"/>
+    <text class="t-edge on-flow mid" x="320" y="420">Wi-Fi / Tailscale / HTTPS</text>
+
+    <!-- Android app: a phone, outside the Mac -->
+    <rect class="node-quiet" x="32" y="292" width="156" height="292" rx="32"/>
+    <rect class="detail" x="88" y="312" width="44" height="6" rx="3"/>
+    <rect class="detail" x="82" y="560" width="56" height="5" rx="2.5"/>
+    <text class="t-title mid" x="110" y="430">Android</text>
+    <text class="t-title mid" x="110" y="466">app</text>
+
+    <!-- launchd -->
+    <rect class="node-quiet" x="488" y="128" width="708" height="76" rx="16"/>
+    <text x="516" y="176"><tspan class="t-title">launchd</tspan><tspan class="t-body" dx="14">at macOS login</tspan></text>
+
+    <!-- Gateway: the app arrow meets the app port row, the browser arrow meets the web screen row -->
+    <rect class="node-focus" x="488" y="292" width="308" height="292" rx="16"/>
+    <text class="t-title" x="516" y="344">Gateway</text>
+    <text class="t-body" x="516" y="376">Runs on Bun</text>
+    <text class="t-body" x="516" y="432">App port</text>
+    <text class="t-mono" x="516" y="460">8701</text>
+    <text class="t-body" x="516" y="516">Web screen</text>
+    <text class="t-mono" x="516" y="544">http://127.0.0.1:8700</text>
+
+    <!-- Bridge -->
+    <rect class="node" x="876" y="292" width="320" height="140" rx="16"/>
+    <text class="t-title" x="904" y="344">Bridge</text>
+    <text class="t-body" x="904" y="376">Starts the engine and</text>
+    <text class="t-body" x="904" y="402">connects it to the gateway</text>
+
+    <!-- Engine and its sessions -->
+    <rect class="node" x="876" y="496" width="320" height="284" rx="16"/>
+    <text x="904" y="548"><tspan class="t-title">Engine</tspan><tspan class="t-body" dx="12">omo-ai</tspan></text>
+    <rect class="inner" x="900" y="576" width="272" height="68" rx="12"/>
+    <text class="t-label mid" x="1036" y="617">Main conversation (Zig)</text>
+    <rect class="inner" x="908" y="672" width="264" height="68" rx="12"/>
+    <rect class="inner" x="900" y="664" width="264" height="68" rx="12"/>
+    <text class="t-label mid" x="1032" y="705">Work sessions</text>
+
+    <!-- Browser on the Mac -->
+    <rect class="node-quiet" x="488" y="704" width="308" height="76" rx="16"/>
+    <text x="516" y="752"><tspan class="t-title">Browser</tspan><tspan class="t-body" dx="12">on the Mac</tspan></text>
+
+    <!-- Model provider, outside the Mac. Text is centred, like the phone, so a wider fallback font stays inside the box -->
+    <rect class="node-quiet" x="1288" y="552" width="280" height="172" rx="16"/>
+    <text class="t-title mid" x="1428" y="604">Model provider</text>
+    <text class="t-body mid" x="1428" y="636">for example</text>
+    <text class="t-body mid" x="1428" y="662">Claude or ChatGPT</text>
+    <text class="t-body mid" x="1428" y="688">subscription</text>
+  </g>
+</svg>
