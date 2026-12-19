@@ -1,0 +1,5 @@
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-var TJ=new Set(["senpi.hooks.stop-state","pi-rules.scan","senpi-memory.session-binding","rpc_client_message_admission","rpc_effect"]);
++var TJ=new Set(["senpi.hooks.stop-state","pi-rules.scan","senpi-memory.session-binding","rpc_client_message_admission","rpc_effect","session-lifecycle","work-custody","child-lifecycle"]);

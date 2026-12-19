@@ -315,9 +315,11 @@
 | 623 | [서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 전날 밤이나 한 시간 늦게 울림](#623-서머타임이-시작하거나-끝나는-날-00000059-반복-알림이-전날-밤이나-한-시간-늦게-울림) | 미착수 | 미정 | 미배정 |
 | 625 | [게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)](#625-게이트웨이만-다시-시작한-뒤-main-교체가-session_retirement_unconfirmed로-거절됨엔진에-옛-게이트웨이의-세션-첨부가-남음) | 미착수 | 미정 | 미배정 |
 | 626 | [뮤테이션 감시 묶음 3개(command21-header, agent-tool-resume, work-question-handoff)에서 새 시드가 살아남는 변이를 뽑음](#626-뮤테이션-감시-묶음-3개command21-header-agent-tool-resume-work-question-handoff에서-새-시드가-살아남는-변이를-뽑음) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
+| 627 | [부모 세션이 닫힌 동안 끝난 하위 작업(category)의 답이 사라지고, 부모가 다시 연결하면 "답 없음" 오류가 됨(엔진의 기록 읽기가 session-lifecycle 줄에서 멈춤)](#627-부모-세션이-닫힌-동안-끝난-하위-작업category의-답이-사라지고-부모가-다시-연결하면-답-없음-오류가-됨엔진의-기록-읽기가-session-lifecycle-줄에서-멈춤) | 수정 완료·배포 대기 | 다음 배포 | 작업 9d34a0f1 |
 | 629 | [강제 교체로 다시 연결한 하위 작업이 다음 main 교체에서 빠짐(새 세션의 하위 작업 목록에 없음)](#629-강제-교체로-다시-연결한-하위-작업이-다음-main-교체에서-빠짐새-세션의-하위-작업-목록에-없음) | 미착수 — 엔진 5.1.152에서도 같음(작업 c1c1b1b8). 엔진 업그레이드 방향 결정 뒤 처리 | 미정 | 미배정 |
 | 630 | [Android 앱 한국어 화면에서 닉네임이 없을 때 사용자 이름이 "나" 대신 "Me"로 보임](#630-android-앱-한국어-화면에서-닉네임이-없을-때-사용자-이름이-나-대신-me로-보임) | 수정 완료·배포 대기 | 다음 배포 | 작업 bef29f90 |
 | 633 | [강제 교체가 도는 하위 작업을 다시 연결하지 못할 때가 있음(not_continuable), 계약 시험 forced-takeover가 들쭉날쭉 실패함](#633-강제-교체가-도는-하위-작업을-다시-연결하지-못할-때가-있음not_continuable-계약-시험-forced-takeover가-들쭉날쭉-실패함) | 수정 완료·배포 대기 | 다음 배포 | 작업 e8d27219 |
+| 637 | [check-omo.sh의 단위 시험에서 에이전트 격리 시험 119건이 isolation_base_engine_missing으로 실패함(격리 기반 엔진을 만들지 않음)](#637-check-omosh의-단위-시험에서-에이전트-격리-시험-119건이-isolation_base_engine_missing으로-실패함격리-기반-엔진을-만들지-않음) | 미착수 | 미정 | 미배정 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -1508,8 +1510,14 @@
   - 5.1.86(파일별 구조 마지막 버전)에는 이 수정이 없습니다(확인됨).
   - 5.1.88 이상은 지금 패치 방식으로 올릴 수 없습니다. 방향을 정하기 전에는 고칠 방향 후보 1(5.1.79에 건너뛸 종류 3개를 넣는 작은 엔진 패치)이 가장 빠른 길입니다(추정).
   - 근거: `.omo/evidence/engine-5.1.152/changelog-review.md` 3절, `bug627/check-reader.ts`, `bug627/reader-result-5.1.152.jsonl`.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 재현 기록 `.omo/evidence/detached-child-answer-e86e82b7/`(probe4 기록, 하위 작업 기록 파일 사본, `RJ` 대조 결과 `rj-check.txt`)와 `.omo/evidence/rotation-inherit-2cd97c9e/`(probe1, probe2, probe3). 두 폴더는 이 맥에만 있고 커밋하지 않았습니다. 엔진 위치는 위 열 번호입니다(`omo-task.js` sha256 `894b1cf8…`, 운영 `5.1.79-zgw.18`과 계약 리비전 19가 같음).
+- **고친 방법(2026-12-19 KST, 작업 9d34a0f1, 고칠 방향 후보 1):** 엔진 패치 `omo-5.1.79-detached-child-answer.patch`가 `omo-task.js`의 건너뛸 종류 목록(`TJ`)에 senpi lifecycle 기록 3종(`session-lifecycle`, `work-custody`, `child-lifecycle`)을 더합니다. 매니페스트 20판(`5.1.79-zgw.20`)이고, 바뀐 파일은 `omo-task.js` 하나입니다(패치 뒤 sha256 `fcd51dec…`). 다른 패치 단계는 바꾸지 않았습니다.
+  - 상위 근거(확인됨, 코드 대조): npm omo-ai 5.1.91의 같은 목록에 같은 3종이 같은 순서로 있습니다. 5.1.91은 `session-lifecycle` 줄을 따로 읽어 작업 보관 정보(`workEvidence`)를 남기고, 읽기 함수를 감싸는 함수도 더했습니다. 이 둘은 5.1.91 기능에 딸린 변경이라 넣지 않았습니다. 마지막 답을 찾는 동작은 두 판이 같습니다.
+  - 고치기 전 실패(확인됨): 계약 시험 `test/contract/detached-child-answer.contract.test.ts`가 19판에서 두 경우 모두 실패합니다. (가) 같은 세션 다시 열기: 기록 `error`, 알림과 `task_output` 모두 "child turn produced no assistant output". (나) 다른 세션 all_scope `task_send`: 기록 `error`, 보낸 쪽은 "task ownership or status changed before delivery".
+  - 고친 뒤 통과(확인됨): 20판에서 두 경우 모두 기록 `completed`입니다. (가)는 알림 `status:completed`와 `task_output`에 실제 답이 있습니다. (나)는 다시 연 부모의 `task_output`에 실제 답이 있습니다.
+  - 남는 동작(확인됨, 20판): (나)의 `task_send`는 여전히 같은 문구로 거절되고, 보낸 메시지는 전달되지 않습니다. 되살리기 안의 대조가 기록을 `completed`로 바꾸기 때문입니다(위 "추정"이 맞음). 거절 안내는 `task_output`을 쓰라고 하지만, 보낸 세션의 `task_output`은 "No task '<id>' in this session."입니다(이 엔진의 `task_output`에는 all_scope가 없음). 답은 원래 부모 세션을 다시 열어 읽을 수 있습니다. 이 동작은 이 수정의 범위 밖입니다.
+  - 엔진 시험: 격리 홈의 `./check-omo.sh 5.1.79`(`--accept` 없음)가 `5.1.79-zgw.20`을 만들었습니다. 연동 테스트 29/29 통과. 단위 테스트는 7019 통과, 120 실패입니다. 119건은 check-omo가 격리 기반 엔진을 만들지 않아 생긴 에이전트 격리 시험 실패이고(버그 637), 1건(git-guard-memory)은 같은 후보로 따로 돌리면 9/9 통과합니다. 패치와 관계없는 실패입니다(코드 흐름으로 확인, git-guard-memory 1건의 원인은 추정: 한 프로세스에 모든 단위 시험을 돌릴 때의 간섭).
+- **담당 / 예정 버전 / 상태:** 작업 9d34a0f1 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/fix-627-9d34a0f1/`(README, 고치기 전·뒤 시험 기록, 엔진 시험 요약). 재현 기록 `.omo/evidence/detached-child-answer-e86e82b7/`(probe4 기록, 하위 작업 기록 파일 사본, `RJ` 대조 결과 `rj-check.txt`)와 `.omo/evidence/rotation-inherit-2cd97c9e/`(probe1, probe2, probe3). 두 폴더는 이 맥에만 있고 커밋하지 않았습니다. 엔진 위치는 위 열 번호입니다(`omo-task.js` sha256 `894b1cf8…`, 운영 `5.1.79-zgw.18`과 계약 리비전 19가 같음).
 
 ### 629. 강제 교체로 다시 연결한 하위 작업이 다음 main 교체에서 빠짐(새 세션의 하위 작업 목록에 없음)
 
@@ -1582,6 +1590,16 @@
 - **담당 / 예정 버전 / 상태:** 작업 e8d27219·b2521145 / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/thinking-reset-b2521145/mutation.txt`(실패 줄), `bug632-guard-recheck.txt`(같은 시드 재실행), `.omo/evidence/takeover-reattach-e8d27219/mutation.md`.
 
+
+### 637. check-omo.sh의 단위 시험에서 에이전트 격리 시험 119건이 isolation_base_engine_missing으로 실패함(격리 기반 엔진을 만들지 않음)
+
+- **발견:** 2026-12-19 01:37 KST, 작업 9d34a0f1(버그 627)의 격리 홈 `./check-omo.sh 5.1.79`. 운영자는 아직 모릅니다.
+- **증상:** check-omo의 단위 테스트(`bun test test/unit`)에서 에이전트 격리 시험(T02~T18, QA-T08, 후보 매니페스트 해시 확인) 119건이 실패하고, `isolation_base_engine_missing: <격리 홈>/omo/5.1.79-zgw.14` 오류가 납니다. check-omo는 단위 테스트에 실패가 있으면 "기능 실패"로 판정하므로, 엔진 패치에 문제가 없어도 판정이 늘 실패가 됩니다.
+- **원인(확인됨, 코드 흐름):** check-omo는 `ZGW_OMO_BIN`을 시험할 후보로 정해 단위 테스트를 돌립니다(`host/omo-check/check.ts` `suiteEnv`). 에이전트 격리 시험은 엔진을 `isolationBaseRoot`(`test/fixtures/contract-engine.ts`)로 찾고, 매니페스트에 격리 패치가 있으면 후보 옆의 기반 엔진(`5.1.79-zgw.14`, 매니페스트 14판)을 씁니다. check-omo는 후보만 만들고 이 기반 엔진은 만들지 않습니다. 계약 엔진 캐시(`bun test/fixtures/contract-engine.ts`)는 기반 엔진도 만들므로 `test:all`에서는 이 문제가 없습니다.
+- **영향 범위:** 엔진 사전 검증(check-omo)의 판정. 에이전트 격리 패치가 들어간 매니페스트 15판부터 격리 홈의 check-omo는 늘 단위 테스트 실패가 됩니다(추정, 15~19판에서 직접 돌리지는 않음). 제품 동작과 `test:all`에는 영향이 없습니다.
+- **고칠 방향 후보:** check-omo가 후보를 만들 때 매니페스트의 격리 기반(`isolationBaseManifest`)도 같은 홈에 만들거나, 단위 테스트에 `AGENT_TOOL_ENGINE_SOURCE`를 넘깁니다. 관련: 버그 532(기본 계약 엔진 경로의 해시 불일치, 시험 환경).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/fix-627-9d34a0f1/runs/engine-check-rev20.raw.txt`, `engine-check-rev20.summary.json`, `test/fixtures/contract-engine.ts` `isolationBaseRoot`.
 ### 636. 취소 뒤 강제 종료(interrupt)를 받은 작업이 "확인 중"에 남고 닫히지 않음
 
 - **발견:** 2026-12-19 01:3x KST. 운영자가 작업 c1c1b1b8의 카드가 왜 계속 "확인 중"인지 물었고, main이 찾았습니다. 운영자가 몰랐던 결함입니다. 기록은 작업 e704c70c가 했습니다(코드 수정 없음).

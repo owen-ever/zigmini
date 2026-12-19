@@ -1,0 +1,12 @@
+$ bun run heavy mutation --clean-env -- bun run test:mutation --list   (tree 21b133a1; anchor check only, no mutant run)
+MUTATION_SELECT base=cb79ebedbf69e44bb667556379c521cb468c905f changed=28 files=363 selected=4 unknown=1 pathOnly=12
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/ …(cut)
+MUTATION_SELECTED attachment-engine.test.ts <- target test/fixtures/agent-isolation-candidate.manifest.json
+MUTATION_SELECTED engine-5179-detached-child-answer.test.ts <- target host/omo-check/patches/omo-5.1.79-detached-child-answer.patch; test code test/mutation/engine-5179-detached-child-answer.test.ts; test code test/unit/engine-5179-detached-child-answer.guards.ts
+MUTATION_SELECTED required-question-resume.test.ts <- target test/fixtures/agent-isolation-candidate.manifest.json
+MUTATION_TARGETS_UNKNOWN count=1 files=accounts-api.test.ts
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=3290 missing=0 unchecked=45
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-mutation-evidence.te …(cut)
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/.omo/evidence/mutation/2026-12-19T092837.856Z-mutation-select.json
+EXIT=0

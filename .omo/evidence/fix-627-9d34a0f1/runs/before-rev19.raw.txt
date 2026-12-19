@@ -1,0 +1,45 @@
+disk_free_gib_before=33.1284
+$ bun run heavy test --clean-env -- bun test test/contract/detached-child-answer.contract.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/detached-child-answer.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/detached-child-answer.contract.test.ts:
+D627_CONTRACT_ENGINE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.14 (E2 5.1.79 revision 14 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch, omo-5.1.79-rpc-login.patch; candidate manifest sha256 7cb0d753870a4f8246d42979665fa1abd63f95b93d9186ff2fb5c89cb25dd20f)
+133 | 	const reopened = await w.open({ managed: false, sessionPath: sessionFile });
+134 | 	const notice = noticeOf(await delivered, id);
+135 | 	const output = await w.exec(reopened, "task_output", { task_id: id });
+136 | 	const after = recordOf(id);
+137 | 	evidence.push({ case: "reopen", id, before, after: { status: after?.status, residency_state: after?.residency_state }, notice, output: output.text.slice(0, 400) });
+138 | 	expect(after?.status).toBe("completed");
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: "completed"
+Received: "error"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/contract/detached-child-answer.contract.test.ts:138:24)
+(fail) 627 reopen: the same parent session reopened gets the child's real answer, completed, in its notice and task_output [8540.09ms]
+159 | 	const reopened = await w.open({ managed: false, sessionPath: sessionFile });
+160 | 	const output = await w.exec(reopened, "task_output", { task_id: id });
+161 | 	evidence.push({ case: "all_scope task_send", id, before, sent: sent.text.slice(0, 400), reply: reply.slice(0, 200),
+162 | 		after: { status: after?.status, residency_state: after?.residency_state }, otherSessionOutput: elsewhere.text.slice(0, 300),
+163 | 		parentOutput: output.text.slice(0, 400) });
+164 | 	expect(after?.status).toBe("completed");
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: "completed"
+Received: "error"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/test/contract/detached-child-answer.contract.test.ts:164:24)
+(fail) 627 all_scope task_send: another session's send finds the child's real answer instead of an error; the parent reads it back [4109.68ms]
+D627_CONTRACT_EVIDENCE [{"case":"reopen","id":"st_01a289f4","before":{"status":"running","residency_state":"rpc_detached"},"after":{"status":"error","residency_state":"resident"},"notice":"task completion name:st_01a289f4 id:st_01a289f4 category:d627-worker(openai/fixture-terminal) fallback:openai/fixture-terminal->fixture status:error duration:7.4s tools:0\\nresult:\\\"child turn produced no assistant output\\\"\\nnext:Use task_send({ to: \\\"st_01a289f4\\\", message: \\\"...\\\" }) to continue.\"}]}]","output":"[{\"type\":\"text\",\"text\":\"st_01a289f4 [error] model fixture\\nerror: child turn produced no assistant output\\nnote: host_notice:shard_alt_root /private/tmp/omo-rpc-342c519a/p-b3b76fec0fb18b17.sock\"}]"},{"case":"all_scope task_send","id":"st_01a289f5","before":{"status":"running","residency_state":"rpc_detached"},"sent":"[{\"type\":\"text\",\"text\":\"Task st_01a289f5 could not be revived: task ownership or status changed before delivery Use task_output to read the final result.\"}]","reply":"not delivered","after":{"status":"error","residency_state":"resident"},"otherSessionOutput":"[{\"type\":\"text\",\"text\":\"No task 'st_01a289f5' in this session.\"}]","parentOutput":"[{\"type\":\"text\",\"text\":\"st_01a289f5 [error] model fixture\\nerror: child turn produced no assistant output\"}]"}]
+D627_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+
+ 0 pass
+ 2 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [25.20s]
+error: script "heavy" exited with code 1
+EXIT=1
+disk_free_gib_after=33.074

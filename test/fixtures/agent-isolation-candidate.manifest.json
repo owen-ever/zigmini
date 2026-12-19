@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-19 hash: the shipped manifest is the base patches followed by these.",
+  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-20 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
-  "revision": 19,
+  "revision": 20,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -21,7 +21,8 @@
     "omo-5.1.79-agent-isolation-t17.patch",
     "omo-5.1.79-agent-isolation-t18.patch",
     "omo-5.1.79-agent-isolation-t19.patch",
-    "omo-5.1.79-rpc-login.patch"
+    "omo-5.1.79-rpc-login.patch",
+    "omo-5.1.79-detached-child-answer.patch"
   ],
   "files": [
     {
@@ -342,7 +343,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "788ac72d8d0e3425778f4cf05c180ff00f310a79c5d72463ffdf98f02d319451",
-      "patchedSha256": "894b1cf8cfda84f72310745ec12e8fbf9aabf16851ab1bd9562cda5865ba423b"
+      "patchedSha256": "fcd51dec700fbd11808b167b45287946e024425ccd3069c52cd2620c5c1550c7"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",

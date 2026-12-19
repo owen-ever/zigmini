@@ -1,0 +1,4 @@
+SCAN_CACHE {"state":"loaded","entries":32979,"hits":32972,"skippedBytes":1581013007,"read":5,"readBytes":650056,"reused":15,"added":20,"saved":true,"error":null}
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":89.5,"connectMs":3,"responseMs":3.9,"elapsedMs":4.5},"allowedRepo":0,"hashes":16}
+EXIT=0

@@ -1,0 +1,247 @@
+disk_free_gib_before=40.6786
+fseventsd_mb_before=19.6094
+$ bun run heavy mutation --clean-env -- bun run test:mutation
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=b3e101e9381487164144ed11c482784679e9156f changed=25 files=363 selected=4 unknown=1 pathOnly=12
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)
+MUTATION_SELECTED attachment-engine.test.ts <- target test/fixtures/agent-isolation-candidate.manifest.json
+MUTATION_SELECTED engine-5179-detached-child-answer.test.ts <- target host/omo-check/patches/omo-5.1.79-detached-child-answer.patch; test code test/mutation/engine-5179-detached-child-answer.test.ts; test code test/unit/engine-5179-detached-child-answer.guards.ts
+MUTATION_SELECTED required-question-resume.test.ts <- target test/fixtures/agent-isolation-candidate.manifest.json
+MUTATION_TARGETS_UNKNOWN count=1 files=accounts-api.test.ts
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=3290 missing=0 unchecked=45
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-mutation-evidence.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,mutation-select.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/.omo/evidence/mutation/2026-12-19T064755.015Z-mutation-select.json
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=22785
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-b33f1f942db7c50e/omo/5.1.79-zgw.20/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-api.test.ts:
+MUTATION_SEED seed=628149714
+MUTATION_CONTROL ms=99 limit=30000
+MUTANT routing killed line=204 equality-flip: if (path !== ACCOUNTS_STATUS_PATH) return req.method === "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=75 logical-flip: return within(path, ACCOUNTS_PATH) && within(path, APP_ACCOUNTS_PATH);
+MUTANT routing killed line=207 statement-deletion: <deleted>
+MUTANT routing killed line=216 statement-deletion: <deleted>
+MUTANT routing killed line=212 equality-flip: const run = req.method === "GET" ? route.GET : req.method !== "POST" ? route.POST : undefined;
+MUTANT routing killed line=196 statement-deletion: <deleted>
+MUTANT routing killed line=212 equality-flip: const run = req.method !== "GET" ? route.GET : req.method === "POST" ? route.POST : undefined;
+MUTANT routing killed line=204 equality-flip: if (path === ACCOUNTS_STATUS_PATH) return req.method !== "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=196 negation-removal: if (accountsRoute(path)) return null;
+MUTANT routing killed line=199 negation-removal: if (trusted) {
+MUTANT routing killed line=213 statement-deletion: <deleted>
+MUTANT routing killed line=207 equality-flip: if (route !== undefined) return reply({ error: "not_found" }, 404);
+MUTANT routing killed line=210 statement-deletion: <deleted>
+MUTANT routing killed line=201 statement-deletion: <deleted>
+MUTANT routing killed line=204 statement-deletion: <deleted>
+MUTANT routing killed line=75 statement-deletion: <deleted>
+MUTANT routing killed line=196 return-change: if (!accountsRoute(path)) return "context_changed";
+MUTANT routing killed line=214 equality-flip: return reply(await run(owner, req.method !== "POST" ? await readBody(req) : {}));
+MUTANT routing killed line=210 equality-flip: if (denied === null) return denied;
+MUTANT routing killed line=214 statement-deletion: <deleted>
+MUTANT routing killed line=213 equality-flip: if (run !== undefined) return reply({ error: "method_not_allowed" }, 405);
+(pass) accounts api routing guards kill every seeded mutant of their region [2938.87ms]
+MUTATION_CONTROL ms=78 limit=30000
+MUTANT link killed line=80 boolean-flip: if (access === null || access === "invalid") return true;
+MUTANT link killed line=81 equality-flip: return access.choice === "tailscale" || (access.choice !== "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 statement-deletion: <deleted>
+MUTANT link killed line=80 logical-flip: if (access === null && access === "invalid") return false;
+MUTANT link killed line=80 equality-flip: if (access !== null || access === "invalid") return false;
+MUTANT link killed line=80 equality-flip: if (access === null || access !== "invalid") return false;
+MUTANT link killed line=80 statement-deletion: <deleted>
+MUTANT link killed line=81 equality-flip: return access.choice !== "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" || (access.choice === "domain" || access.url.startsWith("https://"));
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" && (access.choice === "domain" && access.url.startsWith("https://"));
+(pass) accounts api link guards kill every seeded mutant of their region [1412.74ms]
+MUTATION_CONTROL ms=83 limit=30000
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" || view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=285 statement-deletion: <deleted>
+MUTANT login killed line=284 equality-flip: const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId !== undefined ? {} : { slotId }) });
+MUTANT login killed line=299 equality-flip: if (typeof answer === "string" && view?.prompt?.method !== "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=283 logical-flip: if (phone || this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
+MUTANT login killed line=283 statement-deletion: <deleted>
+MUTANT login killed line=282 statement-deletion: <deleted>
+MUTANT login killed line=283 equality-flip: if (phone && this.phoneMethods[provider] !== undefined) throw refusal("mac_only_method");
+MUTANT login killed line=300 statement-deletion: <deleted>
+MUTANT login killed line=299 equality-flip: if (typeof answer !== "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=299 statement-deletion: <deleted>
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" && view?.prompt?.method === "select" || terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+(pass) accounts api login guards kill every seeded mutant of their region [1737.33ms]
+MUTATION_CONTROL ms=86 limit=30000
+MUTANT phone killed line=329 equality-flip: if (view !== null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=329 statement-deletion: <deleted>
+MUTANT phone killed line=335 statement-deletion: <deleted>
+MUTANT phone killed line=330 boolean-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === false);
+MUTANT phone killed line=335 negation-removal: if ((error instanceof AccountsError && error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=329 logical-flip: if (view === null && prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=332 equality-flip: if (pick !== undefined) await this.deps.service.cancelLogin(owner);
+MUTANT phone killed line=306 equality-flip: if (this.deps.service.view(owner)?.prompt?.method !== "select") throw refusal("mac_only_method");
+MUTANT phone killed line=308 statement-deletion: <deleted>
+MUTANT phone killed line=329 logical-flip: if (view === null || prompt?.method !== "select" && this.deps.busy() !== null) return view;
+MUTANT phone killed line=330 equality-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) !== true);
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method === "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method !== "select" || this.deps.busy() === null) return view;
+MUTANT phone killed line=335 equality-flip: if (!(error instanceof AccountsError && error.code !== "prompt_gone")) throw error;
+MUTANT phone killed line=335 logical-flip: if (!(error instanceof AccountsError || error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=306 statement-deletion: <deleted>
+MUTANT phone killed line=337 statement-deletion: <deleted>
+(pass) accounts api phone guards kill every seeded mutant of their region [2398.29ms]
+MUTATION_CONTROL ms=81 limit=30000
+MUTANT listing killed line=266 equality-flip: if (busy === null) throw new AccountsError("accounts_busy", 409, busy);
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" && this.phoneMethods[provider.id] === undefined } : {}), accounts,
+MUTANT listing killed line=131 logical-flip: if (typeof check !== "object" && check === null) return null;
+MUTANT listing killed line=275 negation-removal: if (phone) return { providers: rows, login: this.deps.service.view(owner) };
+MUTANT listing killed line=131 equality-flip: if (typeof check !== "object" || check !== null) return null;
+MUTANT listing killed line=269 logical-flip: const accounts = provider.configured || provider.authType === "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=275 statement-deletion: <deleted>
+MUTANT listing killed line=131 statement-deletion: <deleted>
+MUTANT listing killed line=135 statement-deletion: <deleted>
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType !== "oauth" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=272 logical-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" || this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=266 statement-deletion: <deleted>
+MUTANT listing killed line=269 equality-flip: const accounts = provider.configured && provider.authType !== "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=276 statement-deletion: <deleted>
+MUTANT listing killed line=131 equality-flip: if (typeof check === "object" || check === null) return null;
+MUTANT listing killed line=134 equality-flip: for (const key of ["model", "outcome", "reason", "status", "at"]) if (row[key] === undefined) view[key] = row[key];
+MUTANT listing killed line=131 return-change: if (typeof check !== "object" || check === null) return "context_changed";
+(pass) accounts api listing guards kill every seeded mutant of their region [2447.78ms]
+MUTATION_CONTROL ms=84 limit=30000
+MUTANT writes killed line=156 statement-deletion: <deleted>
+MUTANT writes killed line=161 boolean-flip: "": { GET: (owner) => this.listing(owner, true) },
+MUTANT writes killed line=162 boolean-flip: "/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, true) },
+MUTANT writes killed line=171 boolean-flip: "/test": { POST: async (owner, body) => ({ ok: false, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
+(pass) accounts api writes guards kill every seeded mutant of their region [662.43ms]
+MUTATION_CONTROL ms=81 limit=30000
+MUTANT status killed line=241 negation-removal: if (this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: false, needsAttention: true };
+MUTANT status killed line=260 equality-flip: if (status !== null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=241 logical-flip: if (!this.stale || this.deps.busy() !== null && !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=260 equality-flip: if (status === null) throw this.deps.busy() === null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=261 statement-deletion: <deleted>
+MUTANT status killed line=240 equality-flip: if (this.reading === null) return this.reading;
+MUTANT status killed line=253 statement-deletion: <deleted>
+MUTANT status killed line=240 statement-deletion: <deleted>
+MUTANT status killed line=243 statement-deletion: <deleted>
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: true, needsAttention: false };
+MUTANT status killed line=35 statement-deletion: <deleted>
+MUTANT status killed line=250 statement-deletion: <deleted>
+MUTANT status killed line=252 boolean-flip: this.stale = false;
+MUTANT status killed line=241 statement-deletion: <deleted>
+MUTANT status killed line=241 equality-flip: if (!this.stale || this.deps.busy() === null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=241 logical-flip: if (!this.stale && this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=241 negation-removal: if (!this.stale || this.deps.busy() !== null || this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=260 statement-deletion: <deleted>
+MUTANT status killed line=231 statement-deletion: <deleted>
+MUTANT status killed line=34 statement-deletion: <deleted>
+MUTANT status killed line=247 boolean-flip: this.stale = true;
+MUTANT status killed line=35 equality-flip: return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state !== "needs_attention") };
+MUTANT status killed line=34 equality-flip: if (status !== null) return { ready: false, needsAttention: false };
+(pass) accounts api status guards kill every seeded mutant of their region [3413.96ms]
+MUTATION_CONTROL ms=85 limit=30000
+MUTANT body killed line=111 statement-deletion: <deleted>
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) && !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=124 return-change: if (value === null) return "context_changed";
+MUTANT body killed line=115 equality-flip: return body[field] !== undefined ? undefined : text(body, field);
+MUTANT body killed line=105 statement-deletion: <deleted>
+MUTANT body killed line=100 equality-flip: value = raw !== "" ? {} : JSON.parse(raw);
+MUTANT body killed line=126 statement-deletion: <deleted>
+MUTANT body killed line=104 equality-flip: if (typeof value === "object" || value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" || value === null && Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=110 equality-flip: if (typeof value === "string" || value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=119 equality-flip: return body.name !== null ? null : text(body, "name");
+MUTANT body killed line=110 equality-flip: if (typeof value !== "string" || value !== "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=125 negation-removal: if (Array.isArray(value) || !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" || name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" && value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=124 statement-deletion: <deleted>
+MUTANT body killed line=110 statement-deletion: <deleted>
+MUTANT body killed line=119 statement-deletion: <deleted>
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name !== "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=110 logical-flip: if (typeof value !== "string" && value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=115 statement-deletion: <deleted>
+MUTANT body killed line=104 equality-flip: if (typeof value !== "object" || value !== null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=104 statement-deletion: <deleted>
+MUTANT body killed line=125 negation-removal: if (!Array.isArray(value) || value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+(pass) accounts api body guards kill every seeded mutant of their region [3544.52ms]
+MUTATION_CONTROL ms=88 limit=30000
+MUTANT reply killed line=85 statement-deletion: <deleted>
+MUTANT reply killed line=89 equality-flip: return reply({ ok: false, error: error.code, ...(error.detail !== undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 boolean-flip: return reply({ ok: true, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 statement-deletion: <deleted>
+(pass) accounts api reply guards kill every seeded mutant of their region [726.01ms]
+MUTATION_RESULT seed=628149714 mutants=133 survived=0
+
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [19.49s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/attachment-engine.test.ts:
+T5_MUTATION_SEED 427910220
+T5_MUTATIONS {"seed":427910220,"sourceSha256":"aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0","results":[{"guard":"grant_identity","before":"metadata.grantId !== source.grantId","after":"metadata.grantId === source.grantId","sourceSha256":"80f7f3ef89b8d7cb870704398e2be3eb09e8f6bb6a142f2af549921c21dcb777","killed":true},{"guard":"sealed_digest","before":"createHash(\"sha256\").update(bytes).digest(\"hex\") !== document.provenance.originalSha256","after":"false","sourceSha256":"63a36a3d82b0508bfeafcf6d19f871986040e21dd6e2d815592068e23ce7bbbf","killed":true},{"guard":"provider_capability","before":"if ((model.provider === \"openai\" && model.api === \"openai-responses\") ||","after":"if ((model.provider !== \"openai\" && model.api === \"openai-responses\") ||","sourceSha256":"becf661cb74f9f6b5a510d1ebff8de27c8764ed7502f2b76447db5f8e3441824","killed":true},{"guard":"serialized_budget","before":"if (bytes > documentRequestLimit(model))","after":"if (false)","sourceSha256":"6fbedf376b83fa31601ebca5f02b8ac97d387eaa3a2a1572e2775c783499814f","killed":true},{"guard":"delivered_images","before":"images !== pages.filter(page => page.representation === \"rendered-image\").length","after":"images === pages.filter(page => page.representation === \"rendered-image\").length","sourceSha256":"b4c2d266444697bd477adc60c7f94fb9058c3e6d4fcc060067cf00e4d85cb3fe","killed":true},{"guard":"bounded_ocr","before":"pages.length < representation.coverage.totalPages && !representation.nextCursor","after":"pages.length < representation.coverage.totalPages","sourceSha256":"b4caa40ff2b00bceb7ca1932dfbdfcd5ef26830a8ff67b9ac3e7504da0aede0f","killed":true},{"guard":"text_bytes","before":"if (textBytes > 49152)","after":"if (textBytes < 49152)","sourceSha256":"6088c78db899b7a5ca09909e301fd6e339354de77d98424a1c7bf6798a41ff70","killed":true},{"guard":"visible_text","before":"!representation.content.some(part => part.type === \"text\" && part.text.trim() !== \"\")","after":"representation.content.some(part => part.type === \"text\" && part.text.trim() !== \"\")","sourceSha256":"14ae94191243ef68ae67ce6a8c03dff0c72d730527f6ab263db9f04847e500a2","killed":true},{"guard":"text_page_kinds","before":"pages.some(page => [\"native-text\", \"ocr-text\"].includes(page.representation))","after":"pages.some(page => [\"native-text\"].includes(page.representation))","sourceSha256":"12139e63ab7a4b80439f1f96f1ebc3694dea764f3a32f82dc6e96c29ffa800c1","killed":true}],"survivors":0,"equivalents":[]}
+T5_OWNED_CLEANUP {"source":"attachment-engine-mutants-c4YEmu","action":"remove"}
+(pass) seeded actual-code mutants are killed by document contract watchers [56.85ms]
+T5_HOST_MUTATION_SEED 2149877117
+T5_OWNED_CLEANUP {"source":"attachment-rpc-Nbx627","action":"remove"}
+T5_OWNED_CLEANUP {"source":"attachment-rpc-IOo4cJ","action":"remove"}
+T5_OWNED_CLEANUP {"source":"attachment-rpc-JTxkHD","action":"remove"}
+T5_OWNED_CLEANUP {"source":"attachment-rpc-8u8vtU","action":"remove"}
+T5_HOST_MUTATIONS {"seed":2149877117,"results":[{"guard":"pending_flush","before":"if (pendingDocumentResolver !== undefined)","after":"if (false)","sourceSha256":"36130f0263bdd4933846d615f206f09709caef5e5908c29e28755ed437078b32","killed":true},{"guard":"session_action","before":"setDocumentResolver: (resolve) => this.setDocumentResolver(resolve),","after":"setDocumentResolver: () => {},","sourceSha256":"41db5884fe1709c21086a2c062f85b73ecbd683b45ad21d9a616124b86527cd1","killed":true},{"guard":"single_owner","before":"runtime.documentResolverOwner !== undefined && runtime.documentResolverOwner !== extension.path","after":"false","sourceSha256":"fef2af1fa6074fd54c298e2a62b6e4c1dd520b526fa5d61b4ff6bb8f12dbd6f8","killed":true},{"guard":"host_capability","before":"\"document_content_v1\",","after":"\"document_content_v0\",","sourceSha256":"a400b6249418946de1c7a40c19232d4328153babdc74a3bc5bc7cd4c99793c06","killed":true}],"survivors":0,"equivalents":[]}
+T5_OWNED_CLEANUP {"source":"attachment-host-mutants-XgJvoh","action":"remove"}
+(pass) seeded real RPC host mutants are killed by the resolver registration watcher [13866.15ms]
+
+ 2 pass
+ 0 fail
+ 20 expect() calls
+Ran 2 tests across 1 file. [14.49s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-5179-detached-child-answer.test.ts:
+MUTATION_CONTROL ms=148 limit=30000
+MUTATION_SEED seed=930339665 sample=3 candidates=3
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-detached-child-answer.patch#work-custody-not-skipped#0#+var TJ=new Set([\"senpi.hooks.stop-state\",\"pi-rules.scan\",\"senpi-memory.session-binding\",\"rpc_client_message_admission\",\"rpc_effect\",\"session-lifecycle\",\"work-custody\",\"child-lifecycle\"]);","file":"host/omo-check/patches/omo-5.1.79-detached-child-answer.patch","line":5,"operator":"work-custody-not-skipped","killedBy":"5179 detached-child-answer: a child answer followed by senpi's work-custody line is still the last answer: work-custody","verdict":"killed","ms":110}
+(pass) 5179 detached-child-answer sentinel 1/3 kills a seeded mutant of the transcript tail skip set [157.22ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-detached-child-answer.patch#session-lifecycle-not-skipped#0#+var TJ=new Set([\"senpi.hooks.stop-state\",\"pi-rules.scan\",\"senpi-memory.session-binding\",\"rpc_client_message_admission\",\"rpc_effect\",\"session-lifecycle\",\"work-custody\",\"child-lifecycle\"]);","file":"host/omo-check/patches/omo-5.1.79-detached-child-answer.patch","line":5,"operator":"session-lifecycle-not-skipped","killedBy":"5179 detached-child-answer: a child answer followed by senpi's session-lifecycle line is still the last answer: session-lifecycle","verdict":"killed","ms":108}
+(pass) 5179 detached-child-answer sentinel 2/3 kills a seeded mutant of the transcript tail skip set [155.15ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-detached-child-answer.patch#child-lifecycle-not-skipped#0#+var TJ=new Set([\"senpi.hooks.stop-state\",\"pi-rules.scan\",\"senpi-memory.session-binding\",\"rpc_client_message_admission\",\"rpc_effect\",\"session-lifecycle\",\"work-custody\",\"child-lifecycle\"]);","file":"host/omo-check/patches/omo-5.1.79-detached-child-answer.patch","line":5,"operator":"child-lifecycle-not-skipped","killedBy":"5179 detached-child-answer: a child answer followed by senpi's child-lifecycle line is still the last answer: child-lifecycle","verdict":"killed","ms":109}
+(pass) 5179 detached-child-answer sentinel 3/3 kills a seeded mutant of the transcript tail skip set [158.30ms]
+MUTATION_RESULT seed=930339665 killed=3/3
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [703.00ms]
+bun test v1.4.2 (744846f84)
+
+test/mutation/required-question-resume.test.ts:
+MUTATION_SEED seed=534976864 sample=15 candidates=84 excluded=2 omo=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-b33f1f942db7c50e.gen-Fof2yU/omo/5.1.79-zgw.20/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user
+MUTATION_CONTROL ms=737 limit=10000
+MUTANT {"file":"resume.js","line":125,"operator":"statement-deletion","before":"sessionManager.appendCustomEntry(ASK_USER_INTERRUPTED_ENTRY, { toolCallId: entry.request.requestId });","after":"","killedBy":"a host shutdown records only live required questions as interrupted and their abort leaves no settlement: interrupted markers: []"}
+MUTANT {"file":"resume.js","line":57,"operator":"logical-flip","before":"entry.customType === ASK_USER_SETTLEMENT_ENTRY &&","after":"entry.customType === ASK_USER_SETTLEMENT_ENTRY ||","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 2: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":77,"operator":"logical-flip","before":"if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))","after":"if (results.has(block.id) && !interrupted.has(block.id) || (request?.waitForAnswer === true || !accepted.has(block.id)))","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":45,"operator":"statement-deletion","before":"resumed.add(toolCallId);","after":"","killedBy":"load: Unexpected }"}
+MUTANT {"file":"resume.js","line":36,"operator":"statement-deletion","before":"settled.add(frame.requestId);","after":"","killedBy":"load: Unexpected }"}
+MUTANT {"file":"resume.js","line":162,"operator":"negation-removal","before":"if (!request) {","after":"if (request) {","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":77,"operator":"boolean-flip","before":"if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))","after":"if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === false || !accepted.has(block.id)))","killedBy":"an incomplete tool call and an optional question whose result is not an acceptance are not resumed: accepted: asked [], expected [\"g11a\"]"}
+MUTANT {"file":"resume.js","line":77,"operator":"logical-flip","before":"if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))","after":"if (results.has(block.id) || !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":28,"operator":"logical-flip","before":"if (entry.type === \"message\" && entry.message.role === \"user\") {","after":"if (entry.type === \"message\" || entry.message.role === \"user\") {","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: undefined is not an object (evaluating 'entry.message.role')"}
+MUTANT {"file":"resume.js","line":59,"operator":"equality-flip","before":"typeof entry.data.requestId === \"string\")","after":"typeof entry.data.requestId !== \"string\")","killedBy":"a resumed question the user cancels is recorded and not asked after the next restart: restart after cancel: asked [\"g3\"], expected []"}
+MUTANT {"file":"resume.js","line":44,"operator":"equality-flip","before":"if (typeof toolCallId === \"string\" && entry.data.settlesDurably !== true)","after":"if (typeof toolCallId === \"string\" && entry.data.settlesDurably === true)","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 2: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":74,"operator":"statement-deletion","before":"continue;","after":"","killedBy":"load: Cannot use a declaration in a single-statement context"}
+MUTANT {"file":"resume.js","line":150,"operator":"equality-flip","before":"if (event.reason !== \"resume\" && event.reason !== \"reload\" && event.reason !== \"startup\")","after":"if (event.reason !== \"resume\" && event.reason === \"reload\" && event.reason !== \"startup\")","killedBy":"only a resume or reload start restores a question: new: asked [\"g10new\"], expected []"}
+MUTANT {"file":"resume.js","line":49,"operator":"equality-flip","before":"if (entry.type === \"message\" && entry.message.role === \"toolResult\") {","after":"if (entry.type === \"message\" && entry.message.role !== \"toolResult\") {","killedBy":"an incomplete tool call and an optional question whose result is not an acceptance are not resumed: unavailable: asked [\"g11u\"], expected []"}
+MUTANT {"file":"resume.js","line":30,"operator":"equality-flip","before":"const texts = typeof content === \"string\"","after":"const texts = typeof content !== \"string\"","killedBy":"a resumed question that is answered is not asked after the next restart: content.flatMap is not a function. (In 'content.flatMap((part) => part.type === \"text\" ? [part.text] : [])', 'content.flatMap' is undefined)"}
+MUTATION_RESULT seed=534976864 killed=15/15 ms=3944
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/fix-627-9d34a0f1/.omo/evidence/mutation/2026-12-19T064836.692Z-required-question-resume-seed534976864.json
+(pass) bug 32/69 guards kill a seeded sample of mutants of the patched ask-user resume code [3945.92ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.02s]
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=39
+EXIT=0
+disk_free_gib_after=40.6703
+fseventsd_mb_after=23.9844

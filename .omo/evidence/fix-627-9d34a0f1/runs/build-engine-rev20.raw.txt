@@ -1,0 +1,6 @@
+disk_free_gib_before=33.1915
+$ bun run heavy omo-check --clean-env -- bun test/fixtures/contract-engine.ts
+$ bun host/heavy-slot.ts run omo-check --clean-env -- bun test/fixtures/contract-engine.ts
+CONTRACT_ENGINE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-b33f1f942db7c50e/omo/5.1.79-zgw.20/node_modules/.bin/omo
+EXIT=0
+disk_free_gib_after=32.7385
