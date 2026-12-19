@@ -116,11 +116,8 @@ beforeAll(async () => {
 		sessionDir: h.sessionDir, permissionPreset: "full-access", ackTimeoutMs: 5_000, onPublished() {},
 		onUpdate: () => { track(); changes.emit("change"); },
 		onError: (error) => { errors.push(error); changes.emit("change"); },
-		onWorkEvent: (workId, event) => watcher.observe(workId, event),
-		onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
-		onLifecycle: (workId, lifecycle) => watcher.lifecycle(workId, lifecycle),
-		children: (workId) => watcher.children(workId),
-		onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
+		// Bug 636: the same watcher hooks the gateway wires in src/main.ts.
+		...watcher.routerHooks(),
 	});
 	store.createConversation("main", "main");
 	store.setThread("main", mainPath());
@@ -289,10 +286,14 @@ test("T18-F a lost Stop answer: the engine ran the Stop but without its receipt 
 	watcher.evaluate();
 	expect(receiptOf(work)).toEqual([]);
 	expect(closes(work)).toBe(0);
-	// Any closure (housekeeping's state read after the lost answer) came only after every owned execution had ended.
-	for (const transition of transitions.filter((t) => t.workId === work.id)) expect(transition.alive).toEqual({ bg: false, mon: false, block: false });
 	console.log(`T18_CONTRACT_EVIDENCE ${JSON.stringify({ case: "F lost answer", commands: store.listWorkCommands(work.id).map((c) => `${c.kind}:${c.delivery}`),
 		work: { status: store.getWork(work.id)?.status, reason: store.getWork(work.id)?.statusReason }, verdict: watcher.verdict(store.getWork(work.id) ?? work), transitions: transitions.filter((t) => t.workId === work.id) })}`);
+	// Any closure (housekeeping's state read after the lost answer) came only after every owned execution had ended. Sending the interrupt
+	// marks the work unknown (interrupt_unconfirmed, src/work.ts transmit) while its executions still run, so only closures are checked;
+	// work 567c0b80's watcher judges again on every lifecycle state change and so can record that earlier transition.
+	for (const transition of transitions.filter((t) => t.workId === work.id && ["cancelled", "failed", "completed"].includes(t.status))) {
+		expect(transition.alive).toEqual({ bg: false, mon: false, block: false });
+	}
 });
 
 test("T18-A elapsed time never confirms a Stop: a work with a known child count closes only after its executions really ended", async () => {

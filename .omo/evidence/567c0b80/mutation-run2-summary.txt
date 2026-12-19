@@ -1,0 +1,13 @@
+# 2차 뮤테이션 실행(1차에서 실패한 heavy-slot·work-bounds와 heavy-slots, 새 무작위 시드)
+# 결과: 3개 파일 모두 통과, 살아남은 변이 0 (heavy-slot 16/16, heavy-slots 8/8, work-bounds 20/20)
+
+MUTATION_RUN contract engine <사용자 캐시>/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+MUTATION_SEED seed=307181403 sample=16 candidates=184 excluded=2
+MUTATION_RESULT seed=307181403 killed=16/16 ms=20543
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-19T092831.048Z-heavy-slot-seed307181403.json
+MUTATION_SEED seed=912327294 sample=8 candidates=62
+MUTATION_RESULT seed=912327294 killed=8/8 ms=788
+MUTATION_SEED seed=1016485131 sample=20 candidates=90 excluded=1
+MUTATION_RESULT seed=1016485131 killed=20/20 ms=4290
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-stall-watch-567c0b80/.omo/evidence/mutation/2026-12-19T092836.269Z-work-bounds-seed1016485131.json
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=26

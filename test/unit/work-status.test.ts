@@ -171,7 +171,7 @@ test("empty heavy source does not change the serialized board", () => {
 	const activity = { activity: idle };
 	const watcher = judge(store);
 	const baseline = new WorkStatusFeed(store, activity, watcher, () => {}).refresh();
-	const empty = new WorkStatusFeed(store, activity, watcher, () => {}, () => ({ holders: [], waiting: [] })).refresh();
+	const empty = new WorkStatusFeed(store, activity, watcher, () => {}, () => ({ holders: [], waiting: [], ended: [] })).refresh();
 	expect(JSON.stringify(empty)).toBe(JSON.stringify(baseline));
 	expect(empty.items.every((item) => !Object.hasOwn(item, "heavy"))).toBe(true);
 	expect(empty.slots[0]).not.toHaveProperty("heavy");
@@ -186,9 +186,12 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	const startedAt = "2026-12-03T00:00:00.000Z";
 	let snapshot: HeavySnapshot = {
 		holders: [
-			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session, root: null },
-			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl", root: null },
+			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session, root: null, deadline: "2026-12-03T01:30:00.000Z" },
+			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl", root: null, deadline: null },
 		],
+		// Work 567c0b80: an ended run of the session is for the work watcher; the card shows only holding and waiting.
+		ended: [{ pid: 49792, kind: "android", command: "ended command", startedAt, session, root: null, endedAt: startedAt, exitCode: 0, signal: null,
+			timedOut: false, limitMs: 60_000 }],
 		waiting: [
 			{ pid: 49789, kind: "mutation", command: "bun run mutation", startedAt, session, root: null },
 			{ pid: 49790, kind: "omo-check", command: "bun run check", startedAt, session: "main.jsonl", root: null },
@@ -209,8 +212,10 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	expect(frame.items.find(({ id }) => id === unrelated.id)).not.toHaveProperty("heavy");
 	expect(frame).not.toHaveProperty("heavy");
 	const wire = JSON.stringify(frame);
-	for (const hidden of ["/secret/sessions", ".jsonl", '"pid"', "49787", "unowned command", "missing session command"]) expect(wire).not.toContain(hidden);
-	snapshot = { holders: [], waiting: [] };
+	for (const hidden of ["/secret/sessions", ".jsonl", '"pid"', "49787", "unowned command", "missing session command", "ended command", "deadline", "endedAt"]) {
+		expect(wire).not.toContain(hidden);
+	}
+	snapshot = { holders: [], waiting: [], ended: snapshot.ended };
 	const cleared = feed.refresh();
 	expect(cleared.rev).toBe(frame.rev + 1);
 	expect(cleared.items.every((item) => !Object.hasOwn(item, "heavy"))).toBe(true);
@@ -236,8 +241,9 @@ test("bug 558: a sub-task's heavy use shows on the card of the work or main sess
 	const child = "2026-12-05T12-42-24.752Z_f1739909.jsonl";
 	const snapshot: HeavySnapshot = {
 		holders: [
-			{ pid: 1, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt, session: child, root: "work-id" },
+			{ pid: 1, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt, session: child, root: "work-id", deadline: null },
 		],
+		ended: [],
 		waiting: [
 			{ pid: 2, kind: "test", command: "main child test", startedAt, session: "main-child.jsonl", root: "main-id" },
 			{ pid: 3, kind: "test", command: "own test", startedAt, session: "zgw-work-a.jsonl", root: null },

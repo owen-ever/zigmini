@@ -135,7 +135,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(judge(null, null).state, "unknown");
 		deepStrictEqual([judge({ active: 0, at: t0 }).state, judge({ active: 0, at: t0 }).reason], ["cancelled", "cancel_stopped"]);
 		deepStrictEqual([judge({ active: 0, at: t0 }, null).state, judge({ active: 0, at: t0 }, null).reason], ["unknown", "cancel_unconfirmed"]);
-		strictEqual(judge({ active: 1, at: t0 }).reason, "children_running");
+		// Work 567c0b80: running children keep the cancel open; a day later the stall rules wake main about the wait (outside-slot limit).
+		deepStrictEqual([judge({ active: 1, at: t0 }).state, judge({ active: 1, at: t0 }).reason], ["unresponsive", "stall_outside_slot"]);
 	} },
 	{ name: "listing a finished holder delivers one turn-free command to the waiting work only", run: (m) => withRouter(m, async (t) => {
 		const [holder, waiter, , other] = t.works(4);

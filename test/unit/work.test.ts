@@ -644,6 +644,40 @@ test("typed pre-prompt host_memory_pressure preserves pending and only explicit 
 	await expect(h.router.request(h.request("send", { work_id: work.id, retry_command_id: command.id, instructions: "wrong" }))).rejects.toThrow("invalid_retry");
 });
 
+// Work 567c0b80: main can send an instruction that needs no report; the stored payload says so with report "none".
+test("send with no_report stores report none and refuses a non-boolean flag or a retry with it", async () => {
+	const h = setup();
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const quiet = await h.router.request(h.request("send", { work_id: work.id, instructions: "wait for a later instruction", no_report: true })) as { command: WorkCommand };
+	expect(quiet.command.payload).toEqual({ instructions: "wait for a later instruction", report: "none" });
+	const plain = await h.router.request(h.request("send", { work_id: work.id, instructions: "next", no_report: false })) as { command: WorkCommand };
+	expect(plain.command.payload).toEqual({ instructions: "next" });
+	const before = h.store.listWorkCommands(work.id).length;
+	const refused: unknown[] = [];
+	for (const payload of [{ work_id: work.id, instructions: "x", no_report: "yes" }, { work_id: work.id, retry_command_id: command.id, no_report: true }]) {
+		const response = await h.http(h.request("send", payload));
+		refused.push([response.status, ((await response.json()) as { error?: string }).error]);
+	}
+	expect(refused).toEqual([[400, "invalid_no_report"], [400, "invalid_retry"]]);
+	expect(h.store.listWorkCommands(work.id)).toHaveLength(before);
+});
+
+test("main's zgw_work_send tool offers an optional boolean no_report", () => {
+	type Api = Parameters<typeof taskControl>[0];
+	type Tool = Parameters<Api["registerTool"]>[0];
+	const tools = new Map<string, Tool>();
+	taskControl({
+		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
+		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		on() {}, registerTool(tool) { tools.set(tool.name, tool); }, appendEntry() {},
+	});
+	const parameters = tools.get("zgw_work_send")?.parameters as { properties: Record<string, { type?: string; description?: string }>; required: string[] };
+	expect(parameters.properties.no_report?.type).toBe("boolean");
+	expect(parameters.properties.no_report?.description).toBeString();
+	expect(parameters.required).toEqual(["work_id"]);
+});
+
 test("same-work transmission serializes only to ACK and reuses the fixed worker path and model", async () => {
 	const h = setup();
 	h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "chosen" }));
