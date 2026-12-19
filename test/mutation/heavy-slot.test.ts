@@ -9,13 +9,18 @@ import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/heavy-slot.guards.t
 // The shared runMutant copies src/ only, so this run copies host/heavy-slot.ts and its dependencies to a temp
 // tree, changes one line, and runs the guards against the import and the subprocess of that copy.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts") };
+// Work 567c0b80: the guards now run real command groups (limit, grace kill, perl alarm, three signals), so the unmutated control takes
+// about 4 s; the mutant limit stays ten times the control (runControl's rule) and the run stays inside the 300 s file limit.
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts"), timeoutMs: 45_000 };
 
 // Bug 520 replaced the four race-only `force: true` removals with discard(), whose final removal has no force flag.
 const EQUIVALENT: Record<string, string> = {
 	// Work 63902443 (bug 607 sweep).
 	"host/heavy-slot.ts#statement-deletion#0#return false;#copy2":
 		"isLeftover's catch (heavy-slot.ts:125): without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+	// Work 567c0b80.
+	"host/heavy-slot.ts#relational-flip#0#while (groupAlive(pgid) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);":
+		"untilGone's wall-clock bound: `<=` instead of `<` differs only when Date.now() equals the bound to the millisecond, and then adds one more 50 ms poll of a group that is still alive; the signals sent and the result do not change",
 };
 
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {

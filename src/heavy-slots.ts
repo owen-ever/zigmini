@@ -5,8 +5,26 @@ import { runtimeHome, type Env } from "./runtime/paths.ts";
 const KINDS = ["android", "test", "mutation", "omo-check"] as const;
 export type Kind = typeof KINDS[number];
 export const SLOT_INFO_FILE = "info.json";
+/** Work 567c0b80: the limit and deadline of the run that holds a slot, written beside info.json in the same claim. */
+export const SLOT_RUN_FILE = "run.json";
 export const EXCLUSIVE_WAIT = "exclusive-wait";
 export const WAIT_MARKER = /^\.wait-([1-9]\d*)\.json$/;
+/** Work 567c0b80: `.end-<startedAt ms>-<pid>.json`, the end record of a run that held a slot. */
+export const END_MARKER = /^\.end-(\d+)-([1-9]\d*)\.json$/;
+
+const MINUTE_MS = 60_000;
+/**
+ * The default time limit of one heavy run by kind; `bun run heavy <kind> --limit <minutes>` overrides it for one run.
+ * Work 567c0b80: 1.5 x the longest normal run on 2026-12-18 KST (.omo/evidence/567c0b80/heavy-run-durations-20261218.md),
+ * rounded up to 10 minutes and at least 30 minutes: test 99.8 min -> 150, android 5.6 min -> 30, omo-check 13.8 min
+ * (2 runs) -> 30. mutation 26.8 min, but the mutation runner limits its own run to 60 minutes (scripts/mutation-run.ts
+ * ZGW_MUTATION_TOTAL_S) plus the contract engine build, so 90. A command that needs longer passes --limit.
+ */
+export const HEAVY_LIMIT_MS: Readonly<Record<Kind, number>> = {
+	test: 150 * MINUTE_MS, android: 30 * MINUTE_MS, mutation: 90 * MINUTE_MS, "omo-check": 30 * MINUTE_MS,
+};
+/** How long an end record stays: the gateway work watcher reads ended runs of the last day only. */
+export const END_KEEP_MS = 24 * 60 * MINUTE_MS;
 
 export interface SlotInfo {
 	readonly v: 1;
@@ -20,6 +38,27 @@ export interface SlotInfo {
 	 * older gateways read (a spawned session's own file name never matched a card there anyway).
 	 */
 	readonly root?: string;
+}
+
+/** Work 567c0b80: run.json in every slot a run claimed. info.json keeps its five or six keys for older gateways. */
+export interface SlotRun {
+	readonly v: 1;
+	readonly limitMs: number;
+	readonly deadline: string;
+}
+
+/**
+ * Work 567c0b80: the end record of a run that held a slot, written by host/heavy-slot.ts when the run ends. `exitCode` and
+ * `signal` are the command's own exit code or signal when it ended by itself; when heavy-slot stopped it, `exitCode` is
+ * null and `signal` is the signal heavy-slot received (null for its own limit). `timedOut` is true for the run's own limit
+ * and for SIGALRM (the alarm of a caller's `perl -e 'alarm ...'` wrapper).
+ */
+export interface HeavyEndRecord extends SlotInfo {
+	readonly endedAt: string;
+	readonly exitCode: number | null;
+	readonly signal: string | null;
+	readonly timedOut: boolean;
+	readonly limitMs: number;
 }
 
 export function heavySlotsDir(env: Env): string {
@@ -99,6 +138,25 @@ export function slotInfo(kind: Kind, command: readonly string[], env: Env, now: 
 	};
 }
 
+export function slotRun(limitMs: number, now: Date): SlotRun {
+	return { v: 1, limitMs, deadline: new Date(now.valueOf() + limitMs).toISOString() };
+}
+
+export function endRecordName(startedAt: string, pid: number): string {
+	return `.end-${Date.parse(startedAt)}-${pid}.json`;
+}
+
+/** An ISO time as Date#toISOString writes it, or null. */
+function isoTime(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	const time = new Date(value);
+	return Number.isFinite(time.valueOf()) && time.toISOString() === value ? value : null;
+}
+
+function isLimit(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
 export function slotOwner(path: string): number | null {
 	try {
 		const pid = Number(readFileSync(join(path, "pid"), "utf8").trim());
@@ -110,20 +168,54 @@ export function slotOwner(path: string): number | null {
 
 function readInfo(path: string): SlotInfo | null {
 	try {
+		return infoOf(JSON.parse(readFileSync(path, "utf8")));
+	} catch {
+		return null;
+	}
+}
+
+/** A display record with exactly the five keys, or six with `root`, that every gateway reads; null for anything else. */
+function infoOf(value: unknown): SlotInfo | null {
+	if (!value || typeof value !== "object") return null;
+	const keys = Object.keys(value).length;
+	if (keys !== 5 && !(keys === 6 && "root" in value)) return null;
+	if (!("v" in value && "kind" in value && "command" in value && "startedAt" in value && "session" in value)) return null;
+	const { v, kind, command, startedAt, session } = value;
+	const root = "root" in value ? sessionName(value.root) : null;
+	if (keys === 6 && root === null) return null;
+	if (v !== 1 || typeof kind !== "string" || !isKind(kind)) return null;
+	if (typeof command !== "string" || [...command].length > 80 || typeof startedAt !== "string") return null;
+	const time = new Date(startedAt);
+	if (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;
+	if (session !== null && sessionName(session) === null) return null;
+	return { v, kind, command, startedAt, session: session as string | null, ...(root ? { root } : {}) };
+}
+
+/** The deadline of a valid run record, or null. */
+function readRun(path: string): string | null {
+	try {
+		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+		if (!value || typeof value !== "object" || Object.keys(value).length !== 3) return null;
+		if (!("v" in value && "limitMs" in value && "deadline" in value) || value.v !== 1 || !isLimit(value.limitMs)) return null;
+		return isoTime(value.deadline);
+	} catch {
+		return null;
+	}
+}
+
+/** A strictly valid end record: the display record plus exactly the five end keys. */
+export function readEndRecord(path: string): HeavyEndRecord | null {
+	try {
 		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
 		if (!value || typeof value !== "object") return null;
-		const keys = Object.keys(value).length;
-		if (keys !== 5 && !(keys === 6 && "root" in value)) return null;
-		if (!("v" in value && "kind" in value && "command" in value && "startedAt" in value && "session" in value)) return null;
-		const { v, kind, command, startedAt, session } = value;
-		const root = "root" in value ? sessionName(value.root) : null;
-		if (keys === 6 && root === null) return null;
-		if (v !== 1 || typeof kind !== "string" || !isKind(kind)) return null;
-		if (typeof command !== "string" || [...command].length > 80 || typeof startedAt !== "string") return null;
-		const time = new Date(startedAt);
-		if (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;
-		if (session !== null && sessionName(session) === null) return null;
-		return { v, kind, command, startedAt, session: session as string | null, ...(root ? { root } : {}) };
+		if (!("endedAt" in value && "exitCode" in value && "signal" in value && "timedOut" in value && "limitMs" in value)) return null;
+		const { endedAt, exitCode, signal, timedOut, limitMs, ...rest } = value;
+		const info = infoOf(rest);
+		const ended = isoTime(endedAt);
+		if (info === null || ended === null || typeof timedOut !== "boolean" || !isLimit(limitMs)) return null;
+		if (exitCode !== null && !Number.isSafeInteger(exitCode)) return null;
+		if (signal !== null && !(typeof signal === "string" && /^SIG[A-Z0-9]+$/.test(signal))) return null;
+		return { ...info, endedAt: ended, exitCode: exitCode as number | null, signal: signal as string | null, timedOut, limitMs };
 	} catch {
 		return null;
 	}
@@ -143,14 +235,28 @@ export interface HeavyHolder extends Omit<HeavyWait, "kind"> {
 	/** A legacy total-only claim can be observed between the total and kind renames. */
 	readonly kind: Kind | null;
 	readonly slots: readonly string[];
+	/** Work 567c0b80: from run.json of the kind slot; null for a holder started by an older copy of the tool. */
+	readonly deadline: string | null;
+}
+
+/** Work 567c0b80: a run that held a slot and has ended, from its end record; `pid` is the heavy-slot process. */
+export interface HeavyEnd extends HeavyWait {
+	readonly startedAt: string;
+	readonly endedAt: string;
+	readonly exitCode: number | null;
+	readonly signal: string | null;
+	readonly timedOut: boolean;
+	readonly limitMs: number;
 }
 
 export interface HeavySnapshot {
 	readonly holders: readonly HeavyHolder[];
 	readonly waiting: readonly HeavyWait[];
+	/** Runs that ended within END_KEEP_MS, in end order. */
+	readonly ended: readonly HeavyEnd[];
 }
 
-const EMPTY: HeavySnapshot = { holders: [], waiting: [] };
+const EMPTY: HeavySnapshot = { holders: [], waiting: [], ended: [] };
 
 function infoFields(info: SlotInfo | null): Pick<HeavyWait, "command" | "startedAt" | "session" | "root"> {
 	return { command: info?.command ?? null, startedAt: info?.startedAt ?? null, session: info?.session ?? null, root: info?.root ?? null };
@@ -160,19 +266,32 @@ function byStart(a: Omit<HeavyWait, "kind">, b: Omit<HeavyWait, "kind">): number
 	return (a.startedAt ?? "").localeCompare(b.startedAt ?? "") || a.pid - b.pid;
 }
 
-/** Reads live slots without reclaiming anything, including remnants from older host copies. */
-export function readHeavySlots(dir: string, alive: (pid: number) => boolean = isAlive): HeavySnapshot {
+/**
+ * Reads live slots and the end records of the last END_KEEP_MS before `now` without reclaiming or removing anything,
+ * including remnants from older host copies.
+ */
+export function readHeavySlots(dir: string, alive: (pid: number) => boolean = isAlive, now: number = Date.now()): HeavySnapshot {
 	let names: string[];
 	try {
 		names = readdirSync(dir).sort();
 	} catch {
 		return EMPTY;
 	}
-	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null }>();
+	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null; deadline: string | null }>();
 	const waiting = new Map<number, HeavyWait>();
+	const ended: HeavyEnd[] = [];
 	let exclusive: number | null = null;
 	for (const name of names) {
 		const path = join(dir, name);
+		const end = END_MARKER.exec(name);
+		if (end) {
+			const record = readEndRecord(path);
+			if (record && name === endRecordName(record.startedAt, Number(end[2])) && now - Date.parse(record.endedAt) <= END_KEEP_MS) {
+				const { endedAt, exitCode, signal, timedOut, limitMs } = record;
+				ended.push({ pid: Number(end[2]), kind: record.kind, ...infoFields(record), startedAt: record.startedAt, endedAt, exitCode, signal, timedOut, limitMs });
+			}
+			continue;
+		}
 		const marker = WAIT_MARKER.exec(name);
 		if (marker) {
 			const pid = Number(marker[1]);
@@ -189,21 +308,48 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			exclusive = pid;
 			continue;
 		}
-		const group = groups.get(pid) ?? { slots: [], kind: null, info: null };
+		const group = groups.get(pid) ?? { slots: [], kind: null, info: null, deadline: null };
 		group.slots.push(name);
 		const kind = match?.[1] ?? "";
 		if (isKind(kind)) {
 			group.kind = kind;
 			const info = readInfo(join(path, SLOT_INFO_FILE));
 			group.info = info?.kind === kind ? info : null;
+			group.deadline = readRun(join(path, SLOT_RUN_FILE));
 		}
 		groups.set(pid, group);
 	}
 	if (exclusive !== null && !waiting.has(exclusive)) {
 		waiting.set(exclusive, { pid: exclusive, kind: "mutation", ...infoFields(null) });
 	}
-	const holders = [...groups].map(([pid, { slots, kind, info }]) => ({ pid, kind, slots, ...infoFields(info) }));
-	return { holders: holders.sort(byStart), waiting: [...waiting.values()].sort(byStart) };
+	const holders = [...groups].map(([pid, { slots, kind, info, deadline }]) => ({ pid, kind, slots, ...infoFields(info), deadline }));
+	const byEnd = (a: HeavyEnd, b: HeavyEnd) => a.endedAt.localeCompare(b.endedAt) || a.pid - b.pid;
+	return { holders: holders.sort(byStart), waiting: [...waiting.values()].sort(byStart), ended: ended.sort(byEnd) };
+}
+
+/**
+ * Work 567c0b80: when a holder's run is stopped, in ms: its recorded deadline, else its start plus the default limit of its
+ * kind (a holder started by an older copy of the tool), else null.
+ */
+export function holderDeadline(holder: Pick<HeavyHolder, "kind" | "startedAt" | "deadline">): number | null {
+	if (holder.deadline !== null) return Date.parse(holder.deadline);
+	return holder.kind !== null && holder.startedAt !== null ? Date.parse(holder.startedAt) + HEAVY_LIMIT_MS[holder.kind] : null;
+}
+
+/**
+ * The heavy runs of one session: a command belongs to the session that ran it. A sub-task's command (bug 558) carries the
+ * id of its root session and belongs to the session whose file has that id in its header; `sessionId` reads it lazily,
+ * only when an item has a root. Used by the work-status cards and the gateway work watcher (work 567c0b80).
+ */
+export function heavyOwned(snapshot: HeavySnapshot, sessionPath: string, sessionId: (path: string) => string | null): {
+	readonly holding: readonly HeavyHolder[];
+	readonly waiting: readonly HeavyWait[];
+	readonly ended: readonly HeavyEnd[];
+} {
+	const file = basename(sessionPath);
+	let id: string | null | undefined;
+	const owns = ({ session, root }: Pick<HeavyWait, "session" | "root">) => root ? root === (id ??= sessionId(sessionPath)) : session === file;
+	return { holding: snapshot.holders.filter(owns), waiting: snapshot.waiting.filter(owns), ended: snapshot.ended.filter(owns) };
 }
 
 export class HeavySlotWatch {

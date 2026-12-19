@@ -1,5 +1,4 @@
-import { basename } from "node:path";
-import { readSessionHeader, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
+import { heavyOwned, readSessionHeader, type HeavySnapshot } from "./heavy-slots.ts";
 import type { ConversationActivity } from "./protocol.ts";
 import type { Store, WorkItem, WorkModel } from "./store.ts";
 import type { ChildModel, Verdict } from "./work-watch.ts";
@@ -84,17 +83,15 @@ export interface WorkStatusData {
 type HeavyOf = (sessionPath: string) => WorkStatusItem["heavy"];
 
 /**
- * A command belongs to the card of the session that ran it. A sub-task's command (bug 558) carries the id of its root
- * session and belongs to the card whose session file has that id in its header; [sessionId] reads it only then.
+ * A card shows the commands its session holds or waits for (ownership: heavyOwned). Ended runs are for the gateway work
+ * watcher (work 567c0b80) and do not show on a card.
  */
 function heavyOf(snapshot: HeavySnapshot | undefined, sessionId: (path: string) => string | null): HeavyOf {
 	return (sessionPath) => {
-		const file = basename(sessionPath);
-		let id: string | null | undefined;
-		const owns = ({ session, root }: Pick<HeavyWait, "session" | "root">) => root ? root === (id ??= sessionId(sessionPath)) : session === file;
-		const holding = (snapshot?.holders ?? []).flatMap(({ kind, slots, command, startedAt, ...owner }) =>
-			kind && owns(owner) ? [{ kind, slots, command, startedAt }] : []);
-		const waiting = (snapshot?.waiting ?? []).filter(owns).map(({ kind, command, startedAt }) => ({ kind, command, startedAt }));
+		if (!snapshot) return undefined;
+		const owned = heavyOwned(snapshot, sessionPath, sessionId);
+		const holding = owned.holding.flatMap(({ kind, slots, command, startedAt }) => kind ? [{ kind, slots, command, startedAt }] : []);
+		const waiting = owned.waiting.map(({ kind, command, startedAt }) => ({ kind, command, startedAt }));
 		return holding.length > 0 || waiting.length > 0 ? { holding, waiting } : undefined;
 	};
 }
