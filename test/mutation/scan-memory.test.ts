@@ -60,7 +60,7 @@ const PASS = [
 
 type Change = { readonly guard: string; readonly operator: string; readonly match: string; readonly replacement: string };
 
-const HELPERS = ["src/security/repo-scan.ts", "src/security/scan-cache.ts", "src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts",
+const HELPERS = ["src/security/repo-scan.ts", "src/security/scan-cache.ts", "src/security/dex-strings.ts", "src/security/image-text.ts", "src/security/terms.ts", "src/security/baseline.ts",
 	"src/runtime/paths.ts", "src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"];
 
 async function killEveryChange(group: string, changes: readonly Change[]) {

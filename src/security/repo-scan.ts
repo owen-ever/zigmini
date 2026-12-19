@@ -6,7 +6,8 @@
 //      one value per line, matched as a case-insensitive substring. It holds ids, tokens and addresses of that Mac.
 //   3. Generic patterns that need no personal value: MAC addresses, NAS volume paths and phone model numbers.
 //   4. Home folder paths (a macOS or Linux home followed by a user name). Write a home folder as ~ instead.
-// Binary files are read as their printable strings; a zip (the APK) is read entry by entry.
+// Binary files are read as their printable strings; a zip (the APK) is read entry by entry, and a PNG or JPEG without its
+// compressed pixel data (bug 642, image-text.ts).
 // The same checks cover every file git tracks and every object reachable from HEAD, dev and the tags (bug 163), run by test:all.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,6 +16,7 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { dexStrings } from "./dex-strings.ts";
+import { imageText } from "./image-text.ts";
 import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, candidates, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES } from "./terms.ts";
 import type { PrivateHit as TermHit, PrivateSet } from "./terms.ts";
 import { readBaseline, type BaselineAllow, type BaselineSource } from "./baseline.ts";
@@ -354,7 +356,8 @@ function isZip(file: string, bytes: Uint8Array): boolean {
 	return /\.(?:apk|zip|jar|aar)$/i.test(file) && bytes[0] === 0x50 && bytes[1] === 0x4b;
 }
 
-/** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"). */
+/** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"), a
+ * picture as the strings of its text-bearing parts. */
 export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): PrivateFinding[] {
 	if (isZip(file, bytes)) {
 		const findings: PrivateFinding[] = [];
@@ -376,6 +379,9 @@ export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): Pri
 			return found;
 		});
 	}
+	// Bug 642: compressed pixels hold email-shaped runs by chance; a malformed picture is read whole like any binary.
+	const image = imageText(bytes);
+	if (image !== null) return scanBinary(file, image, set);
 	if (isBinary(bytes)) return scanBinary(file, bytes, set);
 	const findings: PrivateFinding[] = [];
 	const body = new TextDecoder().decode(bytes);
