@@ -48,3 +48,9 @@ Seed 27 is the PNG the bug note reproduced with `zigmini scan` (exit 1, `byRule 
     `src/cli/scan.ts` survived (an observable change, no guard checked it). Added guard
     reveal-rows-carry-located-values-and-only-a-true-allowable-flag; it fails with that mutant and passes without it.
   - Both survivors are on lines this work did not change; the suites were selected because they watch repo-scan.ts.
+  - run 3 on ea59c7ff2 (after the EQUIVALENT entry and the new report guard): 13/13 files passed, 0 survivors, anchors missing=0.
+- Checks of ea59c7ff2 (changed after the test:all of 1645bb7f8: only test/mutation/private-strings.test.ts,
+  test/unit/security-scan-cli-report.guards.ts, CHANGELOG.md and evidence; no product code):
+  - heavy test: `tsc --noEmit` and test/unit/security-scan-cli-report, security-scan-cli, private-image, private-strings: 124 pass, 0 fail.
+  - heavy test: the unit files that load the changed guard file through security-scan-cli.guards.ts (security-scan-cli-allow, -baseline,
+    -probe, -sync, security-baseline-export): 78 pass, 0 fail.
