@@ -1,0 +1,12 @@
+# test-all-07fb0596.summary.txt
+on 07fb05961 (2026-12-19 22:30 KST): doc-links failure from the README alt text on origin/dev (see test-all-07fb0596-failure.md)
+pass=7296 fail=2
+(fail) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guide exists in `zigmini --help` [32.72ms]
+(fail) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guide exists in `zigmini --help` [32.72ms]
+TEST_SPLIT result shared=436 alone=5 failed=shared
+TREE_CHECK changed .omo/evidence/rule15-0b7186e6/test-all-07fb0596.raw.txt before=?? after=??
+TREE_CHECK result changed=1
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+EXIT=1
+END 2026-12-19 22:41:50 KST
