@@ -124,7 +124,23 @@ function capture(): { io: { cwd: string; out(text: string): void; err(text: stri
 	return { io: { cwd: "/nonexistent", out: (text) => out.push(text), err: (text) => err.push(text) }, out, err };
 }
 
-function summaryOf(out: readonly string[]): { verdict: string; files: number; docs: number; code: string[]; versions: string[] } {
+/** Bug 643: test/doc-tests.json of the fixture repos: two documentation tests, and CHANGELOG.md and .omo/ that no test reads. */
+const DOC_TESTS = { tests: ["test/unit/doc-links.test.ts", "test/unit/manual.test.ts"], untested: [".omo/", "CHANGELOG.md"] };
+const NO_DOC_TESTS = { docTests: [], tests: [] };
+
+/** withRepo, plus test/doc-tests.json on dev and merged into the tested feat branch. */
+async function withDocTests(run: (repo: string, tested: string) => Promise<void>): Promise<void> {
+	await withRepo(async (repo) => {
+		await commit(repo, { "test/doc-tests.json": `${JSON.stringify(DOC_TESTS, null, 2)}\n`, "README.md": "# Demo\n\nRun `zigmini status`.\n" }, "doc tests");
+		await git(repo, "checkout", "-q", "feat");
+		await git(repo, "merge", "-q", "--no-edit", "dev");
+		const tested = await git(repo, "rev-parse", "HEAD");
+		await git(repo, "checkout", "-q", "dev");
+		await run(repo, tested);
+	});
+}
+
+function summaryOf(out: readonly string[]): { verdict: string; files: number; docs: number; code: string[]; versions: string[]; docTests: string[]; tests: string[] } {
 	const line = out.join("").split("\n").find((text) => text.startsWith("MERGE_CHECK_SUMMARY "));
 	if (line === undefined) throw new Error("no summary line");
 	return JSON.parse(line.slice("MERGE_CHECK_SUMMARY ".length));
@@ -140,15 +156,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(code.map(c.isDocPath)).toEqual(code.map(() => false));
 	} },
 	{ name: "verdict exit codes and summary line", run: ({ classify: c }) => {
-		expect([c.verdictExit("same"), c.verdictExit("docs_only"), c.verdictExit("code"), c.verdictExit("conflict")]).toEqual([0, 0, 1, 3]);
-		expect(c.MERGE_CHECK_EXIT).toEqual({ noRetest: 0, retest: 1, error: 2, conflict: 3 });
-		expect(c.summaryLine({ verdict: "code", files: ["docs/a.md", "src/b.ts", "package.json"], docs: ["docs/a.md"], versions: ["package.json"], code: ["src/b.ts"], conflicts: [] }))
-			.toBe('MERGE_CHECK_SUMMARY {"verdict":"code","files":3,"docs":1,"code":["src/b.ts"],"versions":["package.json"]}');
+		expect([c.verdictExit("same"), c.verdictExit("docs_only"), c.verdictExit("code"), c.verdictExit("conflict"), c.verdictExit("doc_tests")])
+			.toEqual([0, 0, 1, 3, 4]);
+		expect(c.MERGE_CHECK_EXIT).toEqual({ noRetest: 0, retest: 1, error: 2, conflict: 3, docTests: 4 });
+		expect(c.summaryLine({ verdict: "code", files: ["docs/a.md", "src/b.ts", "package.json"], docs: ["docs/a.md"], docTests: ["docs/a.md"], tests: ["test/unit/a.test.ts"],
+			versions: ["package.json"], code: ["src/b.ts"], conflicts: [] }))
+			.toBe('MERGE_CHECK_SUMMARY {"verdict":"code","files":3,"docs":1,"code":["src/b.ts"],"versions":["package.json"],"docTests":["docs/a.md"],"tests":["test/unit/a.test.ts"]}');
 	} },
 	{ name: "docs-only target move needs no retest", run: ({ classify: c }) => withRepo(async (repo, tested) => {
 		await commit(repo, { "docs/x.md": "doc 2\n", "CHANGELOG.md": "# Changelog\n- entry\n" }, "docs");
 		const result = await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" });
-		expect(result).toEqual({ verdict: "docs_only", files: ["CHANGELOG.md", "docs/x.md"], docs: ["CHANGELOG.md", "docs/x.md"], versions: [], code: [], conflicts: [] });
+		expect(result).toEqual({ verdict: "docs_only", files: ["CHANGELOG.md", "docs/x.md"], docs: ["CHANGELOG.md", "docs/x.md"], ...NO_DOC_TESTS, versions: [], code: [], conflicts: [] });
 		expect(c.verdictExit(result.verdict)).toBe(0);
 	}) },
 	{ name: "code target move needs retest", run: ({ classify: c }) => withRepo(async (repo, tested) => {
@@ -162,7 +180,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await git(repo, "merge", "-q", "--no-edit", "dev");
 		const tested = await git(repo, "rev-parse", "HEAD");
 		expect(await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" }))
-			.toEqual({ verdict: "same", files: [], docs: [], versions: [], code: [], conflicts: [] });
+			.toEqual({ verdict: "same", files: [], docs: [], ...NO_DOC_TESTS, versions: [], code: [], conflicts: [] });
 	}) },
 	{ name: "branch edits after the test are counted", run: ({ classify: c }) => withRepo(async (repo, tested) => {
 		await git(repo, "checkout", "-q", "feat");
@@ -176,7 +194,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "conflict is reported", run: ({ classify: c }) => withRepo(async (repo, tested) => {
 		await commit(repo, { "src/a.ts": "one\ntwo\nthree\nFOUR\n" }, "same line");
 		const result = await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" });
-		expect(result).toEqual({ verdict: "conflict", files: ["src/a.ts"], docs: [], versions: [], code: [], conflicts: ["src/a.ts"] });
+		expect(result).toEqual({ verdict: "conflict", files: ["src/a.ts"], docs: [], ...NO_DOC_TESTS, versions: [], code: [], conflicts: ["src/a.ts"] });
 		expect(c.verdictExit(result.verdict)).toBe(3);
 	}) },
 	{ name: "bad refs reject with the git error", run: ({ classify: c }) => withRepo(async (repo, tested) => {
@@ -248,13 +266,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await commit(repo, { "docs/x.md": "doc 2\n" }, "docs");
 		const docs = capture();
 		expect(await cli.runMergeCheck(args, docs.io)).toBe(0);
-		expect([summaryOf(docs.out), docs.err]).toEqual([{ verdict: "docs_only", files: 1, docs: 1, code: [], versions: [] }, []]);
+		expect([summaryOf(docs.out), docs.err]).toEqual([{ verdict: "docs_only", files: 1, docs: 1, code: [], versions: [], ...NO_DOC_TESTS }, []]);
 		expect(docs.out.join("")).toContain("다시 시험하지 않아도 됩니다.");
 		expect(docs.out.join("")).not.toContain("버전 값만 바뀐 파일:");
 		await commit(repo, { "src/b.ts": "b\n" }, "code");
 		const code = capture();
 		expect(await cli.runMergeCheck(args, code.io)).toBe(1);
-		expect(summaryOf(code.out)).toEqual({ verdict: "code", files: 2, docs: 1, code: ["src/b.ts"], versions: [] });
+		expect(summaryOf(code.out)).toEqual({ verdict: "code", files: 2, docs: 1, code: ["src/b.ts"], versions: [], ...NO_DOC_TESTS });
 		expect(code.out.join("")).toContain("코드가 바뀌었습니다. 최종 시험을 다시 돌립니다.\n  src/b.ts\n");
 		await commit(repo, { "src/a.ts": "one\ntwo\nthree\nFOUR\n" }, "conflict");
 		const conflict = capture();
@@ -268,15 +286,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "release a: only the package.json version moved, so no retest", run: ({ cli }) => withRelease(async (repo, tested) => {
 		await commit(repo, { "package.json": pkg("1.1.0") }, "release");
 		const r = await cliCheck(cli, repo, tested);
-		expect([r.exit, r.summary, r.err]).toEqual([0, { verdict: "docs_only", files: 1, docs: 0, code: [], versions: ["package.json"] }, []]);
+		expect([r.exit, r.summary, r.err]).toEqual([0, { verdict: "docs_only", files: 1, docs: 0, code: [], versions: ["package.json"], ...NO_DOC_TESTS }, []]);
 		expect(r.text).toContain("다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다.\n버전 값만 바뀐 파일:\n  package.json\n");
 	}) },
 	{ name: "release b: version plus a docs file needs no retest", run: ({ classify: c, cli }) => withRelease(async (repo, tested) => {
 		await commit(repo, { "package.json": pkg("1.1.0"), "docs/x.md": "doc 2\n" }, "release");
 		const r = await cliCheck(cli, repo, tested);
-		expect([r.exit, r.summary]).toEqual([0, { verdict: "docs_only", files: 2, docs: 1, code: [], versions: ["package.json"] }]);
+		expect([r.exit, r.summary]).toEqual([0, { verdict: "docs_only", files: 2, docs: 1, code: [], versions: ["package.json"], ...NO_DOC_TESTS }]);
 		expect(await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" })).toEqual({ verdict: "docs_only", files: ["docs/x.md", "package.json"],
-			docs: ["docs/x.md"], versions: ["package.json"], code: [], conflicts: [] });
+			docs: ["docs/x.md"], ...NO_DOC_TESTS, versions: ["package.json"], code: [], conflicts: [] });
 	}) },
 	{ name: "release c: version plus another package.json field needs a retest", run: ({ cli }) => withRelease(async (repo, tested) => {
 		await commit(repo, { "package.json": pkg("1.1.0", { scripts: { test: "bun test", lint: "tsc" } }) }, "release with script");
@@ -286,7 +304,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "release d: only versionCode and versionName in the Kotlin build file need no retest", run: ({ cli }) => withRelease(async (repo, tested) => {
 		await commit(repo, { "android/app/build.gradle.kts": kts(51, "1.1.0-beta") }, "android version");
 		const r = await cliCheck(cli, repo, tested);
-		expect([r.exit, r.summary]).toEqual([0, { verdict: "docs_only", files: 1, docs: 0, code: [], versions: ["android/app/build.gradle.kts"] }]);
+		expect([r.exit, r.summary]).toEqual([0, { verdict: "docs_only", files: 1, docs: 0, code: [], versions: ["android/app/build.gradle.kts"], ...NO_DOC_TESTS }]);
 		expect(r.text).toContain("버전 값만 바뀐 파일:\n  android/app/build.gradle.kts\n");
 	}) },
 	{ name: "release e: version plus a code file needs a retest", run: ({ classify: c, cli }) => withRelease(async (repo, tested) => {
@@ -315,8 +333,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect([changed.verdict, changed.versions, changed.code]).toEqual(["code", ["web/package.json"], ["host/app/build.gradle", "tools/package.json"]]);
 		const from = `${tested}^{tree}`;
 		expect(await c.classifyChanges(repo, from, "dev", ["README.md", "web/package.json", "src/a.ts", "package.json"]))
-			.toEqual({ docs: ["README.md"], versions: ["web/package.json"], code: ["src/a.ts", "package.json"] });
-		expect(await c.classifyChanges(repo, from, "no-such-ref", ["web/package.json"])).toEqual({ docs: [], versions: [], code: ["web/package.json"] });
+			.toEqual({ docs: ["README.md"], ...NO_DOC_TESTS, versions: ["web/package.json"], code: ["src/a.ts", "package.json"] });
+		expect(await c.classifyChanges(repo, from, "no-such-ref", ["web/package.json"])).toEqual({ docs: [], ...NO_DOC_TESTS, versions: [], code: ["web/package.json"] });
 	}) },
 	{ name: "an added or deleted Gradle file of version lines only, a package.json array and invalid JSON are code", run: ({ classify: c }) => withRelease(async (repo) => {
 		const list = (version: string) => `[\n  {\n    "version": "${version}"\n  }\n]\n`;
@@ -325,7 +343,71 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await git(repo, "rm", "-q", "old/build.gradle");
 		const two = await commit(repo, { "new/build.gradle.kts": "versionCode = 1\n", "list/package.json": list("1.1.0"), "bad/package.json": trailing("1.1.0") }, "two");
 		const paths = ["new/build.gradle.kts", "old/build.gradle", "list/package.json", "bad/package.json"];
-		expect(await c.classifyChanges(repo, one, two, paths)).toEqual({ docs: [], versions: [], code: paths });
+		expect(await c.classifyChanges(repo, one, two, paths)).toEqual({ docs: [], ...NO_DOC_TESTS, versions: [], code: paths });
+	}) },
+	{ name: "bug 643: parseDocTests accepts the list and refuses any other shape", run: ({ classify: c }) => {
+		expect(c.DOC_TESTS_FILE).toBe("test/doc-tests.json");
+		expect(c.parseDocTests(JSON.stringify(DOC_TESTS))).toEqual(DOC_TESTS);
+		expect(c.parseDocTests('{"tests":["test/contract/m.test.ts"],"untested":[]}')).toEqual({ tests: ["test/contract/m.test.ts"], untested: [] });
+		const refused: [string, string][] = [
+			["not json", "json"], ["null", "json"], ["[]", "json"], ['"tests"', "json"],
+			['{"untested":[]}', "tests"], ['{"tests":"test/unit/a.test.ts","untested":[]}', "tests"], ['{"tests":[],"untested":[]}', "tests"],
+			['{"tests":["src/a.ts"],"untested":[]}', "tests"], ['{"tests":["test/unit/a.test.ts","test/unit/b.guards.ts"],"untested":[]}', "tests"],
+			['{"tests":["test/../a.test.ts"],"untested":[]}', "tests"], ['{"tests":["test/unit/a.test.ts",""],"untested":[]}', "tests"],
+			['{"tests":["test/unit/a.test.ts",1],"untested":[]}', "tests"],
+			['{"tests":["test/unit/a.test.ts"]}', "untested"], ['{"tests":["test/unit/a.test.ts"],"untested":["../x"]}', "untested"],
+			['{"tests":["test/unit/a.test.ts"],"untested":[""]}', "untested"], ['{"tests":["test/unit/a.test.ts"],"untested":{}}', "untested"],
+		];
+		for (const [text, field] of refused) expect(() => c.parseDocTests(text)).toThrow(`doc_tests_invalid:${field}`);
+	} },
+	{ name: "bug 643: untestedDoc matches a folder prefix or one exact path", run: ({ classify: c }) => {
+		const list = c.parseDocTests(JSON.stringify(DOC_TESTS));
+		const cases: [string, boolean][] = [[".omo/evidence/x.json", true], [".omo/", true], ["CHANGELOG.md", true], ["docs/CHANGELOG.md", false],
+			["CHANGELOG.md.bak", false], [".omo-x/a.md", false], ["README.md", false], ["docs/patch-notes-next.md", false]];
+		expect(cases.map(([path]) => c.untestedDoc(list, path))).toEqual(cases.map(([, expected]) => expected));
+	} },
+	{ name: "bug 643: a README change that a documentation test reads gives doc_tests, exit 4 and the test command", run: ({ classify: c, cli }) => withDocTests(async (repo, tested) => {
+		// Before bug 643 this README change (like merge fee4968b) was docs_only with exit 0, so no test ran before dev.
+		await commit(repo, { "README.md": "# Demo\n\n![Zig, the zigmini agent icon](docs/zig.png)\n\nRun `zigmini status`.\n", "CHANGELOG.md": "# Changelog\n- readme\n" }, "readme");
+		const r = await cliCheck(cli, repo, tested);
+		expect([r.exit, r.summary, r.err]).toEqual([4, { verdict: "doc_tests", files: 2, docs: 2, code: [], versions: [], docTests: ["README.md"], tests: DOC_TESTS.tests }, []]);
+		expect(r.text).toContain("시험이 읽는 문서가 바뀌었습니다. 문서 시험만 돌립니다. dev 머지 전 zigmini scan은 그대로 합니다.\n  README.md\n"
+			+ "돌릴 명령:\n  bun test test/unit/doc-links.test.ts test/unit/manual.test.ts\n");
+		expect(r.text).not.toContain("다시 시험하지 않아도 됩니다.");
+		expect(r.text).not.toContain("버전 값만 바뀐 파일:");
+		expect(await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" })).toEqual({ verdict: "doc_tests", files: ["CHANGELOG.md", "README.md"],
+			docs: ["CHANGELOG.md", "README.md"], docTests: ["README.md"], tests: DOC_TESTS.tests, versions: [], code: [], conflicts: [] });
+		await commit(repo, { "src/b.ts": "b\n" }, "code");
+		const code = await cliCheck(cli, repo, tested);
+		expect([code.exit, code.summary.verdict, code.summary.code, code.summary.docTests]).toEqual([1, "code", ["src/b.ts"], ["README.md"]]);
+	}) },
+	{ name: "bug 643: only untested documentation or a version value stays docs_only with exit 0", run: ({ cli }) => withDocTests(async (repo, tested) => {
+		await commit(repo, { "CHANGELOG.md": "# Changelog\n- entry\n", ".omo/evidence/x.json": "{}\n" }, "notes");
+		const r = await cliCheck(cli, repo, tested);
+		expect([r.exit, r.summary]).toEqual([0, { verdict: "docs_only", files: 2, docs: 2, code: [], versions: [], ...NO_DOC_TESTS }]);
+		expect(r.text).toContain("다시 시험하지 않아도 됩니다.");
+		expect(r.text).not.toContain("돌릴 명령:");
+	}) },
+	{ name: "bug 643: the list comes from the merged tree, a changed docs/ file counts, and a broken list is an error", run: ({ classify: c, cli }) => withRepo(async (repo, tested) => {
+		await commit(repo, { "test/doc-tests.json": `${JSON.stringify(DOC_TESTS)}\n`, "docs/x.md": "doc 2\n" }, "list and docs");
+		const both = await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" });
+		expect([both.verdict, both.code, both.docTests, both.tests]).toEqual(["code", ["test/doc-tests.json"], ["docs/x.md"], DOC_TESTS.tests]);
+		await git(repo, "checkout", "-q", "feat");
+		await git(repo, "merge", "-q", "--no-edit", "dev");
+		const merged = await git(repo, "rev-parse", "HEAD");
+		await git(repo, "checkout", "-q", "dev");
+		await commit(repo, { "docs/img/a.png": "png\n" }, "image");
+		expect((await cliCheck(cli, repo, merged)).exit).toBe(4);
+		await commit(repo, { "test/doc-tests.json": "{ broken\n" }, "broken list");
+		const broken = capture();
+		expect(await cli.runMergeCheck(["--tested", merged, "--branch", "feat", "--target", "dev", "--repo", repo], broken.io)).toBe(2);
+		expect([broken.out, broken.err]).toEqual([[], ["merge-check: doc_tests_invalid:json\n"]]);
+	}) },
+	{ name: "bug 643: the merge turn still counts a README branch as docs only", run: ({ classify: c }) => withDocTests(async (repo) => {
+		await git(repo, "checkout", "-q", "-b", "readme");
+		await commit(repo, { "README.md": "# Demo 2\n" }, "readme");
+		await git(repo, "checkout", "-q", "dev");
+		expect(await c.branchChanges(repo, "dev", "readme")).toEqual({ files: ["README.md"], code: [] });
 	}) },
 	{ name: "queue docsOnly uses the same classification: a version-only branch is true, a code branch false", run: ({ classify: c, queue: q }) => withRelease(async (repo) => {
 		await git(repo, "checkout", "-q", "-b", "rel");
