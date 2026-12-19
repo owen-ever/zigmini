@@ -78,3 +78,10 @@ Guards: `test/unit/engine-5179-fallback-restore.guards.ts`. They run the engine'
 - After the fix: 7 of 7 pass (6 behavior guards and the manifest binding). Output: `unit-after.txt` (local build before the
   bug 627 merge). On revision 21 (after merging the bug 627 branch): 20 of 20 pass together with the version pin guards and the
   bug 627 guards. Output: `unit-after-rev21.txt`.
+- Real engine, end to end: the bug 432 contract `test/contract/thinking-scope.contract.test.ts` runs a gateway on the built
+  revision 21 engine with a fake model that is out of its usage limit, so the engine moves main to the fallback rung
+  `fake/fake-2:medium`. The first `test:all` on 2350f2d6 failed only there, because the test still expected the old rung level
+  (`medium`, source `fallback`) and the engine now returned `high`, source `session` (`test-all-2350f2d6.summary.txt`). The test
+  now expects the session level on the rung; alone it passes 3/3 (`contract-thinking-scope-alone.txt`,
+  `THINKING_FALLBACK {"rung":"high","rotated":"high","work":"high"}`).
+- Isolated engine check (`check-omo`, revision 21): `engine-check-rev21.summary.json`.
