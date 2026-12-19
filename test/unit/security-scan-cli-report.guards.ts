@@ -36,6 +36,21 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 		ok(!JSON.stringify(rows).includes(TERM));
 		ok(!text.includes(HOME));
 	} },
+	{ name: "reveal-rows-carry-located-values-and-only-a-true-allowable-flag", run: ({ scan }) => {
+		// Given a reveal result (the git guard's card) whose findings are allowable, not allowable and unmarked:
+		const base = reportResult();
+		const occurrences = [{ start: 0, end: TERM.length, token: TERM }, { start: 9, end: 9 + TERM.length, token: TERM }];
+		const result = { ...base, findings: [
+			{ ...base.findings[0]!, occurrences, allowable: true },
+			{ ...base.findings[1]!, occurrences, allowable: false },
+			{ ...base.findings[1]! },
+		] };
+		// When the rows are rendered with --reveal:
+		const text = scan.renderScanReport(COMPLETE, options(scan, ["--json", "--reveal", "--scope", "staged"]), result);
+		const rows = text.trimEnd().split("\n").map((line) => JSON.parse(line)).filter((row) => row.type === "finding");
+		// Then each row has its distinct located values, and only a finding marked allowable is allowable (bug 642 mutation run).
+		deepStrictEqual(rows.map((row) => [row.values, row.allowable]), [[[TERM], true], [[TERM], false], [[], false]]);
+	} },
 	{ name: "human-and-json-count-the-same-findings", run: ({ scan }) => {
 		const result = reportResult();
 		const text = scan.renderScanReport(COMPLETE, options(scan), result);
