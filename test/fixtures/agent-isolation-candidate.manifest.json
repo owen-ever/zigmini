@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-20 hash: the shipped manifest is the base patches followed by these.",
+  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20; omo-5.1.79-fallback-restore.patch, revision 21). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-21 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
-  "revision": 20,
+  "revision": 21,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -22,13 +22,14 @@
     "omo-5.1.79-agent-isolation-t18.patch",
     "omo-5.1.79-agent-isolation-t19.patch",
     "omo-5.1.79-rpc-login.patch",
-    "omo-5.1.79-detached-child-answer.patch"
+    "omo-5.1.79-detached-child-answer.patch",
+    "omo-5.1.79-fallback-restore.patch"
   ],
   "files": [
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "25c4e13579278fd42df1f29ac544672612f1df63750a91dfbd34057a86e1cb73",
-      "patchedSha256": "255edd8d36f9906c92ec3169e514b01056c733e9f9c4598ba3e546c5bb9aabaf"
+      "patchedSha256": "118f183c2f566130c3778292b59a55f16b566194a71e1b7028ed8860ce0122fb"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
@@ -464,6 +465,11 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
       "originalSha256": "dad3e483378090c89e40b3940bb9d0c8f2448ccf5b423e108e1f477fbb7e2eb4",
       "patchedSha256": "08168ea215f45ad22b2e039e43d287dbc89f961c56b9e6a1e40b10fff2fd89c3"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
+      "originalSha256": "0261dc1c1654d8be98c88a60391761554982be02a46dce9680b35850fff2189f",
+      "patchedSha256": "d6abf2cf9013ad3f36632d4c34fa75bdb4b998fa94e533096f8bab7df06db82a"
     }
   ]
 }

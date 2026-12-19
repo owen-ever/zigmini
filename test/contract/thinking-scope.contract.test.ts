@@ -109,9 +109,10 @@ test("gateway conversations keep their own thinking level, apart from the shared
 }, 180_000);
 
 // Bug 432, real flow: main runs at high on fake-1, which is out of its usage limit, so the engine moves the turn to the
-// chain's next rung (fake-2 at medium, like Opus 5.5 to Fable 5.2 at medium). That rung's level is not main's level: a
-// main rotation and a new work created while the rung runs must both start at high.
-test("a main rotation and a new work keep main's level while a fallback rung runs at its own level", async () => {
+// chain's next rung (fake-2 at medium, like Opus 5.5 to Fable 5.2 at medium). A main rotation and a new work created
+// while the rung runs must both start at high. Bug 641 (engine revision 21): the rung itself also runs at main's own
+// level in the gateway's session-scoped engine; the chain entry's medium no longer replaces it.
+test("a fallback rung keeps main's level, and a main rotation and a new work keep it too", async () => {
 	const server = await startInboxServer({
 		modelFixture: join(import.meta.dir, "../fixtures/thinking-fallback-model.ts"),
 		prepare(h, dataDir) {
@@ -130,7 +131,7 @@ test("a main rotation and a new work keep main's level while a fallback rung run
 		const idle = h.waitForEvent("main turn settled", (event) => event.type === "agent_idle" && event.sessionId === sessionId, 60_000);
 		await h.omo.command("prompt", { sessionId, message: "hello" });
 		await idle;
-		expect(await state(sessionId)).toMatchObject({ model: { id: "fake-2" }, thinkingLevel: "medium", thinkingLevelSource: "fallback" });
+		expect(await state(sessionId)).toMatchObject({ model: { id: "fake-2" }, thinkingLevel: "high", thinkingLevelSource: "session" });
 	};
 	try {
 		const first = server.mainSessionId;
@@ -159,6 +160,6 @@ test("a main rotation and a new work keep main's level while a fallback rung run
 		const { work } = await started.json() as { work: { thinkingLevel: string } };
 
 		expect({ rotated: rotatedLevel, work: work.thinkingLevel }).toEqual({ rotated: "high", work: "high" });
-		console.log("THINKING_FALLBACK", JSON.stringify({ rung: "medium", rotated: rotatedLevel, work: work.thinkingLevel }));
+		console.log("THINKING_FALLBACK", JSON.stringify({ rung: "high", rotated: rotatedLevel, work: work.thinkingLevel }));
 	} finally { await server.stop(); }
 }, 180_000);

@@ -1,0 +1,25 @@
+{
+ "checkedAt": "2026-12-19T09:44:46.413Z",
+ "tree": "2350f2d62",
+ "version": "5.1.79",
+ "target": "5.1.79-zgw.21",
+ "isolation": "ZGW_HOME and ZGW_OMO_AGENT_DIR were a fresh TMPDIR folder; no --accept/--nightly; no production agent DB copied (thread store missing)",
+ "suites": [
+  {
+   "name": "연동 테스트",
+   "pass": 29,
+   "fail": 0
+  },
+  {
+   "name": "단위 테스트",
+   "pass": 7035,
+   "fail": 122
+  }
+ ],
+ "checkOmoVerdict": "기능 실패 (exit 1)",
+ "unitFailureGroups": {
+  "bug 637: agent isolation tests (T05-T18, QA-T05/T08, candidate-manifest hash checks) need the isolation base engine 5.1.79-zgw.14, which check-omo does not build (isolation_base_engine_missing)": 119,
+  "scheduled-runs-script.test.ts (3: EPERM limit reason, two gateway-shutdown cases): pass 30/30 when the file runs alone on the same candidate (engine-check-scheduled-runs-alone.txt); estimated interference of the single-process full unit run, like the git-guard-memory case of work 9d34a0f1": 3
+ },
+ "bug641Related": "none: no failing test names the fallback-restore patch, engine-compaction-original-package or thinking-scope"
+}

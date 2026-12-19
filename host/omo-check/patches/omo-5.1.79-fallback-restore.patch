@@ -1,0 +1,32 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -8756,8 +8756,14 @@
+     _getThinkingForModelSwitch(model, explicitLevel, explicitSelection, ephemeral = false) {
+         // zigmini bug 369: in a session-scoped engine a switch keeps this session's own level (set from the first
+         // level in the constructor); no other model's or session's level and no shared memory takes part.
++        // zigmini bug 641: in a session-scoped engine a fallback switch and its revert keep this session's own level too,
++        // clamped to what the fallback model supports. The level of the chain entry (Claude Fable 5.2 at medium) applies
++        // only to a session that has no level of its own yet.
+         const candidates = ephemeral && explicitLevel !== undefined
+-            ? [[explicitLevel, "fallback"]]
++            ? this.settingsManager.isThinkingSessionScoped() ? [
++                [this._scopedThinkingLevel, "session"],
++                [explicitLevel, "fallback"],
++            ] : [[explicitLevel, "fallback"]]
+             : this.settingsManager.isThinkingSessionScoped() ? [
+                 [explicitLevel, "explicit"],
+                 [this._scopedThinkingLevel, "session"],
+--- a/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js
++++ b/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js
+@@ -11,7 +11,10 @@
+  * does not change the context that was refused (senpi#4099).
+  */
+ export async function releaseOnCredentialChange(state, original, deps, unusable) {
+-    if (!state.pinnedByBilling || state.recoveryRevision === undefined || !deps.recoveryRevision)
++    // zigmini bug 641: a sign-in also ends an unpinned episode. A transient fallback (every account of the provider
++    // blocked) never pins, so this step skipped it, and the original's open circuit (up to 30 minutes) and cooldown kept
++    // the session on the fallback model after the user signed in again. A refusal pin still holds below.
++    if (state.recoveryRevision === undefined || !deps.recoveryRevision)
+         return;
+     const revision = await deps.recoveryRevision(original.provider);
+     if (!revision || revision === state.recoveryRevision)

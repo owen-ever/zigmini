@@ -1,5 +1,37 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 21: a fallback keeps the session's thinking level, and a sign-in brings the original model back (bug 641, work e7b395a3)
+
+Revision 21 builds `5.1.79-zgw.21` from the same pins. The 41 revision 20 patches are unchanged and come first;
+`omo-5.1.79-fallback-restore.patch` comes last. It changes `core/agent-session.js` (`_getThinkingForModelSwitch`) and
+`core/retry-fallback/credential-recovery.js` (`releaseOnCredentialChange`); the manifest lists 174 files (`credential-recovery.js`
+is new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 42 patches, re-derived from
+stock with the repository's own `applyPatch` (the agent-session.js replay through revision 20 reproduces its revision 20 hash). The
+isolation candidate fixture lists the patch after `omo-5.1.79-detached-child-answer.patch`.
+
+- Incident (2026-12-19 15:49 KST): both Claude accounts were blocked, so main and a work moved from Claude Opus 5.5 to Claude Fable
+  5.2. Their thinking level dropped from high to medium, and after the operator signed in again they stayed on Fable 5.2 until the
+  operator changed the model and the level by hand. Evidence: `.omo/evidence/e7b395a3/cause.md`.
+- Cause of the level (CONFIRMED by code flow and the guards below run on the reverted patch): the shipped chain of Opus 5.5 names
+  `claude-fable-5-2:medium` (`retry-fallback/settings.js:25`), the walk takes an entry's level before the session's
+  (`controller.js` `selectThinking`), and `_getThinkingForModelSwitch` applied only that level for an ephemeral (fallback) switch,
+  also in the gateway's session-scoped engine (the bug 369 thinking-scope patch covered only other switches). An ephemeral level
+  writes no `thinking_level_change`, so the session file kept `high` while the live level was `medium`.
+- Cause of the missing revert (CONFIRMED the same way): the fallback was `transient` (every account blocked), which sets no pin.
+  A sign-in stamps a fresh `loginId` (pi-ai `models.js` `stampLogin`), and the controller compares it at each turn boundary, but
+  `releaseOnCredentialChange` returned at once unless a billing pin held. So the original's open circuit (up to the 30-minute
+  ceiling) and cooldown kept `maybeRestorePrimary` from reverting after the sign-in.
+- Fix: in a session-scoped engine a fallback switch and its revert take the session's own level first (the engine's clamp picks
+  the nearest supported level; the selection keeps the requested level for the way back); the entry's level applies only to a
+  session without one, and terminal OMO keeps the stock rule. A new sign-in id releases the original's cooldown, unusable mark,
+  circuit and billing pin for any episode; a refusal pin still holds, and an episode that recorded no sign-in id is not released.
+
+Guards: `test/unit/engine-5179-fallback-restore.guards.ts` runs the engine's own `RetryFallbackController`, `SelectorCooldowns`
+and circuit breaker with the patched `credential-recovery.js` and the patched level rule, through "accounts blocked, fallback,
+sign-in again, next turn boundary" with fake models and a fake sign-in id. `test/mutation/engine-5179-fallback-restore.test.ts`
+kills seeded mutants of the added lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 21 and the new
+patch's bytes.
+
 ## OMO 5.1.79 revision 20: a category child's answer survives its parent's absence (bug 627, work 9d34a0f1)
 
 Revision 20 builds `5.1.79-zgw.20` from the same pins. The 40 revision 19 patches are unchanged and come first;
