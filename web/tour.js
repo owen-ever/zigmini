@@ -4,13 +4,14 @@ import { TIP_QUIET_ATTR } from "./tooltip.js";
 
 registerStrings(strings);
 
-// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of eight steps in the
+// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of nine steps in the
 // operator's order. Each step frames one real element in a hole of a dimmed overlay and the user acts on that element to
 // go on: typing in the composer (nothing is sent), a click on a sidebar row, a header button or "+ 에이전트". The
 // composer and sidebar steps also show 다음, so a user who does not see that the element is the way on can still go on.
 // The 새 세션 step ends with 다음 only, because the real click would start a new engine session. The profile step
 // frames the user's own name and leaves it usable: a double-click edits the nickname through the page (the tour saves
-// nothing itself) and 다음 goes on. Esc skips the rest.
+// nothing itself) and 다음 goes on. The last step (improvement 477) frames the scheduled runs section inside the settings
+// dialog and ends with 다음, which leaves the dialog open with the focus on its title. Esc skips the rest.
 // A target behind a dialog, or the sidebar a phone never shows, is revealed first (dialogs closed, the sidebar opened
 // as a drawer) and the page is put back when the step ends; a target that does not exist is skipped. While the tour
 // runs it marks the body (F3 V2), so the page draws no hover or focus tip over the bubble (web/tooltip.js).
@@ -42,6 +43,7 @@ export const TOUR_STEPS = Object.freeze([
 	Object.freeze({ id: "agents", target: "#toggle-agents", advance: "click" }),
 	Object.freeze({ id: "agentCreate", target: "#pe-new", within: "#agents-body", advance: "click", opens: "agents" }),
 	Object.freeze({ id: "settings", target: "#toggle-settings", advance: "click" }),
+	Object.freeze({ id: "scheduledRuns", target: "#scheduled-runs-settings", advance: "next", opens: "settings" }),
 ]);
 
 /** The dialogs the tour closes to uncover a target, outermost first, each with the control that closes it. */
@@ -257,6 +259,8 @@ export function installTour(doc, win, storage) {
 			if (!doc.querySelector("#agents:not([hidden])")) doc.querySelector("#toggle-agents")?.click();
 			if (!doc.querySelector(current.target)) doc.querySelector("#agents-nav-list")?.click();
 		}
+		// The settings button toggles, so it is pressed only while the dialog is closed.
+		if (current.opens === "settings" && !doc.querySelector("#settings:not([hidden])")) doc.querySelector("#toggle-settings")?.click();
 		// The step mark goes first: the phone's drawer shows the sidebar foot only for the profile step (style.css).
 		doc.body.setAttribute(TOUR_STEP_ATTR, current.id);
 		const first = firstSelector(current);
@@ -272,7 +276,11 @@ export function installTour(doc, win, storage) {
 		return box.width > 0 && box.height > 0;
 	};
 
-	/** A click step's rows get a tab stop for the tour's keyboard path; a 다음 step's real element is made inert. */
+	/**
+	 * A click step's rows get a tab stop for the tour's keyboard path; a 다음 step's real element is made inert and kept in
+	 * view: the user cannot scroll under the shield, and the element may grow after the step is drawn (a section that was
+	 * still loading).
+	 */
 	const prepareHits = () => {
 		if (mode === "click") {
 			for (const el of hits()) {
@@ -282,6 +290,7 @@ export function installTour(doc, win, storage) {
 			}
 		}
 		if (mode === "next") {
+			doc.querySelector(firstSelector(step))?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 			for (const el of doc.querySelectorAll(step.target)) {
 				if (el.hasAttribute("data-tour-inert")) continue;
 				el.setAttribute("inert", "");
@@ -384,7 +393,11 @@ export function installTour(doc, win, storage) {
 		frame = 0;
 		const back = returnFocus;
 		returnFocus = null;
-		if (back && back !== doc.body && doc.contains(back) && !doc.activeElement?.closest(".settings")) back.focus({ preventScroll: true });
+		if (doc.activeElement?.closest(".settings")) return;
+		// A dialog the last step left open keeps the keyboard: its title takes the focus, not an element behind the dialog.
+		const title = doc.querySelector(".settings:not([hidden]) .settings-title");
+		if (title) title.focus({ preventScroll: true });
+		else if (back && back !== doc.body && doc.contains(back)) back.focus({ preventScroll: true });
 	};
 
 	const show = () => {

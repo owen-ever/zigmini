@@ -4,7 +4,7 @@ import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
-import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
+import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type Trust } from "./protocol.ts";
 import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -34,7 +34,7 @@ import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, ag
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { COLLABORATION_DEFINITE_REFUSALS, CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
-import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
+import { requestedThinkingLevel, sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
@@ -90,7 +90,13 @@ export interface HubOptions {
 	/** Where attached images live (`dir`, as this process sees it) and the same folder's path on the Mac, for the agent. */
 	media?: { dir: string; hostDir?: string };
 	now?: () => number;
-	rotation?: { maxAgeMs?: number; idleMs?: number; forceMaxBytes?: number; forceUpdateCompactions?: number; freshSessionCompactionFailures?: number };
+	rotation?: {
+		maxAgeMs?: number; idleMs?: number; forceMaxBytes?: number; forceUpdateCompactions?: number; freshSessionCompactionFailures?: number;
+		/** Work 6f7ef2d9: the forced new session's wait for background work and its retry interval; timers are injectable for tests. */
+		takeoverWaitMs?: number; takeoverPollMs?: number;
+		setTimeout?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
+		clearTimeout?: (timer: ReturnType<typeof setTimeout>) => void;
+	};
 	/** Bug 152: bounded native ownership reconciliation; timers are injectable for deterministic tests. */
 	closeRecovery?: {
 		intervalMs?: number;
@@ -207,17 +213,39 @@ export function compactionFailureLog(failureKind: CompactionFailureKind, failure
 	};
 }
 
-export type RotationReason = "manual" | "age" | "compaction_failed" | ForcedRotationReason;
+export type RotationReason = "manual" | "manual_force" | "age" | "compaction_failed" | ForcedRotationReason;
 /** Bug 72 proposal 4: limits that rotate a session even with works, updates, decisions or questions open. */
 export type ForcedRotationReason = "size" | "compactions";
 
-/** Bug 72 proposal 4 (user-confirmed 2026-10-13): session file size that forces a rotation. */
-export const FORCE_ROTATE_MAX_BYTES = 50 * 1024 * 1024;
-/** Bug 72 proposal 4 (user-confirmed 2026-10-13): update compactions (each after a session's first) that force a rotation. */
-export const FORCE_ROTATE_UPDATE_COMPACTIONS = 10;
-
-const ROTATE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
-const ROTATE_IDLE_MS = 20 * 60 * 1000;
+/**
+ * Bug 72 proposal 4: the session file size and the update compactions (each after a session's first) that force a rotation;
+ * then the session age and the quiet time of the age rotation. Work 6f7ef2d9 (user decision 2026-12-18) lowered them from
+ * fifty MB, ten compactions, six hours and twenty minutes, so a main session stays small and a new one starts sooner.
+ */
+export const FORCE_ROTATE_MAX_BYTES = 20 * 1024 * 1024;
+export const FORCE_ROTATE_UPDATE_COMPACTIONS = 5;
+const ROTATE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
+const ROTATE_IDLE_MS = 10 * 60 * 1000;
+/**
+ * Work 6f7ef2d9: how long a forced new session waits for background work that ends with the old session (detached eval
+ * cells, background terminals, in-process children, tool calls without a result) before it closes the session anyway. A
+ * detached cell's own run budget is five minutes by default (engine-behavior.md E10), so a default cell has ended by then.
+ */
+export const TAKEOVER_WAIT_MS = 5 * 60 * 1000;
+/** Work 6f7ef2d9: how often a scheduled forced new session checks again while something holds it. */
+export const TAKEOVER_POLL_MS = 5_000;
+const TAKEOVER_READINESS = "zgw.continuity_readiness_takeover";
+const NATIVE_BUSY: ReadonlySet<string> = new Set(["native_run", "native_queue", "native_compaction"]);
+/** The plain readiness reasons the New session card names directly (host/omo-bridge/continuity-control.ts durableReadiness). */
+const PLAIN_REASON_KIND: Readonly<Record<string, ForceBlockerKind>> = { unfinished_goal: "goal", unfinished_todo: "todo", tool_result_unresolved: "tool_calls" };
+/** The errors after which a scheduled forced new session tries again; any other error ends it as failed. */
+const TAKEOVER_RETRY: ReadonlySet<string> = new Set(["turn_running", "session_native_busy", "takeover_waiting", "maintenance_held"]);
+const TAKEOVER_CHILD_MESSAGE = "Your parent main session was replaced by a new session (the user forced a new session). Keep working on your current task. " +
+	"Your results and completion notice now go to the new session. Do not redo steps you already finished.";
+const TAKEOVER_INSTRUCTION = "The gateway moved this conversation to this new session because the user forced a new session while work was in progress. " +
+	"Read the handoff. Before you redo anything, check how far each unfinished item got (git log and status, files, task_send replies) and never " +
+	"repeat a step whose effect already exists. Re-create the goal and todo items you still need, then continue the work. `reattached` lists the " +
+	"cross-session task_send result for each subtask that keeps running.";
 /** Bug 72: one log line when a conversation's session rotation stays held this long. */
 export const ROTATION_HELD_LOG_MS = 6 * 60 * 60 * 1000;
 /** A failed rotation of a conversation is tried again only after this long; the same failure is logged once. */
@@ -253,6 +281,75 @@ export interface RotationStatus {
 	readonly blockedSince: string | null;
 	readonly blockers: readonly RotationBlocker[];
 	readonly closeRecovery?: { readonly state: "recovering" | "exhausted"; readonly attempts: number; readonly maxAttempts: number };
+	/** Work 6f7ef2d9: a scheduled forced new session. */
+	readonly takeover?: { readonly requestedAt: string; readonly waitUntil: string | null; readonly waiting: readonly string[] };
+}
+
+/** Work 6f7ef2d9: what a forced new session carries over and stops (the bridge's zgw.continuity_readiness_takeover answer). */
+interface TakeoverCarry {
+	readonly goal: ForcePreview["carry"]["goal"];
+	readonly todos: ForcePreview["carry"]["todos"];
+	readonly children: readonly ForcePreviewItem[];
+	readonly cut: ForcePreview["cut"];
+	readonly unknown: readonly string[];
+}
+
+const EMPTY_CARRY: TakeoverCarry = { goal: null, todos: [], children: [], cut: { cells: [], terminals: [], monitors: [], tools: [], inProcess: [], other: [] }, unknown: [] };
+
+interface TakeoverReadiness {
+	readonly version: unknown;
+	readonly status: unknown;
+	readonly reason: unknown;
+	readonly waiting: readonly string[];
+	readonly carry: TakeoverCarry;
+}
+
+/** Work 6f7ef2d9: one scheduled forced new session of a conversation, kept in this gateway run only. */
+interface ForcedTakeover {
+	readonly requestedAt: number;
+	waitStartedAt: number | null;
+	waiting: readonly string[];
+	/** Set by the rotation that closed the old session: what it carried and the memo it stored. */
+	rotated: { readonly carry: TakeoverCarry; readonly memo: string } | null;
+	timer: ReturnType<typeof setTimeout> | null;
+	flight: Promise<void> | null;
+}
+
+function carryItems(value: unknown): ForcePreviewItem[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((entry: unknown) => {
+		if (typeof entry !== "object" || entry === null) return [];
+		const item = entry as { id?: unknown; label?: unknown; startedAt?: unknown };
+		if (typeof item.id !== "string") return [];
+		return [{ id: item.id, ...(typeof item.label === "string" ? { label: item.label } : {}), ...(typeof item.startedAt === "string" ? { startedAt: item.startedAt } : {}) }];
+	});
+}
+
+/** Reads the bridge's takeover answer; a missing or malformed part is empty, never trusted further. */
+function readTakeoverReadiness(value: unknown): TakeoverReadiness {
+	const answer = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+	const data = (typeof answer.carry === "object" && answer.carry !== null ? answer.carry : {}) as Record<string, unknown>;
+	const cut = (typeof data.cut === "object" && data.cut !== null ? data.cut : {}) as Record<string, unknown>;
+	const goal = (typeof data.goal === "object" && data.goal !== null ? data.goal : {}) as { objective?: unknown; status?: unknown };
+	const list = (value: unknown) => (Array.isArray(value) ? value : []) as Record<string, unknown>[];
+	const strings = (value: unknown) => (Array.isArray(value) ? value : []).filter((entry): entry is string => typeof entry === "string");
+	return {
+		version: answer.version, status: answer.status, reason: answer.reason,
+		waiting: strings(answer.waiting),
+		carry: {
+			goal: typeof goal.objective === "string" ? { objective: goal.objective, status: typeof goal.status === "string" ? goal.status : "unknown" } : null,
+			todos: list(data.todos).flatMap((todo) => todo !== null && typeof todo === "object" && typeof todo.content === "string"
+				? [{ phase: typeof todo.phase === "string" ? todo.phase : "", content: todo.content, status: typeof todo.status === "string" ? todo.status : "unknown" }] : []),
+			children: carryItems(data.children),
+			cut: {
+				cells: carryItems(cut.cells), terminals: carryItems(cut.terminals), monitors: carryItems(cut.monitors),
+				tools: list(cut.tools).flatMap((tool) => tool !== null && typeof tool === "object" && typeof tool.id === "string" && typeof tool.name === "string"
+					? [{ id: tool.id, name: tool.name, args: typeof tool.args === "string" ? tool.args : "" }] : []),
+				inProcess: carryItems(cut.inProcess), other: carryItems(cut.other),
+			},
+			unknown: strings(data.unknown),
+		},
+	};
 }
 
 /** omo writes a new session file with its first entry; until then the session has no size. */
@@ -355,6 +452,14 @@ export const HUB_TEXT = {
 	collaborationResultSent: { en: "Sent the collaboration result", ko: "협업 결과를 보냈습니다" },
 	collaborationResultReceived: { en: "Received the collaboration result", ko: "협업 결과를 받았습니다" },
 	collaborationEndedWithoutResult: { en: "The collaboration request ended without a result", ko: "협업 요청이 결과 없이 끝났습니다" },
+	forceScheduled: { en: "Scheduled a forced new session. It starts when the running turn and any open confirmation or question end.",
+		ko: "강제 새 세션을 예약했습니다. 진행 중인 차례와 열린 확인 창·질문이 끝나면 바꿉니다." },
+	forceWaiting: { en: "Forced new session: waiting up to {minutes} min for background work to end ({items}). After that the old session closes and stops it.",
+		ko: "강제 새 세션: 백그라운드 작업({items})이 끝나기를 최대 {minutes}분 기다립니다. 그 뒤 이전 세션을 닫고 그 작업을 멈춥니다." },
+	forceFailed: { en: "The forced new session did not finish: {error}", ko: "강제 새 세션을 끝내지 못했습니다: {error}" },
+	forceContinued: { en: "The new session got the handoff note and continues the work.", ko: "새 세션이 인계 메모를 받고 일을 이어서 합니다." },
+	forceContinueFailed: { en: "Switched to the new session, but could not send it the handoff note: {error}. The note goes with your next message.",
+		ko: "새 세션으로 바꿨지만 인계 메모를 보내지 못했습니다: {error}. 메모는 다음 메시지와 함께 갑니다." },
 } as const satisfies Record<string, Text>;
 
 /**
@@ -383,8 +488,38 @@ const ROTATION_REASON = {
 	compactions: { en: "compaction ran {count} more times", ko: "압축이 {count}번 더 이어짐" },
 	compaction_failed: { en: "the conversation summary failed {count} times in a row", ko: "대화 요약이 {count}번 연속 실패함" },
 	manual: { en: "requested directly", ko: "직접 요청" },
+	manual_force: { en: "forced by the user while work was in progress", ko: "사용자가 작업 중에 강제로 새 세션을 요청함" },
 	age: { en: "the session passed {hours} hours and is idle", ko: "세션이 {hours}시간을 넘겨 쉬는 중" },
 } as const satisfies Record<string, Text>;
+
+/** The bridge's waiting kinds (zgw.continuity_readiness_takeover) as the user reads them in the wait notice. */
+const TAKEOVER_WAIT_KIND: Record<string, Text> = {
+	eval_cells: { en: "eval cells", ko: "eval 셀" },
+	terminals: { en: "background terminals", ko: "백그라운드 터미널" },
+	tool_calls: { en: "tool calls without a result", ko: "결과 없는 도구 호출" },
+	in_process_children: { en: "subtasks inside the main session", ko: "main 안에서 도는 하위 작업" },
+	// Bug 633: a category subtask that has not finished starting; the engine hands it over only after its start.
+	child_launch: { en: "subtasks that are still starting", ko: "아직 시작 중인 하위 작업" },
+	native_wake: { en: "other background work ({source})", ko: "다른 백그라운드 작업({source})" },
+};
+
+/**
+ * The error frame data of a refused plain `conversation.rotate`. Work 6f7ef2d9 command 2: both held codes (a held turn, or the
+ * engine-side checks) make the New session button ask the preview again and show the held card.
+ */
+export function rotateRefusal(error: unknown): { message: string; code?: string } {
+	const reason = error instanceof Error ? error.message : String(error);
+	if (reason === "turn_running") return { message: say(ROTATION_HELD_MESSAGE), code: "turn_running" };
+	if (reason === AGENTS_LOCKED) return { message: AGENTS_LOCKED };
+	if (reason === "session_native_busy" || reason.startsWith("session_ownership_unknown:")) return { message: String(error), code: ROTATION_HELD_CODE };
+	return { message: String(error) };
+}
+
+function takeoverWaitLabel(kind: string, lang: Language): string {
+	const [base, source = ""] = kind.split(/:(.*)/);
+	const text = TAKEOVER_WAIT_KIND[base!];
+	return text ? textIn(lang, text, { source }) : kind;
+}
 
 interface OpenResult {
 	sessionId: string;
@@ -701,6 +836,7 @@ export class Hub {
 	private readonly questions = new Map<string, QuestionCard>();
 	private readonly rotationHeld = new Map<string, { since: number; logged: boolean }>();
 	private readonly rotationFailures = new Map<string, { message: string; at: number }>();
+	private readonly takeovers = new Map<string, ForcedTakeover>();
 	private readonly closeRecoveries = new Map<string, CloseRecovery>();
 	private readonly legacyQuestionHistoryAliases = new Map<string, string>();
 	private readonly uiOwners = new Map<string, ScopedUiOwner>();
@@ -2091,6 +2227,8 @@ export class Hub {
 		if (source && source.origin !== "user" && source.origin !== "work_update") return Promise.resolve();
 		if (this.omoStatus !== "ready") return Promise.resolve();
 		if (rt.rotating || this.closeUncertain(convId)) return Promise.resolve();
+		// Work 6f7ef2d9: a wake now would start another main turn and hold the scheduled forced new session; the new session gets it.
+		if (this.takeovers.has(convId)) return Promise.resolve();
 		if (rt.waking) return rt.waking;
 		if (rt.wake) return Promise.resolve();
 		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
@@ -2419,6 +2557,7 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
 		const forced = reason === "size" || reason === "compactions";
+		const takeover = reason === "manual_force";
 		const residue = this.residualTurn(convId, reason);
 		if (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error("turn_running");
 		if (this.omoStatus !== "ready" || this.closeUncertain(convId)) throw new Error("session_ownership_unknown");
@@ -2452,7 +2591,10 @@ export class Hub {
 				reason?: string;
 				sessionId?: string;
 				sessionPath?: string;
-			}>("extension_request", { sessionId, name: forced ? "zgw.continuity_readiness_forced" : "zgw.continuity_readiness" });
+				waiting?: unknown;
+				carry?: unknown;
+			}>("extension_request", { sessionId, name: forced ? "zgw.continuity_readiness_forced" : takeover ? TAKEOVER_READINESS : "zgw.continuity_readiness" });
+			if (takeover && readiness.status === "unknown" && NATIVE_BUSY.has(String(readiness.reason))) throw new Error("session_native_busy");
 			const state = await this.requireOmo().command<{
 				sessionId?: string;
 				sessionFile?: string;
@@ -2502,12 +2644,16 @@ export class Hub {
 			) {
 				throw new Error("turn_running");
 			}
+			const entry = takeover ? this.takeovers.get(convId) : undefined;
+			const answer = takeover ? readTakeoverReadiness(readiness) : null;
+			if (entry && answer && this.takeoverWaiting(convId, entry, answer.waiting)) throw new Error("takeover_waiting");
 			// Any rotation hands main's open waits of the closed session to the next one (inbox resume); bug 72.
 			this.retireScopedQuestions(convId, sessionId);
 			const retirement: SessionRetirement = {
 				sessionId, sessionPath: source, from, reason, thinkingLevel,
-				handoff: this.buildHandoff(convId, reason, source, handoffThrough),
+				handoff: this.buildHandoff(convId, reason, source, handoffThrough, answer?.carry ?? null),
 			};
+			if (entry && answer) entry.rotated = { carry: answer.carry, memo: retirement.handoff };
 			let closeAcknowledged = false;
 			try {
 				await this.requireOmo().command("close_session", { sessionId });
@@ -2549,7 +2695,7 @@ export class Hub {
 	 * still proves the engine idle (no streaming, compaction, retry, queue or question) before it closes the session.
 	 */
 	private residualTurn(conv: string, reason: RotationReason): string | null {
-		if (reason !== "manual") return null;
+		if (reason !== "manual" && reason !== "manual_force") return null;
 		const rt = this.rt(conv);
 		const holds = this.rotationHoldsFor(conv, false);
 		if (holds.length === 0 || this.store.pendingMainUsers(conv).length > 0) return null;
@@ -2698,6 +2844,9 @@ export class Hub {
 	private finishRetirement(convId: string, retirement: SessionRetirement): void {
 		const rt = this.rt(convId);
 		for (const release of rt.promptAdmissions) release();
+		// Another rotation already gave the conversation a new session: a forced one scheduled before it has nothing left to do.
+		const scheduled = this.takeovers.get(convId);
+		if (scheduled && retirement.reason !== "manual_force") this.endTakeover(convId, scheduled, "done");
 		if (retirement.sessionId) {
 			const owner = this.ownerForConversation(convId, retirement.sessionId);
 			this.sessionToConv.delete(retirement.sessionId);
@@ -2890,6 +3039,7 @@ export class Hub {
 			const held = blockers.length > 0 ? this.rotationHeld.get(conv.id) : undefined;
 			const recovery = this.closeRecoveries.get(conv.id);
 			status[conv.id] = { blocked: blockers.length > 0, blockedSince: held ? new Date(held.since).toISOString() : null, blockers,
+				...(this.takeovers.has(conv.id) ? { takeover: this.takeoverStatus(this.takeovers.get(conv.id)!) } : {}),
 				...(recovery ? { closeRecovery: { state: recovery.exhausted ? "exhausted" as const : "recovering" as const,
 					attempts: recovery.attempts, maxAttempts: this.options.closeRecovery?.maxAttempts ?? 3 } } : {}) };
 		}
@@ -2901,6 +3051,8 @@ export class Hub {
 		if (this.omoStatus !== "ready") return;
 		for (const conv of this.store.listConversations()) {
 			if (conv.threadId?.startsWith("/")) this.trackRotationHold(conv.id, this.rotationHolds(conv.id), this.now());
+			// A scheduled forced new session replaces this session anyway; another rotation first would only rotate twice.
+			if (this.takeovers.has(conv.id)) continue;
 			let forced: ForcedRotationReason | null = null;
 			try {
 				forced = this.forcedRotationReason(conv);
@@ -2993,6 +3145,250 @@ export class Hub {
 		].filter(Boolean);
 	}
 
+	/**
+	 * Work 6f7ef2d9 (user decisions 2026-12-18): a forced new session of main (web and app "Force a new session", `zigmini
+	 * rotate-main --force`). It never stops a running turn: it runs right after that turn and after open dialogs and questions,
+	 * waits up to TAKEOVER_WAIT_MS for background work that ends with the old session, and carries the unfinished goal, todo
+	 * items and subtasks in the handoff memo. The schedule lives in this gateway run only.
+	 */
+	requestForcedRotation(convId: string): "scheduled" | "already" {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		if (conv.agentId) throw new Error(FORCE_AGENT_UNSUPPORTED);
+		const existing = this.takeovers.get(convId);
+		if (existing) {
+			this.broadcastTakeover(convId, existing, existing.waitStartedAt === null ? "scheduled" : "waiting");
+			return "already";
+		}
+		const entry: ForcedTakeover = { requestedAt: this.now(), waitStartedAt: null, waiting: [], rotated: null, timer: null, flight: null };
+		this.takeovers.set(convId, entry);
+		this.broadcastTakeover(convId, entry, "scheduled");
+		this.emit(convId, "notice", { kind: "session-force-scheduled", level: "info", message: say(HUB_TEXT.forceScheduled) });
+		void this.driveTakeover(convId);
+		return "scheduled";
+	}
+
+	/** Work 6f7ef2d9: what a forced new session would carry over and stop now, for the confirm card. It changes nothing. */
+	async forcedRotationPreview(convId: string): Promise<ForcePreview> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		const entry = this.takeovers.get(convId);
+		const reason = conv.agentId ? "agent" : this.maintenanceId ? "maintenance" : this.omoStatus !== "ready" ? "engine_not_ready" : null;
+		const holds = reason === null ? this.rotationHoldsFor(convId, false) : [];
+		let carry = EMPTY_CARRY;
+		const unknown: string[] = [];
+		if (reason === null) {
+			try {
+				carry = (await this.takeoverReadiness(convId)).carry;
+			} catch (error) {
+				console.error(`forced session preview (${convId}): ${errorMessage(error)}`);
+				unknown.push("readiness");
+			}
+		}
+		const blockers = reason === null ? await this.plainRotationBlockers(convId, holds, carry) : [];
+		const status = entry ? this.takeoverStatus(entry) : null;
+		return {
+			available: reason === null, reason, blockers,
+			scheduled: status ? { requestedAt: status.requestedAt, waitUntil: status.waitUntil } : null,
+			turnRunning: holds.some((hold) => hold.kind === "main_turn"),
+			dialogs: holds.filter((hold) => hold.kind === "dialog").length,
+			questions: holds.filter((hold) => hold.kind === "question").length,
+			waitMs: this.takeoverWaitMs(),
+			carry: { works: this.workSummary(convId).length, decisions: this.ownedOpenDecisions(convId).length, goal: carry.goal, todos: carry.todos, children: carry.children },
+			cut: carry.cut,
+			unknown: [...carry.unknown, ...unknown],
+		};
+	}
+
+	/**
+	 * Command 2 of work 6f7ef2d9: why a plain New session (manual rotation) is held now, named by kind. The gateway's own holds,
+	 * then the bridge's plain readiness; when that refuses, every listed item that holds it is named, and a reason no list
+	 * explains is "other". Unreadable readiness also counts as "other": the card then offers the forced change.
+	 */
+	private async plainRotationBlockers(convId: string, holds: readonly RotationBlocker[], carry: TakeoverCarry): Promise<ForceBlockerKind[]> {
+		const kinds = new Set<ForceBlockerKind>(holds.map((hold) => hold.kind === "main_turn" || hold.kind === "dialog" || hold.kind === "question" ? hold.kind : "other"));
+		let plain: { status?: unknown; reason?: unknown } | undefined;
+		try {
+			const { sessionId } = await this.ensureSession(this.store.getConversation(convId)!);
+			plain = await this.requireOmo().command<{ status?: unknown; reason?: unknown }>("extension_request", { sessionId, name: "zgw.continuity_readiness" });
+		} catch (error) {
+			console.error(`new session preview readiness (${convId}): ${errorMessage(error)}`);
+		}
+		if (plain?.status !== "ready") {
+			const reason = String(plain?.reason);
+			const cut = carry.cut;
+			const listed: readonly [boolean, ForceBlockerKind][] = [
+				[carry.goal !== null, "goal"], [carry.todos.length !== 0, "todo"], [carry.children.length !== 0, "children"],
+				[cut.cells.length !== 0, "eval_cells"], [cut.terminals.length !== 0, "terminals"], [cut.tools.length !== 0, "tool_calls"],
+				[cut.inProcess.length !== 0, "in_process_children"], [cut.other.length !== 0, "other"],
+			];
+			for (const [present, kind] of listed) if (present) kinds.add(kind);
+			const named = NATIVE_BUSY.has(reason) ? "main_turn" : PLAIN_REASON_KIND[reason];
+			if (named) kinds.add(named);
+			else if (reason !== "native_wake_ownership" || !listed.some(([present]) => present)) kinds.add("other");
+		}
+		return FORCE_BLOCKER_KINDS.filter((kind) => kinds.has(kind));
+	}
+
+	private takeoverWaitMs(): number {
+		return this.options.rotation?.takeoverWaitMs ?? TAKEOVER_WAIT_MS;
+	}
+
+	private takeoverStatus(entry: ForcedTakeover): NonNullable<RotationStatus["takeover"]> {
+		return { requestedAt: new Date(entry.requestedAt).toISOString(),
+			waitUntil: entry.waitStartedAt === null ? null : new Date(entry.waitStartedAt + this.takeoverWaitMs()).toISOString(), waiting: entry.waiting };
+	}
+
+	/** Live only (`session.force`): clients show the schedule; the stored notices tell the history. */
+	private broadcastTakeover(convId: string, entry: ForcedTakeover, state: SessionForceData["state"], message?: string): void {
+		const status = this.takeoverStatus(entry);
+		const data: SessionForceData = { state, requestedAt: status.requestedAt,
+			...(status.waitUntil === null ? {} : { waitUntil: status.waitUntil, waiting: status.waiting }), ...(message === undefined ? {} : { message }) };
+		this.emit(convId, "session.force", data, false);
+	}
+
+	private async takeoverReadiness(convId: string): Promise<TakeoverReadiness> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		const { sessionId } = await this.ensureSession(conv);
+		return readTakeoverReadiness(await this.requireOmo().command("extension_request", { sessionId, name: TAKEOVER_READINESS }));
+	}
+
+	/** One attempt at a time per conversation; a later trigger while one runs is covered by that attempt or its retry timer. */
+	private async driveTakeover(convId: string): Promise<void> {
+		const entry = this.takeovers.get(convId);
+		if (!entry || entry.flight) return;
+		if (entry.timer !== null) this.clearTakeoverTimer(entry.timer);
+		entry.timer = null;
+		entry.flight = this.tryTakeover(convId, entry).finally(() => { entry.flight = null; });
+		await entry.flight;
+	}
+
+	private async tryTakeover(convId: string, entry: ForcedTakeover): Promise<void> {
+		// Maintenance and an engine that is not ready refuse in ensureSession below (maintenance_held, omo_not_ready): a retry too.
+		if (this.closeUncertain(convId) || this.rt(convId).rotating || this.rotationHeldFor(convId, false)) return this.armTakeover(convId, entry);
+		try {
+			// Checked before the rotation starts, so a wait for background work shows no session switch on the clients.
+			const readiness = await this.takeoverReadiness(convId);
+			if (this.takeovers.get(convId) !== entry) return;
+			if (readiness.status !== "ready" && !NATIVE_BUSY.has(String(readiness.reason))) throw new Error(`session_ownership_unknown:${String(readiness.reason)}`);
+			if (readiness.status !== "ready" || this.takeoverWaiting(convId, entry, readiness.waiting)) return this.armTakeover(convId, entry);
+			await this.rotateSession(convId, "manual_force");
+		} catch (error) {
+			if (this.takeovers.get(convId) !== entry) return;
+			const message = errorMessage(error);
+			if (TAKEOVER_RETRY.has(message) || this.omoStatus !== "ready") return this.armTakeover(convId, entry);
+			return this.endTakeover(convId, entry, "failed", message);
+		}
+		try {
+			if (entry.rotated) await this.continueTakeover(convId, entry.rotated.carry, entry.rotated.memo);
+		} catch (error) {
+			this.emit(convId, "notice", { kind: "session-force-failed", level: "warning", message: say(HUB_TEXT.forceContinueFailed, { error: errorMessage(error) }) });
+		}
+		this.endTakeover(convId, entry, "done");
+		void this.notifyWorkUpdates(convId);
+	}
+
+	/** Whether a forced rotation still waits for `waiting` (kinds that end with the old session); the first wait starts the cap. */
+	private takeoverWaiting(convId: string, entry: ForcedTakeover, waiting: readonly string[]): boolean {
+		if (waiting.length === 0) return false;
+		const first = entry.waitStartedAt === null;
+		const since = entry.waitStartedAt ?? this.now();
+		entry.waitStartedAt = since;
+		entry.waiting = waiting;
+		if (first) {
+			this.broadcastTakeover(convId, entry, "waiting");
+			this.emit(convId, "notice", { kind: "session-force-waiting", level: "info", message: say(HUB_TEXT.forceWaiting, { minutes: Math.round(this.takeoverWaitMs() / 60_000),
+				items: waiting.map((kind) => takeoverWaitLabel(kind, serverLanguage())).join(", ") }) });
+		}
+		return this.now() < since + this.takeoverWaitMs();
+	}
+
+	private armTakeover(convId: string, entry: ForcedTakeover): void {
+		if (this.takeovers.get(convId) !== entry || entry.timer !== null) return;
+		const poll = this.options.rotation?.takeoverPollMs ?? TAKEOVER_POLL_MS;
+		const left = entry.waitStartedAt === null ? poll : entry.waitStartedAt + this.takeoverWaitMs() - this.now();
+		const retry = () => {
+			entry.timer = null;
+			void this.driveTakeover(convId);
+		};
+		const delay = Math.max(0, Math.min(poll, left));
+		const schedule = this.options.rotation?.setTimeout;
+		entry.timer = schedule ? schedule(retry, delay) : setTimeout(retry, delay);
+	}
+
+	private clearTakeoverTimer(timer: ReturnType<typeof setTimeout>): void {
+		(this.options.rotation?.clearTimeout ?? clearTimeout)(timer);
+	}
+
+	private endTakeover(convId: string, entry: ForcedTakeover, state: "done" | "failed", message?: string): void {
+		if (entry.timer !== null) this.clearTakeoverTimer(entry.timer);
+		entry.timer = null;
+		this.takeovers.delete(convId);
+		this.broadcastTakeover(convId, entry, state, message);
+		if (state === "done") return;
+		console.error(`forced session rotation failed (${convId}): ${message}`);
+		this.emit(convId, "notice", { kind: "session-force-failed", level: "warning", message: say(HUB_TEXT.forceFailed, { error: message ?? "" }) });
+	}
+
+	/** Work 6f7ef2d9 (G3, G4): the forced rotation's carry in the memo, so the next session can check what ended and continue. */
+	private handoffTakeoverItems(carry: TakeoverCarry): string[] {
+		const item = (entry: ForcePreviewItem) => `${entry.id}${entry.label ? `: ${entry.label}` : ""}${entry.startedAt ? ` (시작 ${entry.startedAt})` : ""}`;
+		const lines: string[] = [];
+		if (carry.goal) lines.push(`- 끝나지 않은 목표(goal): ${carry.goal.objective} (상태 ${carry.goal.status}). 목표는 이전 세션에 묶여 있어 새 세션에 옮겨지지 않습니다. 아직 필요하면 create_goal로 다시 만드세요.`);
+		if (carry.todos.length !== 0) lines.push("- 끝나지 않은 할 일(todo). 새 세션의 할 일 목록에 다시 적고 이어서 하세요:", ...carry.todos.map((todo) => `  - [${todo.phase}] ${todo.content} (${todo.status})`));
+		if (carry.children.length !== 0) {
+			lines.push("- 계속 도는 하위 작업(별도 프로세스의 카테고리 작업). 게이트웨이가 새 세션에서 task_send(all_scope: true)로 다시 연결합니다. " +
+				"task_output은 새 세션에서 이 작업을 찾지 못합니다. 상태와 결과는 task_send 응답과 완료 알림으로 받고, 다시 보낼 때도 task_send에 all_scope: true를 넣으세요:",
+			...carry.children.map((entry) => `  - ${item(entry)}`));
+		}
+		const cut = carry.cut;
+		const stopped = [
+			...cut.cells.map((entry) => `  - eval 셀 ${item(entry)}`),
+			...cut.terminals.map((entry) => `  - 백그라운드 터미널 ${item(entry)}`),
+			...cut.monitors.map((entry) => `  - 감시 ${item(entry)}`),
+			...cut.tools.map((tool) => `  - 결과 없이 끊긴 도구 호출 ${tool.id} ${tool.name} ${tool.args}`),
+			...cut.inProcess.map((entry) => `  - main 안에서 돌던 하위 작업 ${item(entry)}`),
+			...cut.other.map((entry) => `  - 다른 백그라운드 작업 ${item(entry)}`),
+		];
+		if (stopped.length !== 0) lines.push("- 이전 세션을 닫으면서 멈춘 일. 다시 하기 전에 이미 끝난 효과(커밋, push, 파일 쓰기, 보낸 메시지)가 있는지 먼저 확인하고, 없을 때만 새로 시작하세요:", ...stopped);
+		if (carry.unknown.length !== 0) lines.push(`- 게이트웨이가 읽지 못한 상태: ${carry.unknown.join(", ")}. 이전 세션 기록에서 직접 확인하세요.`);
+		return lines.length === 0 ? [] : ["강제 교체 인계(게이트웨이가 이전 세션에서 읽은 상태입니다):", ...lines];
+	}
+
+	/**
+	 * Work 6f7ef2d9 (G5): after a forced rotation with something to carry, the new session reconnects the old session's category
+	 * children (their later results and completion notices come to it) and gets the memo once with a turn of its own. Both run
+	 * once: the schedule ends right after, and the memo is taken off the next user message.
+	 */
+	private async continueTakeover(convId: string, carry: TakeoverCarry, memo: string): Promise<void> {
+		const conv = this.store.getConversation(convId);
+		if (!conv || this.handoffTakeoverItems(carry).length === 0) return;
+		const { sessionId } = await this.ensureSession(conv);
+		let reattached: { id: string; outcome: string; text: string }[] = [];
+		if (carry.children.length !== 0) {
+			const tasks = carry.children.map((child) => child.id);
+			try {
+				const answer = await this.requireOmo().command<{ results?: unknown }>("extension_request",
+					{ sessionId, name: "zgw.continuity_reattach", data: { tasks, message: TAKEOVER_CHILD_MESSAGE } });
+				const results = (Array.isArray(answer?.results) ? answer.results : []) as { id?: unknown; outcome?: unknown; text?: unknown }[];
+				reattached = tasks.map((id) => {
+					const found = results.find((result) => result?.id === id);
+					return { id, outcome: typeof found?.outcome === "string" ? found.outcome : "unknown", text: typeof found?.text === "string" ? found.text : "" };
+				});
+			} catch (error) {
+				reattached = tasks.map((id) => ({ id, outcome: "error", text: errorMessage(error) }));
+			}
+		}
+		await this.requireOmo().command("send_custom_message", {
+			sessionId, customType: "zgw.session_takeover", display: false, triggerTurn: true, deliverAs: "followUp",
+			content: JSON.stringify({ handoff: memo, works: this.workSummary(convId), reattached, instruction: TAKEOVER_INSTRUCTION }),
+		});
+		if (this.store.getSessionMeta(convId).handoff === memo) this.store.setHandoff(convId, null);
+		this.emit(convId, "notice", { kind: "session-force-continued", level: "info", message: say(HUB_TEXT.forceContinued) });
+	}
+
 	private rotationEligible(conv: ConversationInfo): boolean {
 		if (!conv.threadId?.startsWith("/") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;
 		const started = Date.parse(this.store.getSessionMeta(conv.id).startedAt ?? conv.createdAt);
@@ -3013,11 +3409,12 @@ export class Hub {
 		if (reason === "size") return textIn(lang, ROTATION_REASON.size, { mb: Math.round((this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES) / 1024 / 1024) });
 		if (reason === "compactions") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });
 		if (reason === "compaction_failed") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });
+		if (reason === "manual_force") return textIn(lang, ROTATION_REASON.manual_force);
 		return reason === "manual" ? textIn(lang, ROTATION_REASON.manual) : textIn(lang, ROTATION_REASON.age, { hours });
 	}
 
 	/** Recent user/assistant lines from the gateway's own history, newest kept, within HANDOFF_MAX_CHARS. */
-	private buildHandoff(conv: string, reason: RotationReason, from: string | null, throughSeq = Number.POSITIVE_INFINITY): string {
+	private buildHandoff(conv: string, reason: RotationReason, from: string | null, throughSeq = Number.POSITIVE_INFINITY, carry: TakeoverCarry | null = null): string {
 		const lines: string[] = [];
 		let budget = HANDOFF_MAX_CHARS;
 		const { nickname, agentName } = readProfile(this.store);
@@ -3037,6 +3434,7 @@ export class Hub {
 			`[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (${this.reasonLabel(reason, "ko")}).`,
 			from ? `이전 세션의 전체 기록은 ${from} 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.` : "",
 			...this.handoffOpenItems(conv),
+			...(carry ? this.handoffTakeoverItems(carry) : []),
 			"아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.",
 			"---",
 			...lines,
@@ -3762,6 +4160,7 @@ export class Hub {
 					if (remaining) this.settling.set(conv, remaining);
 					else this.settling.delete(conv);
 					void this.dispatchCollaboration(conv);
+					void this.driveTakeover(conv);
 				});
 				return conv === "main" && this.modelPending
 					? Promise.all([settled, this.refreshPendingModel()]).then(() => undefined)
@@ -4559,6 +4958,9 @@ export class Hub {
 		// Todo 16 (F14): a managed agent's new file gets the identity the gateway chose and recorded before the open; the engine applies
 		// it only when this open creates the file, so a file that appeared at the path in the meantime keeps its own id and is refused.
 		const identity = managed && !resumed ? claimAgentSessionIdentity(this.store, conv.id, sessionPath) : undefined;
+		// Bug 631: the engine opens a message-free file as a new session and records its configured default level in that file,
+		// so main's own level is read before the open. ensureSession restores it when the open was such a cold empty reopen.
+		const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -4583,7 +4985,7 @@ export class Hub {
 					...(managed ? { zgw_tool_binding: bindingContext({ role: "agent", agentId: conv.agentId, convId: conv.id }) } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
-		return { sessionPath, opened, agent, resumed, managed };
+		return { sessionPath, opened, agent, resumed, managed, fileLevel };
 	}
 
 	private watchAsk(conv: string, toolCallId: string, args: unknown): void {
@@ -4639,7 +5041,7 @@ export class Hub {
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
 		let revision = this.modelRevision;
-		const { sessionPath, opened, agent, resumed, managed } = this.openSession(conv);
+		const { sessionPath, opened, agent, resumed, managed, fileLevel } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
@@ -4674,6 +5076,19 @@ export class Hub {
 						const latest = this.savedModel();
 						if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;
 						wanted = latest;
+					}
+					// Bug 631: the same open applied the engine's configured default level instead of the file's. Restore it after
+					// the model, because an unscoped engine's model switch reapplies its remembered level.
+					if (fileLevel !== null) {
+						try {
+							const live = await this.requireOmo().command<{ thinkingLevel?: unknown; thinkingSelection?: unknown }>("get_state", { sessionId: data.sessionId });
+							if (requestedThinkingLevel(live) !== fileLevel) {
+								await this.requireOmo().command("set_thinking_level", { sessionId: data.sessionId, level: fileLevel });
+							}
+						} catch (error) {
+							console.error(`thinking level sync after open failed (${conv.id}): ${errorMessage(error)}`);
+						}
+						if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 					}
 					revision = this.modelRevision;
 				}

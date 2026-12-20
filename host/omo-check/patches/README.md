@@ -1,5 +1,113 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 21: a fallback keeps the session's thinking level, and a sign-in brings the original model back (bug 641, work e7b395a3)
+
+Revision 21 builds `5.1.79-zgw.21` from the same pins. The 41 revision 20 patches are unchanged and come first;
+`omo-5.1.79-fallback-restore.patch` comes last. It changes `core/agent-session.js` (`_getThinkingForModelSwitch`) and
+`core/retry-fallback/credential-recovery.js` (`releaseOnCredentialChange`); the manifest lists 174 files (`credential-recovery.js`
+is new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 42 patches, re-derived from
+stock with the repository's own `applyPatch` (the agent-session.js replay through revision 20 reproduces its revision 20 hash). The
+isolation candidate fixture lists the patch after `omo-5.1.79-detached-child-answer.patch`.
+
+- Incident (2026-12-19 15:49 KST): both Claude accounts were blocked, so main and a work moved from Claude Opus 5.5 to Claude Fable
+  5.2. Their thinking level dropped from high to medium, and after the operator signed in again they stayed on Fable 5.2 until the
+  operator changed the model and the level by hand. Evidence: `.omo/evidence/e7b395a3/cause.md`.
+- Cause of the level (CONFIRMED by code flow and the guards below run on the reverted patch): the shipped chain of Opus 5.5 names
+  `claude-fable-5-2:medium` (`retry-fallback/settings.js:25`), the walk takes an entry's level before the session's
+  (`controller.js` `selectThinking`), and `_getThinkingForModelSwitch` applied only that level for an ephemeral (fallback) switch,
+  also in the gateway's session-scoped engine (the bug 369 thinking-scope patch covered only other switches). An ephemeral level
+  writes no `thinking_level_change`, so the session file kept `high` while the live level was `medium`.
+- Cause of the missing revert (CONFIRMED the same way): the fallback was `transient` (every account blocked), which sets no pin.
+  A sign-in stamps a fresh `loginId` (pi-ai `models.js` `stampLogin`), and the controller compares it at each turn boundary, but
+  `releaseOnCredentialChange` returned at once unless a billing pin held. So the original's open circuit (up to the 30-minute
+  ceiling) and cooldown kept `maybeRestorePrimary` from reverting after the sign-in.
+- Fix: in a session-scoped engine a fallback switch and its revert take the session's own level first (the engine's clamp picks
+  the nearest supported level; the selection keeps the requested level for the way back); the entry's level applies only to a
+  session without one, and terminal OMO keeps the stock rule. A new sign-in id releases the original's cooldown, unusable mark,
+  circuit and billing pin for any episode; a refusal pin still holds, and an episode that recorded no sign-in id is not released.
+
+Guards: `test/unit/engine-5179-fallback-restore.guards.ts` runs the engine's own `RetryFallbackController`, `SelectorCooldowns`
+and circuit breaker with the patched `credential-recovery.js` and the patched level rule, through "accounts blocked, fallback,
+sign-in again, next turn boundary" with fake models and a fake sign-in id. `test/mutation/engine-5179-fallback-restore.test.ts`
+kills seeded mutants of the added lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 21 and the new
+patch's bytes.
+
+## OMO 5.1.79 revision 20: a category child's answer survives its parent's absence (bug 627, work 9d34a0f1)
+
+Revision 20 builds `5.1.79-zgw.20` from the same pins. The 40 revision 19 patches are unchanged and come first;
+`omo-5.1.79-detached-child-answer.patch` comes last. It changes one statement of `omo-ai/plugin/extensions/omo-task.js` (a
+`@@ replace @@` block), so the manifest still lists 173 files and only that file's `patchedSha256` changes
+(`894b1cf8...` to `fcd51dec...`). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 41
+patches, re-derived from stock with the repository's own `applyPatch` (the same replay reproduces revision 19 byte for byte). The
+isolation candidate fixture lists the patch after `omo-5.1.79-rpc-login.patch`.
+
+- Cause (CONFIRMED by a failing contract run on revision 19 and by running the bundle's own reader on a saved transcript): when a
+  parent session closes, the engine detaches its process children and stops tracking their results. When the parent comes back (the
+  same session reopened, or another session's all_scope `task_send`), the engine reattaches the child and reads the child's transcript
+  tail backwards for its last answer (`RJ`, classifying each line with `MJ`). A custom line whose type is not in the skip set `TJ`
+  stops that read before any message is found. senpi 2026.11.18-3 writes a `custom`/`session-lifecycle` line after every turn (its
+  lifecycle kinds are `session-lifecycle`, `work-custody` and `child-lifecycle`), so a child that finished while its parent was away
+  had that line last, the read found no answer, the reconcile completed it with an empty answer, and the result tracking turned that
+  into `error` "child turn produced no assistant output". Another session's `task_send` was refused with "task ownership or status
+  changed before delivery", because the reconcile inside the revive had already changed the record to `error`.
+- Fix: the patch adds the three senpi lifecycle kinds to `TJ`. A transcript that ends with them is read past them to the answer; any
+  other custom line still stops the read.
+- Upstream: npm omo-ai 5.1.91 is the first version with these three kinds in the skip set (5.1.88 to 5.1.90 do not have them). The
+  5.1.91 reader also differs in ways this patch does not take, because they serve 5.1.91 features: it reads a `session-lifecycle`
+  line as its own kind `lifecycle` (before the skip set) to report the line's work-custody evidence (`workEvidence`), and its callers go
+  through a wrapper that returns nothing for a missing or unparsable file and adds `finishedText`, `needsContinuation` and
+  `endsAtIgnoredUserPrompt`. For finding the last answer both readers behave the same: neither stops at a lifecycle line.
+
+Guards: `test/unit/engine-5179-detached-child-answer.guards.ts` evaluates the patched bundle's own reader (`TJ` through `CJ`) and
+reads transcripts shaped like a child's: the answer followed by each lifecycle kind is found, and any other custom line after the
+answer still stops the read. `test/mutation/engine-5179-detached-child-answer.test.ts` kills mutants that leave one lifecycle kind
+out. End to end: `test/contract/detached-child-answer.contract.test.ts` lets a category child (process mode) finish while its parent
+session is closed, then reopens the parent (the record ends `completed`, the completion notice and `task_output` carry the answer) or
+sends to the child from another session with all_scope (the record ends `completed` and the reopened parent's `task_output` carries
+the answer). `test/unit/engine-compaction-original-package.guards.ts` pins revision 20 and the new patch's bytes.
+
+## OMO 5.1.79 revision 19: the RPC login signs a Claude CLI account in again and passes the device ID (bugs 617, 618, work d561970e)
+
+Revision 19 builds `5.1.79-zgw.19` from the same pins. The 39 revision 18 patches are unchanged and come first;
+`omo-5.1.79-rpc-login.patch` comes last. It changes `modes/rpc/connection-handler.js`, `core/auth-storage.js`,
+`core/credential-accounts.js` and `modes/rpc/login-prompts.js`; the manifest lists 173 files (`login-prompts.js` is new). Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 40 patches, re-derived from stock with the
+repository's own `applyPatch` (the same replay reproduces revision 18 byte for byte). The patch follows the agent isolation
+patches, so `test/fixtures/agent-isolation-candidate.manifest.json` lists it after them (its four files with the base hash as
+`originalSha256`); the base fixture (revision 14) is unchanged, and `contract-engine.ts` still finds the shipped manifest to be the
+base followed by the candidate.
+
+- Bug 617 cause (CONFIRMED by code flow and a failing contract run on revision 18): `login_start` with `slotId` (the
+  gateway's "Sign in again") always asked `selectedOAuthAccount` for the account's OAuth token. A Claude CLI account keeps its
+  sign-in in its own Claude Code folder, not in its slot (`claude-cli-login-slots.js` `signedInSlot`), and the engine's storage
+  turns every older Claude token slot into such an account (`anthropic-legacy-sign-out.js`). So `projectSlot` found no token and
+  every Claude re-login ended at once with `OAuth account not found: <name>`.
+- Bug 617 fix: `isClaudeCliAccount` (credential-accounts.js) names a stored Claude CLI slot. Its re-login skips the token
+  lookup and runs the provider's own login through `ModelRuntime.login` with `reauthorizeSlot` (the same login the terminal's
+  `/login` runs). That login asks the account name first; the gateway answers it with the account being signed in again
+  (`src/accounts/service.ts` `dialog`, G23), then the sign-in method follows. Any other account keeps the token re-authorization, and a
+  name with no stored account still ends `OAuth account not found`.
+- Bug 618 cause (CONFIRMED the same way): Continue with ChatGPT (pi-ai `openai-chatgpt.js` `agentHostId`) needs the
+  installation's device ID. Only the terminal's `/login` passed `getDeviceId`; the RPC new login called
+  `AuthStorage.login(provider, callbacks)`, which dropped any options, and the RPC re-login passed none. So every gateway
+  Continue with ChatGPT login ended with `Sign in with ChatGPT requires a device ID (UUID) for this installation`.
+- Bug 618 fix: `AuthStorage.login` hands its options to the provider's login, and both RPC paths pass
+  `getDeviceId: () => settingsManager.getOrCreateDeviceId()`, as the terminal does. Upstream senpi 2026.12.16-3 passes the same
+  option on both paths.
+- Cancel text (found with bug 618, CONFIRMED the same way): a re-login runs through `ModelRuntime.login`, which races the login
+  with its abort signal and rejects with that signal's `AbortError` (`The operation was aborted.`). The gateway reads only
+  `Login cancelled` as a cancel (`src/accounts/service.ts`), so a cancelled re-login showed "could not finish the sign-in".
+  `loginEndError` (login-prompts.js) ends a login its client cancelled (`login_cancel`, or a newer `login_start` of the same
+  provider) with `Login cancelled`, like a released dialog; any other failure keeps its own text.
+
+Guards: `test/unit/engine-5179-rpc-login.guards.ts` runs the patched `login-prompts.js`, `credential-accounts.js` and
+`auth-storage.js` of the built contract engine (the cancel text, the Claude CLI account test, the storage's options);
+`test/mutation/engine-5179-rpc-login.test.ts` kills seeded mutants of those added lines. End to end:
+`test/contract/accounts-relogin.contract.test.ts` drives `login_start` on the engine for a Claude CLI re-login (name prompt, then
+method select), a new and a re-login Continue with ChatGPT (sign-in address with this installation's device ID) and a cancelled
+legacy re-login (`Login cancelled`). `test/unit/engine-compaction-original-package.guards.ts` pins revision 19 and the new patch's
+bytes.
+
 ## OMO 5.1.79 revision 18: a /loop crash remnant of a registered agent needs the schedule_wakeup grant (bug 580, work 4b3f7d63)
 
 Revision 18 builds `5.1.79-zgw.18` from the same pins and the same 39 patches in the same order. Only

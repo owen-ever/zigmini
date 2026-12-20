@@ -55,7 +55,7 @@ import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
-import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
+import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, rotateRefusal, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
@@ -64,7 +64,11 @@ import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
-import { type ClientMessage, type Envelope, PROTOCOL_VERSION, ROTATION_HELD_MESSAGE, type Source } from "./protocol.ts";
+import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
+import { ScheduleProposals } from "./schedule/proposals.ts";
+import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
+import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
+import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -78,7 +82,7 @@ import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
-import { type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "./runtime/paths.ts";
+import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
@@ -285,7 +289,8 @@ const hub = new Hub(
 		sttLanguage: config.sttLanguage,
 		transcript,
 		media: { dir: config.mediaDir, hostDir: config.mediaHostDir ?? undefined },
-		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs },
+		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs,
+			...(config.sessionTakeoverWaitMs === undefined ? {} : { takeoverWaitMs: config.sessionTakeoverWaitMs }) },
 		versionReport: createVersionReport({
 			omoStatus: () => omo.currentStatus,
 			protocolInfo: () => omo.protocolInfo,
@@ -328,8 +333,13 @@ const watcher = new WorkWatcher(store, {
 		return compactionFailureLog(COMPACTION_FAILURE_KINDS.find((known) => known === kind) ?? "provider", failure, hub.knownModelSet,
 			(text) => sanitizeProviderError(text, checker));
 	},
+	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
+	heavySlots: () => heavySlots.snapshot(),
 }, watchConfigFromEnv());
-const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => workStatus.schedule());
+const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
+	workStatus.schedule();
+	watcher.schedule();
+});
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
 }), () => heavySlots.snapshot());
@@ -465,6 +475,15 @@ function releaseRecovery(): void {
 }
 const work = new WorkRouter(store, omo, {
 	replies: replyNotifications,
+	// Improvement 477 todo 8: main's schedule tools read the settings API's own list and only propose changes.
+	schedules: new ScheduleProposals({
+		store, timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
+		listSchedules: async () => {
+			const url = new URL(SCHEDULED_RUNS_PATH, "http://127.0.0.1");
+			const listed = await scheduledRunsApi.handle(new Request(url), url, true);
+			return listed?.json();
+		},
+	}),
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
@@ -492,11 +511,8 @@ const work = new WorkRouter(store, omo, {
 	onSettled(owner) {
 		decisions.settled(owner.scope);
 	},
-	onWorkEvent: (workId, event) => watcher.observe(workId, event),
-	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
-	onProviderRetry: (workId, at) => watcher.providerRetry(workId, at),
-	children: (workId) => watcher.children(workId),
-	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
+	// Bug 636: every watcher hook comes from the watcher itself, so the state read after a Stop receipt (onLifecycle) reaches it.
+	...watcher.routerHooks(),
 	audit: housekeepingAudit,
 	onReconciled: () => housekeepingScan("work_event"),
 	onWorkEnded: () => housekeepingScan("work_event"),
@@ -554,6 +570,7 @@ const agentToolClients = new AgentToolClients({
 });
 const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
 decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
+decisions.useScheduleChanged(() => publishScheduledRuns({ type: "scheduled-runs.updated", conv: "*" }));
 async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
 	let device: DeviceRecord | null = null;
 	if (!trusted) {
@@ -637,6 +654,25 @@ const reminders = new ReminderLoop(
 	{ defaultMinutes: config.remindDefaultMinutes, timeZone: config.timeZone, allDayHour: config.remindAllDayHour },
 	notionRoutineSource(config.notionTokenFile, config.scheduleFile),
 );
+
+// Improvement 477: scheduled runs. The loop gets only the work admission gate, never the hub, so it never feeds or holds main.
+function publishScheduledRuns(event: ScheduledRunEvent): void {
+	publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: event.conv, type: event.type, data: {} });
+}
+const scheduledRuns = new ScheduledRunLoop({
+	store, timeZone: config.timeZone, sessionDir: config.omoSessionDir, slot: runtimeSlot(), clock: Date.now,
+	runContent: (input) => runScheduleContent(input),
+	admit: (operation) => hub.admitWorkRequest(operation),
+	dispatch: (workId) => { void work.dispatch(workId).catch((error) => console.error("scheduled runs: dispatch:", error)); },
+	notify: (title, note, now, key) => { reminders.notify(title, note, now, key); },
+	publish: publishScheduledRuns,
+});
+// Todo 7: changes need the same owner check as tool permission answers; a bare local process on the web port is refused.
+const scheduledRunsApi = new ScheduledRunsApi({
+	store, loop: scheduledRuns, runContent: (input) => runScheduleContent(input), publish: publishScheduledRuns,
+	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+	timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
+});
 
 function seqParam(v: unknown): number | undefined {
 	return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined;
@@ -769,17 +805,37 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				ws.send(envelope("error", { message: String(e) }, msg.conv)),
 			);
 			return;
+		case "conversation.force.preview": {
+			const preview = await hub.forcedRotationPreview(msg.conv).catch((e) => {
+				ws.send(envelope("error", { message: String(e) }, msg.conv));
+				return null;
+			});
+			if (preview) ws.send(envelope("conversation.force.preview", preview, msg.conv));
+			return;
+		}
 		case "conversation.rotate": {
 			if ("open" in msg && msg.open !== true) {
 				ws.send(envelope("error", { message: "invalid_open" }, msg.conv));
 				return;
 			}
+			// Work 6f7ef2d9: the forced new session is scheduled, never refused for a running turn; its progress is session.force.
+			if ("force" in msg) {
+				if (msg.force !== true || "open" in msg) {
+					ws.send(envelope("error", { message: "invalid_force", code: "invalid_force" }, msg.conv));
+					return;
+				}
+				try {
+					hub.requestForcedRotation(msg.conv);
+				} catch (e) {
+					const agent = e instanceof Error && e.message === FORCE_AGENT_UNSUPPORTED;
+					ws.send(envelope("error", agent ? { message: say(FORCE_AGENT_REFUSED), code: FORCE_AGENT_UNSUPPORTED } : { message: String(e) }, msg.conv));
+				}
+				return;
+			}
 			const rotated = await hub.rotateSession(msg.conv, "manual").then(() => true, (e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE)
-					: e instanceof Error && e.message === AGENTS_LOCKED ? AGENTS_LOCKED : String(e);
-				// A held rotation also carries the stable code the web's "지금 적용" reads, whatever the language (agent-ux todo 21).
-				const held = e instanceof Error && e.message === "turn_running";
-				ws.send(envelope("error", held ? { message, code: "turn_running" } : { message }, msg.conv));
+				// A held rotation carries a stable code whatever the language: "turn_running" (the web's "지금 적용", agent-ux todo 21) or
+				// "rotation_held" (work 6f7ef2d9 command 2); the New session button opens its card on either.
+				ws.send(envelope("error", rotateRefusal(e), msg.conv));
 				return false;
 			});
 			// The rotation already stands; a failed open leaves the next input to open the session as before.
@@ -1014,6 +1070,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === NOTION_TOKEN_PATH) return notionTokenApi(req, trusted);
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
+	const scheduledRunsResponse = await scheduledRunsApi.handle(req, url, trusted);
+	if (scheduledRunsResponse) return scheduledRunsResponse;
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
 	if (voiceDisabled) return voiceDisabled;
 	if (url.pathname === VOICE_INSTALL_PATH) {
@@ -1392,6 +1450,7 @@ function tickReminders(): void {
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void reminders.tick(Date.now());
+	void scheduledRuns.tick(Date.now());
 }
 const reminderTick = setInterval(tickReminders, config.reminderTickMs);
 tickReminders();
@@ -1400,9 +1459,16 @@ console.log(
 );
 housekeepingScan("start");
 
+let shuttingDown = false;
 function shutdown(): void {
+	if (shuttingDown) return;
+	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
+	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
+	void stopAllScheduleScripts().finally(finishShutdown);
+}
+function finishShutdown(): void {
 	voiceSetting.stop();
 	updateChecker.stop();
 	clearInterval(updateTick);

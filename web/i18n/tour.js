@@ -20,6 +20,7 @@ export default {
 		"tour.step.agents": "The Agents button creates and manages agents.",
 		"tour.step.agentCreate": "+ Agent makes a new agent from a name and knowledge files.",
 		"tour.step.settings": "Settings holds the language, updates and device enrollment, and shows this tour again.",
+		"tour.step.scheduledRuns": "Scheduled runs start a work on their own at the times you set. You add, test and switch them here.",
 	},
 	ko: {
 		"tour.label": "앱 안내 투어",
@@ -39,5 +40,6 @@ export default {
 		"tour.step.agents": "에이전트 버튼에서 에이전트를 만들고 관리합니다.",
 		"tour.step.agentCreate": "+ 에이전트를 누르면 이름과 지식 파일로 새 에이전트를 만듭니다.",
 		"tour.step.settings": "설정에서 언어·업데이트·기기 등록을 다루고, 이 투어도 다시 볼 수 있습니다.",
+		"tour.step.scheduledRuns": "예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다.",
 	},
 };

@@ -1,0 +1,106 @@
+import { afterAll, beforeAll, test } from "bun:test";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { sanitizeProviderError } from "../../src/hub.ts";
+import { defaultChecker } from "../../src/security-check.ts";
+import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
+import { type Harness, startHarness, within } from "./harness.ts";
+
+const GPT = "chatgpt-subscription";
+const ENGINE = join(homedir(), ".zigmini/omo/5.1.79-zgw.18/node_modules/.bin/omo");
+const slot = (name: string, extra: Record<string, unknown>) => ({
+	name, source: "login", access: `fake-access-${name}`, refresh: `fake-refresh-${name}`, expires: 4102444800000, ...extra,
+});
+const AUTH = {
+	[GPT]: {
+		type: "oauth", access: "fake-access-siwc1", refresh: "fake-refresh-siwc1", expires: 4102444800000,
+		accounts: [
+			slot("siwc1", { route: "siwc", clientId: "fake-client-1", subject: "fake-subject-1", email: "a@example.com" }),
+			slot("legacy1", {}),
+			{ name: "signedout1", source: "login", access: "", refresh: "", expires: 0, signedOut: true, route: "siwc", clientId: "fake-client-2", subject: "fake-subject-2" },
+		],
+	},
+};
+
+let h: Harness;
+let gw: OmoClient;
+let accounts = "";
+const events: OmoEvent[] = [];
+const waiters: { pred: (e: OmoEvent) => boolean; resolve: (e: OmoEvent) => void }[] = [];
+function next(label: string, pred: (e: OmoEvent) => boolean, from: number): Promise<OmoEvent> {
+	const hit = events.slice(from).find(pred);
+	if (hit) return Promise.resolve(hit);
+	return within(new Promise<OmoEvent>((resolve) => { waiters.push({ pred: (e) => events.indexOf(e) >= from && pred(e), resolve }); }), label, 20_000);
+}
+const isEnd = (e: OmoEvent) => e.type === "auth_login_end" && e.provider === GPT;
+const isDialog = (seen: unknown[]) => (e: OmoEvent) => e.type === "extension_ui_request" && e.sessionId === accounts && (e.method === "select" || e.method === "input") && !seen.includes(e.id);
+const isUrlOrEnd = (e: OmoEvent) => (e.type === "auth_login_url" && e.provider === GPT) || isEnd(e);
+function report(tag: string, end: OmoEvent, from: number) {
+	console.log(tag, JSON.stringify({ success: end.success, error: end.error, frames: events.slice(from).filter((e) => e.sessionId === accounts).map((e) => e.type) }));
+	console.log(`${tag}_SANITIZED`, JSON.stringify(sanitizeProviderError(String(end.error ?? ""), defaultChecker())));
+}
+async function cancelAfter(tag: string, hit: OmoEvent, from: number) {
+	if (hit.type === "auth_login_end") return report(tag, hit, from);
+	console.log(tag, "URL_SHOWN");
+	const endFrom = events.length;
+	await gw.command("login_cancel", { sessionId: accounts, provider: GPT });
+	const end = await next(`${tag} cancel`, isEnd, endFrom);
+	console.log(`${tag}_CANCEL`, JSON.stringify({ error: end.error }));
+}
+
+beforeAll(async () => {
+	h = await startHarness({ fakeAuth: true, omoBin: ENGINE, agentFiles: { "auth.json": JSON.stringify(AUTH) } });
+	const ready = Promise.withResolvers<void>();
+	gw = new OmoClient(h.url, h.token, {
+		onEvent: (e) => { events.push(e); for (const w of [...waiters]) if (w.pred(e)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(e); } },
+		onStatus: (status, detail) => { if (status === "ready") ready.resolve(); else if (detail) ready.reject(new Error(detail)); },
+	}, crypto.randomUUID());
+	gw.start();
+	await within(ready.promise, "link ready", 20_000);
+	await gw.resumeUi();
+	accounts = (await gw.command<{ sessionId: string }>("open_session", { cwd: h.workDir, sessionPath: join(h.workDir, "accounts.jsonl") })).sessionId;
+	const rows = (await gw.command<{ accounts: Record<string, unknown>[] }>("get_provider_accounts", { sessionId: accounts, provider: GPT })).accounts;
+	console.log("ACCOUNTS", JSON.stringify(rows.map((r) => ({ name: r.name, route: r.route, signedOut: r.signedOut, signIn: r.signIn }))));
+}, 180_000);
+
+afterAll(async () => { gw?.stop(); await h?.stop(); }, 180_000);
+
+test("A new login, phone pick Continue with ChatGPT", async () => {
+	const from = events.length;
+	await gw.command("login_start", { sessionId: accounts, provider: GPT });
+	const route = await next("route select", (e) => isDialog([])(e) || isEnd(e), from);
+	if (route.type === "auth_login_end") return report("A_END", route, from);
+	console.log("A_DIALOG", JSON.stringify({ title: route.title, options: route.options }));
+	const after = events.length;
+	await gw.command("extension_ui_response", { uiRequestId: route.id, sessionId: accounts, value: "Continue with ChatGPT" });
+	await cancelAfter("A_END", await next("A url or end", isUrlOrEnd, after), from);
+}, 60_000);
+
+test("B new login, legacy route then Browser login", async () => {
+	const from = events.length;
+	await gw.command("login_start", { sessionId: accounts, provider: GPT });
+	const route = await next("route select", isDialog([]), from);
+	const after = events.length;
+	await gw.command("extension_ui_response", { uiRequestId: route.id, sessionId: accounts, value: "Legacy sign-in (existing users)" });
+	const method = await next("method select", (e) => isDialog([route.id])(e) || isEnd(e), after);
+	if (method.type === "auth_login_end") return report("B_END", method, from);
+	console.log("B_DIALOG", JSON.stringify({ title: method.title, options: method.options }));
+	const after2 = events.length;
+	await gw.command("extension_ui_response", { uiRequestId: method.id, sessionId: accounts, value: "Browser login (default)" });
+	await cancelAfter("B_END", await next("B url or end", isUrlOrEnd, after2), from);
+}, 60_000);
+
+for (const [tag, name] of [["C_SIWC", "siwc1"], ["D_SIGNEDOUT", "signedout1"], ["E_LEGACY", "legacy1"]] as const) {
+	test(`${tag} re-login with slotId ${name}`, async () => {
+		const from = events.length;
+		await gw.command("login_start", { sessionId: accounts, provider: GPT, slotId: name });
+		const hit = await next(`${tag} first`, (e) => isDialog([])(e) || isUrlOrEnd(e), from);
+		if (hit.type === "extension_ui_request") {
+			console.log(`${tag}_DIALOG`, JSON.stringify({ title: hit.title, options: hit.options }));
+			const after = events.length;
+			await gw.command("extension_ui_response", { uiRequestId: hit.id, sessionId: accounts, value: "Browser login (default)" });
+			return cancelAfter(tag, await next(`${tag} url or end`, isUrlOrEnd, after), from);
+		}
+		await cancelAfter(tag, hit, from);
+	}, 60_000);
+}

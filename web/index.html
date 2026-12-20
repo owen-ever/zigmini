@@ -290,6 +290,11 @@
         </div>
         <p class="update-note switch-summary" id="toggle-main-goal-summary" data-i18n="settings.mainGoal.summary">When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.</p>
       </section>
+      <section class="settings-section" id="scheduled-runs-settings" aria-labelledby="scheduled-runs-title">
+        <div class="section-label"><span id="scheduled-runs-title" data-i18n="schedules.title">Scheduled runs</span></div>
+        <!-- Improvement 477: web/schedules.js draws the list and the form into this element. -->
+        <div class="schedules-body" id="scheduled-runs-body"></div>
+      </section>
       <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
         <div class="section-label"><span id="gc-title" data-i18n="settings.gc.title">Cleanup</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all"><span data-i18n="settings.gc.selectAll">Select all</span></label></span></div>
         <ul class="gc-list" id="gc-list" data-i18n-attr="aria-label:settings.gc.list.label"></ul>
@@ -348,6 +353,23 @@
     <div class="dev-log" id="dev-log"></div>
   </aside>
 </div>
+<!-- Work 6f7ef2d9: the card the New session button opens for main while its session is held or cannot change, the page's one
+     native modal dialog. app.js draws its title, body and button labels from web/force-session.js. -->
+<dialog class="force-dialog" id="force-dialog" aria-labelledby="force-title">
+  <div class="settings-card force-card">
+    <header class="settings-head">
+      <h2 class="settings-title" id="force-title">New session</h2>
+    </header>
+    <div class="settings-body" id="force-body"></div>
+    <footer class="force-foot">
+      <p class="enroll-message error" id="force-note" role="status" aria-live="polite"></p>
+      <div class="update-buttons">
+        <button type="button" class="text-btn danger" id="force-confirm">Change anyway</button>
+        <button type="button" class="text-btn" id="force-cancel">Cancel</button>
+      </div>
+    </footer>
+  </div>
+</dialog>
 <script src="/vendor/marked.umd.js"></script>
 <script src="/vendor/purify.min.js"></script>
 <script src="/vendor/qrcode.js"></script>

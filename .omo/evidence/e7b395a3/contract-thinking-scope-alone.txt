@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or die \"exec failed\"" "900" env "TMPDIR=/tmp/zgw-test-o9tC53" bun test test/contract/thinking-scope.contract.test.ts
+bun test v1.4.2 (744846f84)
+test/contract/thinking-scope.contract.test.ts:
+(pass) a new gateway session starts at the configured default, not the model default or the shared memory [3922.63ms]
+THINKING_SCOPE {"created":"high","afterSwitch":"high","rotated":"medium","work":"medium","sharedMemoryUnchanged":true}
+(pass) gateway conversations keep their own thinking level, apart from the shared per-model memory [8198.20ms]
+THINKING_FALLBACK {"rung":"high","rotated":"high","work":"high"}
+(pass) a fallback rung keeps main's level, and a main rotation and a new work keep it too [9094.83ms]
+ 3 pass
+ 0 fail
+ 21 expect() calls
+Ran 3 tests across 1 file. [21.25s]
+EXIT 0

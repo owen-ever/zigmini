@@ -9,3 +9,12 @@ export const MERGE_NOTICE = "merge";
 export function isMergeNotice(payload: unknown): boolean {
 	return typeof payload === "object" && payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).notice === MERGE_NOTICE;
 }
+
+/**
+ * Work 567c0b80: a work command that asks for no report: a merge notice, or main's instruct sent with `no_report` (payload
+ * `report: "none"`, such as "wait for a later instruction"). Reconcile and the work watcher judge the command before it. A no-report
+ * instruct is still main's own command everywhere else, so the merge-only rules keep using `isMergeNotice`.
+ */
+export function asksNoReport(payload: unknown): boolean {
+	return isMergeNotice(payload) || (typeof payload === "object" && payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).report === "none");
+}

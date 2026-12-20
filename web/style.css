@@ -184,6 +184,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .diagram-node { width: max-content; justify-self: center; align-self: start; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-input); color: var(--text); white-space: pre; font: inherit; }
 .diagram-edges { position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; overflow: visible; }
 .diagram-edges path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+/* Diagram highlight (zigmini-diagram v2 spec): only colour, opacity and stroke width change, so layout never moves. */
+.diagram-edges .diagram-edge-hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.diagram-edges .diagram-edge-hit:focus-visible { stroke: var(--text); stroke-opacity: 0.3; outline: none; }
+.diagram-edge-back .diagram-edge-line { stroke-dasharray: 5 4; }
+.diagram-edges .is-active .diagram-edge-line, .diagram-edges .is-active .diagram-edge-head { stroke: var(--accent); stroke-width: 2.5; }
+.diagram-edges .is-dimmed { opacity: 0.25; }
+.diagram-node[role="button"] { cursor: pointer; }
+.diagram-node:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.diagram-node-changed { border-color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+.diagram-node.is-related { border-color: var(--accent); }
+.diagram-node.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.diagram-node-changed.is-selected { box-shadow: inset 3px 0 0 var(--warn), 0 0 0 2px var(--accent); }
+.diagram-node.is-dimmed, .diagram-edge-label.is-dimmed { opacity: 0.35; }
+.diagram-edge-label { justify-self: center; align-self: center; padding: 1px 6px; border-radius: 4px; background: var(--bg-card); color: var(--muted); font-size: 0.85em; white-space: pre; cursor: pointer; }
+.diagram-edge-label.is-active { color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
+.diagram-stage.diagram-grouped { row-gap: 72px; }
+.diagram-group { position: relative; z-index: -2; margin: -8px; border: 1px dashed var(--border); border-radius: 8px; background: rgba(148, 155, 164, 0.08); pointer-events: none; }
+.diagram-group-label { position: relative; z-index: 1; align-self: start; justify-self: start; margin: -32px 0 0 -8px; padding: 1px 6px; border-radius: 4px; background: var(--bg-card); color: var(--muted); font-size: 0.8em; line-height: 1.4; white-space: pre; pointer-events: none; }
+.diagram-invalid-reason { margin: 0; padding: 0 12px 12px; color: var(--muted); overflow-wrap: anywhere; }
 .diagram-source { border-top: 1px solid var(--border); min-width: 0; }
 .diagram-source summary { min-height: 44px; padding: 12px; color: var(--text); cursor: pointer; }
 .msg-text .diagram-source pre { margin: 0; max-height: 24rem; overflow: auto; border: 0; border-radius: 0 0 8px 8px; background: var(--bg-input); }
@@ -535,14 +554,14 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
    access-input for fields, update-ask/update-line/update-note/update-link for a sign-in, inbox-dismiss for the confirmation and
    info-tip for the two tooltips. */
 #accounts { outline: none; }
-.accounts-body { display: flex; flex-direction: column; gap: 8px; }
+.accounts-body, .schedules-body, .schedule-form { display: flex; flex-direction: column; gap: 8px; }
 .accounts-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.account-provider { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; }
+.account-provider, .schedule-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; }
 .account-provider[data-state="needs_attention"] { border-color: var(--warn); }
-.account-head, .account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.account-row { padding-top: 8px; border-top: 1px solid var(--border); }
-.account-head .device-main, .account-row .device-main { flex: 1 1 140px; }
-.account-head .device-name, .account-head .device-sub, .account-row .device-sub { white-space: normal; overflow-wrap: anywhere; }
+.account-head, .account-row, .schedule-head, .schedule-record { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.account-row, .schedule-record, .schedule-form { padding-top: 8px; border-top: 1px solid var(--border); }
+.account-head .device-main, .account-row .device-main, .schedule-head .device-main, .schedule-record .device-main { flex: 1 1 140px; }
+.account-head .device-name, .account-head .device-sub, .account-row .device-sub, .schedule-head .device-name, .schedule-head .device-sub, .schedule-record .device-sub { white-space: normal; overflow-wrap: anywhere; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .account-off { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .account-login { margin-top: 0; padding-top: 8px; border-top: 1px solid var(--border); }
@@ -550,12 +569,26 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .account-prompt { display: flex; flex-direction: column; gap: 6px; }
 .account-prompt:empty { display: none; }
 .account-prompt .update-buttons { align-items: center; margin-top: 0; }
+/* Bug 620: the code prompt of a Claude Browser login, folded as a spare way under the approve line. */
+.account-spare > summary { cursor: pointer; padding: 4px 0; font-size: 13px; color: var(--muted); border-radius: 4px; }
+.account-spare > summary:hover { background: var(--bg-hover); }
+.account-spare > summary:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.account-spare[open] { display: flex; flex-direction: column; gap: 6px; }
 .accounts-other summary { cursor: pointer; padding: 4px 0; font-size: 13px; font-weight: 600; color: var(--text); border-radius: 4px; }
 .accounts-other summary:hover { background: var(--bg-hover); }
 .accounts-other summary:focus-visible, #accounts .update-run:focus-visible, .setup-foot .update-run:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
 .accounts-other[open] summary { margin-bottom: 8px; }
 .accounts-body [data-part="front-host"] { display: flex; align-items: center; gap: 8px; }
-#accounts .text-btn:disabled, #notion-settings .text-btn:disabled, .setup-foot .text-btn:disabled { opacity: 0.5; cursor: default; }
+#accounts .text-btn:disabled, #notion-settings .text-btn:disabled, .setup-foot .text-btn:disabled, #scheduled-runs-settings .text-btn:disabled { opacity: 0.5; cursor: default; }
+/* Scheduled runs (improvement 477). A schedule is one card in the look of a provider above; its head and its recent runs are
+   laid out like an account's head and rows (the shared rules above). Texts, buttons, the switch, the fields, the test result
+   and the delete confirmation are the existing pieces: device-main/name/sub, text-btn, update-run, update-buttons, switch,
+   access-input, pe-textarea, gc-all, update-ask, update-ask-text and inbox-dismiss. Only the stacked form field is new: a
+   label above its control. A row never sets display on top of the hidden attribute. */
+.schedule-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
+.schedule-field[hidden] { display: none; }
+.schedule-field .access-input { flex: none; }
+.schedule-blocked { color: var(--warn); }
 /* A form hidden with the hidden attribute (the Notion field off the Mac) needs its own rule: .access-form sets display. */
 .access-form[hidden] { display: none; }
 /* The setup steps of /setup: the settings card shows one step's sections at a time, the step's intro above them and the count,
@@ -612,6 +645,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
 	.device-revoke { min-height: 44px; }
 	#accounts .text-btn, #accounts .update-run, #notion-settings .text-btn, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
+	#scheduled-runs-settings .text-btn, #scheduled-runs-settings .update-run, #scheduled-runs-settings .gc-all, #scheduled-runs-settings .access-input, .schedule-head { min-height: 44px; }
 }
 @media (max-width: 900px) {
 	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); }
@@ -1154,4 +1188,29 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.pe-tool-row .text-btn, .pe-tool-edit .text-btn, .pe-tool-retry, .pe-tool-pending button { min-height: 44px; }
 	.pe-tool-actions { width: 100%; justify-content: flex-start; }
 	.pe-tool-switch { min-height: 44px; }
+}
+/* Forced new session (work 6f7ef2d9). The header line of a forced change reuses .transition-status, but its texts are far longer
+   than "Switching session": they may shrink and wrap, so the header's buttons keep their room on a phone. The session-change
+   label itself stays as it was. */
+.transition-status.forced { flex: 0 1 auto; min-width: 0; }
+/* The confirm card is the page's one native <dialog>; showModal keeps focus inside it and Esc cancels. The dialog is only a
+   frame (no fill, border or padding of its own) around a .settings-card, over the settings overlay's shade as its backdrop
+   and inset 24px like that overlay. Every colour is a page token, so the browser's light or dark dialog defaults never show.
+   At 640px and below the card fills the screen like the settings cards. */
+.force-dialog { width: min(100% - 48px, 440px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--text); overflow: visible; }
+.force-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.force-card { width: 100%; max-height: calc(100dvh - 48px); }
+.force-intro { padding: 16px 16px 0; }
+.force-reason { padding: 16px; }
+.force-lines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+/* A goal can be thousands of characters long: the card shows its first three lines. */
+.force-lines [data-part="goal"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.force-card .update-note[data-part="unknown"] { color: var(--warn); }
+.force-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.force-foot .enroll-message:empty { display: none; }
+.force-foot .update-buttons { margin-top: 0; }
+@media (max-width: 640px) {
+	.force-dialog { width: 100%; }
+	.force-card { max-height: none; }
+	.force-foot .text-btn { min-height: 44px; }
 }

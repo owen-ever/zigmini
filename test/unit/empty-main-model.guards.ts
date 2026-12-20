@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OmoRpc } from "../../src/omo/generations.ts";
@@ -21,28 +21,50 @@ const source = { channel: "web", adapter: "fixture" } as const;
 async function fixture(modules: Modules, callback: (folder: {
 	hub: InstanceType<Modules["hub"]["Hub"]>;
 	select(model: typeof saved): void;
-	pauseSwitch(): { entered: Promise<void>; release(): void };
+	pause(type: "switch" | "thinking"): { entered: Promise<void>; release(): void };
 	calls: string[];
 }) => Promise<void>, options: {
 	attached?: boolean; model?: typeof initial; state?: Partial<OpenState>;
+	/** The level the session file recorded before this open; the engine's own level at open is `level` (default "high"). */
+	fileLevel?: string; level?: string;
 } = {}) {
 	const root = mkdtempSync(join(tmpdir(), "zgw-empty-main-"));
 	const store = new modules.store.Store(root);
 	const calls: string[] = [];
 	const select = (model: typeof saved) => store.setSetting("omo.model", JSON.stringify({ provider: model.provider, modelId: model.id }));
 	let model = options.model ?? initial;
-	let switchGate: { entered: ReturnType<typeof Promise.withResolvers<void>>; permit: ReturnType<typeof Promise.withResolvers<void>> } | null = null;
+	let level = options.level ?? "high";
+	const gates = new Map<string, { entered: ReturnType<typeof Promise.withResolvers<void>>; permit: ReturnType<typeof Promise.withResolvers<void>> }>();
+	async function held(type: string) {
+		const gate = gates.get(type);
+		if (!gate) return;
+		gates.delete(type);
+		gate.entered.resolve();
+		await gate.permit.promise;
+	}
 	const path = join(root, "sessions", "zgw-main.jsonl");
 	mkdirSync(join(root, "sessions"));
-	writeFileSync(path, '{"type":"session"}\n');
+	writeFileSync(path, '{"type":"session"}\n' +
+		(options.fileLevel ? `${JSON.stringify({ type: "thinking_level_change", thinkingLevel: options.fileLevel })}\n` : ""));
 	store.setThread("main", path);
 	select(saved);
 	const rpc: OmoRpc = {
 		currentStatus: "ready", protocolInfo: null,
 		async command<T>(type: string, args: Record<string, unknown> = {}): Promise<T> {
-			const state = { sessionId: "durable", model, messageCount: 0, isStreaming: false, ...options.state };
+			const state = { sessionId: "durable", model, thinkingLevel: level, messageCount: 0, isStreaming: false, ...options.state };
 			let response: unknown = {};
-			if (type === "open_session") response = { sessionId: "handle", attached: options.attached ?? false, state };
+			if (type === "open_session") {
+				// Like the engine: a message-free file opens as new and records the engine's own level in that file.
+				appendFileSync(path, `${JSON.stringify({ type: "thinking_level_change", thinkingLevel: level })}\n`);
+				response = { sessionId: "handle", attached: options.attached ?? false, state };
+			}
+			if (type === "set_thinking_level") {
+				if (typeof args.level !== "string") throw new Error("fixture_thinking_level_required");
+				calls.push(`thinking:${args.level}`);
+				const requested = args.level;
+				await held("thinking");
+				level = requested;
+			}
 			if (type === "get_state") response = state;
 			if (type === "get_available_models") response = { models: [initial, saved, next] };
 			if (type === "prompt") {
@@ -57,12 +79,7 @@ async function fixture(modules: Modules, callback: (folder: {
 				});
 				if (!target) throw new Error("fixture_model_target_unknown");
 				calls.push(`switch:${target.provider}/${target.id}`);
-				const gate = switchGate;
-				if (gate) {
-					switchGate = null;
-					gate.entered.resolve();
-					await gate.permit.promise;
-				}
+				await held("switch");
 				model = target;
 				response = { applied: true, current: { provider: target.provider, modelId: target.id }, pending: null };
 			}
@@ -76,9 +93,9 @@ async function fixture(modules: Modules, callback: (folder: {
 	try {
 		hub.attachOmo(rpc);
 		await hub.onOmoStatus("ready");
-		await callback({ hub, select, calls, pauseSwitch() {
+		await callback({ hub, select, calls, pause(type) {
 			const gate = { entered: Promise.withResolvers<void>(), permit: Promise.withResolvers<void>() };
-			switchGate = gate;
+			gates.set(type, gate);
 			return { entered: gate.entered.promise, release: () => gate.permit.resolve() };
 		} });
 	} finally {
@@ -89,8 +106,8 @@ async function fixture(modules: Modules, callback: (folder: {
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "cold empty open restores across providers before a concurrent first prompt", async run(m) {
-		await fixture(m, async ({ hub, calls, pauseSwitch }) => {
-			const gate = pauseSwitch();
+		await fixture(m, async ({ hub, calls, pause }) => {
+			const gate = pause("switch");
 			const opening = hub.models("main");
 			let prompting: Promise<void> | undefined;
 			try {
@@ -108,8 +125,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 	} },
 	{ name: "a newer saved global selection wins during the cold-empty switch", async run(m) {
-		await fixture(m, async ({ hub, select, calls, pauseSwitch }) => {
-			const gate = pauseSwitch();
+		await fixture(m, async ({ hub, select, calls, pause }) => {
+			const gate = pause("switch");
 			const opening = hub.models("main");
 			try {
 				await within(Promise.race([gate.entered, opening.then(() => { throw new Error("model_read_finished_before_restore"); })]), "entered restore");
@@ -131,6 +148,44 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		]) {
 			await fixture(m, async ({ hub, calls }) => {
 				strictEqual((await hub.models("main")).current?.provider, (options.model ?? initial).provider);
+				deepStrictEqual(calls, []);
+			}, options);
+		}
+	} },
+	{ name: "cold empty open restores the level the file had before the open, after the model switch and before a first prompt", async run(m) {
+		await fixture(m, async ({ hub, calls, pause }) => {
+			const gate = pause("thinking");
+			const opening = hub.models("main");
+			let prompting: Promise<void> | undefined;
+			try {
+				await within(Promise.race([gate.entered, opening.then(() => { throw new Error("model_read_finished_before_level_restore"); })]),
+					"entered level restore");
+				prompting = hub.sendText("main", "Synthetic user input", source, "owner").then(() => {});
+				await new Promise<void>(resolve => setImmediate(resolve));
+				deepStrictEqual(calls, ["switch:fixture-b/shared", "thinking:low"]);
+			} finally {
+				gate.release();
+				await within(Promise.allSettled([opening, prompting]), "released level restore");
+			}
+			await prompting;
+			deepStrictEqual(calls, ["switch:fixture-b/shared", "thinking:low", "prompt:fixture-b/shared"]);
+		}, { fileLevel: "low" });
+	} },
+	{ name: "cold empty open on the saved model restores the file's level without a model switch", async run(m) {
+		await fixture(m, async ({ hub, calls }) => {
+			await hub.sendText("main", "Synthetic user input", source, "owner");
+			deepStrictEqual(calls, ["thinking:xhigh", "prompt:fixture-b/shared"]);
+		}, { model: saved, fileLevel: "xhigh" });
+	} },
+	{ name: "an equal level, a file without a level, nonempty, retained, streaming and pending opens never change the level", async run(m) {
+		for (const options of [
+			{ model: saved, fileLevel: "low", level: "low" }, { model: saved },
+			{ model: saved, fileLevel: "low", state: { messageCount: 2 } }, { model: saved, fileLevel: "low", attached: true },
+			{ model: saved, fileLevel: "low", state: { isStreaming: true } },
+			{ model: saved, fileLevel: "low", state: { pendingModelSwitch: next } },
+		]) {
+			await fixture(m, async ({ hub, calls }) => {
+				await hub.models("main");
 				deepStrictEqual(calls, []);
 			}, options);
 		}

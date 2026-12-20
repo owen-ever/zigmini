@@ -36,3 +36,57 @@ export function say(text: Text, values: Readonly<Record<string, string | number>
 export function isTextOf(value: string, text: Text): boolean {
 	return value === text.en || value === text.ko;
 }
+
+/** Improvement 477: the scheduled-run loop's work title, goal and preface, and its phone notices (src/schedule/runs.ts). */
+export const SCHEDULED_RUN_TITLE: Text = { en: "Scheduled: {name}", ko: "예약: {name}" };
+export const SCHEDULED_RUN_GOAL: Text = { en: "Scheduled run of {name} ({local})", ko: "{name} 예약 실행 ({local})" };
+export const SCHEDULED_RUN_PREFACE: Text = {
+	en: "This work is a scheduled run. Schedule {name}, due {local}, time limit {minutes} minutes. The instruction below is the text the schedule's script or fixed instruction produced. Nobody may be watching, so report the result briefly in a work report.",
+	ko: "이 작업은 예약 실행입니다. 예약 이름 {name}, 예정 시각 {local}, 실행 시간 상한 {minutes}분. 아래 지시는 예약의 스크립트나 고정 지시문이 낸 글입니다. 사람이 지켜보지 않을 수 있으니 결과를 작업 보고로 짧게 보고하세요.",
+};
+export const SCHEDULED_RUN_NOTICE: Readonly<Record<"missed" | "failed" | "interrupted" | "blocked" | "timeout", { readonly title: Text; readonly note: Text }>> = {
+	missed: { title: { en: "Scheduled run missed: {name}", ko: "예약 실행을 놓쳤습니다: {name}" },
+		note: { en: "More than 30 minutes passed after {local}, so this run was skipped.", ko: "예정 시각 {local}에서 30분이 넘게 지나 이번 실행을 건너뛰었습니다." } },
+	failed: { title: { en: "Scheduled run failed: {name}", ko: "예약 실행 실패: {name}" },
+		note: { en: "The run due {local} ended without a work ({reason}).", ko: "{local} 예정 실행이 작업 없이 끝났습니다 ({reason})." } },
+	interrupted: { title: { en: "Scheduled run interrupted: {name}", ko: "예약 실행이 중단되었습니다: {name}" },
+		note: { en: "The gateway stopped while the run due {local} was going, so it will not run again.", ko: "{local} 예정 실행 도중 게이트웨이가 멈춰서 다시 실행하지 않습니다." } },
+	blocked: { title: { en: "Scheduled run skipped: {name}", ko: "예약 실행을 건너뛰었습니다: {name}" },
+		note: { en: "The previous work has not finished, so this run was skipped. Previous work: {work}", ko: "앞 작업이 끝나지 않아 이번 실행을 건너뛰었습니다. 앞 작업: {work}" } },
+	timeout: { title: { en: "Scheduled work over its time limit: {work}", ko: "예약 작업 시간 초과: {work}" },
+		note: { en: "The time limit of {minutes} minutes passed, so the work was asked to stop.", ko: "실행 시간 상한 {minutes}분이 지나 작업에 멈추라고 요청했습니다." } },
+};
+export const SCHEDULED_RUN_SECRETS: Text = { en: " Secret-looking text: {summary}.", ko: " 비밀 값으로 보이는 글: {summary}." };
+
+/** Improvement 477 todo 8: the confirm card main's schedule proposal opens (src/schedule/proposals.ts). */
+export const SCHEDULE_PROPOSAL_TITLE: Readonly<Record<"create" | "update" | "delete" | "enable" | "disable", Text>> = {
+	create: { en: "Make this a scheduled run?", ko: "예약 작업으로 만들까요?" },
+	update: { en: "Change this scheduled run?", ko: "예약을 바꿀까요?" },
+	delete: { en: "Delete this scheduled run?", ko: "예약을 지울까요?" },
+	enable: { en: "Turn this scheduled run on?", ko: "예약을 켤까요?" },
+	disable: { en: "Turn this scheduled run off?", ko: "예약을 끌까요?" },
+};
+export const SCHEDULE_PROPOSAL_FIELDS: Readonly<Record<"name" | "rule" | "kind" | "cwd" | "scriptTimeout" | "workLimit", Text>> = {
+	name: { en: "Name: {value}", ko: "이름: {value}" },
+	rule: { en: "When: {value} (time zone {zone})", ko: "주기: {value} (시간대 {zone})" },
+	kind: { en: "Content: {value}", ko: "내용 종류: {value}" },
+	cwd: { en: "Work folder: {value}", ko: "작업 폴더: {value}" },
+	scriptTimeout: { en: "Script time limit: {value} seconds", ko: "스크립트 시간 상한: {value}초" },
+	workLimit: { en: "Work time limit: {value} minutes", ko: "작업 시간 상한: {value}분" },
+};
+export const SCHEDULE_PROPOSAL_KIND: Readonly<Record<"script" | "text", Text>> = {
+	script: { en: "script", ko: "스크립트" },
+	text: { en: "fixed instruction", ko: "고정 지시문" },
+};
+export const SCHEDULE_PROPOSAL_RULE: Readonly<Record<"once" | "daily" | "weekly", Text>> = {
+	once: { en: "once, {date} {time}", ko: "한 번만, {date} {time}" },
+	daily: { en: "every day {time}", ko: "매일 {time}" },
+	weekly: { en: "every week on {days} {time}", ko: "매주 {days} {time}" },
+};
+export const SCHEDULE_PROPOSAL_WEEKDAYS: Text = { en: "Sun,Mon,Tue,Wed,Thu,Fri,Sat", ko: "일,월,화,수,목,금,토" };
+export const SCHEDULE_PROPOSAL_WARNING: Readonly<Record<"script" | "text", Text>> = {
+	script: { en: "If you allow this, the script runs at each set time with nobody watching, with this Mac user's permissions. Its output becomes the instruction of a new work.",
+		ko: "허가하면 이 스크립트가 사람 없이 정해 둔 시각마다 이 맥 사용자 권한으로 실행됩니다. 출력은 새 작업의 지시가 됩니다." },
+	text: { en: "If you allow this, this instruction starts a new work at each set time with nobody watching.",
+		ko: "허가하면 정해 둔 시각마다 사람 없이 이 지시문으로 새 작업이 시작됩니다." },
+};

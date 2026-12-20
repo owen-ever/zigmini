@@ -1,9 +1,13 @@
+import { statSync } from "node:fs";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
-import { isMergeNotice } from "./merge/notice.ts";
+import { asksNoReport } from "./merge/notice.ts";
 import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
+import type { WorkRouterOptions } from "./work.ts";
+import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
+import { HEAVY_LIMIT_MS, heavyOwned, holderDeadline, readSessionHeader, type HeavyEnd, type HeavyHolder, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
 
 /**
  * The work watcher: rule-based judgement of what a delegated work is doing, from the signals the gateway actually
@@ -25,6 +29,16 @@ export interface WatchConfig {
 	readonly reportResponseMs: number;
 	/** A run this short inside a sub-task wait still shows as the wait. */
 	readonly childHoldMs: number;
+	/**
+	 * Work 567c0b80 (the stall watch main used to set by hand): a stopped work whose session record has not changed for this long is
+	 * judged from its heavy slot runs and the engine lifecycle, and a heavy run that ended this long ago with no record since means
+	 * the work did not wake (stallJudge).
+	 */
+	readonly stallMs: number;
+	/** Work 567c0b80: the engine says the run goes on (a child task or a background wait) and no heavy slot run explains the quiet. */
+	readonly outsideSlotMs: number;
+	/** A heavy slot run this far past its deadline is overdue: the slot tool stops a run at its deadline and records its end at once. */
+	readonly slotGraceMs: number;
 }
 
 export const DEFAULT_WATCH: WatchConfig = {
@@ -34,6 +48,12 @@ export const DEFAULT_WATCH: WatchConfig = {
 	reportRequestMs: 10 * 60_000,
 	reportResponseMs: 10 * 60_000,
 	childHoldMs: 30_000,
+	// Work 567c0b80, operator decision 2026-12-19 ("10분+조건"): ten minutes without a session record opens the stall rules.
+	stallMs: 10 * 60_000,
+	// The longest legitimate quiet wait outside a slot run is a full test run that another session runs or waits for; it gets the
+	// longest heavy slot limit (src/heavy-slots.ts HEAVY_LIMIT_MS, from the 2026-12-18 run times).
+	outsideSlotMs: Math.max(...Object.values(HEAVY_LIMIT_MS)),
+	slotGraceMs: 60_000,
 };
 
 export function watchConfigFromEnv(env: Record<string, string | undefined> = process.env): WatchConfig {
@@ -42,6 +62,7 @@ export function watchConfigFromEnv(env: Record<string, string | undefined> = pro
 		return env[name] !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
 	};
 	return {
+		...DEFAULT_WATCH,
 		unresponsiveMs: read("ZGW_WATCH_UNRESPONSIVE_MS", DEFAULT_WATCH.unresponsiveMs),
 		toolQuietMs: read("ZGW_WATCH_TOOL_QUIET_MS", DEFAULT_WATCH.toolQuietMs),
 		brokenAfterMs: read("ZGW_WATCH_BROKEN_AFTER_MS", DEFAULT_WATCH.brokenAfterMs),
@@ -64,7 +85,9 @@ export interface Verdict {
 	readonly since: number;
 	/** The earliest time this verdict can change by time alone (ms); Infinity when only a signal can change it. */
 	readonly next: number;
-	readonly action?: "request_status";
+	readonly action?: "request_status" | "wake_main";
+	/** Work 567c0b80: with action wake_main, the alert main gets (the basis: last record, heavy slot state, engine lifecycle). */
+	readonly alert?: string;
 	readonly evidence?: Readonly<Record<string, unknown>>;
 	/**
 	 * Bug 383: failed blocking compactions since the last applied one, below the broken limit or answered by a later report.
@@ -103,9 +126,10 @@ export interface Live {
 	uncardedHuman: { readonly ids: readonly string[]; readonly since: number } | null;
 	/**
 	 * Agent isolation todo 18: the engine's latest session lifecycle (a `session_lifecycle` event or a state read) as `quiet` (nothing of
-	 * the session runs and it owns no live child task or background source) and when this connection observed it; null while unread.
+	 * the session runs and it owns no live child task or background source), its state (work 567c0b80) and when this connection
+	 * observed it; null while unread.
 	 */
-	lifecycle: { readonly quiet: boolean; readonly at: number } | null;
+	lifecycle: { readonly quiet: boolean; readonly at: number; readonly state?: string } | null;
 }
 
 /** One model the engine applied to running sub-tasks of a work, with how many of them run on it. */
@@ -201,6 +225,17 @@ export interface JudgeInput {
 	/** The OMO connection is ready and the works were reconciled. */
 	readonly ready: boolean;
 	readonly now: number;
+	/** Work 567c0b80: the facts the stall rules read; absent, they see no session record and no heavy slot run. */
+	readonly stall?: StallFacts;
+}
+
+/** Work 567c0b80: the work session file's last write and the work's heavy slot runs (src/heavy-slots.ts heavyOwned). */
+export interface StallFacts {
+	/** When the work session file was last written (ms); null when it cannot be read. */
+	readonly recordAt: number | null;
+	readonly mine: { readonly holding: readonly HeavyHolder[]; readonly waiting: readonly HeavyWait[]; readonly ended: readonly HeavyEnd[] };
+	/** Every holder now: a wait for a slot is judged by the runs that hold the slots. */
+	readonly holders: readonly HeavyHolder[];
 }
 
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
@@ -265,6 +300,39 @@ const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no re
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
 const NOTE_STOPPED: Text = { en: "Stopped without a report", ko: "보고 없이 멈췄습니다" };
 const NOTE_UNCARDED: Text = { en: "The work waits for an answer, but no card is open for it", ko: "작업이 답을 기다리지만 답할 카드가 없습니다" };
+/** Work 567c0b80: the stall rules' card notes and the alert that wakes main. */
+const NOTE_SESSION_ACTIVE: Text = { en: "The engine still runs the work (a background wait)", ko: "엔진에서 작업이 계속됩니다(백그라운드 기다림)" };
+const NOTE_HEAVY: Readonly<Record<SlotFact["state"], Text>> = {
+	running: { en: "Heavy command running ({kind})", ko: "무거운 명령 실행 중({kind})" },
+	waiting: { en: "Waiting for a heavy command slot ({kind})", ko: "무거운 명령 슬롯을 기다리는 중({kind})" },
+	ended: { en: "The heavy command ended ({kind}); waiting for the work to continue", ko: "무거운 명령이 끝났습니다({kind}). 작업이 이어 가기를 기다립니다" },
+	overdue: { en: "The heavy command ({kind}) ran past its time limit", ko: "무거운 명령({kind})이 시간 상한을 넘겼습니다" },
+	blocked: { en: "The slot the work waits for is held past its time limit ({kind})", ko: "작업이 기다리는 슬롯을 다른 명령이 상한을 넘겨 잡고 있습니다({kind})" },
+};
+const STALL_NOTES: Readonly<Record<StallReason, Text>> = {
+	stall_slot_ended: { en: "The heavy command ended, but the work did not continue ({duration} without a record)", ko: "무거운 명령이 끝났는데 작업이 이어지지 않았습니다({duration} 동안 기록 없음)" },
+	stall_slot_overdue: { en: "The heavy command ran past its time limit ({duration} without a record)", ko: "무거운 명령이 시간 상한을 넘겼습니다({duration} 동안 기록 없음)" },
+	stall_slot_blocked: { en: "The slot it waits for is held past its time limit ({duration} without a record)", ko: "기다리는 슬롯이 시간 상한을 넘겨 잡혀 있습니다({duration} 동안 기록 없음)" },
+	stall_outside_slot: { en: "No session record for {duration} outside a heavy command", ko: "무거운 명령 없이 {duration} 동안 세션 기록이 없습니다" },
+	stall_stopped: { en: "Stopped after a progress report; no session record for {duration}", ko: "진행 보고 뒤 멈췄고 {duration} 동안 세션 기록이 없습니다" },
+};
+const STALL_WHY: Readonly<Record<StallReason, Text>> = {
+	stall_slot_ended: { en: "The heavy command ({kind}) ended at {ended} (exit {exit}), but the work did not continue.", ko: "무거운 명령({kind})이 {ended}에 끝났는데(종료 {exit}) 작업이 이어지지 않았습니다." },
+	stall_slot_overdue: { en: "The heavy command ({kind}) still runs past its time limit ({deadline}).", ko: "무거운 명령({kind})이 시간 상한({deadline})을 넘겨 아직 실행 중입니다." },
+	stall_slot_blocked: { en: "The work waits for a slot that another command ({kind}) holds past its time limit ({deadline}).", ko: "작업이 기다리는 슬롯을 다른 명령({kind})이 시간 상한({deadline})을 넘겨 잡고 있습니다." },
+	stall_outside_slot: { en: "The engine says the work goes on, but no heavy command explains the quiet for {limit}.", ko: "엔진은 작업이 계속된다고 하지만, {limit} 동안 무거운 명령 없이 기록이 없습니다." },
+	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },
+};
+const STALL_ALERT: Text = {
+	en: "Work watcher: the work session record has not changed since {last} ({quiet}). {why} Heavy command: {slot}. Engine lifecycle: {lifecycle}. " +
+		"The stored work status was not changed, and no automatic restart or cancel was done. Check the work; if it is stuck, send it a new instruction or a cancel.",
+	ko: "작업 감시자: 작업 세션 기록이 {last} 뒤로 {quiet} 동안 바뀌지 않았습니다. {why} 무거운 명령: {slot}. 엔진 상태: {lifecycle}. " +
+		"저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. 작업을 확인하고, 멈췄으면 새 지시나 취소를 보내세요.",
+};
+const SLOT_NONE: Text = { en: "none", ko: "없음" };
+const LIFECYCLE_UNKNOWN: Text = { en: "unknown", ko: "모름" };
+/** After a wake, the verdict is judged again this often, so a session record without an engine event clears it. */
+const STALL_RECHECK_MS = 60_000;
 const SECONDS: Text = { en: "{count} sec", ko: "{count}초" };
 const MINUTES: Text = { en: "{count} min", ko: "{count}분" };
 const ALERT_SUMMARY: Text = {
@@ -287,9 +355,12 @@ export function isWatchAlert(update: WorkUpdate): boolean {
 	return record(update.details) && update.details.source === "watcher";
 }
 
-/** A merge notice (work 3680071a) asks for no report, so the latest command a work answers is the one before it. */
+/**
+ * A merge notice (work 3680071a) and main's no-report instruct (work 567c0b80) ask for no report, so the latest command a work
+ * answers is the one before them.
+ */
 function judgedCommand(commands: readonly WorkCommand[]): WorkCommand | undefined {
-	return commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
+	return commands.filter((candidate) => !asksNoReport(candidate.payload)).at(-1);
 }
 
 /** The work's own reports: status observations and the watcher's alerts are not. */
@@ -312,6 +383,109 @@ function iso(ms: number): string {
 
 function storeState(work: WorkItem): WatchState {
 	return work.status === "submitted" ? "running" : work.status;
+}
+
+/** Work 567c0b80: the engine lifecycle says a run, child task or background source of the session goes on; null while unread. */
+function lifecycleActive(live: Live): boolean | null {
+	const state = live.lifecycle?.state;
+	return typeof state === "string" ? LIFECYCLE_ACTIVE.has(state) : null;
+}
+
+/**
+ * Work 567c0b80: when the work session last left a record. Its file's last write survives a gateway restart, so one quiet period
+ * keeps one start (and one wake key); without a readable file, the last engine event this connection observed or its start.
+ */
+function lastRecord(live: Live, stall: StallFacts | undefined): number {
+	return stall?.recordAt ?? Math.max(live.lastActivityAt, live.observedSince);
+}
+
+/** Work 567c0b80: what the work's heavy slot runs say about its quiet session. */
+type SlotRun = { readonly kind: string; readonly command: string | null };
+type SlotFact =
+	| SlotRun & { readonly state: "running"; readonly until: number }
+	| SlotRun & { readonly state: "waiting"; readonly until: number }
+	| SlotRun & { readonly state: "overdue"; readonly deadline: number }
+	| SlotRun & { readonly state: "blocked"; readonly deadline: number }
+	| SlotRun & { readonly state: "ended"; readonly end: HeavyEnd };
+
+/**
+ * A run of the work before its deadline (plus grace) is running; past it, overdue. A wait for a slot is judged by the runs that
+ * hold the slots: waiting while they are before their deadlines, blocked once one is past. Without either, the work's latest ended
+ * run counts only when the session left no record after it ended. `until` is when time alone can change the fact.
+ */
+function slotFact(stall: StallFacts | undefined, record: number, now: number, graceMs: number): SlotFact | null {
+	if (!stall) return null;
+	const due = (holder: HeavyHolder) => (holderDeadline(holder) ?? Infinity) + graceMs;
+	const own = stall.mine.holding;
+	const overdue = own.find((run) => now >= due(run));
+	if (overdue) return { state: "overdue", kind: overdue.kind ?? "total", command: overdue.command, deadline: due(overdue) - graceMs };
+	if (own.length > 0) return { state: "running", kind: own[0]!.kind ?? "total", command: own[0]!.command, until: Math.min(...own.map(due)) };
+	const wait = stall.mine.waiting[0];
+	if (wait) {
+		const blocker = stall.holders.find((holder) => now >= due(holder));
+		if (blocker) return { state: "blocked", kind: blocker.kind ?? "total", command: blocker.command, deadline: due(blocker) - graceMs };
+		return { state: "waiting", kind: wait.kind, command: wait.command, until: Math.min(...stall.holders.map(due)) };
+	}
+	const end = stall.mine.ended.at(-1);
+	return end && Date.parse(end.endedAt) > record ? { state: "ended", kind: end.kind, command: end.command, end } : null;
+}
+
+type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_outside_slot" | "stall_stopped";
+
+/**
+ * Work 567c0b80, operator decision 2026-12-19: the stall rules for a stopped work, which replace the stall watch main used to set
+ * by hand. `owes` says what else keeps the work going: `lifecycle` (the engine runs a child task or a background wait),
+ * `progress` (the engine is not active after the work reported progress) or `none` (only the heavy slot facts can wake main).
+ * Returns a verdict that wakes main once, or `held` (a heavy slot fact explains the quiet: no status request is sent) and the time
+ * it can next change. Time alone never closes or cancels anything here.
+ */
+function stallJudge(input: JudgeInput, config: WatchConfig, owes: "lifecycle" | "progress" | "none"):
+	{ readonly verdict: Verdict } | { readonly held: SlotFact | null; readonly next: number } {
+	const { live, now } = input;
+	const record = lastRecord(live, input.stall);
+	const slot = slotFact(input.stall, record, now, config.slotGraceMs);
+	const quietAt = record + config.stallMs;
+	const wake = (reason: StallReason) => ({ verdict: stallVerdict(input, config, reason, record, slot) });
+	if (slot?.state === "running" || slot?.state === "waiting") return { held: slot, next: slot.until };
+	if (slot?.state === "overdue" || slot?.state === "blocked") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };
+	if (slot?.state === "ended") {
+		const at = Date.parse(slot.end.endedAt) + config.stallMs;
+		return now >= at ? wake("stall_slot_ended") : { held: slot, next: at };
+	}
+	if (owes === "lifecycle") return now >= record + config.outsideSlotMs ? wake("stall_outside_slot") : { held: null, next: record + config.outsideSlotMs };
+	if (owes === "progress") return now >= quietAt ? wake("stall_stopped") : { held: null, next: quietAt };
+	return { held: null, next: Infinity };
+}
+
+function slotEvidence(slot: SlotFact): Record<string, unknown> {
+	const base = { state: slot.state, kind: slot.kind, command: slot.command };
+	if (slot.state === "running" || slot.state === "waiting") return { ...base, until: Number.isFinite(slot.until) ? iso(slot.until) : null };
+	if (slot.state === "ended") {
+		const { endedAt, exitCode, signal, timedOut } = slot.end;
+		return { ...base, ended_at: endedAt, exit_code: exitCode, signal, timed_out: timedOut };
+	}
+	return { ...base, deadline: iso(slot.deadline) };
+}
+
+function slotNote(slot: SlotFact): string {
+	return say(NOTE_HEAVY[slot.state], { kind: slot.kind });
+}
+
+/** The wake verdict: one alert to main per quiet period (src/work-watch.ts WorkWatcher.wakeMain), with the facts it was judged on. */
+function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReason, record: number, slot: SlotFact | null): Verdict {
+	const { live, now } = input;
+	const quiet = duration(now - record);
+	const why = slot?.state === "ended"
+		? say(STALL_WHY.stall_slot_ended, { kind: slot.kind, ended: slot.end.endedAt, exit: slot.end.exitCode ?? slot.end.signal ?? "-" })
+		: say(STALL_WHY[reason], { kind: slot?.kind ?? "-", deadline: slot?.state === "overdue" || slot?.state === "blocked" ? iso(slot.deadline) : "-", limit: duration(config.outsideSlotMs) });
+	const children = live.children?.active ?? 0;
+	const lifecycle = `${live.lifecycle?.state ?? say(LIFECYCLE_UNKNOWN)}${children > 0 ? `, ${say(NOTE_CHILDREN, { count: children })}` : ""}`;
+	return {
+		state: "unresponsive", reason, note: say(STALL_NOTES[reason], { duration: quiet }), since: record, next: now + STALL_RECHECK_MS, action: "wake_main",
+		alert: say(STALL_ALERT, { last: iso(record), quiet, why, slot: slot ? slotNote(slot) : say(SLOT_NONE), lifecycle }),
+		evidence: { signal: "stall", last_record_at: iso(record), record: input.stall?.recordAt != null ? "session_file" : "events", quiet_ms: now - record,
+			lifecycle: live.lifecycle?.state ?? null, children: live.children?.active ?? null, slot: slot ? slotEvidence(slot) : null },
+	};
 }
 
 export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): Verdict {
@@ -347,7 +521,8 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	const commandAt = Date.parse(command.createdAt);
 	const reports = workReports(updates);
 	// Only a report on the latest command answers it; a late report on an older command does not.
-	const latestReport = reports.filter((update) => update.commandSeq === command.seq).at(-1);
+	// A report on a later no-report command (a notice) answers it too, as the store's `current` rule and reconcile read it.
+	const latestReport = reports.filter((update) => update.commandSeq !== null && update.commandSeq >= command.seq).at(-1);
 	const children = live.children?.active ?? 0;
 	// A sub-task wait keeps its time across the wait's short wakes: the work's last report, or its start.
 	const waitSince = Date.parse(reports.at(-1)?.receivedAt ?? work.createdAt);
@@ -372,7 +547,9 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		const tools = [...live.openTools.values()];
 		// A run already under way when observation began may have a tool call open that no event announced.
 		const allowed = tools.length > 0 || !live.runObserved ? config.toolQuietMs : config.unresponsiveMs;
-		const unresponsiveAt = quietFrom + allowed;
+		// Work 567c0b80: a heavy slot run of the work, or its wait for a slot, explains a quiet tool call until the run's deadline.
+		const slot = slotFact(input.stall, lastRecord(live, input.stall), now, config.slotGraceMs);
+		const unresponsiveAt = Math.max(quietFrom + allowed, slot?.state === "running" || slot?.state === "waiting" ? slot.until : -Infinity);
 		const brokenAt = unresponsiveAt + config.brokenAfterMs;
 		const evidence = { signal: "no_activity", last_activity_at: iso(quietFrom), open_tools: tools.map((tool) => tool.name), observed_since: iso(live.observedSince) };
 		const quiet = (ms: number): string => tools.length > 0 ? say(NOTE_QUIET_IN_TOOL, { duration: duration(ms), tool: shorten(tools[0]?.name ?? "", 24) }) : say(NOTE_QUIET, { duration: duration(ms) });
@@ -387,7 +564,11 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 
 	// Stopped. Its start can never precede what this gateway connection has observed.
 	const stoppedAt = Math.max(live.stoppedAt ?? base, live.observedSince);
-	if (children > 0) return childWait(Infinity);
+	if (children > 0) {
+		// Work 567c0b80: a child task wait is the engine's run going on; only the stall rules wake main from it.
+		const stall = stallJudge(input, config, "lifecycle");
+		return "verdict" in stall ? stall.verdict : childWait(stall.next);
+	}
 	if (command.kind === "cancel" && command.delivery === "accepted") {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
 		// Usage leak 14: an unknown child count is not zero. Closing then could leave child tasks running unseen. The engine's lifecycle
@@ -446,9 +627,16 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "unknown", reason: "command_delivery_unknown", note: say(NOTE_DELIVERY_CHECKING), since: at, next: brokenAt };
 	}
 	if (command.delivery !== "accepted") return { state: "unknown", reason: `command_${command.delivery}`, since: base, next: Infinity };
+	// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge a quiet stopped work before any status request. While the
+	// engine says the run goes on, or a heavy slot run explains the quiet, the work is not asked for a status; the stall rules wake main.
+	const active = lifecycleActive(live);
+	const stall = stallJudge(input, config, active === true ? "lifecycle" : active === false && latestReport?.kind === "progress" ? "progress" : "none");
+	if ("verdict" in stall) return stall.verdict;
 	if (latestReport) {
-		return { state: "waiting", reason: `reported_${latestReport.kind}`, note: say(NOTE_REPORT, { summary: shorten(latestReport.summary, 80) }), since: Date.parse(latestReport.receivedAt), next: Infinity };
+		return { state: "waiting", reason: `reported_${latestReport.kind}`, note: say(NOTE_REPORT, { summary: shorten(latestReport.summary, 80) }), since: Date.parse(latestReport.receivedAt), next: stall.next };
 	}
+	if (stall.held !== null) return { state: "waiting", reason: `heavy_${stall.held.state}`, note: slotNote(stall.held), since: stoppedAt, next: stall.next };
+	if (active === true) return { state: "waiting", reason: "session_active", note: say(NOTE_SESSION_ACTIVE), since: stoppedAt, next: stall.next };
 	if (isStatusRequest(command)) {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
 		const brokenAt = at + config.reportResponseMs;
@@ -490,6 +678,18 @@ export interface WorkWatcherHooks {
 	compactionLog?(line: "compaction_failed" | "compaction_fallback", fields: Record<string, unknown>): void;
 	/** The loggable fields of a compaction failure (sanitized error, listed provider/model, counts); raw text never leaves it. */
 	describeCompactionFailure?(kind: string, failure: unknown): Record<string, unknown>;
+	/** Work 567c0b80: the heavy slot snapshot (src/heavy-slots.ts HeavySlotWatch); absent, the stall rules see no slot run. */
+	heavySlots?(): HeavySnapshot;
+	/** Work 567c0b80: when a work session file was last written (ms), null when unreadable; default: the file's modification time. */
+	sessionWrittenAt?(path: string): number | null;
+}
+
+function fileWrittenAt(path: string): number | null {
+	try {
+		return statSync(path).mtimeMs;
+	} catch {
+		return null;
+	}
 }
 
 const COMPACTION_ROUTE = /^[a-z_-]{1,32}$/;
@@ -695,17 +895,38 @@ export class WorkWatcher {
 		return before?.active !== active || JSON.stringify(before.models) !== JSON.stringify(models);
 	}
 
-	/** Agent isolation todo 18: keeps a readable lifecycle snapshot as the latest; true when it is quiet, the only evidence that can close a cancel. */
+	/**
+	 * Agent isolation todo 18: keeps a readable lifecycle snapshot as the latest; true when it is quiet, the only evidence that can close a
+	 * cancel, or when its state changed, which can change the stall rules (work 567c0b80).
+	 */
 	private setLifecycle(live: Live, lifecycle: unknown, now: number): boolean {
 		const quiet = ownedQuiet(lifecycle);
-		if (quiet !== null) live.lifecycle = { quiet, at: now };
-		return quiet === true;
+		if (quiet === null) return false;
+		const before = live.lifecycle?.state;
+		const { state } = lifecycle as { readonly state: string };
+		live.lifecycle = { quiet, at: now, state };
+		return quiet || before !== state;
 	}
 
 	/** Agent isolation todo 18: the lifecycle a state read returned (the work router reads one after each Stop receipt and at reconcile). */
 	lifecycle(workId: string, lifecycle: unknown): void {
 		if (!this.observing) return;
 		if (this.setLifecycle(this.live(workId), lifecycle, this.clock())) this.schedule();
+	}
+
+	/**
+	 * Bug 636: the work router hooks that feed this watcher, kept in one place so the gateway (src/main.ts) and the tests wire the
+	 * same set. `onLifecycle` carries the state read the router makes after a Stop receipt; without it an interrupt cancel never closes.
+	 */
+	routerHooks(): Required<Pick<WorkRouterOptions, "onWorkEvent" | "onRuntime" | "onLifecycle" | "onProviderRetry" | "children" | "onChildTasks">> {
+		return {
+			onWorkEvent: (workId, event) => this.observe(workId, event),
+			onRuntime: (workId, streaming) => this.runtime(workId, streaming),
+			onLifecycle: (workId, lifecycle) => this.lifecycle(workId, lifecycle),
+			onProviderRetry: (workId, value) => this.providerRetry(workId, value),
+			children: (workId) => this.children(workId),
+			onChildTasks: (workId, tasks) => this.childTasks(workId, tasks),
+		};
 	}
 
 	/** OMO's child-task list answered at a bind (bug 282, F3 F-1): sets the count like `omo.task.updated`, not activity. */
@@ -772,7 +993,18 @@ export class WorkWatcher {
 			live: terminal || !this.ready ? newLive(now) : this.live(work.id),
 			ready: this.ready,
 			now,
+			...(terminal ? {} : { stall: this.stallFacts(work) }),
 		}, this.config);
+	}
+
+	/** Work 567c0b80: the work session file's last write and the heavy slot runs of the work (by its session file, or its root id). */
+	private stallFacts(work: WorkItem): StallFacts {
+		const snapshot = this.hooks.heavySlots?.() ?? { holders: [], waiting: [], ended: [] };
+		return {
+			recordAt: (this.hooks.sessionWrittenAt ?? fileWrittenAt)(work.sessionPath),
+			mine: heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id),
+			holders: snapshot.holders,
+		};
 	}
 
 	/** Coalesces triggers in one tick into one evaluation. */
@@ -820,6 +1052,7 @@ export class WorkWatcher {
 					this.requestStatus(work);
 					verdict = this.verdict(this.store.getWork(work.id) ?? work, now);
 				}
+				if (verdict.action === "wake_main") this.wakeMain(work, verdict);
 				if (verdict.state === "broken") {
 					if (this.brokenCard(work, verdict)) cards = true;
 					this.alert(work, verdict);
@@ -842,6 +1075,22 @@ export class WorkWatcher {
 			this.timer = setTimeout(() => this.schedule(), Math.max(0, next - now) + 25);
 			this.timer.unref?.();
 		}
+	}
+
+	/**
+	 * Work 567c0b80: one alert per quiet period of a work, keyed by the time of its last session record, so a restart or a later
+	 * evaluation never wakes main again for the same stall. It wakes main like a broken alert; it opens no operator card.
+	 */
+	private wakeMain(work: WorkItem, verdict: Verdict): void {
+		const command = this.store.listWorkCommands(work.id).at(-1);
+		if (!command) return;
+		const recorded = this.store.recordWatchAlert(work.id, {
+			sourceKey: `watch:stall:${work.id}:${iso(verdict.since)}`,
+			commandSeq: command.seq,
+			summary: verdict.alert ?? verdict.reason,
+			details: { source: "watcher", verdict: "stalled", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },
+		});
+		if (recorded) this.hooks.alerted(work);
 	}
 
 	private requestStatus(work: WorkItem): void {

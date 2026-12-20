@@ -6,6 +6,7 @@ import type { LegacyScopeItem } from "./agent/definition.ts";
 import { OWNER_GRANT_TOOLS } from "./agent/tool-catalog.ts";
 import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -17,6 +18,9 @@ import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts"
 import { testCrashPoint } from "./test-crash.ts";
 import { isMergeNotice } from "./merge/notice.ts";
 import { brokenCardRef, brokenCardSource, WORK_BROKEN_ANSWER_INSTRUCTIONS, WORK_BROKEN_SOURCE } from "./work-broken-card.ts";
+import type { ProposalState, ScheduleProposal, StoredProposal } from "./schedule/proposals.ts";
+import { validateRule } from "./schedule/run-time.ts";
+import { SCHEDULE_LIMIT, ScheduledRunStoreError, type ClaimResult, type OccurrenceClaim, type OccurrenceKey, type OccurrenceOutcome, type OccurrenceRecord, type ScheduledOccurrence, type ScheduledRun, type ScheduledRunInput, type ScheduledRunPatch } from "./schedule/run-types.ts";
 
 export interface SecurityBaselineTerm {
 	readonly id: string;
@@ -312,6 +316,38 @@ function terminalWork(status: WorkStatus): boolean {
 	return status === "completed" || status === "failed" || status === "cancelled";
 }
 
+const scheduledRunColumns = `id, name, rule, content_kind AS contentKind, content, content_digest AS contentDigest, cwd,
+	script_timeout_s AS scriptTimeoutS, work_limit_min AS workLimitMin, enabled, created_by AS createdBy,
+	created_at AS createdAt, updated_at AS updatedAt, revision`;
+// Bare names: none of them is also a work_items column, so the same list works in the join with work_items.
+const occurrenceColumns = `schedule_id AS scheduleId, due_at AS dueAt, source, state, reason, detail, work_id AS workId,
+	owner_slot AS ownerSlot, script_timeout_s AS scriptTimeoutS, work_limit_min AS workLimitMin, recorded_at AS recordedAt,
+	started_at AS startedAt, finished_at AS finishedAt, work_cancel_sent_at AS workCancelSentAt`;
+type ScheduledRunRow = Omit<ScheduledRun, "rule" | "enabled"> & { readonly rule: string; readonly enabled: number };
+type OccurrenceRow = Omit<ScheduledOccurrence, "detail"> & { readonly detail: string | null };
+/** An occurrence with the status of its work (null without a work), for the open/settled judgment. */
+type OccurrenceWorkRow = OccurrenceRow & { readonly workStatus: WorkStatus | null };
+
+function toScheduledRun(row: ScheduledRunRow): ScheduledRun {
+	return { ...row, rule: JSON.parse(row.rule), enabled: row.enabled === 1 };
+}
+
+function toOccurrence({ detail, ...row }: OccurrenceRow): ScheduledOccurrence {
+	return { ...row, detail: detail === null ? null : JSON.parse(detail) };
+}
+
+/**
+ * Improvement 477: an occurrence still holds its schedule while its script runs or its work is unfinished. It then blocks
+ * the next occurrence (overlap) and outlives a deleted schedule, so the work time limit keeps applying to it.
+ */
+function occurrenceOpen(row: OccurrenceWorkRow): boolean {
+	switch (row.state) {
+		case "running": return true;
+		case "started": return row.workStatus !== null && !terminalWork(row.workStatus);
+		case "missed": case "skipped_overlap": case "skipped_empty": case "failed": return false;
+	}
+}
+
 export type DecisionMethod = "select" | "confirm" | "input" | "editor" | "question" | "unknown";
 export type DecisionBinding = "live" | "expired" | "closed" | "unknown";
 export type DecisionStatus = "pending" | "submitted" | "delivered" | "needs_review" | "closed";
@@ -471,12 +507,19 @@ export interface DecisionDismissal {
 }
 
 export class DecisionStoreError extends Error {
-	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required", readonly decision: Decision | null = null) {
+	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required" | "schedule_principal_required", readonly decision: Decision | null = null) {
 		super(code);
 	}
 }
 
 type DecisionRow = Omit<Decision, "permission" | "required" | "payload" | "answer"> & { permission: number; required: number; payload: string; answer: string | null };
+type ProposalRow = { decisionId: string; payload: string; digest: string; state: ProposalState; reason: string | null; scheduleId: string | null; createdAt: string; updatedAt: string };
+const proposalColumns = (table = "scheduled_run_proposals") => [["decision_id", "decisionId"], ["payload", "payload"], ["digest", "digest"], ["state", "state"], ["reason", "reason"],
+	["schedule_id", "scheduleId"], ["created_at", "createdAt"], ["updated_at", "updatedAt"]].map(([column, name]) => `${table}.${column} AS ${name}`).join(", ");
+function toStoredProposal(row: ProposalRow): StoredProposal {
+	return { decisionId: row.decisionId, proposal: JSON.parse(row.payload), digest: row.digest, state: row.state, reason: row.reason,
+		scheduleId: row.scheduleId, createdAt: row.createdAt, updatedAt: row.updatedAt };
+}
 const decisionColumns = `id, revision, owner_conv AS ownerConv, scope, work_id AS workId,
 	source_session_path AS sourceSessionPath, source_request_id AS sourceRequestId, source_command_seq AS sourceCommandSeq,
 	legacy_action_id AS legacyActionId, method, permission, required, payload, binding_state AS bindingState,
@@ -818,6 +861,30 @@ export class Store {
 			INSERT OR IGNORE INTO security_allow_revision VALUES (1, 0);
 			CREATE TABLE IF NOT EXISTS security_holds (
 				id TEXT PRIMARY KEY, source_key TEXT UNIQUE, intent_submission TEXT UNIQUE, data TEXT NOT NULL
+			);
+		`);
+		// Improvement 477: scheduled runs and one row per occurrence. The primary key (schedule_id, due_at) makes each occurrence
+		// run at most once across restarts and two gateway slots. No foreign key: a deleted schedule's unfinished occurrences stay.
+		// Older gateways never read these tables, so adding them needs no data migration.
+		this.db.exec(`
+			CREATE TABLE IF NOT EXISTS scheduled_runs (
+				id TEXT PRIMARY KEY, name TEXT NOT NULL, rule TEXT NOT NULL,
+				content_kind TEXT NOT NULL CHECK(content_kind IN ('text','script')), content TEXT NOT NULL, content_digest TEXT NOT NULL,
+				cwd TEXT NOT NULL, script_timeout_s INTEGER NOT NULL, work_limit_min INTEGER NOT NULL, enabled INTEGER NOT NULL,
+				created_by TEXT NOT NULL CHECK(created_by IN ('web','main')), created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+				revision INTEGER NOT NULL
+			);
+			CREATE TABLE IF NOT EXISTS scheduled_run_occurrences (
+				schedule_id TEXT NOT NULL, due_at TEXT NOT NULL, source TEXT NOT NULL CHECK(source IN ('timer','manual')),
+				state TEXT NOT NULL CHECK(state IN ('running','started','missed','skipped_overlap','skipped_empty','failed')),
+				reason TEXT, detail TEXT, work_id TEXT, owner_slot TEXT, script_timeout_s INTEGER NOT NULL, work_limit_min INTEGER NOT NULL,
+				recorded_at TEXT NOT NULL, started_at TEXT, finished_at TEXT, work_cancel_sent_at TEXT,
+				PRIMARY KEY(schedule_id, due_at)
+			);
+			CREATE TABLE IF NOT EXISTS scheduled_run_proposals (
+				decision_id TEXT PRIMARY KEY, payload TEXT NOT NULL, digest TEXT NOT NULL,
+				state TEXT NOT NULL CHECK(state IN ('open','applied','rejected','conflict')), reason TEXT, schedule_id TEXT, answered_by TEXT,
+				created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 			);
 		`);
 		this.attachments = new AttachmentStore(this.db, (conv, data, receipt) => this.acceptMainUser(conv, data, receipt));
@@ -3863,6 +3930,212 @@ export class Store {
 		return this.getSetting(`omo-check.work.${workId}`) !== null;
 	}
 
+	listScheduledRuns(): ScheduledRun[] {
+		return this.db.query<ScheduledRunRow, []>(`SELECT ${scheduledRunColumns} FROM scheduled_runs ORDER BY created_at, id`).all().map(toScheduledRun);
+	}
+
+	getScheduledRun(id: string): ScheduledRun | null {
+		const row = this.db.query<ScheduledRunRow, [string]>(`SELECT ${scheduledRunColumns} FROM scheduled_runs WHERE id = ?`).get(id);
+		return row ? toScheduledRun(row) : null;
+	}
+
+	createScheduledRun(input: ScheduledRunInput, now: string): ScheduledRun {
+		return this.db.transaction(() => {
+			const count = this.db.query<{ n: number }, []>("SELECT COUNT(*) AS n FROM scheduled_runs").get()?.n ?? 0;
+			if (count >= SCHEDULE_LIMIT) throw new ScheduledRunStoreError("schedule_limit");
+			const run: ScheduledRun = { ...input, id: crypto.randomUUID(), contentDigest: createHash("sha256").update(input.content).digest("hex"),
+				createdAt: now, updatedAt: now, revision: 1 };
+			this.writeScheduledRun("INSERT INTO scheduled_runs (name, rule, content_kind, content, content_digest, cwd, script_timeout_s, work_limit_min, enabled, created_by, created_at, updated_at, revision, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", run);
+			return run;
+		}).immediate();
+	}
+
+	/** An edit names the revision it was made from; a stale one is refused, so two editors never overwrite each other. */
+	updateScheduledRun(id: string, expectedRevision: number, patch: ScheduledRunPatch, now: string): ScheduledRun {
+		return this.db.transaction(() => {
+			const run = this.getScheduledRun(id);
+			if (!run) throw new ScheduledRunStoreError("schedule_not_found", id);
+			if (run.revision !== expectedRevision) throw new ScheduledRunStoreError("revision_conflict", id);
+			const content = patch.content ?? run.content;
+			const next: ScheduledRun = { ...run, ...patch, contentDigest: createHash("sha256").update(content).digest("hex"), updatedAt: now, revision: run.revision + 1 };
+			this.writeScheduledRun("UPDATE scheduled_runs SET name = ?, rule = ?, content_kind = ?, content = ?, content_digest = ?, cwd = ?, script_timeout_s = ?, work_limit_min = ?, enabled = ?, created_by = ?, created_at = ?, updated_at = ?, revision = ? WHERE id = ?", next);
+			return next;
+		}).immediate();
+	}
+
+	/**
+	 * The loop turns a `once` schedule off after its one occurrence. The revision stays (plan: only updated_at changes), so an
+	 * edit the user started from that revision is not refused because of it. False when it is already off or gone.
+	 */
+	turnOffScheduledRun(id: string, now: string): boolean {
+		return this.db.query("UPDATE scheduled_runs SET enabled = 0, updated_at = ? WHERE id = ? AND enabled = 1").run(now, id).changes === 1;
+	}
+
+	private writeScheduledRun(sql: string, run: ScheduledRun): void {
+		this.db.query(sql).run(run.name, JSON.stringify(run.rule), run.contentKind, run.content, run.contentDigest, run.cwd, run.scriptTimeoutS,
+			run.workLimitMin, run.enabled ? 1 : 0, run.createdBy, run.createdAt, run.updatedAt, run.revision, run.id);
+	}
+
+	/** Removes the schedule and its settled occurrences; open ones (and their works) stay until the work ends. */
+	deleteScheduledRun(id: string): boolean {
+		return this.db.transaction(() => {
+			if (this.db.query("DELETE FROM scheduled_runs WHERE id = ?").run(id).changes !== 1) return false;
+			this.deleteSettledOccurrences(this.occurrenceWorkRows("schedule_id = ?", id));
+			return true;
+		}).immediate();
+	}
+
+	/** Settled occurrences left by deleted schedules; returns how many were removed. */
+	purgeOrphanOccurrences(): number {
+		return this.db.transaction(() => this.deleteSettledOccurrences(this.occurrenceWorkRows("schedule_id NOT IN (SELECT id FROM scheduled_runs)"))).immediate();
+	}
+
+	private deleteSettledOccurrences(rows: readonly OccurrenceWorkRow[]): number {
+		let removed = 0;
+		for (const row of rows) {
+			if (occurrenceOpen(row)) continue;
+			removed += this.db.query("DELETE FROM scheduled_run_occurrences WHERE schedule_id = ? AND due_at = ?").run(row.scheduleId, row.dueAt).changes;
+		}
+		return removed;
+	}
+
+	private occurrenceWorkRows(where: string, ...params: string[]): OccurrenceWorkRow[] {
+		return this.db.query<OccurrenceWorkRow, string[]>(`SELECT ${occurrenceColumns}, w.status AS workStatus FROM scheduled_run_occurrences
+			LEFT JOIN work_items w ON w.id = work_id WHERE ${where} ORDER BY due_at`).all(...params);
+	}
+
+	private scheduledOccurrence(key: OccurrenceKey): ScheduledOccurrence | null {
+		const row = this.db.query<OccurrenceRow, [string, string]>(`SELECT ${occurrenceColumns} FROM scheduled_run_occurrences WHERE schedule_id = ? AND due_at = ?`)
+			.get(key.scheduleId, key.dueAt);
+		return row ? toOccurrence(row) : null;
+	}
+
+	/**
+	 * False only when the occurrence already has a row. Not INSERT OR IGNORE: that also skips CHECK and NOT NULL violations,
+	 * which must throw instead of looking like a written row.
+	 */
+	private insertOccurrence(occurrence: ScheduledOccurrence): boolean {
+		return this.db.query(`INSERT INTO scheduled_run_occurrences (schedule_id, due_at, source, state, reason, detail, work_id, owner_slot,
+			script_timeout_s, work_limit_min, recorded_at, started_at, finished_at, work_cancel_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT(schedule_id, due_at) DO NOTHING`)
+			.run(occurrence.scheduleId, occurrence.dueAt, occurrence.source, occurrence.state, occurrence.reason,
+				occurrence.detail === null ? null : JSON.stringify(occurrence.detail), occurrence.workId, occurrence.ownerSlot, occurrence.scriptTimeoutS,
+				occurrence.workLimitMin, occurrence.recordedAt, occurrence.startedAt, occurrence.finishedAt, occurrence.workCancelSentAt).changes === 1;
+	}
+
+	/** A new occurrence row of [run] with the schedule's limits copied into it. */
+	private newOccurrence(run: ScheduledRun, fields: Pick<ScheduledOccurrence, "dueAt" | "source" | "state" | "reason" | "detail" | "ownerSlot" | "recordedAt" | "finishedAt">): ScheduledOccurrence {
+		return { ...fields, scheduleId: run.id, workId: null, scriptTimeoutS: run.scriptTimeoutS, workLimitMin: run.workLimitMin, startedAt: null, workCancelSentAt: null };
+	}
+
+	/**
+	 * Takes one occurrence for this gateway, in one immediate transaction so two Stores (two gateway slots) never both get
+	 * `claimed`. An occurrence that already has a row is `exists`. An open earlier occurrence of the same schedule turns this
+	 * one into a recorded `skipped_overlap`.
+	 */
+	claimScheduledOccurrence(claim: OccurrenceClaim): ClaimResult {
+		return this.db.transaction((): ClaimResult => {
+			const run = this.getScheduledRun(claim.scheduleId);
+			if (!run) throw new ScheduledRunStoreError("schedule_not_found", claim.scheduleId);
+			const existing = this.scheduledOccurrence(claim);
+			if (existing) return { kind: "exists", occurrence: existing };
+			const blocking = this.occurrenceWorkRows("schedule_id = ? AND state IN ('running','started')", claim.scheduleId).find(occurrenceOpen);
+			// The existence check above runs in this immediate transaction, so an insert that writes nothing is a Store bug:
+			// fail rather than report a claim or a skip with no row behind it.
+			const written = (occurrence: ScheduledOccurrence): ScheduledOccurrence => {
+				if (!this.insertOccurrence(occurrence)) throw new Error(`scheduled occurrence not written: ${occurrence.scheduleId}@${occurrence.dueAt}`);
+				return occurrence;
+			};
+			if (!blocking) {
+				return { kind: "claimed", occurrence: written(this.newOccurrence(run, { dueAt: claim.dueAt, source: claim.source, state: "running", reason: null,
+					detail: null, ownerSlot: claim.slot, recordedAt: claim.now, finishedAt: null })) };
+			}
+			const reason = blocking.workId === null ? `blocked_by_script:${blocking.dueAt}` : `blocked_by:${blocking.workId}`;
+			const firstForWork = blocking.workId !== null && !this.db.query("SELECT 1 FROM scheduled_run_occurrences WHERE schedule_id = ? AND state = 'skipped_overlap' AND reason = ?")
+				.get(claim.scheduleId, reason);
+			const occurrence = written(this.newOccurrence(run, { dueAt: claim.dueAt, source: claim.source, state: "skipped_overlap", reason, detail: null,
+				ownerSlot: claim.slot, recordedAt: claim.now, finishedAt: claim.now }));
+			return { kind: "overlap", occurrence, blockingWorkId: blocking.workId, firstForWork };
+		}).immediate();
+	}
+
+	/**
+	 * Ends a running occurrence (compare-and-set: any other state is left alone and null comes back). `started` creates its
+	 * work in the same transaction, like createOmoCheck; the caller dispatches the work after this returns.
+	 */
+	finishScheduledOccurrence(key: OccurrenceKey, outcome: OccurrenceOutcome, now: string): ScheduledOccurrence | null {
+		return this.db.transaction(() => {
+			if (this.scheduledOccurrence(key)?.state !== "running") return null;
+			switch (outcome.kind) {
+				case "skipped_empty":
+					this.db.query("UPDATE scheduled_run_occurrences SET state = 'skipped_empty', finished_at = ? WHERE schedule_id = ? AND due_at = ?")
+						.run(now, key.scheduleId, key.dueAt);
+					break;
+				case "failed":
+					this.db.query("UPDATE scheduled_run_occurrences SET state = 'failed', reason = ?, detail = ?, finished_at = ? WHERE schedule_id = ? AND due_at = ?")
+						.run(outcome.reason, outcome.detail ? JSON.stringify(outcome.detail) : null, now, key.scheduleId, key.dueAt);
+					break;
+				case "started": {
+					const requestKey = `schedule:${key.scheduleId}@${key.dueAt}`;
+					const { title, goal, cwd, instructions, sessionDir } = outcome.work;
+					// Same session file naming as a main-started work (WorkRouter start); no thinkingLevel, so the engine default applies (IS-9).
+					const { work } = this.createWork({ ownerConv: "main", title, goal, cwd,
+						sessionPath: join(sessionDir, `zgw-work-${createHash("sha256").update(requestKey).digest("hex")}.jsonl`),
+						requestKey, sourceSessionPath: "/internal/schedule",
+						payload: { automation: "scheduled-run", scheduleId: key.scheduleId, dueAt: key.dueAt, instructions } });
+					this.db.query("UPDATE scheduled_run_occurrences SET state = 'started', work_id = ?, started_at = ? WHERE schedule_id = ? AND due_at = ?")
+						.run(work.id, now, key.scheduleId, key.dueAt);
+					break;
+				}
+			}
+			return this.scheduledOccurrence(key);
+		}).immediate();
+	}
+
+	/** Records a final occurrence without a claim (`missed`, or `failed` before it started); false when it already has a row. */
+	recordScheduledOccurrence(record: OccurrenceRecord): boolean {
+		return this.db.transaction(() => {
+			const run = this.getScheduledRun(record.scheduleId);
+			if (!run) throw new ScheduledRunStoreError("schedule_not_found", record.scheduleId);
+			return this.insertOccurrence(this.newOccurrence(run, { dueAt: record.dueAt, source: record.source, state: record.state, reason: record.reason,
+				detail: record.detail ?? null, ownerSlot: null, recordedAt: record.now, finishedAt: record.now }));
+		}).immediate();
+	}
+
+	/** The look-back cursor: the latest due time recorded from the rule. Manual runs do not move it. */
+	lastRecordedDue(scheduleId: string): string | null {
+		return this.db.query<{ due: string | null }, [string]>("SELECT MAX(due_at) AS due FROM scheduled_run_occurrences WHERE schedule_id = ? AND source = 'timer'")
+			.get(scheduleId)?.due ?? null;
+	}
+
+	recentScheduledOccurrences(scheduleId: string, limit: number): ScheduledOccurrence[] {
+		return this.db.query<OccurrenceRow, [string, number]>(`SELECT ${occurrenceColumns} FROM scheduled_run_occurrences WHERE schedule_id = ?
+			ORDER BY recorded_at DESC, due_at DESC LIMIT ?`).all(scheduleId, limit).map(toOccurrence);
+	}
+
+	lastStartedOccurrence(scheduleId: string): ScheduledOccurrence | null {
+		const row = this.db.query<OccurrenceRow, [string]>(`SELECT ${occurrenceColumns} FROM scheduled_run_occurrences
+			WHERE schedule_id = ? AND state = 'started' ORDER BY started_at DESC LIMIT 1`).get(scheduleId);
+		return row ? toOccurrence(row) : null;
+	}
+
+	/** Running occurrences recorded before [olderThan]: candidates for `interrupted` after a restart. */
+	staleRunningOccurrences(olderThan: string): ScheduledOccurrence[] {
+		return this.db.query<OccurrenceRow, [string]>(`SELECT ${occurrenceColumns} FROM scheduled_run_occurrences
+			WHERE state = 'running' AND recorded_at < ? ORDER BY recorded_at, schedule_id`).all(olderThan).map(toOccurrence);
+	}
+
+	/** Started occurrences whose work is unfinished and has not been sent the time-limit cancel. */
+	openStartedOccurrences(): ScheduledOccurrence[] {
+		return this.occurrenceWorkRows("state = 'started' AND work_cancel_sent_at IS NULL").filter(occurrenceOpen)
+			.map(({ workStatus: _, ...row }) => toOccurrence(row));
+	}
+
+	markScheduledCancelSent(key: OccurrenceKey, now: string): boolean {
+		return this.db.query(`UPDATE scheduled_run_occurrences SET work_cancel_sent_at = ?
+			WHERE schedule_id = ? AND due_at = ? AND state = 'started' AND work_cancel_sent_at IS NULL`).run(now, key.scheduleId, key.dueAt).changes === 1;
+	}
+
 	/** Atomically creates the work and its first command; retries return the original identities. */
 	createWork(request: WorkStartRequest): { work: WorkItem; command: WorkCommand } {
 		return this.db.transaction(() => {
@@ -4239,6 +4512,108 @@ export class Store {
 			this.appendEvent(decision.ownerConv, "decision.operation", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null });
 			return { decision: this.getDecision(id)!, fresh: true, result };
 		}).immediate();
+	}
+
+	/**
+	 * Improvement 477 todo 8: main's schedule proposal and its confirm card commit together. The card is told apart by this
+	 * table, not by decision_purposes (the tool permission table keeps its own CHECK). A replayed tool call gets the same card.
+	 * The card is live: the gateway itself waits for the owner's answer and applies it here, so it takes an answer now. A
+	 * closed binding would be stamped report_only, which the web and the app read as a question its owner asked again.
+	 */
+	createScheduledRunProposal(input: { readonly ownerConv: string; readonly sourceRequestId: string; readonly proposal: ScheduleProposal; readonly digest: string; readonly payload: Record<string, unknown> }): Decision {
+		return this.db.transaction(() => {
+			const decision = this.createDecision({ ownerConv: input.ownerConv, scope: `conv:${input.ownerConv}`, sourceSessionPath: null,
+				sourceRequestId: input.sourceRequestId, method: "confirm", permission: false, required: false, payload: input.payload, bindingState: "live" });
+			this.db.query(`INSERT OR IGNORE INTO scheduled_run_proposals (decision_id, payload, digest, state, reason, schedule_id, answered_by, created_at, updated_at)
+				VALUES (?, ?, ?, 'open', NULL, ?, NULL, ?, ?)`).run(decision.id, JSON.stringify(input.proposal), input.digest, input.proposal.scheduleId, decision.createdAt, decision.createdAt);
+			return decision;
+		}).immediate();
+	}
+
+	isScheduledRunProposal(decisionId: string): boolean {
+		return this.db.query("SELECT 1 FROM scheduled_run_proposals WHERE decision_id = ?").get(decisionId) !== null;
+	}
+
+	scheduledRunProposal(decisionId: string): StoredProposal | null {
+		const row = this.db.query<ProposalRow, [string]>(`SELECT ${proposalColumns()} FROM scheduled_run_proposals WHERE decision_id = ?`).get(decisionId);
+		return row ? toStoredProposal(row) : null;
+	}
+
+	/** The proposals main can still act on: open ones whose card is still waiting, and conflicts. */
+	listedScheduledRunProposals(): StoredProposal[] {
+		return this.db.query<ProposalRow, []>(`SELECT ${proposalColumns("p")} FROM scheduled_run_proposals p JOIN decisions d ON d.id = p.decision_id
+			WHERE (p.state = 'open' AND d.status = 'pending') OR p.state = 'conflict' ORDER BY p.created_at, p.decision_id`).all().map(toStoredProposal);
+	}
+
+	/**
+	 * The owner's answer to a schedule proposal card: the card closes, the proposal settles and (on approval) the schedule
+	 * changes in one transaction, at most once. The approval applies only the stored proposal whose digest the card carries,
+	 * and rechecks what may have changed since: the schedule's revision and a `once` time that has passed are a conflict.
+	 */
+	answerScheduledRunProposal(id: string, answer: { readonly expectedRevision: number; readonly submissionId: string; readonly confirmed: boolean }, principal: OwnerPrincipal, now: number): { decision: Decision; fresh: boolean; changed: boolean } {
+		const request: DecisionAnswerRequest = { expectedRevision: answer.expectedRevision, submissionId: answer.submissionId, mode: "answer", response: { confirmed: answer.confirmed } };
+		return this.db.transaction(() => {
+			const decision = this.getDecision(id);
+			if (!decision) throw new DecisionStoreError("decision_not_found");
+			const row = this.db.query<ProposalRow, [string]>(`SELECT ${proposalColumns()} FROM scheduled_run_proposals WHERE decision_id = ?`).get(id);
+			if (!row) throw new DecisionStoreError("invalid_decision_answer", decision);
+			const previous = this.decisionOperation(request.submissionId);
+			if (previous) {
+				if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError("submission_conflict", decision);
+				return { decision, fresh: false, changed: false };
+			}
+			if (decision.revision !== request.expectedRevision || decision.status !== "pending" || decision.submissionId !== null || row.state !== "open") {
+				throw new DecisionStoreError("decision_conflict", decision);
+			}
+			const stored = toStoredProposal(row);
+			const cardDigest = object(decision.payload) ? decision.payload.proposalDigest : undefined;
+			const intact = cardDigest === row.digest && createHash("sha256").update(row.payload).digest("hex") === row.digest;
+			const outcome = !answer.confirmed ? { state: "rejected" as const, reason: null, scheduleId: stored.scheduleId }
+				: intact ? this.applyScheduledRunProposal(stored.proposal, now) : { state: "conflict" as const, reason: "digest_mismatch", scheduleId: stored.scheduleId };
+			const at = new Date(now).toISOString();
+			this.db.query("UPDATE scheduled_run_proposals SET state = ?, reason = ?, schedule_id = ?, answered_by = ?, updated_at = ? WHERE decision_id = ?")
+				.run(outcome.state, outcome.reason, outcome.scheduleId, principal.client, at, id);
+			this.db.query(`UPDATE decisions SET status = 'closed', reason = ?, revision = revision + 1, submission_id = ?, submission_revision = ?,
+				submission_mode = 'answer', answer = ?, updated_at = ? WHERE id = ?`)
+				.run(`schedule_proposal_${outcome.state}`, request.submissionId, request.expectedRevision, JSON.stringify({ confirmed: answer.confirmed }), at, id);
+			this.appendEvent(decision.ownerConv, "decision.operation", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null });
+			return { decision: this.getDecision(id)!, fresh: true, changed: outcome.state === "applied" };
+		}).immediate();
+	}
+
+	private applyScheduledRunProposal(proposal: ScheduleProposal, now: number): { state: "applied" | "conflict"; reason: string | null; scheduleId: string | null } {
+		const at = new Date(now).toISOString();
+		const conflict = (reason: string) => ({ state: "conflict" as const, reason, scheduleId: proposal.scheduleId });
+		const passed = (rule: ScheduledRun["rule"]) => !validateRule(rule, now, proposal.timeZone).ok;
+		if (proposal.action === "create") {
+			if (passed(proposal.fields.rule)) return conflict("once_in_past");
+			try {
+				return { state: "applied", reason: null, scheduleId: this.createScheduledRun({ ...proposal.fields, createdBy: "main" }, at).id };
+			} catch (error) {
+				if (error instanceof ScheduledRunStoreError) return conflict(error.code);
+				throw error;
+			}
+		}
+		const run = this.getScheduledRun(proposal.scheduleId);
+		if (!run) return conflict("schedule_not_found");
+		if (run.revision !== proposal.expectedRevision) return conflict("revision_conflict");
+		switch (proposal.action) {
+			case "update":
+				if (passed(proposal.fields.rule)) return conflict("once_in_past");
+				this.updateScheduledRun(run.id, run.revision, proposal.fields, at);
+				break;
+			case "enable":
+				if (passed(run.rule)) return conflict("once_in_past");
+				this.updateScheduledRun(run.id, run.revision, { enabled: true }, at);
+				break;
+			case "disable":
+				this.updateScheduledRun(run.id, run.revision, { enabled: false }, at);
+				break;
+			case "delete":
+				this.deleteScheduledRun(run.id);
+				break;
+		}
+		return { state: "applied", reason: null, scheduleId: run.id };
 	}
 
 	getDecision(id: string): Decision | null {
@@ -5131,6 +5506,8 @@ export class Store {
 					command_id = ?, revision = revision + 1, updated_at = ? WHERE id = ?`)
 					.run(JSON.stringify({ cancelled: true }), route, commandId, now, id);
 			}
+			// Improvement 477: a schedule proposal whose card is deleted ends with it, so no open proposal outlives its card.
+			this.db.query("UPDATE scheduled_run_proposals SET state = 'rejected', reason = 'dismissed', updated_at = ? WHERE decision_id = ? AND state = 'open'").run(now, id);
 			const mode = hide ? "hide" : "cancel";
 			this.appendEvent(d.ownerConv, "decision.dismissed", { decisionId: id, expectedRevision, mode, route, commandId, mainInputSeq });
 			return { decision: this.getDecision(id)!, mode, commandId, mainInputSeq };

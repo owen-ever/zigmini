@@ -17,6 +17,7 @@ import dev.zigmini.app.ui.accountLoginOf
 import dev.zigmini.app.ui.accountLoginRunning
 import dev.zigmini.app.ui.accountLoginStep
 import dev.zigmini.app.ui.accountOffer
+import dev.zigmini.app.ui.accountPinName
 import dev.zigmini.app.ui.accountProviderState
 import dev.zigmini.app.ui.accountsAttentionOf
 import dev.zigmini.app.ui.accountsListingOf
@@ -49,11 +50,13 @@ internal class AccountRules(
     val after: (AccountLogin?, AccountLogin?) -> AccountLogin?,
     val state: (AccountProvider) -> AccountProviderState,
     val errorKey: (String?) -> String,
+    val pinName: (AccountEntry) -> String?,
 )
 
 internal val shippedAccounts = AccountRules(
     ::accountsListingOf, ::accountsStatusOf, ::accountsAttentionOf, ::accountLoginOf, ::accountOffer, ::accountsNoticeKind,
     ::accountsNoticeText, ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
+    ::accountPinName,
 )
 
 private fun json(text: String): JsonElement = GatewayJson.parseToJsonElement(text)
@@ -65,12 +68,23 @@ private val BARE = AccountProvider("p", "p", "oauth", false, null, false, false,
 
 internal fun guardAccountRows(rule: AccountRules) {
     fun accounts(rows: String) = providerRow("""{"id":"p","name":"P","authType":"oauth","configured":true,"accounts":[$rows]}""", rule)?.accounts
-    assertEquals(listOf(AccountEntry("default", false, true)), accounts("""{"name":"default","pinned":false}"""))
+    assertEquals(listOf(AccountEntry("default", false, true, false, true)), accounts("""{"name":"default","pinned":false}"""))
+    // Work d682191c: only a boolean true is the engine's pin; an environment account and one of the other kind offer no pin.
+    assertEquals(listOf(AccountEntry("default", false, true, true, true)), accounts("""{"name":"default","pinned":true,"source":"login"}"""))
+    for (pinned in listOf("\"true\"", "1", "null", "[true]")) {
+        assertEquals("pinned=$pinned", listOf(AccountEntry("a", false, true, false, true)), accounts("""{"name":"a","pinned":$pinned}"""))
+    }
+    assertEquals(listOf(AccountEntry("a", false, true, true, false)), accounts("""{"name":"a","pinned":true,"source":"env"}"""))
+    for (source in listOf("\"login\"", "\"ENV\"", "\"env \"", "5", "null")) {
+        assertEquals("source=$source", listOf(AccountEntry("a", false, true, false, true)), accounts("""{"name":"a","source":$source}"""))
+    }
+    assertEquals(listOf(AccountEntry("a", false, false, true, false)), accounts("""{"name":"a","pinned":true,"unused":true}"""))
+    assertEquals(listOf(AccountEntry("a", true, false, false, true)), accounts("""{"name":"a","signedOut":true,"source":"login"}"""))
     val mustSignInAgain = listOf(
         """{"name":"a","signIn":"needs_sign_in"}""", """{"name":"a","signedOut":true}""",
         """{"name":"a","blocked":true,"blockedReason":"auth_error"}""", """{"name":"a","blocked":true,"blockedReason":"disabled"}""",
     )
-    for (row in mustSignInAgain) assertEquals(row, listOf(AccountEntry("a", true, false)), accounts(row))
+    for (row in mustSignInAgain) assertEquals(row, listOf(AccountEntry("a", true, false, false, true)), accounts(row))
     val serving = listOf(
         """{"name":"a","signIn":"signed_in"}""", """{"name":"a","signIn":true}""", """{"name":"a","signedOut":false}""",
         """{"name":"a","signedOut":"true"}""", """{"name":"a","signedOut":1}""", """{"name":"a","signedOut":null}""",
@@ -78,26 +92,37 @@ internal fun guardAccountRows(rule: AccountRules) {
         """{"name":"a","blocked":"true","blockedReason":"disabled"}""", """{"name":"a","blockedReason":"disabled"}""",
         """{"name":"a","unused":false}""", """{"name":"a","unused":"true"}""",
     )
-    for (row in serving) assertEquals(row, listOf(AccountEntry("a", false, true)), accounts(row))
+    for (row in serving) assertEquals(row, listOf(AccountEntry("a", false, true, false, true)), accounts(row))
     // Bug 609: blocked for a reason the user cannot fix, or of the other credential kind: no sign-in needed, but no request either.
     val waiting = listOf(
         """{"name":"a","blocked":true}""", """{"name":"a","blocked":true,"blockedReason":"rate_limit"}""",
-        """{"name":"a","blocked":true,"blockedReason":7}""", """{"name":"a","unused":true}""",
+        """{"name":"a","blocked":true,"blockedReason":7}""",
     )
-    for (row in waiting) assertEquals(row, listOf(AccountEntry("a", false, false)), accounts(row))
+    for (row in waiting) assertEquals(row, listOf(AccountEntry("a", false, false, false, true)), accounts(row))
+    assertEquals(listOf(AccountEntry("a", false, false, false, false)), accounts("""{"name":"a","unused":true}"""))
     assertEquals(
-        "rows without a usable name are dropped", listOf(AccountEntry("b", false, true)),
+        "rows without a usable name are dropped", listOf(AccountEntry("b", false, true, false, true)),
         accounts("""{"pinned":true},{"name":""},{"name":5},{"name":null},"x",[1],null,{"name":"b"}"""),
     )
     assertEquals(
-        listOf(AccountEntry("a", true, false), AccountEntry("b", false, true), AccountEntry("c", true, false)),
-        accounts("""{"name":"a","signedOut":true},{"name":"b"},{"name":"c","signIn":"needs_sign_in"}"""),
+        listOf(AccountEntry("a", true, false, false, true), AccountEntry("b", false, true, true, true), AccountEntry("c", true, false, false, false)),
+        accounts("""{"name":"a","signedOut":true},{"name":"b","pinned":true},{"name":"c","signIn":"needs_sign_in","source":"env"}"""),
     )
+}
+
+/** Work d682191c: the pin button of a pinned account unpins (null clears the provider's pin); on any other account it pins that one. */
+internal fun guardPinName(rule: AccountRules) {
+    for (needsSignIn in listOf(true, false)) for (serves in listOf(true, false)) for (canPin in listOf(true, false)) {
+        val at = "needsSignIn=$needsSignIn serves=$serves canPin=$canPin"
+        assertNull(at, rule.pinName(AccountEntry("work", needsSignIn, serves, true, canPin)))
+        assertEquals(at, "work", rule.pinName(AccountEntry("work", needsSignIn, serves, false, canPin)))
+    }
+    assertEquals("login-2", rule.pinName(AccountEntry("login-2", false, true, false, true)))
 }
 
 internal fun guardProviderRows(rule: AccountRules) {
     assertEquals(
-        AccountProvider("claude", "Claude", "oauth", true, null, false, true, listOf(AccountEntry("default", false, true))),
+        AccountProvider("claude", "Claude", "oauth", true, null, false, true, listOf(AccountEntry("default", false, true, false, true))),
         providerRow("""{"id":"claude","name":"Claude","authType":"oauth","configured":true,"deviceCodeOnly":false,"phoneSignIn":true,"accounts":[{"name":"default"}]}""", rule),
     )
     assertEquals(
@@ -322,9 +347,9 @@ internal fun guardLoginAfter(rule: AccountRules) {
 }
 
 internal fun guardProviderState(rule: AccountRules) {
-    val serves = AccountEntry("s", false, true)
-    val needs = AccountEntry("n", true, false)
-    val waits = AccountEntry("w", false, false)
+    val serves = AccountEntry("s", false, true, false, true)
+    val needs = AccountEntry("n", true, false, false, true)
+    val waits = AccountEntry("w", false, false, false, true)
     fun provider(configured: Boolean, vararg accounts: AccountEntry) =
         AccountProvider("p", "P", "oauth", configured, null, false, true, accounts.toList())
     assertEquals(AccountProviderState.NONE, rule.state(provider(false)))
@@ -371,14 +396,15 @@ internal fun guardAccounts(rule: AccountRules) {
     guardLoginAfter(rule)
     guardProviderState(rule)
     guardErrorKey(rule)
+    guardPinName(rule)
 }
 
 internal const val ACCOUNTS_TARGET = "dev.zigmini.app.ui.AccountsSettingsKt"
 
 internal val ACCOUNT_METHODS = setOf(
-    "jsonText", "jsonFlag", "displayName", "httpsAddress", "accountEntryOf", "accountNeedsSignIn", "accountProviderOf", "accountPromptOf", "accountLoginOf",
-    "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountsNoticeText", "accountLoginRunning",
-    "accountLoginStep", "accountLoginAfter", "accountProviderState", "accountErrorKey",
+    "jsonText", "jsonFlag", "displayName", "httpsAddress", "accountEntryOf", "accountNeedsSignIn", "accountCanPin", "accountProviderOf", "accountPromptOf",
+    "accountLoginOf", "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountsNoticeText",
+    "accountLoginRunning", "accountLoginStep", "accountLoginAfter", "accountProviderState", "accountErrorKey", "accountPinName",
 )
 
 private fun isAccountMethod(name: String) = name in ACCOUNT_METHODS
@@ -423,6 +449,7 @@ internal object AccountsMutator : CodeMutator(ACCOUNTS_TARGET, ::isAccountMethod
             { current, incoming -> call("accountLoginAfter", current, incoming) as AccountLogin? },
             { provider -> call("accountProviderState", provider) as AccountProviderState },
             { code -> call("accountErrorKey", code) as String },
+            { account -> call("accountPinName", account) as String? },
         )
     }
 }
@@ -455,6 +482,8 @@ class AccountsGuardTest {
     @Test fun aProviderStateFollowsTheGatewaysStatusRule() = guardProviderState(shippedAccounts)
 
     @Test fun aKnownCodeHasItsOwnLineAndAnythingElseTheGenericOne() = guardErrorKey(shippedAccounts)
+
+    @Test fun thePinButtonUnpinsThePinnedAccountAndPinsAnyOther() = guardPinName(shippedAccounts)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = guardAccounts(AccountsMutator.rules(AccountsMutator.original))
 }

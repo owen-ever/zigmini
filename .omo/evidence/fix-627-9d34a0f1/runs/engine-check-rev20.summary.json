@@ -1,0 +1,30 @@
+{
+ "checkedAt": "2026-12-18T16:37:22.312Z",
+ "version": "5.1.79",
+ "target": "5.1.79-zgw.20",
+ "versions": {
+  "omo": "5.1.79",
+  "senpi": "2026.11.18-3"
+ },
+ "pinned": null,
+ "passed": false,
+ "hostCompatibility": "unverified",
+ "suites": [
+  {
+   "name": "연동 테스트",
+   "pass": 29,
+   "fail": 0
+  },
+  {
+   "name": "단위 테스트",
+   "pass": 7019,
+   "fail": 120
+  }
+ ],
+ "unitFailureGroups": {
+  "agent isolation tests (T02-T18, QA-T08, candidate-manifest hash checks): isolation_base_engine_missing <iso>/omo/5.1.79-zgw.14 (check-omo builds no isolation base)": 119,
+  "git-guard-memory \"PreToolUse lets a memory store commit through...\" (passes 9/9 alone on the same candidate: engine-check-git-guard-memory-alone.raw.txt)": 1
+ },
+ "unhandledErrors": "24 (bun summary); messages seen: isolation_base_engine_missing x10, engine_5179_guard_needs_contract_engine x1",
+ "isolation": "ZGW_HOME and ZGW_OMO_AGENT_DIR were a fresh TMPDIR folder; no --accept/--nightly; thread store missing (no production agent DB copied)"
+}

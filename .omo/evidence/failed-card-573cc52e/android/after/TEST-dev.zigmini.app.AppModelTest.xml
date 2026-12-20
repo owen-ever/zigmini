@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.AppModelTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T08:21:52.290Z" hostname="4a74eabb9a4c" time="6.852">
+  <properties/>
+  <testcase name="dismissFailureKeepsTheSlotAndShowsTheNotice" classname="dev.zigmini.app.AppModelTest" time="6.561"/>
+  <testcase name="brokenFailedUnresponsiveAndUnknownSlotsCannotBeDismissedButCompletedAndCancelledOnesCan" classname="dev.zigmini.app.AppModelTest" time="0.124"/>
+  <testcase name="deletingAnInboxItemHoldsItsSlotAndTheClosedDecisionLeavesTheInbox" classname="dev.zigmini.app.AppModelTest" time="0.166"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
+]]></system-err>
+</testsuite>

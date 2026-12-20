@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 18,
+	revision: 21,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -72,6 +72,9 @@ const PINNED = {
 		"omo-5.1.79-agent-isolation-t17.patch": "2f4645c860725efd0a1d0fe0dd6c5b2dc78dbaf5216eaf7ddfce94c514563acb",
 		"omo-5.1.79-agent-isolation-t18.patch": "468e6e631b64f2a6f582e7ccbfa5d4a5145ee2d18b1517ed92f88d9d77ff7ba1",
 		"omo-5.1.79-agent-isolation-t19.patch": "41954ff5ccd0cd5fbf600620550abe4c07d7af4a300f196d2a82ca662d2337c5",
+		"omo-5.1.79-rpc-login.patch": "acc006d03e00f905f0184f34c42b8d65ad777223d53fd53efea7d201c2144eb0",
+		"omo-5.1.79-detached-child-answer.patch": "6b9f008aba534c50e1b1e8f29df61b508aa3eb4bd6afc136f8d2b8737ec5f9d7",
+		"omo-5.1.79-fallback-restore.patch": "3a0d320345c06008782b254477a7df493fb2b9e0ef50c4b5be63c26ea63103fa",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
 	reviewFiles: [
@@ -81,7 +84,10 @@ const PINNED = {
 	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js", "modes/rpc/host-daemon-env.js",
 		"core/engine-turn-hold.js", "core/extensions/builtin/ask-user/registry.js", "core/turn-deadline.js",
 		"modes/rpc/session-drain.js", "modes/rpc/session-router-occupancy.js"],
-	/** Revision 15: the files only the agent isolation patches add (paths under node_modules; some are outside senpi/dist). */
+	/**
+	 * Revision 15: the files only the agent isolation patches add (paths under node_modules; some are outside senpi/dist).
+	 * Revision 19 appends the file the rpc-login patch (after the isolation patches) adds.
+	 */
 	isolationFiles: [
 		"@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js", "@code-yeongyu/senpi/dist/main.js", "@code-yeongyu/senpi/dist/core/skill-access.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
@@ -121,6 +127,10 @@ const PINNED = {
 		"@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts", "@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
 		// Revision 16 (F1-r4): the t17 patch admits /loop ticks too.
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+		// Revision 19 (bugs 617, 618): the rpc-login patch adds login-prompts.js.
+		"@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+		// Revision 21 (bug 641): the fallback-restore patch adds credential-recovery.js.
+		"@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */

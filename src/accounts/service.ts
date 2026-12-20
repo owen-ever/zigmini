@@ -9,7 +9,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { OmoEvent } from "../omo/client.ts";
-import { CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_PROVIDER, PRIMARY_PROVIDERS } from "./engine-methods.ts";
+import { CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, type ClaudeLoginMethod, PRIMARY_PROVIDERS } from "./engine-methods.ts";
 import {
 	AccountsError, type AccountRow, type AccountsStatus, type AuthProvider, type LoginAnswer, type LoginOwner, type LoginPhase,
 	type LoginPrompt, type LoginView, type ProviderState,
@@ -72,6 +72,7 @@ interface Login {
 	url?: string;
 	progress?: string;
 	prompt?: LoginPrompt;
+	method?: ClaudeLoginMethod;
 	error?: string;
 	message?: string;
 	stopDeadline?: () => void;
@@ -89,6 +90,12 @@ interface ProviderRow {
 }
 
 type Row = Record<string, unknown>;
+
+/** Bug 620: the Claude login method a select answer picked (the engine's option labels); undefined for any other answer. */
+function claudeMethod(provider: string, label: string): ClaudeLoginMethod | undefined {
+	if (provider !== CLAUDE_PROVIDER) return undefined;
+	return Object.values(CLAUDE_LOGIN_METHODS).find((method) => method.label === label)?.id;
+}
 
 function sameOwner(a: LoginOwner, b: LoginOwner): boolean {
 	return a.surface === b.surface && a.deviceId === b.deviceId;
@@ -288,6 +295,8 @@ export class AccountsService {
 		if (typeof answer === "string" && prompt.options !== undefined && !prompt.options.includes(answer)) throw new AccountsError("invalid_answer", 400);
 		login.prompt = undefined;
 		login.phase = login.url === undefined ? "starting" : "url";
+		const method = typeof answer === "string" && prompt.method === "select" ? claudeMethod(login.provider, answer) : undefined;
+		if (method !== undefined) login.method = method;
 		await this.respond(dialogId, typeof answer === "string" ? { value: answer } : { cancelled: true });
 		this.changed();
 		return this.snapshot(login);
@@ -711,6 +720,7 @@ export class AccountsService {
 			...(login.url === undefined ? {} : { url: login.url }),
 			...(login.progress === undefined ? {} : { progress: login.progress }),
 			...(login.prompt === undefined ? {} : { prompt: { ...login.prompt } }),
+			...(login.method === undefined ? {} : { method: login.method }),
 			...(login.error === undefined ? {} : { error: login.error }),
 			...(login.message === undefined ? {} : { message: login.message }),
 		};

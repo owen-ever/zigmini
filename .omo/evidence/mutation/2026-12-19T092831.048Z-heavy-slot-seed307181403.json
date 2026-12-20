@@ -1,0 +1,190 @@
+{
+  "target": "improvement 40 host/heavy-slot.ts",
+  "seed": 307181403,
+  "count": 16,
+  "candidates": 184,
+  "excluded": {
+    "host/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch (heavy-slot.ts:125): without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+    "host/heavy-slot.ts#relational-flip#0#while (groupAlive(pgid) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);": "untilGone's wall-clock bound: `<=` instead of `<` differs only when Date.now() equals the bound to the millisecond, and then adds one more 50 ms poll of a group that is still alive; the signals sent and the result do not change"
+  },
+  "ms": 20543,
+  "results": [
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#let marked = false;",
+      "file": "host/heavy-slot.ts",
+      "line": 301,
+      "operator": "boolean-flip",
+      "before": "\tlet marked = false;",
+      "after": "\tlet marked = true;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-vs66Gd/zgw-heavy-slot-oiM3OL/.wait-942.json'",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#return Array.from({ length: TOTAL_CAP }, (_, i) => `total-${i + 1}`);",
+      "file": "host/heavy-slot.ts",
+      "line": 118,
+      "operator": "number-shift",
+      "before": "\treturn Array.from({ length: TOTAL_CAP }, (_, i) => `total-${i + 1}`);",
+      "after": "\treturn Array.from({ length: TOTAL_CAP }, (_, i) => `total-${i + 2}`);",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return env.ZGW_HEAVY_SLOTS === \"off\" || env.CI === \"true\";",
+      "file": "host/heavy-slot.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\treturn env.ZGW_HEAVY_SLOTS === \"off\" || env.CI === \"true\";",
+      "after": "",
+      "killedBy": "bypass-only-for-slots-off-or-ci-true: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/heavy-slot.ts#return-change#0#return null;",
+      "file": "host/heavy-slot.ts",
+      "line": 264,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: undefined is not an object (evaluating 'name of slot.names')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (ms === null) return { error: `${LIMIT_OPTION} 값이 잘못되었습니다(0보다 큰 분 단위 숫자): ${args[i + 1] ?? \"(없음)\"}\\n${USAGE}` };",
+      "file": "host/heavy-slot.ts",
+      "line": 357,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ms === null) return { error: `${LIMIT_OPTION} 값이 잘못되었습니다(0보다 큰 분 단위 숫자): ${args[i + 1] ?? \"(없음)\"}\\n${USAGE}` };",
+      "after": "\t\t\tif (ms !== null) return { error: `${LIMIT_OPTION} 값이 잘못되었습니다(0보다 큰 분 단위 숫자): ${args[i + 1] ?? \"(없음)\"}\\n${USAGE}` };",
+      "killedBy": "parses-a-limit-in-minutes-and-the-clean-option-in-any-order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "host/heavy-slot.ts#logical-flip#0#return ms > 0 && ms <= MAX_LIMIT_MS ? ms : null;",
+      "file": "host/heavy-slot.ts",
+      "line": 340,
+      "operator": "logical-flip",
+      "before": "\treturn ms > 0 && ms <= MAX_LIMIT_MS ? ms : null;",
+      "after": "\treturn ms > 0 || ms <= MAX_LIMIT_MS ? ms : null;",
+      "killedBy": "parses-a-limit-in-minutes-and-the-clean-option-in-any-order: --limit \"0\"",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (owner !== null) reaped.push(owner);",
+      "file": "host/heavy-slot.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (owner !== null) reaped.push(owner);",
+      "after": "\t\t\t\tif (owner === null) reaped.push(owner);",
+      "killedBy": "reclaims-only-slots-whose-owner-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "file": "host/heavy-slot.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\treturn !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "after": "\treturn !isBypassed(env) && env.ZGW_HEAVY_SLOT === kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "killedBy": "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#return true;",
+      "file": "host/heavy-slot.ts",
+      "line": 131,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn true;",
+      "after": "\t\t\treturn false;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/heavy-slot.ts#relational-flip#0#return readdirSync(path).length > 0 && now - statSync(path).mtimeMs >= LEFTOVER_MS;",
+      "file": "host/heavy-slot.ts",
+      "line": 163,
+      "operator": "relational-flip",
+      "before": "\t\treturn readdirSync(path).length > 0 && now - statSync(path).mtimeMs >= LEFTOVER_MS;",
+      "after": "\t\treturn readdirSync(path).length >= 0 && now - statSync(path).mtimeMs >= LEFTOVER_MS;",
+      "killedBy": "bug-520-keeps-an-empty-pidless-folder-because-a-claim-renames-over-it: an empty folder, which a claim can take at any moment, was reclaimed",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#const child = Bun.spawn([...command], { env, stdin: \"inherit\", stdout: \"inherit\", stderr: \"inherit\", detached: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 449,
+      "operator": "boolean-flip",
+      "before": "\tconst child = Bun.spawn([...command], { env, stdin: \"inherit\", stdout: \"inherit\", stderr: \"inherit\", detached: true });",
+      "after": "\tconst child = Bun.spawn([...command], { env, stdin: \"inherit\", stdout: \"inherit\", stderr: \"inherit\", detached: false });",
+      "killedBy": "sigterm-sigint-and-sighup-stop-the-command-group-record-the-end-and-release-the-slot: SIGTERM: runner did not exit",
+      "verdict": "killed",
+      "ms": 15183
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (args[0] !== \"run\") return { error: USAGE };",
+      "file": "host/heavy-slot.ts",
+      "line": 345,
+      "operator": "equality-flip",
+      "before": "\tif (args[0] !== \"run\") return { error: USAGE };",
+      "after": "\tif (args[0] === \"run\") return { error: USAGE };",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "host/heavy-slot.ts#negation-removal#0#if (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || \"(없음)\"}\\n${USAGE}` };",
+      "file": "host/heavy-slot.ts",
+      "line": 347,
+      "operator": "negation-removal",
+      "before": "\tif (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || \"(없음)\"}\\n${USAGE}` };",
+      "after": "\tif (isKind(kind)) return { error: `알 수 없는 종류: ${kind || \"(없음)\"}\\n${USAGE}` };",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#rmSync(temp, { force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 325,
+      "operator": "boolean-flip",
+      "before": "\t\t\trmSync(temp, { force: true });",
+      "after": "\t\t\trmSync(temp, { force: false });",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-vs66Gd/zgw-heavy-slot-nXpS4l/.wait-942.tmp'",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return { status: exitStatus(child.exitCode, child.signalCode), exitCode: child.exitCode, signal: child.signalCode, timedOut: false };",
+      "file": "host/heavy-slot.ts",
+      "line": 469,
+      "operator": "statement-deletion",
+      "before": "\treturn { status: exitStatus(child.exitCode, child.signalCode), exitCode: child.exitCode, signal: child.signalCode, timedOut: false };",
+      "after": "",
+      "killedBy": "runs-the-command-inside-a-slot-and-keeps-its-exit-code: Cannot destructure property 'exitCode' from null or undefined value",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#const command = rest[0] === \"--\" ? rest.slice(1) : rest;",
+      "file": "host/heavy-slot.ts",
+      "line": 363,
+      "operator": "equality-flip",
+      "before": "\tconst command = rest[0] === \"--\" ? rest.slice(1) : rest;",
+      "after": "\tconst command = rest[0] !== \"--\" ? rest.slice(1) : rest;",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    }
+  ],
+  "survivors": []
+}

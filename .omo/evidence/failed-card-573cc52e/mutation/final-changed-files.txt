@@ -1,0 +1,337 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=ea3916b6546eb1eabacbffe4a4a4b971f2f628ea changed=34 files=358 selected=6 unknown=1 pathOnly=12
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)
+MUTATION_SELECTED web-card-lines.test.ts <- target web/workstatus.js
+MUTATION_SELECTED work-broken-card.test.ts <- target src/work-status.ts
+MUTATION_SELECTED work-failed-card.test.ts <- target src/work-status.ts; target web/workstatus.js; test code test/mutation/work-failed-card.test.ts; test code test/unit/work-failed-card.guards.ts
+MUTATION_SELECTED work-heavy-web.test.ts <- target web/workstatus.js
+MUTATION_SELECTED work-model.test.ts <- target src/work-status.ts; target web/workstatus.js
+MUTATION_TARGETS_UNKNOWN count=1 files=accounts-api.test.ts
+MUTATION_TARGETS_BY_PATH count=12 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,required-question-resume.test.ts
+MUTATION_ANCHORS checked=3158 missing=0 unchecked=45
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-mutation-evidence.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,mutation-select.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-failed-card-keep-573cc52e/.omo/evidence/mutation/2026-12-17T082608.324Z-mutation-select.json
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=25398
+MUTATION_RUN contract engine $TMPDIR_CACHE/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-api.test.ts:
+MUTATION_SEED seed=1825895954
+MUTATION_CONTROL ms=92 limit=30000
+MUTANT routing killed line=75 statement-deletion: <deleted>
+MUTANT routing killed line=199 negation-removal: if (trusted) {
+MUTANT routing killed line=213 equality-flip: if (run !== undefined) return reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=204 equality-flip: if (path === ACCOUNTS_STATUS_PATH) return req.method !== "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=196 statement-deletion: <deleted>
+MUTANT routing killed line=214 equality-flip: return reply(await run(owner, req.method !== "POST" ? await readBody(req) : {}));
+MUTANT routing killed line=207 equality-flip: if (route !== undefined) return reply({ error: "not_found" }, 404);
+MUTANT routing killed line=204 statement-deletion: <deleted>
+MUTANT routing killed line=212 equality-flip: const run = req.method === "GET" ? route.GET : req.method !== "POST" ? route.POST : undefined;
+MUTANT routing killed line=207 statement-deletion: <deleted>
+MUTANT routing killed line=75 logical-flip: return within(path, ACCOUNTS_PATH) && within(path, APP_ACCOUNTS_PATH);
+MUTANT routing killed line=214 statement-deletion: <deleted>
+MUTANT routing killed line=204 equality-flip: if (path !== ACCOUNTS_STATUS_PATH) return req.method === "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=196 negation-removal: if (accountsRoute(path)) return null;
+MUTANT routing killed line=210 equality-flip: if (denied === null) return denied;
+MUTANT routing killed line=213 statement-deletion: <deleted>
+MUTANT routing killed line=196 return-change: if (!accountsRoute(path)) return "context_changed";
+MUTANT routing killed line=201 statement-deletion: <deleted>
+MUTANT routing killed line=210 statement-deletion: <deleted>
+MUTANT routing killed line=212 equality-flip: const run = req.method !== "GET" ? route.GET : req.method === "POST" ? route.POST : undefined;
+MUTANT routing killed line=216 statement-deletion: <deleted>
+(pass) accounts api routing guards kill every seeded mutant of their region [2811.95ms]
+MUTATION_CONTROL ms=71 limit=30000
+MUTANT link killed line=80 statement-deletion: <deleted>
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" && (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=80 equality-flip: if (access !== null || access === "invalid") return false;
+MUTANT link killed line=80 boolean-flip: if (access === null || access === "invalid") return true;
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" || (access.choice === "domain" || access.url.startsWith("https://"));
+MUTANT link killed line=80 equality-flip: if (access === null || access !== "invalid") return false;
+MUTANT link killed line=80 logical-flip: if (access === null && access === "invalid") return false;
+MUTANT link killed line=81 equality-flip: return access.choice !== "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 equality-flip: return access.choice === "tailscale" || (access.choice !== "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 statement-deletion: <deleted>
+(pass) accounts api link guards kill every seeded mutant of their region [1318.63ms]
+MUTATION_CONTROL ms=72 limit=30000
+MUTANT login killed line=299 equality-flip: if (typeof answer !== "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=282 statement-deletion: <deleted>
+MUTANT login killed line=285 statement-deletion: <deleted>
+MUTANT login killed line=283 logical-flip: if (phone || this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" && view?.prompt?.method === "select" || terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=284 equality-flip: const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId !== undefined ? {} : { slotId }) });
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" || view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=283 equality-flip: if (phone && this.phoneMethods[provider] !== undefined) throw refusal("mac_only_method");
+MUTANT login killed line=283 statement-deletion: <deleted>
+MUTANT login killed line=299 statement-deletion: <deleted>
+MUTANT login killed line=299 equality-flip: if (typeof answer === "string" && view?.prompt?.method !== "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=300 statement-deletion: <deleted>
+(pass) accounts api login guards kill every seeded mutant of their region [1563.30ms]
+MUTATION_CONTROL ms=71 limit=30000
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method === "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=306 equality-flip: if (this.deps.service.view(owner)?.prompt?.method !== "select") throw refusal("mac_only_method");
+MUTANT phone killed line=330 equality-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) !== true);
+MUTANT phone killed line=330 boolean-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === false);
+MUTANT phone killed line=329 logical-flip: if (view === null && prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=337 statement-deletion: <deleted>
+MUTANT phone killed line=329 equality-flip: if (view !== null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=332 equality-flip: if (pick !== undefined) await this.deps.service.cancelLogin(owner);
+MUTANT phone killed line=306 statement-deletion: <deleted>
+MUTANT phone killed line=335 statement-deletion: <deleted>
+MUTANT phone killed line=335 equality-flip: if (!(error instanceof AccountsError && error.code !== "prompt_gone")) throw error;
+MUTANT phone killed line=329 statement-deletion: <deleted>
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method !== "select" || this.deps.busy() === null) return view;
+MUTANT phone killed line=329 logical-flip: if (view === null || prompt?.method !== "select" && this.deps.busy() !== null) return view;
+MUTANT phone killed line=335 logical-flip: if (!(error instanceof AccountsError || error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=335 negation-removal: if ((error instanceof AccountsError && error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=308 statement-deletion: <deleted>
+(pass) accounts api phone guards kill every seeded mutant of their region [2152.07ms]
+MUTATION_CONTROL ms=72 limit=30000
+MUTANT listing killed line=266 statement-deletion: <deleted>
+MUTANT listing killed line=131 statement-deletion: <deleted>
+MUTANT listing killed line=272 logical-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" || this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=275 negation-removal: if (phone) return { providers: rows, login: this.deps.service.view(owner) };
+MUTANT listing killed line=269 logical-flip: const accounts = provider.configured || provider.authType === "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=131 return-change: if (typeof check !== "object" || check === null) return "context_changed";
+MUTANT listing killed line=266 equality-flip: if (busy === null) throw new AccountsError("accounts_busy", 409, busy);
+MUTANT listing killed line=275 statement-deletion: <deleted>
+MUTANT listing killed line=134 equality-flip: for (const key of ["model", "outcome", "reason", "status", "at"]) if (row[key] === undefined) view[key] = row[key];
+MUTANT listing killed line=131 logical-flip: if (typeof check !== "object" && check === null) return null;
+MUTANT listing killed line=276 statement-deletion: <deleted>
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" && this.phoneMethods[provider.id] === undefined } : {}), accounts,
+MUTANT listing killed line=269 equality-flip: const accounts = provider.configured && provider.authType !== "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType !== "oauth" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=131 equality-flip: if (typeof check === "object" || check === null) return null;
+MUTANT listing killed line=131 equality-flip: if (typeof check !== "object" || check !== null) return null;
+MUTANT listing killed line=135 statement-deletion: <deleted>
+(pass) accounts api listing guards kill every seeded mutant of their region [2174.72ms]
+MUTATION_CONTROL ms=71 limit=30000
+MUTANT writes killed line=156 statement-deletion: <deleted>
+MUTANT writes killed line=161 boolean-flip: "": { GET: (owner) => this.listing(owner, true) },
+MUTANT writes killed line=162 boolean-flip: "/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, true) },
+MUTANT writes killed line=171 boolean-flip: "/test": { POST: async (owner, body) => ({ ok: false, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
+(pass) accounts api writes guards kill every seeded mutant of their region [592.60ms]
+MUTATION_CONTROL ms=70 limit=30000
+MUTANT status killed line=241 negation-removal: if (!this.stale || this.deps.busy() !== null || this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=35 statement-deletion: <deleted>
+MUTANT status killed line=260 statement-deletion: <deleted>
+MUTANT status killed line=240 equality-flip: if (this.reading === null) return this.reading;
+MUTANT status killed line=241 statement-deletion: <deleted>
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: false, needsAttention: true };
+MUTANT status killed line=243 statement-deletion: <deleted>
+MUTANT status killed line=240 statement-deletion: <deleted>
+MUTANT status killed line=231 statement-deletion: <deleted>
+MUTANT status killed line=260 equality-flip: if (status === null) throw this.deps.busy() === null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=241 negation-removal: if (this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=34 equality-flip: if (status !== null) return { ready: false, needsAttention: false };
+MUTANT status killed line=253 statement-deletion: <deleted>
+MUTANT status killed line=260 equality-flip: if (status !== null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=34 statement-deletion: <deleted>
+MUTANT status killed line=241 logical-flip: if (!this.stale || this.deps.busy() !== null && !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: true, needsAttention: false };
+MUTANT status killed line=247 boolean-flip: this.stale = true;
+MUTANT status killed line=241 logical-flip: if (!this.stale && this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=261 statement-deletion: <deleted>
+MUTANT status killed line=241 equality-flip: if (!this.stale || this.deps.busy() === null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=250 statement-deletion: <deleted>
+MUTANT status killed line=252 boolean-flip: this.stale = false;
+MUTANT status killed line=35 equality-flip: return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state !== "needs_attention") };
+(pass) accounts api status guards kill every seeded mutant of their region [3019.31ms]
+MUTATION_CONTROL ms=71 limit=30000
+MUTANT body killed line=115 equality-flip: return body[field] !== undefined ? undefined : text(body, field);
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name !== "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=105 statement-deletion: <deleted>
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" && value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=110 equality-flip: if (typeof value === "string" || value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=119 statement-deletion: <deleted>
+MUTANT body killed line=125 negation-removal: if (Array.isArray(value) || !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=104 equality-flip: if (typeof value !== "object" || value !== null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=119 equality-flip: return body.name !== null ? null : text(body, "name");
+MUTANT body killed line=124 equality-flip: if (value !== null) return null;
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) && !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=104 statement-deletion: <deleted>
+MUTANT body killed line=104 equality-flip: if (typeof value === "object" || value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=115 statement-deletion: <deleted>
+MUTANT body killed line=110 statement-deletion: <deleted>
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" && name === "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=100 equality-flip: value = raw !== "" ? {} : JSON.parse(raw);
+MUTANT body killed line=126 statement-deletion: <deleted>
+MUTANT body killed line=111 statement-deletion: <deleted>
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" || name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=125 negation-removal: if (!Array.isArray(value) || value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=110 logical-flip: if (typeof value !== "string" && value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" || value === null && Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=110 equality-flip: if (typeof value !== "string" || value !== "") throw new AccountsError("invalid_request", 400, field);
+(pass) accounts api body guards kill every seeded mutant of their region [2992.98ms]
+MUTATION_CONTROL ms=71 limit=30000
+MUTANT reply killed line=85 statement-deletion: <deleted>
+MUTANT reply killed line=89 equality-flip: return reply({ ok: false, error: error.code, ...(error.detail !== undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 boolean-flip: return reply({ ok: true, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 statement-deletion: <deleted>
+(pass) accounts api reply guards kill every seeded mutant of their region [598.19ms]
+MUTATION_RESULT seed=1825895954 mutants=133 survived=0
+
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [17.42s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/web-card-lines.test.ts:
+MUTATION_SEED seed=1566070100 sample=16 candidates=23 excluded=2
+MUTATION_CONTROL ms=55 limit=10000
+MUTATION_CONTROL ms=60 limit=10000
+MUTANT {"file":"web/workstatus.js","line":328,"operator":"number-shift","before":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });","after":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 9 });","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/i18n.js","line":25,"operator":"number-shift","before":"const last = name.codePointAt(name.length - 1);","after":"const last = name.codePointAt(name.length - 2);","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"logical-flip","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"return `${name}${hangul || (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":330,"operator":"number-shift","before":"const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);","after":"const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 1);","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"number-shift","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"return `${name}${hangul && (last - 0xac00) % 29 !== 0 ? \"이\" : \"가\"}`;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":26,"operator":"relational-flip","before":"const hangul = last >= 0xac00 && last <= 0xd7a3;","after":"const hangul = last >= 0xac00 && last < 0xd7a3;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":24,"operator":"equality-flip","before":"if (lang !== \"ko\") return name;","after":"if (lang === \"ko\") return name;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":334,"operator":"boolean-flip","before":"return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };","after":"return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: true };","killedBy":"a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: Expected values to be strictly equal:"}
+MUTANT {"file":"web/workstatus.js","line":333,"operator":"statement-deletion","before":"if (size >= STATE_LINE.minSize) return { text, size, full: true };","after":"","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/workstatus.js","line":334,"operator":"statement-deletion","before":"return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };","after":"","killedBy":"a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: undefined is not an object (evaluating 'line.size')"}
+MUTANT {"file":"web/workstatus.js","line":333,"operator":"boolean-flip","before":"if (size >= STATE_LINE.minSize) return { text, size, full: true };","after":"if (size >= STATE_LINE.minSize) return { text, size, full: false };","killedBy":"the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size: drawn whole, so the card detail does not repeat it"}
+MUTANT {"file":"web/workstatus.js","line":331,"operator":"statement-deletion","before":"if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };","after":"","killedBy":"the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size: \"Running\" fits at 10px"}
+MUTANT {"file":"web/workstatus.js","line":332,"operator":"number-shift","before":"const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;","after":"const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 11) / units) / 10;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" at 8.9px is 131.00800000000004px, over 120px"}
+MUTANT {"file":"web/workstatus.js","line":333,"operator":"relational-flip","before":"if (size >= STATE_LINE.minSize) return { text, size, full: true };","after":"if (size > STATE_LINE.minSize) return { text, size, full: true };","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/workstatus.js","line":328,"operator":"number-shift","before":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });","after":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 11, minSize: 8 });","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" at 8.9px is 131.00800000000004px, over 120px"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"number-shift","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"return `${name}${hangul && (last - 0xac00) % 28 !== 1 ? \"이\" : \"가\"}`;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1566070100 killed=16/16 ms=1962
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-failed-card-keep-573cc52e/.omo/evidence/mutation/2026-12-17T082628.273Z-web-card-lines-seed1566070100.json
+(pass) web card line guards kill a seeded sample of state line and work-started line mutants [1964.16ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.98s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-broken-card.test.ts:
+MUTATION_SEED seed=1300590619 sample=14 candidates=73 excluded=1
+MUTATION_CONTROL ms=197 limit=10000
+MUTANT {"file":"src/work-watch.ts","line":912,"operator":"statement-deletion","before":"this.store.transitionDecision(card.id, card.revision, { status: \"closed\", reason });","after":"","killedBy":"a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work-watch.ts","line":825,"operator":"statement-deletion","before":"this.alert(work, verdict);","after":"","killedBy":"a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work-broken-card.ts","line":45,"operator":"equality-flip","before":"return decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");","after":"return decision.submissionId === null && (decision.status !== \"pending\" || decision.status === \"needs_review\");","killedBy":"a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":698,"operator":"logical-flip","before":"if (context === \"work_failed\" || context === \"work_cancelled\" || (context === \"work_completed\" && brokenCardRef(decision))) {","after":"if (context === \"work_failed\" && context === \"work_cancelled\" || (context === \"work_completed\" && brokenCardRef(decision))) {","killedBy":"a newer command closes the open card of the older one, and a work that ends closes its open card: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work-broken-card.ts","line":45,"operator":"literal-swap","before":"return decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");","after":"return decision.submissionId === null && (decision.status === \"needs_review\" || decision.status === \"needs_review\");","killedBy":"a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work-status.ts","line":332,"operator":"statement-deletion","before":"if (work?.state === \"broken\") throw new WorkSlotError(\"broken\");","after":"","killedBy":"the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one: The validation function is expected to return \"true\". Received false"}
+MUTANT {"file":"src/work-broken-card.ts","line":39,"operator":"statement-deletion","before":"if (!match) return null;","after":"","killedBy":"a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: null is not an object (evaluating 'match[1]')"}
+MUTANT {"file":"src/work-broken-card.ts","line":37,"operator":"equality-flip","before":"if (decision.workId !== null || decision.sourceSessionPath !== null || !decision.sourceRequestId.startsWith(WORK_BROKEN_SOURCE)) return null;","after":"if (decision.workId === null || decision.sourceSessionPath !== null || !decision.sourceRequestId.startsWith(WORK_BROKEN_SOURCE)) return null;","killedBy":"a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: undefined == true"}
+MUTANT {"file":"src/work-watch.ts","line":909,"operator":"boolean-flip","before":"let closed = false;","after":"let closed = true;","killedBy":"a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: only the opened card refreshed the decisions"}
+MUTANT {"file":"src/work-watch.ts","line":889,"operator":"boolean-flip","before":"if (open.length === 0) return false;","after":"if (open.length === 0) return true;","killedBy":"a work that shows life again closes its open card, and breaking again on the same command opens a new one: a healthy work with no card refreshes no decisions"}
+MUTANT {"file":"src/work-watch.ts","line":826,"operator":"logical-flip","before":"} else if (this.ready && verdict.reason !== \"runtime_unknown\" && this.recovered(work)) {","after":"} else if (this.ready && verdict.reason !== \"runtime_unknown\" || this.recovered(work)) {","killedBy":"a work that shows life again closes its open card, and breaking again on the same command opens a new one: a healthy work with no card refreshes no decisions"}
+MUTANT {"file":"src/store.ts","line":4313,"operator":"statement-deletion","before":"return !work ? \"owner_unknown\" : terminalWork(work.status) ? `work_${work.status}` : null;","after":"","killedBy":"a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: clients get the new card at once"}
+MUTANT {"file":"src/work-watch.ts","line":877,"operator":"logical-flip","before":"if (latest && (unansweredCard(latest) ||","after":"if (latest && (unansweredCard(latest) &&","killedBy":"keep waiting: the same breakage is not asked again, also after a restart; life after the answer and a new breakage ask again: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":698,"operator":"equality-flip","before":"if (context === \"work_failed\" || context === \"work_cancelled\" || (context === \"work_completed\" && brokenCardRef(decision))) {","after":"if (context === \"work_failed\" || context !== \"work_cancelled\" || (context === \"work_completed\" && brokenCardRef(decision))) {","killedBy":"the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one: invalid_decision_transition"}
+MUTATION_RESULT seed=1300590619 killed=14/14 ms=2983
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-failed-card-keep-573cc52e/.omo/evidence/mutation/2026-12-17T082631.330Z-work-broken-card-seed1300590619.json
+(pass) broken work card guards (bug 597) kill a seeded sample of code mutants of the card and board rules [2985.25ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.03s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-failed-card.test.ts:
+MUTATION_SEED seed=818258246 sample=14 candidates=17 excluded=0
+MUTATION_CONTROL ms=154 limit=10000
+MUTANT {"file":"src/store.ts","line":4015,"operator":"logical-flip","before":"if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;","after":"if (!terminalWork(work.status) || (terminalWork(nextStatus) || command.seq > lastTerminal)) status = nextStatus;","killedBy":"a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":3912,"operator":"equality-flip","before":".run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);","after":".run(command.seq, request.kind !== \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);","killedBy":"a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work-status.ts","line":227,"operator":"logical-flip","before":"if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","after":"if (!FINISHED.has(work.state) || !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work-status.ts","line":333,"operator":"equality-flip","before":"if (work?.state === \"failed\") throw new WorkSlotError(\"failed\");","after":"if (work?.state !== \"failed\") throw new WorkSlotError(\"failed\");","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: The validation function is expected to return \"true\". Received false"}
+MUTANT {"file":"src/store.ts","line":3912,"operator":"equality-flip","before":".run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);","after":".run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind !== \"instruct\" ? null : work.statusReason, now, workId);","killedBy":"a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3912,"operator":"literal-swap","before":".run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);","after":".run(command.seq, request.kind === \"instruct\" ? \"pending\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);","killedBy":"main's new instruction makes a failed work active again in the same slot, and it clears once it completes: CHECK constraint failed: status IN ('submitted','running','waiting','waiting_input','completed','failed','cancelled','unknown')"}
+MUTANT {"file":"src/work-status.ts","line":227,"operator":"negation-removal","before":"if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","after":"if (!FINISHED.has(work.state) && placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":4015,"operator":"logical-flip","before":"if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;","after":"if (!terminalWork(work.status) && (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;","killedBy":"a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work-status.ts","line":227,"operator":"logical-flip","before":"if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","after":"if (!FINISHED.has(work.state) && !placed.has(work.id) || !waiting.has(work.id)) queue.push(work.id);","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work-status.ts","line":334,"operator":"negation-removal","before":"if (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");","after":"if (!work || CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: not_finished"}
+MUTANT {"file":"src/work-status.ts","line":227,"operator":"negation-removal","before":"if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","after":"if (FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work-status.ts","line":334,"operator":"logical-flip","before":"if (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");","after":"if (!work && !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");","killedBy":"main's new instruction makes a failed work active again in the same slot, and it clears once it completes: Missing expected exception."}
+MUTANT {"file":"src/work-status.ts","line":333,"operator":"statement-deletion","before":"if (work?.state === \"failed\") throw new WorkSlotError(\"failed\");","after":"","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: The validation function is expected to return \"true\". Received false"}
+MUTANT {"file":"src/work-status.ts","line":227,"operator":"negation-removal","before":"if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);","after":"if (!FINISHED.has(work.state) && !placed.has(work.id) && waiting.has(work.id)) queue.push(work.id);","killedBy":"the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=818258246 killed=14/14 ms=2692
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-failed-card-keep-573cc52e/.omo/evidence/mutation/2026-12-17T082634.126Z-work-failed-card-seed818258246.json
+(pass) failed work card guards (bug 624) kill a seeded sample of code mutants of the board's clear rules [2694.10ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.74s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-heavy-web.test.ts:
+MUTATION_SEED seed=1503191989 sample=24 candidates=51 excluded=0
+MUTATION_CONTROL ms=58 limit=10000
+MUTANT {"file":"web/workstatus.js","line":379,"operator":"equality-flip","before":"const waiting = heavy.holding.length === 0;","after":"const waiting = heavy.holding.length !== 0;","killedBy":"the-mark-names-the-first-held-kind-and-counts-the-other-uses: undefined is not an object (evaluating 'first.kind')"}
+MUTANT {"file":"web/workstatus.js","line":203,"operator":"logical-flip","before":"const line = (key, use, what) => t(key, { detail: [what, use.command, use.startedAt && relativeTime(use.startedAt, now)].filter(Boolean).join(\" · \") });","after":"const line = (key, use, what) => t(key, { detail: [what, use.command, use.startedAt || relativeTime(use.startedAt, now)].filter(Boolean).join(\" · \") });","killedBy":"a-row-carries-its-uses-and-one-detail-line-for-each: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":382,"operator":"relational-flip","before":"const count = more > 0 ? ` +${more}` : \"\";","after":"const count = more >= 0 ? ` +${more}` : \"\";","killedBy":"the-mark-names-the-first-held-kind-and-counts-the-other-uses: Expected values to be strictly equal:"}
+MUTANT {"file":"web/workstatus.js","line":381,"operator":"number-shift","before":"const more = heavy.holding.length + heavy.waiting.length - 1;","after":"const more = heavy.holding.length + heavy.waiting.length - 2;","killedBy":"the-mark-names-the-first-held-kind-and-counts-the-other-uses: the first held kind, then the other uses"}
+MUTANT {"file":"web/workstatus.js","line":103,"operator":"negation-removal","before":"if (!record(value)) return null;","after":"if (record(value)) return null;","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":380,"operator":"number-shift","before":"const first = waiting ? heavy.waiting[0] : heavy.holding[0];","after":"const first = waiting ? heavy.waiting[0] : heavy.holding[1];","killedBy":"the-mark-names-the-first-held-kind-and-counts-the-other-uses: undefined is not an object (evaluating 'first.kind')"}
+MUTANT {"file":"web/workstatus.js","line":98,"operator":"statement-deletion","before":"return { kind: value.kind, ...(slots.length > 0 ? { slots } : {}), command: text(value.command), startedAt: text(value.startedAt) };","after":"","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":593,"operator":"statement-deletion","before":"return g;","after":"","killedBy":"a-held-slot-is-a-filled-tag-a-wait-a-dashed-one-and-no-use-draws-nothing-new: undefined is not an object (evaluating 'g.addEventListener')"}
+MUTANT {"file":"web/workstatus.js","line":95,"operator":"equality-flip","before":"if (!record(value) || typeof value.kind !== \"string\" || !value.kind) return null;","after":"if (!record(value) || typeof value.kind === \"string\" || !value.kind) return null;","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":202,"operator":"negation-removal","before":"if (!heavy) return [];","after":"if (heavy) return [];","killedBy":"a-row-carries-its-uses-and-one-detail-line-for-each: undefined is not an object (evaluating 'heavy.holding')"}
+MUTANT {"file":"web/workstatus.js","line":95,"operator":"return-change","before":"if (!record(value) || typeof value.kind !== \"string\" || !value.kind) return null;","after":"if (!record(value) || typeof value.kind !== \"string\" || !value.kind) return \"context_changed\";","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":117,"operator":"equality-flip","before":"if (kind === \"session\") return heavy ? { kind, id, conv, title, state, updatedAt, heavy } : { kind, id, conv, title, state, updatedAt };","after":"if (kind !== \"session\") return heavy ? { kind, id, conv, title, state, updatedAt, heavy } : { kind, id, conv, title, state, updatedAt };","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: a session keeps its own fields and its uses"}
+MUTANT {"file":"web/workstatus.js","line":107,"operator":"statement-deletion","before":"return holding.length + waiting.length > 0 ? { holding, waiting } : null;","after":"","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":366,"operator":"number-shift","before":"export const HEAVY_MARK = Object.freeze({ units: 7, unitPx: 8.3, pad: 4, h: 10, baseline: 7.5, card: Object.freeze({ inset: 9, top: 41 }), hub: Object.freeze({ gap: 20 }) });","after":"export const HEAVY_MARK = Object.freeze({ units: 7, unitPx: 8.3, pad: 4, h: 10, baseline: 7.5, card: Object.freeze({ inset: 9, top: 41 }), hub: Object.freeze({ gap: 21 }) });","killedBy":"the-main-session-mark-hangs-under-the-hub-with-its-detail: 5.5 under the particle figure: clear of it and not adrift"}
+MUTANT {"file":"web/workstatus.js","line":107,"operator":"number-shift","before":"return holding.length + waiting.length > 0 ? { holding, waiting } : null;","after":"return holding.length + waiting.length > 1 ? { holding, waiting } : null;","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: a session keeps its own fields and its uses"}
+MUTANT {"file":"web/workstatus.js","line":378,"operator":"negation-removal","before":"if (!heavy) return null;","after":"if (heavy) return null;","killedBy":"the-mark-names-the-first-held-kind-and-counts-the-other-uses: null is not an object (evaluating 'heavy.holding')"}
+MUTANT {"file":"web/workstatus.js","line":366,"operator":"number-shift","before":"export const HEAVY_MARK = Object.freeze({ units: 7, unitPx: 8.3, pad: 4, h: 10, baseline: 7.5, card: Object.freeze({ inset: 9, top: 41 }), hub: Object.freeze({ gap: 20 }) });","after":"export const HEAVY_MARK = Object.freeze({ units: 7, unitPx: 8.3, pad: 4, h: 10, baseline: 7.5, card: Object.freeze({ inset: 10, top: 41 }), hub: Object.freeze({ gap: 20 }) });","killedBy":"the-mark-stays-inside-its-card-clear-of-the-title-and-the-state-line: as far inside the right edge as the text is inside the left one"}
+MUTANT {"file":"web/workstatus.js","line":95,"operator":"negation-removal","before":"if (!record(value) || typeof value.kind !== \"string\" || !value.kind) return null;","after":"if (!record(value) || typeof value.kind !== \"string\" || value.kind) return null;","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":95,"operator":"negation-removal","before":"if (!record(value) || typeof value.kind !== \"string\" || !value.kind) return null;","after":"if (record(value) || typeof value.kind !== \"string\" || !value.kind) return null;","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: null is not an object (evaluating 'value.kind')"}
+MUTANT {"file":"web/workstatus.js","line":369,"operator":"statement-deletion","before":"return [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);","after":"","killedBy":"the-mark-is-as-wide-as-its-label-and-a-long-kind-is-cut-to-the-room: \"test\" keeps 4 units on each side of its text, got NaN"}
+MUTANT {"file":"web/workstatus.js","line":385,"operator":"statement-deletion","before":"return { waiting, label, w: Math.ceil(labelUnits(label) * HEAVY_MARK.unitPx) + 2 * HEAVY_MARK.pad };","after":"","killedBy":"the-mark-names-the-first-held-kind-and-counts-the-other-uses: Expected values to be strictly equal:"}
+MUTANT {"file":"web/workstatus.js","line":95,"operator":"logical-flip","before":"if (!record(value) || typeof value.kind !== \"string\" || !value.kind) return null;","after":"if (!record(value) && typeof value.kind !== \"string\" || !value.kind) return null;","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: null is not an object (evaluating 'value.kind')"}
+MUTANT {"file":"web/workstatus.js","line":104,"operator":"equality-flip","before":"const uses = (list) => (Array.isArray(list) ? list.map(parseHeavyUse).filter((use) => use !== null) : []);","after":"const uses = (list) => (Array.isArray(list) ? list.map(parseHeavyUse).filter((use) => use === null) : []);","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":96,"operator":"logical-flip","before":"const text = (field) => (typeof field === \"string\" && field ? field : null);","after":"const text = (field) => (typeof field === \"string\" || field ? field : null);","killedBy":"valid-heavy-uses-parse-and-malformed-ones-drop: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1503191989 killed=24/24 ms=2617
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-failed-card-keep-573cc52e/.omo/evidence/mutation/2026-12-17T082636.840Z-work-heavy-web-seed1503191989.json
+(pass) heavy slot mark guards kill a seeded sample of web work card mutants [2618.81ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.64s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-model.test.ts:
+MUTATION_SEED seed=765562039 sample=24 candidates=149 excluded=5
+MUTATION_CONTROL ms=246 limit=10000
+MUTATION_CONTROL ms=51 limit=10000
+MUTANT {"file":"src/work.ts","line":289,"operator":"logical-flip","before":"return { provider: model.provider, modelId: model.id, thinkingLevel: typeof state?.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null };","after":"return { provider: model.provider, modelId: model.id, thinkingLevel: typeof state?.thinkingLevel === \"string\" || state.thinkingLevel ? state.thinkingLevel : null };","killedBy":"a-state-without-a-model-records-nothing-and-the-board-shows-no-model: a level that is not text is unknown"}
+MUTANT {"file":"src/work-watch.ts","line":695,"operator":"equality-flip","before":"return before?.active !== active || JSON.stringify(before.models) !== JSON.stringify(models);","after":"return before?.active !== active || JSON.stringify(before.models) === JSON.stringify(models);","killedBy":"a-task-update-shows-the-sub-task-models-on-the-board-and-drops-them-when-it-ends: a model change alone refreshes the board"}
+MUTANT {"file":"src/store.ts","line":3689,"operator":"logical-flip","before":"if (last && last.provider === model.provider && last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;","after":"if (last && last.provider === model.provider || last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;","killedBy":"the-store-keeps-one-row-per-actual-change-and-the-board-reads-the-first-and-latest: null is not an object (evaluating 'last.modelId')"}
+MUTANT {"file":"web/workstatus.js","line":61,"operator":"logical-flip","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","after":"if (typeof provider !== \"string\" && !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: malformed {\"provider\":\"\",\"id\":\"claude-opus-5-5\",\"thinkingLevel\":\"high\",\"at\":\"2026-11-27T01:02:00.000Z\"}"}
+MUTANT {"file":"src/work.ts","line":303,"operator":"equality-flip","before":"if (entry.type === \"model_change\" || entry.type === \"model_changed\") {","after":"if (entry.type === \"model_change\" || entry.type !== \"model_changed\") {","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the event's own model and level, at once"}
+MUTANT {"file":"web/workstatus.js","line":61,"operator":"statement-deletion","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","after":"","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: malformed {\"provider\":\"anthropic\",\"id\":\"\",\"thinkingLevel\":\"high\",\"at\":\"2026-11-27T01:02:00.000Z\"}"}
+MUTANT {"file":"src/work-watch.ts","line":691,"operator":"logical-flip","before":"const active = tasks.filter((task) => record(task) && (task.status === \"pending\" || task.status === \"running\")).length;","after":"const active = tasks.filter((task) => record(task) && (task.status === \"pending\" && task.status === \"running\")).length;","killedBy":"a-task-update-shows-the-sub-task-models-on-the-board-and-drops-them-when-it-ends: one running sub-task is active"}
+MUTANT {"file":"src/work-status.ts","line":260,"operator":"negation-removal","before":"...(span && !sameModel(span.assigned, span.current) ? { currentModel: workModelView(span.current) } : {}),","after":"...(span && sameModel(span.assigned, span.current) ? { currentModel: workModelView(span.current) } : {}),","killedBy":"the-board-keeps-the-assigned-model-and-adds-the-current-one-only-when-it-differs: one row and no sub-task: the assigned model only"}
+MUTANT {"file":"web/workstatus.js","line":90,"operator":"relational-flip","before":"return parts.length > 0 ? parts.join(\" · \") : null;","after":"return parts.length >= 0 ? parts.join(\" · \") : null;","killedBy":"the-model-line-names-the-assigned-model-then-now-and-sub-tasks-in-both-languages: nothing changed, nothing runs: no extra"}
+MUTANT {"file":"web/workstatus.js","line":71,"operator":"relational-flip","before":"return models.length > 0 ? models : null;","after":"return models.length >= 0 ? models : null;","killedBy":"the-current-and-sub-task-models-parse-and-malformed-parts-drop: an empty list is no sub-task"}
+MUTANT {"file":"src/work.ts","line":289,"operator":"equality-flip","before":"return { provider: model.provider, modelId: model.id, thinkingLevel: typeof state?.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null };","after":"return { provider: model.provider, modelId: model.id, thinkingLevel: typeof state?.thinkingLevel !== \"string\" && state.thinkingLevel ? state.thinkingLevel : null };","killedBy":"the-start-open-records-the-applied-model-once-and-reconciles-add-nothing: the start open's state, not the model setting"}
+MUTANT {"file":"src/work-watch.ts","line":691,"operator":"equality-flip","before":"const active = tasks.filter((task) => record(task) && (task.status === \"pending\" || task.status === \"running\")).length;","after":"const active = tasks.filter((task) => record(task) && (task.status !== \"pending\" || task.status === \"running\")).length;","killedBy":"a-task-update-shows-the-sub-task-models-on-the-board-and-drops-them-when-it-ends: a completed sub-task is no longer active"}
+MUTANT {"file":"web/workstatus.js","line":61,"operator":"negation-removal","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","after":"if (typeof provider !== \"string\" || provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":288,"operator":"logical-flip","before":"if (!record(model) || typeof model.provider !== \"string\" || !model.provider || typeof model.id !== \"string\" || !model.id) return null;","after":"if (!record(model) || typeof model.provider !== \"string\" && !model.provider || typeof model.id !== \"string\" || !model.id) return null;","killedBy":"a-state-without-a-model-records-nothing-and-the-board-shows-no-model: no model is guessed"}
+MUTANT {"file":"src/work.ts","line":298,"operator":"relational-flip","before":"for (let i = records.length - 1; i >= 0; i--) {","after":"for (let i = records.length - 1; i > 0; i--) {","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the event's own model and level, at once"}
+MUTANT {"file":"src/work.ts","line":298,"operator":"number-shift","before":"for (let i = records.length - 1; i >= 0; i--) {","after":"for (let i = records.length - 1; i >= 1; i--) {","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the event's own model and level, at once"}
+MUTANT {"file":"web/workstatus.js","line":61,"operator":"negation-removal","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","after":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || id || typeof at !== \"string\") return null;","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work-watch.ts","line":128,"operator":"equality-flip","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id) continue;","after":"if (typeof provider === \"string\" || !provider || typeof id !== \"string\" || !id) continue;","killedBy":"the-watcher-groups-the-applied-models-of-running-sub-tasks-only: running tasks with an applied model, grouped by provider and id in first-seen order"}
+MUTANT {"file":"src/work-status.ts","line":70,"operator":"equality-flip","before":"return a.provider === b.provider && a.modelId === b.modelId && a.thinkingLevel === b.thinkingLevel;","after":"return a.provider === b.provider && a.modelId === b.modelId && a.thinkingLevel !== b.thinkingLevel;","killedBy":"the-board-keeps-the-assigned-model-and-adds-the-current-one-only-when-it-differs: one row and no sub-task: the assigned model only"}
+MUTANT {"file":"src/work.ts","line":304,"operator":"reason-swap","before":"return { reason: cause === \"fallback\" ? \"fallback\" : cause === \"fallback-revert\" ? \"fallback_revert\" : \"changed\", at };","after":"return { reason: cause === \"fallback\" ? \"fallback\" : cause === \"fallback-revert\" ? \"fallback_revert\" : \"start\", at };","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: a repeat adds nothing"}
+MUTANT {"file":"web/workstatus.js","line":237,"operator":"equality-flip","before":"modelExtra: item.kind === \"work\" ? modelExtra(item) : null,","after":"modelExtra: item.kind !== \"work\" ? modelExtra(item) : null,","killedBy":"a-work-row-carries-its-model-lines-and-a-session-row-none: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":306,"operator":"reason-swap","before":"if (entry.type === \"thinking_level_change\") return { reason: \"changed\", at };","after":"if (entry.type === \"thinking_level_change\") return { reason: \"start\", at };","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the next reconcile records it with the entry's time (as old as the last row is allowed)"}
+MUTANT {"file":"src/work-status.ts","line":70,"operator":"logical-flip","before":"return a.provider === b.provider && a.modelId === b.modelId && a.thinkingLevel === b.thinkingLevel;","after":"return a.provider === b.provider && a.modelId === b.modelId || a.thinkingLevel === b.thinkingLevel;","killedBy":"the-board-keeps-the-assigned-model-and-adds-the-current-one-only-when-it-differs: a thinking change is a change"}
+MUTANT {"file":"src/store.ts","line":3692,"operator":"statement-deletion","before":"return model;","after":"","killedBy":"the-store-keeps-one-row-per-actual-change-and-the-board-reads-the-first-and-latest: first row"}
+MUTATION_RESULT seed=765562039 killed=24/24 ms=5019
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-failed-card-keep-573cc52e/.omo/evidence/mutation/2026-12-17T082641.934Z-work-model-seed765562039.json
+(pass) work model guard tests kill a seeded sample of model record and web card mutants [5022.30ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.08s]
+MUTATION_RUN files=6 passed=6 failed=0 timedOut=0 notRun=0 seconds=33

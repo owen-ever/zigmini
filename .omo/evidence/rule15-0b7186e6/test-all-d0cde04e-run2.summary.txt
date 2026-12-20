@@ -1,0 +1,8 @@
+# test-all-d0cde04e-run2.summary.txt
+command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- perl -e 'alarm shift; exec @ARGV or die "exec failed"' 10800 bun run test:all (start 2026-12-20 00:06 KST, output written outside the worktree)
+pass=8029 fail=0
+TEST_SPLIT result shared=436 alone=5 failed=none
+TEST_SPLIT result shared=155 alone=3 failed=none
+TREE_CHECK result clean
+EXIT=0
+END 2026-12-20 01:24:09 KST

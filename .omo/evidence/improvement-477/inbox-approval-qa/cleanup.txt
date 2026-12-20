@@ -1,0 +1,54 @@
+# Cleanup log (improvement 477, web inbox approval QA), local time KST
+
+19:02:56 stop file created; the launcher printed SRQ_CLEANED and exited 0 (heavy test slot released).
+== launcher tail
+SRQ_READY {"webUrl":"http://127.0.0.1:59073","gatewayPid":30687}
+SRQ_CLEANED
+LAUNCHER_EXIT 0
+== kill -0 30687
+gone (kill -0 failed)
+== port 59073
+free
+== heavy-slot launchers of this run
+none
+== temp gateway home
+ls: <tmp>/zgw-contract-GQawFU: No such file or directory
+== heavy slots dir
+exclusive-wait
+mutation-1
+total-1
+total-2
+== ~/.zigmini diff (before -> after)
+44,45c44,46
+< .zigmini/heavy-slots/.wait-2261.json
+< .zigmini/heavy-slots/.wait-66983.json
+---
+> .zigmini/heavy-slots/.wait-42935.json
+> .zigmini/heavy-slots/.wait-42947.json
+> .zigmini/heavy-slots/.wait-47049.json
+48,50c49,51
+< .zigmini/heavy-slots/test-1
+< .zigmini/heavy-slots/test-1/info.json
+< .zigmini/heavy-slots/test-1/pid
+---
+> .zigmini/heavy-slots/mutation-1
+> .zigmini/heavy-slots/mutation-1/info.json
+> .zigmini/heavy-slots/mutation-1/pid
+53a55,57
+> .zigmini/heavy-slots/total-2
+> .zigmini/heavy-slots/total-2/info.json
+> .zigmini/heavy-slots/total-2/pid
+2026-12-17 19:03:15 KST
+free GiB 55.5574
+fseventsd KB 13168
+
+Notes:
+- Browser: every step opened its own background tab with openTab, set the viewport on that tab only, cleared it with
+  page.emulate(null) and closed it with closeTab. The Aside tab count was 25 before the first step and 25 after every step.
+  One step failed in the script (a wrong selector) before its closeTab; the next call listed 25 tabs and no tab on the
+  test gateway's address, so the one-shot REPL session had closed it.
+- ~/.zigmini: listed (depth 3, without data/, the compile cache and engine/generation contents) before the gateway start
+  and after the stop. Only heavy-slots entries differ: this run's test slot is gone and other works' wait marks and slots
+  (mutation-1, total-2) came and went. Nothing under data/ was opened. The two raw lists are not committed.
+- The production gateway (port 8700) was not called. No schedule was made on it.
+- The temp folder of this run (Aside scripts, launcher log, stop file, raw lists) was moved to the Trash after this log.

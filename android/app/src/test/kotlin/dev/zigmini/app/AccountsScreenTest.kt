@@ -60,7 +60,7 @@ import java.io.File
 
 private val CLAUDE_ROW = AccountProvider(
     CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)", "oauth", true, null, false, true,
-    listOf(AccountEntry("default", false, true), AccountEntry("work", true, false)),
+    listOf(AccountEntry("default", false, true, false, true), AccountEntry("work", true, false, false, true)),
 )
 private val CHATGPT_ROW = AccountProvider(CHATGPT_ACCOUNTS, "ChatGPT Subscription (Plus/Pro)", "oauth", false, null, false, true, emptyList())
 private val MAC_ONLY_ROW = AccountProvider("zgw-fake-oauth", "Fake OAuth", "oauth", false, null, false, false, emptyList())
@@ -85,6 +85,7 @@ abstract class AccountsScreenCase {
         answerAccountLogin = { calls += "answer:$it" },
         cancelAccountLogin = { calls += "cancel" },
         saveAccountKey = { provider, key -> calls += "key:$provider:$key" },
+        pinAccount = { provider, name -> calls += "pin:$provider:$name" },
     )
     private var shown by mutableStateOf<UiState?>(null)
 
@@ -229,6 +230,58 @@ class AccountsScreenTest : AccountsScreenCase() {
             rule.onNodeWithTag("account-provider-$provider").assertDoesNotExist()
         }
         shoot("other")
+    }
+
+    /** Work d682191c: every account row shows its pin and a pin or unpin button, on the sign-in cards and under other providers. */
+    @Test
+    fun everyAccountShowsItsPinAndPinsOrUnpinsFromThePhone() {
+        val claude = CLAUDE_ROW.copy(
+            accounts = listOf(
+                AccountEntry("default", false, true, false, true), AccountEntry("work", false, true, false, true), AccountEntry("env-1", false, true, false, false),
+            ),
+        )
+        val other = MAC_ONLY_ROW.copy(configured = true, accounts = listOf(AccountEntry("login-1", false, true, false, true)))
+        fun pinScreen(claudeRow: AccountProvider, otherRow: AccountProvider, busy: Boolean = false, lang: UiLanguage = UiLanguage.EN) = state(
+            AccountsState(open = true, supported = true, ready = true, listing = AccountsListing(listOf(claudeRow, CHATGPT_ROW, otherRow, KEY_ROW), true, null), busy = busy),
+            lang,
+        )
+        show(pinScreen(claude, other))
+        rule.onNodeWithTag("accounts-help-manage").assertTextEquals(text("accounts.help.manage"))
+        rule.onNodeWithTag("accounts-help-pin").assertTextEquals(text("accounts.help.pin"))
+        for (name in listOf("default", "work")) {
+            rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-$name").performScrollTo().assertIsEnabled().assertTextEquals(text("accounts.pin"))
+            rule.onNodeWithTag("account-pinned-$CLAUDE_ACCOUNTS-$name").assertDoesNotExist()
+        }
+        rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-env-1").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-env-1").assertDoesNotExist()
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("account-help-zgw-fake-oauth").performScrollTo().assertTextEquals(text("accounts.error.mac_only_method"))
+        rule.onNodeWithTag("account-again-zgw-fake-oauth-login-1").assertDoesNotExist()
+        shoot("pin-before")
+        rule.onNodeWithTag("account-pin-zgw-fake-oauth-login-1").performScrollTo().assertTextEquals(text("accounts.pin")).performClick()
+        rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-work").performScrollTo().performClick()
+        assertCalls("pin:zgw-fake-oauth:login-1", "pin:$CLAUDE_ACCOUNTS:work")
+
+        val pinnedClaude = claude.copy(accounts = claude.accounts.map { if (it.name == "work") it.copy(pinned = true) else it })
+        val pinnedOther = other.copy(accounts = listOf(other.accounts.single().copy(pinned = true)))
+        show(pinScreen(pinnedClaude, pinnedOther))
+        rule.onNodeWithTag("account-pinned-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.pinned"))
+        rule.onNodeWithTag("account-pinned-$CLAUDE_ACCOUNTS-default").assertDoesNotExist()
+        rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-default").performScrollTo().assertTextEquals(text("accounts.pin"))
+        rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.unpin"))
+        shoot("pin-after")
+        rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-work").performClick()
+        rule.onNodeWithTag("account-pinned-zgw-fake-oauth-login-1").performScrollTo().assertTextEquals(text("accounts.pinned"))
+        rule.onNodeWithTag("account-pin-zgw-fake-oauth-login-1").performScrollTo().assertTextEquals(text("accounts.unpin")).performClick()
+        assertCalls("pin:zgw-fake-oauth:login-1", "pin:$CLAUDE_ACCOUNTS:work", "pin:$CLAUDE_ACCOUNTS:null", "pin:zgw-fake-oauth:null")
+
+        show(pinScreen(pinnedClaude, pinnedOther, busy = true))
+        rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-work").performScrollTo().assertIsNotEnabled()
+        show(pinScreen(pinnedClaude, pinnedOther, lang = UiLanguage.KO))
+        rule.onNodeWithTag("accounts-help-pin").performScrollTo().assertTextEquals(text("accounts.help.pin", UiLanguage.KO))
+        rule.onNodeWithTag("account-pinned-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.pinned", UiLanguage.KO))
+        rule.onNodeWithTag("account-pin-$CLAUDE_ACCOUNTS-work").assertTextEquals(text("accounts.unpin", UiLanguage.KO))
+        shoot("pin-korean")
     }
 
     @Test
@@ -388,7 +441,8 @@ class AccountsNarrowScreenTest : AccountsScreenCase() {
         val close = rule.onNodeWithTag("accounts-close").assertIsDisplayed().getBoundsInRoot()
         assertTrue("accounts-close stays inside the screen: $close", close.left >= 0.dp && close.right <= width.dp)
         val scrolled = listOf(
-            "accounts-help-manage", "account-again-$CLAUDE_ACCOUNTS-work", "account-sign-in-$CLAUDE_ACCOUNTS", "account-login-help",
+            "accounts-help-manage", "accounts-help-pin", "account-pin-$CLAUDE_ACCOUNTS-work", "account-again-$CLAUDE_ACCOUNTS-work",
+            "account-sign-in-$CLAUDE_ACCOUNTS", "account-login-help",
             "account-login-open", "account-login-title", "account-login-field", "account-login-submit", "account-login-cancel", "accounts-other-toggle",
         )
         for (tag in scrolled) {

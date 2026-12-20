@@ -1,0 +1,143 @@
+{
+  "target": "work question release code (bug 236)",
+  "seed": 1244305038,
+  "count": 12,
+  "candidates": 37,
+  "excluded": {},
+  "ms": 2172,
+  "results": [
+    {
+      "id": "src/store.ts#return-change#0#if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 4695,
+      "operator": "return-change",
+      "before": "\t\t\tif (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;",
+      "after": "\t\t\tif (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return \"context_changed\";",
+      "killedBy": "a live required work question is released into an open inbox item, once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.refresh();",
+      "file": "src/decisions.ts",
+      "line": 533,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refresh();",
+      "after": "",
+      "killedBy": "a live required work question is released into an open inbox item, once: the release is published to the inbox at once",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#return decision.workId !== null && decision.method === \"question\" && !decision.permission &&",
+      "file": "src/store.ts",
+      "line": 481,
+      "operator": "negation-removal",
+      "before": "\treturn decision.workId !== null && decision.method === \"question\" && !decision.permission &&",
+      "after": "\treturn decision.workId !== null && decision.method === \"question\" && decision.permission &&",
+      "killedBy": "a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 4695,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;",
+      "after": "",
+      "killedBy": "a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 531,
+      "operator": "literal-swap",
+      "before": "\t\tif (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"needs_review\" || decision.submissionId !== null) return false;",
+      "killedBy": "a live required work question is released into an open inbox item, once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 531,
+      "operator": "equality-flip",
+      "before": "\t\tif (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (decision.workId !== null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "killedBy": "a live required work question is released into an open inbox item, once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#decision.bindingState === \"closed\" && decision.reason === INSTRUCTION_RELEASED;",
+      "file": "src/store.ts",
+      "line": 482,
+      "operator": "logical-flip",
+      "before": "\t\tdecision.bindingState === \"closed\" && decision.reason === INSTRUCTION_RELEASED;",
+      "after": "\t\tdecision.bindingState === \"closed\" || decision.reason === INSTRUCTION_RELEASED;",
+      "killedBy": "a work question whose native wait closed for another reason is not resumed by a chat-card answer: Missing expected exception: a chat-card answer to a closed native wait is refused, not resumed",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/decisions.ts#boolean-flip#0#return true;",
+      "file": "src/decisions.ts",
+      "line": 534,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "a live required work question is released into an open inbox item, once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#return true;",
+      "file": "src/decisions.ts",
+      "line": 534,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "a live required work question is released into an open inbox item, once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return decision.workId !== null && decision.method === \"question\" && !decision.permission &&",
+      "file": "src/store.ts",
+      "line": 481,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId !== null && decision.method === \"question\" && !decision.permission &&",
+      "after": "\treturn decision.workId !== null || decision.method === \"question\" && !decision.permission &&",
+      "killedBy": "a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 4695,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;",
+      "after": "\t\t\tif (blockedQuestion(decision) && releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;",
+      "killedBy": "a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/decisions.ts#boolean-flip#0#if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 531,
+      "operator": "boolean-flip",
+      "before": "\t\tif (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return true;",
+      "killedBy": "a live required work question is released into an open inbox item, once: a released question is not released again",
+      "verdict": "killed",
+      "ms": 112
+    }
+  ],
+  "survivors": []
+}

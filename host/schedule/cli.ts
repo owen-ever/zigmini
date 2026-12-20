@@ -16,7 +16,7 @@
  *   bun host/schedule/cli.ts routine-on <id> | routine-off <id> | routine-remove <id>
  *   bun host/schedule/cli.ts routine-test <id>              지금 바로 한 번 폰으로 보내 보기
  *
- * 시각은 "YYYY-MM-DD HH:MM"(ZGW_TIMEZONE, 기본 Asia/Seoul 기준) 또는 오프셋이 붙은 ISO, 날짜만 쓰면 종일 일정입니다.
+ * 시각은 "YYYY-MM-DD HH:MM"(ZGW_TIMEZONE, 없으면 맥의 시스템 시간대 기준) 또는 오프셋이 붙은 ISO, 날짜만 쓰면 종일 일정입니다.
  * --remind 는 시작 몇 분 전에 폰으로 알릴지(비우면 게이트웨이 기본값 10분, 음수면 알림 없음). 결과는 JSON 으로 출력합니다.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -35,12 +35,13 @@ import {
 } from "../../src/schedule/notion.ts";
 import type { ScheduleConfig } from "../../src/schedule/reminders.ts";
 import { utcOffset } from "../../src/schedule/reminders.ts";
+import { timeZoneSetting } from "../../src/config.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 
 const PATHS = runtimePaths();
 const TOKEN_FILE = PATHS.notionTokenFile;
 const CONFIG_FILE = PATHS.scheduleFile;
-const TIME_ZONE = process.env.ZGW_TIMEZONE ?? "Asia/Seoul";
+const TIME_ZONE = timeZoneSetting();
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 
 function readConfig(): ScheduleConfig {

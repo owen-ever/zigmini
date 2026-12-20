@@ -1,0 +1,139 @@
+{
+  "seed": 1482316854,
+  "candidates": 23,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#0#state.isStreaming === false && state.pendingModelSwitch == null) {",
+      "file": "src/hub.ts",
+      "line": 5063,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tstate.isStreaming === false && state.pendingModelSwitch == null) {",
+      "after": "\t\t\t\t\tstate.isStreaming === false || state.pendingModelSwitch == null) {",
+      "killedBy": "equal, nonempty, retained, streaming and pending opens never make a restore switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/hub.ts#logical-flip#3#if (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "file": "src/hub.ts",
+      "line": 5062,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "after": "\t\t\t\tif (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 ||",
+      "killedBy": "equal, nonempty, retained, streaming and pending opens never make a restore switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (fileLevel !== null) {",
+      "file": "src/hub.ts",
+      "line": 5080,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (fileLevel !== null) {",
+      "after": "\t\t\t\t\tif (fileLevel === null) {",
+      "killedBy": "cold empty open restores the level the file had before the open, after the model switch and before a first prompt: model_read_finished_before_level_restore",
+      "verdict": "killed",
+      "ms": 239
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "file": "src/hub.ts",
+      "line": 5062,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "after": "\t\t\t\tif (conv.id === \"main\" || resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "killedBy": "equal, nonempty, retained, streaming and pending opens never make a restore switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "file": "src/hub.ts",
+      "line": 5062,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "after": "\t\t\t\tif (conv.id !== \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "killedBy": "cold empty open restores across providers before a concurrent first prompt: model_read_finished_before_restore",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#state.isStreaming === false && state.pendingModelSwitch == null) {",
+      "file": "src/hub.ts",
+      "line": 5063,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tstate.isStreaming === false && state.pendingModelSwitch == null) {",
+      "after": "\t\t\t\t\tstate.isStreaming !== false && state.pendingModelSwitch == null) {",
+      "killedBy": "cold empty open restores across providers before a concurrent first prompt: model_read_finished_before_restore",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (wanted?.provider === state.model?.provider && wanted?.modelId === state.model?.id) wanted = null;",
+      "file": "src/hub.ts",
+      "line": 5065,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (wanted?.provider === state.model?.provider && wanted?.modelId === state.model?.id) wanted = null;",
+      "after": "\t\t\t\t\tif (wanted?.provider !== state.model?.provider && wanted?.modelId === state.model?.id) wanted = null;",
+      "killedBy": "cold empty open restores across providers before a concurrent first prompt: model_read_finished_before_restore",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#state.isStreaming === false && state.pendingModelSwitch == null) {",
+      "file": "src/hub.ts",
+      "line": 5063,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tstate.isStreaming === false && state.pendingModelSwitch == null) {",
+      "after": "\t\t\t\t\tstate.isStreaming === true && state.pendingModelSwitch == null) {",
+      "killedBy": "cold empty open restores across providers before a concurrent first prompt: model_read_finished_before_restore",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;",
+      "file": "src/hub.ts",
+      "line": 5075,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;",
+      "after": "\t\t\t\t\t\tif (latest?.provider !== wanted.provider && latest.modelId === wanted.modelId) break;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10036
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "file": "src/hub.ts",
+      "line": 5062,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "after": "\t\t\t\tif (conv.id === \"main\" && resumed && data.attached === true && state?.messageCount === 0 &&",
+      "killedBy": "cold empty open restores across providers before a concurrent first prompt: model_read_finished_before_restore",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const fileLevel = conv.id === \"main\" ? sessionFileThinkingLevel(sessionPath) : null;",
+      "file": "src/hub.ts",
+      "line": 4961,
+      "operator": "equality-flip",
+      "before": "\t\tconst fileLevel = conv.id === \"main\" ? sessionFileThinkingLevel(sessionPath) : null;",
+      "after": "\t\tconst fileLevel = conv.id !== \"main\" ? sessionFileThinkingLevel(sessionPath) : null;",
+      "killedBy": "cold empty open restores the level the file had before the open, after the model switch and before a first prompt: model_read_finished_before_level_restore",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "file": "src/hub.ts",
+      "line": 5062,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (conv.id === \"main\" && resumed && data.attached !== true && state?.messageCount === 0 &&",
+      "after": "\t\t\t\tif (conv.id === \"main\" && resumed || data.attached !== true && state?.messageCount === 0 &&",
+      "killedBy": "equal, nonempty, retained, streaming and pending opens never make a restore switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 186
+    }
+  ],
+  "survivors": []
+}

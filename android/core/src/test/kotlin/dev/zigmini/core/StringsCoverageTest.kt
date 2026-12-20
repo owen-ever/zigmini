@@ -2,6 +2,7 @@ package dev.zigmini.core
 
 import dev.zigmini.core.strings.AgentProfileStrings
 import dev.zigmini.core.strings.ChatStrings
+import dev.zigmini.core.strings.ForceSessionStrings
 import dev.zigmini.core.strings.GatewayUpdateStrings
 import dev.zigmini.core.strings.ManualStrings
 import dev.zigmini.core.strings.NotifyRoutingStrings
@@ -15,16 +16,17 @@ class StringsCoverageTest {
         val all = mapOf(
             "Chat" to ChatStrings, "TurnStats" to TurnStatsStrings, "WorkStatus" to WorkStatusStrings, "NotifyRouting" to NotifyRoutingStrings,
             "AgentProfile" to AgentProfileStrings, "GatewayUpdate" to GatewayUpdateStrings, "Manual" to ManualStrings,
+            "ForceSession" to ForceSessionStrings,
         )
         for ((name, dict) in all) assertEquals(emptyList<String>(), I18n.blankKeys(dict), name)
     }
 
     @Test fun theCoreTextsFollowTheLanguageAndEnglishIsTheDefault() {
-        assertEquals("Zig", agentDisplayName(null))
+        assertEquals("Zig", agentDisplayName(null, UiLanguage.EN))
         assertEquals("지그", agentDisplayName(" ", UiLanguage.KO))
-        assertEquals("Me", userDisplayName(null))
+        assertEquals("Me", userDisplayName(null, UiLanguage.EN))
         assertEquals("나", userDisplayName(null, UiLanguage.KO))
-        assertEquals("Zigmini stays connected", connectionTitle(null))
+        assertEquals("Zigmini stays connected", connectionTitle(null, UiLanguage.EN))
         assertEquals("지그미니 연결 유지 중", connectionTitle(" ", UiLanguage.KO))
         assertEquals("3 of 4 gateways connected", connectionSummary(listOf(GatewaySocket.State.OPEN, GatewaySocket.State.OPEN, GatewaySocket.State.OPEN, GatewaySocket.State.CLOSED)))
         assertEquals("게이트웨이 1곳 중 0곳 연결됨", connectionSummary(listOf(GatewaySocket.State.CLOSED), UiLanguage.KO))

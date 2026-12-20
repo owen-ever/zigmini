@@ -1,0 +1,8 @@
+command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android --clean-env -- ./android/build.sh test
+tree: 470f1745644035692c513cb87051621e00dc8196
+StringsCoverageTest > everyCoreDictionaryHasEnglishAndKoreanForEveryKey() PASSED
+StringsCoverageTest > theCoreTextsFollowTheLanguageAndEnglishIsTheDefault() PASSED
+BUILD SUCCESSFUL in 5m 14s
+EXIT=0
+app unit tests: Gradle :app:testDebugUnitTest passed (exit 0); the app's per-test XML files were later overwritten by the mutation runs, so the new tests' results were copied to after-fix-results.txt before that.
+core unit tests (tests, skipped, failures, errors): (221, 1, 0, 0)

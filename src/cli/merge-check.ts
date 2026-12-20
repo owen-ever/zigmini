@@ -31,11 +31,20 @@ export async function runMergeCheck(argv: readonly string[], io: { cwd: string; 
 		return MERGE_CHECK_EXIT.error;
 	}
 	io.out(`${summaryLine(result)}\n`);
+	const versions = () => {
+		if (result.versions.length > 0) io.out(`버전 값만 바뀐 파일:\n${result.versions.map((file) => `  ${file}\n`).join("")}`);
+	};
 	switch (result.verdict) {
 		case "same":
 		case "docs_only":
 			io.out("다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다.\n");
-			if (result.versions.length > 0) io.out(`버전 값만 바뀐 파일:\n${result.versions.map((file) => `  ${file}\n`).join("")}`);
+			versions();
+			break;
+		case "doc_tests":
+			// Bug 643: documentation that a test reads changed, so run only the listed documentation tests.
+			io.out(`시험이 읽는 문서가 바뀌었습니다. 문서 시험만 돌립니다. dev 머지 전 zigmini scan은 그대로 합니다.\n${
+				result.docTests.map((file) => `  ${file}\n`).join("")}돌릴 명령:\n  bun test ${result.tests.join(" ")}\n`);
+			versions();
 			break;
 		case "code":
 			io.out(`코드가 바뀌었습니다. 최종 시험을 다시 돌립니다.\n${result.code.map((file) => `  ${file}\n`).join("")}`);

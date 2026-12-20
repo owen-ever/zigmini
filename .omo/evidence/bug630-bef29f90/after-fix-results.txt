@@ -1,0 +1,11 @@
+suite dev.zigmini.app.ProfileLanguageScreenTest 3 0 0 0
+  aKoreanGatewayRowWithoutANameDescribesItsPictureAsJig :: PASS
+  theKoreanChatNamesTheUserNaAndTheAgentJigWithoutAProfile :: PASS
+  theEnglishChatNamesTheUserMeAndTheAgentZigWithoutAProfile :: PASS
+suite dev.zigmini.app.ProfileLookGuardTest 2 0 0 0
+  theUnmutatedClassLoadedApartPassesTheGuard :: PASS
+  theScreensNamesFollowTheUiLanguage :: PASS
+suite dev.zigmini.core.StringsCoverageTest 2 0 0 0
+  everyCoreDictionaryHasEnglishAndKoreanForEveryKey() :: PASS
+  theCoreTextsFollowTheLanguageAndEnglishIsTheDefault() :: PASS
+summary: no failure summary | BUILD SUCCESSFUL | EXIT=0

@@ -1,0 +1,187 @@
+{
+  "target": "work 6f7ef2d9 web/force-session.js",
+  "seed": 1818137351,
+  "count": 16,
+  "candidates": 84,
+  "excluded": {},
+  "ms": 955,
+  "results": [
+    {
+      "id": "web/force-session.js#relational-flip#0#const lines = CUT_KINDS.filter((kind) => preview.cut[kind].length > 0).map((kind) => countLine(kind, `force.cut.${kind}`, preview.cut[kind]));",
+      "file": "web/force-session.js",
+      "line": 109,
+      "operator": "relational-flip",
+      "before": "\tconst lines = CUT_KINDS.filter((kind) => preview.cut[kind].length > 0).map((kind) => countLine(kind, `force.cut.${kind}`, preview.cut[kind]));",
+      "after": "\tconst lines = CUT_KINDS.filter((kind) => preview.cut[kind].length >= 0).map((kind) => countLine(kind, `force.cut.${kind}`, preview.cut[kind]));",
+      "killedBy": "the cut section lists every kind that has items in a fixed order, and says that nothing stops when all are empty: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/force-session.js#statement-deletion#0#return typeof value === \"string\" ? value : \"\";",
+      "file": "web/force-session.js",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof value === \"string\" ? value : \"\";",
+      "after": "",
+      "killedBy": "the when section lists a scheduled change with its request time, a running turn, and the open confirmations and questions as one count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/force-session.js#statement-deletion#0#return lines;",
+      "file": "web/force-session.js",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\treturn lines;",
+      "after": "",
+      "killedBy": "the when section lists a scheduled change with its request time, a running turn, and the open confirmations and questions as one count: undefined is not an object (evaluating 'lines.map')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/force-session.js#equality-flip#0#if (preview.held.length === 0) return null;",
+      "file": "web/force-session.js",
+      "line": 130,
+      "operator": "equality-flip",
+      "before": "\tif (preview.held.length === 0) return null;",
+      "after": "\tif (preview.held.length !== 0) return null;",
+      "killedBy": "a preview in which nothing holds a plain new session opens no card, whatever would wait, move or stop, and one kind is enough to open it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/force-session.js#statement-deletion#0#return value !== null && typeof value === \"object\" && !Array.isArray(value);",
+      "file": "web/force-session.js",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\treturn value !== null && typeof value === \"object\" && !Array.isArray(value);",
+      "after": "",
+      "killedBy": "a preview in which nothing holds a plain new session opens no card, whatever would wait, move or stop, and one kind is enough to open it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/force-session.js#relational-flip#0#const named = shown.length === 0 ? \"\" : `: ${shown.join(\", \")}${items.length > shown.length ? \"…\" : \"\"}`;",
+      "file": "web/force-session.js",
+      "line": 84,
+      "operator": "relational-flip",
+      "before": "\tconst named = shown.length === 0 ? \"\" : `: ${shown.join(\", \")}${items.length > shown.length ? \"…\" : \"\"}`;",
+      "after": "\tconst named = shown.length === 0 ? \"\" : `: ${shown.join(\", \")}${items.length >= shown.length ? \"…\" : \"\"}`;",
+      "killedBy": "the carry section always names the recent conversation and adds works, decisions, the goal, todo items and subtasks only when there are some: en:force.carry.children",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/force-session.js#logical-flip#0#return (Array.isArray(value) ? value : []).filter(isRecord).map((item) => text(item.label) || text(item.name) || text(item.id));",
+      "file": "web/force-session.js",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\treturn (Array.isArray(value) ? value : []).filter(isRecord).map((item) => text(item.label) || text(item.name) || text(item.id));",
+      "after": "\treturn (Array.isArray(value) ? value : []).filter(isRecord).map((item) => text(item.label) && text(item.name) || text(item.id));",
+      "killedBy": "the carry section always names the recent conversation and adds works, decisions, the goal, todo items and subtasks only when there are some: en:force.carry.children",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/force-session.js#equality-flip#0#return typeof value === \"string\" ? value : \"\";",
+      "file": "web/force-session.js",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\treturn typeof value === \"string\" ? value : \"\";",
+      "after": "\treturn typeof value !== \"string\" ? value : \"\";",
+      "killedBy": "the when section lists a scheduled change with its request time, a running turn, and the open confirmations and questions as one count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/force-session.js#statement-deletion#0#return HELD_KINDS.filter((kind) => kinds.includes(kind));",
+      "file": "web/force-session.js",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\treturn HELD_KINDS.filter((kind) => kinds.includes(kind));",
+      "after": "",
+      "killedBy": "a preview in which nothing holds a plain new session opens no card, whatever would wait, move or stop, and one kind is enough to open it: undefined is not an object (evaluating 'preview.held.length')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/force-session.js#statement-deletion#0#if (frame.state === \"scheduled\" || frame.state === \"waiting\") return t(\"head.forceStatus.scheduled\");",
+      "file": "web/force-session.js",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\tif (frame.state === \"scheduled\" || frame.state === \"waiting\") return t(\"head.forceStatus.scheduled\");",
+      "after": "",
+      "killedBy": "the status line says scheduled, says waiting with the end time, and is empty once the change is done, failed or unreadable: en:head.forceStatus.scheduled",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/force-session.js#statement-deletion#0#return HELD_CODES.includes(record(data).code);",
+      "file": "web/force-session.js",
+      "line": 158,
+      "operator": "statement-deletion",
+      "before": "\treturn HELD_CODES.includes(record(data).code);",
+      "after": "",
+      "killedBy": "only an error with the code turn_running or rotation_held says that the gateway held a plain new session: turn_running",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/force-session.js#boolean-flip#0#available: preview.available === true,",
+      "file": "web/force-session.js",
+      "line": 60,
+      "operator": "boolean-flip",
+      "before": "\t\tavailable: preview.available === true,",
+      "after": "\t\tavailable: preview.available === false,",
+      "killedBy": "a preview in which nothing holds a plain new session opens no card, whatever would wait, move or stop, and one kind is enough to open it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/force-session.js#logical-flip#1#return (Array.isArray(value) ? value : []).filter(isRecord).map((item) => text(item.label) || text(item.name) || text(item.id));",
+      "file": "web/force-session.js",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\treturn (Array.isArray(value) ? value : []).filter(isRecord).map((item) => text(item.label) || text(item.name) || text(item.id));",
+      "after": "\treturn (Array.isArray(value) ? value : []).filter(isRecord).map((item) => text(item.label) || text(item.name) && text(item.id));",
+      "killedBy": "the carry section always names the recent conversation and adds works, decisions, the goal, todo items and subtasks only when there are some: en:force.carry.children",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/force-session.js#equality-flip#0#const kinds = (Array.isArray(value) ? value : []).filter((kind) => typeof kind === \"string\").map((kind) => (HELD_KINDS.includes(kind) ? kind : \"other\"));",
+      "file": "web/force-session.js",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\tconst kinds = (Array.isArray(value) ? value : []).filter((kind) => typeof kind === \"string\").map((kind) => (HELD_KINDS.includes(kind) ? kind : \"other\"));",
+      "after": "\tconst kinds = (Array.isArray(value) ? value : []).filter((kind) => typeof kind !== \"string\").map((kind) => (HELD_KINDS.includes(kind) ? kind : \"other\"));",
+      "killedBy": "a preview in which nothing holds a plain new session opens no card, whatever would wait, move or stop, and one kind is enough to open it: card_missing",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/force-session.js#negation-removal#0#if (!preview.available) {",
+      "file": "web/force-session.js",
+      "line": 126,
+      "operator": "negation-removal",
+      "before": "\tif (!preview.available) {",
+      "after": "\tif (preview.available) {",
+      "killedBy": "a preview in which nothing holds a plain new session opens no card, whatever would wait, move or stop, and one kind is enough to open it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/force-session.js#number-shift#0#const named = shown.length === 0 ? \"\" : `: ${shown.join(\", \")}${items.length > shown.length ? \"…\" : \"\"}`;",
+      "file": "web/force-session.js",
+      "line": 84,
+      "operator": "number-shift",
+      "before": "\tconst named = shown.length === 0 ? \"\" : `: ${shown.join(\", \")}${items.length > shown.length ? \"…\" : \"\"}`;",
+      "after": "\tconst named = shown.length === 1 ? \"\" : `: ${shown.join(\", \")}${items.length > shown.length ? \"…\" : \"\"}`;",
+      "killedBy": "the carry section always names the recent conversation and adds works, decisions, the goal, todo items and subtasks only when there are some: en:force.carry.children",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

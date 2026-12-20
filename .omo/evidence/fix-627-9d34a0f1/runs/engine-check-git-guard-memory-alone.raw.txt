@@ -1,0 +1,20 @@
+$ bun run heavy test --clean-env -- env ZGW_HOME=<iso> ZGW_OMO_BIN=<iso>/omo/5.1.79-zgw.20/node_modules/.bin/omo bun test test/unit/git-guard-memory.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZGW_HOME=<iso>" "ZGW_OMO_BIN=<iso>/omo/5.1.79-zgw.20/node_modules/.bin/omo" bun test test/unit/git-guard-memory.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard-memory.test.ts:
+(pass) a commit with a baseline value in the engine memory store passes the session hook [436.95ms]
+(pass) a push of a value from the engine memory store passes the session hook [450.09ms]
+(pass) the same value in an ordinary repository is still refused for commit and push [436.59ms]
+(pass) a symbolic link inside the memory root to an ordinary repository gets no exemption [198.70ms]
+(pass) a worktree of an ordinary repository placed inside the memory root gets no exemption [225.39ms]
+(pass) a repository that only copies the memory path's name, or reaches it through '..', gets no exemption [600.57ms]
+(pass) with no memory root (unknown engine root) the memory store is checked as before [191.13ms]
+(pass) the repository's own hook still runs in the memory store, and no denial is written [360.20ms]
+(pass) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit [357.88ms]
+
+ 9 pass
+ 0 fail
+ 30 expect() calls
+Ran 9 tests across 1 file. [3.32s]
+EXIT=0

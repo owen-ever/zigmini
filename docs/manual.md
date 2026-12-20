@@ -34,7 +34,7 @@ model or saved model profiles; an installed gateway needs an update to receive i
 | --- | --- |
 | Zig face button | Shows work status. At phone width it switches to the work status view. |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
-| New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". |
+| New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
 | 음성 켜짐 / 음성 꺼짐 (voice on/off) | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. |
 | 음성 설치 (install voice) | Shown only on an npm install without voice. It downloads and installs the voice servers. |
 | 박수 감지 (clap detection) | Two claps turn wake word listening on or off. |
@@ -50,6 +50,8 @@ Notice lines can also show up in the header.
 - Schema notice: the agent engine's data format is newer than the gateway's.
 - New version notice: click it to open the update area in settings.
 - "세션 교체 중": a session switch is running. You can't send messages meanwhile.
+- "Forced change scheduled": a forced change waits for the running turn to end.
+- "Forced change: waiting for background work (until {time})": the forced change waits for background work. At that time the gateway closes the old session anyway.
 
 The ▲ button beside the message list jumps to your previous message. The ▼ button jumps to your next one. Double-click ▼ to jump to the bottom.
 
@@ -99,7 +101,7 @@ Web Zig commands:
 
 With voice off, the voice commands leave the menu. Typed by hand, they get the reply "음성 기능이 꺼져 있습니다" (voice is off).
 
-The README's Commands section says that sending `/usage` in chat makes the gateway reply with the model account's usage.
+The Commands section of the setup guide (`docs/setup.md`) says that sending `/usage` in chat makes the gateway reply with the model account's usage.
 
 The menu also lists the gateway command `/compact`, which summarizes the conversation on demand. See Conversation summaries above.
 
@@ -113,35 +115,79 @@ off-screen nodes. Open its source control to select and copy the original JSON.
 Referencing the message sends its original text, not an image or a local path.
 History and reconnect use the same stored text. No upload or external renderer is needed.
 
-For agents, use this complete block in the assistant's message body:
+Agents write version 2. Version 1 blocks still render as before. Put the complete
+block in the assistant's message body:
 
 ````markdown
 ```zigmini-diagram
-{"version":1,"title":"Request flow","nodes":[{"id":"request","label":"Request"},{"id":"gateway","label":"Gateway"},{"id":"reply","label":"Reply"}],"edges":[{"from":"request","to":"gateway"},{"from":"gateway","to":"reply"}]}
+{"version":2,"title":"Request check with a retry","groups":[{"id":"gw","label":"Gateway"}],"nodes":[{"id":"request","label":"Request"},{"id":"check","label":"Check the input","group":"gw","changed":true},{"id":"store","label":"Store","group":"gw"},{"id":"reply","label":"Reply"}],"edges":[{"from":"request","to":"check"},{"from":"check","to":"store","label":"valid"},{"from":"check","to":"request","label":"retry"},{"from":"store","to":"reply"}]}
 ```
 ````
 
-The supported format is a small directed acyclic graph, not Mermaid or arbitrary
-SVG/HTML. Branching edges express a structure. Nodes appear top-to-bottom; nodes
-at the same depth follow their input order.
+This example has a group (Gateway), two edge labels, a changed node (Check the input)
+and a loop (retry goes back to Request). The format is a small directed graph, not
+Mermaid or arbitrary SVG/HTML. Nodes appear top to bottom. Nodes at the same depth
+follow their input order. Each group is a lane with its own columns.
 
-- Root keys: required `version: 1`, `nodes`, `edges`; optional `title`.
-- Each node has only `id` and `label`. Use 1–16 nodes with unique IDs matching
-  `[A-Za-z][A-Za-z0-9_-]{0,31}`. Labels are nonblank plain text, at most 48 Unicode code points.
-- Each edge has only `from` and `to`, naming existing nodes. Use 0–24 edges.
-  Duplicate edges, self-links and cycles are not supported.
-- The optional title is nonblank plain text, at most 80 Unicode code points.
-  Titles and labels cannot contain control characters U+0000–U+001F or U+007F.
-- JSON is at most 16,384 UTF-16 code units. Extra keys are not supported.
-  Use unindented triple backticks and the exact language name shown above.
+- Root keys: required `version: 2`, `nodes`, `edges`. Optional `title` and `groups`.
+- Group keys: exactly `id` and `label`. Group IDs are unique among groups.
+- Node keys: required `id` and `label`. Optional `group` (the ID of a defined group)
+  and `changed` (`true` marks the node as changed).
+- Node IDs are unique and match `[A-Za-z][A-Za-z0-9_-]{0,31}`.
+- Edge keys: required `from` and `to`, naming two different existing nodes. Optional
+  `label` and `bidirectional` (`true` draws arrowheads at both ends).
+- No other keys are allowed anywhere. Leave out optional keys you don't need: the same
+  picture costs the same characters in version 1 and version 2.
 
-Unfinished, invalid or unsupported blocks remain visible as source. When a streamed
-block becomes complete and valid, chat can render it. Diagram text cannot run
-scripts, load URLs or read files. An older client displays the code block instead.
+In the source repository, the format source is the JSON Schema
+`docs/zigmini-diagram.schema.json`. Tests check that the web and Android renderers,
+the agent rule and this section match it.
+
+Limits:
+
+| Item | Limit |
+| --- | --- |
+| Nodes | 1 to 16 |
+| Edges | 0 to 24 |
+| Groups | 0 to 8 |
+| Title | 80 characters |
+| Group label | 32 characters |
+| Node label | 48 characters |
+| Edge label | 24 characters |
+| Whole JSON body | 16,384 UTF-16 code units |
+
+Characters here are Unicode code points. Title and labels are nonblank plain text
+with no control characters (U+0000 to U+001F, U+007F). The same `from` and `to`
+pair can't appear twice. A reversed pair is also rejected when either edge is
+`bidirectional`. Use one bidirectional edge for a two-way link.
+
+Loops are allowed. An edge that goes back up the flow is drawn as a dashed line
+along the right side, so the main flow still reads top to bottom. A bidirectional
+edge has an arrowhead at each end. A changed node gets a warning-color border and a
+bar on its left edge. Version 1 has no groups, edge labels, changed nodes or loops.
+
+Use unindented triple backticks and the exact language name shown above. An
+unfinished block (still streaming) stays visible as source. A complete block that
+breaks a rule shows the notice "Can't draw this diagram" with the reason, for example
+`edges[2].label must be 1 to 24 characters of plain text.` The original source stays
+available under the source control. Diagram text can't run scripts, load URLs or
+read files.
+
+Click or tap a node to highlight it, its edges and the nodes it connects to. The rest
+dims. Click or tap an edge (or its label) to highlight that edge and its two ends. With
+the keyboard, focus a node or edge and press Enter or Space. Press Escape, activate the
+same item again or click empty diagram space to clear the selection. Screen readers
+announce the selection, for example "Selected: Gateway. Goes to: Store, Reply. Comes
+from: Request." Highlighting only changes colours. The layout and scroll position never
+move, and text in nodes stays selectable.
+
+An Android app older than this change shows a version 2 block as a plain code block.
+Update the app to see the diagram.
+
 The per-request instruction says that people understand faster when they can see it.
 When a reply explains a flow (order, steps, state changes), a structure (components
 and their relations) or a cause and its result, the agent adds a diagram in this
-`zigmini-diagram` format. Other replies do not require a diagram. When a reply
+`zigmini-diagram` format. Other replies don't require a diagram. When a reply
 compares or summarizes several items by the same criteria (for example current
 state, problem, fix direction), the agent uses a table.
 
@@ -255,7 +301,8 @@ For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub 
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
 - Heavy command tag: a developer of the gateway itself can run heavy commands (full tests, Android builds, mutation runs) through the host slots of `bun run heavy`. When a work runs one, its slot shows a small tag with the slot kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command and when it started. An install that doesn't use these slots never shows the tag.
-- Click a finished work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
+- Click a completed or cancelled work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
+- A failed slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads cancelled or completed.
 - The fold button hides and shows the work status area.
 - The gateway keeps the slots, so the web and the app show the same board.
 
@@ -348,10 +395,10 @@ thread storage works.
 zigmini answers with the model accounts you sign in to here. The accounts are stored in the engine's agent folder on this Mac (default `~/.omo/agent`). The same section is the first step of the setup page (http://127.0.0.1:8700/setup).
 
 - Claude and ChatGPT come first. Every other provider the engine knows is under **Other providers**.
-- **Sign in** starts a sign-in. Open the address the section shows and sign in on the provider's page; the section follows along. When it asks for a code or an address, paste it and press **Submit**. **Cancel sign-in** stops it. A sign-in that takes longer than 15 minutes is stopped.
+- **Sign in** starts a sign-in. Open the address the section shows and sign in on the provider's page; the section follows along. When it asks for a code or an address, paste it and press **Submit**. For Claude, **Browser login (default)** is done once you approve at the address; its code field stays folded under **Spare field, only if the approval does not finish**. With **Copy code login (headless)**, paste the code the Claude page shows. **Cancel sign-in** stops it. A sign-in that takes longer than 15 minutes is stopped.
 - API keys: **Enter API key**, then **Verify and save**. A rejected key isn't saved. A saved key shows only its last four characters.
 - Each account has **Sign in again**, **Pin**, **Move up**/**Move down** and **Remove**. Claude accounts also have **Test (uses one short request)**. **Remove** warns that OMO in the terminal that uses the same folder loses the sign-in too.
-- A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the README's Install section shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
+- A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the Install section of the setup guide (`docs/setup.md`) shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
@@ -388,6 +435,55 @@ A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK
 #### Cleanup (정리)
 
 The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files, temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+
+#### Scheduled runs
+
+A scheduled run starts a work on its own at a time you set. Each schedule has a name, a repeat rule and its content. The repeat rule is Once, Every day or Chosen weekdays, at a time (HH:MM) in the gateway's time zone. The content is either Fixed text, which becomes the work's instruction as it is, or a Script, which runs on the Mac and whose output becomes the instruction. A new installation has no schedules.
+
+```zigmini-diagram
+{"version":1,"title":"Scheduled run","nodes":[{"id":"time","label":"Set time arrives"},{"id":"script","label":"Script runs (or fixed text is used)"},{"id":"out","label":"Any output?"},{"id":"work","label":"Yes: one new work with that text"},{"id":"skip","label":"No: this run is skipped"}],"edges":[{"from":"time","to":"script"},{"from":"script","to":"out"},{"from":"out","to":"work"},{"from":"out","to":"skip"}]}
+```
+
+What happens at the set time:
+
+- The script's output becomes the instruction of one new work. The work's title is "Scheduled: " followed by the schedule name.
+- No output means nothing to do, so that run is skipped and no work starts.
+- If the gateway was off or asleep at the set time, a run that is at most 30 minutes late still runs. Anything later is recorded as missed, and the phone gets a notice. When several runs were missed while the gateway was off, only the latest one is recorded, with one notice.
+- If the work from the earlier run hasn't finished, the next run is skipped. The row then shows "Previous work not finished" with that work's title.
+- Main keeps answering you in chat while scripts run.
+
+In settings, the Scheduled runs section lists every schedule with its rule and its next run.
+
+- **Add schedule** opens the form: Name, Content type, Instruction text or Script, Repeat, Date or Weekdays, Time, an optional Work folder, Script time limit and Work time limit. Press **Save**.
+- The switch on each row turns that schedule on or off. A schedule that is off shows "off" and doesn't run.
+- **Edit** changes a schedule. **Delete**, then **Confirm deletion**, removes it with its run records. A work it already started keeps running.
+- **Test run** runs the script once and shows its Output, or No output, without starting a work. For a fixed text it shows the text itself.
+- **Run now** starts a real run right away. Its result shows up under Recent runs.
+- **Recent runs** shows the last 5 records. When a run started a work, **Copy work ID** copies that work's ID.
+
+Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. At most 4 scripts run at the same time. A script's output can be up to 16 KiB. A script gets four variables about its run: `ZGW_SCHEDULE_ID`, `ZGW_SCHEDULE_NAME`, `ZGW_SCHEDULE_DUE_AT` and `ZGW_SCHEDULE_LAST_STARTED_AT`. The operator notes linked below explain them.
+
+This script asks for a work only when a file exists. Otherwise it prints nothing, and the run is skipped:
+
+```sh
+#!/bin/sh
+if [ -f /tmp/report-ready ]; then
+  echo "Read /tmp/report-ready and summarize it."
+fi
+```
+
+| Status | Meaning |
+| --- | --- |
+| Work started | The output became a new work. |
+| Script running | The script is still running. |
+| Skipped (no output) | The script printed nothing, so no work started. |
+| Skipped (previous run still going) | The earlier run hadn't finished. |
+| Missed | The run was more than 30 minutes late. |
+| Failed | The run didn't make a work, for example because the script failed, ran past its time limit, printed too much or printed something that looks like a secret. Other causes are a missing work folder, a gateway stop or restart while the script ran, and no work being able to start for 30 minutes. The reason follows the word. |
+
+You can also ask main in chat, for example "Every day at 9, check example.com and tell me if it's down". Main doesn't make the schedule itself. It opens a "Make this a scheduled run?" card in the inbox. You approve it in the web inbox or in an approved phone app, and nothing changes before that.
+
+A script runs with this Mac user's permissions and nobody watches it. Don't write secrets into a script; let it read them from a file or the keychain when it runs. Read [Scheduled run scripts](operator.md#scheduled-run-scripts) in the operator notes before you add one.
 
 #### Voice settings
 
@@ -525,7 +621,7 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | Esc | Slash menu | Closes the menu. |
 | Enter, Space | Last sent strip | Expands or collapses it. |
 | Delete, Backspace | Reference tag | Removes the reference. |
-| Enter, Space | Finished work slot in work status | Clears the slot. |
+| Enter, Space | Completed or cancelled work slot in work status | Clears the slot. |
 | Esc | Work status view (phone width) | Returns to chat. |
 | Esc | Inbox | Closes the inbox. |
 | Tab, Shift+Tab | Inbox | Focus cycles inside the inbox. |
@@ -581,13 +677,13 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, unresponsive, broken, completed, failed and cancelled.
 
-- Tap a completed, failed or cancelled slot to clear it. A broken slot can't be cleared.
+- Tap a completed or cancelled slot to clear it. A broken or failed slot can't be cleared. A failed slot stays until the work moves on, as on the web.
 - When a work breaks, the gateway opens a "Broken work" card in the inbox. It shows the work, the reason, the time and the evidence. Choose Cancel, Send a new instruction (with your text) or Keep waiting. Main gets your answer and does it.
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
 - The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command and when it started.
-- Tap a finished slot to clear it.
+- Tap a completed or cancelled slot to clear it.
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - ID 복사 copies the work ID.
 
@@ -636,9 +732,19 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 Open "Model accounts" on the connection screen. It shows the same accounts as the web, with **Read again** and **Close**. When no account is signed in, the "Model accounts" button says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
-On the phone you can view the accounts, sign in, sign in again and cancel your own sign-in. Claude signs in by copy code: open the sign-in page, then paste the code it shows. ChatGPT signs in by pasting the address the browser ends on. The limits are shown as help lines on the screen:
+On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, and pin or unpin an account. Claude signs in by copy code: open the sign-in page, then paste the code it shows. ChatGPT signs in by pasting the address the browser ends on.
 
-- **Remove, order and pin are on the Mac**.
+Pin an account to make the engine use it first:
+
+1. Find the account's row. Accounts of other providers are under **Other providers**.
+2. Tap **Pin**. The row shows **Pinned**, and the button changes to **Unpin**.
+3. To let the engine choose again, tap **Unpin**.
+
+Each provider has at most one pinned account, so pinning one account unpins the other. The pin is the same one the web and the terminal (`/claude-account pin`, `/gpt-account pin`, `/account <provider> pin`) set. An account that an environment variable defines has no pin button. If the engine refuses, the screen shows the engine's reason. For Claude and Cursor, a pinned account named in the engine settings wins over this pin.
+
+The limits are shown as help lines on the screen:
+
+- **Remove and order are on the Mac**.
 - API keys are accepted only when the phone connects through Tailscale or an https address. On a home Wi-Fi link, enter the key on the Mac.
 - Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
 
@@ -648,7 +754,9 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 ### 5.1 Giving work to Zig
 
-Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is done, tap or click the slot to clear it.
+Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is completed, tap or click the slot to clear it. A failed slot stays until the work moves on.
+
+To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.
 
 A work's own engine notices, like "this background command has run for 10 minutes", stay in that work's record. They don't show up as notice lines in your chat. If you want them, ask Zig about the work and Zig reads its record. Zig's own notices and the gateway's notices (for example `/version`) still show in the chat.
 
@@ -696,5 +804,6 @@ Main commands for the Mac terminal:
 - `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation or version values only), 1 code changed, 2 error, 3 conflict. See "Merge turn and merge notices" in the operator guide.
 - `zigmini security import-baseline [--dry-run]`: adds an old plain-text list to the security baseline while the gateway runs.
 - `zigmini rotate-main [--restart]`: moves the main conversation to a new session, like "새 세션" (new session). Ask the operator first. See the operator guide.
+- `zigmini rotate-main --force`: the same as Change anyway on the New session card. Ask the operator first.
 
-For the full list, see the README's Commands section.
+For the full list, see the Commands section of the setup guide (`docs/setup.md`).

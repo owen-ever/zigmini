@@ -226,7 +226,8 @@ test("running sub-tasks hold the work as 하위 작업 대기 with no request, a
 	t.event(id, "agent_start");
 	tasks("running", "pending", "completed");
 	t.event(id, "agent_settled");
-	advance(3 * 60 * MIN);
+	// Work 567c0b80: a sub-task wait holds the work up to the outside-slot limit; past it the stall rules wake main once.
+	advance(DEFAULT_WATCH.outsideSlotMs - MIN);
 	t.watcher.evaluate();
 	expect(t.verdict(id)).toMatchObject({ state: "waiting", waitingFor: "children", note: "Running child tasks: 2" });
 	expect(t.calls.requests).toHaveLength(0);

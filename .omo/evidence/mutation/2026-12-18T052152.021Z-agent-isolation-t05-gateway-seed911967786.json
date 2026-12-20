@@ -1,0 +1,146 @@
+{
+  "target": "agent isolation todo 5: host/omo-bridge/agent-control.ts skill references, binding, manifest, state, engine binding, knowledge disclosure, snapshot reads and invocation check; src/hub.ts applied-skill menu",
+  "seed": 911967786,
+  "suite": "gateway",
+  "candidates": 141,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];": "Only the type annotation of bindSkill's queue changes (`script?: true` to `script?: false`); Bun erases type annotations, so the code that runs is byte-identical and the pushed `script: true` values are unchanged."
+  },
+  "ms": 4347,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (registrations === null) return;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 981,
+      "operator": "equality-flip",
+      "before": "\t\tif (registrations === null) return;",
+      "after": "\t\tif (registrations !== null) return;",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: null is not an object (evaluating 'input.registrations.find')",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "file": "src/hub.ts",
+      "line": 566,
+      "operator": "statement-deletion",
+      "before": "\treturn report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "after": "",
+      "killedBy": "QA-T05-H the command menu follows the open session's applied skills, not the saved definition: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#return report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "file": "src/hub.ts",
+      "line": 566,
+      "operator": "equality-flip",
+      "before": "\treturn report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "after": "\treturn report.state === \"applied\" ? report.items.filter((entry) => entry.state !== \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "killedBy": "QA-T05-H the command menu follows the open session's applied skills, not the saved definition: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state === \"string\")) {",
+      "file": "src/hub.ts",
+      "line": 3882,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state === \"string\")) {",
+      "after": "\t\t\tif (!Array.isArray(report.skills) && !report.skills.every((entry) => typeof entry?.name === \"string\" && typeof entry?.state === \"string\")) {",
+      "killedBy": "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report: {\"ready\":true,\"skills\":[{\"name\":\"a\"}]}",
+      "verdict": "killed",
+      "ms": 277
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (unapprovedSdkRoots(binding.requirement).length > 0) return \"missing_sdk\";",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 282,
+      "operator": "statement-deletion",
+      "before": "\tif (unapprovedSdkRoots(binding.requirement).length > 0) return \"missing_sdk\";",
+      "after": "",
+      "killedBy": "F4-B3 QA-T05-F a skill that imports an SDK root agents never get is missing_sdk: no menu entry, no prompt body, a refused invocation, a coded warning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 332
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#if (target !== \"\" && !SCHEME.test(target)) found.push({ target, link });",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 157,
+      "operator": "logical-flip",
+      "before": "\t\tif (target !== \"\" && !SCHEME.test(target)) found.push({ target, link });",
+      "after": "\t\tif (target !== \"\" || !SCHEME.test(target)) found.push({ target, link });",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 286
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!lstatSafe(lexical)) { absent.add(relative(packageRoot, lexical).split(sep).join(\"/\")); continue; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 209,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!lstatSafe(lexical)) { absent.add(relative(packageRoot, lexical).split(sep).join(\"/\")); continue; }",
+      "after": "\t\t\tif (lstatSafe(lexical)) { absent.add(relative(packageRoot, lexical).split(sep).join(\"/\")); continue; }",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 283
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#return { state: \"unknown\", appliedSha: null, manifest: null, items: [] };",
+      "file": "src/hub.ts",
+      "line": 3889,
+      "operator": "literal-swap",
+      "before": "\t\t\treturn { state: \"unknown\", appliedSha: null, manifest: null, items: [] };",
+      "after": "\t\t\treturn { state: \"live\", appliedSha: null, manifest: null, items: [] };",
+      "killedBy": "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report: {\"ready\":true,\"skills\":[{\"name\":\"a\"}]}",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#return-change#0#const current = (path: string): string | null => { try { return sha256(readFileSync(path)); } catch (error) { if (missing(error)) return null; throw error; } };",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 274,
+      "operator": "return-change",
+      "before": "\tconst current = (path: string): string | null => { try { return sha256(readFileSync(path)); } catch (error) { if (missing(error)) return null; throw error; } };",
+      "after": "\tconst current = (path: string): string | null => { try { return sha256(readFileSync(path)); } catch (error) { if (missing(error)) return \"context_changed\"; throw error; } };",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 172
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#3#const prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose || index !== memoryIndex)).join(\"\\n\\n\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1356,
+      "operator": "logical-flip",
+      "before": "\t\tconst prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose || index !== memoryIndex)).join(\"\\n\\n\");",
+      "after": "\t\tconst prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose && index !== memoryIndex)).join(\"\\n\\n\");",
+      "killedBy": "QA-T05-A a managed agent without the read grant gets no knowledge listing or MEMORY; with it, both: false == true",
+      "verdict": "killed",
+      "ms": 407
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (state !== \"ready\" && state !== \"missing_resource\") { warn(`skill_${state}:${name}`); return { action: \"handled\" }; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1373,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (state !== \"ready\" && state !== \"missing_resource\") { warn(`skill_${state}:${name}`); return { action: \"handled\" }; }",
+      "after": "\t\t\t\tif (state === \"ready\" && state !== \"missing_resource\") { warn(`skill_${state}:${name}`); return { action: \"handled\" }; }",
+      "killedBy": "QA-T05-F a same-name file change keeps the applied body, reports changed and refuses the engine's re-read invocation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 330
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (lexical === packageRoot || !inside(packageRoot, lexical)) { refused.add(target); continue; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 208,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (lexical === packageRoot || !inside(packageRoot, lexical)) { refused.add(target); continue; }",
+      "after": "\t\t\tif (lexical !== packageRoot || !inside(packageRoot, lexical)) { refused.add(target); continue; }",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 283
+    }
+  ],
+  "survivors": []
+}

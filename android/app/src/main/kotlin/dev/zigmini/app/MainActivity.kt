@@ -103,6 +103,9 @@ class MainActivity : ComponentActivity() {
             revokeHostDocument = model::revokeHostDocument,
             removeAttachment = model::removeAttachment,
             interrupt = model::interrupt,
+            openNewSession = model::openNewSession,
+            confirmNewSession = model::confirmNewSession,
+            closeNewSession = model::closeNewSession,
             answer = model::answer,
             setMemoOpen = model::setMemoOpen,
             editMemo = model::editMemo,
@@ -160,6 +163,7 @@ class MainActivity : ComponentActivity() {
             answerAccountLogin = model::answerAccountLogin,
             cancelAccountLogin = model::cancelAccountLogin,
             saveAccountKey = model::saveAccountKey,
+            pinAccount = model::pinAccount,
             toolGrant = model::toolGrant,
             revokeToolGrant = model::revokeToolGrant,
         )

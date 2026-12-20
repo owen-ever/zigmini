@@ -1,0 +1,22 @@
+import { createWriteStream, existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { startInboxServer } from "<worktree>/test/fixtures/inbox-server.ts";
+const [stopFile, restartFile, runDir] = process.argv.slice(2);
+const log = createWriteStream(join(runDir, "gateway.log"), { flags: "a" });
+const stamped = (t: string) => t.split(/(?<=\n)/).map((l) => new Date().toISOString() + " " + l).join("");
+const server = await startInboxServer({ gatewayLog: { write: (t) => log.write(stamped(t)), end: () => {} } });
+let stopping = false, restarting = false;
+const stopped = Promise.withResolvers<void>();
+const shutdown = () => { if (stopping) return; stopping = true; clearInterval(watch); clearTimeout(deadline);
+  void server.stop().then(() => { log.end(); console.log("SRQ_CLEANED"); stopped.resolve(); }, stopped.reject); };
+const watch = setInterval(() => {
+  if (existsSync(stopFile)) return shutdown();
+  if (!restarting && existsSync(restartFile)) { restarting = true; rmSync(restartFile);
+    console.log("SRQ_RESTARTING " + new Date().toISOString() + " oldPid=" + server.gatewayPid);
+    void server.restart().then(() => { restarting = false; console.log("SRQ_RESTARTED " + new Date().toISOString() + " " + JSON.stringify({ webUrl: server.webUrl, gatewayPid: server.gatewayPid })); },
+      (e) => { console.log("SRQ_RESTART_FAILED " + String(e)); shutdown(); }); }
+}, 500);
+const deadline = setTimeout(shutdown, 90 * 60_000);
+process.once("SIGINT", shutdown); process.once("SIGTERM", shutdown);
+console.log("SRQ_READY " + JSON.stringify({ webUrl: server.webUrl, workDir: server.harness.workDir, gatewayPid: server.gatewayPid, home: server.harness.home }));
+await stopped.promise;

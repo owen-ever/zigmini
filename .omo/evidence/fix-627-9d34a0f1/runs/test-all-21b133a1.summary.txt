@@ -1,0 +1,77 @@
+# test:all on 21b133a1 (origin/dev cb79ebed merged; the branch without the 567c0b80 merge). Summary lines only: the full output holds fixture values the security check flags, so it is not committed.
+# Lines kept: the command, per-file pass/fail/skip counts, "Ran N tests" lines, TREE_CHECK lines, exit code, disk free, fseventsd memory.
+
+disk_free_gib_before=37.9654
+fseventsd_mb_before=10.9375
+$ bun run heavy test --clean-env -- bun run test:all
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=0
+ 7154 pass
+ 0 fail
+Ran 7154 tests across 434 files. [426.72s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.63s]
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [12.77s]
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [738.00ms]
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [159.98s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [54.56s]
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.25s]
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [49.23s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [7.56s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [22.64s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [7.78s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [12.15s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [6.71s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [8.75s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.49s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [7.86s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [9.58s]
+ 613 pass
+ 1 skip
+ 0 fail
+Ran 614 tests across 155 files. [3879.74s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [34.71s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [25.95s]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [73.32s]
+TREE_CHECK result clean
+EXIT=0
+disk_free_gib_after=37.3963
+fseventsd_mb_after=9.14062

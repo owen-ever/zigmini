@@ -1,0 +1,20 @@
+bun run test:mutation (changed-file selection, new seeds) via heavy mutation slot on f744ea1d4
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-diagram-v2-df9b799d/.omo/evidence/mutation/2026-12-18T163723.395Z-mutation-select.json
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-1122e5f256b8e3ee/omo/5.1.79-zgw.19/node_modules/.bin/omo
+test/mutation/accounts-api.test.ts:
+MUTATION_SEED seed=1447830389
+MUTATION_RESULT seed=1447830389 mutants=133 survived=0
+test/mutation/chat-overflow-web.test.ts:
+MUTATION_SEED seed=1946227897 sample=10 candidates=24 excluded=0
+MUTATION_RESULT seed=1946227897 killed=10/10 ms=16
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-diagram-v2-df9b799d/.omo/evidence/mutation/2026-12-18T163743.380Z-chat-overflow-web-seed1946227897.json
+test/mutation/diagram-web.test.ts:
+MUTATION_SEED seed=1021357055 sample=20 candidates=59 excluded=1
+MUTATION_EQUIVALENT {"54":"The exact raw opening-fence expression /^```zigmini-diagram\\r?\\n/ also enforces the language, so no input reaches validation without it."}
+MUTATION_RESULT seed=1021357055 killed=20/20
+test/mutation/manual-layout.test.ts:
+MUTATION_SEED seed=1751112008 sample=2 candidates=2 excluded=0
+MUTATION_RESULT seed=1751112008 killed=2/2
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=19
+EXIT=0
+Android: DiagramMutationTest all mutants, seed 600408796412886, 459/459 killed (android/NOTES.md, mutation-all-seed600408796412886.txt); android/ unchanged since.

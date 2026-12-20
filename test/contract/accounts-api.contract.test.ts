@@ -251,9 +251,22 @@ test("phone: an approved phone reads and is limited; a lan link refuses keys; an
 	expect([macOnly.status, macOnly.json.error]).toEqual([409, "mac_only_method"]);
 	const device = await phone("phone device code", "POST", "/api/app/accounts/login", { provider: "xai" });
 	expect([device.status, device.json.error]).toEqual([409, "device_code_unsupported"]);
-	for (const name of ["remove", "pin", "order", "reset", "test", "logout"]) {
+	for (const name of ["remove", "order", "reset", "test", "logout"]) {
 		expect((await phone("phone write", "POST", `/api/app/accounts/${name}`, { provider: FAKE_OAUTH_PROVIDER, name: "default" })).status).toBe(404);
 	}
+	// Work d682191c: the phone pins and unpins through the engine's account_pin; the engine's own store (auth.json of the isolated agent
+	// dir) holds the pin, and the listing the phone reads back shows it. An unknown account fails with the engine's reason.
+	const storedPin = () => (JSON.parse(readFileSync(join(h.agentDir, "auth.json"), "utf8")) as Record<string, { pinned?: string }>)[FAKE_OAUTH_PROVIDER]?.pinned;
+	expect(storedPin()).toBeUndefined();
+	expect((await phone("phone pin", "POST", "/api/app/accounts/pin", { provider: FAKE_OAUTH_PROVIDER, name: "default" })).json).toEqual({ ok: true });
+	expect(storedPin()).toBe("default");
+	expect(accountNames(await phone("phone pin", "GET", "/api/app/accounts"), FAKE_OAUTH_PROVIDER).map((row) => [row.name, row.pinned])).toEqual([["default", true]]);
+	expect((await phone("phone unpin", "POST", "/api/app/accounts/pin", { provider: FAKE_OAUTH_PROVIDER, name: null })).json).toEqual({ ok: true });
+	expect(storedPin()).toBeUndefined();
+	expect(accountNames(await phone("phone unpin", "GET", "/api/app/accounts"), FAKE_OAUTH_PROVIDER).map((row) => [row.name, row.pinned])).toEqual([["default", false]]);
+	const unknown = await phone("phone pin unknown", "POST", "/api/app/accounts/pin", { provider: FAKE_OAUTH_PROVIDER, name: "nobody" });
+	expect([unknown.status, unknown.json.error, unknown.json.message]).toEqual([502, "engine_error", "account_pin: Provider account not found: nobody"]);
+	expect(storedPin()).toBeUndefined();
 	expect((await phone("phone mac route", "GET", "/api/accounts")).status).toBe(404);
 	expect((await phone("phone status", "GET", "/api/accounts/status")).status).toBe(200);
 	const stranger = await phone("unapproved", "GET", "/api/app/accounts", undefined, "dev-unknown.secret");
@@ -262,6 +275,7 @@ test("phone: an approved phone reads and is limited; a lan link refuses keys; an
 	const secure = await phone("phone https key", "POST", "/api/app/accounts/key", { provider: FAKE_KEY_PROVIDER, key: FAKE_KEY });
 	expect(secure.status).toBe(200);
 	expect(Object.keys(secure.json).sort()).toEqual(["keyHint", "ok"]);
+	expect(gatewayLog).toMatch(new RegExp(`accounts_change \\{"surface":"device","device":"${enrolled.id}","provider":"zgw-fake-oauth","action":"pin","outcome":"ok"\\}`));
 	expect(gatewayLog).toMatch(new RegExp(`accounts_change \\{"surface":"device","device":"${enrolled.id}","provider":"zgw-fake-key","action":"key","outcome":"ok"\\}`));
 }, 60_000);
 

@@ -1,0 +1,16 @@
+# 정지 감시 guards를 고치기 전 코드(origin/dev b3e101e93의 src)에 돌린 결과
+# FAIL = 그 규칙이 옛 감시자에 없었음
+
+FAIL a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline :: lifecycle waiting_background
+FAIL a run past its deadline wakes main once the session is quiet for the stall time :: Expected values to be strictly deep-equal:
+FAIL a wait for a slot is judged by the holders: waiting while they are before their deadlines, a wake once one is past :: Expected values to be strictly deep-equal:
+FAIL a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count :: Expected values to be strictly deep-equal:
+FAIL the engine running the work outside any slot holds it without a status request until the outside-slot limit, then wakes main :: running
+FAIL a child task wait keeps its card and wakes main only past the outside-slot limit :: Expected values to be strictly deep-equal:
+FAIL a progress report followed by an engine stop wakes main after the stall time; a waiting report never does :: Expected values to be strictly deep-equal:
+PASS a stopped work with no report and no slot run still gets the status request after the report window
+FAIL the last record is the session file's write; without it, the latest engine event or the connection start :: Expected values to be strictly deep-equal:
+FAIL a heavy slot run explains a quiet tool call in a running turn until its deadline :: Expected values to be strictly deep-equal:
+FAIL a no-report instruct from main leaves the earlier command judged; a report on its seq answers that command :: Expected values to be strictly deep-equal:
+FAIL the watcher wakes main once per quiet period, keyed by the last record, with the basis in the alert :: Expected values to be strictly deep-equal:
+FAIL a lifecycle read that changes the state alone schedules a new judgement :: changes 1 -> 1

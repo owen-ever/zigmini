@@ -1,0 +1,4 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test/fixtures/scheduled-runs-live-qa.ts "$TMPDIR/zgw-srq-LSavUj/stop" "$TMPDIR/zgw-srq-LSavUj"
+[408 heavy slot wait lines: test slot held by other runs]
+SRQ_READY {"webUrl":"http://127.0.0.1:49823","workDir":"$TMPDIR/zgw-contract-8QP9Ky/work","fakeModelLog":"$TMPDIR/zgw-contract-8QP9Ky/fake-model.jsonl","gatewayPid":5541}
+SRQ_CLEANED

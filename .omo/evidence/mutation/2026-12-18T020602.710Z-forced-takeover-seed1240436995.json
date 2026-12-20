@@ -1,0 +1,187 @@
+{
+  "target": "work 6f7ef2d9 forced takeover rotation and rotation limits (host/omo-bridge/continuity-control.ts, src/hub.ts)",
+  "seed": 1240436995,
+  "count": 16,
+  "candidates": 195,
+  "excluded": {},
+  "ms": 8437,
+  "results": [
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#results.push({ id, outcome: record(details) && typeof details.kind === \"string\" ? details.kind : \"sent\", text: resultText(sent) });",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 342,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tresults.push({ id, outcome: record(details) && typeof details.kind === \"string\" ? details.kind : \"sent\", text: resultText(sent) });",
+      "after": "\t\t\t\tresults.push({ id, outcome: record(details) && typeof details.kind !== \"string\" ? details.kind : \"sent\", text: resultText(sent) });",
+      "killedBy": "reattach-sends-one-cross-session-task-send-per-child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!conv) throw new Error(`unknown_conversation:${convId}`);",
+      "file": "src/hub.ts",
+      "line": 3155,
+      "operator": "negation-removal",
+      "before": "\t\tif (!conv) throw new Error(`unknown_conversation:${convId}`);",
+      "after": "\t\tif (conv) throw new Error(`unknown_conversation:${convId}`);",
+      "killedBy": "a-forced-rotation-asked-during-a-main-turn-runs-right-after-that-turn: unknown_conversation:main",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#boolean-flip#0#const output = await pi.executeTool?.(\"task_output\", { task_id: id, mode: \"tail\", tail_lines: 1 }, { activateInactiveTool: true });",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 254,
+      "operator": "boolean-flip",
+      "before": "\t\t\tconst output = await pi.executeTool?.(\"task_output\", { task_id: id, mode: \"tail\", tail_lines: 1 }, { activateInactiveTool: true });",
+      "after": "\t\t\tconst output = await pi.executeTool?.(\"task_output\", { task_id: id, mode: \"tail\", tail_lines: 1 }, { activateInactiveTool: false });",
+      "killedBy": "takeover-readiness-lists-every-background-owner-and-waits-only-for-the-stopping-kinds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (readiness.status !== \"ready\" && !NATIVE_BUSY.has(String(readiness.reason))) throw new Error(`session_ownership_unknown:${String(readiness.reason)}`);",
+      "file": "src/hub.ts",
+      "line": 3273,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (readiness.status !== \"ready\" && !NATIVE_BUSY.has(String(readiness.reason))) throw new Error(`session_ownership_unknown:${String(readiness.reason)}`);",
+      "after": "\t\t\tif (readiness.status !== \"ready\" || !NATIVE_BUSY.has(String(readiness.reason))) throw new Error(`session_ownership_unknown:${String(readiness.reason)}`);",
+      "killedBy": "a-forced-rotation-asked-during-a-main-turn-runs-right-after-that-turn: no close_session #1",
+      "verdict": "killed",
+      "ms": 2186
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return { id, outcome: typeof found?.outcome === \"string\" ? found.outcome : \"unknown\", text: typeof found?.text === \"string\" ? found.text : \"\" };",
+      "file": "src/hub.ts",
+      "line": 3376,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\treturn { id, outcome: typeof found?.outcome === \"string\" ? found.outcome : \"unknown\", text: typeof found?.text === \"string\" ? found.text : \"\" };",
+      "after": "\t\t\t\t\treturn { id, outcome: typeof found?.outcome !== \"string\" ? found.outcome : \"unknown\", text: typeof found?.text === \"string\" ? found.text : \"\" };",
+      "killedBy": "the-carry-goes-into-the-memo-and-the-new-session-is-reconnected-and-told-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if (known.has(source) || count === 0) continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 295,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (known.has(source) || count === 0) continue;",
+      "after": "\t\t\tif (known.has(source) || count !== 0) continue;",
+      "killedBy": "monitors-and-category-children-alone-never-hold-a-takeover: another live owner waits like the cells do",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#1#sessionId, customType: \"zgw.session_takeover\", display: false, triggerTurn: true, deliverAs: \"followUp\",",
+      "file": "src/hub.ts",
+      "line": 3383,
+      "operator": "boolean-flip",
+      "before": "\t\t\tsessionId, customType: \"zgw.session_takeover\", display: false, triggerTurn: true, deliverAs: \"followUp\",",
+      "after": "\t\t\tsessionId, customType: \"zgw.session_takeover\", display: false, triggerTurn: false, deliverAs: \"followUp\",",
+      "killedBy": "the-carry-goes-into-the-memo-and-the-new-session-is-reconnected-and-told-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (carry.todos.length !== 0) lines.push(\"- 끝나지 않은 할 일(todo). 새 세션의 할 일 목록에 다시 적고 이어서 하세요:\", ...carry.todos.map((todo) => `  - [${todo.phase}] ${todo.content} (${todo.status})`));",
+      "file": "src/hub.ts",
+      "line": 3338,
+      "operator": "equality-flip",
+      "before": "\t\tif (carry.todos.length !== 0) lines.push(\"- 끝나지 않은 할 일(todo). 새 세션의 할 일 목록에 다시 적고 이어서 하세요:\", ...carry.todos.map((todo) => `  - [${todo.phase}] ${todo.content} (${todo.status})`));",
+      "after": "\t\tif (carry.todos.length === 0) lines.push(\"- 끝나지 않은 할 일(todo). 새 세션의 할 일 목록에 다시 적고 이어서 하세요:\", ...carry.todos.map((todo) => `  - [${todo.phase}] ${todo.content} (${todo.status})`));",
+      "killedBy": "a-forced-rotation-asked-during-a-main-turn-runs-right-after-that-turn: ",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#const kinds = new Set<ForceBlockerKind>(holds.map((hold) => hold.kind === \"main_turn\" || hold.kind === \"dialog\" || hold.kind === \"question\" ? hold.kind : \"other\"));",
+      "file": "src/hub.ts",
+      "line": 3208,
+      "operator": "literal-swap",
+      "before": "\t\tconst kinds = new Set<ForceBlockerKind>(holds.map((hold) => hold.kind === \"main_turn\" || hold.kind === \"dialog\" || hold.kind === \"question\" ? hold.kind : \"other\"));",
+      "after": "\t\tconst kinds = new Set<ForceBlockerKind>(holds.map((hold) => hold.kind === \"main_turn\" || hold.kind === \"dialog\" || hold.kind === \"select\" ? hold.kind : \"other\"));",
+      "killedBy": "the-preview-names-the-wait-and-what-moves-and-stops: why a plain New session is held, in the fixed order",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (readiness.status !== \"ready\" || this.takeoverWaiting(convId, entry, readiness.waiting)) return this.armTakeover(convId, entry);",
+      "file": "src/hub.ts",
+      "line": 3274,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (readiness.status !== \"ready\" || this.takeoverWaiting(convId, entry, readiness.waiting)) return this.armTakeover(convId, entry);",
+      "after": "",
+      "killedBy": "background-items-are-waited-for-up-to-the-cap-then-closed-and-listed-in-the-memo: waiting for background work shows no session switch",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return { message: String(error) };",
+      "file": "src/hub.ts",
+      "line": 513,
+      "operator": "statement-deletion",
+      "before": "\treturn { message: String(error) };",
+      "after": "",
+      "killedBy": "a-held-plain-new-session-is-refused-with-a-held-code: undefined is not an object (evaluating 'refusal(Error(\"session_thinking_level_unknown\")).code')",
+      "verdict": "killed",
+      "ms": 296
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!conv || this.handoffTakeoverItems(carry).length === 0) return;",
+      "file": "src/hub.ts",
+      "line": 3365,
+      "operator": "logical-flip",
+      "before": "\t\tif (!conv || this.handoffTakeoverItems(carry).length === 0) return;",
+      "after": "\t\tif (!conv && this.handoffTakeoverItems(carry).length === 0) return;",
+      "killedBy": "a-forced-rotation-asked-during-a-main-turn-runs-right-after-that-turn: ",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (!runtime) return { ...result(\"gateway_main_unavailable\"), waiting: [], carry: null };",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 320,
+      "operator": "negation-removal",
+      "before": "\t\tif (!runtime) return { ...result(\"gateway_main_unavailable\"), waiting: [], carry: null };",
+      "after": "\t\tif (runtime) return { ...result(\"gateway_main_unavailable\"), waiting: [], carry: null };",
+      "killedBy": "takeover-readiness-lists-every-background-owner-and-waits-only-for-the-stopping-kinds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#[cut.inProcess.length !== 0, \"in_process_children\"], [cut.other.length !== 0, \"other\"],",
+      "file": "src/hub.ts",
+      "line": 3222,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t[cut.inProcess.length !== 0, \"in_process_children\"], [cut.other.length !== 0, \"other\"],",
+      "after": "\t\t\t\t[cut.inProcess.length === 0, \"in_process_children\"], [cut.other.length !== 0, \"other\"],",
+      "killedBy": "the-preview-names-the-wait-and-what-moves-and-stops: why a plain New session is held, in the fixed order",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#const ROTATE_IDLE_MS = 10 * 60 * 1000;",
+      "file": "src/hub.ts",
+      "line": 228,
+      "operator": "number-shift",
+      "before": "const ROTATE_IDLE_MS = 10 * 60 * 1000;",
+      "after": "const ROTATE_IDLE_MS = 11 * 60 * 1000;",
+      "killedBy": "a-session-rotates-for-age-after-3-hours-and-10-quiet-minutes-by-default: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 341
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!entry || entry.flight) return;",
+      "file": "src/hub.ts",
+      "line": 3259,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entry || entry.flight) return;",
+      "after": "\t\tif (entry || entry.flight) return;",
+      "killedBy": "a-forced-rotation-asked-during-a-main-turn-runs-right-after-that-turn: no close_session #1",
+      "verdict": "killed",
+      "ms": 2194
+    }
+  ],
+  "survivors": []
+}

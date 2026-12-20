@@ -1,0 +1,1555 @@
+{
+ "base": "~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p79",
+ "target": "~/Documents/zigmini-output/tmp/engine-c1c1b1b8/p86",
+ "files": [
+  {
+   "path": "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+   "owners": [
+    "rpc-port",
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/client-message-identity.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/pending-requests.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+   "owners": [
+    "rpc-port",
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+   "owners": [
+    "rpc-port",
+    "agent-tool-authority",
+    "agent-isolation-t02",
+    "agent-isolation-t03",
+    "agent-isolation-t18",
+    "rpc-login"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+   "owners": [
+    "rpc-port",
+    "runtime-compat",
+    "session-held-reopen"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+   "owners": [
+    "rpc-port",
+    "compaction-original"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+   "owners": [
+    "rpc-port",
+    "compaction-original"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+   "owners": [
+    "rpc-port",
+    "compaction-original"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+   "owners": [
+    "rpc-port",
+    "compaction-original"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
+   "owners": [
+    "rpc-port"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+   "owners": [
+    "rpc-port",
+    "restart-contract",
+    "required-question-safe-point"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+   "owners": [
+    "rpc-port",
+    "restart-contract"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+   "owners": [
+    "compaction-port",
+    "compaction-original"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+   "owners": [
+    "compaction-port",
+    "compaction-recovery",
+    "compaction-long-context",
+    "agent-tool-authority",
+    "thinking-scope",
+    "compaction-original",
+    "settle-order",
+    "resume-release-barrier",
+    "account-hold-recheck",
+    "agent-isolation-t02",
+    "agent-isolation-t03",
+    "agent-isolation-t05",
+    "agent-isolation-t07",
+    "agent-isolation-t09",
+    "agent-isolation-t10",
+    "agent-isolation-t13",
+    "agent-isolation-t14",
+    "agent-isolation-t17",
+    "agent-isolation-t18"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "conflict",
+   "conflicts": 2
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+   "owners": [
+    "compaction-port",
+    "compaction-recovery"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+   "owners": [
+    "compaction-port",
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+   "owners": [
+    "compaction-port",
+    "compaction-recovery",
+    "compaction-original"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+   "owners": [
+    "compaction-port",
+    "compaction-original-payload"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+   "owners": [
+    "compaction-port",
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+   "owners": [
+    "compaction-port",
+    "compaction-original-payload",
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+   "owners": [
+    "compaction-port",
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+   "owners": [
+    "compaction-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+   "owners": [
+    "compaction-port",
+    "compaction-original-payload"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+   "owners": [
+    "compaction-port",
+    "runtime-compat",
+    "compaction-recovery",
+    "provider-failover",
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+   "owners": [
+    "compaction-port",
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+   "owners": [
+    "compaction-port",
+    "compaction-recovery",
+    "compaction-long-context",
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+   "owners": [
+    "compaction-port",
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+   "owners": [
+    "compaction-port",
+    "compaction-recovery",
+    "agent-isolation-t09",
+    "agent-isolation-t17"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+   "owners": [
+    "compaction-port",
+    "compaction-recovery",
+    "agent-tool-authority",
+    "agent-isolation-t09"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/auth-storage.js",
+   "owners": [
+    "provider-port",
+    "rpc-login"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/credential-accounts.js",
+   "owners": [
+    "provider-port",
+    "rpc-login"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+   "owners": [
+    "provider-port",
+    "provider-failover"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+   "owners": [
+    "provider-port",
+    "compaction-recovery",
+    "compaction-original-payload"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/model-runtime.js",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@earendil-works/pi-agent-core/dist/agent.d.ts",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@earendil-works/pi-agent-core/dist/agent.js",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@earendil-works/pi-ai/dist/types.d.ts",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "omo-ai/bin/lib/package-paths.js",
+   "owners": [
+    "provider-port"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "omo-ai/plugin/extensions/omo.js",
+   "owners": [
+    "memory-receipts",
+    "init-deep-advisor",
+    "git-master-original",
+    "agent-isolation-t11",
+    "agent-isolation-t10",
+    "agent-isolation-t16"
+   ],
+   "state": "conflict",
+   "conflicts": 2
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+   "owners": [
+    "agent-tool-authority",
+    "agent-isolation-t07",
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+   "owners": [
+    "agent-tool-authority"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+   "owners": [
+    "agent-tool-authority",
+    "agent-isolation-t02",
+    "agent-isolation-t07",
+    "agent-isolation-t08",
+    "agent-isolation-t09",
+    "agent-isolation-t10",
+    "agent-isolation-t13",
+    "agent-isolation-t12",
+    "agent-isolation-t14",
+    "agent-isolation-t16",
+    "agent-isolation-t17",
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/sdk.js",
+   "owners": [
+    "thinking-scope",
+    "compaction-original-payload",
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/settings-manager.js",
+   "owners": [
+    "thinking-scope"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/session-manager.d.ts",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/session-manager.js",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js",
+   "owners": [
+    "compaction-original"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+   "owners": [
+    "compaction-original-payload"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+   "owners": [
+    "compaction-original-payload"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts",
+   "owners": [
+    "compaction-original-payload"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
+   "owners": [
+    "restart-contract"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+   "owners": [
+    "restart-contract",
+    "session-held-reopen"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js",
+   "owners": [
+    "restart-contract"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+   "owners": [
+    "compile-cache-env",
+    "git-guard-env"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+   "owners": [
+    "resume-release-barrier"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+   "owners": [
+    "review-policy"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "omo-ai/plugin/extensions/omo-task.js",
+   "owners": [
+    "review-policy",
+    "git-master-original",
+    "agent-isolation-t14",
+    "agent-isolation-t15",
+    "agent-isolation-t18",
+    "agent-isolation-t19"
+   ],
+   "state": "minified_changed"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+   "owners": [
+    "required-question-safe-point"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/turn-deadline.js",
+   "owners": [
+    "required-question-safe-point"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+   "owners": [
+    "required-question-safe-point"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js",
+   "owners": [
+    "required-question-safe-point"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+   "owners": [
+    "agent-isolation-t02"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/main.js",
+   "owners": [
+    "agent-isolation-t02",
+    "agent-isolation-t14"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/skill-access.js",
+   "owners": [
+    "agent-isolation-t05",
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+   "owners": [
+    "agent-isolation-t05"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+   "owners": [
+    "agent-isolation-t05",
+    "agent-isolation-t08"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+   "owners": [
+    "agent-isolation-t05"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/tools/bash.js",
+   "owners": [
+    "agent-isolation-t07"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+   "owners": [
+    "agent-isolation-t07",
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js",
+   "owners": [
+    "agent-isolation-t07"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+   "owners": [
+    "agent-isolation-t07",
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+   "owners": [
+    "agent-isolation-t07",
+    "agent-isolation-t19"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+   "owners": [
+    "agent-isolation-t08"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+   "owners": [
+    "agent-isolation-t08"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+   "owners": [
+    "agent-isolation-t08"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+   "owners": [
+    "agent-isolation-t08"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+   "owners": [
+    "agent-isolation-t08"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/options.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+   "owners": [
+    "agent-isolation-t09",
+    "agent-isolation-t12"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js",
+   "owners": [
+    "agent-isolation-t09"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+   "owners": [
+    "agent-isolation-t10"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+   "owners": [
+    "agent-isolation-t10"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+   "owners": [
+    "agent-isolation-t10"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+   "owners": [
+    "agent-isolation-t10"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
+   "owners": [
+    "agent-isolation-t13"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+   "owners": [
+    "agent-isolation-t13",
+    "agent-isolation-t18"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/image-input.js",
+   "owners": [
+    "agent-isolation-t12"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/runner.js",
+   "owners": [
+    "agent-isolation-t12"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/video-in/index.js",
+   "owners": [
+    "agent-isolation-t12"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/reference-images.js",
+   "owners": [
+    "agent-isolation-t12"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/extensions/html-render/images.js",
+   "owners": [
+    "agent-isolation-t12"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/extensions/html-render/tool.js",
+   "owners": [
+    "agent-isolation-t12"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/host-tools.js",
+   "owners": [
+    "agent-isolation-t12"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+   "owners": [
+    "agent-isolation-t14",
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+   "owners": [
+    "agent-isolation-t16"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "omo-ai/plugin/extensions/omo-thread-client.js",
+   "owners": [
+    "agent-isolation-t16"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "omo-ai/plugin/extensions/gateway-store-worker.mjs",
+   "owners": [
+    "agent-isolation-t16"
+   ],
+   "state": "minified_changed"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js",
+   "owners": [
+    "agent-isolation-t17"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js",
+   "owners": [
+    "agent-isolation-t17"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js",
+   "owners": [
+    "agent-isolation-t17"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js",
+   "owners": [
+    "agent-isolation-t17"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js",
+   "owners": [
+    "agent-isolation-t17"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
+   "owners": [
+    "agent-isolation-t17"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+   "owners": [
+    "agent-isolation-t17"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/core/run-background-jobs.js",
+   "owners": [
+    "agent-isolation-t18"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js",
+   "owners": [
+    "agent-isolation-t18"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js",
+   "owners": [
+    "agent-isolation-t18"
+   ],
+   "state": "auto_merge",
+   "conflicts": 0
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js",
+   "owners": [
+    "agent-isolation-t18"
+   ],
+   "state": "conflict",
+   "conflicts": 1
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/index.ts",
+   "owners": [
+    "agent-isolation-t18"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js",
+   "owners": [
+    "agent-isolation-t18"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+   "owners": [
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+   "owners": [
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+   "owners": [
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+   "owners": [
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+   "owners": [
+    "agent-isolation-t19"
+   ],
+   "state": "upstream_unchanged"
+  },
+  {
+   "path": "@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+   "owners": [
+    "rpc-login"
+   ],
+   "state": "upstream_unchanged"
+  }
+ ],
+ "perPatch": {
+  "rpc-port": {
+   "upstream_unchanged": 18,
+   "auto_merge": 5,
+   "conflict": 4,
+   "conflict_blocks": 4
+  },
+  "compaction-original": {
+   "upstream_unchanged": 18,
+   "auto_merge": 6,
+   "conflict": 1,
+   "conflict_blocks": 1
+  },
+  "agent-tool-authority": {
+   "auto_merge": 2,
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 3
+  },
+  "agent-isolation-t02": {
+   "auto_merge": 3,
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 1
+  },
+  "agent-isolation-t03": {
+   "auto_merge": 1,
+   "conflict": 1,
+   "conflict_blocks": 1
+  },
+  "agent-isolation-t18": {
+   "auto_merge": 3,
+   "conflict": 3,
+   "conflict_blocks": 3,
+   "minified_changed": 1,
+   "upstream_unchanged": 3
+  },
+  "rpc-login": {
+   "auto_merge": 2,
+   "upstream_unchanged": 2
+  },
+  "runtime-compat": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 1
+  },
+  "session-held-reopen": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "auto_merge": 1
+  },
+  "restart-contract": {
+   "conflict": 2,
+   "conflict_blocks": 2,
+   "upstream_unchanged": 1,
+   "auto_merge": 2
+  },
+  "required-question-safe-point": {
+   "conflict": 2,
+   "conflict_blocks": 2,
+   "upstream_unchanged": 3
+  },
+  "compaction-port": {
+   "auto_merge": 4,
+   "conflict": 2,
+   "conflict_blocks": 3,
+   "upstream_unchanged": 21
+  },
+  "compaction-recovery": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 4,
+   "auto_merge": 3
+  },
+  "compaction-long-context": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 1
+  },
+  "thinking-scope": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 1,
+   "auto_merge": 1
+  },
+  "settle-order": {
+   "conflict": 1,
+   "conflict_blocks": 1
+  },
+  "resume-release-barrier": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 1
+  },
+  "account-hold-recheck": {
+   "conflict": 1,
+   "conflict_blocks": 1
+  },
+  "agent-isolation-t05": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 4
+  },
+  "agent-isolation-t07": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 6,
+   "auto_merge": 1
+  },
+  "agent-isolation-t09": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 18,
+   "auto_merge": 3
+  },
+  "agent-isolation-t10": {
+   "conflict": 3,
+   "conflict_blocks": 4,
+   "upstream_unchanged": 4
+  },
+  "agent-isolation-t13": {
+   "conflict": 2,
+   "conflict_blocks": 2,
+   "upstream_unchanged": 11,
+   "auto_merge": 1
+  },
+  "agent-isolation-t14": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "upstream_unchanged": 2,
+   "minified_changed": 1,
+   "auto_merge": 1
+  },
+  "agent-isolation-t17": {
+   "conflict": 1,
+   "conflict_blocks": 1,
+   "auto_merge": 3,
+   "upstream_unchanged": 6
+  },
+  "compaction-original-payload": {
+   "upstream_unchanged": 8
+  },
+  "provider-failover": {
+   "upstream_unchanged": 2
+  },
+  "provider-port": {
+   "auto_merge": 3,
+   "upstream_unchanged": 11
+  },
+  "memory-receipts": {
+   "conflict": 1,
+   "conflict_blocks": 2
+  },
+  "init-deep-advisor": {
+   "conflict": 1,
+   "conflict_blocks": 2
+  },
+  "git-master-original": {
+   "conflict": 1,
+   "conflict_blocks": 2,
+   "minified_changed": 1
+  },
+  "agent-isolation-t11": {
+   "conflict": 1,
+   "conflict_blocks": 2
+  },
+  "agent-isolation-t16": {
+   "conflict": 2,
+   "conflict_blocks": 3,
+   "upstream_unchanged": 2,
+   "minified_changed": 1
+  },
+  "agent-isolation-t19": {
+   "upstream_unchanged": 9,
+   "minified_changed": 1,
+   "auto_merge": 1
+  },
+  "agent-isolation-t08": {
+   "upstream_unchanged": 7
+  },
+  "agent-isolation-t12": {
+   "upstream_unchanged": 8,
+   "conflict": 1,
+   "conflict_blocks": 1
+  },
+  "compile-cache-env": {
+   "auto_merge": 1
+  },
+  "git-guard-env": {
+   "auto_merge": 1
+  },
+  "review-policy": {
+   "upstream_unchanged": 1,
+   "minified_changed": 1
+  },
+  "agent-isolation-t15": {
+   "minified_changed": 1
+  }
+ }
+}

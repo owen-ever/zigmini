@@ -1,0 +1,107 @@
+HEAD f284a90f (origin/dev, before the fix; only the new tests added)
+bun test v1.4.2 (744846f84)
+
+test/unit/accounts-web.test.ts:
+265 | 	{ name: "login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare", run: ({ accounts: m, i18n }) => {
+266 | 		const { t } = i18n;
+267 | 		// Bug 620: the engine opens its code prompt in a Claude Browser login too and closes it itself once the browser approval
+268 | 		// arrives; the gateway's view names the method the user picked, so the page can tell the two logins apart.
+269 | 		const view = m.loginPanel(CLAUDE_BROWSER)!;
+270 | 		deepStrictEqual([view.line, view.link, view.prompt!.spare, view.prompt!.kind, view.prompt!.helper], [t("accounts.login.browser"), SELECT.url, true, "input", "accounts.helper.claude.paste"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'The sign-in asks:',
+-   'accounts.login.browser',
+    'https://example.com/fake-login?state=1',
++   undefined,
+-   true,
+    'input',
+    'accounts.helper.claude.paste'
+  ]
+
+ generatedMessage: true,
+     actual: [ "The sign-in asks:", "https://example.com/fake-login?state=1", undefined, "input",
+  "accounts.helper.claude.paste"
+],
+   expected: [ "accounts.login.browser", "https://example.com/fake-login?state=1", true, "input",
+  "accounts.helper.claude.paste"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/test/unit/accounts-web.guards.ts:270:3)
+      at ~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/test/unit/accounts-web.test.ts:26:97
+(fail) accounts-web guard: login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare [3.85ms]
+546 | 		const waiting: Login = { provider: CLAUDE_PROVIDER, phase: "url", method: CLAUDE_LOGIN_METHODS.browser.id, url: SELECT.url };
+547 | 		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, CLAUDE_BROWSER))], [`POST ${LOGIN}/answer`]: [answer({ login: waiting })] });
+548 | 		await r.controller.start();
+549 | 		const panel = one(row(r.body, CLAUDE_PROVIDER), '[data-part="login"]');
+550 | 		const link = one(panel, '[data-part="login-link"]');
+551 | 		deepStrictEqual([one(panel, '[data-part="login-line"]').textContent, link.getAttribute("href"), link.hidden], [t("accounts.login.browser"), SELECT.url, false]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'The sign-in asks:',
+-   'accounts.login.browser',
+    'https://example.com/fake-login?state=1',
+    false
+  ]
+
+ generatedMessage: true,
+     actual: [ "The sign-in asks:", "https://example.com/fake-login?state=1", false ],
+   expected: [ "accounts.login.browser",
+  "https://example.com/fake-login?state=1", false
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/test/unit/accounts-web.guards.ts:551:3
+      at ~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/test/unit/accounts-web.test.ts:26:97
+(fail) accounts-web guard: panel-a-claude-browser-login-shows-the-approve-line-and-the-link-and-folds-the-code-field-as-a-spare [1.95ms]
+
+test/unit/accounts-service.test.ts:
+296 | 				await r.svc.startLogin("anthropic-subscription", MAC);
+297 | 				r.emit("extension_ui_request", { id: "d1", method: "select", title: "Select Anthropic login method:", options: [browser.label, copyCode.label] });
+298 | 				return { r, view: await r.svc.answer(MAC, "d1", label) };
+299 | 			};
+300 | 			const picked = await claude(browser.label);
+301 | 			deepStrictEqual(picked.view, { provider: "anthropic-subscription", phase: "starting", method: "browser" });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+-   method: 'browser',
+    phase: 'starting',
+    provider: 'anthropic-subscription'
+  }
+
+ generatedMessage: true,
+     actual: {
+  provider: "anthropic-subscription",
+  phase: "starting",
+},
+   expected: {
+  provider: "anthropic-subscription",
+  phase: "starting",
+  method: "browser",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/test/unit/accounts-service.guards.ts:301:4)
+      at ~/Developer/zgw-wt/fix-claude-browser-guide-4039acbb/test/unit/accounts-service.test.ts:6:14
+(fail) accounts service guard: answer: the Claude method the select picked stays in the login view; another provider's label and a typed answer set none (bug 620) [2.03ms]
+
+ 0 pass
+ 76 filtered out
+ 3 fail
+Ran 3 tests across 2 files. [54.00ms]

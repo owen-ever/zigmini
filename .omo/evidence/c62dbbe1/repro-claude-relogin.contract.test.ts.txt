@@ -1,0 +1,80 @@
+// Scratch reproduction for work c62dbbe1 (not committed): a Claude CLI account "default" that needs sign-in, then the
+// gateway's re-login request (login_start with slotId) on the real installed engine in an isolated home.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { sanitizeProviderError } from "../../src/hub.ts";
+import { defaultChecker } from "../../src/security-check.ts";
+import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
+import { type Harness, startHarness, within } from "./harness.ts";
+
+const CLAUDE = "anthropic-subscription";
+const ENGINE = join(homedir(), ".zigmini/omo/5.1.79-zgw.18/node_modules/.bin/omo");
+const AUTH = {
+	[CLAUDE]: {
+		type: "oauth", access: "claude-sdk-oauth-managed", refresh: "claude-sdk-oauth-managed", expires: 4102444800000,
+		accounts: [{
+			name: "default", source: "login", store: "claude-cli", dirId: "scratchdir01", signedInAt: 1765000000000,
+			profile: { subscriptionType: "max", checkedAt: 1765000000000 }, signInRequired: "login_expired",
+		}],
+	},
+};
+
+let h: Harness;
+let gw: OmoClient;
+let accounts = "";
+const events: OmoEvent[] = [];
+const waiters: { pred: (e: OmoEvent) => boolean; resolve: (e: OmoEvent) => void }[] = [];
+function next(label: string, pred: (e: OmoEvent) => boolean, from: number): Promise<OmoEvent> {
+	const hit = events.slice(from).find(pred);
+	if (hit) return Promise.resolve(hit);
+	return within(new Promise<OmoEvent>((resolve) => { waiters.push({ pred: (e) => events.indexOf(e) >= from && pred(e), resolve }); }), label, 20_000);
+}
+
+beforeAll(async () => {
+	h = await startHarness({ fakeAuth: true, omoBin: ENGINE, agentFiles: { "auth.json": JSON.stringify(AUTH) } });
+	const ready = Promise.withResolvers<void>();
+	gw = new OmoClient(h.url, h.token, {
+		onEvent: (e) => { events.push(e); for (const w of [...waiters]) if (w.pred(e)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(e); } },
+		onStatus: (status, detail) => { if (status === "ready") ready.resolve(); else if (detail) ready.reject(new Error(detail)); },
+	}, crypto.randomUUID());
+	gw.start();
+	await within(ready.promise, "link ready", 20_000);
+	await gw.resumeUi();
+	accounts = (await gw.command<{ sessionId: string }>("open_session", { cwd: h.workDir, sessionPath: join(h.workDir, "accounts.jsonl") })).sessionId;
+}, 180_000);
+
+afterAll(async () => { gw?.stop(); await h?.stop(); }, 180_000);
+
+test("listing shows the account as needing sign-in", async () => {
+	const rows = (await gw.command<{ accounts: Record<string, unknown>[] }>("get_provider_accounts", { sessionId: accounts, provider: CLAUDE })).accounts;
+	console.log("ACCOUNTS", JSON.stringify(rows.map((r) => ({ name: r.name, store: r.store, signIn: r.signIn }))));
+});
+
+test("re-login with slotId (what app and web send) ends at once", async () => {
+	const from = events.length;
+	const t0 = Date.now();
+	await gw.command("login_start", { sessionId: accounts, provider: CLAUDE, slotId: "default" });
+	const end = await next("login end", (e) => e.type === "auth_login_end" && e.provider === CLAUDE, from);
+	const seen = events.slice(from).filter((e) => e.sessionId === accounts).map((e) => e.type);
+	console.log("RELOGIN_END", JSON.stringify({ ms: Date.now() - t0, success: end.success, error: end.error, frames: seen }));
+	console.log("SANITIZED", JSON.stringify(sanitizeProviderError(String(end.error ?? ""), defaultChecker())));
+	expect(end.success).toBe(false);
+}, 60_000);
+
+test("add path (no slotId) reaches the name prompt; typing default reaches the method select", async () => {
+	const from = events.length;
+	await gw.command("login_start", { sessionId: accounts, provider: CLAUDE });
+	const named = await next("name prompt", (e) => e.type === "extension_ui_request" && e.sessionId === accounts && (e.method === "input" || e.method === "select"), from);
+	console.log("FIRST_DIALOG", JSON.stringify({ method: named.method, title: named.title, message: named.message, placeholder: named.placeholder }));
+	const after = events.length;
+	await gw.command("extension_ui_response", { uiRequestId: named.id, sessionId: accounts, value: "default" });
+	const method = await next("method select", (e) => e.type === "extension_ui_request" && e.sessionId === accounts && e.id !== named.id && (e.method === "select" || e.method === "input"), after);
+	console.log("SECOND_DIALOG", JSON.stringify({ method: method.method, title: method.title, options: method.options }));
+	const endFrom = events.length;
+	await gw.command("login_cancel", { sessionId: accounts, provider: CLAUDE });
+	const end = await next("cancel end", (e) => e.type === "auth_login_end" && e.provider === CLAUDE, endFrom);
+	console.log("ADD_CANCEL_END", JSON.stringify({ success: end.success, error: end.error }));
+	const rows = (await gw.command<{ accounts: Record<string, unknown>[] }>("get_provider_accounts", { sessionId: accounts, provider: CLAUDE })).accounts;
+	console.log("ACCOUNTS_AFTER", JSON.stringify(rows.map((r) => ({ name: r.name, signIn: r.signIn }))));
+}, 60_000);

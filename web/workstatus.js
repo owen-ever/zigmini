@@ -41,10 +41,11 @@ onLanguageChange(() => {
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
 const WORK_STATES = new Set(["running", "waiting", "waiting_input", "unresponsive", "broken", "completed", "failed", "cancelled", "unknown"]);
 /**
- * Finished works are the only ones the user can clear from their slot. A broken card stays (bug 597): the gateway asks the
- * operator what to do through its inbox card, and the card leaves when the work moves on.
+ * Completed and cancelled works are the only ones the user can clear from their slot. A broken card stays (bug 597): the
+ * gateway asks the operator what to do through its inbox card, and the card leaves when the work moves on. A failed card stays
+ * too (bug 624): it leaves once main cancels the work or sends it a new instruction and the work ends cancelled or completed.
  */
-const FINISHED = new Set(["completed", "failed", "cancelled"]);
+const CLEARABLE = new Set(["completed", "cancelled"]);
 /** The watcher's reason line is short by contract; anything longer is cut here. */
 const NOTE_MAX = 160;
 const KIND_LABELS = { session: "workstatus.kind.session", work: "workstatus.kind.work" };
@@ -228,7 +229,7 @@ export function workStatusView(status, conversationTitles, now) {
 		owner: item.kind === "work" ? conversationTitles.get(item.conv) ?? item.conv : null,
 		updatedAt: item.updatedAt,
 		when: relativeTime(item.updatedAt, now),
-		finished: FINISHED.has(item.state),
+		clearable: CLEARABLE.has(item.state),
 		reported: item.reported ?? 0,
 		note: item.note ?? null,
 		model: item.model ?? null,
@@ -637,7 +638,7 @@ export function signalUserMessage(parts, motion) {
  * `reported`). Zig (the hub) is the main session: its ring turns while main is working and stands still otherwise. While
  * [motion] is on, Zig keeps shooting dots at running cards, a card whose signature changed gets a packet and a pulse, and a
  * work whose report Zig has just passed on sends a diamond from its card (or from below, waiting for a slot) into Zig. A
- * finished card is a button: activating it calls `parts.onDismiss(id)`.
+ * clearable card is a button: activating it calls `parts.onDismiss(id)`.
  */
 export function renderWorkStatus(parts, view, previous, motion) {
 	const { graph, caption, more, list, tip, region, onDismiss } = parts;
@@ -693,10 +694,10 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
 		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.assigned", { model: modelLine(node) })}${heavyText(node)}`;
-		const label = node.finished ? `${described}. ${t("workstatus.slot.clear")}` : described;
+		const label = node.clearable ? `${described}. ${t("workstatus.slot.clear")}` : described;
 		const g = svg("g", {
-			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
-			tabindex: "0", role: node.finished ? "button" : "img", "aria-label": label,
+			class: `ws-node ws-${node.state}${node.clearable ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
+			tabindex: "0", role: node.clearable ? "button" : "img", "aria-label": label,
 		});
 		g.append(svg("rect", { x: node.x + 0.5, y: node.y + 0.5, width: node.w - 1, height: node.h - 1, rx: 4, class: "ws-node-box" }));
 		g.append(svg("path", { d: brackets(node.x + 0.5, node.y + 0.5, node.w - 1, node.h - 1), class: "ws-node-frame" }));
@@ -709,10 +710,10 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		const extra = node.modelExtra;
 		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 75 : 79), class: `ws-node-model${node.model ? "" : " ws-node-model-none"}` }, fitLabel(node.modelText, MODEL_LINE_UNITS)));
 		if (extra) g.append(svg("text", { x: node.x + 9, y: node.y + 86, class: "ws-node-model ws-node-model-extra" }, fitLabel(extra, MODEL_LINE_UNITS)));
-		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 98 : 95), class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
+		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 98 : 95), class: "ws-node-when" }, node.clearable ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
 		if (node.heavyMark) g.append(heavyMarkNode(node.heavyMark));
 		tipOn(g, tip, region, node);
-		if (node.finished && onDismiss) {
+		if (node.clearable && onDismiss) {
 			g.addEventListener("click", () => onDismiss(node.id));
 			g.addEventListener("keydown", (event) => {
 				if (event.key !== "Enter" && event.key !== " ") return;

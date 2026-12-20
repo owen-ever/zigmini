@@ -1,0 +1,175 @@
+tree=c852a1addfe5fae40a4f99fbaa36e63427a77a66 disk_free_gib_before=36.2221
+MUTATION_SELECT base=25a3f6a0936a8cbdf9023bb6f637e3a0448439ac changed=22 files=364 selected=4 unknown=1 pathOnly=12
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)
+MUTATION_SELECTED attachment-engine.test.ts <- target test/fixtures/agent-isolation-candidate.manifest.json
+MUTATION_SELECTED engine-5179-fallback-restore.test.ts <- target host/omo-check/patches/omo-5.1.79-fallback-restore.patch; test code test/mutation/engine-5179-fallback-restore.test.ts; test code test/unit/engine-5179-fallback-restore.guards.ts
+MUTATION_SELECTED required-question-resume.test.ts <- target test/fixtures/agent-isolation-candidate.manifest.json
+MUTATION_ANCHORS checked=3292 missing=0 unchecked=45
+MUTATION_SEED seed=2067133819
+MUTANT routing killed line=204 statement-deletion: <deleted>
+MUTANT routing killed line=207 equality-flip: if (route !== undefined) return reply({ error: "not_found" }, 404);
+MUTANT routing killed line=204 equality-flip: if (path !== ACCOUNTS_STATUS_PATH) return req.method === "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=210 statement-deletion: <deleted>
+MUTANT routing killed line=199 negation-removal: if (trusted) {
+MUTANT routing killed line=201 statement-deletion: <deleted>
+MUTANT routing killed line=75 statement-deletion: <deleted>
+MUTANT routing killed line=196 statement-deletion: <deleted>
+MUTANT routing killed line=207 statement-deletion: <deleted>
+MUTANT routing killed line=210 equality-flip: if (denied === null) return denied;
+MUTANT routing killed line=204 equality-flip: if (path === ACCOUNTS_STATUS_PATH) return req.method !== "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=214 equality-flip: return reply(await run(owner, req.method !== "POST" ? await readBody(req) : {}));
+MUTANT routing killed line=196 return-change: if (!accountsRoute(path)) return "context_changed";
+MUTANT routing killed line=212 equality-flip: const run = req.method !== "GET" ? route.GET : req.method === "POST" ? route.POST : undefined;
+MUTANT routing killed line=212 equality-flip: const run = req.method === "GET" ? route.GET : req.method !== "POST" ? route.POST : undefined;
+MUTANT routing killed line=213 equality-flip: if (run !== undefined) return reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=214 statement-deletion: <deleted>
+MUTANT routing killed line=75 logical-flip: return within(path, ACCOUNTS_PATH) && within(path, APP_ACCOUNTS_PATH);
+MUTANT routing killed line=213 statement-deletion: <deleted>
+MUTANT routing killed line=216 statement-deletion: <deleted>
+MUTANT routing killed line=196 negation-removal: if (accountsRoute(path)) return null;
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" || (access.choice === "domain" || access.url.startsWith("https://"));
+MUTANT link killed line=80 logical-flip: if (access === null && access === "invalid") return false;
+MUTANT link killed line=80 boolean-flip: if (access === null || access === "invalid") return true;
+MUTANT link killed line=80 statement-deletion: <deleted>
+MUTANT link killed line=81 equality-flip: return access.choice !== "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 equality-flip: return access.choice === "tailscale" || (access.choice !== "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=80 equality-flip: if (access !== null || access === "invalid") return false;
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" && (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 statement-deletion: <deleted>
+MUTANT link killed line=80 equality-flip: if (access === null || access !== "invalid") return false;
+MUTANT login killed line=283 logical-flip: if (phone || this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
+MUTANT login killed line=283 statement-deletion: <deleted>
+MUTANT login killed line=284 equality-flip: const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId !== undefined ? {} : { slotId }) });
+MUTANT login killed line=299 equality-flip: if (typeof answer !== "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=285 statement-deletion: <deleted>
+MUTANT login killed line=299 equality-flip: if (typeof answer === "string" && view?.prompt?.method !== "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=299 statement-deletion: <deleted>
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" || view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=282 statement-deletion: <deleted>
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" && view?.prompt?.method === "select" || terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=300 statement-deletion: <deleted>
+MUTANT login killed line=283 equality-flip: if (phone && this.phoneMethods[provider] !== undefined) throw refusal("mac_only_method");
+MUTANT phone killed line=335 equality-flip: if (!(error instanceof AccountsError && error.code !== "prompt_gone")) throw error;
+MUTANT phone killed line=329 logical-flip: if (view === null && prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=329 logical-flip: if (view === null || prompt?.method !== "select" && this.deps.busy() !== null) return view;
+MUTANT phone killed line=330 equality-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) !== true);
+MUTANT phone killed line=330 boolean-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === false);
+MUTANT phone killed line=332 equality-flip: if (pick !== undefined) await this.deps.service.cancelLogin(owner);
+MUTANT phone killed line=329 statement-deletion: <deleted>
+MUTANT phone killed line=306 equality-flip: if (this.deps.service.view(owner)?.prompt?.method !== "select") throw refusal("mac_only_method");
+MUTANT phone killed line=335 negation-removal: if ((error instanceof AccountsError && error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=335 logical-flip: if (!(error instanceof AccountsError || error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=335 statement-deletion: <deleted>
+MUTANT phone killed line=308 statement-deletion: <deleted>
+MUTANT phone killed line=306 statement-deletion: <deleted>
+MUTANT phone killed line=329 equality-flip: if (view !== null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=337 statement-deletion: <deleted>
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method === "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method !== "select" || this.deps.busy() === null) return view;
+MUTANT listing killed line=276 statement-deletion: <deleted>
+MUTANT listing killed line=269 logical-flip: const accounts = provider.configured || provider.authType === "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType !== "oauth" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=272 logical-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" || this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=275 negation-removal: if (phone) return { providers: rows, login: this.deps.service.view(owner) };
+MUTANT listing killed line=275 statement-deletion: <deleted>
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" && this.phoneMethods[provider.id] === undefined } : {}), accounts,
+MUTANT listing killed line=131 statement-deletion: <deleted>
+MUTANT listing killed line=131 equality-flip: if (typeof check !== "object" || check !== null) return null;
+MUTANT listing killed line=131 equality-flip: if (typeof check === "object" || check === null) return null;
+MUTANT listing killed line=131 logical-flip: if (typeof check !== "object" && check === null) return null;
+MUTANT listing killed line=135 statement-deletion: <deleted>
+MUTANT listing killed line=134 equality-flip: for (const key of ["model", "outcome", "reason", "status", "at"]) if (row[key] === undefined) view[key] = row[key];
+MUTANT listing killed line=266 equality-flip: if (busy === null) throw new AccountsError("accounts_busy", 409, busy);
+MUTANT listing killed line=131 return-change: if (typeof check !== "object" || check === null) return "context_changed";
+MUTANT listing killed line=266 statement-deletion: <deleted>
+MUTANT listing killed line=269 equality-flip: const accounts = provider.configured && provider.authType !== "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT writes killed line=162 boolean-flip: "/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, true) },
+MUTANT writes killed line=161 boolean-flip: "": { GET: (owner) => this.listing(owner, true) },
+MUTANT writes killed line=171 boolean-flip: "/test": { POST: async (owner, body) => ({ ok: false, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
+MUTANT writes killed line=156 statement-deletion: <deleted>
+MUTANT status killed line=252 boolean-flip: this.stale = false;
+MUTANT status killed line=243 statement-deletion: <deleted>
+MUTANT status killed line=241 negation-removal: if (this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=241 logical-flip: if (!this.stale || this.deps.busy() !== null && !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=241 statement-deletion: <deleted>
+MUTANT status killed line=241 equality-flip: if (!this.stale || this.deps.busy() === null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=250 statement-deletion: <deleted>
+MUTANT status killed line=241 logical-flip: if (!this.stale && this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=253 statement-deletion: <deleted>
+MUTANT status killed line=247 boolean-flip: this.stale = true;
+MUTANT status killed line=240 statement-deletion: <deleted>
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: false, needsAttention: true };
+MUTANT status killed line=240 equality-flip: if (this.reading === null) return this.reading;
+MUTANT status killed line=241 negation-removal: if (!this.stale || this.deps.busy() !== null || this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=260 equality-flip: if (status === null) throw this.deps.busy() === null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=231 statement-deletion: <deleted>
+MUTANT status killed line=34 equality-flip: if (status !== null) return { ready: false, needsAttention: false };
+MUTANT status killed line=34 statement-deletion: <deleted>
+MUTANT status killed line=35 statement-deletion: <deleted>
+MUTANT status killed line=35 equality-flip: return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state !== "needs_attention") };
+MUTANT status killed line=260 equality-flip: if (status !== null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: true, needsAttention: false };
+MUTANT status killed line=260 statement-deletion: <deleted>
+MUTANT status killed line=261 statement-deletion: <deleted>
+MUTANT body killed line=111 statement-deletion: <deleted>
+MUTANT body killed line=124 statement-deletion: <deleted>
+MUTANT body killed line=119 statement-deletion: <deleted>
+MUTANT body killed line=124 return-change: if (value === null) return "context_changed";
+MUTANT body killed line=119 equality-flip: return body.name !== null ? null : text(body, "name");
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" || value === null && Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=110 logical-flip: if (typeof value !== "string" && value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=124 equality-flip: if (value !== null) return null;
+MUTANT body killed line=110 statement-deletion: <deleted>
+MUTANT body killed line=110 equality-flip: if (typeof value === "string" || value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name !== "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=115 equality-flip: return body[field] !== undefined ? undefined : text(body, field);
+MUTANT body killed line=125 negation-removal: if (!Array.isArray(value) || value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=110 equality-flip: if (typeof value !== "string" || value !== "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=100 equality-flip: value = raw !== "" ? {} : JSON.parse(raw);
+MUTANT body killed line=105 statement-deletion: <deleted>
+MUTANT body killed line=115 statement-deletion: <deleted>
+MUTANT body killed line=125 negation-removal: if (Array.isArray(value) || !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=104 statement-deletion: <deleted>
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" && name === "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) && !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=125 statement-deletion: <deleted>
+MUTANT body killed line=104 equality-flip: if (typeof value !== "object" || value !== null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=104 equality-flip: if (typeof value === "object" || value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT reply killed line=89 boolean-flip: return reply({ ok: true, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 equality-flip: return reply({ ok: false, error: error.code, ...(error.detail !== undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 statement-deletion: <deleted>
+MUTANT reply killed line=85 statement-deletion: <deleted>
+MUTATION_RESULT seed=2067133819 mutants=133 survived=0
+ 9 pass
+ 0 fail
+T5_MUTATION_SEED 2962297949
+T5_HOST_MUTATION_SEED 3708146305
+ 2 pass
+ 0 fail
+MUTATION_SEED seed=319203395 sample=3 candidates=10
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-fallback-restore.patch#equality-flip#0#+    if (state.recoveryRevision === undefined || !deps.recoveryRevision)","file":"host/omo-check/patches/omo-5.1.79-fallback-restore.patch","line":29,"operator":"equality-flip","killedBy":"5179 bug 641: a sign-in during a transient fallback reverts to the original model at the next turn boundary: the sign-in releases the original at the next turn boundary","verdict":"killed","ms":271}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-fallback-restore.patch#logical-flip#0#+    if (state.recoveryRevision === undefined || !deps.recoveryRevision)","file":"host/omo-check/patches/omo-5.1.79-fallback-restore.patch","line":29,"operator":"logical-flip","killedBy":"5179 bug 641: an episode without a recorded sign-in id is not released by a later one: Expected values to be strictly equal:","verdict":"killed","ms":271}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-fallback-restore.patch#own-level-dropped#0#+                [this._scopedThinkingLevel, \"session\"],","file":"host/omo-check/patches/omo-5.1.79-fallback-restore.patch","line":13,"operator":"own-level-dropped","killedBy":"5179 bug 641: a scoped session keeps its own level on the fallback model and back after a sign-in: Expected values to be strictly equal:","verdict":"killed","ms":271}
+MUTATION_RESULT seed=319203395 killed=3/3
+ 3 pass
+ 0 fail
+MUTATION_SEED seed=403555430 sample=15 candidates=84 excluded=2 omo=<cache>
+MUTANT {"file":"resume.js","line":78,"operator":"statement-deletion","before":"continue;","after":"","killedBy":"a resume marker without the flag (written before the patch) still ends the question: legacy marker: asked [\"g2\"], expected []"}
+MUTANT {"file":"resume.js","line":60,"operator":"statement-deletion","before":"settled.add(entry.data.requestId);","after":"","killedBy":"load: Unexpected }"}
+MUTANT {"file":"resume.js","line":47,"operator":"logical-flip","before":"if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")","after":"if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY || isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")","killedBy":"only an interrupted record, not a resume record, reopens a question that has a result: resume record with a result: asked [\"g15\"], expected []"}
+MUTANT {"file":"resume.js","line":81,"operator":"statement-deletion","before":"dangling.push(call);","after":"","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":52,"operator":"equality-flip","before":"if (!entry.message.isError && isRecord(details) && details.accepted === true && details.status === \"pending\") {","after":"if (!entry.message.isError && isRecord(details) && details.accepted === true && details.status !== \"pending\") {","killedBy":"an incomplete tool call and an optional question whose result is not an acceptance are not resumed: accepted: asked [], expected [\"g11a\"]"}
+MUTANT {"file":"resume.js","line":52,"operator":"logical-flip","before":"if (!entry.message.isError && isRecord(details) && details.accepted === true && details.status === \"pending\") {","after":"if (!entry.message.isError && isRecord(details) || details.accepted === true && details.status === \"pending\") {","killedBy":"an incomplete tool call and an optional question whose result is not an acceptance are not resumed: unavailable: asked [\"g11u\"], expected []"}
+MUTANT {"file":"resume.js","line":36,"operator":"statement-deletion","before":"settled.add(frame.requestId);","after":"","killedBy":"load: Unexpected }"}
+MUTANT {"file":"resume.js","line":57,"operator":"logical-flip","before":"entry.customType === ASK_USER_SETTLEMENT_ENTRY &&","after":"entry.customType === ASK_USER_SETTLEMENT_ENTRY ||","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 2: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":57,"operator":"equality-flip","before":"entry.customType === ASK_USER_SETTLEMENT_ENTRY &&","after":"entry.customType !== ASK_USER_SETTLEMENT_ENTRY &&","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 2: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":52,"operator":"negation-removal","before":"if (!entry.message.isError && isRecord(details) && details.accepted === true && details.status === \"pending\") {","after":"if (entry.message.isError && isRecord(details) && details.accepted === true && details.status === \"pending\") {","killedBy":"an incomplete tool call and an optional question whose result is not an acceptance are not resumed: error result: asked [\"g11e\"], expected []"}
+MUTANT {"file":"resume.js","line":47,"operator":"equality-flip","before":"if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")","after":"if (entry.type === \"custom\" && entry.customType !== ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")","killedBy":"a required question recorded as interrupted by a host shutdown is resumed although its abort result exists: interrupted: asked [], expected [\"g8\"]"}
+MUTANT {"file":"resume.js","line":126,"operator":"statement-deletion","before":"entry.detach();","after":"","killedBy":"a host shutdown records only live required questions as interrupted and their abort leaves no settlement: shutdown abort settled the question: [{\"requestId\":\"g9\",\"status\":\"cancelled\"}]"}
+MUTANT {"file":"resume.js","line":162,"operator":"negation-removal","before":"if (!request) {","after":"if (request) {","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]"}
+MUTANT {"file":"resume.js","line":158,"operator":"statement-deletion","before":"continue;","after":"","killedBy":"a question still pending in this process is not asked a second time: resume markers: [{\"toolCallId\":\"g5\",\"settlesDurably\":true},{\"toolCallId\":\"g5\",\"settlesDurably\":true}]"}
+MUTANT {"file":"resume.js","line":70,"operator":"equality-flip","before":"if (block?.type !== \"toolCall\" || block.incomplete === true)","after":"if (block?.type === \"toolCall\" || block.incomplete === true)","killedBy":"a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]"}
+MUTATION_RESULT seed=403555430 killed=15/15 ms=3691
+ 1 pass
+ 0 fail
+EXIT 0

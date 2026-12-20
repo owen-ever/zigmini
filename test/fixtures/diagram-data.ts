@@ -27,7 +27,28 @@ export const DIAGRAM_FIXTURES = [
 	{ id: "branching", source: branching },
 	{ id: "malformed", source: '```zigmini-diagram\n{"version":1,"nodes":[\n```' },
 	{ id: "unfinished", source: flowSource.slice(0, -4) },
-	{ id: "unsupported", source: fence({ ...flow, version: 2 }) },
+	{ id: "unsupported", source: fence({ ...flow, version: 3 }) },
+	{ id: "groups", source: fence({
+		version: 2, title: "Cache read",
+		groups: [{ id: "ui", label: "Client" }, { id: "gw", label: "Gateway" }, { id: "data", label: "Storage" }],
+		nodes: [
+			{ id: "client", label: "Browser", group: "ui" }, { id: "api", label: "API", group: "gw", changed: true },
+			{ id: "cache", label: "Cache", group: "gw" }, { id: "db", label: "Database", group: "data" }, { id: "log", label: "Audit log" },
+		],
+		edges: [
+			{ from: "client", to: "api", label: "request" }, { from: "api", to: "cache" },
+			{ from: "api", to: "db", label: "miss" }, { from: "db", to: "cache", bidirectional: true },
+		],
+	}) },
+	{ id: "loop", source: fence({
+		version: 2, title: "Answer with a retry loop",
+		nodes: [{ id: "q", label: "Question" }, { id: "n", label: "Answer" }, { id: "f", label: "Fix" }, { id: "c", label: "Check" }],
+		edges: [
+			{ from: "q", to: "n" }, { from: "n", to: "f" }, { from: "f", to: "q", label: "retry" },
+			{ from: "f", to: "c", label: "ok" }, { from: "c", to: "q", label: "again" },
+		],
+	}) },
+	{ id: "v1-label", source: fence({ ...flow, edges: [{ from: "request", to: "reply", label: "yes" }] }) },
 	{ id: "cyclic", source: fence({ ...flow, edges: [{ from: "request", to: "reply" }, { from: "reply", to: "request" }] }) },
 	{ id: "hostile", source: fence({
 		version: 1, title: "<script>not executable</script>",

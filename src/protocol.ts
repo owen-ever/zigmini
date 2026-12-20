@@ -11,6 +11,72 @@ export const ROTATION_HELD_MESSAGE: Text = {
 	ko: "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.",
 };
 
+/** Work 6f7ef2d9: the `error` code a forced new session of an agent conversation gets; only main has it. */
+export const FORCE_AGENT_UNSUPPORTED = "force_agent_unsupported";
+export const FORCE_AGENT_REFUSED: Text = {
+	en: "An agent conversation cannot be forced to a new session. Use New session.",
+	ko: "에이전트 대화는 강제 새 세션을 쓸 수 없습니다. 새 세션을 쓰세요.",
+};
+
+/** Work 6f7ef2d9: one background owner a forced new session carries over or stops. */
+export interface ForcePreviewItem {
+	readonly id: string;
+	readonly label?: string;
+	readonly startedAt?: string;
+}
+
+export const FORCE_BLOCKER_KINDS = [
+	"main_turn", "dialog", "question", "goal", "todo", "children", "eval_cells", "terminals", "tool_calls", "in_process_children", "other",
+] as const;
+export type ForceBlockerKind = (typeof FORCE_BLOCKER_KINDS)[number];
+/** Error code of a plain `conversation.rotate` that the engine-side checks held (a held turn keeps the code `turn_running`). */
+export const ROTATION_HELD_CODE = "rotation_held";
+
+/** Work 6f7ef2d9: the `conversation.force.preview` answer, shown in the confirm card before a forced new session. */
+export interface ForcePreview {
+	readonly available: boolean;
+	readonly reason: "agent" | "engine_not_ready" | "maintenance" | null;
+	readonly scheduled: { readonly requestedAt: string; readonly waitUntil: string | null } | null;
+	/** The forced new session waits for the running turn, then for open dialogs and questions. */
+	readonly turnRunning: boolean;
+	readonly dialogs: number;
+	readonly questions: number;
+	/**
+	 * Why a plain New session is held right now, in FORCE_BLOCKER_KINDS order; empty means it goes through. The New session
+	 * button shows the confirm card only when this is not empty (operator decision 2026-12-18, one button).
+	 */
+	readonly blockers: readonly ForceBlockerKind[];
+	/** The longest wait for background work in `cut` before the old session closes. */
+	readonly waitMs: number;
+	readonly carry: {
+		readonly works: number;
+		readonly decisions: number;
+		readonly goal: { readonly objective: string; readonly status: string } | null;
+		readonly todos: readonly { readonly phase: string; readonly content: string; readonly status: string }[];
+		/** Category children in their own process: they keep running and are reconnected to the new session. */
+		readonly children: readonly ForcePreviewItem[];
+	};
+	/** What ends when the old session closes. */
+	readonly cut: {
+		readonly cells: readonly ForcePreviewItem[];
+		readonly terminals: readonly ForcePreviewItem[];
+		readonly monitors: readonly ForcePreviewItem[];
+		readonly tools: readonly { readonly id: string; readonly name: string; readonly args: string }[];
+		readonly inProcess: readonly ForcePreviewItem[];
+		readonly other: readonly ForcePreviewItem[];
+	};
+	readonly unknown: readonly string[];
+}
+
+/** Work 6f7ef2d9: the live `session.force` event of a scheduled forced new session (never stored). */
+export interface SessionForceData {
+	readonly state: "scheduled" | "waiting" | "done" | "failed";
+	readonly requestedAt: string;
+	readonly waitUntil?: string;
+	readonly waiting?: readonly string[];
+	readonly message?: string;
+}
+
 export type Channel = "web" | "app" | "home" | "hud" | "discord" | "gateway";
 export type Trust = "owner" | "owner-voice" | "unknown" | "delegated";
 
@@ -201,7 +267,9 @@ export type ClientMessage =
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
 	// open: open the agent conversation's next session right after the rotation; any other present value is refused.
-	| { type: "conversation.rotate"; conv: string; open?: true }
+	// force (work 6f7ef2d9): schedule a forced new session of main; never together with open.
+	| { type: "conversation.rotate"; conv: string; open?: true; force?: true }
+	| { type: "conversation.force.preview"; conv: string }
 	| { type: "reminder.ack"; data: { id: string } }
 	| { type: "question.notification.ack"; data: { id: string } }
 	| { type: "reply.notification.ack"; data: { id: string } };

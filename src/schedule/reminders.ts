@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { NotionRoutines, NotionSchedule, type ScheduleEvent } from "./notion.ts";
 import type { Store } from "../store.ts";
+import { localDaysAround, localTimeAt, ROUTINE_TIME, utcOffset, weekday } from "./run-time.ts";
+
+export { utcOffset };
 
 /** What the phone gets in a `reminder` envelope (the app's contract). */
 export interface ReminderPayload {
@@ -43,13 +46,6 @@ const LOOKAHEAD_MS = 48 * 60 * 60 * 1000;
 const LATE_GRACE_MS = 30 * 60 * 1000;
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
 
-/** "+09:00" for Asia/Seoul at `at`. */
-export function utcOffset(timeZone: string, at: number): string {
-	const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
-	const m = /GMT([+-]\d{2}:\d{2})/.exec(name);
-	return m ? (m[1] as string) : "+00:00";
-}
-
 /** Reminder id changes when the event's time or lead changes, so a moved event gets a fresh reminder. */
 export function planReminders(events: ScheduleEvent[], opts: ReminderOptions): PlannedReminder[] {
 	const planned: PlannedReminder[] = [];
@@ -58,9 +54,8 @@ export function planReminders(events: ScheduleEvent[], opts: ReminderOptions): P
 		if (minutes < 0) continue;
 		let fireAt: number;
 		if (e.allDay) {
-			const day = e.start.slice(0, 10);
 			const hour = String(opts.allDayHour).padStart(2, "0");
-			fireAt = Date.parse(`${day}T${hour}:00:00${utcOffset(opts.timeZone, Date.parse(`${day}T12:00:00Z`))}`);
+			fireAt = localTimeAt(e.start.slice(0, 10), `${hour}:00`, opts.timeZone);
 		} else {
 			fireAt = Date.parse(e.start) - minutes * 60_000;
 		}
@@ -86,12 +81,6 @@ export interface Routine {
 	days?: number[];
 }
 
-const ROUTINE_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-function localDay(ms: number, timeZone: string): string {
-	return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(ms);
-}
-
 function routinePayload(r: Routine, id: string, fireAt: number, timeZone: string): ReminderPayload {
 	const offset = utcOffset(timeZone, fireAt);
 	const local = new Date(fireAt + offsetMinutes(offset) * 60_000).toISOString().slice(0, 19);
@@ -106,14 +95,13 @@ function offsetMinutes(offset: string): number {
 /** Every occurrence of the routines with a fire time in [from, to); the id carries the occurrence time. */
 export function planRoutines(routines: Routine[], from: number, to: number, timeZone: string): PlannedReminder[] {
 	const planned: PlannedReminder[] = [];
-	const days = new Set<string>();
-	for (let t = from - 24 * 60 * 60 * 1000; t <= to + 24 * 60 * 60 * 1000; t += 12 * 60 * 60 * 1000) days.add(localDay(t, timeZone));
+	const days = localDaysAround(from, to, timeZone);
 	for (const r of routines) {
 		if (!ROUTINE_TIME.test(r.time)) continue;
 		for (const day of days) {
-			const fireAt = Date.parse(`${day}T${r.time}:00${utcOffset(timeZone, Date.parse(`${day}T12:00:00Z`))}`);
+			const fireAt = localTimeAt(day, r.time, timeZone);
 			if (fireAt < from || fireAt >= to) continue;
-			if (r.days && !r.days.includes(new Date(Date.parse(`${day}T12:00:00Z`)).getUTCDay())) continue;
+			if (r.days && !r.days.includes(weekday(day))) continue;
 			const id = `routine:${r.id}@${new Date(fireAt).toISOString()}`;
 			planned.push({ id, fireAt, data: routinePayload(r, id, fireAt, timeZone) });
 		}
@@ -211,8 +199,9 @@ export class ReminderLoop {
 	}
 
 	/** A one-off phone notification (e.g. the nightly omo check), sent now and re-offered until a phone acks it. Muting at night is the app's job. */
-	notify(title: string, note: string, now: number): { sent: ReminderPayload } {
-		return { sent: this.sendNow(`notice:${new Date(now).toISOString()}`, title, note, now) };
+	// Improvement 477: a caller that sends several notices in one tick passes a key, so their ids (notice:<key>) never collide.
+	notify(title: string, note: string, now: number, key: string = new Date(now).toISOString()): { sent: ReminderPayload } {
+		return { sent: this.sendNow(`notice:${key}`, title, note, now) };
 	}
 
 	private sendNow(id: string, title: string, note: string, now: number): ReminderPayload {

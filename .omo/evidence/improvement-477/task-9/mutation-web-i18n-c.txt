@@ -1,0 +1,37 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation "web-i18n-c"
+슬롯 대기: mutation (사용 중: 28478)
+슬롯 대기: mutation (사용 중: 28478, 28637)
+슬롯 대기: mutation (사용 중: 28478, 28637)
+$ bun scripts/mutation-run.ts "web-i18n-c"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=29194
+MUTATION_RUN contract engine $CACHE/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/web-i18n-c.test.ts:
+MUTATION_SEED seed=1936208162 sample=16 candidates=55 excluded=0
+MUTATION_CONTROL ms=52 limit=10000
+MUTANT {"file":"web/commands.js","line":42,"operator":"boolean-flip","before":"if (OFF.has(rest)) return { kind: \"voice\", value: false };","after":"if (OFF.has(rest)) return { kind: \"voice\", value: true };","killedBy":"commands-english-names-of-the-status-devices-and-read-commands: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/wake.js","line":10,"operator":"statement-deletion","before":"if (!m || m.index > WAKE_MAX_OFFSET) return null;","after":"","killedBy":"wake-and-cancel-words-work-in-both-languages: Expected values to be strictly equal:"}
+MUTANT {"file":"web/voice.js","line":73,"operator":"logical-flip","before":"if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {","after":"if (status === null || typeof status !== \"object\" || status.installable !== true && status.installed === true) {","killedBy":"voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/voice.js","line":73,"operator":"logical-flip","before":"if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {","after":"if (status === null || typeof status !== \"object\" && status.installable !== true || status.installed === true) {","killedBy":"voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/wake.js","line":11,"operator":"statement-deletion","before":"return { command: text.slice(m.index + m[0].length).trim() };","after":"","killedBy":"wake-and-cancel-words-work-in-both-languages: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/voice.js","line":90,"operator":"statement-deletion","before":"if (!voiceEnabled) return VOICE_OFF_STATUS_LINE;","after":"","killedBy":"voice-texts-follow-the-ui-language: Expected values to be strictly equal:"}
+MUTANT {"file":"web/lastsent.js","line":36,"operator":"negation-removal","before":"if (!rec) return \"\";","after":"if (rec) return \"\";","killedBy":"last-sent-strip-follows-the-ui-language: Expected values to be strictly equal:"}
+MUTANT {"file":"web/voice.js","line":77,"operator":"equality-flip","before":"if (progress.state === \"running\") return { hidden: false, text: t(\"voice.install.running\", { index: progress.index, total: progress.total, message: progress.message }), disabled: true };","after":"if (progress.state !== \"running\") return { hidden: false, text: t(\"voice.install.running\", { index: progress.index, total: progress.total, message: progress.message }), disabled: true };","killedBy":"voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/lastsent.js","line":36,"operator":"statement-deletion","before":"if (!rec) return \"\";","after":"","killedBy":"last-sent-strip-follows-the-ui-language: null is not an object (evaluating 'rec.images')"}
+MUTANT {"file":"web/commands.js","line":42,"operator":"statement-deletion","before":"if (OFF.has(rest)) return { kind: \"voice\", value: false };","after":"","killedBy":"commands-english-names-of-the-status-devices-and-read-commands: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/voice.js","line":73,"operator":"boolean-flip","before":"if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {","after":"if (status === null || typeof status !== \"object\" || status.installable !== false || status.installed === true) {","killedBy":"voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/voice.js","line":92,"operator":"statement-deletion","before":"return t(\"voice.status.line\", { tts: onOff(tts), wake: onOff(wake), clap: onOff(clap) });","after":"","killedBy":"voice-install-progress-and-retry-text: Expected values to be strictly equal:"}
+MUTANT {"file":"web/voice.js","line":79,"operator":"boolean-flip","before":"return { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };","after":"return { hidden: true, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };","killedBy":"voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/voice.js","line":73,"operator":"logical-flip","before":"if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {","after":"if (status === null && typeof status !== \"object\" || status.installable !== true || status.installed === true) {","killedBy":"voice-texts-follow-the-ui-language: null is not an object (evaluating 'status.installable')"}
+MUTANT {"file":"web/commands.js","line":41,"operator":"boolean-flip","before":"if (ON.has(rest)) return { kind: \"voice\", value: true };","after":"if (ON.has(rest)) return { kind: \"voice\", value: false };","killedBy":"commands-english-names-of-the-status-devices-and-read-commands: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/voice.js","line":79,"operator":"boolean-flip","before":"return { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };","after":"return { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: true };","killedBy":"voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1936208162 killed=16/16 ms=1530
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-scheduled-runs-477-4bbda703-t9/.omo/evidence/mutation/2026-12-17T082748.763Z-web-i18n-c-seed1936208162.json
+(pass) the English/Korean text guard tests kill a seeded sample of code mutants of the commands, wake, lastsent, workid and voice web modules [1532.45ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.56s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2

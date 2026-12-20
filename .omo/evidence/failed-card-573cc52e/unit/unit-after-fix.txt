@@ -1,0 +1,65 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/work-failed-card.test.ts:
+(pass) failed work card guard: the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear [27.79ms]
+(pass) failed work card guard: a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable [11.93ms]
+(pass) failed work card guard: main's new instruction makes a failed work active again in the same slot, and it clears once it completes [11.01ms]
+(pass) failed work card guard: a failed work an older gateway let the operator clear stays off the slots, and one that failed while waiting shows in the next free slot [13.05ms]
+(pass) failed work card guard: the web board offers clearing only on completed and cancelled cards; failed, broken and running cards are not buttons [0.41ms]
+
+test/unit/work-status.test.ts:
+(pass) sessions and works map to display states, running first and finished last, with no private fields [13.02ms]
+(pass) finished works keep only the most recent ones while unfinished works are never dropped [13.64ms]
+(pass) the feed publishes one frame per actual change with an increasing revision and coalesces triggers [11.11ms]
+(pass) empty heavy source does not change the serialized board [10.05ms]
+(pass) heavy use reaches both work projections and the main card but not unowned commands [9.69ms]
+(pass) bug 558: a sub-task's heavy use shows on the card of the work or main session at the root of its session [11.23ms]
+(pass) started works fill six slots in start order, the rest wait as a count, and finished works keep their slots [11.32ms]
+(pass) clearing a finished work empties its slot for the next started work; unfinished works cannot be cleared [11.52ms]
+(pass) a full board places queued works in start order as slots are cleared, and the slots survive a gateway restart [11.91ms]
+(pass) a work's reported rises when main publishes its report to the user, never for received or observation updates [11.91ms]
+(pass) the board shows the watcher's verdicts: unresponsive and broken carry their reason, neither can be cleared, and a run brings it back [11.13ms]
+(pass) a work waiting on running sub-tasks is one quiet 하위 작업 대기 on the board, short wakes included [11.21ms]
+(pass) a real Hub reports its main session as unknown until activity recovery completes, then idle [12.27ms]
+
+test/unit/work-state-line-web.test.ts:
+(pass) guard (unmutated) work card state line: every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages [1.10ms]
+(pass) guard (unmutated) work card state line: the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size [0.21ms]
+(pass) guard (unmutated) work card state line: a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail [0.04ms]
+
+test/unit/work-broken-card.test.ts:
+(pass) broken work card guard: the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one [22.53ms]
+(pass) broken work card guard: a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume [15.47ms]
+(pass) broken work card guard: the operator's answer goes to main as a ZGW_DECISION_COMMAND with the broken-work instructions, and a recheck is refused [19.67ms]
+(pass) broken work card guard: keep waiting: the same breakage is not asked again, also after a restart; life after the answer and a new breakage ask again [27.20ms]
+(pass) broken work card guard: a work that shows life again closes its open card, and breaking again on the same command opens a new one [86.03ms]
+(pass) broken work card guard: a restart while broken keeps the one open card until the work shows life, and a report is life [32.86ms]
+(pass) broken work card guard: a newer command closes the open card of the older one, and a work that ends closes its open card [32.52ms]
+
+test/unit/work-status-web.test.ts:
+(pass) the region's hide/show choice survives a reload in the browser's storage and shows by default [0.03ms]
+(pass) the snapshot is the baseline and only a strictly newer frame of the same connection replaces it [0.35ms]
+(pass) an older gateway without workStatus stays unavailable and malformed entries are dropped at the boundary [0.14ms]
+(pass) main stays the publisher, the six slots keep their gateway positions, and waiting works show as a count [0.16ms]
+(pass) every slot has a fixed place inside the drawing, larger than before, and no two cards overlap [0.48ms]
+(pass) the hub shoots only at running cards, each shot ends on its card's edge, and several cards take turns [0.19ms]
+(pass) a report Zig passes on comes from its work's card, or from below for a waiting work, and never on a first render [0.25ms]
+(pass) a work waiting on its sub-tasks reads as one 하위 작업 대기 card, and the hint is kept only on a waiting work [0.07ms]
+(pass) card titles wrap to two lines and shorten only beyond that [0.04ms]
+(pass) labels cover every state and times read as relative Korean text [0.03ms]
+(pass) the watcher's unresponsive and broken states parse with their reason line; neither card can be cleared [0.09ms]
+(pass) a heavy slot mark comes and goes with the gateway's frames and moves nothing on its card [0.43ms]
+(pass) each language words a held slot and a wait apart and keeps the detail of the use [0.09ms]
+(pass) guard (unmutated) heavy slot mark: valid-heavy-uses-parse-and-malformed-ones-drop [0.17ms]
+(pass) guard (unmutated) heavy slot mark: a-row-carries-its-uses-and-one-detail-line-for-each [0.20ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-names-the-first-held-kind-and-counts-the-other-uses [0.09ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-is-as-wide-as-its-label-and-a-long-kind-is-cut-to-the-room [0.12ms]
+(pass) guard (unmutated) heavy slot mark: a-held-slot-is-a-filled-tag-a-wait-a-dashed-one-and-no-use-draws-nothing-new [11.95ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-stays-inside-its-card-clear-of-the-title-and-the-state-line [1.15ms]
+(pass) guard (unmutated) heavy slot mark: the-card-detail-lists-each-use-and-the-spoken-label-ends-with-them [0.26ms]
+(pass) guard (unmutated) heavy slot mark: the-main-session-mark-hangs-under-the-hub-with-its-detail [0.46ms]
+
+ 49 pass
+ 0 fail
+ 512 expect() calls
+Ran 49 tests across 5 files. [614.00ms]

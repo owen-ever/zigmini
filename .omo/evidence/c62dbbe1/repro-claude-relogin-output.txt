@@ -1,0 +1,20 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test "test/contract/scratch-c62dbbe1-relogin.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/scratch-c62dbbe1-relogin.contract.test.ts:
+ACCOUNTS [{"name":"default","store":"claude-cli","signIn":"needs_sign_in"}]
+(pass) listing shows the account as needing sign-in [79.59ms]
+RELOGIN_END {"ms":2,"success":false,"error":"OAuth account not found: default","frames":["auth_login_end"]}
+SANITIZED "OAuth account not found: default"
+(pass) re-login with slotId (what app and web send) ends at once [2.59ms]
+FIRST_DIALOG {"method":"input","title":"Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it)","placeholder":"account-2"}
+SECOND_DIALOG {"method":"select","title":"Select Anthropic login method:","options":["Browser login (default)","Copy code login (headless)"]}
+ADD_CANCEL_END {"success":false,"error":"Login cancelled"}
+ACCOUNTS_AFTER [{"name":"default","signIn":"needs_sign_in"}]
+(pass) add path (no slotId) reaches the name prompt; typing default reaches the method select [4.99ms]
+
+ 3 pass
+ 0 fail
+ 1 expect() calls
+Ran 3 tests across 1 file. [4.72s]
+EXIT 0

@@ -1,0 +1,173 @@
+{
+  "target": "web/tour.js \"export const TOUR_STEPS\", web/tour.js \"const reveal = (current) => {\", web/tour.js \"const prepareHits = () => {\" against test/unit/tour-web.test.ts (scratch check)",
+  "seed": 1077178602,
+  "candidates": 18,
+  "ran": 18,
+  "killed": 18,
+  "ms": 4162,
+  "survivors": [],
+  "results": [
+    {
+      "file": "web/tour.js",
+      "line": 270,
+      "operator": "statement-deletion",
+      "before": "return !covered(first);",
+      "after": "",
+      "killed": true,
+      "by": "tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays,"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 259,
+      "operator": "negation-removal",
+      "before": "if (!doc.querySelector(\"#agents:not([hidden])\")) doc.querySelector(\"#toggle-agents\")?.click();",
+      "after": "if (doc.querySelector(\"#agents:not([hidden])\")) doc.querySelector(\"#toggle-agents\")?.click();",
+      "killed": true,
+      "by": "tour-web guard: the agent step goes back to the agent list when the agents dialog opens on the editor [20.30ms]"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 263,
+      "operator": "negation-removal",
+      "before": "if (current.opens === \"settings\" && !doc.querySelector(\"#settings:not([hidden])\")) doc.querySelector(\"#toggle-settings\")?.click();",
+      "after": "if (current.opens === \"settings\" && doc.querySelector(\"#settings:not([hidden])\")) doc.querySelector(\"#toggle-settings\")?.click();",
+      "killed": true,
+      "by": "tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the clic"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 292,
+      "operator": "equality-flip",
+      "before": "if (mode === \"next\") {",
+      "after": "if (mode !== \"next\") {",
+      "killed": true,
+      "by": "tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays,"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 288,
+      "operator": "number-shift",
+      "before": "el.setAttribute(\"tabindex\", \"0\");",
+      "after": "el.setAttribute(\"tabindex\", \"1\");",
+      "killed": true,
+      "by": "tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter "
+    },
+    {
+      "file": "web/tour.js",
+      "line": 38,
+      "operator": "boolean-flip",
+      "before": "Object.freeze({ id: \"input\", target: \"#input\", advance: \"input\", next: true }),",
+      "after": "Object.freeze({ id: \"input\", target: \"#input\", advance: \"input\", next: false }),",
+      "killed": true,
+      "by": "tour-web guard: the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음 [3"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 258,
+      "operator": "equality-flip",
+      "before": "if (current.opens === \"agents\") {",
+      "after": "if (current.opens !== \"agents\") {",
+      "killed": true,
+      "by": "tour-web guard: the agent step goes back to the agent list when the agents dialog opens on the editor [17.75ms]"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 263,
+      "operator": "logical-flip",
+      "before": "if (current.opens === \"settings\" && !doc.querySelector(\"#settings:not([hidden])\")) doc.querySelector(\"#toggle-settings\")?.click();",
+      "after": "if (current.opens === \"settings\" || !doc.querySelector(\"#settings:not([hidden])\")) doc.querySelector(\"#toggle-settings\")?.click();",
+      "killed": true,
+      "by": "tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the clic"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 40,
+      "operator": "boolean-flip",
+      "before": "Object.freeze({ id: \"profile\", target: \"#owner-profile\", advance: \"edit\", drawer: true }),",
+      "after": "Object.freeze({ id: \"profile\", target: \"#owner-profile\", advance: \"edit\", drawer: false }),",
+      "killed": true,
+      "by": "tour-web guard: the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음 [3"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 268,
+      "operator": "logical-flip",
+      "before": "if (current.drawer && covered(first)) app()?.classList.add(\"tour-drawer\");",
+      "after": "if (current.drawer || covered(first)) app()?.classList.add(\"tour-drawer\");",
+      "killed": true,
+      "by": "tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter "
+    },
+    {
+      "file": "web/tour.js",
+      "line": 260,
+      "operator": "negation-removal",
+      "before": "if (!doc.querySelector(current.target)) doc.querySelector(\"#agents-nav-list\")?.click();",
+      "after": "if (doc.querySelector(current.target)) doc.querySelector(\"#agents-nav-list\")?.click();",
+      "killed": true,
+      "by": "tour-web guard: the agent step goes back to the agent list when the agents dialog opens on the editor [18.21ms]"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 270,
+      "operator": "negation-removal",
+      "before": "return !covered(first);",
+      "after": "return covered(first);",
+      "killed": true,
+      "by": "tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays,"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 263,
+      "operator": "equality-flip",
+      "before": "if (current.opens === \"settings\" && !doc.querySelector(\"#settings:not([hidden])\")) doc.querySelector(\"#toggle-settings\")?.click();",
+      "after": "if (current.opens !== \"settings\" && !doc.querySelector(\"#settings:not([hidden])\")) doc.querySelector(\"#toggle-settings\")?.click();",
+      "killed": true,
+      "by": "tour-web guard: the 예약 실행 step opens Settings when the dialog is closed and never presses the button of a dialog that is already open"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", next: true, drawer: true }),",
+      "after": "Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", next: true, drawer: false }),",
+      "killed": true,
+      "by": "tour-web guard: the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음 [2"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 257,
+      "operator": "boolean-flip",
+      "before": "root.hidden = true;",
+      "after": "root.hidden = false;",
+      "killed": true,
+      "by": "tour-web guard: the next target is checked with the tour hidden, so the tour's own shade never counts as covering it [10.15ms]"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", next: true, drawer: true }),",
+      "after": "Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", next: false, drawer: true }),",
+      "killed": true,
+      "by": "tour-web guard: the nine steps keep the operator's order, each with its real element, the way it ends and whether it also shows 다음 [3"
+    },
+    {
+      "file": "web/tour.js",
+      "line": 285,
+      "operator": "equality-flip",
+      "before": "if (mode === \"click\") {",
+      "after": "if (mode !== \"click\") {",
+      "killed": true,
+      "by": "tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter "
+    },
+    {
+      "file": "web/tour.js",
+      "line": 287,
+      "operator": "logical-flip",
+      "before": "if (el.disabled || el.matches(FOCUSABLE)) continue;",
+      "after": "if (el.disabled && el.matches(FOCUSABLE)) continue;",
+      "killed": true,
+      "by": "tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the clic"
+    }
+  ]
+}

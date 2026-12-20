@@ -1,0 +1,3 @@
+{"transcript":"child-transcript-x-before-reopen-0.jsonl","lastLine":"custom/session-lifecycle","finishedText":"CHILD_DONE:e86-x-first","role":"assistant","stopReason":"stop","needsContinuation":false}
+{"transcript":"child-transcript-x-after-reopen-0.jsonl","lastLine":"custom/session-lifecycle","finishedText":"CHILD_DONE:e86-x-first","role":"assistant","stopReason":"stop","needsContinuation":false}
+{"transcript":"child-transcript-control-0.jsonl","lastLine":"custom/session-lifecycle","finishedText":"CHILD_DONE:e86-control","role":"assistant","stopReason":"stop","needsContinuation":false}

@@ -1,0 +1,117 @@
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -29,7 +29,7 @@
+ import { ContinueFromLeafError } from "../../core/continue-from-leaf.js";
+ import { listCredentialAccounts, orderCredentialAccounts } from "../../core/credential-account-order.js";
+ import { CredentialAccountNotFoundError, resetCredentialAccount } from "../../core/credential-account-reset.js";
+-import { pinCredentialAccount, removeCredentialAccount, selectedOAuthAccount } from "../../core/credential-accounts.js";
++import { isClaudeCliAccount, pinCredentialAccount, removeCredentialAccount, selectedOAuthAccount } from "../../core/credential-accounts.js";
+ import { AssistantEditError, SessionStreamingError } from "../../core/edited-assistant-message.js";
+ import { UserEditError } from "../../core/edited-user-message.js";
+ import { emitProviderAccountsChanged, subscribeProviderAccountEvents, } from "../../core/extensions/builtin/anthropic-subscription/account-events.js";
+@@ -74,7 +74,7 @@
+ import { COMPACT_TRANSPORT_METHODS, compactTransportDisabled } from "./compact-transport-refusal.js";
+ import { runHoldInput } from "./held-input-commands.js";
+ import { HostSessionControl } from "./host-session-control.js";
+-import { createRpcLoginPromptCallbacks } from "./login-prompts.js";
++import { createRpcLoginPromptCallbacks, loginEndError } from "./login-prompts.js";
+ import { answerMemoryReport } from "./memory-report-command.js";
+ import { readProjectSettings, readProjectTrust, writeProjectSetting, writeProjectTrust, } from "./project-workspace-commands.js";
+ import { readProjectFile, writeProjectFile } from "./project-file-commands.js";
+@@ -961,8 +961,13 @@
+                 },
+                 signal: controller.signal,
+             };
++            // zigmini bug 618: Continue with ChatGPT needs this installation's device ID, as the terminal /login passes it.
++            const getDeviceId = () => session.settingsManager.getOrCreateDeviceId();
+             if (slotId !== undefined) {
+-                const reauthorize = selectedOAuthAccount(authStorage, provider, slotId);
++                // zigmini bug 617: a Claude CLI account has no token to re-authorize; its provider's login signs it in again.
++                const reauthorize = isClaudeCliAccount(authStorage, provider, slotId)
++                    ? undefined
++                    : selectedOAuthAccount(authStorage, provider, slotId);
+                 await session.modelRuntime.login(provider, "oauth", {
+                     signal: controller.signal,
+                     prompt: async (prompt) => {
+@@ -989,11 +994,11 @@
+                                 break;
+                         }
+                     },
+-                }, { reauthorize, reauthorizeSlot: slotId });
++                }, { ...(reauthorize === undefined ? {} : { reauthorize }), reauthorizeSlot: slotId, getDeviceId });
+                 emitProviderAccountsChanged(provider);
+             }
+             else {
+-                await authStorage.login(provider, callbacks);
++                await authStorage.login(provider, callbacks, { getDeviceId });
+             }
+             session.modelRegistry.refresh();
+             emitProviderAccountsChanged(provider, "login");
+@@ -1004,8 +1009,7 @@
+             outputEvent({ type: "auth_login_end", provider, success: true, ...replacement, ...signedIn });
+         }
+         catch (loginError) {
+-            const message = loginError instanceof Error ? loginError.message : String(loginError);
+-            outputEvent({ type: "auth_login_end", provider, success: false, error: message });
++            outputEvent({ type: "auth_login_end", provider, success: false, error: loginEndError(loginError, controller.signal) });
+         }
+         finally {
+             // Release any dialog still pending so it can never outlive the login.
+--- a/@code-yeongyu/senpi/dist/core/auth-storage.js
++++ b/@code-yeongyu/senpi/dist/core/auth-storage.js
+@@ -951,7 +951,7 @@
+         return (this.extensionOAuthProviders.get(providerId) ??
+             builtinProviders().find((provider) => provider.id === providerId)?.auth.oauth);
+     }
+-    async login(providerId, callbacks) {
++    async login(providerId, callbacks, options) {
+         const oauth = this.oauthAuth(providerId);
+         if (!oauth)
+             throw new Error(`Unknown OAuth provider: ${providerId}`);
+@@ -962,7 +962,8 @@
+             notify: (event) => this.handleLegacyEvent(event, callbacks),
+         };
+         const before = this.get(providerId);
+-        const credential = await oauth.login(interaction);
++        // zigmini bug 618: the caller's login options (the device ID Continue with ChatGPT needs) reach the provider.
++        const credential = await oauth.login(interaction, options);
+         this.set(providerId, credential);
+         if (this.authPath === undefined)
+             return;
+--- a/@code-yeongyu/senpi/dist/core/credential-accounts.js
++++ b/@code-yeongyu/senpi/dist/core/credential-accounts.js
+@@ -96,6 +96,16 @@
+     if (credential?.type !== "oauth")
+         throw new Error(`OAuth account not found: ${name}`);
+     return credential;
++}
++/**
++ * zigmini bug 617: a Claude CLI account keeps its sign-in in its own Claude Code dir, not in its slot, so it projects to no
++ * OAuth credential and `selectedOAuthAccount` cannot name it. Its re-login is the provider's own login for that name.
++ */
++export function isClaudeCliAccount(storage, provider, name) {
++    assertValidAccountName(name);
++    const stored = storage.get(provider);
++    return stored?.type === "oauth" && Array.isArray(stored.accounts) &&
++        stored.accounts.some((slot) => typeof slot === "object" && slot !== null && slot.name === name && stringField(slot, "store") === "claude-cli");
+ }
+ function pooledFrom(credential) {
+     return credential === undefined ? undefined : credential;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js
+@@ -44,4 +44,14 @@
+         },
+     };
+ }
++/**
++ * zigmini bug 618: the error of a login's auth_login_end. A login its client cancelled (login_cancel, or a newer
++ * login_start of the same provider) ends "Login cancelled" like a released dialog, whatever the abort raised: a re-login
++ * through ModelRuntime.login rejects with the signal's own AbortError ("The operation was aborted.").
++ */
++export function loginEndError(error, cancelSignal) {
++    if (cancelSignal.aborted)
++        return "Login cancelled";
++    return error instanceof Error ? error.message : String(error);
++}
+ //# sourceMappingURL=login-prompts.js.map
+\ No newline at end of file

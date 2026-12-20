@@ -1,0 +1,99 @@
+{
+  "seed": 1156952855,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 2652,
+  "results": [
+    {
+      "id": "src/engine/original-input.ts#logical-flip#2#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" || v.receiptId !== \"\" &&",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 291
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#if (fields.text === \"\") return null;",
+      "file": "src/engine/original-input.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (fields.text === \"\") return null;",
+      "after": "",
+      "killedBy": "accepted body and decision answers retain receipt: definitely-unsent documents replay their body, not the document wrapper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#0#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin !== \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/hub.ts#return-change#0#return null;",
+      "file": "src/hub.ts",
+      "line": 2806,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: false == true",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#typeof data.input_id === \"string\") return data.input_id;",
+      "file": "src/hub.ts",
+      "line": 2804,
+      "operator": "equality-flip",
+      "before": "\t\t\t\ttypeof data.input_id === \"string\") return data.input_id;",
+      "after": "\t\t\t\ttypeof data.input_id !== \"string\") return data.input_id;",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#route: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 2794,
+      "operator": "equality-flip",
+      "before": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "after": "\t\t\troute: typeof reason !== \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 285
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#1#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId === \"string\" || v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 296
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#await this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });",
+      "file": "src/hub.ts",
+      "line": 1330,
+      "operator": "boolean-flip",
+      "before": "\t\tawait this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });",
+      "after": "\t\tawait this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: false, originalText: data.text });",
+      "killedBy": "accepted body and decision answers retain receipt: a decision-inbox answer to main sends the stored record text: false == true",
+      "verdict": "killed",
+      "ms": 182
+    }
+  ],
+  "survivors": []
+}

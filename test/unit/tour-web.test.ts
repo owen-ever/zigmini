@@ -9,7 +9,7 @@ import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { GUARDS } from "./tour-web.guards.ts";
 
 // Plan agent-ux todo 23: the first-run tour of the app (web/tour.js). The decisions are guarded in tour-web.guards.ts;
-// this file checks the page it is bound to: the eight targets, the settings button, the single start at boot behind the
+// this file checks the page it is bound to: the nine targets, the settings button, the single start at boot behind the
 // done flag, the stylesheet's stacking and phone drawer, the typings and the dictionary.
 
 const ROOT = join(import.meta.dir, "../..");
@@ -22,8 +22,8 @@ afterEach(() => setLanguage("en"));
 
 for (const guard of GUARDS) test(`tour-web guard: ${guard.name}`, () => guard.run(web));
 
-test("every target of the eight steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog", () => {
-	expect(web.TOUR_STEPS).toHaveLength(8);
+test("every target of the nine steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog", () => {
+	expect(web.TOUR_STEPS).toHaveLength(9);
 	for (const step of web.TOUR_STEPS) {
 		for (const selector of step.target.split(",").map((part) => part.trim())) {
 			expect(selector).toMatch(/^#[a-z-]+$/);
@@ -91,30 +91,32 @@ test("gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter
 	};
 	const enter = () => { press(page.doc, page.doc.activeElement, "Enter"); page.win.flush(); };
 	tour.start();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["1/8", "input", ["text-btn tour-next", "text-btn tour-skip", "input"]]);
+	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["1/9", "input", ["text-btn tour-next", "text-btn tour-skip", "input"]]);
 	enter();
-	expect([count(), page.sent()]).toEqual(["1/8", []]);
+	expect([count(), page.sent()]).toEqual(["1/9", []]);
 	typeText(page.doc, page.input, "ㄱ");
 	page.win.flush();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["2/8", "main", ["면접관", "text-btn tour-next", "text-btn tour-skip", "main"]]);
+	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["2/9", "main", ["면접관", "text-btn tour-next", "text-btn tour-skip", "main"]]);
 	enter();
-	expect([count(), page.selected(), name(page.doc.activeElement), cycle()]).toEqual(["3/8", ["main"], "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
+	expect([count(), page.selected(), name(page.doc.activeElement), cycle()]).toEqual(["3/9", ["main"], "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
 	enter();
-	expect([count(), page.nicknames(), name(page.doc.activeElement), cycle()]).toEqual(["4/8", [], "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
+	expect([count(), page.nicknames(), name(page.doc.activeElement), cycle()]).toEqual(["4/9", [], "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
 	press(page.doc, page.doc.activeElement, "Tab", true);
 	expect(name(page.doc.activeElement)).toBe("text-btn tour-skip");
 	press(page.doc, page.doc.activeElement, "Tab", true);
 	expect(name(page.doc.activeElement)).toBe("text-btn tour-next");
 	const onShield = press(page.doc, page.rotate, "Enter");
-	expect([onShield.down.defaultPrevented, page.rotated(), count(), page.rotate.hasAttribute("inert")]).toEqual([true, 0, "4/8", true]);
+	expect([onShield.down.defaultPrevented, page.rotated(), count(), page.rotate.hasAttribute("inert")]).toEqual([true, 0, "4/9", true]);
 	enter();
-	expect([count(), page.rotated(), name(page.doc.activeElement), cycle()]).toEqual(["5/8", 0, "toggle-inbox", ["text-btn tour-skip", "toggle-inbox"]]);
+	expect([count(), page.rotated(), name(page.doc.activeElement), cycle()]).toEqual(["5/9", 0, "toggle-inbox", ["text-btn tour-skip", "toggle-inbox"]]);
 	enter();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["6/8", "toggle-agents", ["text-btn tour-skip", "toggle-agents"]]);
+	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["6/9", "toggle-agents", ["text-btn tour-skip", "toggle-agents"]]);
 	enter();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["7/8", "pe-new", ["text-btn tour-skip", "pe-new"]]);
+	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["7/9", "pe-new", ["text-btn tour-skip", "pe-new"]]);
 	enter();
-	expect([count(), page.editorOpened(), name(page.doc.activeElement), cycle()]).toEqual(["8/8", 1, "toggle-settings", ["text-btn tour-skip", "toggle-settings"]]);
+	expect([count(), page.editorOpened(), name(page.doc.activeElement), cycle()]).toEqual(["8/9", 1, "toggle-settings", ["text-btn tour-skip", "toggle-settings"]]);
+	enter();
+	expect([count(), page.settings.hidden, name(page.doc.activeElement), cycle()]).toEqual(["9/9", false, "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
 	enter();
 	expect([tour.active(), page.settings.hidden, page.storage.getItem("zgw.tour.done"), page.rotated(), page.sent()]).toEqual([false, false, "1", 0, []]);
 	expect([page.doc.querySelectorAll("[data-tour-focus], [data-tour-inert], [inert]"), page.nicknames()]).toEqual([[], []]);
@@ -140,7 +142,7 @@ test("the tour dictionary has the same keys, no blank text and the same placehol
 	for (const key of Object.keys(tourStrings.en)) expect(names(tourStrings.ko[key]!), key).toEqual(names(tourStrings.en[key]!));
 	expect(Object.keys(tourStrings.en).filter((key) => !key.startsWith("tour."))).toEqual([]);
 	setLanguage("ko");
-	expect(web.stepLabel(2)).toBe("3/8");
+	expect(web.stepLabel(2)).toBe("3/9");
 	setLanguage("en");
-	expect(web.stepLabel(2)).toBe("3/8");
+	expect(web.stepLabel(2)).toBe("3/9");
 });

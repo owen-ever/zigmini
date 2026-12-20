@@ -1,0 +1,141 @@
+{
+  "seed": 3914850238,
+  "count": 12,
+  "candidates": 23,
+  "excluded": {},
+  "results": [
+    {
+      "id": "private-image-10",
+      "file": "src/security/image-text.ts",
+      "line": 52,
+      "operator": "semantic-change",
+      "before": "\t\tif (!/^[A-Za-z]{4}$/.test(type) || end > bytes.length || (at === PNG_SIGNATURE.length) !== (type === \"IHDR\")) return null;",
+      "after": "if (end > bytes.length || (at === PNG_SIGNATURE.length) !== (type === \"IHDR\")) return null;",
+      "killedBy": "malformed-picture-is-read-whole: png chunk type not letters: png chunk type not letters",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "private-image-15",
+      "file": "src/security/image-text.ts",
+      "line": 72,
+      "operator": "semantic-change",
+      "before": "\t\tif (next !== 0 && (next < 0xd0 || next > 0xd7)) return at;",
+      "after": "if (next !== 0) return at;",
+      "killedBy": "jpeg-stuffed-and-restart-markers-stay-inside-scan-data: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "private-image-16",
+      "file": "src/security/image-text.ts",
+      "line": 72,
+      "operator": "semantic-change",
+      "before": "\t\tif (next !== 0 && (next < 0xd0 || next > 0xd7)) return at;",
+      "after": "if (next < 0xd0 || next > 0xd7) return at;",
+      "killedBy": "jpeg-stuffed-and-restart-markers-stay-inside-scan-data: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "private-image-7",
+      "file": "src/security/image-text.ts",
+      "line": 36,
+      "operator": "semantic-change",
+      "before": "\t\tif (translatedEnd < 0) return null;",
+      "after": "",
+      "killedBy": "malformed-picture-is-read-whole: png iTXt without its header ends: png iTXt without its header ends",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "private-image-2",
+      "file": "src/security/image-text.ts",
+      "line": 8,
+      "operator": "semantic-change",
+      "before": "const GAP = 4;",
+      "after": "const GAP = 0;",
+      "killedBy": "parts-are-not-joined-into-one-value: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "private-image-11",
+      "file": "src/security/image-text.ts",
+      "line": 52,
+      "operator": "semantic-change",
+      "before": "\t\tif (!/^[A-Za-z]{4}$/.test(type) || end > bytes.length || (at === PNG_SIGNATURE.length) !== (type === \"IHDR\")) return null;",
+      "after": "if (!/^[A-Za-z]{4}$/.test(type) || end > bytes.length) return null;",
+      "killedBy": "malformed-picture-is-read-whole: png first chunk not IHDR: png first chunk not IHDR",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "private-image-17",
+      "file": "src/security/image-text.ts",
+      "line": 82,
+      "operator": "semantic-change",
+      "before": "\t\tif (bytes[at] !== 0xff) return null;",
+      "after": "",
+      "killedBy": "malformed-picture-is-read-whole: jpeg scan marker without its 0xff byte: jpeg scan marker without its 0xff byte",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "private-image-22",
+      "file": "src/security/image-text.ts",
+      "line": 110,
+      "operator": "semantic-change",
+      "before": "\tconst jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;",
+      "after": "const jpeg = false;",
+      "killedBy": "jpeg-scan-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "private-image-21",
+      "file": "src/security/image-text.ts",
+      "line": 109,
+      "operator": "semantic-change",
+      "before": "\tconst png = PNG_SIGNATURE.every((value, index) => bytes[index] === value);",
+      "after": "const png = false;",
+      "killedBy": "png-pixel-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "private-image-9",
+      "file": "src/security/image-text.ts",
+      "line": 39,
+      "operator": "semantic-change",
+      "before": "\t\tconst text = data[keywordEnd + 2] === 0 ? inflated(body) : null;",
+      "after": "const text = inflated(body);",
+      "killedBy": "malformed-picture-is-read-whole: png iTXt with an unknown method: png iTXt with an unknown method",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "private-image-20",
+      "file": "src/security/image-text.ts",
+      "line": 98,
+      "operator": "semantic-change",
+      "before": "\t\tat = marker === JPEG_SCAN ? scanDataEnd(bytes, end) : end;",
+      "after": "at = end;",
+      "killedBy": "jpeg-scan-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "private-image-5",
+      "file": "src/security/image-text.ts",
+      "line": 29,
+      "operator": "semantic-change",
+      "before": "\t\tif (keywordEnd < 0 || data[keywordEnd + 1] !== 0) return null;",
+      "after": "if (keywordEnd < 0) return null;",
+      "killedBy": "malformed-picture-is-read-whole: png zTXt with an unknown method: png zTXt with an unknown method",
+      "verdict": "killed",
+      "ms": 69
+    }
+  ],
+  "survivors": []
+}

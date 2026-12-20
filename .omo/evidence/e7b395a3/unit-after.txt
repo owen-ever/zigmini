@@ -1,0 +1,15 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "bun test/fixtures/contract-engine.ts && bun test test/unit/engine-5179-fallback-restore.test.ts"
+CONTRACT_ENGINE <cache>/zgw-contract-engine/5.1.79-de6ef9e1703c2433/omo/5.1.79-zgw.20/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+test/unit/engine-5179-fallback-restore.test.ts:
+(pass) 5179 bug 641: a sign-in during a transient fallback reverts to the original model at the next turn boundary [133.77ms]
+(pass) 5179 bug 641: a sign-in leaves a refusal pin in place [0.14ms]
+(pass) 5179 bug 641: an episode without a recorded sign-in id is not released by a later one [0.16ms]
+(pass) 5179 bug 641: a scoped session keeps its own level on the fallback model and back after a sign-in [0.15ms]
+(pass) 5179 bug 641: a scoped level the fallback model lacks is clamped there and comes back on the original [0.13ms]
+(pass) 5179 bug 641: terminal OMO (no session scope) and a scoped session without a level keep the chain entry's level [0.22ms]
+(pass) 5179 fallback-restore patch binds agent-session.js and credential-recovery.js [57.26ms]
+ 7 pass
+ 0 fail
+Ran 7 tests across 1 file. [286.00ms]
+EXIT 0

@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 // Isolated fresh-install check (npm distribution plan, Todo 32). It builds QA tarballs of the committed tree (HEAD),
-// follows the public README install order in a throwaway account-like home, and checks the installed gateway end to end:
+// follows the install order of the public setup guide (docs/setup.md) in a throwaway account-like home, and checks the installed gateway end to end:
 // Bun install and PATH, `bun add -g`, consent decline and accept, setup, health, doctor, QR enrollment, APK download,
 // `/usage`, an update N -> N+1, a failing update that rolls back, the GC report, and `zigmini stop --uninstall`.
 // Isolation: temp HOME, ZIGMINI_HOME, BUN_INSTALL and TMPDIR under ~/.zigmini/qa/zigmini-qa-32-<id> (QA_ROOT; never /tmp, the
 // OS temp folder or the production files of ~/.zigmini; cleanup moves the run folder to the Trash), ports 18640-18645, launchd labels
 // com.zigmini.qa-32.<id>.*, a fake model and a fake agent folder. It never touches the user's home, Bun or launchd jobs.
-// Bug 396: the README steps install Bun in the temp home only to check those steps. Every zigmini command after them
+// Bug 396: the setup guide steps install Bun in the temp home only to check those steps. Every zigmini command after them
 // runs with the service Bun: the Bun that the production updater's launchd plist runs (chooseServiceBun), so the launchd
 // jobs (gateway, bridge, updater, and the engines they start) run a binary that macOS already allowed. macOS TCC keeps the
 // network volume consent per binary path; the run folder's Bun was a new path every run, so every run asked again, and
@@ -48,7 +48,7 @@ export const PORT_LIMIT = 18660;
 export const PRODUCTION_PORTS: readonly number[] = [8700, 8701, 18990, 8787, 23244, 23245];
 export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 export const ALLOWED_ZGW = ["ZGW_PORT", "ZGW_LAN_PORT", "ZGW_OMO_PORT", "ZGW_STT_PORT", "ZGW_TTS_PORT"] as const;
-/** README install step 5: appends the lines the Bun installer writes; when ~/.zshrc is missing, it creates the file. */
+/** Setup guide (docs/setup.md) install step 5: appends the lines the Bun installer writes; when ~/.zshrc is missing, it creates the file. */
 export const ZSHRC_BUN_APPEND = `printf '\\n# bun\\nexport BUN_INSTALL="$HOME/.bun"\\nexport PATH="$BUN_INSTALL/bin:$PATH"\\n' >> ~/.zshrc`;
 export const APP_USER_AGENT = "zigmini-android/qa-32";
 export const BROKEN_MAIN = "throw new Error(\"zigmini qa-32: broken build for the rollback check\");\n";
@@ -280,7 +280,7 @@ export function qaVersions(id: string): { readonly base: string; readonly next: 
 /**
  * The environment of a "new terminal" in the isolated account: built from nothing, so no ZGW_HOME (which points at the
  * production home on this Mac), no Homebrew node/npm and no user Bun leak in. BUN_INSTALL and the Bun PATH come from the
- * ~/.zshrc lines that README install step 5 writes (ZSHRC_BUN_APPEND).
+ * ~/.zshrc lines that setup guide install step 5 writes (ZSHRC_BUN_APPEND).
  */
 export function shellEnv(l: Layout, base: Readonly<Record<string, string | undefined>>): Record<string, string> {
 	return {
@@ -391,6 +391,38 @@ export function cleanupProblems(state: CleanupState): string[] {
 	];
 }
 
+/**
+ * Bug 644: the processes of one run, never found by command-line text. A process belongs to the run when its working
+ * folder is the run folder or inside it (every process the run starts gets a cwd there: the fake model and the auth gate
+ * l.work, the setup-guide shells l.home, the launchd jobs and their engines the isolated home), or when it descends from
+ * such a process. Text search matched any process whose arguments held the run id, such as another run's `pgrep` for the
+ * same id, and the cleanup sent it SIGTERM and SIGKILL. The caller and its ancestors are never included.
+ * `cwds` is `lsof -d cwd -Fpn` output, `table` is `ps -axo pid=,ppid=` output, `root` is the run folder's real path.
+ */
+export function runProcessIds(cwds: string, table: string, root: string, self: number): number[] {
+	const parent = new Map<number, number>();
+	for (const row of table.trim().split("\n")) {
+		const [pid, ppid] = row.trim().split(/\s+/).map(Number);
+		parent.set(pid!, ppid!);
+	}
+	const owned = new Set<number>();
+	for (const record of cwds.split(/^p/m).slice(1)) {
+		const [pid, ...fields] = record.split("\n");
+		if (fields.some((field) => field === `n${root}` || field.startsWith(`n${root}/`))) owned.add(Number(pid));
+	}
+	for (let grew = true; grew;) {
+		grew = false;
+		for (const [child, up] of parent) {
+			if (owned.has(up) && !owned.has(child)) {
+				owned.add(child);
+				grew = true;
+			}
+		}
+	}
+	for (let up: number | undefined = self; up !== undefined; up = parent.get(up)) owned.delete(up);
+	return [...owned].sort((a, b) => a - b);
+}
+
 /** The fake model agent folder (docs/operator.md, contract harness): one OpenAI-compatible provider on 127.0.0.1. */
 export function fakeAgentFiles(modelPort: number): Record<string, string> {
 	return {
@@ -450,7 +482,7 @@ export function chooseServiceBun(program: string | null, realPath: (path: string
 
 /**
  * A zigmini command in the isolated shell. The installed launcher (bin/zigmini, a sh script) runs the first `bun` on PATH,
- * so the service Bun folder goes first for this one command; the temp home's ~/.zshrc PATH stays as the README wrote it.
+ * so the service Bun folder goes first for this one command; the temp home's ~/.zshrc PATH stays as the setup guide wrote it.
  */
 export function zigminiCommand(serviceBun: string, args: string): string {
 	return `PATH=${quote(dirname(serviceBun))}:"$PATH" zigmini ${args}`;
@@ -498,9 +530,13 @@ function launchdLabels(prefix: string): string[] {
 	return labelsWithPrefix(execSync(["launchctl", "list"]).stdout, prefix);
 }
 
+/** `pid command` lines of the run's processes (runProcessIds); without the run folder no process can work in it. */
 function processesOf(l: Layout, skip: readonly number[]): string[] {
-	const out = execSync(["pgrep", "-fl", `${DIR_PREFIX}${l.id}`]).stdout;
-	return out.split("\n").filter((line) => line.trim() !== "" && !skip.includes(Number(line.split(" ")[0])));
+	if (!existsSync(l.root)) return [];
+	const cwds = execSync(["lsof", "-a", "-u", String(uid()), "-d", "cwd", "-Fpn"]).stdout;
+	const pids = runProcessIds(cwds, execSync(["ps", "-axo", "pid=,ppid="]).stdout, realpathSync(l.root), process.pid).filter((pid) => !skip.includes(pid));
+	if (pids.length === 0) return [];
+	return execSync(["ps", "-o", "pid=,command=", "-p", pids.join(",")]).stdout.split("\n").map((line) => line.trim()).filter((line) => line !== "");
 }
 
 function busyPorts(ports: readonly number[]): number[] {
@@ -528,10 +564,12 @@ function cleanupState(l: Layout, skip: readonly number[]): CleanupState {
 
 /**
  * Removes everything a run with this id may have left: launchd jobs first (so KeepAlive cannot restart what is killed),
- * then processes whose command line has the run folder, then the run folders. Ports are only reported: a listener that
- * is not this run's process is not touched.
+ * then the run's processes (runProcessIds: working in the run folder, or their children), then the run folders. Ports
+ * are only reported: a listener that is not this run's process is not touched. `--cleanup <id>` has no pid record of the
+ * killed run, so it finds the processes the same way; a process outside the run folder gets no signal.
+ * `trash` is the folder the run folder moves to (tests give their own folder, never the operator's Trash).
  */
-export async function cleanupRun(l: Layout, log: (line: string) => void): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
+export async function cleanupRun(l: Layout, log: (line: string) => void, trash: string = join(homedir(), ".Trash")): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
 	const actions: string[] = [];
 	const note = (line: string) => {
 		actions.push(line);
@@ -555,13 +593,15 @@ export async function cleanupRun(l: Layout, log: (line: string) => void): Promis
 		const deadline = Date.now() + 10_000;
 		while (Date.now() < deadline && processesOf(l, [process.pid]).length > 0) await Bun.sleep(250);
 	}
+	// Checked before the move: a process left in the run folder works in the Trash copy afterwards.
+	const left = processesOf(l, [process.pid]);
 	// The plists and the Bun folder are inside the run folder, so moving that one folder to the Trash removes all of them.
 	if (existsSync(l.root)) {
-		const trashed = join(homedir(), ".Trash", `${basename(l.root)}-${Date.now()}`);
+		const trashed = join(trash, `${basename(l.root)}-${Date.now()}`);
 		renameSync(l.root, trashed);
 		note(`trash ${l.root} -> ${trashed}`);
 	}
-	const problems = cleanupProblems(cleanupState(l, [process.pid]));
+	const problems = cleanupProblems({ ...cleanupState(l, [process.pid]), processes: left });
 	return { ok: problems.length === 0, actions, problems };
 }
 
@@ -856,19 +896,19 @@ async function waitListening(port: number, what: string): Promise<void> {
 }
 
 async function bunInstallStep(state: RunState): Promise<string> {
-	// README 설치 4: the official installer without BUN_INSTALL, so Bun goes to ~/.bun as on a user's Mac. The isolated home
+	// 설치 안내서 설치 4: the official installer without BUN_INSTALL, so Bun goes to ~/.bun as on a user's Mac. The isolated home
 	// starts without ~/.zshrc, so the installer changes no file. Not interactive: nothing reads ~/.zshrc here.
 	const out = await zsh(state, "curl -fsSL https://bun.sh/install | bash", { timeoutMs: 10 * MINUTE, interactive: false });
 	expectCode(out, 0, "curl -fsSL https://bun.sh/install | bash");
 	const bun = join(state.l.bunInstall, "bin", "bun");
 	if (!existsSync(bun)) fail(`Bun 실행 파일이 없습니다: ${bun}`);
-	// README 설치 5: `ls ~/.zshrc`; when the file is missing, the README's printf command writes the Bun lines.
+	// 설치 안내서 설치 5: `ls ~/.zshrc`; when the file is missing, the setup guide's printf command writes the Bun lines.
 	const listed = await zsh(state, "ls ~/.zshrc", { timeoutMs: MINUTE, interactive: false });
 	let how = "설치 스크립트가 ~/.zshrc에 PATH 설정";
 	if (listed.code !== 0) {
 		if (!listed.stderr.includes("No such file or directory")) fail(`ls ~/.zshrc: ${outputTail(listed.stdout + listed.stderr, 5)}`);
-		expectCode(await zsh(state, ZSHRC_BUN_APPEND, { timeoutMs: MINUTE, interactive: false }), 0, "README 설치 5 printf");
-		how = "~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정";
+		expectCode(await zsh(state, ZSHRC_BUN_APPEND, { timeoutMs: MINUTE, interactive: false }), 0, "설치 안내서 설치 5 printf");
+		how = "~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정";
 	}
 	const zshrc = readFileSync(join(state.l.home, ".zshrc"), "utf8");
 	if (!zshrc.includes("export BUN_INSTALL=\"$HOME/.bun\"")) fail("~/.zshrc에 BUN_INSTALL·PATH 설정 줄이 없습니다");
@@ -876,7 +916,7 @@ async function bunInstallStep(state: RunState): Promise<string> {
 }
 
 async function bunVersionStep(state: RunState): Promise<string> {
-	// README 설치 7, in a new terminal that reads ~/.zshrc (설치 6 only covers the current one). node and npm must not be reachable (Bun only).
+	// 설치 안내서 설치 7, in a new terminal that reads ~/.zshrc (설치 6 only covers the current one). node and npm must not be reachable (Bun only).
 	const out = await zsh(state, "bun --version; command -v bun; command -v node || echo NO_NODE; command -v npm || echo NO_NPM", { timeoutMs: MINUTE });
 	expectCode(out, 0, "bun --version");
 	const [version, path, node, npm] = out.stdout.trim().split("\n").slice(-4);
@@ -903,7 +943,7 @@ function realPathOrNull(path: string): string | null {
 }
 
 async function serviceBunStep(state: RunState): Promise<string> {
-	// Bug 396: the README Bun of this run folder stays for the README checks; launchd gets the production updater's Bun.
+	// Bug 396: the setup guide Bun of this run folder stays for the setup guide checks; launchd gets the production updater's Bun.
 	const plist = productionUpdaterPlist(homedir());
 	const read = existsSync(plist) ? execSync(["plutil", "-extract", "ProgramArguments.0", "raw", "-o", "-", plist]) : null;
 	const choice = chooseServiceBun(read?.code === 0 ? read.stdout.trim() : null, realPathOrNull, bunVersionOf);
@@ -913,7 +953,7 @@ async function serviceBunStep(state: RunState): Promise<string> {
 }
 
 async function addStep(state: RunState): Promise<string> {
-	// README 설치 8·9: `bun add -g zigmini`, then `zigmini --version` (the QA tarball, or the registry version with --from-registry).
+	// 설치 안내서 설치 8·9: `bun add -g zigmini`, then `zigmini --version` (the QA tarball, or the registry version with --from-registry).
 	const spec = state.options.fromRegistry === null ? tarball(state, state.versions.base) : `zigmini@${state.options.fromRegistry}`;
 	const out = await zsh(state, `bun add -g ${quote(spec)}`, { timeoutMs: 10 * MINUTE });
 	expectCode(out, 0, "bun add -g");
@@ -946,7 +986,7 @@ async function declineStep(state: RunState): Promise<string> {
 }
 
 async function setupStep(state: RunState): Promise<string> {
-	// README 설치 15 (묻지 않는 설치): the consent word on standard input.
+	// 설치 안내서 설치 15 (묻지 않는 설치): the consent word on standard input.
 	const out = await zsh(state, zig(state, SETUP), { stdin: `${CONSENT_WORD}\n`, timeoutMs: 25 * MINUTE });
 	expectCode(out, 0, "zigmini setup");
 	const labels = launchdLabels(state.l.labelPrefix);
@@ -1111,7 +1151,7 @@ async function uninstallStep(state: RunState): Promise<string> {
 	const skip = [process.pid, ...(state.fakeModel === null ? [] : [state.fakeModel.pid])];
 	const left = cleanupProblems({ ...cleanupState(state.l, skip), ports: busyPorts([state.l.ports.web, state.l.ports.app, state.l.ports.bridge]), dirs: [] });
 	if (left.length > 0) fail(`stop --uninstall 뒤에 남은 것: ${left.join("; ")}`);
-	// README 제거 2·3.
+	// 설치 안내서 제거 2·3.
 	const remove = await zsh(state, "bun remove -g zigmini && rm -rf ~/.zigmini && ! command -v zigmini", { timeoutMs: 3 * MINUTE });
 	expectCode(remove, 0, "bun remove -g zigmini, rm -rf ~/.zigmini");
 	if (existsSync(state.l.zigminiHome)) fail("~/.zigmini가 남았습니다");

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { readHeavySlots, type SlotInfo } from "../../src/heavy-slots.ts";
+import { END_KEEP_MS, HEAVY_LIMIT_MS, readHeavySlots, type HeavyEnd, type SlotInfo } from "../../src/heavy-slots.ts";
 
 // Mutation guard tests for improvement 40 (host/heavy-slot.ts). They take the module and the script path as parameters
 // so the mutation run can execute them against a mutated copy. Every slot directory is a fresh temp directory.
@@ -13,7 +13,8 @@ export const SCRIPT_FILE = "host/heavy-slot.ts";
 export interface Modules { readonly hs: typeof import("../../host/heavy-slot.ts"); readonly script: string }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export const KIND_CAPS", "export const TOTAL_CAP", "export const NOTICE_MS", "export const LEFTOVER_MS", "export const EXCLUSIVE_KINDS"]
+	...["export const KIND_CAPS", "export const TOTAL_CAP", "export const NOTICE_MS", "export const LEFTOVER_MS", "export const EXCLUSIVE_KINDS",
+		"export const KILL_GRACE_MS", "export const STOP_SIGNALS"]
 		.map((anchor) => ({ file: SCRIPT_FILE, anchor, lines: 1 })),
 	...[
 		"export function isBypassed", "export function isExclusive", "export function needsSlot", "export function slotDir",
@@ -21,10 +22,20 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
 		"export function exitStatus", "export async function runHeavy", "export function nestedExclusive", "export function nestedLine",
+		"function limitOf", "export function limitLine", "function signalGroup", "function groupAlive", "async function stopGroup",
+		"async function supervise", "function writeEnd", "function isOldEnd", "async function untilGone",
 	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 ];
 
 const ALIVE = () => true;
+const isAlive = (pid: number) => {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch {
+		return false;
+	}
+};
 const INFO: SlotInfo = { v: 1, kind: "mutation", command: "bun run check", startedAt: "2026-12-03T00:00:00.000Z", session: "work.jsonl" };
 
 function withDir(body: (dir: string) => void | Promise<void>): Promise<void> {
@@ -45,6 +56,20 @@ function leftover(dir: string, name: string, changedAt: number): void {
 }
 
 const LONG_AGO = Date.parse("2026-01-01T00:00:00.000Z");
+
+/** Work 567c0b80: the end records a run left in `dir`, as the gateway reads them. */
+function endsOf(dir: string): readonly HeavyEnd[] {
+	return readHeavySlots(dir, () => false).ended;
+}
+
+function endFiles(dir: string): string[] {
+	return readdirSync(dir).filter((name) => name.startsWith(".end-"));
+}
+
+/** The PIDs a test command wrote to `file` ("<shell> <background>"); the file must exist once the run has ended. */
+function pidsIn(file: string): number[] {
+	return readFileSync(file, "utf8").trim().split(" ").map(Number);
+}
 
 function deadPid(): number {
 	return Bun.spawnSync(["true"]).pid;
@@ -80,7 +105,7 @@ const PURE: readonly Guard<Modules>[] = [
 		}, INFO);
 		for (const name of slot.names) deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "info.json"), "utf8")), INFO);
 		deepStrictEqual(readHeavySlots(dir, ALIVE).holders, [{ pid: 942, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"],
-			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null }]);
+			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null, deadline: null }]);
 		strictEqual(existsSync(join(dir, ".wait-942.json")), false);
 		strictEqual(polls, 2);
 	}) },
@@ -254,11 +279,12 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.isBypassed({ CI: "false", ZGW_HEAVY_SLOTS: "on" }), false);
 	} },
 	{ name: "parses-run-kind-and-command", run: ({ hs }) => {
-		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"], clean: false });
-		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"], clean: false });
+		const limit = { limitMs: HEAVY_LIMIT_MS.test };
+		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"], clean: false, ...limit });
+		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"], clean: false, limitMs: HEAVY_LIMIT_MS["omo-check"] });
 		// Bug 558: the clean environment option comes before the command, with or without `--`.
-		deepStrictEqual(hs.parseArgs(["run", "test", "--clean-env", "--", "bun", "--clean-env"]), { kind: "test", command: ["bun", "--clean-env"], clean: true });
-		deepStrictEqual(hs.parseArgs(["run", "mutation", "--clean-env", "bun"]), { kind: "mutation", command: ["bun"], clean: true });
+		deepStrictEqual(hs.parseArgs(["run", "test", "--clean-env", "--", "bun", "--clean-env"]), { kind: "test", command: ["bun", "--clean-env"], clean: true, ...limit });
+		deepStrictEqual(hs.parseArgs(["run", "mutation", "--clean-env", "bun"]), { kind: "mutation", command: ["bun"], clean: true, limitMs: HEAVY_LIMIT_MS.mutation });
 		for (const args of [["run", "total", "--", "x"], ["run", "test", "--"], ["run", "test"], ["go", "test", "--", "x"], [], ["run", "test", "--clean-env"],
 			["run", "test", "--clean-env", "--"]]) {
 			ok("error" in hs.parseArgs(args), JSON.stringify(args));
@@ -267,6 +293,69 @@ const PURE: readonly Guard<Modules>[] = [
 		ok("error" in unknown && unknown.error.includes("gpu"), "the error names the unknown kind");
 		strictEqual(hs.isKind("toString"), false);
 		strictEqual(hs.isKind("android"), true);
+	} },
+	// Work 567c0b80: a per-run limit in minutes, in any order with --clean-env before the command.
+	{ name: "parses-a-limit-in-minutes-and-the-clean-option-in-any-order", run: ({ hs }) => {
+		deepStrictEqual(hs.parseArgs(["run", "test", "--limit", "150", "--clean-env", "--", "bun", "run", "test:all"]),
+			{ kind: "test", command: ["bun", "run", "test:all"], clean: true, limitMs: 9_000_000 });
+		deepStrictEqual(hs.parseArgs(["run", "android", "--clean-env", "--limit", "0.02", "x", "--limit", "3"]),
+			{ kind: "android", command: ["x", "--limit", "3"], clean: true, limitMs: 1_200 });
+		deepStrictEqual(hs.parseArgs(["run", "mutation", "--limit", "1", "bun"]), { kind: "mutation", command: ["bun"], clean: false, limitMs: 60_000 });
+		for (const value of ["0", "-1", "abc", "", "1e3", "0x10", "2m", "--", "0.000001"]) {
+			const parsed = hs.parseArgs(["run", "test", "--limit", value, "--", "x"]);
+			ok("error" in parsed && parsed.error.includes("사용법") && parsed.error.includes("--limit"), `--limit ${JSON.stringify(value)}`);
+		}
+		// The longest delay setTimeout keeps is 2^31 - 1 ms; the shortest limit is 1 ms.
+		deepStrictEqual(hs.parseArgs(["run", "test", "--limit", "35791.394116666667", "x"]), { kind: "test", command: ["x"], clean: false, limitMs: 2 ** 31 - 1 });
+		ok("error" in hs.parseArgs(["run", "test", "--limit", "35791.39413334", "x"]), "a limit past the timer range");
+		deepStrictEqual(hs.parseArgs(["run", "test", "--limit", "0.0000167", "x"]), { kind: "test", command: ["x"], clean: false, limitMs: 1 });
+		deepStrictEqual(hs.parseArgs(["run", "test", "--limit", ".5", "x"]), { kind: "test", command: ["x"], clean: false, limitMs: 30_000 });
+		ok("error" in hs.parseArgs(["run", "test", "--limit"]), "a missing limit value");
+		ok("error" in hs.parseArgs(["run", "test", "--limit", "5", "--"]), "a limit without a command");
+	} },
+	{ name: "claims-carry-a-run-record-whose-deadline-starts-at-the-claim-beside-an-unchanged-info-record", run: ({ hs }) => withDir(async (dir) => {
+		const first = hs.tryAcquire(dir, "test", 1101, ALIVE)!;
+		ok(hs.tryAcquire(dir, "test", 1102, ALIVE));
+		deepStrictEqual(readdirSync(join(dir, "test-1")), ["pid"], "a claim without a limit wrote a run record");
+		let t = 5_000;
+		const slot = await hs.acquire(dir, "test", {
+			pid: 1103, alive: ALIVE, now: () => t, notice: () => {},
+			sleep: async () => {
+				t += 1_000;
+				if (t === 7_000) first.release();
+				if (t > 60_000) throw new Error("acquire did not return after the slot was released");
+			},
+		}, INFO, 60_000);
+		deepStrictEqual(slot.names, ["total-1", "test-1"]);
+		for (const name of slot.names) {
+			deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "run.json"), "utf8")), { v: 1, limitMs: 60_000, deadline: new Date(67_000).toISOString() }, name);
+			deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "info.json"), "utf8")), INFO, name);
+		}
+		strictEqual(readHeavySlots(dir, ALIVE).holders.find(({ pid }) => pid === 1103)?.deadline, new Date(67_000).toISOString());
+	}) },
+	{ name: "reap-removes-end-records-past-the-keep-time-and-temp-records-of-dead-writers", run: ({ hs }) => withDir((dir) => {
+		const now = LONG_AGO + 2 * END_KEEP_MS;
+		const record = (endedAt: number) => JSON.stringify({ ...INFO, endedAt: new Date(endedAt).toISOString(), exitCode: 0, signal: null, timedOut: false, limitMs: 1 });
+		const write = (name: string, text: string, mtime = now) => {
+			writeFileSync(join(dir, name), text);
+			utimesSync(join(dir, name), mtime / 1000, mtime / 1000);
+		};
+		write(".end-1-11.json", record(now - END_KEEP_MS));
+		write(".end-1-12.json", record(now - END_KEEP_MS - 1), now);
+		write(".end-1-13.json", "{", now - END_KEEP_MS - 1);
+		write(".end-1-14.json", "{", now - END_KEEP_MS);
+		write(".end-1-15.tmp", "{");
+		write(".end-1-16.tmp", "{");
+		deepStrictEqual(hs.reap(dir, (pid) => pid === 16, now), []);
+		deepStrictEqual(readdirSync(dir).sort(), [".end-1-11.json", ".end-1-14.json", ".end-1-16.tmp"]);
+	}) },
+	{ name: "pins-the-kill-grace-and-the-stop-signals-and-names-kind-and-limit-in-the-limit-line", run: ({ hs }) => {
+		strictEqual(hs.KILL_GRACE_MS, 10_000);
+		deepStrictEqual([...hs.STOP_SIGNALS], ["SIGINT", "SIGTERM", "SIGHUP", "SIGALRM"]);
+		const line = hs.limitLine("android", 1_200);
+		ok(line.includes("android") && line.includes("0.02분") && line.includes("멈췄"), line);
+		ok(hs.limitLine("test", 5_400_000).includes("90분"), hs.limitLine("test", 5_400_000));
+		ok(hs.limitLine("test", 1_000).includes("한도 0.02분"), hs.limitLine("test", 1_000));
 	} },
 	{ name: "waits-with-a-notice-every-10-seconds", run: ({ hs }) => withDir(async (dir) => {
 		const first = hs.tryAcquire(dir, "test", 501, ALIVE)!;
@@ -437,7 +526,8 @@ const PROCESS: readonly Guard<Modules>[] = [
 		}), 10_000, "runHeavy did not finish");
 		strictEqual(code, 7);
 		deepStrictEqual(readFileSync(out, "utf8").trim().split("\n"), ["test-1", "total-1", "slot=test"]);
-		deepStrictEqual(readdirSync(slots), []);
+		deepStrictEqual(readdirSync(slots), endFiles(slots), "the run left a slot");
+		deepStrictEqual(endsOf(slots).map(({ exitCode }) => exitCode), [7]);
 	}) },
 	{ name: "runHeavy records the invocation environment and injected start time before spawning", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");
@@ -514,26 +604,106 @@ const PROCESS: readonly Guard<Modules>[] = [
 		ok(existsSync(ran), "a mutation command inside a mutation slot did not run");
 		strictEqual(existsSync(slots), false);
 	}) },
-	{ name: "sigterm-and-sigint-release-the-slot", run: ({ script }) => withDir(async (dir) => {
-		for (const [signal, expected] of [["SIGTERM", 143], ["SIGINT", 130]] as const) {
-			const fifo = join(dir, `release-${signal}`);
-			Bun.spawnSync(["mkfifo", fifo]);
-			const runner = Bun.spawn(["bun", script, "run", "test", "--", "sh", "-c", 'echo started; read x < "$FIFO"'], {
-				env: { PATH: process.env.PATH, HOME: dir, ZGW_HOME: dir, FIFO: fifo }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+	// Work 567c0b80: a signal stops the command's whole group, leaves an end record and releases the slot.
+	{ name: "sigterm-sigint-and-sighup-stop-the-command-group-record-the-end-and-release-the-slot", run: ({ script }) => withDir(async (dir) => {
+		const slots = join(dir, "heavy-slots");
+		for (const [signal, expected] of [["SIGTERM", 143], ["SIGINT", 130], ["SIGHUP", 129]] as const) {
+			const runner = Bun.spawn(["bun", script, "run", "test", "--", "sh", "-c", 'echo "started $$"; exec sleep 30'], {
+				env: { PATH: process.env.PATH, HOME: dir, ZGW_HOME: dir }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 			});
+			let child = 0;
 			try {
 				const reader = runner.stdout.getReader();
 				const first = await within(reader.read(), 10_000, `${signal}: child did not start`);
-				ok(new TextDecoder().decode(first.value).includes("started"), signal);
-				deepStrictEqual(readdirSync(join(dir, "heavy-slots")).sort(), ["test-1", "total-1"]);
+				const started = /started (\d+)/.exec(new TextDecoder().decode(first.value));
+				ok(started, signal);
+				child = Number(started[1]);
+				deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-")).sort(), ["test-1", "total-1"]);
 				runner.kill(signal);
-				strictEqual(await within(runner.exited, 10_000, `${signal}: runner did not exit`), expected, signal);
-				deepStrictEqual(readdirSync(join(dir, "heavy-slots")), [], `${signal} left a slot`);
+				strictEqual(await within(runner.exited, 15_000, `${signal}: runner did not exit`), expected, signal);
+				strictEqual(isAlive(child), false, `${signal}: the command outlived the runner`);
+				deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-")), [], `${signal} left a slot`);
+				const end = endsOf(slots).find(({ pid }) => pid === runner.pid);
+				deepStrictEqual(end && { kind: end.kind, exitCode: end.exitCode, signal: end.signal, timedOut: end.timedOut, limitMs: end.limitMs },
+					{ kind: "test", exitCode: null, signal, timedOut: false, limitMs: HEAVY_LIMIT_MS.test }, signal);
 			} finally {
 				runner.kill("SIGKILL");
-				writeFileSync(fifo, "go\n");
+				if (child > 0 && isAlive(child)) process.kill(child, "SIGKILL");
 			}
 		}
+	}) },
+	{ name: "a-perl-alarm-around-the-cli-stops-the-command-and-records-a-timeout", run: ({ script }) => withDir(async (dir) => {
+		const slots = join(dir, "heavy-slots");
+		const runner = Bun.spawn(["/usr/bin/perl", "-e", "alarm shift; exec @ARGV", "1", "bun", script, "run", "test", "--limit", "1", "--",
+			"sh", "-c", 'echo "started $$"; exec sleep 30'], { env: { PATH: process.env.PATH, HOME: dir, ZGW_HOME: dir }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		const out = new Response(runner.stdout).text();
+		try {
+			strictEqual(await within(runner.exited, 15_000, "the alarmed runner did not exit"), 142);
+			const started = /started (\d+)/.exec(await out);
+			ok(started, "the command did not start before the alarm");
+			strictEqual(isAlive(Number(started[1])), false, "the command outlived the alarm");
+			deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-")), [], "the alarm left a slot");
+			const [end, ...more] = endsOf(slots);
+			deepStrictEqual(end && { pid: end.pid, exitCode: end.exitCode, signal: end.signal, timedOut: end.timedOut, limitMs: end.limitMs },
+				{ pid: runner.pid, exitCode: null, signal: "SIGALRM", timedOut: true, limitMs: 60_000 });
+			deepStrictEqual(more, []);
+		} finally {
+			runner.kill("SIGKILL");
+		}
+	}) },
+	{ name: "a-normal-end-leaves-an-end-record-with-the-exit-code-and-a-run-record-while-it-runs", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const out = join(dir, "out");
+		const session = join(dir, "work.jsonl");
+		const before = Date.now();
+		strictEqual(await within(hs.runHeavy("test", ["sh", "-c", `cat "${join(slots, "test-1", "run.json")}" > "${out}"; exit 7`], {
+			env: { PATH: process.env.PATH, PI_SESSION_FILE: session }, dir: slots, limitMs: 60_000,
+		}), 10_000, "runHeavy did not finish"), 7);
+		const after = Date.now();
+		const run = JSON.parse(readFileSync(out, "utf8"));
+		deepStrictEqual(Object.keys(run), ["v", "limitMs", "deadline"]);
+		strictEqual(run.limitMs, 60_000);
+		ok(Date.parse(run.deadline) >= before + 60_000 && Date.parse(run.deadline) <= after + 60_000, run.deadline);
+		const [file, ...others] = endFiles(slots);
+		deepStrictEqual(readdirSync(slots), [file], "the slot or a temp file stayed");
+		deepStrictEqual(others, []);
+		const [end] = endsOf(slots);
+		ok(end, "no readable end record");
+		strictEqual(file, `.end-${Date.parse(end.startedAt)}-${process.pid}.json`);
+		deepStrictEqual({ ...end, startedAt: "", endedAt: "" }, { pid: process.pid, kind: "test", command: end.command, startedAt: "", session: "work.jsonl", root: null,
+			endedAt: "", exitCode: 7, signal: null, timedOut: false, limitMs: 60_000 });
+		ok(Date.parse(end.startedAt) >= before && Date.parse(end.endedAt) >= Date.parse(end.startedAt) && Date.parse(end.endedAt) <= after, JSON.stringify(end));
+		deepStrictEqual(Object.keys(JSON.parse(readFileSync(join(slots, file!), "utf8"))),
+			["v", "kind", "command", "startedAt", "session", "endedAt", "exitCode", "signal", "timedOut", "limitMs"]);
+	}) },
+	{ name: "the-limit-stops-the-whole-command-group-records-a-timeout-and-releases-the-slot", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const pids = join(dir, "pids");
+		const notices: string[] = [];
+		strictEqual(await within(hs.runHeavy("android", ["sh", "-c", `sleep 30 & echo "$$ $!" > "${pids}"; wait`], {
+			env: { PATH: process.env.PATH }, dir: slots, limitMs: 1_000, notice: (line) => notices.push(line),
+		}), 15_000, "the limit did not stop the run"), 124);
+		for (const pid of pidsIn(pids)) strictEqual(isAlive(pid), false, `pid ${pid} of the command group outlived the limit`);
+		deepStrictEqual(notices, [hs.limitLine("android", 1_000)]);
+		deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-")), [], "the limit left a slot");
+		const [end, ...more] = endsOf(slots);
+		deepStrictEqual(end && { kind: end.kind, exitCode: end.exitCode, signal: end.signal, timedOut: end.timedOut, limitMs: end.limitMs },
+			{ kind: "android", exitCode: null, signal: null, timedOut: true, limitMs: 1_000 });
+		deepStrictEqual(more, []);
+	}) },
+	{ name: "stopping-a-group-that-already-ended-is-quick-and-not-an-error", run: ({ hs }) => withDir(async () => {
+		await within(hs.stopGroup(deadPid(), 5_000), 2_000, "stopping an ended group waited for the grace or the kill wait");
+	}) },
+	{ name: "after-the-grace-a-command-group-that-ignores-sigterm-is-killed", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const pids = join(dir, "pids");
+		const started = Date.now();
+		strictEqual(await within(hs.runHeavy("test", ["sh", "-c", `trap "" TERM; sleep 30 & echo "$$ $!" > "${pids}"; wait`], {
+			env: { PATH: process.env.PATH }, dir: slots, limitMs: 1_000, graceMs: 300, notice: () => {},
+		}), 15_000, "the grace kill did not end the run"), 124);
+		ok(Date.now() - started >= 1_300, "the group was killed before the grace ended");
+		for (const pid of pidsIn(pids)) strictEqual(isAlive(pid), false, `pid ${pid} ignored SIGTERM and outlived the grace`);
+		deepStrictEqual(endsOf(slots).map(({ timedOut }) => timedOut), [true]);
 	}) },
 ];
 

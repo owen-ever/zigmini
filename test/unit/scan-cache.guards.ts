@@ -115,7 +115,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	// The scanner code is an input too: its source list follows imports, and the fingerprint changes with it.
 	{ name: "cache-code-change-does-not-reuse", run: (m) => {
 		const sources = m.sc.scannerSources().map((file) => file.split("/src/").at(-1));
-		for (const file of ["security/repo-scan.ts", "security/scan-cache.ts", "security/terms.ts", "security/dex-strings.ts",
+		for (const file of ["security/repo-scan.ts", "security/scan-cache.ts", "security/terms.ts", "security/dex-strings.ts", "security/image-text.ts",
 			"security/secret-rules.ts", "security/secret-scan.rules.json", "security/secret-scan.allow.json", "security-allow.ts"]) {
 			ok(sources.includes(file), file);
 		}
