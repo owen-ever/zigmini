@@ -202,6 +202,17 @@ async function scriptProcesses(): Promise<string> {
 	return (await shell(`pgrep -f '${scriptTmp}/zgw-sched-' || true`)).out;
 }
 
+/**
+ * Bug 644: this run's scheduler scripts wherever they run (a TMPDIR the gateway ignored too): processes of this test's root
+ * (owned-processes.py: working folder in the root, or their children) whose command names a zgw-sched- folder. A search
+ * for the text alone matched another test run's scripts and shells on the same Mac.
+ */
+async function ownSchedulerScripts(): Promise<string> {
+	const owned = JSON.parse((await shell(`python3 '${join(ROOT, "test/fixtures/owned-processes.py")}' '${root}'`)).out) as { remaining: number[] };
+	if (owned.remaining.length === 0) return "";
+	return (await shell(`ps -o pid=,command= -p ${owned.remaining.join(",")} | grep -F zgw-sched- || true`)).out;
+}
+
 function failWith(error: unknown): never {
 	throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-6000)}`);
 }
@@ -231,12 +242,13 @@ afterAll(async () => {
 	await stopGateway().catch((error: unknown) => { errors.push(error); });
 	await fetch(`${h.fakeModelUrl}/__control/release/${STEER_GATE}`, { method: "POST", signal: AbortSignal.timeout(5_000) }).catch(() => {});
 	const scripts = await scriptProcesses();
+	const anySchedulerScript = await ownSchedulerScripts();
 	await h.stop().catch((error: unknown) => { errors.push(error); });
 	const alive = [];
 	for (const pid of pids) if ((await shell(`kill -0 ${pid} 2>/dev/null && echo alive || echo gone`)).out === "alive") alive.push(pid);
 	const listening = (await shell(`lsof -t ${ports.map((p) => `-iTCP:${p}`).join(" ")} -sTCP:LISTEN || true`)).out;
 	const receipt = { pids: pids.length, listeners: listeners.length, alive, listening, scriptProcesses: scripts, rootRemoved: !existsSync(root),
-		anySchedulerScript: (await shell("pgrep -f zgw-sched- || true")).out };
+		anySchedulerScript };
 	console.log(`SCHEDULED_RUNS_CLEANUP ${JSON.stringify(receipt)}`);
 	expect(receipt).toEqual({ pids: receipt.pids, listeners: 3, alive: [], listening: "", scriptProcesses: "", rootRemoved: true, anySchedulerScript: "" });
 	expect(pids.length).toBeGreaterThan(listeners.length);

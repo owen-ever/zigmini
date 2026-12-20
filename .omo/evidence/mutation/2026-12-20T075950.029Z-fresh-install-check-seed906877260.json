@@ -1,0 +1,231 @@
+{
+  "target": "plan Todo 32 scripts/fresh-install-check.ts",
+  "seed": 906877260,
+  "count": 20,
+  "candidates": 232,
+  "excluded": {},
+  "ms": 1937,
+  "results": [
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 364,
+      "operator": "equality-flip",
+      "before": "\tif (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "after": "\tif (msg.type === \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "killedBy": "usage-message-only-from-usage-notices: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (program === null || program === \"\") return \"service_bun_unknown: the production updater plist has no program\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 474,
+      "operator": "equality-flip",
+      "before": "\tif (program === null || program === \"\") return \"service_bun_unknown: the production updater plist has no program\";",
+      "after": "\tif (program !== null || program === \"\") return \"service_bun_unknown: the production updater plist has no program\";",
+      "killedBy": "service-bun-is-the-production-updater-program-in-every-run: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (path === null) return `service_bun_missing: ${program}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 477,
+      "operator": "equality-flip",
+      "before": "\tif (path === null) return `service_bun_missing: ${program}`;",
+      "after": "\tif (path !== null) return `service_bun_missing: ${program}`;",
+      "killedBy": "service-bun-is-the-production-updater-program-in-every-run: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#return \"broken_versions_not_json\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\t\treturn \"broken_versions_not_json\";",
+      "after": "",
+      "killedBy": "broken-versions-need-a-version-key-and-a-reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#if (argv.length !== 2) return \"--cleanup 에는 실행 id 하나만 줍니다\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 231,
+      "operator": "statement-deletion",
+      "before": "\t\tif (argv.length !== 2) return \"--cleanup 에는 실행 id 하나만 줍니다\";",
+      "after": "",
+      "killedBy": "parse-args-refuses-bad-input: --cleanup 20261015141607 --with-voice",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#relational-flip#0#.filter((version) => compareVersions(version, latest) !== null && compareVersions(version, latest)! <= 0 && compareVersions(version, candidate) === -1)",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 137,
+      "operator": "relational-flip",
+      "before": "\t\t.filter((version) => compareVersions(version, latest) !== null && compareVersions(version, latest)! <= 0 && compareVersions(version, candidate) === -1)",
+      "after": "\t\t.filter((version) => compareVersions(version, latest) !== null && compareVersions(version, latest)! < 0 && compareVersions(version, candidate) === -1)",
+      "killedBy": "baseline-walks-down-from-latest-below-the-candidate-past-broken-versions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#relational-flip#0#if (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 319,
+      "operator": "relational-flip",
+      "before": "\t\tif (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "after": "\t\tif (!Number.isInteger(port) || port <= PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "killedBy": "isolation-accepts-the-qa-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return \"schema_update_missing_value\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 174,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return \"schema_update_missing_value\";",
+      "after": "\t\tif (value !== undefined || value === \"\" || value.startsWith(\"--\")) return \"schema_update_missing_value\";",
+      "killedBy": "schema-update-explicit-inputs-sentinel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#1#if (!baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 182,
+      "operator": "logical-flip",
+      "before": "\tif (!baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "after": "\tif (!baselinePackage || !candidatePackage && !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "killedBy": "schema-update-missing-inputs-sentinel: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 239,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 1; i < argv.length; i++) {",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#.filter((version) => compareVersions(version, latest) !== null && compareVersions(version, latest)! <= 0 && compareVersions(version, candidate) === -1)",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 137,
+      "operator": "number-shift",
+      "before": "\t\t.filter((version) => compareVersions(version, latest) !== null && compareVersions(version, latest)! <= 0 && compareVersions(version, candidate) === -1)",
+      "after": "\t\t.filter((version) => compareVersions(version, latest) !== null && compareVersions(version, latest)! <= 1 && compareVersions(version, candidate) === -1)",
+      "killedBy": "baseline-walks-down-from-latest-below-the-candidate-past-broken-versions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#return { path, version };",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 480,
+      "operator": "statement-deletion",
+      "before": "\treturn { path, version };",
+      "after": "",
+      "killedBy": "service-bun-is-the-production-updater-program-in-every-run: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#if (parseVersion(version) === null) return `broken_versions_bad_version: ${version}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 113,
+      "operator": "statement-deletion",
+      "before": "\t\tif (parseVersion(version) === null) return `broken_versions_bad_version: ${version}`;",
+      "after": "",
+      "killedBy": "broken-versions-need-a-version-key-and-a-reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#if (arg !== \"--apk\" && arg !== \"--from-registry\" && arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 245,
+      "operator": "statement-deletion",
+      "before": "\t\tif (arg !== \"--apk\" && arg !== \"--from-registry\" && arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "after": "",
+      "killedBy": "parse-args-refuses-bad-input: --with-voice --cleanup 20261015141607",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#1#return text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 336,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "after": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-33-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "killedBy": "redact-keeps-four-characters-and-length: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#if (key.startsWith(\"ZGW_\") && !(ALLOWED_ZGW as readonly string[]).includes(key)) problems.push(`leaked_variable: ${key}`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 310,
+      "operator": "logical-flip",
+      "before": "\t\tif (key.startsWith(\"ZGW_\") && !(ALLOWED_ZGW as readonly string[]).includes(key)) problems.push(`leaked_variable: ${key}`);",
+      "after": "\t\tif (key.startsWith(\"ZGW_\") || !(ALLOWED_ZGW as readonly string[]).includes(key)) problems.push(`leaked_variable: ${key}`);",
+      "killedBy": "isolation-accepts-the-qa-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#\"settings.json\": `${JSON.stringify({ defaultProvider: \"fake\", defaultModel: \"fake-1\", disabledBuiltinExtensions: [\"mcp\"] }, null, 2)}\\n`,",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 430,
+      "operator": "number-shift",
+      "before": "\t\t\"settings.json\": `${JSON.stringify({ defaultProvider: \"fake\", defaultModel: \"fake-1\", disabledBuiltinExtensions: [\"mcp\"] }, null, 2)}\\n`,",
+      "after": "\t\t\"settings.json\": `${JSON.stringify({ defaultProvider: \"fake\", defaultModel: \"fake-2\", disabledBuiltinExtensions: [\"mcp\"] }, null, 2)}\\n`,",
+      "killedBy": "fake-agent-folder-points-at-the-fake-model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#if (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 314,
+      "operator": "logical-flip",
+      "before": "\tif (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "after": "\tif (env.BUN_INSTALL !== undefined || env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "killedBy": "isolation-accepts-the-qa-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#negation-removal#0#if (!inside(env.HOME)) problems.push(\"home_not_isolated\");",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 312,
+      "operator": "negation-removal",
+      "before": "\tif (!inside(env.HOME)) problems.push(\"home_not_isolated\");",
+      "after": "\tif (inside(env.HOME)) problems.push(\"home_not_isolated\");",
+      "killedBy": "isolation-accepts-the-qa-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#return url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 354,
+      "operator": "equality-flip",
+      "before": "\treturn url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "after": "\treturn url === null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "killedBy": "enroll-url-reads-only-an-app-address: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    }
+  ],
+  "survivors": []
+}

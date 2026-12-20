@@ -391,6 +391,38 @@ export function cleanupProblems(state: CleanupState): string[] {
 	];
 }
 
+/**
+ * Bug 644: the processes of one run, never found by command-line text. A process belongs to the run when its working
+ * folder is the run folder or inside it (every process the run starts gets a cwd there: the fake model and the auth gate
+ * l.work, the setup-guide shells l.home, the launchd jobs and their engines the isolated home), or when it descends from
+ * such a process. Text search matched any process whose arguments held the run id, such as another run's `pgrep` for the
+ * same id, and the cleanup sent it SIGTERM and SIGKILL. The caller and its ancestors are never included.
+ * `cwds` is `lsof -d cwd -Fpn` output, `table` is `ps -axo pid=,ppid=` output, `root` is the run folder's real path.
+ */
+export function runProcessIds(cwds: string, table: string, root: string, self: number): number[] {
+	const parent = new Map<number, number>();
+	for (const row of table.trim().split("\n")) {
+		const [pid, ppid] = row.trim().split(/\s+/).map(Number);
+		parent.set(pid!, ppid!);
+	}
+	const owned = new Set<number>();
+	for (const record of cwds.split(/^p/m).slice(1)) {
+		const [pid, ...fields] = record.split("\n");
+		if (fields.some((field) => field === `n${root}` || field.startsWith(`n${root}/`))) owned.add(Number(pid));
+	}
+	for (let grew = true; grew;) {
+		grew = false;
+		for (const [child, up] of parent) {
+			if (owned.has(up) && !owned.has(child)) {
+				owned.add(child);
+				grew = true;
+			}
+		}
+	}
+	for (let up: number | undefined = self; up !== undefined; up = parent.get(up)) owned.delete(up);
+	return [...owned].sort((a, b) => a - b);
+}
+
 /** The fake model agent folder (docs/operator.md, contract harness): one OpenAI-compatible provider on 127.0.0.1. */
 export function fakeAgentFiles(modelPort: number): Record<string, string> {
 	return {
@@ -498,9 +530,13 @@ function launchdLabels(prefix: string): string[] {
 	return labelsWithPrefix(execSync(["launchctl", "list"]).stdout, prefix);
 }
 
+/** `pid command` lines of the run's processes (runProcessIds); without the run folder no process can work in it. */
 function processesOf(l: Layout, skip: readonly number[]): string[] {
-	const out = execSync(["pgrep", "-fl", `${DIR_PREFIX}${l.id}`]).stdout;
-	return out.split("\n").filter((line) => line.trim() !== "" && !skip.includes(Number(line.split(" ")[0])));
+	if (!existsSync(l.root)) return [];
+	const cwds = execSync(["lsof", "-a", "-u", String(uid()), "-d", "cwd", "-Fpn"]).stdout;
+	const pids = runProcessIds(cwds, execSync(["ps", "-axo", "pid=,ppid="]).stdout, realpathSync(l.root), process.pid).filter((pid) => !skip.includes(pid));
+	if (pids.length === 0) return [];
+	return execSync(["ps", "-o", "pid=,command=", "-p", pids.join(",")]).stdout.split("\n").map((line) => line.trim()).filter((line) => line !== "");
 }
 
 function busyPorts(ports: readonly number[]): number[] {
@@ -528,10 +564,12 @@ function cleanupState(l: Layout, skip: readonly number[]): CleanupState {
 
 /**
  * Removes everything a run with this id may have left: launchd jobs first (so KeepAlive cannot restart what is killed),
- * then processes whose command line has the run folder, then the run folders. Ports are only reported: a listener that
- * is not this run's process is not touched.
+ * then the run's processes (runProcessIds: working in the run folder, or their children), then the run folders. Ports
+ * are only reported: a listener that is not this run's process is not touched. `--cleanup <id>` has no pid record of the
+ * killed run, so it finds the processes the same way; a process outside the run folder gets no signal.
+ * `trash` is the folder the run folder moves to (tests give their own folder, never the operator's Trash).
  */
-export async function cleanupRun(l: Layout, log: (line: string) => void): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
+export async function cleanupRun(l: Layout, log: (line: string) => void, trash: string = join(homedir(), ".Trash")): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
 	const actions: string[] = [];
 	const note = (line: string) => {
 		actions.push(line);
@@ -555,13 +593,15 @@ export async function cleanupRun(l: Layout, log: (line: string) => void): Promis
 		const deadline = Date.now() + 10_000;
 		while (Date.now() < deadline && processesOf(l, [process.pid]).length > 0) await Bun.sleep(250);
 	}
+	// Checked before the move: a process left in the run folder works in the Trash copy afterwards.
+	const left = processesOf(l, [process.pid]);
 	// The plists and the Bun folder are inside the run folder, so moving that one folder to the Trash removes all of them.
 	if (existsSync(l.root)) {
-		const trashed = join(homedir(), ".Trash", `${basename(l.root)}-${Date.now()}`);
+		const trashed = join(trash, `${basename(l.root)}-${Date.now()}`);
 		renameSync(l.root, trashed);
 		note(`trash ${l.root} -> ${trashed}`);
 	}
-	const problems = cleanupProblems(cleanupState(l, [process.pid]));
+	const problems = cleanupProblems({ ...cleanupState(l, [process.pid]), processes: left });
 	return { ok: problems.length === 0, actions, problems };
 }
 

@@ -20,6 +20,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function blockedBy", "export function summarize", "export function cleanupProblems", "export function fakeAgentFiles",
 	"export function parseReleaseGateArgs", "export function parseBrokenVersions", "export function chooseBaseline", "export function promptAnswer",
 	"export function productionUpdaterPlist", "export function chooseServiceBun", "export function zigminiCommand",
+	"export function runProcessIds",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const ID = "20261015141607";
@@ -198,6 +199,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(check.cleanupProblems(none), []);
 		deepStrictEqual(check.cleanupProblems({ labels: ["l"], plists: ["p"], processes: ["1 bun x"], ports: [18640], dirs: ["/tmp/d"] }),
 			["launchd_label_left: l", "plist_left: p", "process_left: 1 bun x", "port_in_use: 18640", "dir_left: /tmp/d"]);
+	} },
+	{ name: "bug644-run-processes-work-in-the-run-folder-or-descend-from-one-sentinel", run: ({ check }) => {
+		const root = "/q/zigmini-qa-32-1";
+		const cwds = ["p10", "fcwd", `n${root}/home`, "p11", "fcwd", `n${root}`, "p12", "fcwd", "n/q/zigmini-qa-32-10/home",
+			"p13", "fcwd", "n/elsewhere", "p14", "fcwd", `n${root}x`, "p15", "fcwd", "n/"].join("\n");
+		const table = ["    1     0", "   10     1", "   11     1", "   12     1", "   13     1", "   14     1", "   15     1",
+			"   20    10", "   21    20", "   22    13", "   23    12", ""].join("\n");
+		deepStrictEqual(check.runProcessIds(cwds, table, root, 999), [10, 11, 20, 21]);
+		deepStrictEqual(check.runProcessIds(cwds, table, "/q/zigmini-qa-32-2", 999), []);
+		deepStrictEqual(check.runProcessIds("", table, root, 999), []);
+		// Process ids wrap, so a child can come before its parent in `ps` order: the walk must go on until nothing is added.
+		const wrapped = ["    5    21", "   21    20", "   20    10", "   10     1", "    1     0"].join("\n");
+		deepStrictEqual(check.runProcessIds(`p10\nfcwd\nn${root}\n`, wrapped, root, 999), [5, 10, 20, 21]);
+	} },
+	{ name: "bug644-run-processes-never-hold-the-caller-or-its-ancestors-sentinel", run: ({ check }) => {
+		const root = "/q/zigmini-qa-32-1";
+		const cwds = ["p10", "fcwd", `n${root}`, "p11", "fcwd", `n${root}/work`, "p30", "fcwd", `n${root}`].join("\n");
+		const table = ["1 0", "10 1", "11 1", "20 10", "21 20", "30 21"].join("\n");
+		deepStrictEqual(check.runProcessIds(cwds, table, root, 21), [11, 30]);
+		deepStrictEqual(check.runProcessIds(cwds, table, root, 30), [11]);
+		deepStrictEqual(check.runProcessIds(cwds, table, root, 11), [10, 20, 21, 30]);
 	} },
 	{ name: "zshrc-bun-lines-are-the-setup-guide-command", run: ({ check }) => {
 		ok(readFileSync(join(ROOT, "docs/setup.md"), "utf8").includes(`\n     ${check.ZSHRC_BUN_APPEND}\n`), "setup guide install step 5 printf");
