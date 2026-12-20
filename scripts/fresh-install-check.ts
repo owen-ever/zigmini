@@ -401,15 +401,14 @@ export function cleanupProblems(state: CleanupState): string[] {
  */
 export function runProcessIds(cwds: string, table: string, root: string, self: number): number[] {
 	const parent = new Map<number, number>();
-	for (const row of table.split("\n")) {
+	for (const row of table.trim().split("\n")) {
 		const [pid, ppid] = row.trim().split(/\s+/).map(Number);
-		if (Number.isInteger(pid) && Number.isInteger(ppid)) parent.set(pid!, ppid!);
+		parent.set(pid!, ppid!);
 	}
 	const owned = new Set<number>();
-	let pid = 0;
-	for (const line of cwds.split("\n")) {
-		if (line.startsWith("p")) pid = Number(line.slice(1));
-		else if (line.startsWith("n") && (line.slice(1) === root || line.slice(1).startsWith(`${root}/`))) owned.add(pid);
+	for (const record of cwds.split(/^p/m).slice(1)) {
+		const [pid, ...fields] = record.split("\n");
+		if (fields.some((field) => field === `n${root}` || field.startsWith(`n${root}/`))) owned.add(Number(pid));
 	}
 	for (let grew = true; grew;) {
 		grew = false;
@@ -420,7 +419,7 @@ export function runProcessIds(cwds: string, table: string, root: string, self: n
 			}
 		}
 	}
-	for (let up: number | undefined = self; up !== undefined && up > 0; up = parent.get(up)) owned.delete(up);
+	for (let up: number | undefined = self; up !== undefined; up = parent.get(up)) owned.delete(up);
 	return [...owned].sort((a, b) => a - b);
 }
 

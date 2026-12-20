@@ -209,6 +209,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(check.runProcessIds(cwds, table, root, 999), [10, 11, 20, 21]);
 		deepStrictEqual(check.runProcessIds(cwds, table, "/q/zigmini-qa-32-2", 999), []);
 		deepStrictEqual(check.runProcessIds("", table, root, 999), []);
+		// Process ids wrap, so a child can come before its parent in `ps` order: the walk must go on until nothing is added.
+		const wrapped = ["    5    21", "   21    20", "   20    10", "   10     1", "    1     0"].join("\n");
+		deepStrictEqual(check.runProcessIds(`p10\nfcwd\nn${root}\n`, wrapped, root, 999), [5, 10, 20, 21]);
 	} },
 	{ name: "bug644-run-processes-never-hold-the-caller-or-its-ancestors-sentinel", run: ({ check }) => {
 		const root = "/q/zigmini-qa-32-1";
