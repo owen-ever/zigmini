@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 2.6.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.21`, setup page 11/0 and 2.5.2-beta to 2.6.0-beta update 10/0). Docs only; no behavior change.
+
 ## 2.6.0-beta - 2026-12-21
 
 Regular release, Android versionCode 55, engine `5.1.79-zgw.21` (was `5.1.79-zgw.18`). MINOR by semantic versioning: the bundle (origin/dev 26dfc814) adds new features: scheduled runs (improvement 477), a forced new session for main that carries work over (improvement 628), account pin and unpin from the app (improvement 619), diagrams version 2 with a highlight view (improvement 634) and a work stall watch in the gateway (improvement 638). It also fixes model sign-in from the app and the web (bugs 617, 618, 620), a lost subtask answer (bugs 627, 633), a fallback model that did not return after a new sign-in (bug 641), main's thinking level after a reopen (bug 631), work cards and alerts (bugs 624, 636, 639), the time zone default (bug 621), Korean default names in the app (bug 630) and false security check findings in pictures (bug 642). See the [release notes](docs/releases/2.6.0-beta.md) or the [Korean release notes](docs/releases/2.6.0-beta.ko.md).
