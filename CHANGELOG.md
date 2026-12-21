@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded bugs 668 to 675 of the work stall watch, reproduced in an isolated retest of 2.6.2-beta (work 2eca52e4, docs only). Look first at 668 (a work that answered a status request with a question is reported as broken the moment that question ends) and 669 (a second breakdown after "Keep waiting" can bring no alert and no card). No production case was confirmed; no behavior change.
 - Release evidence: 2.6.2-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.21`, setup page 11/0 and 2.6.1-beta to 2.6.2-beta update 10/0). Docs only; no behavior change.
 
 ## 2.6.2-beta - 2026-12-21
