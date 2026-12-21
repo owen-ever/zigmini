@@ -10,7 +10,7 @@ import type * as RecoveryModule from "../../src/work-recovery.ts";
 import type * as RouterModule from "../../src/work.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Bugs 646 to 652 and 654 (work 05b9b046): what the work watcher says about a work, minute by minute, through the real Store, watcher,
+// Bugs 646 to 652, 654 and 663 (work 05b9b046): what the work watcher says about a work, minute by minute, through the real Store, watcher,
 // WorkRouter, heavy slot files and session files. The older guards fed judge() values chosen by hand, and these bugs sat between them.
 // Each case that must stay silent has a partner that must alert (docs/work-watcher-design.md section 5.2).
 export interface Modules {
@@ -623,6 +623,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(w.state(work), "broken/status_request_unanswered");
 		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[30, "no_activity"]], ["pending"], 1]);
 	}),
+	guard("bugs 654 and 663: what the engine sends by itself about a stopped work is no recovery, before or after the operator's answer", async (w) => {
+		const own = (work: Work) => {
+			w.lifecycle(work, "waiting_human");
+			w.event(work, "entry_appended", { entry: { type: "custom", customType: "senpi-memory.reflection-launched" } });
+			w.event(work, "extension_event", { name: "omo.memory.status", data: {} });
+		};
+		const work = await w.connected();
+		w.clock(1);
+		w.turn(work, "waiting_human");
+		w.event(work, "agent_idle");
+		await w.settled();
+		w.every(1, 21);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[21, "status_request_unanswered"]], ["pending"]]);
+		// As a real engine does when it comes back: it opens the stopped session and tells its state again.
+		w.clock(30);
+		await w.reconnect({ gateway: true });
+		w.clock(31);
+		own(work);
+		w.every(31, 60);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[21, "status_request_unanswered"]], ["pending"]]);
+		w.keepWaiting(work);
+		w.clock(61);
+		own(work);
+		w.event(work, "session_parked");
+		w.every(61, 90);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[21, "status_request_unanswered"]], ["delivered"]]);
+	}),
 	guard("bug 654 pair: when the asked work answers, its card closes as recovered, and a later breakage tells main again", async (w) => {
 		const work = w.work();
 		w.engine.streaming = true;
@@ -694,6 +721,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "private requestStatus(work: WorkItem)" },
 	{ file: WATCH, anchor: "private breakage(work: WorkItem)" },
 	{ file: WATCH, anchor: "private covers(work: WorkItem" },
+	{ file: WATCH, anchor: "if (RUN_STEPS.has(event.type)) live.lastStepAt = now;", lines: 1 },
 	{ file: WATCH, anchor: "private alert(work: WorkItem" },
 	{ file: STORE, anchor: "workDecisionEndedAt(workId: string)" },
 	{ file: STORE, anchor: "this.endInputWait(d.workId, `decision_${next.status}`", lines: 1 },

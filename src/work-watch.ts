@@ -99,6 +99,8 @@ export interface Verdict {
 export interface Live {
 	observedSince: number;
 	lastActivityAt: number;
+	/** Bug 663: when this connection last saw a step of the work's own run (RUN_STEPS); null when it saw none. */
+	lastStepAt: number | null;
 	/** null until an event or a reconciliation tells; nothing is judged while it is null. */
 	streaming: boolean | null;
 	runStartedAt: number | null;
@@ -159,7 +161,7 @@ export function runningChildModels(tasks: readonly unknown[]): ChildModel[] {
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null, waitEndedAt: null };
+	return { observedSince: now, lastActivityAt: now, lastStepAt: null, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null, waitEndedAt: null };
 }
 
 const OWNED_RUNNING = new Set(["running", "waiting_children", "waiting_background"]);
@@ -367,6 +369,14 @@ export function isWatchAlert(update: WorkUpdate): boolean {
 function judgedCommand(commands: readonly WorkCommand[]): WorkCommand | undefined {
 	return commands.filter((candidate) => !asksNoReport(candidate.payload)).at(-1);
 }
+
+/**
+ * Bug 663: the engine events that are steps of a run of the work: it starts, the model replies, a tool runs. The engine also sends events
+ * about a session in which nothing runs: its state again after a reconnect, its own session lines, its parking. Those closed the card
+ * of a work that still did not answer and opened a second one (bug 654), so the steps are named and any other event is none.
+ */
+const RUN_STEPS: ReadonlySet<string> = new Set(["agent_start", "message_start", "message_update", "message_end",
+	"tool_execution_start", "tool_execution_update", "tool_execution_end"]);
 
 /** The details.source of the observations that keep a work's last error (bug 654). */
 const ERROR_SOURCE = "error-watcher";
@@ -826,6 +836,7 @@ export class WorkWatcher {
 		const now = this.clock();
 		const live = this.live(workId);
 		live.lastActivityAt = now;
+		if (RUN_STEPS.has(event.type)) live.lastStepAt = now;
 		const previousFailures = live.compactionFailures;
 		const previousError = live.lastError;
 		this.pendingCompaction = null;
@@ -1252,13 +1263,12 @@ export class WorkWatcher {
 	}
 
 	/**
-	 * Bug 597: the work showed life after [since]: an engine event this connection observed after it, or a report of its own.
+	 * Bug 597: the work showed life after [since]: a step of its run this connection observed after it, or a report of its own.
 	 * Stored times have millisecond resolution, so a report in the same millisecond counts: whichever came first, the work
-	 * reported. An engine event must be strictly later, so the event that broke the work is not its recovery.
+	 * reported. A step must be strictly later, so the event that broke the work is not its recovery.
 	 */
 	private alive(work: WorkItem, since: number): boolean {
-		const live = this.lives.get(work.id);
-		if (live && live.lastActivityAt > live.observedSince && live.lastActivityAt > since) return true;
+		if ((this.lives.get(work.id)?.lastStepAt ?? -Infinity) > since) return true;
 		return workReports(this.store.listWorkUpdates(work.id)).some((update) => Date.parse(update.receivedAt) >= since);
 	}
 
