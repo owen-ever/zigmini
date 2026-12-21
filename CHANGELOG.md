@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 2.6.2-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.21`, setup page 11/0 and 2.6.1-beta to 2.6.2-beta update 10/0). Docs only; no behavior change.
+
 ## 2.6.2-beta - 2026-12-21
 
 Bug fix release, Android versionCode 57, engine `5.1.79-zgw.21` (unchanged). PATCH by semantic versioning: the only user-visible changes since 2.6.1-beta are the fixes for bugs 646 to 655 and 663 in the work stall watch. The rest is patch notes and release evidence.
