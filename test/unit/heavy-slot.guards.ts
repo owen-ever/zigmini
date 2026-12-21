@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -303,7 +303,7 @@ const PURE: readonly Guard<Modules>[] = [
 		deepStrictEqual(hs.parseArgs(["run", "mutation", "--limit", "1", "bun"]), { kind: "mutation", command: ["bun"], clean: false, limitMs: 60_000 });
 		for (const value of ["0", "-1", "abc", "", "1e3", "0x10", "2m", "--", "0.000001"]) {
 			const parsed = hs.parseArgs(["run", "test", "--limit", value, "--", "x"]);
-			ok("error" in parsed && parsed.error.includes("사용법") && parsed.error.includes("--limit"), `--limit ${JSON.stringify(value)}`);
+			ok("error" in parsed && parsed.error.includes("사용법") && parsed.error.includes("--limit") && parsed.error.includes(`(0보다 큰 분 단위 숫자): ${value}\n`), `--limit ${JSON.stringify(value)}`);
 		}
 		// The longest delay setTimeout keeps is 2^31 - 1 ms; the shortest limit is 1 ms.
 		deepStrictEqual(hs.parseArgs(["run", "test", "--limit", "35791.394116666667", "x"]), { kind: "test", command: ["x"], clean: false, limitMs: 2 ** 31 - 1 });
@@ -346,8 +346,15 @@ const PURE: readonly Guard<Modules>[] = [
 		write(".end-1-14.json", "{", now - END_KEEP_MS);
 		write(".end-1-15.tmp", "{");
 		write(".end-1-16.tmp", "{");
-		deepStrictEqual(hs.reap(dir, (pid) => pid === 16, now), []);
-		deepStrictEqual(readdirSync(dir).sort(), [".end-1-11.json", ".end-1-14.json", ".end-1-16.tmp"]);
+		write(".end-1-27.tmp", "{");
+		// Another run's reap can take a temp record between this one's check and its removal, or a record between the listing and the read.
+		write(".end-1-17.tmp", "{");
+		symlinkSync(join(dir, "gone"), join(dir, ".end-1-18.json"));
+		deepStrictEqual(hs.reap(dir, (pid) => {
+			if (pid === 17) rmSync(join(dir, ".end-1-17.tmp"));
+			return pid === 16;
+		}, now), []);
+		deepStrictEqual(readdirSync(dir).sort(), [".end-1-11.json", ".end-1-14.json", ".end-1-16.tmp", ".end-1-18.json"]);
 	}) },
 	{ name: "pins-the-kill-grace-and-the-stop-signals-and-names-kind-and-limit-in-the-limit-line", run: ({ hs }) => {
 		strictEqual(hs.KILL_GRACE_MS, 10_000);
@@ -435,7 +442,7 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", CI: "true" }, "mutation"), null);
 		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", ZGW_HEAVY_SLOTS: "off" }, "mutation"), null);
 		const line = hs.nestedLine("omo-check", "mutation", ["bash", "android/build.sh", "mutation", "1"]);
-		ok(line.includes("omo-check") && line.includes("bun run heavy mutation -- bash android/build.sh mutation 1"), line);
+		ok(line.includes("omo-check") && line.includes("버그 608") && line.includes("bun run heavy mutation -- bash android/build.sh mutation 1"), line);
 	} },
 	{ name: "reap-tolerates-paths-removed-while-it-checks-owners", run: ({ hs }) => withDir((dir) => {
 		held(dir, ".claim-test-1-901", 901);
@@ -693,6 +700,36 @@ const PROCESS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "stopping-a-group-that-already-ended-is-quick-and-not-an-error", run: ({ hs }) => withDir(async () => {
 		await within(hs.stopGroup(deadPid(), 5_000), 2_000, "stopping an ended group waited for the grace or the kill wait");
+	}) },
+	{ name: "a-stop-signal-that-cannot-be-sent-is-an-error-not-a-stopped-group", run: async ({ hs }) => {
+		const kill = process.kill;
+		const pid = deadPid();
+		process.kill = (() => { throw Object.assign(new Error("signal denied"), { code: "EPERM" }); }) as typeof process.kill;
+		try {
+			await rejects(within(hs.stopGroup(pid, 10), 2_000, "a denied signal was swallowed"), /signal denied/);
+		} finally {
+			process.kill = kill;
+		}
+	} },
+	{ name: "a-group-this-user-may-not-signal-counts-as-alive-so-it-still-gets-the-kill", run: async ({ hs }) => {
+		const kill = process.kill;
+		const sent: unknown[] = [];
+		process.kill = ((_pid: number, signal: unknown) => {
+			if (signal !== 0) { sent.push(signal); return true; }
+			throw Object.assign(new Error("probe"), { code: sent.includes("SIGKILL") ? "ESRCH" : "EPERM" });
+		}) as typeof process.kill;
+		try {
+			await within(hs.stopGroup(4_001, 10), 5_000, "the group was not stopped");
+		} finally {
+			process.kill = kill;
+		}
+		deepStrictEqual(sent, ["SIGTERM", "SIGKILL"]);
+	} },
+	{ name: "a-command-that-cannot-start-leaves-an-end-record-that-is-no-timeout-and-no-slot", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		await rejects(hs.runHeavy("test", [join(dir, "no-such-command")], { env: { PATH: process.env.PATH }, dir: slots }));
+		deepStrictEqual(endsOf(slots).map(({ exitCode, signal, timedOut }) => ({ exitCode, signal, timedOut })), [{ exitCode: null, signal: null, timedOut: false }]);
+		deepStrictEqual(readdirSync(slots), endFiles(slots));
 	}) },
 	{ name: "after-the-grace-a-command-group-that-ignores-sigterm-is-killed", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");

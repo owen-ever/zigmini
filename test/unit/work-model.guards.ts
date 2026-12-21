@@ -29,7 +29,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-status.ts", anchor: "function workModelView(", lines: 7 },
 	{ file: "src/work-status.ts", anchor: "const span = p.models.get(work.id);", lines: 10 },
 	{ file: "src/work-watch.ts", anchor: "export function runningChildModels(", lines: 12 },
-	{ file: "src/work-watch.ts", anchor: "private setChildren(", lines: 7 },
+	// Bug 646: the line between these two keeps when the wait ended; work-watch-verdict watches it.
+	{ file: "src/work-watch.ts", anchor: "private setChildren(", lines: 6 },
+	{ file: "src/work-watch.ts", anchor: "return before?.active !== active || JSON.stringify(before.models)", lines: 1 },
 	{ file: "src/work-watch.ts", anchor: "childModels(workId: string): readonly ChildModel[] {", lines: 3 },
 ];
 
