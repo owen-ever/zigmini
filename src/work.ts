@@ -145,6 +145,8 @@ export interface WorkRouterOptions {
 	onSettled?(owner: WorkSessionOwner): void;
 	/** Every event of a currently bound work session, for the work watcher's live signals. */
 	onWorkEvent?(workId: string, event: OmoEvent): void;
+	/** Bug 654: the session entries a reconciliation read since the last one, before its onRuntime. */
+	onEntriesRead?(workId: string, entries: readonly unknown[]): void;
 	/** A reconciliation read the work session's native isStreaming. */
 	onRuntime?(workId: string, streaming: boolean): void;
 	/** Agent isolation todo 18: the engine lifecycle a state read returned (the watcher's evidence that owned execution stopped). */
@@ -1332,6 +1334,7 @@ export class WorkRouter {
 				this.store.observeWork(workId, "unknown", "runtime_not_running");
 			}
 		}
+		this.options.onEntriesRead?.(workId, entries);
 		// Absence, idle, and queue emptiness never authorize a replay.
 		if (binding.retryRevision === retryRevision && binding.retryPhase === "idle") this.observeProviderRetry(workId, binding, idleProviderRetry(state));
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);

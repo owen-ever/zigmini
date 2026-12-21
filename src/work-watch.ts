@@ -368,6 +368,14 @@ function judgedCommand(commands: readonly WorkCommand[]): WorkCommand | undefine
 	return commands.filter((candidate) => !asksNoReport(candidate.payload)).at(-1);
 }
 
+/** The details.source of the observations that keep a work's last error (bug 654). */
+const ERROR_SOURCE = "error-watcher";
+
+/** A reply that ended on an error. An aborted one did not, even with errorMessage set (bug 23). */
+function failedReply(message: Record<string, unknown>): boolean {
+	return message.stopReason !== "aborted" && (message.stopReason === "error" || typeof message.errorMessage === "string");
+}
+
 /** The work's own reports: status observations and the watcher's alerts are not. */
 function workReports(updates: readonly WorkUpdate[]): WorkUpdate[] {
 	return updates.filter((update) => update.kind !== "observation" && !isWatchAlert(update));
@@ -758,8 +766,13 @@ export class WorkWatcher {
 			live = newLive(this.clock());
 			for (const update of this.store.listWorkUpdates(workId)) {
 				const details = update.details;
-				if (update.kind !== "observation" || !record(details) || details.source !== "compaction-watcher" ||
+				if (update.kind !== "observation" || !record(details) ||
 					typeof details.at !== "number" || !Number.isFinite(new Date(details.at).getTime())) continue;
+				if (details.source === ERROR_SOURCE) {
+					const kind = details.kind === "model_error" || details.kind === "retry_exhausted" ? details.kind : null;
+					live.lastError = kind === null ? null : { kind, message: String(details.message), at: details.at };
+				}
+				if (details.source !== "compaction-watcher") continue;
 				if (typeof details.requestId === "string") live.compactionTerminals.add(details.requestId);
 				// Each failure observation adds one to the run; a null one ended it (an applied compaction, or before bug 383
 				// direction 3, a new run or a clean reply).
@@ -814,8 +827,10 @@ export class WorkWatcher {
 		const live = this.live(workId);
 		live.lastActivityAt = now;
 		const previousFailures = live.compactionFailures;
+		const previousError = live.lastError;
 		this.pendingCompaction = null;
 		const changed = this.apply(live, event, now);
+		this.keepError(workId, live, previousError);
 		const described = this.pendingCompaction ? this.emitCompaction(workId, event, this.pendingCompaction) : null;
 		if (previousFailures !== live.compactionFailures) {
 			this.store.recordWorkUpdate(workId, {
@@ -833,6 +848,37 @@ export class WorkWatcher {
 		}
 		// Plain activity changes a verdict only when it clears an unresponsive or broken one.
 		if (changed || this.flagged(workId)) this.schedule();
+	}
+
+	/**
+	 * Bug 654: a work that stopped on an error is broken by that error alone, so the error, and its end, is stored when it changes and
+	 * live() reads it back. In memory only, a restart made the work "stopped without a report", and asking it closed the operator's card.
+	 */
+	private keepError(workId: string, live: Live, before: Live["lastError"]): void {
+		if (live.lastError === before) return;
+		const error = live.lastError;
+		this.store.recordWorkUpdate(workId, { sourceKey: `watch:error:${crypto.randomUUID()}`, kind: "observation", commandSeq: null, summary: "error_state",
+			details: { source: ERROR_SOURCE, at: error?.at ?? this.clock(), kind: error?.kind ?? null, message: error ? shorten(error.message, 300) : null } });
+	}
+
+	/** The kept error is answered: a new run began, or a reply followed it. */
+	private endError(workId: string, live: Live): void {
+		const error = live.lastError;
+		live.lastError = null;
+		this.keepError(workId, live, error);
+	}
+
+	/**
+	 * Bug 654: the session entries a reconciliation read, before its runtime() judges the work again. A reply that is newer than the
+	 * kept error means the work got past it while the gateway was away.
+	 */
+	entriesRead(workId: string, entries: readonly unknown[]): void {
+		if (!this.observing) return;
+		const live = this.live(workId);
+		const error = live.lastError;
+		const reply = entries.filter((entry) => record(entry) && entry.type === "message" && record(entry.message) && entry.message.role === "assistant").at(-1);
+		if (error === null || !record(reply) || !record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;
+		this.endError(workId, live);
 	}
 
 	/** Logs one line for the pending compaction outcome and returns its described fields; a log failure never stops the watcher. */
@@ -882,7 +928,7 @@ export class WorkWatcher {
 				// An aborted reply (user interrupt, an OMO rule restarting the turn, a bridge restart) is not a model error,
 				// even with errorMessage set; a work that really stops afterwards is judged by the status request (bug 23).
 				if (message.stopReason === "aborted") return false;
-				if (message.stopReason === "error" || typeof message.errorMessage === "string") {
+				if (failedReply(message)) {
 					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? message.errorMessage : say(MODEL_RESPONSE_ERROR), at: now };
 				} else {
 					live.lastError = null;
@@ -961,9 +1007,10 @@ export class WorkWatcher {
 	 * Bug 636: the work router hooks that feed this watcher, kept in one place so the gateway (src/main.ts) and the tests wire the
 	 * same set. `onLifecycle` carries the state read the router makes after a Stop receipt; without it an interrupt cancel never closes.
 	 */
-	routerHooks(): Required<Pick<WorkRouterOptions, "onWorkEvent" | "onRuntime" | "onLifecycle" | "onProviderRetry" | "children" | "onChildTasks">> {
+	routerHooks(): Required<Pick<WorkRouterOptions, "onWorkEvent" | "onEntriesRead" | "onRuntime" | "onLifecycle" | "onProviderRetry" | "children" | "onChildTasks">> {
 		return {
 			onWorkEvent: (workId, event) => this.observe(workId, event),
+			onEntriesRead: (workId, entries) => this.entriesRead(workId, entries),
 			onRuntime: (workId, streaming) => this.runtime(workId, streaming),
 			onLifecycle: (workId, lifecycle) => this.lifecycle(workId, lifecycle),
 			onProviderRetry: (workId, value) => this.providerRetry(workId, value),
@@ -1000,6 +1047,8 @@ export class WorkWatcher {
 			live.streaming = true;
 			live.runStartedAt = now;
 			live.runObserved = false;
+			// A new run ends the error of the one before it, as agent_start does (bug 654: the kept error outlives the connection).
+			this.endError(workId, live);
 		} else if (!streaming) {
 			this.markStopped(live, now);
 		}
@@ -1018,7 +1067,7 @@ export class WorkWatcher {
 		const live = this.live(workId);
 		if (value === "started") {
 			// Native admitted this exact failed run; the old error is handled, even if agent_start follows the reply.
-			live.lastError = null;
+			this.endError(workId, live);
 			live.stoppedAt = this.clock();
 			delete live.providerRetry;
 		} else if (value === null) delete live.providerRetry;
@@ -1145,11 +1194,21 @@ export class WorkWatcher {
 
 	/**
 	 * The seq of the command whose breakage a broken verdict is, which names its one alert and its card. Bug 652: a merge notice or a
-	 * no-report instruct is not that command.
+	 * no-report instruct is not that command. Bug 654: nor is the watcher's own status request while a card still covers a breakage
+	 * of the command before it (a reconnect cut a stuck run and the work was asked): the work that does not answer is the same breakage.
 	 */
 	private breakage(work: WorkItem): number {
-		// Every work has its start command (Store.createWork), so a judged command always exists.
-		return judgedCommand(this.store.listWorkCommands(work.id))!.seq;
+		// Every work has its start command (Store.createWork), so both judged commands always exist.
+		const commands = this.store.listWorkCommands(work.id);
+		const judged = judgedCommand(commands)!;
+		const asked = judgedCommand(commands.filter((command) => !isStatusRequest(command)))!;
+		const card = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === asked.seq).at(-1);
+		return card && this.covers(work, card) ? asked.seq : judged.seq;
+	}
+
+	/** Bug 597: an unanswered card covers its breakage; an answered or deleted one covers it until the work shows life again. */
+	private covers(work: WorkItem, card: Decision): boolean {
+		return unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED && !this.alive(work, Date.parse(card.updatedAt)));
 	}
 
 	private alert(work: WorkItem, verdict: Verdict): void {
@@ -1165,17 +1224,15 @@ export class WorkWatcher {
 	}
 
 	/**
-	 * Bug 597: one gateway card per breakage of a work's judged command (src/work-broken-card.ts). An unanswered card covers
-	 * the breakage; an answered or deleted one covers it until the work shows life again, so "keep waiting" is not asked
-	 * again, while a new breakage after the work moved is. Open cards of an older command close. True when a card changed.
+	 * Bug 597: one gateway card per breakage of a work's command (src/work-broken-card.ts): while a card covers it, "keep waiting"
+	 * is not asked again, and a new breakage after the work moved is. Open cards of an older command close. True when a card changed.
 	 */
 	private brokenCard(work: WorkItem, verdict: Verdict): boolean {
 		const seq = this.breakage(work);
 		const cards = this.store.workBrokenCards(work.ownerConv, work.id);
 		const changed = this.closeCards(cards.filter((card) => brokenCardRef(card)!.commandSeq < seq), WORK_BROKEN_REPLACED);
 		const latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === seq).at(-1);
-		if (latest && (unansweredCard(latest) ||
-			(latest.reason !== WORK_BROKEN_RECOVERED && !this.alive(work, Date.parse(latest.updatedAt))))) return changed;
+		if (latest && this.covers(work, latest)) return changed;
 		this.store.createWorkBrokenCard(work, seq, brokenCardPayload(work, seq, verdict));
 		return true;
 	}

@@ -8,7 +8,7 @@ import type * as StoreModule from "../../src/store.ts";
 import type * as WatchModule from "../../src/work-watch.ts";
 import type * as RecoveryModule from "../../src/work-recovery.ts";
 import type * as RouterModule from "../../src/work.ts";
-import type { Guard } from "../fixtures/mutation.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Bugs 646 to 652 and 654 (work 05b9b046): what the work watcher says about a work, minute by minute, through the real Store, watcher,
 // WorkRouter, heavy slot files and session files. The older guards fed judge() values chosen by hand, and these bugs sat between them.
@@ -515,6 +515,191 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.at(7);
 		deepStrictEqual([w.alerts(work), w.cards(work)], [[[1, "model_error"], [7, "model_error"]], ["work_broken_replaced", "pending"]]);
 	}),
+	guard("bug 654: a model error stays one breakdown over a gateway restart and an engine reconnect", async (w) => {
+		const work = await w.connected();
+		w.engine.lifecycle = "failed";
+		w.clock(1);
+		w.failTurn(work);
+		await w.settled();
+		w.at(1);
+		strictEqual(w.state(work), "broken/model_error");
+		for (const [minute, gateway] of [[2, true], [30, false], [60, true]] as const) {
+			w.clock(minute);
+			await w.reconnect({ gateway });
+			w.at(minute);
+			strictEqual(w.state(work), "broken/model_error");
+			w.at(minute + 11);
+			w.at(minute + 22);
+		}
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests], [[[1, "model_error"]], ["pending"], []]);
+	}),
+	guard("bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error", async (w) => {
+		const work = await w.connected();
+		w.clock(1);
+		w.failTurn(work);
+		await w.settled();
+		w.at(1);
+		w.clock(5);
+		await w.reconnect({ gateway: true, whileAway: () => {
+			w.line(work, "assistant", { stopReason: "stop" });
+			w.customLine(work, "session-lifecycle");
+		} });
+		w.at(5);
+		ok(!w.state(work).startsWith("broken/"), w.state(work));
+		// The error stays answered after the next restart too.
+		w.clock(6);
+		await w.reconnect({ gateway: true });
+		w.at(6);
+		ok(!w.state(work).startsWith("broken/"), w.state(work));
+	}),
+	guard("bug 654: a work that only failed again while the gateway was away stays the same breakdown", async (w) => {
+		const work = await w.connected();
+		w.clock(1);
+		w.failTurn(work);
+		await w.settled();
+		w.at(1);
+		w.clock(5);
+		await w.reconnect({ gateway: true, whileAway: () => {
+			w.line(work, "assistant", { stopReason: "error", errorMessage: "overloaded" });
+			w.line(work, "user");
+		} });
+		w.at(30);
+		deepStrictEqual([w.state(work), w.alerts(work), w.cards(work), w.requests], ["broken/model_error", [[1, "model_error"]], ["pending"], []]);
+	}),
+	guard("bug 654: every form of the last error is kept: an error stop, an error text, and retries that ran out with no reply of their own", async (w) => {
+		for (const [n, failure] of ([{ stopReason: "error" }, { errorMessage: "overloaded" }, null] as const).entries()) {
+			const from = n * 30;
+			w.clock(from);
+			const work = await w.connected(`work-${n}`);
+			w.clock(from + 1);
+			if (failure) w.failTurn(work, failure);
+			else {
+				w.event(work, "agent_start");
+				w.line(work, "assistant", { stopReason: "toolUse" });
+				w.event(work, "auto_retry_end", { success: false, finalError: "no more retries" });
+				w.stopFailed(work);
+			}
+			await w.settled();
+			const broken = failure ? "broken/model_error" : "broken/retry_exhausted";
+			w.at(from + 1);
+			strictEqual(w.state(work), broken);
+			await w.reconnect({ gateway: true });
+			w.at(from + 20);
+			strictEqual(w.state(work), broken);
+		}
+		deepStrictEqual(w.requests, []);
+	}),
+	guard("bug 654 pair: a run that was under way at the reconnect ends the old error, also when it is then cut", async (w) => {
+		const work = await w.connected();
+		w.clock(1);
+		w.failTurn(work);
+		await w.settled();
+		w.at(1);
+		w.engine.streaming = true;
+		w.clock(5);
+		await w.reconnect({ gateway: true });
+		strictEqual(w.state(work), "running/active");
+		w.engine.streaming = false;
+		w.event(work, "agent_settled");
+		await w.settled();
+		w.event(work, "agent_idle");
+		await w.settled();
+		w.at(6);
+		strictEqual(w.state(work), "unknown/stopped");
+	}),
+	guard("bug 654: a stuck run that a reconnect cut is asked for its state, and stays one breakdown when it does not answer", async (w) => {
+		const work = w.work();
+		w.engine.streaming = true;
+		w.engine.lifecycle = "running";
+		await w.reconnect({ gateway: true });
+		w.event(work, "agent_start");
+		w.every(1, 30);
+		deepStrictEqual([w.state(work), w.cards(work)], ["broken/no_activity", ["pending"]]);
+		w.engine.streaming = false;
+		w.engine.lifecycle = "waiting_human";
+		w.clock(40);
+		await w.reconnect({ gateway: true });
+		w.every(40, 80);
+		strictEqual(w.state(work), "broken/status_request_unanswered");
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[30, "no_activity"]], ["pending"], 1]);
+	}),
+	guard("bug 654 pair: when the asked work answers, its card closes as recovered, and a later breakage tells main again", async (w) => {
+		const work = w.work();
+		w.engine.streaming = true;
+		w.engine.lifecycle = "running";
+		await w.reconnect({ gateway: true });
+		w.event(work, "agent_start");
+		w.every(1, 30);
+		w.engine.streaming = false;
+		w.engine.lifecycle = "waiting_human";
+		w.clock(40);
+		await w.reconnect({ gateway: true });
+		w.at(40);
+		w.clock(42);
+		w.turn(work, "waiting_human", { report: "progress" });
+		w.event(work, "agent_idle");
+		await w.settled();
+		w.at(42);
+		deepStrictEqual(w.cards(work), ["work_broken_recovered"]);
+		w.clock(45);
+		w.failTurn(work);
+		await w.settled();
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[30, "no_activity"], [45, "model_error"]], ["work_broken_recovered", "pending"]]);
+	}),
+	guard("bug 654: 'keep waiting' holds for the asked work too, until it answers and breaks again", async (w) => {
+		const work = w.work();
+		w.engine.streaming = true;
+		w.engine.lifecycle = "running";
+		await w.reconnect({ gateway: true });
+		w.event(work, "agent_start");
+		w.every(1, 30);
+		w.clock(31);
+		w.keepWaiting(work);
+		w.engine.streaming = false;
+		w.engine.lifecycle = "waiting_human";
+		w.clock(40);
+		await w.reconnect({ gateway: true });
+		w.every(40, 80);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[30, "no_activity"]], ["delivered"]]);
+		w.clock(81);
+		w.turn(work, "waiting_human", { report: "progress" });
+		w.event(work, "agent_idle");
+		await w.settled();
+		w.clock(82);
+		w.failTurn(work);
+		await w.settled();
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[30, "no_activity"], [82, "model_error"]], ["delivered", "pending"]]);
+	}),
+];
+
+const WATCH = "src/work-watch.ts";
+const STORE = "src/store.ts";
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: WATCH, anchor: "function engineActive(live: Live)" },
+	{ file: WATCH, anchor: "function waitEnd({ live, decisionEndedAt }" },
+	{ file: WATCH, anchor: "function heavyEnd(stall: StallFacts" },
+	{ file: WATCH, anchor: "function failedReply(message" },
+	{ file: WATCH, anchor: "if (owes === \"lifecycle\") {", lines: 12 },
+	{ file: WATCH, anchor: "const quietFrom = Math.max(live.lastActivityAt", lines: 1 },
+	{ file: WATCH, anchor: "const unresponsiveAt = Math.max(quietFrom + allowed", lines: 1 },
+	{ file: WATCH, anchor: "const standing = latestReport?.kind", lines: 3 },
+	{ file: WATCH, anchor: "const unconfirmed = commands.find(", lines: 6 },
+	{ file: WATCH, anchor: "if (details.source === ERROR_SOURCE) {" },
+	{ file: WATCH, anchor: "private keepError(workId: string" },
+	{ file: WATCH, anchor: "entriesRead(workId: string, entries" },
+	{ file: WATCH, anchor: "if (wasActive && !engineActive(live)) live.waitEndedAt = now;", lines: 1 },
+	{ file: WATCH, anchor: "live.lifecycle = { quiet, at: now, state };", lines: 2 },
+	{ file: WATCH, anchor: "// A new run ends the error of the one before it", lines: 2 },
+	{ file: WATCH, anchor: "private endError(workId: string" },
+	{ file: WATCH, anchor: "private requestStatus(work: WorkItem)" },
+	{ file: WATCH, anchor: "private breakage(work: WorkItem)" },
+	{ file: WATCH, anchor: "private covers(work: WorkItem" },
+	{ file: WATCH, anchor: "private alert(work: WorkItem" },
+	{ file: STORE, anchor: "workDecisionEndedAt(workId: string)" },
+	{ file: STORE, anchor: "this.endInputWait(d.workId, `decision_${next.status}`", lines: 1 },
+	{ file: STORE, anchor: "this.endInputWait(d.workId, \"decision_closed\", now);", lines: 1 },
+	{ file: STORE, anchor: "private endInputWait(workId: string | null" },
+	{ file: "src/work.ts", anchor: "this.options.onEntriesRead?.(workId, entries);", lines: 1 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
