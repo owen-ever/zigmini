@@ -371,6 +371,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(171, 180);
 		deepStrictEqual([w.alerts(work), w.cards(work), w.alerts(waiter)], [[[171, "no_activity"]], ["pending"], [[171, "no_activity"]]]);
 	}),
+	guard("bug 648: a notice that was not confirmed stops the status request, so main is told instead, once", (w) => {
+		for (const delivery of ["unknown", "refused"] as const) {
+			for (const payload of [NOTICE, NO_REPORT]) {
+				const work = w.work(`work-${delivery}-${payload === NOTICE ? "notice" : "instruct"}`);
+				w.clock(0);
+				w.turn(work, "waiting_human");
+				w.clock(1);
+				w.send(work, payload, delivery);
+			}
+		}
+		const works = w.store.listWorks("main").map(({ id, title, sessionPath }) => ({ id, path: sessionPath, file: `${title}.jsonl`, sid: `sid-${title}` }));
+		strictEqual(works.length, 4);
+		w.every(2, 10);
+		for (const work of works) deepStrictEqual(w.alerts(work), []);
+		w.every(11, 60);
+		w.at(600);
+		for (const work of works) deepStrictEqual(w.alerts(work), [[11, "stall_unconfirmed"]]);
+		deepStrictEqual(w.requests, []);
+		ok(/ack_timeout|session_open_failed/.test(w.alertText(works[0]!)), w.alertText(works[0]!));
+	}),
+	guard("bug 648 pair: a confirmed notice keeps the status request, and one still being sent only delays it", (w) => {
+		const confirmed = w.work("confirmed");
+		const sending = w.work("sending");
+		for (const work of [confirmed, sending]) w.turn(work, "waiting_human");
+		w.clock(9);
+		w.send(confirmed, NOTICE);
+		const notice = w.send(sending, NOTICE, "in flight");
+		w.every(9, 12);
+		deepStrictEqual(w.requests.map((key) => key.includes(confirmed.id)), [true]);
+		strictEqual(w.state(sending), "unknown/stopped");
+		w.store.setWorkCommandDelivery(notice, "accepted");
+		w.at(12.5);
+		strictEqual(w.requests.length, 2);
+		deepStrictEqual([w.alerts(confirmed), w.alerts(sending)], [[], []]);
+	}),
 	guard("bug 651: an answered question left the engine on waiting_human while a background command runs", (w) => {
 		const reported = w.work("reported");
 		const silent = w.work("silent");

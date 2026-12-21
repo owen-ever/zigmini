@@ -314,6 +314,7 @@ const STALL_NOTES: Readonly<Record<StallReason, Text>> = {
 	stall_slot_ended: { en: "The heavy command ended, but the work did not continue ({duration} without a record)", ko: "무거운 명령이 끝났는데 작업이 이어지지 않았습니다({duration} 동안 기록 없음)" },
 	stall_slot_overdue: { en: "The heavy command ran past its time limit ({duration} without a record)", ko: "무거운 명령이 시간 상한을 넘겼습니다({duration} 동안 기록 없음)" },
 	stall_slot_blocked: { en: "The slot it waits for is held past its time limit ({duration} without a record)", ko: "기다리는 슬롯이 시간 상한을 넘겨 잡혀 있습니다({duration} 동안 기록 없음)" },
+	stall_unconfirmed: { en: "Stopped without a report, and an unconfirmed command holds back the status request ({duration} without a record)", ko: "보고 없이 멈췄는데, 수신을 확인하지 못한 명령이 있어 상태를 물을 수 없습니다({duration} 동안 기록 없음)" },
 	stall_outside_slot: { en: "No session record for {duration} outside a heavy command", ko: "무거운 명령 없이 {duration} 동안 세션 기록이 없습니다" },
 	stall_stopped: { en: "Stopped after a progress report; no session record for {duration}", ko: "진행 보고 뒤 멈췄고 {duration} 동안 세션 기록이 없습니다" },
 };
@@ -321,6 +322,7 @@ const STALL_WHY: Readonly<Record<StallReason, Text>> = {
 	stall_slot_ended: { en: "The heavy command ({kind}) ended at {ended} (exit {exit}), but the work did not continue.", ko: "무거운 명령({kind})이 {ended}에 끝났는데(종료 {exit}) 작업이 이어지지 않았습니다." },
 	stall_slot_overdue: { en: "The heavy command ({kind}) still runs past its time limit ({deadline}).", ko: "무거운 명령({kind})이 시간 상한({deadline})을 넘겨 아직 실행 중입니다." },
 	stall_slot_blocked: { en: "The work waits for a slot that another command ({kind}) holds past its time limit ({deadline}).", ko: "작업이 기다리는 슬롯을 다른 명령({kind})이 시간 상한({deadline})을 넘겨 잡고 있습니다." },
+	stall_unconfirmed: { en: "The work stopped without a report. It cannot be asked for its state: command {command} was not confirmed as received ({error}).", ko: "작업이 보고 없이 멈췄습니다. 명령 {command}의 수신을 확인하지 못해({error}) 작업에 상태를 물을 수 없습니다." },
 	stall_outside_slot: { en: "The engine says the work goes on, but no heavy command explains the quiet for {limit}.", ko: "엔진은 작업이 계속된다고 하지만, {limit} 동안 무거운 명령 없이 기록이 없습니다." },
 	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },
 };
@@ -450,7 +452,7 @@ function slotFact(stall: StallFacts | undefined, record: number, now: number, gr
 	return end && Date.parse(end.endedAt) > record ? { state: "ended", kind: end.kind, command: end.command, end } : null;
 }
 
-type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_outside_slot" | "stall_stopped";
+type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_outside_slot" | "stall_stopped" | "stall_unconfirmed";
 
 /**
  * Work 567c0b80, operator decision 2026-12-19: the stall rules for a stopped work, which replace the stall watch main used to set
@@ -500,19 +502,21 @@ function slotNote(slot: SlotFact): string {
 }
 
 /** The wake verdict: one alert to main per quiet period (src/work-watch.ts WorkWatcher.wakeMain), with the facts it was judged on. */
-function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReason, record: number, slot: SlotFact | null): Verdict {
+function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReason, record: number, slot: SlotFact | null, unconfirmed?: WorkCommand): Verdict {
 	const { live, now } = input;
 	const quiet = duration(now - record);
-	const why = slot?.state === "ended"
+	const why = reason === "stall_slot_ended" && slot?.state === "ended"
 		? say(STALL_WHY.stall_slot_ended, { kind: slot.kind, ended: slot.end.endedAt, exit: slot.end.exitCode ?? slot.end.signal ?? "-" })
-		: say(STALL_WHY[reason], { kind: slot?.kind ?? "-", deadline: slot?.state === "overdue" || slot?.state === "blocked" ? iso(slot.deadline) : "-", limit: duration(config.outsideSlotMs) });
+		: say(STALL_WHY[reason], { kind: slot?.kind ?? "-", deadline: slot?.state === "overdue" || slot?.state === "blocked" ? iso(slot.deadline) : "-", limit: duration(config.outsideSlotMs),
+			command: unconfirmed?.seq ?? "-", error: unconfirmed?.error ?? unconfirmed?.delivery ?? "-" });
 	const children = live.children?.active ?? 0;
 	const lifecycle = `${live.lifecycle?.state ?? say(LIFECYCLE_UNKNOWN)}${children > 0 ? `, ${say(NOTE_CHILDREN, { count: children })}` : ""}`;
 	return {
 		state: "unresponsive", reason, note: say(STALL_NOTES[reason], { duration: quiet }), since: record, next: now + STALL_RECHECK_MS, action: "wake_main",
 		alert: say(STALL_ALERT, { last: iso(record), quiet, why, slot: slot ? slotNote(slot) : say(SLOT_NONE), lifecycle }),
 		evidence: { signal: "stall", last_record_at: iso(record), record: input.stall?.recordAt != null ? "session_file" : "events", quiet_ms: now - record,
-			lifecycle: live.lifecycle?.state ?? null, children: live.children?.active ?? null, slot: slot ? slotEvidence(slot) : null },
+			lifecycle: live.lifecycle?.state ?? null, children: live.children?.active ?? null, slot: slot ? slotEvidence(slot) : null,
+			...(unconfirmed ? { unconfirmed: { command_seq: unconfirmed.seq, delivery: unconfirmed.delivery, error: unconfirmed.error } } : {}) },
 	};
 }
 
@@ -683,7 +687,15 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	// Bug 108: a turn the OMO connection cut (an update or bridge restart) will not report by itself; ask at once.
 	const interrupted = work.statusReason === "omo_disconnected";
 	const requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;
-	if (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {
+	// Bug 648: the request would wait behind a command that is not confirmed, such as a merge notice. That command gets the time a
+	// command has to be confirmed; after it main is told instead of the work being asked.
+	const unconfirmed = commands.find((candidate) => UNSETTLED.has(candidate.delivery));
+	if (unconfirmed) {
+		const wakeAt = Math.max(requestAt, Date.parse(unconfirmed.createdAt) + config.reportResponseMs);
+		if (now >= wakeAt) return stallVerdict(input, config, "stall_unconfirmed", lastRecord(live, input.stall), null, unconfirmed);
+		return { state: "unknown", reason: "stopped", since: requestFrom, next: wakeAt };
+	}
+	if (now >= requestAt) {
 		return { state: "unknown", reason: "stopped_without_report", note: say(NOTE_STOPPED), since: requestFrom, next: Infinity, action: "request_status" };
 	}
 	return { state: "unknown", reason: "stopped", since: requestFrom, next: requestAt };
