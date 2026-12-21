@@ -1,0 +1,119 @@
+Bug 653: failing reproduction (test files only, no production change)
+Worktree: ~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046, base 0f5ed47ce, uncommitted
+
+FILES
+test/unit/heavy-start.guards.ts     six guards
+test/unit/heavy-start.test.ts       runs them on the real code
+test/mutation/heavy-start.test.ts   mutants of heavyOf in src/work-status.ts
+
+COMMAND
+cd ~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046 && env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 ZIGMINI_HOME="$(mktemp -d)" bun test test/unit/heavy-start.test.ts
+
+RESULT: 3 fail for the wrong time (expected), 3 must-not-change cases pass. bunx tsc --noEmit: exit 0.
+
+VERIFIED CLAIMS
+- The start time is made before the wait: host/heavy-slot.ts:415 (slotInfo), then host/heavy-slot.ts:422 (acquire).
+- The deadline counts from the claim: host/heavy-slot.ts:309 passes now() to slotRun; src/heavy-slots.ts:142 adds limitMs. So claim time = deadline - limitMs.
+- The reader drops limitMs: src/heavy-slots.ts:195-200 (readRun) returns only the deadline, so the card code cannot compute the claim time from a holder today. A run can have its own --limit, so HEAVY_LIMIT_MS is not a substitute; the first guard also uses a 45-minute limit.
+- The card copies the queue time: src/work-status.ts:93 (holding). src/work-status.ts:94 (waiting) is correct and must stay.
+- The web reads heavy.*.startedAt: web/workstatus.js:98 (parse), web/workstatus.js:203 (line). A null start leaves the time out.
+- Android reads the same field: android/core/src/main/kotlin/dev/zigmini/core/WorkStatus.kt:48 (parse, null allowed), android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt:775 (display, null leaves the time out). It needs no change if the fix stays in the payload value. Checked by reading; no Android test was run.
+
+CHECK THAT A FIX TURNS THEM GREEN (temporary copy, deleted)
+A trial fix (the reader also returns deadline - limitMs, heavyOf uses it for holding) made all six guards pass.
+
+EXISTING TESTS THE FIX WILL TOUCH (they failed with the trial fix; not changed here)
+- test/unit/work-status.test.ts:244 with :255: a holder with deadline null is expected to show a start time. This contradicts the "no run.json, no start time" requirement, so the fixture needs a known claim time.
+- test/unit/work-status.test.ts:189 with :204: the holder fixture has a deadline but no claim time; it needs the field the fix adds.
+- test/unit/heavy-slots.guards.ts:70, :84 and :140: exact holder objects; a new holder field must be added there.
+- test/unit/heavy-slot.guards.ts:107: also an exact holder object. Found by reading; it did not run in the temporary copy.
+
+NOT RUN
+- test/mutation/heavy-start.test.ts: its unmutated control needs green guards, so it can only run after the fix. If the fix adds logic outside heavyOf, add that place to a mutation region.
+- No heavy-slot command and no full suite.
+
+OUTPUT
+[exit 1]
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-start.test.ts:
+118 | export const GUARDS: readonly Guard<Modules>[] = [
+119 | 	{ name: "a run that waited 200 minutes shows the time it began, with the limit of its kind or its own", run: async (m) => {
+120 | 		for (const limitMs of [undefined, 45 * MIN]) await scene(m, async (s) => {
+121 | 			const dir = await s.run(WAIT_MIN, limitMs);
+122 | 			const began = T0 + WAIT_MIN * MIN;
+123 | 			strictEqual(held(s.card(dir, began + MIN)).startedAt, iso(began), "the card's start time is when the command began");
+         ^
+AssertionError: the card's start time is when the command began
++ actual - expected
+
++ '2026-12-21T00:00:00.000Z'
+- '2026-12-21T03:20:00.000Z'
+               ^
+
+ generatedMessage: false,
+     actual: "2026-12-21T00:00:00.000Z",
+   expected: "2026-12-21T03:20:00.000Z",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046/test/unit/heavy-start.guards.ts:123:4
+      at scene (~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046/test/unit/heavy-start.guards.ts:68:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046/test/unit/heavy-start.guards.ts:120:54
+(fail) heavy start: a run that waited 200 minutes shows the time it began, with the limit of its kind or its own [31.85ms]
+125 | 	} },
+126 | 	{ name: "the web says 1 minute ago for a run that waited 200 minutes and began 1 minute ago", run: (m) => scene(m, async (s) => {
+127 | 		const dir = await s.run(WAIT_MIN);
+128 | 		const now = T0 + (WAIT_MIN + 1) * MIN;
+129 | 		const heavy = s.card(dir, now);
+130 | 		deepStrictEqual(m.ws.heavyLines(heavy, now), [holdingLine(m, held(heavy), m.i18n.t("workstatus.time.minutes", { count: 1 }))]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'Heavy command slot in use: android-1, total-1 · /bin/cp -R $TMPDIR/zgw-heavy-start-UWe… · 3 hr ago'
+-   'Heavy command slot in use: android-1, total-1 · /bin/cp -R $TMPDIR/zgw-heavy-start-UWe… · 1 min ago'
+  ]
+
+ generatedMessage: true,
+     actual: [ "Heavy command slot in use: android-1, total-1 · /bin/cp -R $TMPDIR/zgw-heavy-start-UWe… · 3 hr ago" ],
+   expected: [ "Heavy command slot in use: android-1, total-1 · /bin/cp -R $TMPDIR/zgw-heavy-start-UWe… · 1 min ago" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046/test/unit/heavy-start.guards.ts:130:3
+      at scene (~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046/test/unit/heavy-start.guards.ts:68:9)
+(fail) heavy start: the web says 1 minute ago for a run that waited 200 minutes and began 1 minute ago [18.47ms]
+142 | 				rmSync(file);
+143 | 				if (text !== null) writeFileSync(file, text);
+144 | 			}
+145 | 			const heavy = s.card(old, now);
+146 | 			const use = held(heavy);
+147 | 			strictEqual(use.startedAt, null, `run.json ${label}: the card has no start time`);
+         ^
+AssertionError: run.json missing: the card has no start time
++ actual - expected
+
++ '2026-12-21T00:00:00.000Z'
+- null
+
+ generatedMessage: false,
+     actual: "2026-12-21T00:00:00.000Z",
+   expected: null,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046/test/unit/heavy-start.guards.ts:147:4
+      at scene (~/Developer/zigmini-gateway-wt/stall-watch-653-05b9b046/test/unit/heavy-start.guards.ts:68:9)
+(fail) heavy start: a holder without a readable run record shows no start time [19.34ms]
+(pass) heavy start: a run that did not wait shows the time it was called, as before [14.03ms]
+(pass) heavy start: a waiting use shows when the wait began [18.27ms]
+(pass) heavy start: a card without a use of its own, or without a slot source, has no heavy field [13.85ms]
+
+ 3 pass
+ 3 fail
+Ran 6 tests across 1 file. [140.00ms]

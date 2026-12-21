@@ -184,10 +184,12 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	const { work: unrelated } = work(store, "ordinary work");
 	const session = basename(created.sessionPath);
 	const startedAt = "2026-12-03T00:00:00.000Z";
+	// Bug 653: the held command waited 10 minutes for its slot; the card shows when it began.
+	const claimedAt = "2026-12-03T00:10:00.000Z";
 	let snapshot: HeavySnapshot = {
 		holders: [
-			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session, root: null, deadline: "2026-12-03T01:30:00.000Z" },
-			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl", root: null, deadline: null },
+			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session, root: null, claimedAt, deadline: "2026-12-03T01:30:00.000Z" },
+			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl", root: null, claimedAt: null, deadline: null },
 		],
 		// Work 567c0b80: an ended run of the session is for the work watcher; the card shows only holding and waiting.
 		ended: [{ pid: 49792, kind: "android", command: "ended command", startedAt, session, root: null, endedAt: startedAt, exitCode: 0, signal: null,
@@ -201,7 +203,7 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot);
 	const frame = feed.refresh();
 	const owned = {
-		holding: [{ kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt }],
+		holding: [{ kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt: claimedAt }],
 		waiting: [{ kind: "mutation", command: "bun run mutation", startedAt }],
 	};
 	expect(frame.items.find(({ id }) => id === created.id)?.heavy).toEqual(owned);
@@ -212,7 +214,7 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	expect(frame.items.find(({ id }) => id === unrelated.id)).not.toHaveProperty("heavy");
 	expect(frame).not.toHaveProperty("heavy");
 	const wire = JSON.stringify(frame);
-	for (const hidden of ["/secret/sessions", ".jsonl", '"pid"', "49787", "unowned command", "missing session command", "ended command", "deadline", "endedAt"]) {
+	for (const hidden of ["/secret/sessions", ".jsonl", '"pid"', "49787", "unowned command", "missing session command", "ended command", "claimedAt", "deadline", "endedAt"]) {
 		expect(wire).not.toContain(hidden);
 	}
 	snapshot = { holders: [], waiting: [], ended: snapshot.ended };
@@ -238,10 +240,11 @@ test("bug 558: a sub-task's heavy use shows on the card of the work or main sess
 	});
 	const { work: unreadable } = work(store, "work whose session file is missing");
 	const startedAt = "2026-12-06T09:30:00.000Z";
+	const claimedAt = "2026-12-06T09:40:00.000Z";
 	const child = "2026-12-05T12-42-24.752Z_f1739909.jsonl";
 	const snapshot: HeavySnapshot = {
 		holders: [
-			{ pid: 1, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt, session: child, root: "work-id", deadline: null },
+			{ pid: 1, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt, session: child, root: "work-id", claimedAt, deadline: "2026-12-06T11:10:00.000Z" },
 		],
 		ended: [],
 		waiting: [
@@ -252,7 +255,7 @@ test("bug 558: a sub-task's heavy use shows on the card of the work or main sess
 	};
 	const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot).refresh();
 	const owned = {
-		holding: [{ kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt }],
+		holding: [{ kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt: claimedAt }],
 		waiting: [{ kind: "test", command: "own test", startedAt }],
 	};
 	expect(frame.items.find(({ id }) => id === owner.id)?.heavy).toEqual(owned);

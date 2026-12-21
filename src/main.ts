@@ -77,6 +77,7 @@ import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
+import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport } from "./usage.ts";
@@ -376,6 +377,7 @@ function requesterId(slot: RuntimeSlot): string {
 // ZGW_OMO_URL that names another OMO, as in Docker and the tests) it has one generation, as before (bug 134).
 const startup = startupGenerations(process.env.ZGW_OMO_URL, `ws://127.0.0.1:${runtime.ports.bridge}`, () => readRegistry(runtime.slotsFile));
 let connectionGeneration = 0;
+const reportWorkRecovery = (error: unknown) => console.error("work recovery:", error);
 const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	connect: (endpoint, handlers) => new OmoClient(endpoint.url, omoToken, handlers, requesterId(endpoint.slot)),
 	liveness: (endpoint) => bridgeLiveness(endpoint.url, omoToken),
@@ -401,18 +403,17 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 			watcher.pause();
 			void work.onStatus(s);
 		} else void hub.admitWorkRequest(async () => {
+			const started = await recoverWorks({ main: mainReady, watcher, works: work, report: reportWorkRecovery,
+				current: () => generation === connectionGeneration && omo.currentStatus === "ready" });
+			if (!started) return new Response(null, { status: 503 });
 			const activityRecovery = await mainReady;
-			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return new Response(null, { status: 503 });
-			watcher.beginObserving();
-			await work.onStatus(s);
-			if (generation === connectionGeneration && omo.currentStatus === "ready") watcher.resume();
 			if (generation === connectionGeneration && omo.currentStatus === "ready") hub.finishActivityRecovery(activityRecovery);
 			if (generation === connectionGeneration && omo.currentStatus === "ready") syncQuestionNotifications();
 			// Transport replay is separate from input admission: no pending UI can
 			// precede the acknowledged main/work owner reconciliation boundary.
 			if (generation === connectionGeneration && omo.currentStatus === "ready" && !hub.maintenanceOwner()) await omo.resumeUi();
 			return new Response();
-		}).catch((error) => console.error("work recovery:", error));
+		}).catch(reportWorkRecovery);
 	},
 });
 // Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
@@ -558,10 +559,14 @@ const decisions = new DecisionService(store, {
 	dispatchCollaboration: (conv) => hub.dispatchCollaboration(conv),
 	reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
 		? work.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
-}, (data) => publish({
-	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
-	conv: data.decision.ownerConv, type: "decision.updated", data,
-}), { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
+}, (data) => {
+	publish({
+		v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
+		conv: data.decision.ownerConv, type: "decision.updated", data,
+	});
+	// Bug 649: a work that waited for this decision is judged again; a stopped work may send no event of its own.
+	watcher.schedule();
+}, { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 securityDecisionRefresh = () => decisions.refresh();
 // 294 C3 caller helper: owner principal for tool permission answers and edits (web cookie/nonce or approved device).
 const agentToolClients = new AgentToolClients({
@@ -612,11 +617,7 @@ const summarizer = new SpeechSummarizer(omo, {
 const maintenance = new MaintenanceController(hub, () => omo.slots().find((view) => view.active)?.url ?? config.omoUrl, omoToken, async () => {
 	const activityRecovery = hub.beginActivityRecovery();
 	await hub.admitWorkRequest(async () => {
-		await hub.recover();
-		if (omo.currentStatus === "ready") {
-			watcher.beginObserving();
-			await work.onStatus("ready");
-			if (omo.currentStatus === "ready") watcher.resume();
+		if (await recoverWorks({ main: hub.recover(), watcher, works: work, report: reportWorkRecovery, current: () => omo.currentStatus === "ready" })) {
 			hub.finishActivityRecovery(activityRecovery);
 			syncQuestionNotifications();
 			await omo.resumeUi();

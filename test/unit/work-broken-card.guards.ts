@@ -106,6 +106,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.store.recordWorkUpdate(done.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: done.command.seq, summary: "done", details: {} });
 			ok(slotOf(done.work.id) >= 0);
 			strictEqual(feed.dismiss(done.work.id).slots.findIndex((item) => item?.id === done.work.id), -1);
+			const failed = t.newWork("failed build", "/sessions/failed.jsonl");
+			ok(slotOf(failed.work.id) >= 0);
+			t.store.recordWorkUpdate(failed.work.id, { sourceKey: crypto.randomUUID(), kind: "failed", commandSeq: failed.command.seq, summary: "gave up", details: {} });
+			throws(() => feed.dismiss(failed.work.id), (error: unknown) => error instanceof m.WorkSlotError && error.code === "failed");
 		}),
 	},
 	{
