@@ -222,6 +222,8 @@ export interface JudgeInput {
 	readonly updates: readonly WorkUpdate[];
 	/** Decisions of this work a person must act on now (pending, needs_review); an answered one waiting for its receipt is not (bug 427). */
 	readonly openDecisions: number;
+	/** Bug 649: when a question or permission of this work last ended (ms: answer delivered, card deleted or closed); null when none did. */
+	readonly decisionEndedAt?: number | null;
 	readonly live: Live;
 	/** The OMO connection is ready and the works were reconciled. */
 	readonly ready: boolean;
@@ -399,11 +401,11 @@ function engineActive(live: Live): boolean | null {
 }
 
 /**
- * Bug 651: when the engine's wait that explained the stop ended. The work is about to wake, so it gets the full window from then.
- * -Infinity when this connection saw none end.
+ * Bugs 646, 649, 651: when the last thing that explained the stop ended, the engine's wait or a question. The work gets the full
+ * window from then: it is about to wake, or it just lost what it waited for. -Infinity when nothing did.
  */
-function waitEnd({ live }: JudgeInput): number {
-	return live.waitEndedAt ?? -Infinity;
+function waitEnd({ live, decisionEndedAt }: JudgeInput): number {
+	return Math.max(live.waitEndedAt ?? -Infinity, decisionEndedAt ?? -Infinity);
 }
 
 /** Bugs 646, 647: when the work's latest heavy run ended (ms), a sign of work the session record does not show; -Infinity without one. */
@@ -1031,6 +1033,7 @@ export class WorkWatcher {
 			commands: terminal ? [] : this.store.listWorkCommands(work.id),
 			updates: terminal ? [] : this.store.listWorkUpdates(work.id),
 			openDecisions: terminal ? 0 : this.store.awaitingWorkDecisions(work.id),
+			decisionEndedAt: terminal ? null : this.store.workDecisionEndedAt(work.id),
 			live: terminal || !this.ready ? newLive(now) : this.live(work.id),
 			ready: this.ready,
 			now,

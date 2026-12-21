@@ -406,6 +406,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(w.requests.length, 2);
 		deepStrictEqual([w.alerts(confirmed), w.alerts(sending)], [[], []]);
 	}),
+	guard("bug 649: a deleted question no longer holds the work: it is asked ten minutes later, then broken", (w) => {
+		const work = w.work();
+		const card = w.ask(work);
+		w.event(work, "agent_start");
+		w.report(work, "question");
+		w.lifecycle(work, "waiting_human");
+		w.event(work, "agent_settled");
+		w.every(1, 60);
+		strictEqual(w.state(work), "waiting_input/decision_pending");
+		w.dismiss(card.id);
+		strictEqual(w.store.getWork(work.id)!.status, "running");
+		w.every(60, 69);
+		deepStrictEqual([w.requests.length, w.alerts(work)], [0, []]);
+		w.every(70, 90);
+		strictEqual(w.requests.length, 1);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[80, "status_request_unanswered"]], ["pending"]]);
+	}),
+	guard("bug 649 pair: another question that is still open keeps the work waiting for input", (w) => {
+		const work = w.work();
+		const [first] = [w.ask(work), w.ask(work)];
+		w.event(work, "agent_start");
+		w.report(work, "question");
+		w.lifecycle(work, "waiting_human");
+		w.event(work, "agent_settled");
+		w.clock(5);
+		w.dismiss(first.id);
+		strictEqual(w.store.getWork(work.id)!.status, "waiting_input");
+		w.every(6, 60);
+		w.at(1440);
+		deepStrictEqual([w.state(work), w.requests, w.alerts(work)], ["waiting_input/decision_pending", [], []]);
+	}),
 	guard("bug 650: the answer reached the work and it stopped with no report, so it is asked, then broken", (w) => {
 		const work = w.work();
 		const card = w.ask(work);

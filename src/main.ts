@@ -559,10 +559,14 @@ const decisions = new DecisionService(store, {
 	dispatchCollaboration: (conv) => hub.dispatchCollaboration(conv),
 	reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
 		? work.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
-}, (data) => publish({
-	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
-	conv: data.decision.ownerConv, type: "decision.updated", data,
-}), { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
+}, (data) => {
+	publish({
+		v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
+		conv: data.decision.ownerConv, type: "decision.updated", data,
+	});
+	// Bug 649: a work that waited for this decision is judged again; a stopped work may send no event of its own.
+	watcher.schedule();
+}, { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 securityDecisionRefresh = () => decisions.refresh();
 // 294 C3 caller helper: owner principal for tool permission answers and edits (web cookie/nonce or approved device).
 const agentToolClients = new AgentToolClients({

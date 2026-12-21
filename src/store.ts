@@ -3869,6 +3869,12 @@ export class Store {
 		return this.db.query<{ n: number }, [string]>("SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')").get(workId)?.n ?? 0;
 	}
 
+	/** Bug 649: when a question or permission of one work last ended (ms): its answer reached the work, or its card was deleted or closed. */
+	workDecisionEndedAt(workId: string): number | null {
+		const at = this.db.query<{ at: string | null }, [string]>("SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ? AND status IN ('delivered','closed')").get(workId)?.at;
+		return at ? Date.parse(at) : null;
+	}
+
 	/** The decisions that hold back a work's completion: required, unresolved, not an expired unanswered question (bug 428). */
 	requiredWorkDecisionIds(workId: string): string[] {
 		return this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)
@@ -5443,15 +5449,20 @@ export class Store {
 				revision: d.revision + 1, updatedAt: new Date().toISOString() };
 			this.db.query("UPDATE decisions SET status = ?, reason = ?, command_id = ?, revision = ?, updated_at = ? WHERE id = ?")
 				.run(next.status, next.reason, next.commandId, next.revision, next.updatedAt, id);
-			// The work's last open question was answered and the answer reached it: it is no longer waiting for input.
-			// Only the work's next report or command set its status otherwise.
-			if (next.status === "delivered" && d.workId !== null) {
-				this.db.query(`UPDATE work_items SET status = 'running', status_reason = 'decision_delivered', updated_at = ?
-					WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND ${unresolvedDecisions})`)
-					.run(next.updatedAt, d.workId, d.workId);
-			}
+			this.endInputWait(d.workId, `decision_${next.status}`, next.updatedAt);
 			return next;
 		}).immediate();
+	}
+
+	/**
+	 * The work's last open question ended, so it is no longer waiting for input: the answer reached it, or (bug 649) the card was
+	 * deleted or closed. Only the work's next report or command set its status otherwise, and a stopped work sends none.
+	 */
+	private endInputWait(workId: string | null, reason: string, now: string): void {
+		if (workId === null) return;
+		this.db.query(`UPDATE work_items SET status = 'running', status_reason = ?, updated_at = ?
+			WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND ${unresolvedDecisions})`)
+			.run(reason, now, workId, workId);
 	}
 
 	/**
@@ -5506,6 +5517,7 @@ export class Store {
 					command_id = ?, revision = revision + 1, updated_at = ? WHERE id = ?`)
 					.run(JSON.stringify({ cancelled: true }), route, commandId, now, id);
 			}
+			this.endInputWait(d.workId, "decision_closed", now);
 			// Improvement 477: a schedule proposal whose card is deleted ends with it, so no open proposal outlives its card.
 			this.db.query("UPDATE scheduled_run_proposals SET state = 'rejected', reason = 'dismissed', updated_at = ? WHERE decision_id = ? AND state = 'open'").run(now, id);
 			const mode = hide ? "hide" : "cancel";
