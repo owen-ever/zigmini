@@ -107,6 +107,7 @@ const HOUSEKEEPING: readonly Line[] = [
 
 /** A stopped work that reported progress, judged from its real session file; `write` appends lines and sets the file time as the engine's write does. */
 function stalledWork(m: Modules, ended: readonly unknown[], run: (h: { write(lines: readonly Line[]): void; at(time: string): void;
+	engine(state: Lifecycle & string, waits: { children?: number; background?: number }): void;
 	alerts(): { key: string; reason: string; last: string; summary: string }[] }) => void): void {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-stall-guard-"));
 	const store = new m.store.Store(dir);
@@ -134,7 +135,11 @@ function stalledWork(m: Modules, ended: readonly unknown[], run: (h: { write(lin
 		watcher.runtime(work.id, false);
 		watcher.childTasks(work.id, []);
 		watcher.lifecycle(work.id, { state: "waiting_human", waitingOn: { children: 0, background: [] } });
-		run({ write, at: (time) => { now = Date.parse(time); watcher.evaluate(); }, alerts: () => {
+		const engine = (state: string, { children = 0, background = 0 }: { children?: number; background?: number }) => {
+			watcher.childTasks(work.id, Array.from({ length: children }, () => ({ status: "running" })));
+			watcher.lifecycle(work.id, { state, waitingOn: { children: 0, background: [{ source: "terminal", activeCount: background }] } });
+		};
+		run({ write, engine, at: (time) => { now = Date.parse(time); watcher.evaluate(); }, alerts: () => {
 			const alerts = store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("watch:stall:")).map((update) => {
 				const details = update.details as { reason: string; evidence: { last_record_at: string } };
 				return { key: update.sourceKey.slice(`watch:stall:${work.id}:`.length), reason: details.reason, last: details.evidence.last_record_at, summary: update.summary };
@@ -148,6 +153,61 @@ function stalledWork(m: Modules, ended: readonly unknown[], run: (h: { write(lin
 		rmSync(dir, { recursive: true, force: true });
 	}
 }
+
+/** What the watcher takes from a lifecycle read; the owned-execution suite (agent-isolation-t18) mutates the same reader and runs these too. */
+export const LIFECYCLE_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bugs 646 and 651: a wait of the engine that ends gives the work the stall time from its end, whichever count showed it", run: (m) => {
+		for (const waits of [{ background: 1 }, { children: 1 }]) stalledWork(m, [], (h) => {
+			h.engine("waiting_human", waits);
+			h.at("2026-12-21T01:00:00.000Z");
+			h.engine("waiting_human", {});
+			// The same quiet state again, as the engine repeats it, does not move the end.
+			h.at("2026-12-21T01:05:00.000Z");
+			h.engine("waiting_human", {});
+			h.at("2026-12-21T01:09:59.999Z");
+			deepStrictEqual(h.alerts(), [], JSON.stringify(waits));
+			h.at("2026-12-21T01:10:00.000Z");
+			deepStrictEqual(h.alerts().map(({ key, reason }) => [key, reason]), [[LAST_ACTIVITY, "stall_stopped"]]);
+		});
+	} },
+	{ name: "a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing", run: async (m) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-stall-guard-"));
+		const store = new m.store.Store(dir);
+		let changes = 0;
+		let judged = 0;
+		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed: () => { changes++; },
+			heavySlots: () => { judged++; return { holders: [], waiting: [], ended: [] }; } });
+		try {
+			store.createConversation("main", "main");
+			store.setThread("main", "/sessions/main.jsonl");
+			const { work, command } = store.createWork({ ownerConv: "main", title: "t", goal: "g", cwd: "/w", sessionPath: PATH,
+				requestKey: "start", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
+			store.setWorkCommandDelivery(command.id, "accepted");
+			watcher.beginObserving();
+			watcher.resume();
+			watcher.runtime(work.id, false);
+			watcher.childTasks(work.id, []);
+			// The judgements the calls above scheduled run first, so the next one comes from the lifecycle read alone.
+			await new Promise<void>((resolve) => queueMicrotask(resolve));
+			const before = changes;
+			// A busy (not quiet) lifecycle: before work 567c0b80 only a quiet read scheduled a judgement.
+			watcher.lifecycle(work.id, { state: "waiting_background", waitingOn: { children: 0, background: [{ source: "terminal-monitors", activeCount: 1 }] } });
+			await new Promise<void>((resolve) => queueMicrotask(resolve));
+			ok(changes > before, `changes ${before} -> ${changes}`);
+			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
+			// A read without the wait counts says nothing: the known state stays, and nothing is judged again.
+			judged = 0;
+			watcher.lifecycle(work.id, { state: "waiting_human" });
+			await new Promise<void>((resolve) => queueMicrotask(resolve));
+			strictEqual(judged, 0);
+			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
+		} finally {
+			watcher.stop();
+			store.close();
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+];
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline", run: (m) => {
@@ -329,48 +389,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		});
 	} },
-	{ name: "a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing", run: async (m) => {
-		const dir = mkdtempSync(join(tmpdir(), "zgw-stall-guard-"));
-		const store = new m.store.Store(dir);
-		let changes = 0;
-		let judged = 0;
-		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed: () => { changes++; },
-			heavySlots: () => { judged++; return { holders: [], waiting: [], ended: [] }; } });
-		try {
-			store.createConversation("main", "main");
-			store.setThread("main", "/sessions/main.jsonl");
-			const { work, command } = store.createWork({ ownerConv: "main", title: "t", goal: "g", cwd: "/w", sessionPath: PATH,
-				requestKey: "start", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
-			store.setWorkCommandDelivery(command.id, "accepted");
-			watcher.beginObserving();
-			watcher.resume();
-			watcher.runtime(work.id, false);
-			watcher.childTasks(work.id, []);
-			// The judgements the calls above scheduled run first, so the next one comes from the lifecycle read alone.
-			await new Promise<void>((resolve) => queueMicrotask(resolve));
-			const before = changes;
-			// A busy (not quiet) lifecycle: before work 567c0b80 only a quiet read scheduled a judgement.
-			watcher.lifecycle(work.id, { state: "waiting_background", waitingOn: { children: 0, background: [{ source: "terminal-monitors", activeCount: 1 }] } });
-			await new Promise<void>((resolve) => queueMicrotask(resolve));
-			ok(changes > before, `changes ${before} -> ${changes}`);
-			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
-			// A read without the wait counts says nothing: the known state stays, and nothing is judged again.
-			judged = 0;
-			watcher.lifecycle(work.id, { state: "waiting_human" });
-			await new Promise<void>((resolve) => queueMicrotask(resolve));
-			strictEqual(judged, 0);
-			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
-		} finally {
-			watcher.stop();
-			store.close();
-			rmSync(dir, { recursive: true, force: true });
-		}
-	} },
+	...LIFECYCLE_GUARDS,
 ];
 
 const WATCH = "src/work-watch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: WATCH, anchor: "function lifecycleActive(live: Live)" },
+	{ file: WATCH, anchor: "function engineActive(live: Live)" },
 	{ file: WATCH, anchor: "function lastRecord(live: Live" },
 	{ file: WATCH, anchor: "function slotFact(stall: StallFacts" },
 	{ file: WATCH, anchor: "function stallJudge(input: JudgeInput" },

@@ -6,7 +6,6 @@ import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import type { WorkRouterOptions } from "./work.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
-import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
 import { HEAVY_LIMIT_MS, heavyOwned, holderDeadline, readSessionHeader, type HeavyEnd, type HeavyHolder, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
 
 /**
@@ -130,6 +129,8 @@ export interface Live {
 	 * observed it; null while unread.
 	 */
 	lifecycle: { readonly quiet: boolean; readonly at: number; readonly state?: string } | null;
+	/** Bugs 646, 651: when this connection saw the engine's wait (engineActive) end; the work gets its time to wake from then. */
+	waitEndedAt: number | null;
 }
 
 /** One model the engine applied to running sub-tasks of a work, with how many of them run on it. */
@@ -158,7 +159,7 @@ export function runningChildModels(tasks: readonly unknown[]): ChildModel[] {
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null };
+	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null, waitEndedAt: null };
 }
 
 const OWNED_RUNNING = new Set(["running", "waiting_children", "waiting_background"]);
@@ -385,10 +386,22 @@ function storeState(work: WorkItem): WatchState {
 	return work.status === "submitted" ? "running" : work.status;
 }
 
-/** Work 567c0b80: the engine lifecycle says a run, child task or background source of the session goes on; null while unread. */
-function lifecycleActive(live: Live): boolean | null {
-	const state = live.lifecycle?.state;
-	return typeof state === "string" ? LIFECYCLE_ACTIVE.has(state) : null;
+/**
+ * Work 567c0b80: a run, child task or background source of the session goes on; null while the lifecycle is unread. Bug 651: what the
+ * lifecycle counts decides, not its state name alone. The engine ranks a person's wait above a background wait, so a work whose
+ * question was answered can stay `waiting_human` while its background command runs (src/work.ts sessionWaiting, bug 475).
+ */
+function engineActive(live: Live): boolean | null {
+	if ((live.children?.active ?? 0) > 0) return true;
+	return live.lifecycle === null ? null : !live.lifecycle.quiet;
+}
+
+/**
+ * Bug 651: when the engine's wait that explained the stop ended. The work is about to wake, so it gets the full window from then.
+ * -Infinity when this connection saw none end.
+ */
+function waitEnd({ live }: JudgeInput): number {
+	return live.waitEndedAt ?? -Infinity;
 }
 
 /**
@@ -446,15 +459,22 @@ function stallJudge(input: JudgeInput, config: WatchConfig, owes: "lifecycle" | 
 	const record = lastRecord(live, input.stall);
 	const slot = slotFact(input.stall, record, now, config.slotGraceMs);
 	const quietAt = record + config.stallMs;
+	const waited = waitEnd(input);
 	const wake = (reason: StallReason) => ({ verdict: stallVerdict(input, config, reason, record, slot) });
 	if (slot?.state === "running" || slot?.state === "waiting") return { held: slot, next: slot.until };
 	if (slot?.state === "overdue" || slot?.state === "blocked") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };
 	if (slot?.state === "ended") {
-		const at = Date.parse(slot.end.endedAt) + config.stallMs;
+		const at = Math.max(Date.parse(slot.end.endedAt), waited) + config.stallMs;
 		return now >= at ? wake("stall_slot_ended") : { held: slot, next: at };
 	}
-	if (owes === "lifecycle") return now >= record + config.outsideSlotMs ? wake("stall_outside_slot") : { held: null, next: record + config.outsideSlotMs };
-	if (owes === "progress") return now >= quietAt ? wake("stall_stopped") : { held: null, next: quietAt };
+	if (owes === "lifecycle") {
+		const at = Math.max(record, waited) + config.outsideSlotMs;
+		return now >= at ? wake("stall_outside_slot") : { held: null, next: at };
+	}
+	if (owes === "progress") {
+		const at = Math.max(record, waited) + config.stallMs;
+		return now >= at ? wake("stall_stopped") : { held: null, next: at };
+	}
 	return { held: null, next: Infinity };
 }
 
@@ -630,7 +650,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	if (command.delivery !== "accepted") return { state: "unknown", reason: `command_${command.delivery}`, since: base, next: Infinity };
 	// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge a quiet stopped work before any status request. While the
 	// engine says the run goes on, or a heavy slot run explains the quiet, the work is not asked for a status; the stall rules wake main.
-	const active = lifecycleActive(live);
+	const active = engineActive(live);
 	const stall = stallJudge(input, config, active === true ? "lifecycle" : active === false && latestReport?.kind === "progress" ? "progress" : "none");
 	if ("verdict" in stall) return stall.verdict;
 	if (latestReport) {
@@ -650,7 +670,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "unknown", reason: "status_requested", note: say(NOTE_REQUESTED), since: at, next: brokenAt };
 	}
 	// The latest command gets the full window from its own acceptance, however long the work had been stopped before it.
-	const requestFrom = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
+	const requestFrom = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));
 	// Bug 108: a turn the OMO connection cut (an update or bridge restart) will not report by itself; ask at once.
 	const interrupted = work.statusReason === "omo_disconnected";
 	const requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;
@@ -882,10 +902,12 @@ export class WorkWatcher {
 
 	/** Counts the running sub-tasks of a task list and keeps their models; true when the count or a model changed. */
 	private setChildren(live: Live, tasks: readonly unknown[], now: number): boolean {
+		const wasActive = engineActive(live);
 		const active = tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
 		const models = runningChildModels(tasks);
 		const before = live.children;
 		live.children = { active, models, at: now };
+		if (wasActive && !engineActive(live)) live.waitEndedAt = now;
 		return before?.active !== active || JSON.stringify(before.models) !== JSON.stringify(models);
 	}
 
@@ -897,8 +919,10 @@ export class WorkWatcher {
 		const quiet = ownedQuiet(lifecycle);
 		if (quiet === null) return false;
 		const before = live.lifecycle?.state;
+		const wasActive = engineActive(live);
 		const { state } = lifecycle as { readonly state: string };
 		live.lifecycle = { quiet, at: now, state };
+		if (wasActive && !engineActive(live)) live.waitEndedAt = now;
 		return quiet || before !== state;
 	}
 

@@ -1,0 +1,314 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import type * as SlotsModule from "../../src/heavy-slots.ts";
+import type { OmoEvent } from "../../src/omo/client.ts";
+import type * as StoreModule from "../../src/store.ts";
+import type * as WatchModule from "../../src/work-watch.ts";
+import type * as RecoveryModule from "../../src/work-recovery.ts";
+import type * as RouterModule from "../../src/work.ts";
+import type { Guard } from "../fixtures/mutation.ts";
+
+// Bugs 646 to 652 and 654 (work 05b9b046): what the work watcher says about a work, minute by minute, through the real Store, watcher,
+// WorkRouter, heavy slot files and session files. The older guards fed judge() values chosen by hand, and these bugs sat between them.
+// Each case that must stay silent has a partner that must alert (docs/work-watcher-design.md section 5.2).
+export interface Modules {
+	readonly store: typeof StoreModule;
+	readonly watch: typeof WatchModule;
+	readonly slots: typeof SlotsModule;
+	readonly router: typeof RouterModule;
+	readonly recovery: typeof RecoveryModule;
+}
+
+const T0 = Date.parse("2026-12-21T00:00:00.000Z");
+const MIN = 60_000;
+const RealDate = Date;
+
+/** The store, the slot reader and the watcher all read the wall clock, so the whole case runs on one fake one. */
+function fakeClock() {
+	let now = T0;
+	class FakeDate extends RealDate {
+		constructor(...args: [] | [string | number | Date]) {
+			if (args.length === 0) super(now); else super(args[0]);
+		}
+		static override now(): number { return now; }
+	}
+	globalThis.Date = FakeDate as DateConstructor;
+	return { now: () => now, at: (minute: number) => { now = T0 + minute * MIN; }, restore: () => { globalThis.Date = RealDate; } };
+}
+
+interface Work { readonly id: string; readonly path: string; readonly file: string; readonly sid: string }
+type Background = readonly { readonly source: string; readonly activeCount: number }[];
+const TERMINAL: Background = [{ source: "terminal", activeCount: 1 }];
+
+/** The engine side of the real WorkRouter: one state for every session, and the entries each session file holds. */
+class Engine {
+	currentStatus: "connecting" | "ready" = "connecting";
+	streaming = false;
+	lifecycle = "waiting_human";
+	readonly entries = new Map<string, { id: string; type: string; timestamp: string; message?: unknown }[]>();
+	send(): void {}
+	async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
+		const file = basename(String(params.sessionPath ?? params.sessionId));
+		const state = { sessionId: `durable-${file}`, isStreaming: this.streaming, lifecycle: { state: this.lifecycle, waitingOn: { children: 0, background: [] } } };
+		switch (type) {
+			case "open_session": return { sessionId: file, state };
+			case "get_state": return state;
+			case "get_entries": {
+				const all = this.entries.get(file) ?? [];
+				return { entries: params.since === undefined ? all : all.slice(all.findIndex((entry) => entry.id === params.since) + 1) };
+			}
+			case "extension_request": return { tasks: [] };
+			default: return {};
+		}
+	}
+}
+
+function world(m: Modules) {
+	const clock = fakeClock();
+	const home = mkdtempSync(join(tmpdir(), "zgw-watch-verdict-"));
+	const slotDir = join(home, "heavy-slots");
+	const sessions = join(home, "sessions");
+	mkdirSync(slotDir);
+	mkdirSync(sessions);
+	const store = new m.store.Store(join(home, "data"));
+	store.createConversation("main", "main");
+	store.setThread("main", join(sessions, "main.jsonl"));
+	const alive = new Set<number>();
+	const runs = new Map<number, { info: SlotsModule.SlotInfo; limitMs: number; dirs: string[] }>();
+	const requests: string[] = [];
+	let woken = 0;
+	const makeWatcher = () => new m.watch.WorkWatcher(store, {
+		// The request goes out as the router sends it: a command of the work, which the engine confirms at once.
+		requestStatus(workId, requestKey, instructions) {
+			requests.push(requestKey);
+			const command = store.addWorkCommand(workId, { kind: "instruct", requestKey, sourceSessionPath: store.getWork(workId)!.sessionPath,
+				payload: { instructions, watcher: "status_request" } });
+			store.setWorkCommandDelivery(command.id, "accepted");
+		},
+		alerted() { woken++; }, changed() {},
+		heavySlots: () => m.slots.readHeavySlots(slotDir, (pid) => alive.has(pid), clock.now()),
+	}, m.watch.DEFAULT_WATCH);
+	let watcher = makeWatcher();
+	watcher.beginObserving();
+	watcher.resume();
+	let router: RouterModule.WorkRouter | null = null;
+	const engine = new Engine();
+	const iso = () => new Date().toISOString();
+	const w = {
+		store, requests, engine,
+		get woken() { return woken; },
+		work(name = "work-1"): Work {
+			const path = join(sessions, `${name}.jsonl`);
+			writeFileSync(path, `${JSON.stringify({ type: "session", id: `sid-${name}`, timestamp: iso() })}\n`);
+			const { work, command } = store.createWork({ ownerConv: "main", title: name, goal: "g", cwd: "/work", sessionPath: path,
+				requestKey: `start-${name}`, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "do" } });
+			store.setWorkCommandDelivery(command.id, "accepted");
+			const made = { id: work.id, path, file: `${name}.jsonl`, sid: `sid-${name}` };
+			w.line(made, "user");
+			return made;
+		},
+		/** A message line of the session file, which is what the watcher counts as the work's activity, and the engine's copy of it. */
+		line(work: Work, role: string, fields: Record<string, unknown> = {}) {
+			const entry = { type: "message", id: crypto.randomUUID(), timestamp: iso(), message: { role, content: [], ...fields } };
+			appendFileSync(work.path, `${JSON.stringify(entry)}\n`);
+			engine.entries.set(work.file, [...(engine.entries.get(work.file) ?? []), entry]);
+		},
+		/** A line the engine writes by itself, which is no message. */
+		customLine(work: Work, customType: string) {
+			engine.entries.set(work.file, [...(engine.entries.get(work.file) ?? []), { type: "custom", id: crypto.randomUUID(), timestamp: iso() }]);
+			appendFileSync(work.path, `${JSON.stringify({ type: "custom", customType, id: crypto.randomUUID(), timestamp: iso(), data: {} })}\n`);
+		},
+		event(work: Work, type: string, fields: Record<string, unknown> = {}) {
+			const event = { type, sessionId: work.file, ...fields } as OmoEvent;
+			if (router) router.onEvent(event); else watcher.observe(work.id, event);
+		},
+		lifecycle: (work: Work, state: string, children = 0, background: Background = []) =>
+			w.event(work, "session_lifecycle", { lifecycle: { state, waitingOn: { children, background } } }),
+		children: (work: Work, running: number) => w.event(work, "extension_event", { name: "omo.task.updated",
+			data: { tasks: Array.from({ length: running }, (_, i) => ({ task_id: `st_${i}`, status: "running" })) } }),
+		report(work: Work, kind: "progress" | "waiting" | "question", seq = store.listWorkCommands(work.id).at(-1)!.seq) {
+			store.recordWorkUpdate(work.id, { sourceKey: crypto.randomUUID(), kind, commandSeq: seq, summary: kind, details: {} });
+		},
+		/** One turn in the engine's order: it starts, reports, writes its last reply, and settles in [state]. */
+		turn(work: Work, state: string, o: { report?: "progress" | "waiting"; children?: number; background?: Background } = {}) {
+			w.event(work, "agent_start");
+			if (o.report) w.report(work, o.report);
+			if (o.children !== undefined) w.children(work, o.children);
+			w.line(work, "assistant");
+			w.event(work, "message_end", { message: { role: "assistant", stopReason: "stop" } });
+			w.lifecycle(work, state, o.children ?? 0, o.background ?? []);
+			w.event(work, "agent_settled");
+		},
+		/** The turn ends on a model error and the engine does not retry it. */
+		failTurn(work: Work, failure: Record<string, unknown> = { stopReason: "error", errorMessage: "overloaded" }) {
+			w.event(work, "agent_start");
+			w.line(work, "assistant", failure);
+			w.event(work, "message_end", { message: { role: "assistant", ...failure } });
+			w.stopFailed(work);
+		},
+		stopFailed(work: Work) {
+			w.lifecycle(work, "failed");
+			w.event(work, "agent_settled");
+			w.event(work, "agent_idle");
+		},
+		/** A heavy command takes its slots now, with the files host/heavy-slot.ts writes; [root] marks a sub-task's command. */
+		hold(pid: number, kind: SlotsModule.Kind, by: { session: string; root?: string }, limitMs = m.slots.HEAVY_LIMIT_MS[kind]) {
+			const info: SlotsModule.SlotInfo = { v: 1, kind, command: "bun run test:all", startedAt: iso(), session: by.session, ...(by.root ? { root: by.root } : {}) };
+			const dirs = [`${kind}-1`, "total-1"].map((slot) => join(slotDir, slot));
+			for (const dir of dirs) {
+				mkdirSync(dir);
+				writeFileSync(join(dir, "pid"), `${pid}\n`);
+				writeFileSync(join(dir, m.slots.SLOT_INFO_FILE), JSON.stringify(info));
+				writeFileSync(join(dir, m.slots.SLOT_RUN_FILE), JSON.stringify(m.slots.slotRun(limitMs, new Date())));
+			}
+			runs.set(pid, { info, limitMs, dirs });
+			alive.add(pid);
+		},
+		end(pid: number) {
+			const { info, limitMs, dirs } = runs.get(pid)!;
+			writeFileSync(join(slotDir, m.slots.endRecordName(info.startedAt, pid)),
+				JSON.stringify({ ...info, endedAt: iso(), exitCode: 0, signal: null, timedOut: false, limitMs }));
+			for (const dir of dirs) rmSync(dir, { recursive: true });
+			alive.delete(pid);
+		},
+		/** A command that waits for a slot of [kind]. */
+		queue(pid: number, kind: SlotsModule.Kind, session: string) {
+			writeFileSync(join(slotDir, `.wait-${pid}.json`), JSON.stringify({ v: 1, kind, command: "bun run test:all", startedAt: iso(), session }));
+			alive.add(pid);
+		},
+		send(work: Work, payload: Record<string, unknown>, delivery: "accepted" | "unknown" | "refused" | "in flight" = "accepted") {
+			const { id } = store.addWorkCommand(work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.path, payload });
+			if (delivery === "accepted") store.setWorkCommandDelivery(id, "accepted");
+			else if (delivery === "refused") store.setWorkCommandDelivery(id, "pending", { error: "session_open_failed" });
+			else if (delivery === "unknown") {
+				store.setWorkCommandDelivery(id, "sending");
+				store.setWorkCommandDelivery(id, "unknown", { error: "ack_timeout" });
+			}
+			return id;
+		},
+		ask(work: Work) {
+			return store.createDecision({ ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.path, sourceRequestId: crypto.randomUUID(),
+				method: "question", bindingState: "live", payload: { questions: [{ id: "q", header: "H", question: "A or B?", multiSelect: false,
+					options: [{ label: "A", description: "a" }, { label: "B", description: "b" }] }] } });
+		},
+		/** The user answers the live card; the engine's receipt follows with [deliver]. */
+		answer(id: string) {
+			const card = store.getDecision(id)!;
+			return store.submitDecision(id, { expectedRevision: card.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { answers: { q: { selected: ["A"] } } }, liveBinding: { sourceSessionPath: card.sourceSessionPath!, sourceRequestId: card.sourceRequestId } });
+		},
+		/** The operator answers the work's broken card with "keep waiting". */
+		keepWaiting(work: Work) {
+			const card = store.workBrokenCards("main", work.id).at(-1)!;
+			const sent = store.submitDecision(card.id, { expectedRevision: card.revision, submissionId: crypto.randomUUID(), mode: "resume",
+				response: { answers: { action: { selected: [(card.payload as { choices: { wait: string } }).choices.wait] } } } });
+			store.transitionDecision(sent.id, sent.revision, { status: "delivered", reason: "answered" });
+		},
+		deliver: (id: string) => store.transitionDecision(id, store.getDecision(id)!.revision, { status: "delivered", reason: "live_receipt" }),
+		dismiss(id: string) {
+			const card = store.getDecision(id)!;
+			store.dismissDecision(id, card.revision, { sourceSessionPath: card.sourceSessionPath!, sourceRequestId: card.sourceRequestId });
+		},
+		/** Judges at [minute] as the watcher's timer does. The next judgement always lies ahead, or its timer would spin (bug 648). */
+		at(minute: number) {
+			clock.at(minute);
+			watcher.evaluate();
+			for (const { id } of store.listWorks("main")) {
+				const { next, reason } = watcher.verdict(store.getWork(id)!);
+				ok(next > clock.now(), `minute ${minute}: ${reason} asks to be judged again at a time that has passed`);
+			}
+		},
+		every(from: number, to: number, each: (minute: number) => void = () => {}) {
+			for (let minute = from; minute <= to; minute++) { clock.at(minute); each(minute); w.at(minute); }
+		},
+		clock: (minute: number) => clock.at(minute),
+		state(work: Work) { const v = watcher.verdict(store.getWork(work.id)!); return `${v.state}/${v.reason}`; },
+		verdict: (work: Work) => watcher.verdict(store.getWork(work.id)!),
+		/** What main was told: the minute and the reason of each alert. */
+		alerts: (work: Work) => store.listWorkUpdates(work.id).filter((update) => /^watch:(?:stall|broken):/.test(update.sourceKey))
+			.map((update) => [(Date.parse(update.receivedAt) - T0) / MIN, (update.details as { reason: string }).reason]),
+		alertText: (work: Work) => store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("watch:stall:")).at(-1)!.summary,
+		cards: (work: Work) => store.workBrokenCards("main", work.id).map((card) => card.status === "closed" ? card.reason : card.status),
+		/** Waits for the router's reads that one event started: the fake engine answers in microtasks, which all run before an immediate. */
+		settled: () => new Promise<void>((resolve) => setImmediate(resolve)),
+		/** The engine connection is lost and comes back, by main.ts's own recovery; [gateway] also replaces the watcher and the router. */
+		async reconnect(o: { gateway?: boolean; whileAway?: () => void } = {}) {
+			if (o.gateway || !router) {
+				watcher.stop();
+				router?.stop();
+				watcher = makeWatcher();
+				router = new m.router.WorkRouter(store, engine as never, { sessionDir: sessions, permissionPreset: "unit", onPublished() {},
+					onUpdate: () => watcher.schedule(), onError: (error) => { throw error; }, ...watcher.routerHooks() });
+			}
+			engine.currentStatus = "connecting";
+			watcher.pause();
+			await router.onStatus("connecting");
+			o.whileAway?.();
+			engine.currentStatus = "ready";
+			await m.recovery.recoverWorks({ main: Promise.resolve(), current: () => true, watcher, works: router, report: (error) => { throw error; } });
+			await w.settled();
+		},
+		/** A work the connected engine runs from its start, so the reconnect that opened the connection says nothing about it. */
+		async connected(name?: string): Promise<Work> {
+			if (!router) await w.reconnect({ gateway: true });
+			const work = w.work(name);
+			await router!.reconcile(work.id);
+			return work;
+		},
+		close() {
+			watcher.stop();
+			router?.stop();
+			store.close();
+			clock.restore();
+			rmSync(home, { recursive: true, force: true });
+		},
+	};
+	return w;
+}
+type World = ReturnType<typeof world>;
+
+const guard = (name: string, body: (w: World, m: Modules) => void | Promise<void>): Guard<Modules> => ({ name, run: async (m) => {
+	const w = world(m);
+	try { await body(w, m); } finally { w.close(); }
+} });
+
+const NOTICE = { instructions: "merged", notice: "merge" };
+const NO_REPORT = { instructions: "wait", report: "none" };
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	guard("bug 651: an answered question left the engine on waiting_human while a background command runs", (w) => {
+		const reported = w.work("reported");
+		const silent = w.work("silent");
+		w.turn(reported, "waiting_human", { report: "progress", background: TERMINAL });
+		w.turn(silent, "waiting_human", { background: TERMINAL });
+		w.every(1, 149);
+		deepStrictEqual([w.alerts(reported), w.alerts(silent), w.requests], [[], [], []]);
+		w.at(150);
+		deepStrictEqual([w.alerts(reported), w.alerts(silent)], [[[150, "stall_outside_slot"]], [[150, "stall_outside_slot"]]]);
+	}),
+	guard("bug 651 pair: once the background command ends, the ten minutes count from its end", (w) => {
+		const reported = w.work("reported");
+		const silent = w.work("silent");
+		w.turn(reported, "waiting_human", { report: "progress", background: TERMINAL });
+		w.turn(silent, "waiting_human", { background: TERMINAL });
+		w.every(1, 39, (minute) => {
+			// The engine repeats the state of a stopped work; only the first one ends the wait.
+			if (minute === 30 || minute === 35) for (const work of [reported, silent]) w.lifecycle(work, "waiting_human");
+		});
+		deepStrictEqual([w.alerts(reported), w.requests], [[], []]);
+		w.at(40);
+		deepStrictEqual(w.alerts(reported), [[40, "stall_stopped"]]);
+		deepStrictEqual(w.requests.map((key) => key.includes(silent.id)), [true]);
+	}),
+];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	store: await import(join(src, "store.ts")),
+	watch: await import(join(src, "work-watch.ts")),
+	slots: await import(join(src, "heavy-slots.ts")),
+	router: await import(join(src, "work.ts")),
+	recovery: await import(join(src, "work-recovery.ts")),
+});
