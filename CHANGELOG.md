@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded bug 645 (work 2ac43ee3, docs only). The work stall watch (improvement 638) can tell main about the same stall twice. It takes the session file's modification time as the work's last record (`lastRecord` and `fileWrittenAt` in `src/work-watch.ts`), so a line the engine writes by itself into a stopped work's session (a repeated lifecycle line, the start of a memory dream run) counts as new activity: the quiet time starts again, and the alert key, which holds that time, changes. The second alert also shows a wrong last record time; the work's state does not change. Cause confirmed by code flow and the session record of test work 06eaa8a4. No code change; the fix waits for the operator's decision.
 - Release evidence: 2.6.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.21`, setup page 11/0 and 2.5.2-beta to 2.6.0-beta update 10/0). Docs only; no behavior change.
 
 ## 2.6.0-beta - 2026-12-21
