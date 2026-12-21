@@ -424,26 +424,26 @@ type SlotRun = { readonly kind: string; readonly command: string | null };
 type SlotFact =
 	| SlotRun & { readonly state: "running"; readonly until: number }
 	| SlotRun & { readonly state: "waiting"; readonly until: number }
-	| SlotRun & { readonly state: "overdue"; readonly deadline: number }
-	| SlotRun & { readonly state: "blocked"; readonly deadline: number }
+	| SlotRun & { readonly state: "overdue"; readonly until: number; readonly deadline: number }
+	| SlotRun & { readonly state: "blocked"; readonly until: number; readonly deadline: number }
 	| SlotRun & { readonly state: "ended"; readonly end: HeavyEnd };
 
 /**
  * A run of the work before its deadline (plus grace) is running; past it, overdue. A wait for a slot is judged by the runs that
  * hold the slots: waiting while they are before their deadlines, blocked once one is past. Without either, the work's latest ended
- * run counts only when the session left no record after it ended. `until` is when time alone can change the fact.
+ * run counts only when the session left no record after it ended. `until` is the end of the time the run explains, past or ahead.
  */
 function slotFact(stall: StallFacts | undefined, record: number, now: number, graceMs: number): SlotFact | null {
 	if (!stall) return null;
 	const due = (holder: HeavyHolder) => (holderDeadline(holder) ?? Infinity) + graceMs;
 	const own = stall.mine.holding;
 	const overdue = own.find((run) => now >= due(run));
-	if (overdue) return { state: "overdue", kind: overdue.kind ?? "total", command: overdue.command, deadline: due(overdue) - graceMs };
+	if (overdue) return { state: "overdue", kind: overdue.kind ?? "total", command: overdue.command, until: due(overdue), deadline: due(overdue) - graceMs };
 	if (own.length > 0) return { state: "running", kind: own[0]!.kind ?? "total", command: own[0]!.command, until: Math.min(...own.map(due)) };
 	const wait = stall.mine.waiting[0];
 	if (wait) {
 		const blocker = stall.holders.find((holder) => now >= due(holder));
-		if (blocker) return { state: "blocked", kind: blocker.kind ?? "total", command: blocker.command, deadline: due(blocker) - graceMs };
+		if (blocker) return { state: "blocked", kind: blocker.kind ?? "total", command: blocker.command, until: due(blocker), deadline: due(blocker) - graceMs };
 		return { state: "waiting", kind: wait.kind, command: wait.command, until: Math.min(...stall.holders.map(due)) };
 	}
 	const end = stall.mine.ended.at(-1);
@@ -571,13 +571,15 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		if (children > 0 && runStart !== null && live.stoppedAt !== null && now < runStart + config.childHoldMs) {
 			return childWait(runStart + config.childHoldMs);
 		}
-		const quietFrom = Math.max(live.lastActivityAt, live.observedSince);
+		// Bug 647: the end of a heavy run is activity of the tool call that ran it, and its end event can come after this judgement.
+		const quietFrom = Math.max(live.lastActivityAt, live.observedSince, heavyEnd(input.stall));
 		const tools = [...live.openTools.values()];
 		// A run already under way when observation began may have a tool call open that no event announced.
 		const allowed = tools.length > 0 || !live.runObserved ? config.toolQuietMs : config.unresponsiveMs;
-		// Work 567c0b80: a heavy slot run of the work, or its wait for a slot, explains a quiet tool call until the run's deadline.
+		// Work 567c0b80: a heavy slot run of the work, or its wait for a slot, explains a quiet tool call until the run's deadline. Bug 647:
+		// also once the deadline passed, so the work is unresponsive from there and broken only brokenAfterMs later.
 		const slot = slotFact(input.stall, lastRecord(live, input.stall), now, config.slotGraceMs);
-		const unresponsiveAt = Math.max(quietFrom + allowed, slot?.state === "running" || slot?.state === "waiting" ? slot.until : -Infinity);
+		const unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== "ended" ? slot.until : -Infinity);
 		const brokenAt = unresponsiveAt + config.brokenAfterMs;
 		const evidence = { signal: "no_activity", last_activity_at: iso(quietFrom), open_tools: tools.map((tool) => tool.name), observed_since: iso(live.observedSince) };
 		const quiet = (ms: number): string => tools.length > 0 ? say(NOTE_QUIET_IN_TOOL, { duration: duration(ms), tool: shorten(tools[0]?.name ?? "", 24) }) : say(NOTE_QUIET, { duration: duration(ms) });

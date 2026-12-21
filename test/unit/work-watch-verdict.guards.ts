@@ -337,6 +337,40 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.at(50);
 		deepStrictEqual(w.alerts(work), [[50, "stall_slot_ended"]]);
 	}),
+	guard("bug 647: a heavy command that just ended inside a long quiet tool call is no breakdown", (w, m) => {
+		const { toolQuietMs, brokenAfterMs } = m.watch.DEFAULT_WATCH;
+		const work = w.work();
+		w.event(work, "agent_start");
+		w.event(work, "tool_execution_start", { toolCallId: "t", toolName: "bash" });
+		w.hold(11, "test", { session: work.file });
+		w.every(1, 100, (minute) => { if (minute === 100) w.end(11); });
+		strictEqual(w.state(work), "running/active");
+		const quiet = 100 + toolQuietMs / MIN;
+		w.at(quiet - 1);
+		strictEqual(w.state(work), "running/active");
+		w.at(quiet);
+		strictEqual(w.state(work), "unresponsive/no_activity");
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[], []]);
+		w.at(quiet + brokenAfterMs / MIN);
+		deepStrictEqual([w.state(work), w.alerts(work), w.cards(work)], ["broken/no_activity", [[180, "no_activity"]], ["pending"]]);
+	}),
+	guard("bug 647: a heavy command past its limit is unresponsive first and broken twenty minutes later, its own or the one it waits for", (w) => {
+		const work = w.work();
+		const waiter = w.work("work-2");
+		for (const each of [work, waiter]) {
+			w.event(each, "agent_start");
+			w.event(each, "tool_execution_start", { toolCallId: "t", toolName: "bash" });
+		}
+		w.hold(11, "test", { session: work.file });
+		w.queue(12, "test", waiter.file);
+		w.every(1, 150);
+		deepStrictEqual([w.state(work), w.state(waiter)], ["running/active", "running/active"]);
+		w.every(151, 170);
+		deepStrictEqual([w.state(work), w.state(waiter)], ["unresponsive/no_activity", "unresponsive/no_activity"]);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.cards(waiter)], [[], [], []]);
+		w.every(171, 180);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.alerts(waiter)], [[[171, "no_activity"]], ["pending"], [[171, "no_activity"]]]);
+	}),
 	guard("bug 651: an answered question left the engine on waiting_human while a background command runs", (w) => {
 		const reported = w.work("reported");
 		const silent = w.work("silent");

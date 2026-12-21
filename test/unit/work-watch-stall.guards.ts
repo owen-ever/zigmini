@@ -403,7 +403,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "function stallJudge(input: JudgeInput" },
 	{ file: WATCH, anchor: "function judgedCommand(commands" },
 	{ file: WATCH, anchor: "const latestReport = reports.filter(", lines: 1 },
-	{ file: WATCH, anchor: "// Work 567c0b80: a heavy slot run of the work, or its wait for a slot,", lines: 3 },
+	{ file: WATCH, anchor: "// Work 567c0b80: a heavy slot run of the work, or its wait for a slot,", lines: 4 },
 	{ file: WATCH, anchor: "// Work 567c0b80: a child task wait is the engine's run going on", lines: 3 },
 	{ file: WATCH, anchor: "// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge", lines: 10 },
 	{ file: WATCH, anchor: "private setLifecycle(live: Live" },
