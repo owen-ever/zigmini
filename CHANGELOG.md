@@ -4,6 +4,18 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 2.6.2-beta - 2026-12-21
+
+Bug fix release, Android versionCode 57, engine `5.1.79-zgw.21` (unchanged). PATCH by semantic versioning: the only user-visible changes since 2.6.1-beta are the fixes for bugs 646 to 655 and 663 in the work stall watch. The rest is patch notes and release evidence.
+
+**Operator changes:** none to make. No setting changes, and the engine stays the same, so the update builds no new engine. The Android app changes only its version values. One behavior is different: a work that stopped with only a monitor left that never fires is reported 150 minutes after its last activity, not 10 minutes after its heavy command ended.
+
+**Compatibility:** no data migration step.
+
+**Verification:** `test:all` exit 0 at fac2a77f1 (8058 pass, 0 fail, 1 skip). Mutation run of the 93 suites that watch a changed file: 1267 mutants, 5 survivors; the tests were completed and the next run of the changed suites left no survivor (`.omo/evidence/stall-watch-646-655-05b9b046/mutation.md`, work 05b9b046). After that commit dev took one evidence file only: `zigmini merge-check --tested fac2a77f1 --target origin/dev` exit 0. The Android code has not changed since `./android/build.sh test` passed at 556b680c7. The release commit changes only version values and documentation. The release pack checks and the pre-publish install and update check run at publish.
+
+**Known issues:** the work stall watch still has bugs 656 to 662 and 664 to 667. Bugs 656 to 662, 664 and 665 were reproduced in isolated tests only; no production case was confirmed. Bugs 666 and 667 were found by reading the code and not reproduced. This release makes one of the five cases of bug 662 and one of the five cases of bug 664 less frequent; the entries stay open. The known issues of 2.6.0-beta (bugs 629, 625, 623, 637, 473, 612, 606, 598 and improvements 640, 635) also stay open; see [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
+
 - Work stall watch: fixed bugs 646 to 655, found by isolated tests of improvement 638, and bug 663, which kept bug 654 from being fixed (work 05b9b046). Why: the watch told main about works that were fine, missed works that had stopped, and told main twice about one breakdown. The rules now follow one table (`docs/work-watcher-design.md` section 5.2): something that runs is no stall, what just ended gives the work time to go on, and one breakdown is one alert and one card. No setting changes, no migration step; the engine and the Android app code are unchanged.
   - Fewer false alerts: a sub-task or a background command that goes on after a heavy command ended is no stall (646, 651); a heavy command that just ended or passed its time limit no longer makes a quiet tool call broken at once, it is unresponsive first and broken 20 minutes later (647).
   - Stopped works that were missed: one whose status request is held back by an unconfirmed merge notice or no-report instruction, which also made the gateway judge about 37 times a second (648); one whose question card was deleted (649); one that stopped after it got its answer (650).
