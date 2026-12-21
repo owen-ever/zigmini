@@ -278,6 +278,65 @@ const NOTICE = { instructions: "merged", notice: "merge" };
 const NO_REPORT = { instructions: "wait", report: "none" };
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	guard("bug 646: a sub-task goes on after its heavy command ended, so nothing tells main the work stopped", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_children", { report: "progress", children: 1 });
+		w.every(1, 155, (minute) => {
+			if (minute === 1) w.hold(11, "test", { session: "child.jsonl", root: work.sid });
+			if (minute === 6) w.end(11);
+			w.children(work, 1);
+		});
+		deepStrictEqual(w.alerts(work), []);
+		// Silence for the whole outside-slot time since its last sign of work, the command's end, is a stall of its own kind.
+		w.at(156);
+		deepStrictEqual(w.alerts(work), [[156, "stall_outside_slot"]]);
+		w.every(157, 200);
+		strictEqual(w.woken, 1);
+	}),
+	guard("bug 646: a background command goes on with its next step after a heavy one ended", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_background", { report: "progress", background: TERMINAL });
+		w.every(1, 140, (minute) => {
+			if (minute === 2) w.hold(11, "test", { session: work.file });
+			if (minute === 5) w.end(11);
+		});
+		deepStrictEqual(w.alerts(work), []);
+	}),
+	guard("bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end", (w) => {
+		const work = w.work();
+		w.hold(11, "test", { session: work.file });
+		w.turn(work, "waiting_human", { report: "progress" });
+		w.every(1, 15, (minute) => { if (minute === 6) w.end(11); });
+		deepStrictEqual(w.alerts(work), []);
+		w.every(16, 60);
+		deepStrictEqual(w.alerts(work), [[16, "stall_slot_ended"]]);
+	}),
+	guard("bug 646 pair: when the sub-task ends too, the work gets ten minutes to wake before main is told", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_children", { report: "progress", children: 1 });
+		w.every(1, 49, (minute) => {
+			if (minute === 1) w.hold(11, "test", { session: "child.jsonl", root: work.sid });
+			if (minute === 6) w.end(11);
+			if (minute === 40) { w.children(work, 0); w.lifecycle(work, "waiting_human"); }
+		});
+		deepStrictEqual(w.alerts(work), []);
+		w.every(50, 90);
+		deepStrictEqual(w.alerts(work), [[50, "stall_slot_ended"]]);
+	}),
+	guard("bug 646 pair: the end of the sub-task counts too while the engine's own state is not read yet", (w) => {
+		const work = w.work();
+		w.event(work, "agent_start");
+		w.children(work, 1);
+		w.event(work, "agent_settled");
+		w.every(1, 49, (minute) => {
+			if (minute === 1) w.hold(11, "test", { session: "child.jsonl", root: work.sid });
+			if (minute === 6) w.end(11);
+			if (minute === 40) w.children(work, 0);
+		});
+		deepStrictEqual(w.alerts(work), []);
+		w.at(50);
+		deepStrictEqual(w.alerts(work), [[50, "stall_slot_ended"]]);
+	}),
 	guard("bug 651: an answered question left the engine on waiting_human while a background command runs", (w) => {
 		const reported = w.work("reported");
 		const silent = w.work("silent");

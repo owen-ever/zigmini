@@ -404,6 +404,12 @@ function waitEnd({ live }: JudgeInput): number {
 	return live.waitEndedAt ?? -Infinity;
 }
 
+/** Bugs 646, 647: when the work's latest heavy run ended (ms), a sign of work the session record does not show; -Infinity without one. */
+function heavyEnd(stall: StallFacts | undefined): number {
+	const end = stall?.mine.ended.at(-1);
+	return end ? Date.parse(end.endedAt) : -Infinity;
+}
+
 /**
  * Work 567c0b80: when the work last left a record. The last activity in its session file survives a gateway restart and the lines
  * the engine writes by itself (bug 645), so one quiet period keeps one start (and one wake key); without it, the last engine event
@@ -448,8 +454,9 @@ type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_block
 
 /**
  * Work 567c0b80, operator decision 2026-12-19: the stall rules for a stopped work, which replace the stall watch main used to set
- * by hand. `owes` says what else keeps the work going: `lifecycle` (the engine runs a child task or a background wait),
- * `progress` (the engine is not active after the work reported progress) or `none` (only the heavy slot facts can wake main).
+ * by hand (docs/work-watcher-design.md 5.2). `owes` says what else keeps the work going: `lifecycle` (the engine runs a child task or
+ * a background wait), `progress` (the engine is not active after the work reported progress) or `none` (only the heavy slot facts can
+ * wake main). Bug 646: a heavy run that ended inside a wait that goes on is a step of it, so the end counts only once the wait is over.
  * Returns a verdict that wakes main once, or `held` (a heavy slot fact explains the quiet: no status request is sent) and the time
  * it can next change. Time alone never closes or cancels anything here.
  */
@@ -463,13 +470,13 @@ function stallJudge(input: JudgeInput, config: WatchConfig, owes: "lifecycle" | 
 	const wake = (reason: StallReason) => ({ verdict: stallVerdict(input, config, reason, record, slot) });
 	if (slot?.state === "running" || slot?.state === "waiting") return { held: slot, next: slot.until };
 	if (slot?.state === "overdue" || slot?.state === "blocked") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };
+	if (owes === "lifecycle") {
+		const at = Math.max(record, heavyEnd(input.stall), waited) + config.outsideSlotMs;
+		return now >= at ? wake("stall_outside_slot") : { held: null, next: at };
+	}
 	if (slot?.state === "ended") {
 		const at = Math.max(Date.parse(slot.end.endedAt), waited) + config.stallMs;
 		return now >= at ? wake("stall_slot_ended") : { held: slot, next: at };
-	}
-	if (owes === "lifecycle") {
-		const at = Math.max(record, waited) + config.outsideSlotMs;
-		return now >= at ? wake("stall_outside_slot") : { held: null, next: at };
 	}
 	if (owes === "progress") {
 		const at = Math.max(record, waited) + config.stallMs;

@@ -243,8 +243,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count", run: (m) => {
 		const ended = T0 + 30 * MIN;
-		const before = judge(m, { now: ended + 10 * MIN - 1, lifecycle: "waiting_background", ended: [end(ended)] });
+		const before = judge(m, { now: ended + 10 * MIN - 1, lifecycle: "waiting_human", ended: [end(ended)] });
 		deepStrictEqual(short(before), ["waiting", "heavy_ended", null, ended + 10 * MIN]);
+		// Bug 646: while the engine still waits on something that runs, the end is a step of that wait, not a stop.
+		const goesOn = judge(m, { now: ended + 10 * MIN, lifecycle: "waiting_background", ended: [end(ended)] });
+		deepStrictEqual(short(goesOn), ["waiting", "session_active", null, ended + m.watch.DEFAULT_WATCH.outsideSlotMs]);
 		const v = judge(m, { now: ended + 10 * MIN, lifecycle: "waiting_human", report: "waiting", ended: [end(ended, 1)] });
 		deepStrictEqual([v.state, v.reason, v.action], ["unresponsive", "stall_slot_ended", "wake_main"]);
 		deepStrictEqual((v.evidence as { slot: unknown }).slot, { state: "ended", kind: "test", command: "bun run test:all", ended_at: iso(ended), exit_code: 1, signal: null, timed_out: false });
