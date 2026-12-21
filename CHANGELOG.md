@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded bugs 663 and 664 (work a9a1d4b8, docs only), more defects of the work stall watch (improvement 638). Bug 663: a broken-work card answered "Keep waiting" opens again, or an unanswered card closes as recovered after a restart, on any engine event, because `alive` in `src/work-watch.ts` counts every event as activity; it is the same kind of problem as bug 645, whose fix did not change the cards. Bug 664: five rare cases in one entry (two main alerts for one stall, a slot wait that time never judges again, a subtask's heavy command with no owner, damaged or future-dated slot records, session lines dated in the future or gone back). Why: they were only in the test reports of work 06eaa8a4 and in a scratch script of work ad90eb55. All were reproduced again in isolated tests on `82b15a1f8`; no production case was confirmed. The fix for bug 645 removed the file modification time cases, so they are not recorded as bugs. No code change.
+
 ## 2.6.1-beta - 2026-12-21
 
 Bug fix release, Android versionCode 56, engine `5.1.79-zgw.21` (unchanged). PATCH by semantic versioning: the only user-visible change since 2.6.0-beta is the fix for bug 645 (one stall of a work wakes main once). The rest is patch notes and release evidence.
