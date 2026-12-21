@@ -1,4 +1,3 @@
-import { statSync } from "node:fs";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
@@ -6,6 +5,7 @@ import { asksNoReport } from "./merge/notice.ts";
 import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import type { WorkRouterOptions } from "./work.ts";
+import { SessionActivityReader } from "./engine/session-activity.ts";
 import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
 import { HEAVY_LIMIT_MS, heavyOwned, holderDeadline, readSessionHeader, type HeavyEnd, type HeavyHolder, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
 
@@ -229,9 +229,9 @@ export interface JudgeInput {
 	readonly stall?: StallFacts;
 }
 
-/** Work 567c0b80: the work session file's last write and the work's heavy slot runs (src/heavy-slots.ts heavyOwned). */
+/** Work 567c0b80: the last activity in the work session file and the work's heavy slot runs (src/heavy-slots.ts heavyOwned). */
 export interface StallFacts {
-	/** When the work session file was last written (ms); null when it cannot be read. */
+	/** The last activity in the work session file (ms, src/engine/session-activity.ts); null when it shows none or cannot be read. */
 	readonly recordAt: number | null;
 	readonly mine: { readonly holding: readonly HeavyHolder[]; readonly waiting: readonly HeavyWait[]; readonly ended: readonly HeavyEnd[] };
 	/** Every holder now: a wait for a slot is judged by the runs that hold the slots. */
@@ -324,9 +324,9 @@ const STALL_WHY: Readonly<Record<StallReason, Text>> = {
 	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },
 };
 const STALL_ALERT: Text = {
-	en: "Work watcher: the work session record has not changed since {last} ({quiet}). {why} Heavy command: {slot}. Engine lifecycle: {lifecycle}. " +
+	en: "Work watcher: the work's last activity in its session record was at {last} ({quiet} ago). {why} Heavy command: {slot}. Engine lifecycle: {lifecycle}. " +
 		"The stored work status was not changed, and no automatic restart or cancel was done. Check the work; if it is stuck, send it a new instruction or a cancel.",
-	ko: "작업 감시자: 작업 세션 기록이 {last} 뒤로 {quiet} 동안 바뀌지 않았습니다. {why} 무거운 명령: {slot}. 엔진 상태: {lifecycle}. " +
+	ko: "작업 감시자: 작업 세션 기록에서 마지막 활동은 {last}이고, 그 뒤 {quiet} 동안 활동이 없습니다. {why} 무거운 명령: {slot}. 엔진 상태: {lifecycle}. " +
 		"저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. 작업을 확인하고, 멈췄으면 새 지시나 취소를 보내세요.",
 };
 const SLOT_NONE: Text = { en: "none", ko: "없음" };
@@ -392,8 +392,9 @@ function lifecycleActive(live: Live): boolean | null {
 }
 
 /**
- * Work 567c0b80: when the work session last left a record. Its file's last write survives a gateway restart, so one quiet period
- * keeps one start (and one wake key); without a readable file, the last engine event this connection observed or its start.
+ * Work 567c0b80: when the work last left a record. The last activity in its session file survives a gateway restart and the lines
+ * the engine writes by itself (bug 645), so one quiet period keeps one start (and one wake key); without it, the last engine event
+ * this connection observed or its start.
  */
 function lastRecord(live: Live, stall: StallFacts | undefined): number {
 	return stall?.recordAt ?? Math.max(live.lastActivityAt, live.observedSince);
@@ -680,16 +681,8 @@ export interface WorkWatcherHooks {
 	describeCompactionFailure?(kind: string, failure: unknown): Record<string, unknown>;
 	/** Work 567c0b80: the heavy slot snapshot (src/heavy-slots.ts HeavySlotWatch); absent, the stall rules see no slot run. */
 	heavySlots?(): HeavySnapshot;
-	/** Work 567c0b80: when a work session file was last written (ms), null when unreadable; default: the file's modification time. */
-	sessionWrittenAt?(path: string): number | null;
-}
-
-function fileWrittenAt(path: string): number | null {
-	try {
-		return statSync(path).mtimeMs;
-	} catch {
-		return null;
-	}
+	/** Bug 645: the last activity in a work session file (ms), null when unknown; default: read from the file. */
+	sessionActivityAt?(path: string): number | null;
 }
 
 const COMPACTION_ROUTE = /^[a-z_-]{1,32}$/;
@@ -705,6 +698,7 @@ export class WorkWatcher {
 	private scheduled = false;
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private readonly lastKeys = new Map<string, string>();
+	private readonly activity = new SessionActivityReader();
 
 	constructor(
 		private readonly store: Store,
@@ -997,11 +991,11 @@ export class WorkWatcher {
 		}, this.config);
 	}
 
-	/** Work 567c0b80: the work session file's last write and the heavy slot runs of the work (by its session file, or its root id). */
+	/** Work 567c0b80: the last activity in the work session file and the heavy slot runs of the work (by its session file, or its root id). */
 	private stallFacts(work: WorkItem): StallFacts {
 		const snapshot = this.hooks.heavySlots?.() ?? { holders: [], waiting: [], ended: [] };
 		return {
-			recordAt: (this.hooks.sessionWrittenAt ?? fileWrittenAt)(work.sessionPath),
+			recordAt: this.hooks.sessionActivityAt ? this.hooks.sessionActivityAt(work.sessionPath) : this.activity.lastActivityAt(work.sessionPath),
 			mine: heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id),
 			holders: snapshot.holders,
 		};
