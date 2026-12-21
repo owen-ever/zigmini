@@ -492,6 +492,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(w.alerts(reported), [[40, "stall_stopped"]]);
 		deepStrictEqual(w.requests.map((key) => key.includes(silent.id)), [true]);
 	}),
+	guard("bug 652: notices and no-report instructions to a broken work tell main nothing new", (w) => {
+		const work = w.work();
+		w.failTurn(work);
+		w.at(1);
+		for (const [minute, payload, delivery] of [[2, NOTICE, "in flight"], [3, NOTICE, "accepted"], [4, NO_REPORT, "accepted"], [5, NO_REPORT, "unknown"]] as const) {
+			w.clock(minute);
+			w.send(work, payload, delivery);
+			w.at(minute);
+		}
+		w.every(6, 60);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.woken], [[[1, "model_error"]], ["pending"], 1]);
+	}),
+	guard("bug 652 pair: a breakage after a new instruction is a new one", (w) => {
+		const work = w.work();
+		w.failTurn(work);
+		w.at(1);
+		w.clock(5);
+		w.send(work, { instructions: "again" });
+		w.clock(6);
+		w.failTurn(work);
+		w.at(7);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[1, "model_error"], [7, "model_error"]], ["work_broken_replaced", "pending"]]);
+	}),
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

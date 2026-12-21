@@ -1138,18 +1138,26 @@ export class WorkWatcher {
 	}
 
 	private requestStatus(work: WorkItem): void {
-		const command = this.store.listWorkCommands(work.id).at(-1);
-		if (!command || isStatusRequest(command)) return;
+		// The verdict that asks for this names a judged command that is not a status request itself.
+		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
 		this.hooks.requestStatus(work.id, `watch:status:${work.id}:${command.seq}`, STATUS_REQUEST_INSTRUCTIONS);
 	}
 
+	/**
+	 * The seq of the command whose breakage a broken verdict is, which names its one alert and its card. Bug 652: a merge notice or a
+	 * no-report instruct is not that command.
+	 */
+	private breakage(work: WorkItem): number {
+		// Every work has its start command (Store.createWork), so a judged command always exists.
+		return judgedCommand(this.store.listWorkCommands(work.id))!.seq;
+	}
+
 	private alert(work: WorkItem, verdict: Verdict): void {
-		const command = this.store.listWorkCommands(work.id).at(-1);
-		if (!command) return;
+		const seq = this.breakage(work);
 		const card = this.store.workBrokenCards(work.ownerConv, work.id).at(-1)?.id ?? null;
 		const recorded = this.store.recordWatchAlert(work.id, {
-			sourceKey: `watch:broken:${work.id}:${command.seq}`,
-			commandSeq: command.seq,
+			sourceKey: `watch:broken:${work.id}:${seq}`,
+			commandSeq: seq,
 			summary: say(ALERT_SUMMARY, { note: verdict.note ?? verdict.reason, decision: card ?? "-" }),
 			details: { source: "watcher", verdict: "broken", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null, decision_id: card },
 		});
@@ -1162,14 +1170,13 @@ export class WorkWatcher {
 	 * again, while a new breakage after the work moved is. Open cards of an older command close. True when a card changed.
 	 */
 	private brokenCard(work: WorkItem, verdict: Verdict): boolean {
-		// Every work has its start command (Store.createWork), so a judged command always exists.
-		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
+		const seq = this.breakage(work);
 		const cards = this.store.workBrokenCards(work.ownerConv, work.id);
-		const changed = this.closeCards(cards.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
-		const latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === command.seq).at(-1);
+		const changed = this.closeCards(cards.filter((card) => brokenCardRef(card)!.commandSeq < seq), WORK_BROKEN_REPLACED);
+		const latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === seq).at(-1);
 		if (latest && (unansweredCard(latest) ||
 			(latest.reason !== WORK_BROKEN_RECOVERED && !this.alive(work, Date.parse(latest.updatedAt))))) return changed;
-		this.store.createWorkBrokenCard(work, command.seq, brokenCardPayload(work, command.seq, verdict));
+		this.store.createWorkBrokenCard(work, seq, brokenCardPayload(work, seq, verdict));
 		return true;
 	}
 
@@ -1180,9 +1187,9 @@ export class WorkWatcher {
 	private recovered(work: WorkItem): boolean {
 		const open = this.store.workBrokenCards(work.ownerConv, work.id).filter(unansweredCard);
 		if (open.length === 0) return false;
-		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
-		const replaced = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
-		const revived = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq >= command.seq &&
+		const seq = this.breakage(work);
+		const replaced = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq < seq), WORK_BROKEN_REPLACED);
+		const revived = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq >= seq &&
 			this.alive(work, Date.parse(card.createdAt))), WORK_BROKEN_RECOVERED);
 		return replaced || revived;
 	}
