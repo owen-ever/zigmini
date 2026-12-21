@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as StoreModule from "../../src/store.ts";
@@ -35,6 +35,8 @@ interface Case {
 	readonly tool?: boolean;
 	readonly commands?: readonly unknown[];
 	readonly reportSeq?: number;
+	/** The judge input has no stall facts at all. */
+	readonly noFacts?: boolean;
 }
 
 const ACTIVE = new Set(["running", "waiting_background", "waiting_children"]);
@@ -56,8 +58,8 @@ function judge(m: Modules, c: Case) {
 	return watch.judge({
 		work: { id: "w", status: "running", statusReason: null, createdAt: iso(T0), updatedAt: iso(T0), latestCommandSeq: 1, sessionPath: PATH },
 		commands: c.commands ?? [instruct(1)], updates, openDecisions: 0, live, ready: true, now: c.now,
-		stall: { recordAt: c.recordAt === undefined ? RECORD : c.recordAt, mine: { holding, waiting: c.waiting ?? [], ended: c.ended ?? [] },
-			holders: c.holders ?? holding },
+		...(c.noFacts ? {} : { stall: { recordAt: c.recordAt === undefined ? RECORD : c.recordAt, mine: { holding, waiting: c.waiting ?? [], ended: c.ended ?? [] },
+			holders: c.holders ?? holding } }),
 	} as never, watch.DEFAULT_WATCH);
 }
 
@@ -68,6 +70,84 @@ const wait = (kind: string) => ({ pid: 13, kind, command: "bun run test:all", st
 const end = (endedAt: number, exitCode: number | null = 0) => ({ pid: 14, kind: "test", command: "bun run test:all", startedAt: iso(T0), session: SESSION,
 	root: null, endedAt: iso(endedAt), exitCode, signal: null, timedOut: false, limitMs: 150 * MIN });
 const short = (v: { state: string; reason: string; action?: string; next: number }) => [v.state, v.reason, v.action ?? null, v.next];
+
+/** One session line: time, type (or custom type) and its data; a message's data is its role. */
+type Line = readonly [at: string, kind: string, data?: unknown];
+const sessionLine = ([timestamp, kind, data]: Line) => `${JSON.stringify(kind === "message"
+	? { type: "message", id: timestamp, parentId: null, timestamp, message: { role: data, content: [] } }
+	: { type: "custom", customType: kind, data: data ?? {}, id: timestamp, parentId: null, timestamp })}\n`;
+const stopped = (seq: number) => ({ state: "waiting_human", since: "2026-12-20T23:38:47.492Z", seq });
+
+/** Bug 645: the end of work 06eaa8a4's session file, in its real order (kinds, times and lifecycle fields only). */
+const STALLED: readonly Line[] = [
+	["2026-12-20T23:38:39.927Z", "message", "assistant"],
+	["2026-12-20T23:38:39.929Z", "zgw.native_permission_replied"],
+	["2026-12-20T23:38:39.932Z", "zgw.work_report", { kind: "progress" }],
+	["2026-12-20T23:38:40.108Z", "message", "toolResult"],
+	["2026-12-20T23:38:46.483Z", "claude-sdk-oauth-binding"],
+	["2026-12-20T23:38:46.485Z", "message", "assistant"],
+	["2026-12-20T23:38:46.491Z", "senpi.hooks.stop-state"],
+	["2026-12-20T23:38:46.497Z", "work-custody", { state: "consumed", kind: "background" }],
+	["2026-12-20T23:38:46.497Z", "session-lifecycle", { state: "running", since: "2026-12-20T23:38:26.332Z", seq: 47 }],
+	["2026-12-20T23:38:47.480Z", "claude-sdk-oauth-binding"],
+	["2026-12-20T23:38:47.482Z", "message", "assistant"],
+	["2026-12-20T23:38:47.488Z", "senpi.hooks.stop-state"],
+	["2026-12-20T23:38:47.490Z", "turn-end-liveness"],
+	["2026-12-20T23:38:47.492Z", "session-lifecycle", stopped(48)],
+	["2026-12-20T23:38:47.532Z", "rpc_client_message_admission", { state: "completed" }],
+	["2026-12-20T23:38:47.532Z", "work-custody", { state: "settled", kind: "background" }],
+	["2026-12-20T23:38:47.532Z", "session-lifecycle", stopped(49)],
+];
+/** Its last activity, and the two lines the engine wrote by itself 30 minutes into the stall. */
+const LAST_ACTIVITY = "2026-12-20T23:38:47.482Z";
+const HOUSEKEEPING: readonly Line[] = [
+	["2026-12-21T00:08:47.965Z", "session-lifecycle", stopped(50)],
+	["2026-12-21T00:08:48.592Z", "senpi-memory.reflection-launched", { trigger: "dream" }],
+];
+
+/** A stopped work that reported progress, judged from its real session file; `write` appends lines and sets the file time as the engine's write does. */
+function stalledWork(m: Modules, ended: readonly unknown[], run: (h: { write(lines: readonly Line[]): void; at(time: string): void;
+	alerts(): { key: string; reason: string; last: string; summary: string }[] }) => void): void {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-stall-guard-"));
+	const store = new m.store.Store(dir);
+	const path = join(dir, SESSION);
+	let now = Date.parse(STALLED.at(-1)![0]);
+	let woke = 0;
+	const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() { woke++; }, changed() {},
+		heavySlots: () => ({ holders: [], waiting: [], ended }) as never }, m.watch.DEFAULT_WATCH, () => now);
+	const write = (lines: readonly Line[]) => {
+		appendFileSync(path, lines.map(sessionLine).join(""));
+		const time = Date.parse(lines.at(-1)![0]) / 1000;
+		utimesSync(path, time, time);
+	};
+	try {
+		writeFileSync(path, "");
+		write(STALLED);
+		store.createConversation("main", "main");
+		store.setThread("main", "/sessions/main.jsonl");
+		const { work, command } = store.createWork({ ownerConv: "main", title: "t", goal: "g", cwd: "/w", sessionPath: path,
+			requestKey: "start", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
+		store.setWorkCommandDelivery(command.id, "accepted");
+		store.recordWorkUpdate(work.id, { sourceKey: "report-1", kind: "progress", commandSeq: command.seq, summary: "working", details: {} });
+		watcher.beginObserving();
+		watcher.resume();
+		watcher.runtime(work.id, false);
+		watcher.childTasks(work.id, []);
+		watcher.lifecycle(work.id, { state: "waiting_human", waitingOn: { children: 0, background: [] } });
+		run({ write, at: (time) => { now = Date.parse(time); watcher.evaluate(); }, alerts: () => {
+			const alerts = store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("watch:stall:")).map((update) => {
+				const details = update.details as { reason: string; evidence: { last_record_at: string } };
+				return { key: update.sourceKey.slice(`watch:stall:${work.id}:`.length), reason: details.reason, last: details.evidence.last_record_at, summary: update.summary };
+			});
+			strictEqual(woke, alerts.length);
+			return alerts;
+		} });
+	} finally {
+		watcher.stop();
+		store.close();
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline", run: (m) => {
@@ -88,6 +168,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const late = deadline + m.watch.DEFAULT_WATCH.slotGraceMs;
 		const recent = judge(m, { now: late, recordAt: late - 5 * MIN, lifecycle: "waiting_background", holding: [holder("test", deadline)] });
 		deepStrictEqual(short(recent), ["waiting", "heavy_overdue", null, late - 5 * MIN + 10 * MIN]);
+		const quiet = judge(m, { now: late, recordAt: late - 10 * MIN, lifecycle: "waiting_background", holding: [holder("test", deadline)] });
+		strictEqual(quiet.action, "wake_main");
 		const v = judge(m, { now: late, lifecycle: "waiting_background", holding: [holder("test", deadline)] });
 		deepStrictEqual([v.state, v.reason, v.action], ["unresponsive", "stall_slot_overdue", "wake_main"]);
 		deepStrictEqual((v.evidence as { slot: unknown }).slot, { state: "overdue", kind: "test", command: "bun run test:all", deadline: iso(deadline) });
@@ -111,6 +193,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The work wrote a record after the run ended: it woke, so the end says nothing.
 		const woke = judge(m, { now: ended + 30 * MIN, recordAt: ended + 1, lifecycle: "waiting_human", report: "waiting", ended: [end(ended)] });
 		deepStrictEqual(short(woke).slice(0, 3), ["waiting", "reported_waiting", null]);
+		strictEqual(judge(m, { now: ended + 30 * MIN, recordAt: ended, lifecycle: "waiting_human", report: "waiting", ended: [end(ended)] }).reason, "reported_waiting");
 	} },
 	{ name: "the engine running the work outside any slot holds it without a status request until the outside-slot limit, then wakes main", run: (m) => {
 		const limit = m.watch.DEFAULT_WATCH.outsideSlotMs;
@@ -142,12 +225,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const v = judge(m, { now: T0 + 1_000 + window, lifecycle: "waiting_human" });
 		deepStrictEqual([v.state, v.reason, v.action], ["unknown", "stopped_without_report", "request_status"]);
 	} },
-	{ name: "the last record is the session file's write; without it, the latest engine event or the connection start", run: (m) => {
+	{ name: "the last record is the last activity in the session file; without it, the latest engine event or the connection start", run: (m) => {
 		const stall = m.watch.DEFAULT_WATCH.stallMs;
 		const file = judge(m, { now: T0 + 40 * MIN, recordAt: T0 + 35 * MIN, lifecycle: "waiting_human", report: "progress" });
 		deepStrictEqual([file.reason, file.next], ["reported_progress", T0 + 35 * MIN + stall]);
 		const events = judge(m, { now: T0 + 5 * MIN, recordAt: null, lifecycle: "waiting_human", report: "progress" });
 		deepStrictEqual([events.reason, events.next], ["reported_progress", T0 + stall]);
+		const none = judge(m, { now: T0 + stall, noFacts: true, lifecycle: "waiting_human", report: "progress" });
+		deepStrictEqual([none.reason, none.since, (none.evidence as { slot: unknown }).slot], ["stall_stopped", T0, null]);
 	} },
 	{ name: "a heavy slot run explains a quiet tool call in a running turn until its deadline", run: (m) => {
 		const { toolQuietMs, slotGraceMs } = m.watch.DEFAULT_WATCH;
@@ -173,7 +258,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		let recordAt = T0;
 		const woke: string[] = [];
 		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted: (work) => { woke.push(work.id); }, changed() {},
-			heavySlots: () => ({ holders: [], waiting: [], ended: [] }), sessionWrittenAt: () => recordAt }, m.watch.DEFAULT_WATCH, () => now);
+			heavySlots: () => ({ holders: [], waiting: [], ended: [] }), sessionActivityAt: () => recordAt }, m.watch.DEFAULT_WATCH, () => now);
 		try {
 			store.createConversation("main", "main");
 			store.setThread("main", "/sessions/main.jsonl");
@@ -210,11 +295,47 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
-	{ name: "a lifecycle read that changes the state alone schedules a new judgement", run: async (m) => {
+	{ name: "bug 645: lines the engine writes by itself into a stopped work's session raise no second alert for the same stall", run: (m) => {
+		// The real case: the heavy command ended at 23:40:31Z, main was told at 23:50:31Z, and the engine wrote two lines at 00:08:48Z.
+		stalledWork(m, [end(Date.parse("2026-12-20T23:40:31.000Z"))], (h) => {
+			h.at("2026-12-20T23:50:30.999Z");
+			deepStrictEqual(h.alerts(), []);
+			h.at("2026-12-20T23:50:31.000Z");
+			deepStrictEqual(h.alerts().map(({ reason }) => reason), ["stall_slot_ended"]);
+			h.write(HOUSEKEEPING);
+			for (const time of ["2026-12-21T00:08:49.000Z", "2026-12-21T00:18:48.592Z", "2026-12-21T03:00:00.000Z"]) h.at(time);
+			const alerts = h.alerts();
+			deepStrictEqual(alerts.map(({ reason }) => reason), ["stall_slot_ended"]);
+			deepStrictEqual([alerts[0]!.key, alerts[0]!.last], [LAST_ACTIVITY, LAST_ACTIVITY]);
+			ok(alerts[0]!.summary.includes(LAST_ACTIVITY), alerts[0]!.summary);
+		});
+	} },
+	{ name: "bug 645: real activity after a stall starts a new quiet period that wakes main once more, whatever the engine writes after it", run: (m) => {
+		stalledWork(m, [], (h) => {
+			h.at("2026-12-20T23:48:47.482Z");
+			const expected = [[LAST_ACTIVITY, "stall_stopped"]];
+			deepStrictEqual(h.alerts().map(({ key, reason }) => [key, reason]), expected);
+			h.write(HOUSEKEEPING);
+			const activity: readonly (readonly [string, unknown?])[] = [["message", "user"], ["message", "assistant"], ["message", "toolResult"], ["zgw.work_report", { kind: "progress" }],
+				["engine-turn-start", { customType: "senpi-monitor:notification" }], ["rpc_client_message_admission", { state: "queued" }], ["rpc_client_message_admission", { state: "running" }]];
+			activity.forEach(([kind, data], hour) => {
+				const active = `2026-12-21T0${hour + 1}:00:00.000Z`;
+				h.write([[active, kind, data], [`2026-12-21T0${hour + 1}:05:00.000Z`, "session-lifecycle", stopped(51 + hour)]]);
+				h.at(`2026-12-21T0${hour + 1}:09:59.999Z`);
+				strictEqual(h.alerts().length, expected.length, `${kind} is activity, so the quiet time starts again`);
+				expected.push([active, "stall_stopped"]);
+				h.at(`2026-12-21T0${hour + 1}:10:00.000Z`);
+				deepStrictEqual(h.alerts().map(({ key, reason }) => [key, reason]), expected);
+			});
+		});
+	} },
+	{ name: "a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-stall-guard-"));
 		const store = new m.store.Store(dir);
 		let changes = 0;
-		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed: () => { changes++; } });
+		let judged = 0;
+		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed: () => { changes++; },
+			heavySlots: () => { judged++; return { holders: [], waiting: [], ended: [] }; } });
 		try {
 			store.createConversation("main", "main");
 			store.setThread("main", "/sessions/main.jsonl");
@@ -225,12 +346,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.resume();
 			watcher.runtime(work.id, false);
 			watcher.childTasks(work.id, []);
-			watcher.evaluate();
+			// The judgements the calls above scheduled run first, so the next one comes from the lifecycle read alone.
+			await new Promise<void>((resolve) => queueMicrotask(resolve));
 			const before = changes;
 			// A busy (not quiet) lifecycle: before work 567c0b80 only a quiet read scheduled a judgement.
 			watcher.lifecycle(work.id, { state: "waiting_background", waitingOn: { children: 0, background: [{ source: "terminal-monitors", activeCount: 1 }] } });
 			await new Promise<void>((resolve) => queueMicrotask(resolve));
 			ok(changes > before, `changes ${before} -> ${changes}`);
+			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
+			// A read without the wait counts says nothing: the known state stays, and nothing is judged again.
+			judged = 0;
+			watcher.lifecycle(work.id, { state: "waiting_human" });
+			await new Promise<void>((resolve) => queueMicrotask(resolve));
+			strictEqual(judged, 0);
 			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
 		} finally {
 			watcher.stop();

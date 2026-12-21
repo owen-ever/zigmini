@@ -1,0 +1,33 @@
+bun test test/unit/work-watch-stall.test.ts test/unit/session-activity.test.ts (after the fix)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work-watch-stall.test.ts:
+(pass) work watcher stall rules: a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline [0.62ms]
+(pass) work watcher stall rules: a run past its deadline wakes main once the session is quiet for the stall time [0.15ms]
+(pass) work watcher stall rules: a wait for a slot is judged by the holders: waiting while they are before their deadlines, a wake once one is past [0.06ms]
+(pass) work watcher stall rules: a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count [0.18ms]
+(pass) work watcher stall rules: the engine running the work outside any slot holds it without a status request until the outside-slot limit, then wakes main [0.06ms]
+(pass) work watcher stall rules: a child task wait keeps its card and wakes main only past the outside-slot limit [0.04ms]
+(pass) work watcher stall rules: a progress report followed by an engine stop wakes main after the stall time; a waiting report never does [0.05ms]
+(pass) work watcher stall rules: a stopped work with no report and no slot run still gets the status request after the report window [0.04ms]
+(pass) work watcher stall rules: the last record is the last activity in the session file; without it, the latest engine event or the connection start [0.07ms]
+(pass) work watcher stall rules: a heavy slot run explains a quiet tool call in a running turn until its deadline [0.09ms]
+(pass) work watcher stall rules: a no-report instruct from main leaves the earlier command judged; a report on its seq answers that command [0.04ms]
+(pass) work watcher stall rules: the watcher wakes main once per quiet period, keyed by the last record, with the basis in the alert [19.34ms]
+(pass) work watcher stall rules: bug 645: lines the engine writes by itself into a stopped work's session raise no second alert for the same stall [12.95ms]
+(pass) work watcher stall rules: bug 645: real activity after a stall starts a new quiet period that wakes main once more, whatever the engine writes after it [11.71ms]
+(pass) work watcher stall rules: a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing [9.70ms]
+
+test/unit/session-activity.test.ts:
+(pass) session activity: turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not [1.99ms]
+(pass) session activity: a read goes back over long housekeeping and long lines to the newest activity, also when it is the first line [7.87ms]
+(pass) session activity: a judgement reads a large file only near its end, a grown one only its new lines, and an unchanged one not at all [1.37ms]
+(pass) session activity: a first read stops at its byte limit [0.36ms]
+(pass) session activity: a grown file is read only from its earlier end, and an unchanged one not at all [0.53ms]
+(pass) session activity: a line seen half written counts once it is whole [0.43ms]
+(pass) session activity: a rewritten, replaced or shortened file is read again, and a missing one has no activity [0.70ms]
+
+ 22 pass
+ 0 fail
+Ran 22 tests across 2 files. [95.00ms]

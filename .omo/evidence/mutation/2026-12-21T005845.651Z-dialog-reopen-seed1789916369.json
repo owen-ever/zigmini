@@ -1,0 +1,121 @@
+{
+  "target": "bug 453 dialog reopen (src/hub.ts uncardedRequests, cancelScopedDialogs; src/work-watch.ts humanRequests, judge)",
+  "seed": 1789916369,
+  "count": 10,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 2468,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const since = previous !== null && still.length > 0 ? previous.since : this.clock();",
+      "file": "src/work-watch.ts",
+      "line": 938,
+      "operator": "equality-flip",
+      "before": "\t\tconst since = previous !== null && still.length > 0 ? previous.since : this.clock();",
+      "after": "\t\tconst since = previous === null && still.length > 0 ? previous.since : this.clock();",
+      "killedBy": "one state read without a card is no alert; the same request in the next read is, since the first read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "file": "src/hub.ts",
+      "line": 4478,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "after": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) === null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "file": "src/hub.ts",
+      "line": 4478,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "after": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null && this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (typeof frame.id !== \"string\") return [];",
+      "file": "src/hub.ts",
+      "line": 4476,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (typeof frame.id !== \"string\") return [];",
+      "after": "",
+      "killedBy": "a session the gateway has not bound has no cards, so every waiting request is named: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (!this.observing) return;",
+      "file": "src/work-watch.ts",
+      "line": 934,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.observing) return;",
+      "after": "\t\tif (this.observing) return;",
+      "killedBy": "one state read without a card is no alert; the same request in the next read is, since the first read: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "file": "src/hub.ts",
+      "line": 4478,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "after": "\t\t\tconst carded = bound || (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (typeof frame.id !== \"string\") return [];",
+      "file": "src/hub.ts",
+      "line": 4476,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof frame.id !== \"string\") return [];",
+      "after": "\t\t\tif (typeof frame.id === \"string\") return [];",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#live.uncardedHuman = still.length === 0 ? null : { ids: still, since };",
+      "file": "src/work-watch.ts",
+      "line": 940,
+      "operator": "equality-flip",
+      "before": "\t\tlive.uncardedHuman = still.length === 0 ? null : { ids: still, since };",
+      "after": "\t\tlive.uncardedHuman = still.length !== 0 ? null : { ids: still, since };",
+      "killedBy": "one state read without a card is no alert; the same request in the next read is, since the first read: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (uncarded !== null) {",
+      "file": "src/work-watch.ts",
+      "line": 516,
+      "operator": "equality-flip",
+      "before": "\tif (uncarded !== null) {",
+      "after": "\tif (uncarded === null) {",
+      "killedBy": "a waiting request without a card makes the work broken with its request ids: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#live.uncardedSeen = uncarded.length === 0 ? null : { ids: [...uncarded], since };",
+      "file": "src/work-watch.ts",
+      "line": 939,
+      "operator": "equality-flip",
+      "before": "\t\tlive.uncardedSeen = uncarded.length === 0 ? null : { ids: [...uncarded], since };",
+      "after": "\t\tlive.uncardedSeen = uncarded.length !== 0 ? null : { ids: [...uncarded], since };",
+      "killedBy": "one state read without a card is no alert; the same request in the next read is, since the first read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 213
+    }
+  ],
+  "survivors": []
+}
