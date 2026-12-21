@@ -105,7 +105,7 @@ const PURE: readonly Guard<Modules>[] = [
 		}, INFO);
 		for (const name of slot.names) deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "info.json"), "utf8")), INFO);
 		deepStrictEqual(readHeavySlots(dir, ALIVE).holders, [{ pid: 942, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"],
-			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null, deadline: null }]);
+			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null, claimedAt: null, deadline: null }]);
 		strictEqual(existsSync(join(dir, ".wait-942.json")), false);
 		strictEqual(polls, 2);
 	}) },

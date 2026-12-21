@@ -11,7 +11,7 @@ const INFO = { v: 1, kind: "test", command: "bun test", startedAt: START, sessio
 const fields = { command: INFO.command, startedAt: START, session: INFO.session, root: null };
 const legacy = { command: null, startedAt: null, session: null, root: null };
 /** A holder whose kind slot has no run record (one started by an older copy of the tool). */
-const noDeadline = { deadline: null };
+const noRun = { claimedAt: null, deadline: null };
 const NOW = Date.parse("2026-12-03T01:00:00.000Z");
 const RUN = { v: 1, limitMs: 5_400_000, deadline: "2026-12-03T01:30:00.000Z" };
 const END = { ...INFO, endedAt: "2026-12-03T00:40:00.000Z", exitCode: 0, signal: null, timedOut: false, limitMs: 5_400_000 };
@@ -68,9 +68,9 @@ export const GUARDS: readonly Guard<Module>[] = [
 		held(dir, "test-0", 0);
 		const names = readdirSync(dir).sort();
 		deepStrictEqual(readHeavySlots(dir, (pid) => pid !== 7), { holders: [
-			{ pid: 11, kind: "android", slots: ["android-1", "total-1"], ...legacy, ...noDeadline },
-			{ pid: 12, kind: "test", slots: ["test-1", "total-2"], ...fields, ...noDeadline },
-			{ pid: 9, kind: "omo-check", slots: ["omo-check-2"], ...fields, startedAt: "2026-12-04T00:00:00.000Z", ...noDeadline },
+			{ pid: 11, kind: "android", slots: ["android-1", "total-1"], ...legacy, ...noRun },
+			{ pid: 12, kind: "test", slots: ["test-1", "total-2"], ...fields, ...noRun },
+			{ pid: 9, kind: "omo-check", slots: ["omo-check-2"], ...fields, startedAt: "2026-12-04T00:00:00.000Z", ...noRun },
 		], waiting: [], ended: [] });
 		deepStrictEqual(readdirSync(dir).sort(), names);
 		deepStrictEqual(readHeavySlots(join(dir, "missing")), { holders: [], waiting: [], ended: [] });
@@ -81,7 +81,7 @@ export const GUARDS: readonly Guard<Module>[] = [
 		mkdirSync(join(dir, "total-2"));
 		writeFileSync(join(dir, "total-2", "info.json"), JSON.stringify({ ...INFO, kind: "mutation" }));
 		held(dir, ".gone-test-2-13", 13, INFO);
-		deepStrictEqual(readHeavySlots(dir, () => true), { holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], ...fields, ...noDeadline }], waiting: [], ended: [] });
+		deepStrictEqual(readHeavySlots(dir, () => true), { holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], ...fields, ...noRun }], waiting: [], ended: [] });
 	}) },
 	{ name: "reads wait records in time and PID order and falls back for legacy exclusive waiters", run: ({ readHeavySlots }) => withDir((dir) => {
 		const marker = (name: string, value: unknown) => writeFileSync(join(dir, `.wait-${name}`), JSON.stringify(value));
@@ -138,7 +138,7 @@ export const GUARDS: readonly Guard<Module>[] = [
 		held(slots, "total-1", 12, spawned);
 		writeFileSync(join(slots, ".wait-13.json"), JSON.stringify({ ...spawned, kind: "android" }));
 		deepStrictEqual(readHeavySlots(slots, () => true), {
-			holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id", deadline: null }],
+			holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id", ...noRun }],
 			waiting: [{ pid: 13, kind: "android", command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id" }],
 			ended: [],
 		});
@@ -152,7 +152,7 @@ export const GUARDS: readonly Guard<Module>[] = [
 		let changes = 0;
 		let occupied = false;
 		const watch = new HeavySlotWatch("/unused", () => changes++, 2_000, () => ({
-			holders: occupied ? [{ pid: 50, kind: "test", slots: ["test-1"], ...fields, ...noDeadline }] : [], waiting: [], ended: [],
+			holders: occupied ? [{ pid: 50, kind: "test", slots: ["test-1"], ...fields, ...noRun }] : [], waiting: [], ended: [],
 		}));
 		const scan = () => { watch.start(); watch.stop(); };
 		try {
@@ -174,16 +174,19 @@ export const GUARDS: readonly Guard<Module>[] = [
 		deepStrictEqual(slotRun(90_000, new Date(START)), { v: 1, limitMs: 90_000, deadline: "2026-12-03T00:01:30.000Z" });
 		strictEqual(endRecordName(START, 42), endName(START, 42));
 	} },
-	{ name: "reads each holder's deadline from the run record of its kind slot only", run: ({ readHeavySlots }) => withDir((dir) => {
-		held(dir, "test-1", 12, INFO, RUN);
+	{ name: "reads each holder's claim time and deadline from the run record of its kind slot only", run: ({ readHeavySlots }) => withDir((dir) => {
+		// Bug 653: a 60-minute limit puts the claim 30 minutes after the start in info.json: the run waited for its slot.
+		held(dir, "test-1", 12, INFO, { ...RUN, limitMs: 3_600_000 });
 		held(dir, "total-1", 12, INFO, { ...RUN, deadline: "2026-12-03T09:00:00.000Z" });
 		held(dir, "android-1", 11, { ...INFO, kind: "android" });
 		held(dir, "total-2", 11, undefined, RUN);
 		const invalid: unknown[] = [null, [], { ...RUN, v: 2 }, { ...RUN, limitMs: 0 }, { ...RUN, limitMs: -1 }, { ...RUN, limitMs: "5" },
 			{ ...RUN, deadline: "2026-12-03" }, { ...RUN, deadline: 7 }, { ...RUN, extra: true }, { v: 1, limitMs: 5 }, "{"];
 		for (const [i, run] of invalid.entries()) held(dir, `omo-check-${i + 1}`, 30 + i, { ...INFO, kind: "omo-check" }, run);
-		const deadlines = Object.fromEntries(readHeavySlots(dir, () => true).holders.map(({ pid, deadline }) => [pid, deadline]));
-		deepStrictEqual(deadlines, { 11: null, 12: RUN.deadline, ...Object.fromEntries(invalid.map((_, i) => [30 + i, null])) });
+		const runs = Object.fromEntries(readHeavySlots(dir, () => true).holders.map(({ pid, startedAt, claimedAt, deadline }) => [pid, { startedAt, claimedAt, deadline }]));
+		const unknown = { startedAt: START, ...noRun };
+		deepStrictEqual(runs, { 11: unknown, 12: { startedAt: START, claimedAt: "2026-12-03T00:30:00.000Z", deadline: RUN.deadline },
+			...Object.fromEntries(invalid.map((_, i) => [30 + i, unknown])) });
 	}) },
 	{ name: "holderDeadline uses the recorded deadline, else the start plus the kind limit, else nothing", run: ({ holderDeadline, HEAVY_LIMIT_MS, END_KEEP_MS }) => {
 		strictEqual(END_KEEP_MS, 86_400_000);
@@ -217,7 +220,7 @@ export const GUARDS: readonly Guard<Module>[] = [
 		deepStrictEqual(readHeavySlots(dir, () => false, NOW).ended, [fields(23, edge), fields(22, alarm), fields(21, END)]);
 	}) },
 	{ name: "heavyOwned matches by session file name, or by the root session id read only when needed", run: ({ heavyOwned }) => {
-		const holder = { pid: 1, kind: "test" as const, slots: ["test-1"], ...fields, deadline: null };
+		const holder = { pid: 1, kind: "test" as const, slots: ["test-1"], ...fields, ...noRun };
 		const wait = { pid: 2, kind: "android" as const, ...fields };
 		const ended = { pid: 3, kind: "mutation" as const, ...fields, endedAt: END.endedAt, exitCode: 0, signal: null, timedOut: false, limitMs: 1 };
 		const other = { session: "other.jsonl" };

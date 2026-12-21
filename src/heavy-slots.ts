@@ -191,15 +191,23 @@ function infoOf(value: unknown): SlotInfo | null {
 	return { v, kind, command, startedAt, session: session as string | null, ...(root ? { root } : {}) };
 }
 
-/** The deadline of a valid run record, or null. */
-function readRun(path: string): string | null {
+type RunTimes = Pick<HeavyHolder, "claimedAt" | "deadline">;
+
+const NO_RUN: RunTimes = { claimedAt: null, deadline: null };
+
+/**
+ * The claim time and the deadline of a valid run record, or nulls. Bug 653: the record states the claim time only as the
+ * deadline minus the limit (slotRun), so it is worked out here, where both are known, and the file format stays the same.
+ */
+function readRun(path: string): RunTimes {
 	try {
 		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-		if (!value || typeof value !== "object" || Object.keys(value).length !== 3) return null;
-		if (!("v" in value && "limitMs" in value && "deadline" in value) || value.v !== 1 || !isLimit(value.limitMs)) return null;
-		return isoTime(value.deadline);
+		if (!value || typeof value !== "object" || Object.keys(value).length !== 3) return NO_RUN;
+		if (!("v" in value && "limitMs" in value && "deadline" in value) || value.v !== 1 || !isLimit(value.limitMs)) return NO_RUN;
+		const deadline = isoTime(value.deadline);
+		return deadline === null ? NO_RUN : { claimedAt: new Date(Date.parse(deadline) - value.limitMs).toISOString(), deadline };
 	} catch {
-		return null;
+		return NO_RUN;
 	}
 }
 
@@ -235,6 +243,12 @@ export interface HeavyHolder extends Omit<HeavyWait, "kind"> {
 	/** A legacy total-only claim can be observed between the total and kind renames. */
 	readonly kind: Kind | null;
 	readonly slots: readonly string[];
+	/**
+	 * Bug 653: when the run took its slots and its command began, from run.json of the kind slot; null when that is missing
+	 * or unreadable. `startedAt` is when the run was called, before any wait for a slot: it names the end record and orders
+	 * the holders, so it keeps that meaning.
+	 */
+	readonly claimedAt: string | null;
 	/** Work 567c0b80: from run.json of the kind slot; null for a holder started by an older copy of the tool. */
 	readonly deadline: string | null;
 }
@@ -277,7 +291,7 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 	} catch {
 		return EMPTY;
 	}
-	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null; deadline: string | null }>();
+	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null; run: RunTimes }>();
 	const waiting = new Map<number, HeavyWait>();
 	const ended: HeavyEnd[] = [];
 	let exclusive: number | null = null;
@@ -308,21 +322,21 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			exclusive = pid;
 			continue;
 		}
-		const group = groups.get(pid) ?? { slots: [], kind: null, info: null, deadline: null };
+		const group = groups.get(pid) ?? { slots: [], kind: null, info: null, run: NO_RUN };
 		group.slots.push(name);
 		const kind = match?.[1] ?? "";
 		if (isKind(kind)) {
 			group.kind = kind;
 			const info = readInfo(join(path, SLOT_INFO_FILE));
 			group.info = info?.kind === kind ? info : null;
-			group.deadline = readRun(join(path, SLOT_RUN_FILE));
+			group.run = readRun(join(path, SLOT_RUN_FILE));
 		}
 		groups.set(pid, group);
 	}
 	if (exclusive !== null && !waiting.has(exclusive)) {
 		waiting.set(exclusive, { pid: exclusive, kind: "mutation", ...infoFields(null) });
 	}
-	const holders = [...groups].map(([pid, { slots, kind, info, deadline }]) => ({ pid, kind, slots, ...infoFields(info), deadline }));
+	const holders = [...groups].map(([pid, { slots, kind, info, run }]) => ({ pid, kind, slots, ...infoFields(info), ...run }));
 	const byEnd = (a: HeavyEnd, b: HeavyEnd) => a.endedAt.localeCompare(b.endedAt) || a.pid - b.pid;
 	return { holders: holders.sort(byStart), waiting: [...waiting.values()].sort(byStart), ended: ended.sort(byEnd) };
 }

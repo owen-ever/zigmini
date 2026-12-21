@@ -50,6 +50,7 @@ export interface HeavyUse {
 	readonly kind: string;
 	readonly slots?: readonly string[];
 	readonly command: string | null;
+	/** Bug 653: when a held command began, or when a wait for a slot began; null when the gateway does not know it. */
 	readonly startedAt: string | null;
 }
 
@@ -84,13 +85,14 @@ type HeavyOf = (sessionPath: string) => WorkStatusItem["heavy"];
 
 /**
  * A card shows the commands its session holds or waits for (ownership: heavyOwned). Ended runs are for the gateway work
- * watcher (work 567c0b80) and do not show on a card.
+ * watcher (work 567c0b80) and do not show on a card. Bug 653: a holder's own startedAt is when it was called, so after a long
+ * wait for the slot the card said that a command had run for hours when it had just begun; its claim time is the start.
  */
 function heavyOf(snapshot: HeavySnapshot | undefined, sessionId: (path: string) => string | null): HeavyOf {
 	return (sessionPath) => {
 		if (!snapshot) return undefined;
 		const owned = heavyOwned(snapshot, sessionPath, sessionId);
-		const holding = owned.holding.flatMap(({ kind, slots, command, startedAt }) => kind ? [{ kind, slots, command, startedAt }] : []);
+		const holding = owned.holding.flatMap(({ kind, slots, command, claimedAt }) => kind ? [{ kind, slots, command, startedAt: claimedAt }] : []);
 		const waiting = owned.waiting.map(({ kind, command, startedAt }) => ({ kind, command, startedAt }));
 		return holding.length > 0 || waiting.length > 0 ? { holding, waiting } : undefined;
 	};
