@@ -35,6 +35,8 @@ interface Case {
 	readonly tool?: boolean;
 	readonly commands?: readonly unknown[];
 	readonly reportSeq?: number;
+	/** The judge input has no stall facts at all. */
+	readonly noFacts?: boolean;
 }
 
 const ACTIVE = new Set(["running", "waiting_background", "waiting_children"]);
@@ -56,8 +58,8 @@ function judge(m: Modules, c: Case) {
 	return watch.judge({
 		work: { id: "w", status: "running", statusReason: null, createdAt: iso(T0), updatedAt: iso(T0), latestCommandSeq: 1, sessionPath: PATH },
 		commands: c.commands ?? [instruct(1)], updates, openDecisions: 0, live, ready: true, now: c.now,
-		stall: { recordAt: c.recordAt === undefined ? RECORD : c.recordAt, mine: { holding, waiting: c.waiting ?? [], ended: c.ended ?? [] },
-			holders: c.holders ?? holding },
+		...(c.noFacts ? {} : { stall: { recordAt: c.recordAt === undefined ? RECORD : c.recordAt, mine: { holding, waiting: c.waiting ?? [], ended: c.ended ?? [] },
+			holders: c.holders ?? holding } }),
 	} as never, watch.DEFAULT_WATCH);
 }
 
@@ -166,6 +168,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const late = deadline + m.watch.DEFAULT_WATCH.slotGraceMs;
 		const recent = judge(m, { now: late, recordAt: late - 5 * MIN, lifecycle: "waiting_background", holding: [holder("test", deadline)] });
 		deepStrictEqual(short(recent), ["waiting", "heavy_overdue", null, late - 5 * MIN + 10 * MIN]);
+		const quiet = judge(m, { now: late, recordAt: late - 10 * MIN, lifecycle: "waiting_background", holding: [holder("test", deadline)] });
+		strictEqual(quiet.action, "wake_main");
 		const v = judge(m, { now: late, lifecycle: "waiting_background", holding: [holder("test", deadline)] });
 		deepStrictEqual([v.state, v.reason, v.action], ["unresponsive", "stall_slot_overdue", "wake_main"]);
 		deepStrictEqual((v.evidence as { slot: unknown }).slot, { state: "overdue", kind: "test", command: "bun run test:all", deadline: iso(deadline) });
@@ -189,6 +193,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The work wrote a record after the run ended: it woke, so the end says nothing.
 		const woke = judge(m, { now: ended + 30 * MIN, recordAt: ended + 1, lifecycle: "waiting_human", report: "waiting", ended: [end(ended)] });
 		deepStrictEqual(short(woke).slice(0, 3), ["waiting", "reported_waiting", null]);
+		strictEqual(judge(m, { now: ended + 30 * MIN, recordAt: ended, lifecycle: "waiting_human", report: "waiting", ended: [end(ended)] }).reason, "reported_waiting");
 	} },
 	{ name: "the engine running the work outside any slot holds it without a status request until the outside-slot limit, then wakes main", run: (m) => {
 		const limit = m.watch.DEFAULT_WATCH.outsideSlotMs;
@@ -226,6 +231,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([file.reason, file.next], ["reported_progress", T0 + 35 * MIN + stall]);
 		const events = judge(m, { now: T0 + 5 * MIN, recordAt: null, lifecycle: "waiting_human", report: "progress" });
 		deepStrictEqual([events.reason, events.next], ["reported_progress", T0 + stall]);
+		const none = judge(m, { now: T0 + stall, noFacts: true, lifecycle: "waiting_human", report: "progress" });
+		deepStrictEqual([none.reason, none.since, (none.evidence as { slot: unknown }).slot], ["stall_stopped", T0, null]);
 	} },
 	{ name: "a heavy slot run explains a quiet tool call in a running turn until its deadline", run: (m) => {
 		const { toolQuietMs, slotGraceMs } = m.watch.DEFAULT_WATCH;
@@ -322,11 +329,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		});
 	} },
-	{ name: "a lifecycle read that changes the state alone schedules a new judgement", run: async (m) => {
+	{ name: "a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-stall-guard-"));
 		const store = new m.store.Store(dir);
 		let changes = 0;
-		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed: () => { changes++; } });
+		let judged = 0;
+		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed: () => { changes++; },
+			heavySlots: () => { judged++; return { holders: [], waiting: [], ended: [] }; } });
 		try {
 			store.createConversation("main", "main");
 			store.setThread("main", "/sessions/main.jsonl");
@@ -337,12 +346,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.resume();
 			watcher.runtime(work.id, false);
 			watcher.childTasks(work.id, []);
-			watcher.evaluate();
+			// The judgements the calls above scheduled run first, so the next one comes from the lifecycle read alone.
+			await new Promise<void>((resolve) => queueMicrotask(resolve));
 			const before = changes;
 			// A busy (not quiet) lifecycle: before work 567c0b80 only a quiet read scheduled a judgement.
 			watcher.lifecycle(work.id, { state: "waiting_background", waitingOn: { children: 0, background: [{ source: "terminal-monitors", activeCount: 1 }] } });
 			await new Promise<void>((resolve) => queueMicrotask(resolve));
 			ok(changes > before, `changes ${before} -> ${changes}`);
+			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
+			// A read without the wait counts says nothing: the known state stays, and nothing is judged again.
+			judged = 0;
+			watcher.lifecycle(work.id, { state: "waiting_human" });
+			await new Promise<void>((resolve) => queueMicrotask(resolve));
+			strictEqual(judged, 0);
 			strictEqual(watcher.verdict(store.getWork(work.id)!).reason, "session_active");
 		} finally {
 			watcher.stop();

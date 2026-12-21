@@ -1,5 +1,5 @@
 import { strictEqual } from "node:assert/strict";
-import { appendFileSync, closeSync, mkdtempSync, openSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, closeSync, mkdtempSync, openSync, readSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ActivityModule from "../../src/engine/session-activity.ts";
@@ -58,6 +58,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(path, housekeeping);
 		strictEqual(new m.activity.SessionActivityReader().lastActivityAt(path), null);
 	}) },
+	{ name: "a judgement reads a large file only near its end, a grown one only its new lines, and an unchanged one not at all", run: (m) => inDir((path) => {
+		let bytes = 0;
+		const read = ((fd: number, buffer: Buffer, offset: number, length: number, position: number) => {
+			bytes += length;
+			return readSync(fd, buffer, offset, length, position);
+		}) as typeof readSync;
+		const reader = new m.activity.SessionActivityReader(undefined, read);
+		const added = notice(T0 + 2);
+		writeFileSync(path, notice(T0).repeat(20_000) + message(T0 + 1) + notice(T0 + 2));
+		for (const [grow, limit] of [["", 64 * 1024], ["", 0], [added, added.length]] as const) {
+			bytes = 0;
+			appendFileSync(path, grow);
+			strictEqual(reader.lastActivityAt(path), T0 + 1);
+			strictEqual(bytes, limit);
+		}
+	}) },
 	{ name: "a first read stops at its byte limit", run: (m) => inDir((path) => {
 		const last = message(T0);
 		const housekeeping = notice(T0 + 1).repeat(50);
@@ -113,7 +129,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 const FILE = "src/engine/session-activity.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "function activityAt(line: string)" },
-	{ file: FILE, anchor: "function newestActivity(fd: number" },
+	{ file: FILE, anchor: "function newestActivity(read: typeof readSync" },
 	{ file: FILE, anchor: "\tlastActivityAt(path: string): number | null {" },
 ];
 

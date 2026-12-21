@@ -10,7 +10,9 @@ import { MUTATION_REGIONS } from "../unit/session-activity.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/session-activity.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/engine/session-activity.ts#statement-deletion#0#return null;": "after a failed JSON.parse entry stays undefined, and the record() check on the next line returns null for it",
+};
 
 test("bug 645 guards kill a fresh seeded sample of the session activity mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

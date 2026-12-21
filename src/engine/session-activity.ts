@@ -47,13 +47,13 @@ const FIRST_READ_BYTES = 64 * 1024;
 const NEWLINE = 10;
 
 /** The newest activity between two offsets, read from the end back, and the offset after the last whole line. */
-function newestActivity(fd: number, floor: number, size: number): { readonly at: number | null; readonly end: number } {
+function newestActivity(read: typeof readSync, fd: number, floor: number, size: number): { readonly at: number | null; readonly end: number } {
 	let end: number | null = null;
 	let rest: Buffer = Buffer.alloc(0);
 	for (let start = size, bytes = FIRST_READ_BYTES; start > floor; bytes *= 2) {
 		const from = Math.max(floor, start - bytes);
 		const chunk = Buffer.alloc(start - from);
-		readSync(fd, chunk, 0, chunk.length, from);
+		read(fd, chunk, 0, chunk.length, from);
 		rest = Buffer.concat([chunk, rest]);
 		start = from;
 		for (;;) {
@@ -80,7 +80,7 @@ interface FileRead { readonly ino: number; readonly size: number; readonly mtime
 export class SessionActivityReader {
 	private readonly files = new Map<string, FileRead>();
 
-	constructor(private readonly limitBytes: number = TAIL_READ_BYTES) {}
+	constructor(private readonly limitBytes: number = TAIL_READ_BYTES, private readonly read: typeof readSync = readSync) {}
 
 	/** When the session last had activity (ms); null when the file cannot be read or shows none. */
 	lastActivityAt(path: string): number | null {
@@ -92,15 +92,14 @@ export class SessionActivityReader {
 			try {
 				const { ino, size, mtimeMs } = fstatSync(fd);
 				const grown = known && known.ino === ino && size > known.size ? known : null;
-				const read = newestActivity(fd, Math.max(grown?.end ?? 0, size - this.limitBytes), size);
-				const at = read.at ?? grown?.at ?? null;
-				this.files.set(path, { ino, size, mtimeMs, end: read.end, at });
+				const newest = newestActivity(this.read, fd, Math.max(grown?.end ?? 0, size - this.limitBytes), size);
+				const at = newest.at ?? grown?.at ?? null;
+				this.files.set(path, { ino, size, mtimeMs, end: newest.end, at });
 				return at;
 			} finally {
 				closeSync(fd);
 			}
 		} catch {
-			this.files.delete(path);
 			return null;
 		}
 	}
