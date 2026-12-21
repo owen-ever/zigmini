@@ -16,6 +16,7 @@ import { say } from "./server-text.ts";
 import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
+import { answered, UnansweredError } from "./work-recovery.ts";
 import { homedir } from "node:os";
 import { branchChanges } from "./merge/classify.ts";
 import { asksNoReport, isMergeNotice } from "./merge/notice.ts";
@@ -27,6 +28,11 @@ import { ScheduleProposalError, type ScheduleProposals } from "./schedule/propos
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
+/** Bug 655: how long recovery and the queue of long reads wait for one engine answer before they go on without it. */
+const READ_TIMEOUT_MS = 30_000;
+/** Bug 655: a work recovery could not read is read again after this delay, doubled after each further miss up to the cap. */
+const RECHECK_FIRST_MS = 30_000;
+const RECHECK_MAX_MS = 600_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
 const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", "completed", "failed", "cancelled"]);
 type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
@@ -95,6 +101,11 @@ type Binding = {
 	sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner; originalInput?: boolean;
 	retryPhase: "idle" | "running" | "settling" | "reading_idle"; retryRevision: number;
 };
+/**
+ * An open_session under way and everyone who waits for its binding. `missed`: the engine left it unanswered past the bound, so the
+ * next caller sends the open again for the same waiters (bug 655).
+ */
+type Opening = ReturnType<typeof Promise.withResolvers<Binding>> & { missed: boolean };
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
@@ -317,7 +328,7 @@ export function modelChangeOf(records: readonly unknown[]): { reason: WorkModelR
 
 export class WorkRouter {
 	private readonly bindings = new Map<string, Binding>();
-	private readonly opening = new Map<string, Promise<Binding>>();
+	private readonly opening = new Map<string, Opening>();
 	private readonly flights = new Map<string, Promise<void>>();
 	private readonly reconciliations = new Map<string, Promise<void>>();
 	private readonly scheduled = new Set<string>();
@@ -329,13 +340,20 @@ export class WorkRouter {
 	private readonly lastState = new Map<string, StateRead>();
 	// Improvement 349: state reads of each work in request order; an answer older than the last applied one is stale.
 	private readonly modelReads = new Map<string, { issued: number; applied: number }>();
+	// Bug 655: opens and evidence reads numbered in the order they were sent, and the newest one applied per work. Not modelReads: a
+	// model_changed event counts there, and it must not make a state read that is still under way look old.
+	private attempts = 0;
+	private readonly appliedAttempts = new Map<string, number>();
+	// Bug 655: one timer per work that recovery could not read, and the queue that recovers works one at a time.
+	private readonly rechecks = new Map<string, ReturnType<typeof setTimeout>>();
+	private recoveries: Promise<void> = Promise.resolve();
 	private readonly reconciled = new Map<string, ReconcileItem>();
 	// Bug 335: one stall re-check timer per work, and the last stall keep written to the audit log per work.
 	private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly stallKept = new Map<string, string>();
 	private readonly providerRetries = new ProviderRetryQueue((id, at) => this.options.onProviderRetry?.(id, at));
 	// The longest reads this router asks for (a history from its first entry, or from the end back): one at a time, across works.
-	private walks: Promise<unknown> = Promise.resolve();
+	private walks: Promise<void> = Promise.resolve();
 	private readonly merges: MergeQueue;
 	private readonly branches: WorkBranches;
 	// Improvement 470: works whose bound session started a turn (agent_start) that has not settled yet.
@@ -956,15 +974,18 @@ export class WorkRouter {
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		const existing = this.bindings.get(work.id);
 		if (existing) return existing;
-		const opening = this.opening.get(work.id);
-		if (opening) return opening;
+		const prior = this.opening.get(work.id);
+		if (prior && !prior.missed) return prior.promise;
 		const generation = this.generation;
 		const saved = this.store.getSetting("omo.model");
 		const model: { provider: string; modelId: string } | null = saved ? JSON.parse(saved) : null;
 		// Improvement 349: the open answers with the state the engine applied; only the start command's open is the work's start.
 		const ticket = this.modelRead(work.id);
 		const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === "start" && command.delivery === "pending");
-		const promise = this.omo.command<{ sessionId: string; attached?: boolean; state?: State }>("open_session", {
+		// Bug 655: an open sent again keeps the waiters of the unanswered one (a command's dispatch may be among them).
+		const opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: false };
+		const attempt = ++this.attempts;
+		const sent = this.omo.command<{ sessionId: string; attached?: boolean; state?: State }>("open_session", {
 			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", promptSurface: "app", retain_on_disconnect: true, auto_title: false,
 			// Native applies these only on first creation, never on a persisted resume.
 			...(model ? { provider: model.provider, modelId: model.modelId } : {}),
@@ -973,6 +994,10 @@ export class WorkRouter {
 			context: { zgw_role: "work", zgw_work: work.id, zgw_conv: work.ownerConv },
 		}).then((opened) => {
 			if (!this.ready || generation !== this.generation) throw new Error("stale_open_session");
+			// Bug 655: another attempt's open was answered first. Its binding stays; if that session closed since, this answer is about it.
+			const bound = this.bindings.get(work.id);
+			if (bound) return bound;
+			if (!this.applies(work.id, attempt)) throw new Error("stale_open_session");
 			const owner: WorkSessionOwner = {
 				conv: work.ownerConv, scope: `work:${work.id}`,
 				sessionId: opened.sessionId, sessionPath: work.sessionPath,
@@ -991,12 +1016,30 @@ export class WorkRouter {
 			for (const event of replay) this.onEvent(event);
 			this.learnChildren(work.id, binding, opened.state?.sessionId);
 			return binding;
-		}).finally(() => {
-			if (this.opening.get(work.id) === promise) this.opening.delete(work.id);
-			if (this.opening.size === 0) this.pendingUi.clear();
 		});
-		this.opening.set(work.id, promise);
-		return promise;
+		this.opening.set(work.id, opening);
+		const settled = () => {
+			if (this.opening.get(work.id)?.promise === opening.promise) this.opening.delete(work.id);
+			if (this.opening.size === 0) this.pendingUi.clear();
+		};
+		void sent.then((binding) => {
+			settled();
+			opening.resolve(binding);
+		}, (error: unknown) => {
+			// While the open sent again is under way, only that one may refuse the waiters.
+			const newest = this.opening.get(work.id);
+			if (newest !== opening && newest?.promise === opening.promise) return;
+			settled();
+			opening.reject(error);
+		});
+		return opening.promise;
+	}
+
+	/** Bug 655: whether the answer to [attempt] may be applied to the work: not when a newer attempt's answer already was. */
+	private applies(workId: string, attempt: number): boolean {
+		if (attempt < (this.appliedAttempts.get(workId) ?? 0)) return false;
+		this.appliedAttempts.set(workId, attempt);
+		return true;
 	}
 
 	/**
@@ -1030,12 +1073,28 @@ export class WorkRouter {
 				if (!entryNotFound(error)) throw error;
 			}
 		}
-		return this.walk(() => readForward<Entry>(this.omo, sessionId, null, live));
+		return this.walk(live, (turn) => readForward<Entry>(this.omo, sessionId, null, turn));
 	}
 
-	private walk<T>(read: () => Promise<T>): Promise<T> {
-		const run = this.walks.then(read);
-		this.walks = run.catch(() => undefined);
+	/**
+	 * Runs one long read when the one before it ended. Bug 655: a read the engine stopped answering gives its place up after
+	 * READ_TIMEOUT_MS and still ends when it is answered. The bound is per page, not per read, so a long history that keeps coming
+	 * keeps its place: `live` is asked before every page.
+	 */
+	private walk<T>(live: () => boolean, read: (turn: () => boolean) => Promise<T>): Promise<T> {
+		const place = Promise.withResolvers<void>();
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const run = this.walks.then(() => read(() => {
+			clearTimeout(timer);
+			timer = setTimeout(place.resolve, READ_TIMEOUT_MS);
+			return live();
+		}));
+		const ended = () => {
+			clearTimeout(timer);
+			place.resolve();
+		};
+		void run.then(ended, ended);
+		this.walks = place.promise;
 		return run;
 	}
 
@@ -1054,7 +1113,7 @@ export class WorkRouter {
 			}
 		}
 		const pages: (readonly Entry[])[] = [];
-		const stop = await this.walk(() => readBackward<Entry>(this.omo, sessionId, (page) => { pages.push(page); return page.some(reported); }, live));
+		const stop = await this.walk(live, (turn) => readBackward<Entry>(this.omo, sessionId, (page) => { pages.push(page); return page.some(reported); }, turn));
 		return stop && { entries: pages.reverse().flat(), stop };
 	}
 
@@ -1070,13 +1129,13 @@ export class WorkRouter {
 			const expected = record(input?.data) && typeof input.data.text === "string" ? input.data.text : null;
 			let entry: Entry | undefined;
 			const userMessages: string[] = [];
-			const stop = await this.walk(() => readBackward<Entry>(this.omo, sessionId, (page) => {
+			const stop = await this.walk(live, (turn) => readBackward<Entry>(this.omo, sessionId, (page) => {
 				for (const candidate of page) {
 					if (candidate.id === entryId) entry = candidate;
 					if (candidate.type === "message" && candidate.message?.role === "user") userMessages.push(messageText(candidate.message?.content));
 				}
 				return entry !== undefined && expected !== null && userMessages.some((message) => message.split("\n").includes(expected));
-			}, live));
+			}, turn));
 			return stop && { entry, userMessages };
 		}
 		const ledger = await this.options.mainLedger(conv, sessionId);
@@ -1129,6 +1188,54 @@ export class WorkRouter {
 		this.reconciliations.set(workId, run);
 		return run;
 	}
+
+	/**
+	 * Reads a work's session after the engine came back, then lets its commands go. Never rejects. One work at a time, rechecks
+	 * included: concurrent reads of large work sessions overflow the native per-connection queue and the bridge frontend budget,
+	 * dropping this connection. Bug 655: so one work holds the others back for READ_TIMEOUT_MS at most.
+	 */
+	private recover(workId: string, generation: number, recheckMs = RECHECK_FIRST_MS): Promise<void> {
+		this.recoveries = this.recoveries.then(() => this.recoverNow(workId, generation, recheckMs));
+		return this.recoveries;
+	}
+
+	private async recoverNow(workId: string, generation: number, recheckMs: number): Promise<void> {
+		if (!this.ready || generation !== this.generation) return;
+		try {
+			// The schedule belongs to the read, not to the wait: a late answer lets the work's commands go too.
+			const read = this.ensure(this.work(workId)).then(() => this.reconcile(workId)).then(() => this.schedule(workId));
+			await answered(read, `work ${workId}`, READ_TIMEOUT_MS);
+		} catch (error) {
+			if (generation === this.generation) {
+				if (error instanceof UnansweredError) {
+					// No answer is no evidence: the work stays unread and unjudged. The next attempt must send its own command.
+					const opening = this.opening.get(workId);
+					if (opening) opening.missed = true;
+					else this.reconciliations.delete(workId);
+					this.recheck(workId, generation, recheckMs);
+				} else {
+					// T2: the refusal is reconcile evidence; dispatch still runs so T1 evaluates it.
+					this.refuse(workId, error);
+					this.schedule(workId);
+					if (this.refused.get(workId)?.retryable) this.recheck(workId, generation, recheckMs);
+				}
+			}
+			this.fail(error);
+		}
+	}
+
+	/** Bug 655: nothing else reads a quiet work again on this connection, so the router does. An applied read cancels it. */
+	private recheck(workId: string, generation: number, delayMs: number): void {
+		clearTimeout(this.rechecks.get(workId));
+		const timer = setTimeout(() => {
+			this.rechecks.delete(workId);
+			const work = this.store.getWork(workId);
+			if (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));
+		}, delayMs);
+		timer.unref?.();
+		this.rechecks.set(workId, timer);
+	}
+
 	private resumeQueuedCommand(workId: string, binding: Binding, state: State): void {
 		if (state.atomicQueuedResume !== true || state.isStreaming !== false || !state.queueEpoch ||
 			["completed", "failed", "cancelled"].includes(this.work(workId).status)) return;
@@ -1162,6 +1269,7 @@ export class WorkRouter {
 		const binding = await this.ensure(work);
 		let replyRevision = this.options.replies?.revision();
 		const ticket = this.modelRead(workId);
+		const attempt = ++this.attempts;
 		const retryRevision = binding.retryRevision;
 		const [entries, state] = await Promise.all([
 			this.entriesAfter(binding.sessionId, this.store.workEntryCursor(workId), () => {
@@ -1171,7 +1279,10 @@ export class WorkRouter {
 			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
 		]);
 		const stateReadAt = new Date().toISOString();
-		if (!entries || !this.current(workId, binding)) return;
+		if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;
+		// Bug 655: the work is read now, so an earlier refusal says nothing about it any more and no recheck is due.
+		this.refused.delete(workId);
+		clearTimeout(this.rechecks.get(workId));
 		this.observeModel(workId, ticket, state, entries, false);
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		const receipts = dialogReceipts(state.answeredUiRequests);
@@ -1379,7 +1490,10 @@ export class WorkRouter {
 		return true;
 	}
 
-	/** Main recovery is awaited by main.ts before this is invoked; work reconciliation never blocks main input. */
+	/**
+	 * Main's recovery goes first (src/work-recovery.ts recoverWorks); work reconciliation never blocks main input. Bug 655: "ready"
+	 * always finishes, because the work watcher starts after it.
+	 */
 	async onStatus(status: OmoStatus): Promise<void> {
 		if (this.stopped) return;
 		if (status === "ready" && this.omo.currentStatus !== "ready") return;
@@ -1410,7 +1524,9 @@ export class WorkRouter {
 			return;
 		}
 		const generation = this.generation;
-		await this.omo.command("list_sessions", { include_workers: true });
+		try {
+			await answered(this.omo.command("list_sessions", { include_workers: true }), "list_sessions", READ_TIMEOUT_MS);
+		} catch (error) { this.fail(error); }
 		if (!this.ready || generation !== this.generation) return;
 		const works = this.allWorks();
 		for (const work of works) {
@@ -1418,8 +1534,6 @@ export class WorkRouter {
 				for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
 			} catch (error) { this.fail(error); }
 		}
-		// One work at a time: concurrent reads of large work sessions overflow the native
-		// per-connection queue and the bridge frontend budget, dropping this connection.
 		for (const work of works) {
 			if (!this.ready || generation !== this.generation) return;
 			// A completed report may precede the final assistant reply. Enabled notifications
@@ -1437,15 +1551,7 @@ export class WorkRouter {
 					}
 					continue;
 				}
-				try {
-					await this.reconcile(work.id);
-				} catch (error) {
-					// T2: the refusal is reconcile evidence; dispatch still runs so T1 evaluates it.
-					if (generation === this.generation) this.refuse(work.id, error);
-					this.schedule(work.id);
-					throw error;
-				}
-				this.schedule(work.id);
+				await this.recover(work.id, generation);
 			} catch (error) { this.fail(error); }
 		}
 	}
@@ -1478,6 +1584,8 @@ export class WorkRouter {
 		this.lastState.clear();
 		for (const timer of this.stallTimers.values()) clearTimeout(timer);
 		this.stallTimers.clear();
+		for (const timer of this.rechecks.values()) clearTimeout(timer);
+		this.rechecks.clear();
 		this.stallKept.clear();
 	}
 
@@ -1556,7 +1664,7 @@ export class WorkRouter {
 		try {
 			const binding = await this.ensure(this.work(workId));
 			const reader = sessionRecordReader(workId);
-			const stop = await this.walk(() => readBackward<Entry>(this.omo, binding.sessionId, (page) => reader.page(page), () => this.current(workId, binding)));
+			const stop = await this.walk(() => this.current(workId, binding), (turn) => readBackward<Entry>(this.omo, binding.sessionId, (page) => reader.page(page), turn));
 			if (stop === "limit") readError = "session_read_limit";
 			else if (stop) record = reader.record();
 		} catch (error) { readError = errorText(error); }
