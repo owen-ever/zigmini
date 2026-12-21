@@ -1,0 +1,100 @@
+{
+  "seed": 1131217670,
+  "candidates": 28,
+  "excluded": {
+    "src/work-watch.ts#return-change#0#return null;": "a string result has no string error/provider/model fields, same as null",
+    "src/work-watch.ts#statement-deletion#0#return null;": "undefined is falsy like null, so the observation gets no described fields either way"
+  },
+  "ms": 2108,
+  "results": [
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (live.compactionFailures === null) return false;",
+      "file": "src/work-watch.ts",
+      "line": 859,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (live.compactionFailures === null) return false;",
+      "after": "",
+      "killedBy": "an-applied-compaction-ends-the-run-of-failures: an applied compaction with no failures to end changes no verdict",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#if (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "file": "src/work-watch.ts",
+      "line": 613,
+      "operator": "logical-flip",
+      "before": "\tif (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "after": "\tif (failures && (failures.count >= BROKEN_COMPACTION_FAILURES && turnStopped) && failures.at >= commandAt &&",
+      "killedBy": "a-silent-stop-after-one-failure-gets-the-status-request-and-the-second-in-a-row-is-broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (live.compactionFailures === null) return false;",
+      "file": "src/work-watch.ts",
+      "line": 859,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (live.compactionFailures === null) return false;",
+      "after": "\t\t\t\t\tif (live.compactionFailures !== null) return false;",
+      "killedBy": "an-applied-compaction-ends-the-run-of-failures: an applied compaction with no failures to end changes no verdict",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#!(latestReport && Date.parse(latestReport.receivedAt) > failures.at)) {",
+      "file": "src/work-watch.ts",
+      "line": 614,
+      "operator": "negation-removal",
+      "before": "\t\t!(latestReport && Date.parse(latestReport.receivedAt) > failures.at)) {",
+      "after": "\t\t(latestReport && Date.parse(latestReport.receivedAt) > failures.at)) {",
+      "killedBy": "a-silent-stop-after-one-failure-gets-the-status-request-and-the-second-in-a-row-is-broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#else if (details.failureKind === null) live.compactionFailures = null;",
+      "file": "src/work-watch.ts",
+      "line": 723,
+      "operator": "equality-flip",
+      "before": "\t\t\t\telse if (details.failureKind === null) live.compactionFailures = null;",
+      "after": "\t\t\t\telse if (details.failureKind !== null) live.compactionFailures = null;",
+      "killedBy": "the-run-of-failures-survives-a-restart: false == true",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return described;",
+      "file": "src/work-watch.ts",
+      "line": 800,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn described;",
+      "after": "",
+      "killedBy": "failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "file": "src/work-watch.ts",
+      "line": 613,
+      "operator": "logical-flip",
+      "before": "\tif (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "after": "\tif (failures || (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "killedBy": "one-failed-compaction-after-the-report-is-a-warning-not-broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return true;",
+      "file": "src/work-watch.ts",
+      "line": 861,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\treturn true;",
+      "after": "",
+      "killedBy": "an-applied-compaction-ends-the-run-of-failures: ending a run of failures re-judges the work, so the card drops the warning",
+      "verdict": "killed",
+      "ms": 181
+    }
+  ],
+  "survivors": []
+}
