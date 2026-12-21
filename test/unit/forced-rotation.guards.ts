@@ -291,6 +291,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await rejects(t.hub.rotateSession("main", "manual"), /session_native_busy/, "only a forced rotation closes an open native question");
 		t.omo.pendingQuestions = [];
 		await t.hub.rotateSession("main", "manual");
+		deepStrictEqual(t.omo.commands.flatMap(({ params }) => String(params.name).startsWith("zgw.continuity_readiness") ? [params.name] : []),
+			["zgw.continuity_readiness", "zgw.continuity_readiness"], "a manual rotation asks the engine for no forced hand-over");
 		t.omo.pendingQuestions = [{ id: "q-open" }];
 		const manual = t.store.getSessionMeta("main").handoff ?? "";
 		ok(!manual.includes("끝나지 않은 작업은 그대로"), "a manual rotation without works has no work note");

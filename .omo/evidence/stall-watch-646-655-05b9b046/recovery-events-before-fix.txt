@@ -1,0 +1,8 @@
+bug 654/663: bun test test/unit/work-watch-verdict.test.ts at e5f52c434 plus the new guard
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
++     'work_broken_recovered',
+(fail) work watcher verdicts: bugs 654 and 663: what the engine sends by itself about a stopped work is no recovery, before or after the operator's answer [18.85ms]
+(fail) work watcher verdicts: bugs 654 and 663: what the engine sends by itself about a stopped work is no recovery, before or after the operator's answer [18.85ms]
+ 25 pass
+ 1 fail

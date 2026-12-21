@@ -7,6 +7,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { buildEngineTree, GUARD_TEMPS } from "./agent-isolation-t13.guards.ts";
 import { asidePermits } from "../../host/omo-bridge/agent-aside-tool.ts";
 import { GATEWAY, setup as asideSetup } from "./agent-tool-aside.guards.ts";
+import { LIFECYCLE_GUARDS } from "./work-watch-stall.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 18 (Stop, cancel and rotation bound to evidence that owned execution stopped).
 // GUARDS drive the gateway's own modules (the watcher's cancel judgement and its lifecycle wiring, the router's Stop receipt, the
@@ -645,6 +646,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Bug 475: an accepted instruct over a paused session with live work still asks main (A2), whatever the owned state.
 		strictEqual(classify(evidence("instruct", false, "accepted")).kind, "confirm");
 	} },
+	...LIFECYCLE_GUARDS,
 ];
 
 export const ENGINE_GUARDS: readonly Guard<Modules>[] = [

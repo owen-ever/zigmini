@@ -1,0 +1,521 @@
+BUG 655 - RED TESTS AND WAIT MAP
+Worktree: ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046 (HEAD 0f5ed47ce, tests uncommitted). All file:line below are from this tree.
+
+1. RESULT
+- New files: test/unit/work-recovery.guards.ts, test/unit/work-recovery.test.ts. No production code changed. bunx tsc --noEmit: exit 0.
+- 13 tests: 11 fail, 2 pass. Every failure is an alert count: work 1 has 0 stall alerts, 1 expected.
+- Pass 1: the healthy control (both works get one alert at 10 minutes).
+- Pass 2: "get_state of work 2 is refused". This case is NOT red on the current code: src/work.ts:1442-1449 catches a refusal per work and goes on. It stays as a regression guard.
+- Each test runs with work 1 read first and with work 2 read first. On the current code a red test stops at the first order.
+- Not a harness effect: in a deleted scratch copy of src/ with a crude 10 s limit and a 60 s retry per work, and list_sessions not awaited, all 13 passed in both orders. That patch is not a proposed fix.
+
+2. WHAT THE TESTS ASSUME (for the fix)
+- A work whose read got no answer must be read again by the gateway itself on the same connection. The tests allow 60 minutes after the engine recovers.
+- Time limits must use the global setTimeout. Bun.sleep and AbortSignal.timeout are not faked and would really wait.
+- The rig copies the order of src/main.ts:406-408, because main.ts cannot be imported in a unit test. If the fix changes that order in main.ts, the rig does not see it. Moving the sequence into one function that both main.ts paths and the rig call removes this gap.
+- The rig does not cover the main conversation's recovery (table A) or main.ts itself.
+- MUTATION_REGIONS is exported (WorkRouter.onStatus and reconcile). test/mutation/work-recovery.test.ts is not written: its control run needs green guards.
+
+3. EVERY WAIT BETWEEN "ENGINE READY" AND watcher.resume()
+"Silent" = the engine does not answer and the connection stays open. OmoClient.command has no time limit (src/omo/client.ts:137-152); a pending command ends only with its answer or when the socket closes (:212-218).
+All of this comes from reading the code. Only the rows marked [test] were also run.
+
+3.0 The two paths
+Path R (reconnect), src/main.ts:394-416
+  :399 hub.onOmoStatus starts hub.recover (src/hub.ts:1944-1945; skipped while maintenance is held)
+  :403 hub.admitWorkRequest(...)                   see 3.4
+  :404 await mainReady                             table A
+  :406 watcher.beginObserving()                    no wait
+  :407 await work.onStatus("ready")                table B
+  :408 watcher.resume()
+Path M (maintenance release), src/main.ts:612-628
+  :614 await hub.admitWorkRequest(...)             see 3.4
+  :615 await hub.recover()                         table A
+  :617 watcher.beginObserving()                    no wait, but it turns a running watch off
+  :618 await work.onStatus("ready")                table B
+  :619 watcher.resume()
+A throw on path R ends in the catch at src/main.ts:415 (one log line). On path M it goes to MaintenanceController.handle, which answers 503 (src/maintenance.ts). Neither retries.
+
+3.1 Table A - hub.recover, src/hub.ts:1954-2015 (main first, then the agent conversations, one at a time)
+Refusals: the per-conversation catch (:2001-2013) handles them, the loop goes on, the watch comes back. Activity recovery is marked failed, except for GenerationUnavailableError.
+Silent: the loop never ends, so the watch of ALL works stays off, before any work is read.
+On path M a silent row here leaves the watch as it was: on, if the engine did not reconnect during the hold; off, if it did.
+
+file:line            wait                                                     silent             refused
+hub.ts:1963          reconcileClose: list_sessions (:2930)                    ends after 10 s    caught at :2959, goes on
+hub.ts:1969          ensureSession (table A2), user message pending           watch off          caught, goes on
+hub.ts:1973          prompt (table A3), user message pending                  watch off          caught in prompt or here
+hub.ts:1976          recoverConversation (table A1), unfinished turn          watch off          caught, goes on
+hub.ts:1977          ensureSession, open question cards                       watch off          caught, goes on
+hub.ts:1978          ensureSession, unreported or listed works: with any      watch off          caught, goes on
+                     listed work this is the usual row for main
+hub.ts:1980          ensureSession, main after a provider retry               watch off          caught, goes on
+hub.ts:1981          get_state, same case                                     watch off          caught, goes on
+hub.ts:1987          syncLedger: get_entries (:4793, :4810), "all replies"    watch off          caught, goes on
+hub.ts:1991          notificationHistory: local file, no engine command       not an engine wait caught, goes on
+hub.ts:1999, 2000    notifyWorkUpdates, dispatchCollaboration                 not awaited        not awaited
+
+A1 recoverConversation, src/hub.ts:4560-4698 (the caller catches refusals)
+hub.ts:4564          ensureSession                                            watch off
+hub.ts:4570          currentLedger, called without its optional time limit:   watch off. A full read (:4807) also waits for the full read
+                     get_entries (:4793, :4810)                               of any other conversation.
+hub.ts:4574          get_state, main and not streaming                        watch off
+hub.ts:4580, 4597    settleMainTurn: ledger + get_state + extension_request   watch off
+                     (:2346-2350, only with peer inputs)
+                     then reconcileWorkInput (:2395)                          ends after 30 s (:2322)
+hub.ts:4636          reconcileMainUsers: ledger + get_state (:2449)           ends after 30 s (:2457)
+hub.ts:4696          prompt, automatic continue                               watch off
+
+A2 ensureSession, src/hub.ts:5031-5207
+hub.ts:5033          readModelRegistry: get_available_models (:1837), agents  watch off          caught at :1838
+hub.ts:5041          an open already in flight is shared                      watch off          its refusal is shared too
+hub.ts:4964, 5046    open_session                                             watch off          thrown to the caller
+hub.ts:5055          close_session after an identity refusal                  watch off          logged; the identity refusal is thrown
+hub.ts:5070          zgw.set_model, empty main (bug 412)                      watch off          caught at :5071
+hub.ts:5084, 5086    get_state, set_thinking_level (bug 631)                  watch off          caught at :5088
+hub.ts:5110          bindDocuments: zgw.attachment_bind (:2175)              watch off          caught at :2178
+hub.ts:5111          bindAgentTools: zgw.agent_tool_bind (:5333), then the    watch off          caught at :5334 and :5353
+                     policy push (:5350), agents
+hub.ts:5118          zgw.agent_warnings, agents                               watch off          caught at :5123
+hub.ts:5190          globalModel -> models (get_available_models, get_state)  watch off          caught at :5194
+hub.ts:5193          zgw.set_model                                            watch off          caught at :5194
+
+A3 prompt, src/hub.ts:3448 on (its catch at :3588 handles most errors; the rest go to recover's catch)
+hub.ts:3477          ensureSession                                            watch off
+hub.ts:3485          commands: ensureSession + get_commands (:3861), text     watch off
+                     starting with "/"; agents also read the skills report
+hub.ts:3515          zgw.attachment_input                                     watch off (refusal caught at :2188)
+hub.ts:3559          collaboration bind (src/agent/collaboration-session.ts:61) watch off (a refused command is caught at :3560). Its inner
+                                                                              commands were not listed one by one.
+hub.ts:3569          resume_session (:3759), agent after an owner Stop        watch off
+hub.ts:3572          prompt                                                   watch off
+hub.ts:3575          stopSession, Stop pressed meanwhile                      watch off
+hub.ts:3526          collaboration bind for peer inputs                       not reached from recover
+
+3.2 Table B - WorkRouter.onStatus("ready"), src/work.ts:1383-1451
+file:line            wait                                                     silent                          refused
+work.ts:1413         list_sessions; the answer is not used here [test]        watch off for all works         thrown out: no work is read, no resume()
+work.ts:1432         notificationHistory of an ended work: local file          not an engine wait              caught at :1449
+work.ts:1441         reconcile, one work after another; its waits:            watch off for all works, and     caught at :1442-1449, next work;
+                                                                              later works are never read      this work stays unread [test: get_state]
+  work.ts:1127         a read of this work already in flight is shared        same                            shared
+  work.ts:967          open_session (or the open in flight, :960) [test]      same                            caught as above
+  work.ts:1167         get_entries, paged (session-entries.ts:30) [test]      same                            caught as above; "Entry not found" reads from the start
+  work.ts:1171         get_state [test]                                       same                            caught as above
+work.ts:1010         omo.task.list                                            not awaited: count unknown      ignored if the engine refused it
+work.ts:1139         resume_queued_input                                      not awaited                     goes to onError
+work.ts:1448         schedule -> dispatch                                     not awaited                     goes to onError
+
+A time limit on the caller alone is not enough, because three things keep the silent command:
+- reconciliations (:1126-1130): every later reconcile of that work gets the old promise back.
+- opening (:959-960): the same for open_session.
+- walks (:1036-1040): one queue for ALL works. A silent get_entries without a cursor (:1033) blocks the first full read of every later work.
+
+3.3 GenerationRouter, inside the commands above
+generations.ts:319-328  list_sessions asks every ready generation: one silent or refusing generation decides the whole answer.
+generations.ts:302-317  open_session waits and tries again while another host holds the path; bounded by SESSION_PATH_WAIT_MS, but each single
+                        open_session command has no limit.
+generations.ts:411-419  before "ready": with two generations, a silent list_sessions in seed (:333) of the other one holds "ready" back, so neither
+                        path starts.
+
+3.4 An exit without any wait: admitWorkRequest, src/hub.ts:2195-2201
+It returns without running the callback, and both callers ignore the answer. The watch then stays off (path R) with no log line.
+- 409 while any conversation is rotating (:2205). Narrow: a rotation must still be unwinding when "ready" arrives. Not reproduced.
+- 503 while maintenance is held (:2196). Intended: path M runs later.
+While a row above is silent the admission is also never released (:2199-2200). Maintenance then answers maintenance_admission_pending (:1465) and a session
+rotation sees an "admitting" blocker (:2985). On path M the controller's flight flag stays set too, so later maintenance requests get 409.
+
+3.5 After resume(), not a cause: src/main.ts:413 and :622 await omo.resumeUi (zgw_transport_resume). Silent there only holds the admission.
+
+3.6 Consequence for the fix
+Fixing table B alone leaves the same symptom when the MAIN conversation's recovery is silent: main.ts:404 and :615 come before any work is read.
+
+4. TEST COMMAND
+cd ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046 && env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 ZIGMINI_HOME="$(mktemp -d)" bun test test/unit/work-recovery.test.ts
+
+5. OUTPUT (exit code 1; home folder written as ~)
+bun test v1.4.2 (744846f84)
+
+test/unit/work-recovery.test.ts:
+(pass) work recovery: a healthy engine: each stopped work gets one stall alert at 10 minutes [66.02ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: work recovery: Error: list_sessions: busy
++ actual - expected
+
+  {
++   work1: 0,
++   work2: 0
+-   work1: 1,
+-   work2: 1
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 1,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:185:10
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:183:37
+(fail) work recovery: list_sessions is refused: each stopped work still gets one stall alert at 10 minutes [14.57ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
++   work2: 0
+-   work1: 1,
+-   work2: 1
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 1,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:185:10
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:183:37
+(fail) work recovery: list_sessions never answers: each stopped work still gets one stall alert at 10 minutes [13.11ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:192:10
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:190:37
+(fail) work recovery: get_state of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [11.52ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:192:10
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:190:37
+(fail) work recovery: get_entries of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [10.77ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:192:10
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:190:37
+(fail) work recovery: open_session of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [9.87ms]
+(pass) work recovery: get_state of work 2 is refused: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [45.11ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 20.0 (work 2 still unread), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:201:11
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:200:38
+(fail) work recovery: get_state of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [12.95ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 20.0 (work 2 still unread), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:201:11
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:200:38
+(fail) work recovery: get_state of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [11.65ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 20.0 (work 2 still unread), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:201:11
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:200:38
+(fail) work recovery: get_entries of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [12.38ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 20.0 (work 2 still unread), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:201:11
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:200:38
+(fail) work recovery: get_entries of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [13.79ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 20.0 (work 2 still unread), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:201:11
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:200:38
+(fail) work recovery: open_session of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [11.24ms]
+150 | 		})().catch((error: unknown) => errors.push(`work recovery: ${String(error)}`));
+151 | 		await time.settle();
+152 | 
+153 | 		await run({ engine, async at(minutes, expected, when) {
+154 | 			await time.until(T0 + minutes * MIN);
+155 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 20.0 (work 2 still unread), work 1 read first, errors: none
++ actual - expected
+
+  {
++   work1: 0,
+-   work1: 1,
+    work2: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 0,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:155:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:201:11
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:153:9)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-655-05b9b046/test/unit/work-recovery.guards.ts:200:38
+(fail) work recovery: open_session of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [11.25ms]
+
+ 2 pass
+ 11 fail
+Ran 13 tests across 1 file. [272.00ms]
