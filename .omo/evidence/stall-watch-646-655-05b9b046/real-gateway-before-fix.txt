@@ -1,0 +1,23 @@
+QA +4.8s A is broken after 0.6s
+QA +4.8s A before the restart: broken (Model error: 400: {"type":"invalid_request_error","message":"qa provider refusal"})
+QA +4.9s LEDGER before the restart A {"alerts":["model_error"],"cards":["pending"],"requests":0}
+QA +25.0s A 20 s after the gateway restart: waiting_input ()
+QA +25.0s engine process killed
+QA +60.0s A 35 s after the engine was killed: waiting_input ()
+QA +60.4s B and C ended their turns after 0.4s
+QA +61.9s asked before the fault: {"B":false,"C":false}
+QA +62.0s LEDGER before the fault A {"alerts":["model_error"],"cards":["closed:work_broken_replaced"],"requests":1}
+QA +62.0s LEDGER before the fault B {"alerts":[],"cards":[],"requests":0}
+QA +62.0s LEDGER before the fault C {"alerts":[],"cards":[],"requests":0}
+QA +162.2s NOT SEEN in 100s: 655 list_sessions refused and C silent: B is asked for its state
+QA +162.2s C asked while silent: false
+QA +312.3s NOT SEEN in 150s: 655 the engine answers again: C is asked for its state
+QA +312.7s D ended its turn after 0.4s
+QA +312.7s engine process killed
+QA +412.8s NOT SEEN in 100s: 655 engine reconnect with a silent list_sessions: D is asked for its state
+QA +412.8s LEDGER end A {"alerts":["model_error"],"cards":["closed:work_broken_replaced"],"requests":1}
+QA +412.8s LEDGER end B {"alerts":[],"cards":[],"requests":0}
+QA +412.8s LEDGER end C {"alerts":[],"cards":[],"requests":0}
+QA +412.8s LEDGER end D {"alerts":[],"cards":[],"requests":0}
+QA_FAULT list_sessions refuse
+QA_FAULT list_sessions hang

@@ -1,0 +1,28 @@
+QA +4.7s A is broken after 0.6s
+QA +4.7s A before the restart: broken (Model error: 400: {"type":"invalid_request_error","message":"qa provider refusal"})
+QA +4.8s LEDGER before the restart A {"alerts":["model_error"],"cards":["pending"],"requests":0}
+QA +24.9s A 20 s after the gateway restart: broken (Model error: 400: {"type":"invalid_request_error","message":"qa provider refusal"})
+QA +24.9s engine process killed
+QA +59.9s A 35 s after the engine was killed: broken (Model error: 400: {"type":"invalid_request_error","message":"qa provider refusal"})
+QA +60.3s B and C ended their turns after 0.4s
+QA +61.8s asked before the fault: {"B":false,"C":false}
+QA +61.8s LEDGER before the fault A {"alerts":["model_error"],"cards":["pending"],"requests":0}
+QA +61.8s LEDGER before the fault B {"alerts":[],"cards":[],"requests":0}
+QA +61.8s LEDGER before the fault C {"alerts":[],"cards":[],"requests":0}
+QA +98.1s 655 list_sessions refused and C silent: B is asked for its state after 36.2s
+QA +98.1s C asked while silent: false
+QA +128.0s 655 the engine answers again: C is asked for its state after 29.9s
+QA +128.4s D ended its turn after 0.4s
+QA +128.4s engine process killed
+QA +163.8s 655 engine reconnect with a silent list_sessions: D is asked for its state after 35.4s
+QA +188.8s B, broken before the reconnect, 25 s later: broken (The status report request got no response)
+QA +188.8s LEDGER end A {"alerts":["model_error"],"cards":["pending"],"requests":0}
+QA +188.8s LEDGER end B {"alerts":["status_request_unanswered"],"cards":["pending"],"requests":1}
+QA +188.8s LEDGER end C {"alerts":["status_request_unanswered"],"cards":["pending"],"requests":1}
+QA +188.8s LEDGER end D {"alerts":["status_request_unanswered"],"cards":["pending"],"requests":1}
+QA_FAULT list_sessions refuse
+QA_FAULT get_state hang
+error: omo_unanswered: work 9a6695aa-0d6c-43b5-acfa-cca357c37db9
+QA_FAULT list_sessions hang
+error: omo_unanswered: list_sessions
+(pass) real gateway: 654 and 655 [192106.50ms]
