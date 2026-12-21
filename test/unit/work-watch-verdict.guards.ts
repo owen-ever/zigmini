@@ -406,6 +406,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(w.requests.length, 2);
 		deepStrictEqual([w.alerts(confirmed), w.alerts(sending)], [[], []]);
 	}),
+	guard("bug 650: the answer reached the work and it stopped with no report, so it is asked, then broken", (w) => {
+		const work = w.work();
+		const card = w.ask(work);
+		w.event(work, "agent_start");
+		w.report(work, "question");
+		w.answer(card.id);
+		w.at(0.2);
+		strictEqual(w.state(work), "waiting_input/decision_pending", "an answer on its way still holds the work");
+		w.deliver(card.id);
+		w.clock(1);
+		w.line(work, "assistant");
+		w.lifecycle(work, "waiting_human");
+		w.event(work, "agent_settled");
+		w.every(1, 10);
+		deepStrictEqual([w.requests, w.alerts(work)], [[], []]);
+		w.every(11, 40);
+		strictEqual(w.requests.length, 1);
+		deepStrictEqual(w.alerts(work), [[21, "status_request_unanswered"]]);
+	}),
+	guard("bug 650 pair: a work that said it waits after the answer is left alone", (w) => {
+		const work = w.work();
+		const card = w.ask(work);
+		w.event(work, "agent_start");
+		w.report(work, "question");
+		w.answer(card.id);
+		w.deliver(card.id);
+		w.turn(work, "waiting_human", { report: "waiting" });
+		w.every(1, 60);
+		w.at(1440);
+		deepStrictEqual([w.state(work), w.requests, w.alerts(work)], ["waiting/reported_waiting", [], []]);
+	}),
 	guard("bug 651: an answered question left the engine on waiting_human while a background command runs", (w) => {
 		const reported = w.work("reported");
 		const silent = w.work("silent");

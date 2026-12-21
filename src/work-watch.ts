@@ -663,11 +663,13 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	if (command.delivery !== "accepted") return { state: "unknown", reason: `command_${command.delivery}`, since: base, next: Infinity };
 	// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge a quiet stopped work before any status request. While the
 	// engine says the run goes on, or a heavy slot run explains the quiet, the work is not asked for a status; the stall rules wake main.
+	// Bug 650: a question report says the work waits for an answer. Here no question is open any more, so it reports nothing.
+	const standing = latestReport?.kind === "question" ? undefined : latestReport;
 	const active = engineActive(live);
-	const stall = stallJudge(input, config, active === true ? "lifecycle" : active === false && latestReport?.kind === "progress" ? "progress" : "none");
+	const stall = stallJudge(input, config, active === true ? "lifecycle" : active === false && standing?.kind === "progress" ? "progress" : "none");
 	if ("verdict" in stall) return stall.verdict;
-	if (latestReport) {
-		return { state: "waiting", reason: `reported_${latestReport.kind}`, note: say(NOTE_REPORT, { summary: shorten(latestReport.summary, 80) }), since: Date.parse(latestReport.receivedAt), next: stall.next };
+	if (standing) {
+		return { state: "waiting", reason: `reported_${standing.kind}`, note: say(NOTE_REPORT, { summary: shorten(standing.summary, 80) }), since: Date.parse(standing.receivedAt), next: stall.next };
 	}
 	if (stall.held !== null) return { state: "waiting", reason: `heavy_${stall.held.state}`, note: slotNote(stall.held), since: stoppedAt, next: stall.next };
 	if (active === true) return { state: "waiting", reason: "session_active", note: say(NOTE_SESSION_ACTIVE), since: stoppedAt, next: stall.next };

@@ -24,7 +24,7 @@ type Lifecycle = "running" | "waiting_background" | "waiting_children" | "waitin
 interface Case {
 	readonly now: number;
 	readonly lifecycle?: Lifecycle;
-	readonly report?: "progress" | "waiting" | null;
+	readonly report?: "progress" | "waiting" | "question" | null;
 	readonly children?: number;
 	readonly recordAt?: number | null;
 	readonly holding?: readonly unknown[];
@@ -287,6 +287,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const window = m.watch.DEFAULT_WATCH.reportRequestMs;
 		const v = judge(m, { now: T0 + 1_000 + window, lifecycle: "waiting_human" });
 		deepStrictEqual([v.state, v.reason, v.action], ["unknown", "stopped_without_report", "request_status"]);
+		// Bug 650: a question report without an open question reports nothing.
+		strictEqual(judge(m, { now: T0 + 1_000 + window, lifecycle: "waiting_human", report: "question" }).action, "request_status");
 	} },
 	{ name: "the last record is the last activity in the session file; without it, the latest engine event or the connection start", run: (m) => {
 		const stall = m.watch.DEFAULT_WATCH.stallMs;
@@ -405,7 +407,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "const latestReport = reports.filter(", lines: 1 },
 	{ file: WATCH, anchor: "// Work 567c0b80: a heavy slot run of the work, or its wait for a slot,", lines: 4 },
 	{ file: WATCH, anchor: "// Work 567c0b80: a child task wait is the engine's run going on", lines: 3 },
-	{ file: WATCH, anchor: "// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge", lines: 10 },
+	{ file: WATCH, anchor: "// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge", lines: 12 },
 	{ file: WATCH, anchor: "private setLifecycle(live: Live" },
 	{ file: WATCH, anchor: "private wakeMain(work: WorkItem" },
 	{ file: WATCH, anchor: "if (verdict.action === \"wake_main\")", lines: 1 },
