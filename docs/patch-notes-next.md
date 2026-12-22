@@ -2252,7 +2252,7 @@
 
 ### 685. 단위 시험의 가짜 서버가 주소 없이 `port: 0`을 쓰면 다른 프로세스가 쓰는 포트를 받아, schedule.test.ts 시험 5개가 다른 서버의 404로 실패함
 
-- **발견:** 2026-12-22 KST. 작업 3ce20281(버그 678, 추가 사용량을 충전해도 엔진이 막힌 Claude 계정을 초기화 시각까지 풀지 않음)의 최종 `test:all`(커밋 99f2837c4, 18:14:54~18:26:39 KST)에서 나왔습니다. 같은 맥에서 작업 cbb15527(버그 677, 앱에서 Claude 계정 다시 로그인이 멈춤)의 `test:all`(17:53:56 KST 시작)이 함께 돌고 있었습니다. 원인 확인과 기록은 작업 e03da52a입니다. 코드와 시험은 고치지 않았습니다.
+- **발견:** 2026-12-22 KST. 작업 3ce20281(버그 678, 추가 사용량을 충전해도 엔진이 막힌 Claude 계정을 초기화 시각까지 풀지 않음)의 최종 `test:all`(커밋 99f2837c4, 18:14:54~18:26:39 KST)에서 나왔습니다. 같은 맥에서 작업 cbb15527(버그 677, 앱에서 Claude 계정 다시 로그인이 멈춤)의 `test:all`(17:53:56 KST 시작)이 함께 돌고 있었습니다. 원인 확인과 기록은 작업 e03da52a, 수정은 작업 379e4a82입니다.
 - **증상(확인됨, 기록):**
   - `test/unit/schedule.test.ts`의 5개가 실패했습니다. "Notion schedule client"의 3개(setup creates the database, add·list·move·cancel·delete, errors carry Notion's status and code)와 "routines in Notion"의 2개(setup makes the repeating-reminders database, routines round-trip)입니다. 이 실행의 다른 실패는 없습니다. 단위 시험이 실패해 계약 시험은 돌지 않았습니다.
   - 오류는 `notion 404 http_error: Not Found`입니다.
@@ -2286,11 +2286,14 @@
     - `port: 0`으로 고름(13곳): `test/contract/`의 `harness.ts:137`, `question-notifications.harness.ts:34`, `agent-lock.contract.test.ts:20`, `bridge-continuity.contract.test.ts:29`, `maintenance-guard.contract.test.ts:22`, `accounts-api.contract.test.ts:102`, `accounts-attention-gateway.contract.test.ts:81`, `accounts-partial-block.contract.test.ts:43`, 그리고 `test/e2e/web-onboarding.ts:28`, `test/runtime/session-continuity-protection.test.ts:22`, `test/unit/app-download.test.ts:23`, `test/unit/enroll.test.ts:19`, `test/unit/notion-token-route.guards.ts:44`.
     - 정한 범위나 난수로 고름(4곳): `test/contract/gateway-host.contract.test.ts:21`(18661~18690), `security-baseline.contract.test.ts:28`과 `security-import.contract.test.ts:11`(둘 다 18640~18660), `test/unit/voice-host.guards.ts:42`(30000~60000 난수).
     - `harness.ts`와 `question-notifications.harness.ts`의 `freePort`를 가져다 쓰는 파일은 40개입니다(`test/contract` 35, `test/fixtures` 5).
-- **수정 후보(정하지 않음):**
-  1. 주소 없는 `port: 0` 4곳에 `hostname: "127.0.0.1"`을 넣습니다. `schedule.test.ts`에서는 재현 c로 효과를 확인했습니다. 나머지 3곳은 확인하지 않았습니다.
-  2. 빈 포트를 골라 닫는 대신, 서버를 `port: 0`으로 바로 띄우고 실제 포트를 읽습니다. 게이트웨이와 브리지가 이 방식을 지원하는지는 확인하지 않았습니다.
+- **수정(작업 379e4a82, 2026-12-22 KST 운영자 결정 "지금 고치기"):** 시험 코드만 고쳤습니다. 제품 코드(`src`)는 그대로입니다.
+  1. 위 4곳의 시험 서버에 `hostname: "127.0.0.1"`을 넣었습니다. 그러면 다른 프로세스가 같은 포트를 열지 못하고, 운영체제도 이미 쓰는 포트를 주지 않습니다(재현 c).
+  2. 다시 생기지 않게 기존 규칙 시험 `test/unit/no-real-trash.test.ts`에 규칙을 넣었습니다. 이 시험은 저장소의 모든 시험 코드를 읽습니다. `port: 0` 서버에 `hostname`이 없으면 그 파일 이름을 내고 실패합니다.
+  3. 뮤테이션 감시 시험 `test/mutation/test-server-address.test.ts`를 넣었습니다. 시험 서버 149곳 가운데 무작위로 고른 곳에서 주소를 지우거나 이름을 바꾸고, 규칙이 그 파일을 잡는지 봅니다.
+- **규칙의 한계:** 규칙은 서버 옵션의 첫 안쪽 중괄호 앞까지만 읽습니다. `port: 0`을 함수 뒤에 쓰거나 옵션을 변수로 넘기면 보지 못합니다. 지금 저장소의 149곳은 모두 규칙이 읽는 자리에 있습니다.
+- **고치지 않은 것:** 빈 포트를 골라 닫고 다시 쓰는 17곳은 다른 위험(`EADDRINUSE`)이라 이번 범위가 아닙니다. 서버를 `port: 0`으로 바로 띄우고 실제 포트를 읽는 방법이 있습니다. 게이트웨이와 브리지가 이 방식을 지원하는지는 확인하지 않았습니다.
 - **관련 항목:** 버그 684(`test:all` 두 개가 겹치면 정해진 이름의 프로세스를 함께 세어 계약 시험이 실패함)와 원인이 다릅니다. 684는 프로세스 이름, 이 버그는 포트 번호가 겹칩니다. 그래서 684의 수정(작업 dc85c7d6)으로는 해결되지 않습니다. 버그 644(정리 시험이 다른 실행의 `pgrep`를 잡음)도 프로세스 이름 문제입니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **담당:** 작업 379e4a82. **예정 버전:** 다음 배포. **상태:** 수정 중(검증 대기).
 - **근거:** 파일:줄은 origin/dev `481993b38` 기준입니다. `schedule.test.ts`와 `notion.ts`는 실패한 커밋 99f2837c4와 같습니다. 실패 기록은 작업 3ce20281의 `test-all-3.log:7186-7277`, `:9320`(`shared=447 alone=5 failed=shared`)이고, 두 실행의 시각은 그 기록과 작업 cbb15527의 `test-all-1f424d1f8.log`, 무거운 명령 슬롯의 끝 기록입니다. 두 기록은 작업의 임시 폴더에 있어 저장소에는 없습니다.
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함

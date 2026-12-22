@@ -15,6 +15,7 @@ function fakeNotion() {
 	const pages = new Map<string, Record<string, unknown>>();
 	let next = 1;
 	const server = Bun.serve({
+		hostname: "127.0.0.1",
 		port: 0,
 		async fetch(req) {
 			const url = new URL(req.url);
