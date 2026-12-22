@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as hs from "../../host/heavy-slot.ts";
 import * as check from "../../host/omo-check/check.ts";
+import { importClosure } from "../fixtures/mutation.ts";
 import { GUARDS, ROOT, SCRIPT_FILE } from "./heavy-slot.guards.ts";
 
 const SCRIPT = join(ROOT, SCRIPT_FILE);
@@ -68,19 +69,35 @@ test("CLI: with two test slots held, a third run waits, names the holders, and s
 
 test("CLI: an unknown kind or a missing command exits 2 without running anything", () => {
 	for (const args of [["run", "gpu", "--", "true"], ["run", "test", "--"]]) {
-		const r = Bun.spawnSync(["bun", SCRIPT, ...args], { env: { PATH: process.env.PATH, ZGW_HOME: "/nonexistent-zgw-home" } });
+		const r = Bun.spawnSync(["bun", SCRIPT, ...args], { env: { PATH: process.env.PATH, ZGW_HOME: "/nonexistent-zgw-home", LANG: "ko_KR.UTF-8" } });
 		expect(r.exitCode).toBe(2);
 		expect(r.stderr.toString()).toContain("사용법");
 	}
 });
 
+test("514: CLI usage is English with an English locale, and the saved language of the runtime home wins over the locale", () => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-lang-"));
+	try {
+		const usage = (env: Record<string, string>) => Bun.spawnSync(["bun", SCRIPT, "run", "gpu", "--", "true"], { env: { PATH: process.env.PATH, ZGW_HOME: dir, ...env } });
+		const en = usage({ LANG: "en_US.UTF-8" });
+		expect(en.exitCode).toBe(2);
+		expect(en.stderr.toString()).toStartWith("Unknown kind: gpu\nUsage: bun host/heavy-slot.ts run <android|test|mutation|omo-check|build>");
+		writeFileSync(join(dir, "language"), "ko\n");
+		expect(usage({ LANG: "en_US.UTF-8" }).stderr.toString()).toStartWith("알 수 없는 종류: gpu\n사용법: ");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 function buildSandbox() {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-build-"));
-	for (const sub of ["android", "host", "src/runtime", "bin", "home"]) mkdirSync(join(dir, sub), { recursive: true });
+	for (const sub of ["android", "bin", "home"]) mkdirSync(join(dir, sub), { recursive: true });
 	copyFileSync(join(ROOT, "android/build.sh"), join(dir, "android/build.sh"));
-	copyFileSync(SCRIPT, join(dir, "host/heavy-slot.ts"));
-	copyFileSync(join(ROOT, "src/heavy-slots.ts"), join(dir, "src/heavy-slots.ts"));
-	copyFileSync(join(ROOT, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
+	// Improvement 514: the entry imports the engine in src/; copy everything it imports instead of a hand-kept list.
+	for (const file of [SCRIPT_FILE, ...importClosure(ROOT, [SCRIPT_FILE])]) {
+		mkdirSync(join(dir, file, ".."), { recursive: true });
+		copyFileSync(join(ROOT, file), join(dir, file));
+	}
 	writeFileSync(join(dir, "bin/docker"), `#!/bin/sh
 echo "$1" >>"$FAKE_CALLS"
 [ "$1" = image ] && exit 0

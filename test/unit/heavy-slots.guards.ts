@@ -17,6 +17,7 @@ const RUN = { v: 1, limitMs: 5_400_000, deadline: "2026-12-03T01:30:00.000Z" };
 const END = { ...INFO, endedAt: "2026-12-03T00:40:00.000Z", exitCode: 0, signal: null, timedOut: false, limitMs: 5_400_000 };
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	"const KINDS", "export const HEAVY_LIMIT_MS",
 	"function commandStart", "export function slotInfo", "function infoOf", "function readInfo", "export function slotOwner",
 	"function byStart", "export function readHeavySlots", "export class HeavySlotWatch", "export function readSessionHeader",
 	"function sessionName", "export function slotRun", "function readRun", "function isoTime", "function isLimit", "export function endRecordName",
@@ -235,6 +236,15 @@ export const GUARDS: readonly Guard<Module>[] = [
 		deepStrictEqual(reads, ["/run/sessions/top.jsonl"], "the session id is read once and only when a root is present");
 		deepStrictEqual(heavyOwned(rooted, "/run/sessions/top.jsonl", () => null), { holding: [], waiting: [], ended: [] });
 	} },
+	// Improvement 514 todo 7: builds take slots of their own kind, with a 60-minute default limit.
+	{ name: "514: build slots are read like the other kinds and a build has a 60-minute limit", run: ({ readHeavySlots, isKind, HEAVY_LIMIT_MS }) => withDir((dir) => {
+		held(dir, "build-1", 41, { ...INFO, kind: "build" });
+		held(dir, "total-1", 41);
+		deepStrictEqual(readHeavySlots(dir, () => true).holders.map(({ pid, kind, slots, command }) => ({ pid, kind, slots, command })),
+			[{ pid: 41, kind: "build", slots: ["build-1", "total-1"], command: INFO.command }]);
+		strictEqual(isKind("build"), true);
+		strictEqual(HEAVY_LIMIT_MS.build, 3_600_000);
+	}) },
 ];
 
 export const load = async (_src: string, root: string): Promise<Module> => import(join(root, FILE));
