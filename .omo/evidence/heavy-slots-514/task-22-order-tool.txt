@@ -69,10 +69,27 @@ Adversarial classes
 - time/clock: ruled out for the order (no time decides it); `at` is informational, from an injected clock in tests.
 - path/privacy: ruled out; no paths or message text are stored or logged (work id and message seq only).
 
-Open check (heavy, kind test): .omo/evidence/heavy-slots-514/task-22-heavy.ts, for the orchestrator to run in one slot:
+Live check (heavy, kind test): .omo/evidence/heavy-slots-514/task-22-heavy.ts, run by this executor through the known-good launcher:
   env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run test --clean-env --limit 15 -- bun .omo/evidence/heavy-slots-514/task-22-heavy.ts
   It starts the contract bridge, engine and fake model and this branch's gateway (isolated home, 127.0.0.1 ports); a user
   message makes main call zgw_heavy_order front for work B; B's fake waiter is position 1 in the answer and priority 0 in
-  .work-order.json; then inside a turn a work report started (held by the fake model) the same request is refused with
-  403 operator_message_required and the order stays; everything is stopped and removed. Dry run (no gateway, no engine):
-  ok:true, 4 steps, sleepersAlive 0. The live run has not been done in this session.
+  .work-order.json; then inside a turn a work report started (held by the fake model) the exact request the bridge tool
+  sends is refused with 403 operator_message_required and the order stays; everything is stopped and removed.
+
+Orchestrator run (before this fix): failed in the script, not in the tool. The second zgw_work_start was refused with
+  work_http_409 request_key_conflict: the fake model sent every ZGW_TEST_TOOL call with the fixed id "call_test_tool", and the
+  gateway keys a work start on main's session path and the tool call id. Read-only tools (get, retitle, heavy_order) do not key
+  on it, which is why the work-retitle contract can repeat the fixed id. No fixture gave distinct ids across turns
+  (ZGW_TEST_WORK_START numbers its calls 0..n-1 inside one turn and cannot mix hold and report works), so
+  test/fixtures/fake-model.ts now takes an optional `id` in the ZGW_TEST_TOOL spec; without it the id stays "call_test_tool"
+  (backward compatible; the dry run checks both).
+Script changes: one id per main tool call (CALL); main's session read from the engine's interactive session list instead of
+  guessing a file in the session folder; the log check reads the one "operator order" line and its exact shape; the dry run
+  starts the fake model alone (no gateway, no engine) and checks the ids it returns; the cleanup receipt records the harness
+  pids before the harness stops and proves after the stop that none is alive (run 1 counted them only before the stop).
+
+Run 1 (ids fixed): exit 0, ok:true, 16/16 steps; its cleanup receipt still counted harness processes only before the stop
+  (ownedProcesses 12), which proves nothing, so the receipt was fixed and the script run again.
+Run 2 (receipt fixed), HEAVY_EXIT=0, result line:
+{"task":"improvement-514-todo-22-heavy","dry":false,"ok":true,"failure":null,"steps":[{"step":"isolated gateway started","ok":true,"detail":{"port":54753}},{"step":"heavy-slot switch on in the isolated home","ok":true,"detail":200},{"step":"fake-model gate hs514t22hold","ok":true,"detail":null},{"step":"fake-model gate hs514t22report","ok":true,"detail":null},{"step":"fake-model gate hs514t22publish","ok":true,"detail":null},{"step":"main started two works that hold","ok":true,"detail":{"a":"cae89200-c751-4b12-8715-d6e784bcd874","b":"ab3f0143-fbf9-404a-a86f-6ad85fb99be5"}},{"step":"before: both waiters published without a priority","ok":true,"detail":[["A",null],["B",null]]},{"step":"operator turn: B's waiter is first in the tool's answer","ok":true,"detail":[{"who":"B","position":1,"prioritized":true,"expected_start":"2026-12-22T11:11:33.453Z"},{"who":"A","position":2,"prioritized":false,"expected_start":"2026-12-22T11:11:33.453Z"}]},{"step":"operator turn: B's waiter has priority 0 in .work-order.json","ok":true,"detail":{"A":null,"B":0}},{"step":"one log line names the work and the message seq, not the text","ok":true,"detail":["heavy slots: operator order front work ab3f0143-fbf9-404a-a86f-6ad85fb99be5 (message 30)"]},{"step":"report work released","ok":true,"detail":"1c645805-0a01-40e5-8929-b195a5d9ea1e"},{"step":"main is inside the turn the work report started","ok":true,"detail":{"entered":"hs514t22publish","count":1}},{"step":"main's session found in the engine's session list","ok":true,"detail":["zgw-main.jsonl"]},{"step":"report turn: the same tool request is refused","ok":true,"detail":{"status":403,"body":{"error":"operator_message_required"}}},{"step":"report turn: the order did not change","ok":true,"detail":null},{"step":"the real slot folder holds none of this run's markers","ok":true,"detail":null}],"cleanup":{"sleepersAlive":0,"gatewayAlive":false,"harnessProcesses":18,"harnessAlive":0,"tempRemoved":true}}
+Disk before/after: 150.8 GiB free; fseventsd 18-21 MB.

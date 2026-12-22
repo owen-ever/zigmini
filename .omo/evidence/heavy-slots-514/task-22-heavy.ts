@@ -6,7 +6,9 @@
 // model makes main call zgw_heavy_order front for B, and B's waiter is first in .work-order.json and in the tool's answer.
 // Then a third work's report starts a main turn that the fake model holds open (no operator message in it); the exact
 // request the bridge tool sends is refused with 403 operator_message_required and the order stays. Everything is stopped
-// and removed at the end. `--dry-run` starts nothing: it checks the helpers on a temp folder. One JSON line; exit 1 on a failed step.
+// and removed at the end. The gateway keys a work start on main's session and the tool call id, so every main tool call
+// here has its own id (CALL; the fake model's optional ZGW_TEST_TOOL `id`). `--dry-run` starts no gateway and no engine:
+// it checks the helpers on a temp folder and asks the fake model alone for each planned call. One JSON line; exit 1 on a failed step.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -22,6 +24,9 @@ const DRY = process.argv.includes("--dry-run");
 const HOLD = "hs514t22hold";
 const REPORT_HOLD = "hs514t22report";
 const REPORT_GATE = "hs514t22publish";
+/** One tool call id per main tool call; the gateway refuses a second work start under the same session and id. */
+const CALL = { startA: "t22_start_a", startB: "t22_start_b", order: "t22_order_front", startReport: "t22_start_report", refused: "t22_report_turn" } as const;
+const toolLine = (name: string, args: Json, id: string) => `ZGW_TEST_TOOL ${JSON.stringify({ name, args, id })}`;
 const steps: { step: string; ok: boolean; detail: unknown }[] = [];
 const cleanup: Record<string, unknown> = {};
 const tilde = (text: string) => process.env.HOME ? text.replaceAll(process.env.HOME, "~") : text;
@@ -83,7 +88,15 @@ async function mainTurn(text: string): Promise<Envelope[]> {
 	return web!.events.slice(mark);
 }
 
-const mainTool = async (name: string, args: Json) => toolResult(await mainTurn(`ZGW_TEST_TOOL ${JSON.stringify({ name, args })}`));
+const mainTool = async (name: string, args: Json, id: string) => toolResult(await mainTurn(toolLine(name, args, id)));
+
+/** The tool call ids in the fake model's answer to one user line (an SSE stream of chat chunks). */
+async function askedIds(url: string, line: string): Promise<string[]> {
+	const response = await fetch(`${url}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" },
+		body: JSON.stringify({ stream: true, messages: [{ role: "user", content: line }] }), signal: AbortSignal.timeout(10_000) });
+	return (await response.text()).split("\n").filter((text) => text.startsWith("data: {")).flatMap((text) =>
+		((JSON.parse(text.slice(6)) as Json).choices ?? []).flatMap((choice: Json) => (choice.delta?.tool_calls ?? []).map((call: Json) => String(call.id))));
+}
 
 /**
  * Re-reads `.work-order.json` on every gateway frame until `done` holds. The gateway's slot watch writes the file in the same
@@ -112,8 +125,20 @@ async function dryRun(): Promise<void> {
 		const answer = { action: "front", work_id: "w1", prioritized: true, queue: [{ pid: 1, position: 1 }] };
 		const events = [{ type: "message.final", conv: "main", data: { text: `ZGW_TOOL_RESULT ${JSON.stringify(answer)}` } }] as unknown as Envelope[];
 		check("dry: the tool answer is read back from main's final text", JSON.stringify(toolResult(events)) === JSON.stringify(answer), null);
-		check("dry: free port probe binds 127.0.0.1", freePort() > 0, null);
-		check("dry: gateway entry and fake model exist", existsSync(join(ROOT, "src/main.ts")) && existsSync(join(ROOT, "test/fixtures/fake-model.ts")), null);
+		check("dry: gateway entry exists", existsSync(join(ROOT, "src/main.ts")), null);
+		const modelPort = freePort();
+		const model = Bun.spawn(["bun", join(ROOT, "test/fixtures/fake-model.ts")], { env: { ...process.env, FAKE_MODEL_PORT: String(modelPort) },
+			stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		sleepers.push(model);
+		await waitForLine(model, /fake model listening on/, "fake model", 30_000, () => {}).ready;
+		const url = `http://127.0.0.1:${modelPort}`;
+		const planned = Object.values(CALL).filter((id) => id !== CALL.refused);
+		const answered = [];
+		for (const id of planned) answered.push(...await askedIds(url, toolLine("zgw_work_start", { title: "t" }, id)));
+		check("dry: the fake model answers each main tool call with its own planned id", JSON.stringify(answered) === JSON.stringify(planned) &&
+			new Set([...answered, CALL.refused]).size === planned.length + 1, answered);
+		const plain = await askedIds(url, `ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_get", args: {} })}`);
+		check("dry: a call without an id keeps the old fixed id", JSON.stringify(plain) === JSON.stringify(["call_test_tool"]), plain);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -153,14 +178,14 @@ async function live(): Promise<void> {
 	for (const gate of [HOLD, REPORT_HOLD, REPORT_GATE]) {
 		check(`fake-model gate ${gate}`, (await fetch(`${h.fakeModelUrl}/__control/hold/${gate}`, { method: "POST" })).ok, null);
 	}
-	const start = async (title: string, instructions: string) => {
-		const result = await mainTool("zgw_work_start", { title, goal: "heavy order check", cwd: h!.workDir, instructions }) as Json;
+	const start = async (title: string, instructions: string, id: string) => {
+		const result = await mainTool("zgw_work_start", { title, goal: "heavy order check", cwd: h!.workDir, instructions }, id) as Json;
 		const work = result.work as { id: string; sessionPath: string } | undefined;
 		if (!work) throw new Error(`work not started: ${JSON.stringify(result)}`);
 		return work;
 	};
-	const a = await start("t22 A", `fixture:hold:${HOLD}`);
-	const b = await start("t22 B", `fixture:hold:${HOLD}`);
+	const a = await start("t22 A", `fixture:hold:${HOLD}`, CALL.startA);
+	const b = await start("t22 B", `fixture:hold:${HOLD}`, CALL.startB);
 	check("main started two works that hold", a.id !== b.id, { a: a.id, b: b.id });
 	const asked = Date.now() - 60_000;
 	const [sleepA, sleepB] = [0, 1].map(() => {
@@ -174,7 +199,7 @@ async function live(): Promise<void> {
 	check("before: both waiters published without a priority", plain.get(sleepA.pid)?.priority === null && plain.get(sleepB.pid)?.priority === null,
 		[...plain].map(([pid, entry]) => [pid === sleepA.pid ? "A" : "B", entry.priority]));
 
-	const answer = await mainTool("zgw_heavy_order", { action: "front", work_id: b.id }) as Json;
+	const answer = await mainTool("zgw_heavy_order", { action: "front", work_id: b.id }, CALL.order) as Json;
 	const queue = (answer.queue ?? []) as Json[];
 	const fileOrder = readWorkOrder(slots);
 	check("operator turn: B's waiter is first in the tool's answer", answer.prioritized === true && queue[0]?.pid === sleepB.pid && queue[0]?.position === 1 &&
@@ -182,20 +207,23 @@ async function live(): Promise<void> {
 		queue.map((item) => ({ who: item.pid === sleepA.pid ? "A" : "B", position: item.position, prioritized: item.prioritized, expected_start: item.expected_start })));
 	check("operator turn: B's waiter has priority 0 in .work-order.json", fileOrder.get(sleepB.pid)?.priority === 0 && fileOrder.get(sleepA.pid)?.priority === null,
 		{ A: fileOrder.get(sleepA.pid)?.priority, B: fileOrder.get(sleepB.pid)?.priority });
-	check("one log line names the work and the message seq, not the text", logs.join("").includes(`operator order front work ${b.id} (message `) &&
-		!logs.join("").includes("ZGW_TEST_TOOL"), null);
+	const orderLines = logs.join("").split("\n").filter((line) => line.includes("heavy slots: operator order"));
+	check("one log line names the work and the message seq, not the text", orderLines.length === 1 &&
+		/heavy slots: operator order front work \S+ \(message \d+\)$/.test(orderLines[0]!.trim()) && orderLines[0]!.includes(b.id), orderLines);
 
-	const reporter = await start("t22 report", `fixture:hold:${REPORT_HOLD}\nfixture:report:${REPORT_GATE}`);
+	const reporter = await start("t22 report", `fixture:hold:${REPORT_HOLD}\nfixture:report:${REPORT_GATE}`, CALL.startReport);
 	check("report work released", (await fetch(`${h.fakeModelUrl}/__control/release/${REPORT_HOLD}`, { method: "POST" })).ok, reporter.id);
 	const entered = await within(fetch(`${h.fakeModelUrl}/__control/entered/${REPORT_GATE}`).then((response) => response.json()), "main held in the report turn", 120_000);
 	check("main is inside the turn the work report started", (entered as Json).entered === REPORT_GATE, entered);
-	const known = new Set([a.sessionPath, b.sessionPath, reporter.sessionPath].map((path) => basename(path)));
-	const mainFiles = readdirSync(h.sessionDir, { recursive: true }).map(String).filter((name) => name.endsWith(".jsonl") && !known.has(basename(name)));
-	check("main's session file found", mainFiles.length === 1, mainFiles.length);
-	const mainPath = join(h.sessionDir, mainFiles[0]!);
+	// Main's session as the engine lists it: the interactive sessions without the workers are main's alone in this harness.
+	const known = new Set([a.sessionPath, b.sessionPath, reporter.sessionPath]);
+	const listed = await h.omo.command<{ sessions: { sessionPath?: string }[] }>("list_sessions", {});
+	const mainPaths = [...new Set(listed.sessions.flatMap((session) => session.sessionPath && !known.has(session.sessionPath) ? [session.sessionPath] : []))];
+	check("main's session found in the engine's session list", mainPaths.length === 1, mainPaths.map((path) => basename(path)));
+	const mainPath = mainPaths[0]!;
 	const refused = await fetch(`${base}/internal/work`, { method: "POST",
 		headers: { authorization: `Bearer ${readFileSync(token, "utf8").trim()}`, "content-type": "application/json" },
-		body: JSON.stringify({ operation: "heavy_order", requestKey: JSON.stringify([mainPath, "call_report_turn"]), sourceSessionPath: mainPath, payload: { action: "clear", work_id: b.id } }) });
+		body: JSON.stringify({ operation: "heavy_order", requestKey: JSON.stringify([mainPath, CALL.refused]), sourceSessionPath: mainPath, payload: { action: "clear", work_id: b.id } }) });
 	const refusedBody = await refused.json();
 	check("report turn: the same tool request is refused", refused.status === 403 && JSON.stringify(refusedBody) === JSON.stringify({ error: "operator_message_required" }),
 		{ status: refused.status, body: refusedBody });
@@ -233,11 +261,15 @@ try {
 		const owned = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root], { stdin: "ignore", stdout: "pipe", stderr: "ignore" });
 		const text = await new Response(owned.stdout).text();
 		await owned.exited;
-		cleanup.ownedProcesses = (JSON.parse(text || "{}") as { remaining?: number[] }).remaining?.length ?? null;
+		// The bridge, engine and fake model of the harness still run here; each of them must be gone after the harness stops.
+		const running = (JSON.parse(text || "{}") as { remaining?: number[] }).remaining ?? [];
 		await h.stop().catch((error: unknown) => { cleanup.harnessStop = String(error); });
+		cleanup.harnessProcesses = running.length;
+		cleanup.harnessAlive = running.filter((pid) => isAlive(pid)).length;
 		cleanup.tempRemoved = !existsSync(root);
 	}
-	if (cleanup.sleepersAlive !== 0 || cleanup.gatewayAlive === true || (h && cleanup.tempRemoved !== true)) failure ??= "cleanup failed";
+	if (cleanup.sleepersAlive !== 0 || cleanup.gatewayAlive === true || (h && (cleanup.tempRemoved !== true || cleanup.harnessAlive !== 0 ||
+		cleanup.harnessStop !== undefined))) failure ??= "cleanup failed";
 }
 
 console.log(JSON.stringify({ task: "improvement-514-todo-22-heavy", dry: DRY, ok: failure === null, failure, steps, cleanup }));
