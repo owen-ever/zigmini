@@ -86,8 +86,8 @@
  *
  * Usage, refusal, limit and notice lines come in Korean and English; resolveLanguage (as the zigmini CLI uses) picks
  * one from the `language` file of the runtime home that holds the slot folder, else the locale. They name the command the
- * caller used: `bun run heavy` from the repository entry, `zigmini heavy` from the CLI. The wait line is still Korean only
- * (improvement 514 todo 16).
+ * caller used: `bun run heavy` from the repository entry, `zigmini heavy` from the CLI. The wait line (todo 16) shows the
+ * waiter's position, the slots in use, the capacity reason and the expected start from the queue view the cards read.
  *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
@@ -101,6 +101,7 @@ import { watchInput } from "./heavy-input.ts";
 import { heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
 import { appendDuration, commandKey, runOrderName, type RunOrder, writeRunOrder } from "./heavy-schedule.ts";
 import { changedFiles, historyLine, mayBackfill, overtakes, type RunEnding, turn } from "./heavy-turn.ts";
+import { reasonWord } from "./heavy-words.ts";
 import { childTree, processRows, processTable, send, type SignalDeps } from "./runtime/process-tree.ts";
 import {
 	commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_KINDS, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord,
@@ -173,6 +174,10 @@ const TEXT = {
 		ko: "HEAVY_HISTORY_FAILED: 헤비슬롯 실행 시간 기록을 남기지 못했습니다(실행 결과는 그대로입니다): {error}",
 		en: "HEAVY_HISTORY_FAILED: the heavy slot run time could not be recorded (the run's status is unchanged): {error}",
 	},
+	orderUnwritable: {
+		ko: "HEAVY_ORDER_UNWRITABLE: 헤비슬롯 대기 기록을 쓰지 못해, 다른 대기자는 이 명령을 대기 표시만으로 줄 세웁니다(요청 순서). 기다림은 계속합니다: {error}",
+		en: "HEAVY_ORDER_UNWRITABLE: the heavy slot wait record could not be written, so other waiters rank this command by its wait marker alone (request order). The wait goes on: {error}",
+	},
 	orderUnreadable: {
 		ko: "HEAVY_ORDER_UNREADABLE: 헤비슬롯 순서 파일을 읽지 못해 요청 순서로 기다립니다: {error}",
 		en: "HEAVY_ORDER_UNREADABLE: the heavy slot order files could not be read, so this command waits in request order: {error}",
@@ -193,6 +198,11 @@ const TEXT = {
 		ko: "헤비슬롯 대기: 디스크 여유가 부족해 새 명령을 막았습니다. 돌고 있는 무거운 명령이 끝나기를 기다립니다.",
 		en: "Heavy slot wait: free disk space is too low for a new command. Waiting for the running heavy commands to end.",
 	},
+	wait: { ko: "헤비슬롯 대기: {kind} {position}번째 ({parts})", en: "Heavy slot wait: {kind}, position {position} ({parts})" },
+	inUse: { ko: "사용 중 {used}/{total}", en: "in use {used}/{total}" },
+	expectedStart: { ko: "예상 시작 {time}", en: "expected start {time}" },
+	noEstimate: { ko: "예상 없음", en: "no estimate" },
+	prioritized: { ko: "운영자 지정", en: "operator priority" },
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 
 function text(lang: Language, key: keyof typeof TEXT, values: Readonly<Record<string, string | number>> = {}): string {
@@ -547,8 +557,35 @@ function slotUsable(snapshot: HeavySnapshot, { kind, pid, total, exclusive }: Pi
 		&& !others.some((holder) => holder.slots.includes("total-1") && holder.slots.includes("total-2"));
 }
 
-export function waitLine(kind: Kind, pids: readonly number[]): string {
-	return `슬롯 대기: ${kind} (사용 중: ${pids.join(", ")})`;
+/** What the wait line shows (improvement 514 todo 16), taken from the queue view the cards read (heavyQueue). */
+export interface WaitView {
+	readonly kind: string;
+	/** 1 is next. */
+	readonly position: number;
+	/** Commands that hold a slot. */
+	readonly used: number;
+	readonly total: number;
+	/** The capacity reason word of the feed contract; `default` without a fresh capacity file. */
+	readonly reason: string;
+	readonly expectedStart: number | null;
+	readonly prioritized: boolean;
+}
+
+/** HH:MM in local time. */
+function clockTime(ms: number): string {
+	const time = new Date(ms);
+	return `${String(time.getHours()).padStart(2, "0")}:${String(time.getMinutes()).padStart(2, "0")}`;
+}
+
+export function waitLine(view: WaitView, lang: Language = "ko"): string {
+	const word = reasonWord(view.reason, lang);
+	const parts = [
+		text(lang, "inUse", { used: view.used, total: view.total }),
+		...(word === null ? [] : [word]),
+		view.expectedStart === null ? text(lang, "noEstimate") : text(lang, "expectedStart", { time: clockTime(view.expectedStart) }),
+		...(view.prioritized ? [text(lang, "prioritized")] : []),
+	];
+	return text(lang, "wait", { kind: view.kind, position: view.position, parts: parts.join(", ") });
 }
 
 /** I4: with a total of 0 a run waits while another run holds a total slot; with none it is refused. */
@@ -582,13 +619,26 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const own = { key: options.key === undefined ? commandKey(record.command) : options.key, files: null as number | null, passedBy: 0 };
 	const sidecar = join(dir, runOrderName(pid));
 	let waiting = true;
-	const publish = () => { if (waiting) writeRunOrder(sidecar, { v: 1, ...own }); };
+	let recorded = true;
+	// A record that cannot be written (folder gone, disk full) is removed and not written again: the others then rank this
+	// command as an older copy, by its wait marker. It never ends the wait.
+	const publish = () => {
+		if (!waiting || !recorded) return;
+		try {
+			writeRunOrder(sidecar, { v: 1, ...own });
+		} catch (error) {
+			recorded = false;
+			rmSync(sidecar, { force: true });
+			notice(text(lang, "orderUnwritable", { error: String(error) }));
+		}
+	};
 	let seen: ReadonlySet<string> = new Set();
 	let freeSince: number | null = null;
 	let restart = false;
 	let unreadable = false;
 	let marked = false;
 	let told: number | null = null;
+	let shown: WaitView | null = null;
 	try {
 		mkdirSync(dir, { recursive: true });
 		publish();
@@ -600,7 +650,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 			if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);
 			if (exclusive) claim(dir, EXCLUSIVE_WAIT, pid);
 			const at = now();
-			const { rules, total } = readCapacity(dir, at);
+			const { rules, total, reason } = readCapacity(dir, at);
 			if (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, "rulesNewer"));
 			const run = limitMs === undefined ? undefined : slotRun(limitMs, new Date(at));
 			let outcome: Attempt = "busy";
@@ -618,10 +668,16 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				let order = view.waiting.map((wait) => wait.pid);
 				let backfill = false;
 				const held = !exclusive && exclusiveWaiting(dir, pid, alive);
+				shown = {
+					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: snapshot.holders.length, total, reason: reason ?? "default", expectedStart: null,
+					prioritized: false,
+				};
 				try {
 					const queue = heavyQueue(dir, view, at);
 					order = queue.waiting.map((entry) => entry.wait.pid);
-					backfill = held && mayBackfill(queue.waiting.find((entry) => entry.wait.pid === pid)?.estimate ?? null, queue.holders, at);
+					const mine = queue.waiting.find((entry) => entry.wait.pid === pid);
+					backfill = held && mayBackfill(mine?.estimate ?? null, queue.holders, at);
+					if (mine) shown = { ...shown, position: mine.position, expectedStart: mine.expectedStart, prioritized: mine.prioritized };
 				} catch (error) {
 					if (!unreadable) notice(text(lang, "orderUnreadable", { error: String(error) }));
 					unreadable = true;
@@ -641,7 +697,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				renameSync(temp, marker);
 			}
 			if (told === null || at - told >= NOTICE_MS) {
-				notice(total === 0 ? text(lang, "diskWait") : waitLine(kind, holders(dir)));
+				notice(total === 0 || shown === null ? text(lang, "diskWait") : waitLine(shown, lang));
 				told = at;
 			}
 			const delay = sleep(retryDelay(outcome, options.pollMs ?? POLL_MS, random));

@@ -535,7 +535,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "export function engineFolder(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function installListItem(" },
 	{ file: "src/cli/doctor.ts", anchor: "async function tidy(" },
-	{ file: "src/cli/doctor.ts", anchor: "const HEAVY_REASON_TEXT" },
+	// Improvement 514 todo 16: the reason words moved to the list the CLI wait line shares.
+	{ file: "src/heavy-words.ts", anchor: "function isReason" },
+	{ file: "src/heavy-words.ts", anchor: "export function reasonWord" },
 	{ file: "src/cli/doctor.ts", anchor: "export function heavySlotsItem(" },
 ];
 

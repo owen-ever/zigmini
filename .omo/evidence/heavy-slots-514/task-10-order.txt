@@ -127,3 +127,19 @@ Contradictions / notes:
 - readDurations/readWorkOrder (heavy-schedule.ts) throw for a non-file (EISDIR); the engine catches a failing queue read
   once per wait (HEAVY_ORDER_UNREADABLE) and waits in request order instead of crashing.
 - src/heavy-slot.ts is far over 250 lines (it was before this change); not split here.
+
+== Review fixes from main (in the wait-line commit) ==
+1. A waiter's record (.wait-<pid>.order.json) that cannot be written (folder gone, disk full) no longer ends the wait: the
+   write at the late file count had no error path (unhandled rejection) and the write after an overtake threw out of the
+   loop. Now the first failure removes the record, prints HEAVY_ORDER_UNWRITABLE once (ko/en), and the waiter is ranked
+   as an older copy by its wait marker (request order); the wait goes on. The first marker write is unchanged.
+   RED, short-test.ts test/unit/heavy-slot.test.ts -t "cannot be written at":
+✗ heavy slot: 514 B: a record that cannot be written at the late file count is told once and the waiter still gets its slot [8.03ms]
+# Unhandled error between tests
+✗ heavy slot: 514 B: a record that cannot be written at an overtake is told once and the waiter still gets its slot [16.86ms]
+ 0 pass
+ 2 fail
+ 1 error
+SHORT_TEST exit=1 left=0
+   GREEN, short-test.ts test/unit/heavy-slot.test.ts:  119 pass  0 fail SHORT_TEST exit=0 left=0
+2. src/heavy-input.ts: the comment of watchInput() is back above watchInput().

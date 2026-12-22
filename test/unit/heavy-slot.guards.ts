@@ -37,8 +37,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"function overLimit", "function slotOf", "export function* attempt", "function runToEnd", "export function retryDelay", "function diskBlocked",
 		"export async function main",
 		// Improvement 514 todo 10: the waiting order, backfill, history and the run without a slot (ORDER_GUARDS).
-		"function exclusiveWaiting", "function slotUsable", "function endingOf", "export async function runUnslotted",
+		"function exclusiveWaiting", "function slotUsable", "function endingOf", "export async function runUnslotted", "function clockTime",
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
+	// Improvement 514 todo 16: the reason words of the wait line and doctor.
+	...["function isReason", "export function reasonWord"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
 	// Improvement 514 todo 8: the cancel command and the input-change check, guarded by CANCEL_GUARDS.
 	...["export function takeCancel", "function owns", "export async function cancelHeavy"].map((anchor) => ({ file: CANCEL_FILE, anchor })),
 	...["export async function inputState", "function boundedState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),
@@ -397,7 +399,8 @@ const PURE: readonly Guard<Modules>[] = [
 			notice: (line) => notices.push([t, line]),
 		});
 		strictEqual(hs.NOTICE_MS, 10_000);
-		const line = "슬롯 대기: test (사용 중: 501, 502)";
+		// Improvement 514 todo 16: position, use, reason and expected start instead of the holder pids.
+		const line = "헤비슬롯 대기: test 1번째 (사용 중 2/2, 기본값, 예상 없음)";
 		deepStrictEqual(notices, [[0, line], [10_000, line], [20_000, line]]);
 		deepStrictEqual(slot.names, ["total-1", "test-1"]);
 		strictEqual(t, 25_000);

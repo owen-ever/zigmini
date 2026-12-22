@@ -33,7 +33,6 @@ export interface InputWatch {
 	stop(): void;
 }
 
-/** Watches the input of `cwd` and writes `marker` once at its first change. Outside git it never writes. */
 /** The input state of `cwd`, or null when it was not read within `limitMs`. */
 function boundedState(cwd: string, limitMs: number): Promise<string | null> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +46,7 @@ export interface WatchOptions {
 	readonly gitLimitMs?: number;
 }
 
+/** Watches the input of `cwd` and writes `marker` once at its first change. Outside git it never writes. */
 export function watchInput(cwd: string, marker: string, options: WatchOptions = {}): InputWatch {
 	const now = options.now ?? Date.now;
 	const limitMs = options.gitLimitMs ?? GIT_LIMIT_MS;

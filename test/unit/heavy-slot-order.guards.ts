@@ -3,7 +3,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard } from "../fixtures/mutation.ts";
+import { heavyQueue } from "../../src/heavy-queue.ts";
 import { appendDuration, commandKey, readDurations, readRunOrder, runOrderName, writeWorkOrder } from "../../src/heavy-schedule.ts";
+import { reasonWord } from "../../src/heavy-words.ts";
 import { HEAVY_LIMIT_MS, readHeavySlots, slotRun, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
 import { turn } from "../../src/heavy-turn.ts";
 import type { Modules } from "./heavy-slot.guards.ts";
@@ -32,6 +34,7 @@ class Queue {
 	readonly claims: number[] = [];
 	readonly claimTimes = new Map<number, number>();
 	readonly errors: unknown[] = [];
+	readonly notices: [number, string][] = [];
 	private readonly slots = new Map<number, { release(): void }>();
 	private sleepers: (() => void)[] = [];
 	readonly alive = (pid: number) => this.live.has(pid);
@@ -43,10 +46,12 @@ class Queue {
 		for (const _ of [0, 1]) appendDuration(this.dir, { v: 1, kind, key, ms: minutes * MIN, waitMs: 0, exit: 0, at: iso(NOW - MIN) });
 	}
 
-	wait(pid: number, kind: Kind, key: string | null, requestedAt = this.t): void {
+	wait(pid: number, kind: Kind, key: string | null, requestedAt = this.t, files?: Promise<number | null>): void {
 		this.live.add(pid);
 		const sleep = () => new Promise<void>((resolve) => this.sleepers.push(resolve));
-		void this.hs.acquire(this.dir, kind, { pid, alive: this.alive, now: () => this.t, sleep, notice: () => {}, random: () => 0.5, key }, info(pid, kind, requestedAt))
+		const notice = (line: string) => { this.notices.push([pid, line]); };
+		const options = { pid, alive: this.alive, now: () => this.t, sleep, notice, random: () => 0.5, key, ...(files ? { files } : {}) };
+		void this.hs.acquire(this.dir, kind, options, info(pid, kind, requestedAt))
 			.then((slot) => {
 				this.claims.push(pid);
 				this.claimTimes.set(pid, this.t);
@@ -331,6 +336,81 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		await within(ready.ready, 3_000, "the first input state waited for the git that never answers");
 		ready.stop();
 	})) },
+	{ name: "514 todo 16: the wait line gives kind, position, use, reason and expected start in Korean and English", run: ({ hs }) => {
+		const at = new Date(2026, 11, 22, 9, 5).getTime();
+		const known = { kind: "test", position: 2, used: 1, total: 2, reason: "cpu_busy", expectedStart: at, prioritized: false } as const;
+		const unknown = { kind: "mutation", position: 1, used: 2, total: 2, reason: "a newer word", expectedStart: null, prioritized: true } as const;
+		deepStrictEqual([hs.waitLine(known, "ko"), hs.waitLine(known, "en"), hs.waitLine(unknown, "ko"), hs.waitLine(unknown, "en")], [
+			"헤비슬롯 대기: test 2번째 (사용 중 1/2, CPU 사용 많음, 예상 시작 09:05)",
+			"Heavy slot wait: test, position 2 (in use 1/2, CPU busy, expected start 09:05)",
+			"헤비슬롯 대기: mutation 1번째 (사용 중 2/2, 예상 없음, 운영자 지정)",
+			"Heavy slot wait: mutation, position 1 (in use 2/2, no estimate, operator priority)",
+		]);
+	} },
+	{ name: "514 todo 16: the reason words are one list for the wait line and doctor, in both languages", run: () => {
+		deepStrictEqual([reasonWord("disk_blocked", "ko"), reasonWord("disk_blocked", "en"), reasonWord("default", "en"), reasonWord("toString", "en"), reasonWord("x", "ko")],
+			["디스크 부족, 새 명령 멈춤", "disk nearly full, new commands held", "default", null, null]);
+	} },
+	{ name: "514 todo 16: the engine's wait line shows the position and expected start of the queue view the cards read", run: ({ hs }) => withQueue(hs, async (q) => {
+		q.history(commandKey("job 11")!, 30);
+		q.history("k5", 5);
+		q.hold(11, "test", NOW - 11 * MIN, NOW - 10 * MIN);
+		q.hold(12);
+		q.wait(21, "test", "k5");
+		await flush();
+		const entry = heavyQueue(q.dir, readHeavySlots(q.dir, q.alive, NOW), NOW).waiting.find(({ wait }) => wait.pid === 21)!;
+		strictEqual(entry.expectedStart, NOW + 20 * MIN);
+		const view = { kind: "test", position: entry.position, used: 2, total: 2, reason: "default", expectedStart: entry.expectedStart, prioritized: entry.prioritized } as const;
+		deepStrictEqual(q.notices, [[21, hs.waitLine(view, "ko")]]);
+	}) },
+	{ name: "514 B: every round of the acquire loop reaches a real timer, and a stop that came before the wait ends it at once", run: ({ hs }) => withDir(async (dir) => {
+		const all = () => true;
+		for (const pid of [11, 12]) ok(hs.tryAcquire(dir, "test", pid, all, info(pid, "test", Date.now())));
+		let ticks = 0;
+		const ticker = setInterval(() => { ticks++; }, 5);
+		try {
+			const stop = Promise.withResolvers<"SIGTERM">();
+			const timer = setTimeout(() => stop.resolve("SIGTERM"), 150);
+			const waited = hs.acquire(dir, "test", { pid: 21, alive: all, pollMs: 20, notice: () => {}, stop: stop.promise });
+			const ended = await within(waited.then(() => "claimed", (error: Error) => error.name), 3_000, "the wait did not end after the stop");
+			clearTimeout(timer);
+			deepStrictEqual([ended, ticks >= 10], ["HeavyStopped", true]);
+			const early = hs.acquire(dir, "test", { pid: 22, alive: all, pollMs: 60_000, notice: () => {}, stop: Promise.resolve("SIGTERM" as const) });
+			strictEqual(await within(early.then(() => "claimed", (error: Error) => error.name), 2_000, "a stop before the wait waited a poll"), "HeavyStopped");
+		} finally {
+			clearInterval(ticker);
+		}
+	}) },
+	{ name: "514 B: a record that cannot be written at the late file count is told once and the waiter still gets its slot", run: ({ hs }) => withQueue(hs, async (q) => {
+		q.hold(11);
+		q.hold(12);
+		const files = Promise.withResolvers<number | null>();
+		q.wait(21, "mutation", null, NOW, files.promise);
+		await q.tick();
+		mkdirSync(join(q.dir, ".wait-21.order.tmp"));
+		files.resolve(3);
+		await q.tick(2);
+		q.release(11);
+		q.release(12);
+		await q.until(() => q.claims.length === 1);
+		deepStrictEqual([q.claims, q.notices.filter(([, line]) => line.startsWith("HEAVY_ORDER_UNWRITABLE")).length, existsSync(join(q.dir, runOrderName(21)))],
+			[[21], 1, false]);
+	}) },
+	{ name: "514 B: a record that cannot be written at an overtake is told once and the waiter still gets its slot", run: ({ hs }) => withQueue(hs, async (q) => {
+		q.hold(11);
+		q.hold(12);
+		q.wait(21, "test", null);
+		await q.tick();
+		mkdirSync(join(q.dir, ".wait-21.order.tmp"));
+		for (const [gone, pid] of [[11, 31], [31, 32]] as const) {
+			q.release(gone);
+			q.hold(pid, "test", q.t);
+			await q.tick(2);
+		}
+		q.release(32);
+		await q.until(() => q.claims.length === 1);
+		deepStrictEqual([q.claims, q.notices.filter(([, line]) => line.startsWith("HEAVY_ORDER_UNWRITABLE")).length], [[21], 1]);
+	}) },
 	{ name: "514: texts name the command the caller used, and the English refusal reads right", run: ({ hs }) => {
 		const repo = hs.parseArgs(["go"], "en");
 		const cli = hs.parseArgs(["go"], "en", "cli");

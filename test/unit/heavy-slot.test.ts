@@ -52,7 +52,8 @@ test("CLI: with two test slots held, a third run waits, names the holders, and s
 		const b = start("b");
 		await b.out.waitFor("started-b");
 		const c = start("c");
-		await c.err.waitFor(`슬롯 대기: test (사용 중: ${[a.proc.pid, b.proc.pid].sort((x, y) => x - y).join(", ")})`);
+		// Improvement 514 todo 16: the wait line follows the caller's language (no LANG here: English) and shows the position.
+		await c.err.waitFor("Heavy slot wait: test, position 1 (in use 2/2, default, no estimate)");
 		expect(c.out.text()).toBe("");
 		writeFileSync(a.fifo, "go\n");
 		expect(await a.proc.exited).toBe(5);

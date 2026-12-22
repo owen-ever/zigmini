@@ -10,6 +10,7 @@ import { type InstallKind } from "../runtime/install-kind.ts";
 import { readCapacity } from "../heavy-capacity.ts";
 import { heavySlotsDir, isAlive, readHeavySlots } from "../heavy-slots.ts";
 import { heavySlotsEnabled } from "../heavy-switch.ts";
+import { reasonWord } from "../heavy-words.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceInstalled, voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
@@ -139,11 +140,6 @@ async function voiceItems(deps: DoctorDeps, ctx: LaunchdContext, voice: string |
 	return items;
 }
 
-const HEAVY_REASON_TEXT: ReadonlyMap<string, string> = new Map([
-	["normal", "정상"], ["cpu_busy", "CPU 사용 많음"], ["memory_low", "메모리 부족"], ["memory_pressure", "메모리 압박"], ["memory_critical", "메모리 매우 부족"],
-	["swap_growth", "스왑 증가"], ["disk_low", "디스크 여유 적음"], ["disk_blocked", "디스크 부족, 새 명령 멈춤"], ["default", "기본값"],
-]);
-
 /**
  * Improvement 514 todo 16: the 헤비슬롯 (heavy slot) cap. ok with `<used>/<total> (<reason>)` from a fresh capacity file; warn when
  * the file is missing or stale, because every command then uses the default total. No item while the switch is off. Doctor
@@ -154,8 +150,8 @@ export function heavySlotsItem(dir: string, now: number): DoctorItem | null {
 	const used = readHeavySlots(dir, isAlive, now).holders.length;
 	const capacity = readCapacity(dir, now);
 	if (capacity.source === "default") return { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: `기본값 ${capacity.total} 사용 (사용 중 ${used}/${capacity.total})` };
-	const word = capacity.reason === null ? undefined : HEAVY_REASON_TEXT.get(capacity.reason);
-	return { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: `${used}/${capacity.total}${word === undefined ? "" : ` (${word})`}` };
+	const word = capacity.reason === null ? null : reasonWord(capacity.reason, "ko");
+	return { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: `${used}/${capacity.total}${word === null ? "" : ` (${word})`}` };
 }
 
 export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<DoctorReport> {
