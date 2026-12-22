@@ -58,3 +58,16 @@ Changed expectations (old "mutation alone" pins):
   claimer race and the exclusive-wait owner's own claim.
 New guards (heavy-slot-order.guards, "514 E half"): total 4 two mutations + two tests + third waits; totals 2/3/1; a new
 test starts while a mutation run waits; an older exclusive waiter or run keeps new starts out; the queue view.
+
+MERGE of feat/heavy-slots-514 (7e5c5b061, dbe4a2223, 948dbbf5f) into feat/heavy-slots-514-half, after commit 84a62263f.
+The working tree held this change uncommitted, so it was committed first (no stash), then merged. One conflict: the
+import line of src/heavy-queue.ts (this branch's holdsAlone/EXCLUSIVE_WAIT/slotOwner and the incoming overtakes import);
+both kept. No EXCLUSIVE_KINDS or isExclusive came back (search over src, test, host, scripts: none).
+GREEN on the merged tree:
+  heavy-slot.test.ts: 136 pass 0 fail SHORT_TEST exit=0 left=0
+  heavy-cancel.test.ts heavy-capacity-publisher.test.ts heavy-capacity.test.ts heavy-input-notice.test.ts heavy-order.test.ts heavy-queue.test.ts heavy-schedule.test.ts heavy-slots-web.test.ts heavy-slots.test.ts heavy-start.test.ts heavy-switch.test.ts heavy-turn.test.ts: 188 pass 0 fail SHORT_TEST exit=0 left=0
+  cli-doctor.test.ts cli-heavy.test.ts mutation-safe.test.ts tree-check.test.ts work-status-web.test.ts work-status.test.ts: 127 pass 0 fail SHORT_TEST exit=0 left=0
+  mutation-runner.test.ts: 23 pass 0 fail SHORT_TEST exit=0 left=0
+  bunx tsc --noEmit: EXIT=0
+  mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3518 missing=0 unchecked=47
+Moves: hs514-half-* (this work's temp folder for the anchor-list evidence, created by it) moved to the Trash at 2026-12-22 21:06:40 KST (TRASHED).

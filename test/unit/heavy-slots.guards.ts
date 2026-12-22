@@ -270,13 +270,17 @@ export const GUARDS: readonly Guard<Module>[] = [
 	}) },
 	{ name: "514 F4: slots in use count every total slot: an exclusive run of four is 4, an older one 2, a holder between its claims 1", run: (m) => withDir((dir) => {
 		for (const name of ["total-1", "total-2", "total-3", "total-4", "mutation-1"]) held(dir, name, 71);
-		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true)), 4);
+		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true), 4), 4);
+		// An exclusive run holds at least total-1 and total-2, also when only one slot is allowed: that is one of one, not two of one.
+		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true), 1), 1);
 		for (const name of ["total-1", "total-2", "total-3", "total-4", "mutation-1"]) rmSync(join(dir, name), { recursive: true });
 		for (const name of ["total-1", "total-2", "mutation-1"]) held(dir, name, 72);
 		held(dir, "test-2", 73, INFO);
 		held(dir, "total-3", 74);
 		held(dir, "test-3", 74, INFO);
-		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true)), 4);
+		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true), 4), 4);
+		// After the total shrank the runs beside each other still count.
+		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true), 1), 3);
 	}) },
 ];
 

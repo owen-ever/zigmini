@@ -357,7 +357,7 @@ export class WorkStatusFeed {
 		}
 		this.queue = heavyQueue(dir, snapshot, now(), this.queue);
 		const { total, reason } = this.queue.capacity;
-		return enabled ? { total, used: slotsInUse(snapshot), reason: reason ?? "default" } : undefined;
+		return enabled ? { total, used: slotsInUse(snapshot, total), reason: reason ?? "default" } : undefined;
 	}
 
 	private sessionId(path: string): string | null {
