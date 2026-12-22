@@ -17,6 +17,7 @@ import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handle
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
+import { handleHeavySlotsSetting, HEAVY_SLOTS_PATH } from "./heavy-switch.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, setServerLanguage } from "./server-text.ts";
 import { macOnly } from "./owner-guard.ts";
@@ -1109,6 +1110,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === MAIN_GOAL_PATH) {
 		const response = await handleMainGoalSetting(req, trusted, runtime.mainGoalFile, (enabled) => publish({
 			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "main-goal.updated", data: { enabled },
+		}));
+		if (response) return response;
+	}
+	if (url.pathname === HEAVY_SLOTS_PATH) {
+		const response = await handleHeavySlotsSetting(req, trusted, heavySlotsDir(process.env), (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "heavy-slots.updated", data: { enabled },
 		}));
 		if (response) return response;
 	}
