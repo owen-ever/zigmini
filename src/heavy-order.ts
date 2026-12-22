@@ -41,8 +41,8 @@ export function orderRequest(payload: Readonly<Record<string, unknown>>): OrderR
 	return { action, workId: workId.trim() };
 }
 
+/** Throws for null; parse() below, the only caller, reads that as no entries too. */
 function isEntry(value: unknown): value is OrderEntry {
-	if (!value || typeof value !== "object") return false;
 	const { work, messageSeq, at } = value as Partial<Record<keyof OrderEntry, unknown>>;
 	return typeof work === "string" && typeof messageSeq === "number" && Number.isSafeInteger(messageSeq) && typeof at === "string";
 }

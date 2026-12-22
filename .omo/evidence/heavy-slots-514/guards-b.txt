@@ -46,3 +46,8 @@ GREEN: heavy-order 28 pass 0 fail SHORT_TEST exit=0 left=0; heavy-queue 10 pass 
 bunx tsc --noEmit: EXIT=0. mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3587 missing=0 unchecked=48
 Moves: hs514-guards-b-* (id listing script and anchor-list evidence of the sample pass) was moved to the Trash before the first
 commit; hs514-guards-b2-* (id listing script and anchor-list evidence of the full pass, created by this work) moved to the Trash at 2026-12-22 23:17:57 KST (TRASHED).
+
+DECIDED BY THE ROOT (main, command_seq 29: remove code that is not needed)
+- src/heavy-order.ts isEntry(): the object check is gone, with its two EQUIVALENT entries. parse(), the only caller, catches the throw for null and returns [], as before.
+- src/heavy-turn.ts historyLine(): the default branch is gone. Every ending returns in its own case; with one case taken out bunx tsc fails (TS2366: Function lacks ending return statement and return type does not include 'undefined'.), so a new ending cannot be forgotten.
+The five other EQUIVALENT entries were checked against the code and stay. Tests:  96 pass |  0 fail | SHORT_TEST exit=0 left=0. src changed, so F3 runs again on the final tree.
