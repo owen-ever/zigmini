@@ -25,7 +25,7 @@ import { chownSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
-import { needsSlot, nestedExclusive, runHeavy } from "../host/heavy-slot.ts";
+import { needsSlot, nestedRefused, runHeavy } from "../host/heavy-slot.ts";
 import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
 import { bunPath, reapTree, removeTemp } from "../test/fixtures/mutation-safe.ts";
 import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
@@ -170,7 +170,7 @@ async function main(): Promise<number> {
 	const plan = await planRun(args, { root: ROOT, dir: DIR, evidenceDir: EVIDENCE });
 	if (plan.exit !== null) return plan.exit;
 	// needsSlot is false inside a slot of any kind; runHeavy still has to refuse the slot of another kind (bug 608).
-	if (needsSlot(process.env, "mutation") || nestedExclusive(process.env, "mutation") !== null) return await runInSlot(args, plan.files, plan.finish);
+	if (needsSlot(process.env, "mutation") || nestedRefused(process.env, "mutation") !== null) return await runInSlot(args, plan.files, plan.finish);
 	listenForSignals();
 	const { code, outcomes } = await runFiles(plan.files);
 	plan.finish(outcomes);

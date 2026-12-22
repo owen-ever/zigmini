@@ -24,13 +24,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export const NOTICE_MS", "export const LEFTOVER_MS", "export const KILL_GRACE_MS", "export const STOP_SIGNALS", "const MUTATION_TEST_FILE"]
 		.map((anchor) => ({ file: ENGINE_FILE, anchor, lines: 1 })),
 	// Improvement 514 todo 10: the list moved beside the slot reader, so the queue view and the engine read one list.
-	{ file: "src/heavy-slots.ts", anchor: "export const EXCLUSIVE_KINDS", lines: 1 },
+	{ file: "src/heavy-slots.ts", anchor: "export function holdsAlone" },
 	...[
-		"export function isBypassed", "export function isExclusive", "export function needsSlot", "export function slotDir",
+		"export function isBypassed", "export function needsSlot", "export function slotDir",
 		"function slotNames", "export function claim", "function discard", "function isLeftover", "export function reap",
 		"export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
-		"export function exitStatus", "export async function runHeavy", "export function nestedExclusive", "export function nestedLine",
+		"export function exitStatus", "export async function runHeavy", "export function nestedRefused", "export function nestedLine",
 		"function limitOf", "export function limitLine", "function collect(", "function ownTargets", "function signalOwn", "async function stopGroup",
 		"async function supervise", "function writeEnd", "function isOldEnd", "async function untilGone",
 		"export function projectUsesMutation", "function text(", "function liveOwners", "function ownersOf", "function exclusiveHolder", "function blocked",
@@ -107,6 +107,8 @@ const PURE: readonly Guard<Modules>[] = [
 	{ name: "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot", run: ({ hs }) => withDir(async (dir) => {
 		const first = hs.tryAcquire(dir, "test", 941, ALIVE);
 		ok(first);
+		// Improvement 514 E: at a total of 1 (fresh for the waiter's clock) the mutation run waits for the test run.
+		capacity(dir, 1, 0);
 		let polls = 0;
 		const slot = await hs.acquire(dir, "mutation", {
 			pid: 942, alive: ALIVE, now: () => polls, notice: () => {},
@@ -123,13 +125,14 @@ const PURE: readonly Guard<Modules>[] = [
 			},
 		}, INFO);
 		for (const name of slot.names) deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "info.json"), "utf8")), INFO);
-		deepStrictEqual(readHeavySlots(dir, ALIVE).holders, [{ pid: 942, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"],
+		deepStrictEqual(readHeavySlots(dir, ALIVE).holders, [{ pid: 942, kind: "mutation", slots: ["mutation-1", "total-1"],
 			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null, claimedAt: null, deadline: null, inputChangedAt: null }]);
 		strictEqual(existsSync(join(dir, ".wait-942.json")), false);
 		strictEqual(polls, 2);
 	}) },
-	{ name: "cleans-the-wait-record-and-exclusive-lock-when-sleep-throws", run: ({ hs }) => withDir(async (dir) => {
+	{ name: "cleans-the-wait-record-when-sleep-throws", run: ({ hs }) => withDir(async (dir) => {
 		ok(hs.tryAcquire(dir, "test", 951, ALIVE));
+		capacity(dir, 1, 0);
 		await rejects(hs.acquire(dir, "mutation", {
 			pid: 952, alive: ALIVE, now: () => 0, notice: () => {},
 			sleep: async () => {
@@ -137,7 +140,7 @@ const PURE: readonly Guard<Modules>[] = [
 				throw new Error("injected sleep failure");
 			},
 		}, INFO), { message: "injected sleep failure" });
-		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "total-1"]);
+		deepStrictEqual(readdirSync(dir).sort(), [".capacity.json", "test-1", "total-1"]);
 	}) },
 	{ name: "reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile", run: ({ hs }) => withDir((dir) => {
 		for (const pid of [1061, 1062]) writeFileSync(join(dir, `.wait-${pid}.json`), "{}");
@@ -211,41 +214,14 @@ const PURE: readonly Guard<Modules>[] = [
 		deepStrictEqual(hs.tryAcquire(dir, "android", 103, ALIVE)?.names, ["total-1", "android-1"]);
 		deepStrictEqual(hs.holders(dir), [102, 103]);
 	}) },
-	{ name: "mutation-runs-alone-on-every-total-slot", run: ({ hs }) => withDir((dir) => {
-		deepStrictEqual([...hs.EXCLUSIVE_KINDS], ["mutation"]);
+	{ name: "514 E: a mutation run takes one total slot beside a test run, and a second one waits for the mutation cap", run: ({ hs }) => withDir((dir) => {
 		const busy = hs.tryAcquire(dir, "test", 111, ALIVE)!;
-		strictEqual(hs.tryAcquire(dir, "mutation", 112, ALIVE), null, "mutation started beside a test run");
-		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "total-1"], "a refused mutation kept a total slot");
+		const beside = hs.tryAcquire(dir, "mutation", 112, ALIVE)!;
+		deepStrictEqual(beside.names, ["total-2", "mutation-1"]);
 		busy.release();
-		const alone = hs.tryAcquire(dir, "mutation", 112, ALIVE)!;
-		deepStrictEqual(alone.names, ["total-1", "total-2", "mutation-1"]);
-		for (const kind of ["test", "android", "omo-check"] as const) strictEqual(hs.tryAcquire(dir, kind, 113, ALIVE), null, `${kind} started beside mutation`);
-		deepStrictEqual(hs.holders(dir), [112]);
-		alone.release();
-		deepStrictEqual(readdirSync(dir), []);
-	}) },
-	{ name: "a-waiting-mutation-holds-back-new-commands", run: ({ hs }) => withDir(async (dir) => {
-		const first = hs.tryAcquire(dir, "test", 121, ALIVE)!;
-		let t = 0;
-		const seen: (readonly string[] | null)[] = [];
-		const slot = await hs.acquire(dir, "mutation", {
-			pid: 122, alive: ALIVE, pollMs: 1000, now: () => t, notice: () => {},
-			sleep: async (ms) => {
-				t += ms;
-				if (t === 1000) {
-					strictEqual(readFileSync(join(dir, hs.EXCLUSIVE_WAIT, "pid"), "utf8"), "122\n");
-					const late = hs.tryAcquire(dir, "test", 123, ALIVE);
-					seen.push(late?.names ?? null);
-					late?.release();
-				}
-				if (t === 3000) first.release();
-				if (t > 60_000) throw new Error("mutation never started");
-			},
-		});
-		deepStrictEqual(seen, [null], "a new test run started while mutation waited");
-		deepStrictEqual(slot.names, ["total-1", "total-2", "mutation-1"]);
-		strictEqual(t, 3000);
-		deepStrictEqual(readdirSync(dir).sort(), ["mutation-1", "total-1", "total-2"], "the wait mark outlived the wait");
+		strictEqual(hs.tryAcquire(dir, "mutation", 113, ALIVE), null, "a second mutation run passed the cap of 1 at the total of 2");
+		deepStrictEqual(hs.tryAcquire(dir, "test", 114, ALIVE)?.names, ["total-1", "test-1"]);
+		deepStrictEqual(hs.holders(dir), [112, 114]);
 	}) },
 	{ name: "a-dead-mutation-waiter-blocks-nothing", run: ({ hs }) => withDir((dir) => {
 		held(dir, hs.EXCLUSIVE_WAIT, 131);
@@ -452,18 +428,16 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOTS: "off" }, "test"), false);
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "mutation" }, "android"), false, "a build inside a mutation run would wait for its own slots");
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "toString" }, "android"), true);
-		strictEqual(hs.isExclusive("mutation"), true);
-		strictEqual(hs.isExclusive("test"), false);
 	} },
-	{ name: "bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused", run: ({ hs }) => {
-		for (const outer of ["android", "test", "omo-check"] as const) strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer, outer);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "mutation" }, "mutation"), null, "the same kind reuses the outer slot");
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "mutation" }, "android"), null, "bug 461: a build inside a mutation run");
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "test" }, "android"), null, "a non-exclusive kind waits for a free total slot");
-		strictEqual(hs.nestedExclusive({}, "mutation"), null);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "toString" }, "mutation"), null);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", CI: "true" }, "mutation"), null);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", ZGW_HEAVY_SLOTS: "off" }, "mutation"), null);
+	{ name: "bug-608-a-mutation-run-inside-the-slot-of-another-kind-is-refused", run: ({ hs }) => {
+		for (const outer of ["android", "test", "omo-check"] as const) strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer, outer);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "mutation" }, "mutation"), null, "the same kind reuses the outer slot");
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "mutation" }, "android"), null, "bug 461: a build inside a mutation run");
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "test" }, "android"), null, "a non-exclusive kind waits for a free total slot");
+		strictEqual(hs.nestedRefused({}, "mutation"), null);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "toString" }, "mutation"), null);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "android", CI: "true" }, "mutation"), null);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "android", ZGW_HEAVY_SLOTS: "off" }, "mutation"), null);
 		const line = hs.nestedLine("omo-check", "mutation", ["bash", "android/build.sh", "mutation", "1"]);
 		ok(line.includes("omo-check") && line.includes("버그 608") && line.includes("bun run heavy mutation -- bash android/build.sh mutation 1"), line);
 	} },
@@ -482,7 +456,7 @@ const PURE: readonly Guard<Modules>[] = [
 	{ name: "bug-520-a-waiting-mutation-reclaims-a-slot-folder-left-without-its-pid", run: ({ hs }) => withDir((dir) => {
 		leftover(dir, "total-1", LONG_AGO);
 		const slot = hs.tryAcquire(dir, "mutation", 1001, ALIVE, INFO);
-		deepStrictEqual(slot?.names, ["total-1", "total-2", "mutation-1"], "the leftover kept the mutation waiting");
+		deepStrictEqual(slot?.names, ["total-1", "mutation-1"], "the leftover kept the mutation waiting");
 		strictEqual(readFileSync(join(dir, "total-1", "pid"), "utf8"), "1001\n");
 		slot!.release();
 		deepStrictEqual(readdirSync(dir), []);
@@ -758,7 +732,7 @@ function capacity(dir: string, total: number, at: number = Date.now(), rules = 1
 
 type Hs = Modules["hs"];
 type Outcome = ReturnType<Hs["tryAcquire"]> | "busy" | "collided";
-interface Claimer { readonly pid: number; readonly kind: "test" | "mutation" | "build"; readonly exclusive: boolean }
+interface Claimer { readonly pid: number; readonly kind: "test" | "mutation" | "build" }
 
 /** Runs one attempt of the engine to its end with no other claimer in between. */
 function once(hs: Hs, dir: string, claimer: Claimer, total: number): Outcome {
@@ -822,10 +796,8 @@ function race(hs: Hs, scenario: Race, seed: number, lockstep: boolean): readonly
 			ok(earlier("total") + keepers.length <= scenario.total, `more total holders than the total, ${where}`);
 			for (const kind of new Set(keepers.map((claimer) => claimer.kind))) {
 				const same = keepers.filter((claimer) => claimer.kind === kind);
-				const cap = same.some((claimer) => claimer.exclusive) ? 1 : kindCap(kind, scenario.total);
-				ok(earlier(kind) + same.length <= cap, `more ${kind} holders than its cap, ${where}`);
+				ok(earlier(kind) + same.length <= kindCap(kind, scenario.total), `more ${kind} holders than its cap, ${where}`);
 			}
-			if (keepers.some((claimer) => claimer.exclusive)) ok(keepers.length === 1 && earlier("total") === 0, `an exclusive run kept beside another, ${where}`);
 		};
 		let time = 0;
 		for (let stepped = 0; !scenario.done(kept()); ) {
@@ -866,8 +838,8 @@ function races(hs: Hs, scenario: Race, seeds: number): void {
 	for (let seed = 1; seed <= seeds; seed++) for (const lockstep of [false, true]) race(hs, scenario, seed, lockstep);
 }
 
-const test = (pid: number): Claimer => ({ pid, kind: "test", exclusive: false });
-const mutation = (pid: number, exclusive: boolean): Claimer => ({ pid, kind: "mutation", exclusive });
+const test = (pid: number): Claimer => ({ pid, kind: "test" });
+const mutation = (pid: number): Claimer => ({ pid, kind: "mutation" });
 
 /** A temp project with the given files; returns its folder. */
 function project(root: string, name: string, files: readonly string[], dirs: readonly string[] = []): string {
@@ -921,29 +893,17 @@ const DYNAMIC: readonly Guard<Modules>[] = [
 	{ name: "514 review H2: under a total of 2 a mutation run still holding mutation-2 and total-3 keeps a second mutation out", run: ({ hs }) => withDir((dir) => {
 		held(dir, "total-3", 3041);
 		held(dir, "mutation-2", 3041);
-		strictEqual(names(once(hs, dir, mutation(3042, false), 2)), "collided");
+		strictEqual(names(once(hs, dir, mutation(3042), 2)), "collided");
 		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")).sort(), ["mutation-2", "total-3"]);
 		deepStrictEqual(names(once(hs, dir, test(3043), 2)), ["total-1", "test-1"]);
 	}) },
 	{ name: "514: without exclusivity mutation takes at most half the total (5 -> 2, 1 -> 1)", run: ({ hs }) => withDir((dir) => {
-		deepStrictEqual([3051, 3052].map((pid) => names(once(hs, dir, mutation(pid, false), 5))), [["total-1", "mutation-1"], ["total-2", "mutation-2"]]);
-		strictEqual(names(once(hs, dir, mutation(3053, false), 5)), "busy");
+		deepStrictEqual([3051, 3052].map((pid) => names(once(hs, dir, mutation(pid), 5))), [["total-1", "mutation-1"], ["total-2", "mutation-2"]]);
+		strictEqual(names(once(hs, dir, mutation(3053), 5)), "busy");
 		deepStrictEqual(names(once(hs, dir, test(3054), 5)), ["total-3", "test-1"]);
 		rmSync(dir, { recursive: true });
-		deepStrictEqual(names(once(hs, dir, mutation(3055, false), 1)), ["total-1", "mutation-1"]);
+		deepStrictEqual(names(once(hs, dir, mutation(3055), 1)), ["total-1", "mutation-1"]);
 		strictEqual(names(once(hs, dir, test(3056), 1)), "busy");
-	}) },
-	{ name: "514: an exclusive mutation claims total-1 to the larger of the total and 2 and needs no other total holder", run: ({ hs }) => withDir((dir) => {
-		deepStrictEqual([...hs.EXCLUSIVE_KINDS], ["mutation"]);
-		const four = once(hs, dir, mutation(3061, true), 4);
-		deepStrictEqual(names(four), ["total-1", "total-2", "total-3", "total-4", "mutation-1"]);
-		strictEqual(names(once(hs, dir, test(3062), 6)), "busy", "a test run started beside an exclusive mutation run after the total grew");
-		(four as { release(): void }).release();
-		deepStrictEqual(names(once(hs, dir, mutation(3063, true), 1)), ["total-1", "total-2", "mutation-1"]);
-		rmSync(dir, { recursive: true });
-		held(dir, "total-5", 3064);
-		strictEqual(names(once(hs, dir, mutation(3065, true), 4)), "collided");
-		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")), ["total-5"]);
 	}) },
 	{ name: "514: a live pid holding total-1 and total-2 or a live exclusive-wait of another pid blocks new starts under any total", run: ({ hs }) => withDir((dir) => {
 		held(dir, "total-1", 3071);
@@ -955,14 +915,14 @@ const DYNAMIC: readonly Guard<Modules>[] = [
 		rmSync(dir, { recursive: true });
 		held(dir, hs.EXCLUSIVE_WAIT, 3073);
 		strictEqual(names(once(hs, dir, test(3074), 6)), "busy");
-		deepStrictEqual(names(once(hs, dir, mutation(3073, true), 6)), ["total-1", "total-2", "total-3", "total-4", "total-5", "total-6", "mutation-1"]);
+		strictEqual(names(once(hs, dir, mutation(3075), 6)), "busy");
 	}) },
-	{ name: "514: a total of 0 claims nothing, also for an exclusive kind; builds run one at a time", run: ({ hs }) => withDir((dir) => {
-		strictEqual(names(once(hs, dir, mutation(3081, true), 0)), "busy");
+	{ name: "514: a total of 0 claims nothing, also for mutation; builds run one at a time", run: ({ hs }) => withDir((dir) => {
+		strictEqual(names(once(hs, dir, mutation(3081), 0)), "busy");
 		strictEqual(names(once(hs, dir, test(3082), 0)), "busy");
 		deepStrictEqual(readdirSync(dir), []);
-		deepStrictEqual(names(once(hs, dir, { pid: 3083, kind: "build", exclusive: false }, 4)), ["total-1", "build-1"]);
-		strictEqual(names(once(hs, dir, { pid: 3084, kind: "build", exclusive: false }, 4)), "busy");
+		deepStrictEqual(names(once(hs, dir, { pid: 3083, kind: "build" }, 4)), ["total-1", "build-1"]);
+		strictEqual(names(once(hs, dir, { pid: 3084, kind: "build" }, 4)), "busy");
 		strictEqual(HEAVY_LIMIT_MS.build, 3_600_000);
 		deepStrictEqual(hs.parseArgs(["run", "build", "--", "make"]), { kind: "build", command: ["make"], clean: false, limitMs: null });
 	}) },
@@ -998,17 +958,10 @@ const RACES: readonly Guard<Modules>[] = [
 	} },
 	{ name: "514 race: three or four claimers fill the total and their kind caps exactly and make progress", run: ({ hs }) => {
 		races(hs, { total: 3, held: [], claimers: [test(1), test(2), test(3), test(4)], done: (kept) => kept.length === 3 }, 10);
-		races(hs, { total: 5, held: [], claimers: [mutation(1, false), mutation(2, false), mutation(3, false), test(4)], done: (kept) => kept.length === 3 }, 10);
-		races(hs, { total: 2, held: [["total-3", 901], ["mutation-2", 901]], claimers: [mutation(1, false), test(2)], done: (kept) => kept.length === 1 }, 10);
-		const outcomes = new Set<string>();
-		for (let seed = 1; seed <= 10; seed++) {
-			for (const lockstep of [false, true]) {
-				const kept = race(hs, { total: 4, held: [], claimers: [mutation(1, true), test(2), test(3)],
-					done: (now) => now.some((claimer) => claimer.exclusive) || now.length === 2 }, seed, lockstep);
-				outcomes.add(kept.map((claimer) => claimer.kind).join(","));
-			}
-		}
-		ok([...outcomes].every((outcome) => outcome === "mutation" || outcome === "test,test"), [...outcomes].join(" "));
+		races(hs, { total: 5, held: [], claimers: [mutation(1), mutation(2), mutation(3), test(4)], done: (kept) => kept.length === 3 }, 10);
+		races(hs, { total: 2, held: [["total-3", 901], ["mutation-2", 901]], claimers: [mutation(1), test(2)], done: (kept) => kept.length === 1 }, 10);
+		// Improvement 514 E: two mutation runs beside two tests at a total of 4, and the third mutation run never keeps.
+		races(hs, { total: 4, held: [], claimers: [mutation(1), mutation(2), mutation(3), test(4), test(5)], done: (kept) => kept.length === 4 }, 10);
 	} },
 ];
 
@@ -1016,7 +969,7 @@ const NESTED: readonly Guard<Modules>[] = [
 	{ name: "514: inside any known slot a nested command takes no slot, and only mutation inside another kind is refused", run: ({ hs }) => {
 		for (const outer of ["android", "test", "mutation", "omo-check", "build"] as const) {
 			for (const kind of ["android", "test", "omo-check", "build"] as const) strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: outer }, kind), false, `${kind} in ${outer}`);
-			strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer === "mutation" ? null : outer, outer);
+			strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer === "mutation" ? null : outer, outer);
 		}
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "toString" }, "build"), true);
 		strictEqual(hs.needsSlot({}, "build"), true);

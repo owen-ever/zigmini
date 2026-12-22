@@ -137,6 +137,11 @@ function living(file: string): number[] {
 	});
 }
 
+/** A capacity file the gateway would publish now, so tryAcquire (which reads the real clock) uses `total`. */
+function capacityNow(dir: string, total: number): void {
+	writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total, ceiling: 8, reason: "normal", at: new Date().toISOString(), pid: 1 }));
+}
+
 async function within<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
 	let timer: Timer | undefined;
 	try {
@@ -273,13 +278,16 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		await flush();
 		deepStrictEqual([q.claims, readdirSync(q.dir).filter((name) => name.startsWith(".wait-"))], [[21], []]);
 	}) },
-	{ name: "514 B: beside an exclusive waiter only a command that fits the holders' remaining time backfills", run: ({ hs }) => withQueue(hs, async (q) => {
+	{ name: "514 B: beside an older copy's exclusive waiter only a command that fits the holders' remaining time backfills", run: ({ hs }) => withQueue(hs, async (q) => {
 		q.history(commandKey("job 11")!, 30);
 		q.history("k10", 10);
 		q.history("k20", 20);
 		q.hold(11, "test", NOW - 11 * MIN, NOW - 10 * MIN);
 		writeFileSync(join(q.dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total: 4, ceiling: 8, reason: "normal", at: iso(NOW), pid: 1 }));
-		q.wait(21, "mutation", null);
+		// Improvement 514 E: only a copy from before 514 E still waits to run alone (its exclusive-wait folder).
+		q.live.add(21);
+		mkdirSync(join(q.dir, "exclusive-wait"));
+		writeFileSync(join(q.dir, "exclusive-wait", "pid"), "21\n");
 		await q.tick();
 		q.wait(22, "test", "k10");
 		q.wait(23, "test", "k20");
@@ -308,8 +316,8 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		mkdirSync(join(dir, "total-3"));
 		writeFileSync(join(dir, "total-3", "pid"), "3031\n");
 		const all = () => true;
-		const a = hs.attempt(dir, { kind: "test", pid: 41, alive: all, total: 2, exclusive: false });
-		const b = hs.attempt(dir, { kind: "test", pid: 42, alive: all, total: 2, exclusive: false });
+		const a = hs.attempt(dir, { kind: "test", pid: 41, alive: all, total: 2 });
+		const b = hs.attempt(dir, { kind: "test", pid: 42, alive: all, total: 2 });
 		const steps = [a, b, a, b, a, b, a, b].map((claimer) => claimer.next().value);
 		deepStrictEqual(steps, ["reap", "reap", "claim total-1", "claim total-2", "claim test-1", "claim test-2", "recount", "recount"]);
 		const end = (claimer: typeof a) => {
@@ -321,7 +329,7 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([end(a), end(b)], ["collided", "collided"]);
 		const after = (pid: number) => turn({ order: [41, 42], pid, usable: true, freeSince: NOW - 5_000, restart: true, now: NOW });
 		deepStrictEqual([after(41).claim, after(42).claim], [true, false]);
-		const held = end(hs.attempt(dir, { kind: "test", pid: 41, alive: all, total: 2, exclusive: false }));
+		const held = end(hs.attempt(dir, { kind: "test", pid: 41, alive: all, total: 2 }));
 		deepStrictEqual(typeof held === "object" ? held.names : held, ["total-1", "test-1"]);
 	}) },
 	{ name: "514 B: a finished run adds a history line on success and on failure, none after a cancel, a stop signal or the limit", run: ({ hs }) => withDir(async (dir) => {
@@ -561,6 +569,87 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await waiting, "HeavyStopped");
 			holder.release();
 		}
+	}) },
+	{ name: "514 E half: at a total of 4 two mutation runs hold slots beside two tests, and a third mutation run waits", run: ({ hs }) => withDir((dir) => {
+		const all = () => true;
+		capacityNow(dir, 4);
+		const got = (pid: number, kind: Kind) => hs.tryAcquire(dir, kind, pid, all)?.names ?? null;
+		deepStrictEqual([got(81, "mutation"), got(82, "mutation"), got(83, "test"), got(84, "test"), got(85, "mutation")],
+			[["total-1", "mutation-1"], ["total-2", "mutation-2"], ["total-3", "test-1"], ["total-4", "test-2"], null]);
+	}) },
+	{ name: "514 E half: at a total of 2 or 3 one mutation run runs beside others, and at 1 it runs alone", run: ({ hs }) => {
+		const all = () => true;
+		const outcome = (total: number) => {
+			const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-heavy-half-")));
+			try {
+				capacityNow(dir, total);
+				const got = (pid: number, kind: Kind) => hs.tryAcquire(dir, kind, pid, all) !== null;
+				return [got(91, "mutation"), got(92, "test"), got(93, "mutation")];
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		};
+		deepStrictEqual([outcome(2), outcome(3), outcome(1)], [[true, true, false], [true, true, false], [true, false, false]]);
+	} },
+	{ name: "514 E half: a new test starts while a mutation run of this engine waits", run: ({ hs }) => withDir(async (dir) => {
+		const all = () => true;
+		capacityNow(dir, 2);
+		ok(hs.tryAcquire(dir, "mutation", 101, all));
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const slept = Promise.withResolvers<void>();
+		const waiting = hs.acquire(dir, "mutation", { pid: 102, alive: all, notice: () => {}, stop: stop.promise,
+			sleep: () => { slept.resolve(); return new Promise<void>(() => {}); } }, info(102, "mutation", Date.now())).then(() => "claimed", (error: Error) => error.name);
+		await slept.promise;
+		try {
+			deepStrictEqual([existsSync(join(dir, "exclusive-wait")), hs.tryAcquire(dir, "test", 103, all)?.names ?? null], [false, ["total-2", "test-1"]]);
+		} finally {
+			stop.resolve("SIGTERM");
+			strictEqual(await waiting, "HeavyStopped");
+		}
+	}) },
+	{ name: "514 E half: an older copy's exclusive waiter or exclusive run still keeps new starts out", run: ({ hs }) => withDir((dir) => {
+		const all = () => true;
+		capacityNow(dir, 4);
+		mkdirSync(join(dir, "exclusive-wait"));
+		writeFileSync(join(dir, "exclusive-wait", "pid"), "111\n");
+		const blockedByWaiter = hs.tryAcquire(dir, "test", 112, all);
+		rmSync(join(dir, "exclusive-wait"), { recursive: true });
+		for (const name of ["total-1", "total-2", "mutation-1"]) {
+			mkdirSync(join(dir, name));
+			writeFileSync(join(dir, name, "pid"), "113\n");
+		}
+		deepStrictEqual([blockedByWaiter, hs.tryAcquire(dir, "test", 114, all)], [null, null]);
+	}) },
+	{ name: "514 E half: the queue view starts a mutation waiter beside a mutation run under its cap, and still not beside an older exclusive waiter", run: ({ hs: _hs }) => withDir((dir) => {
+		const all = () => true;
+		capacityNow(dir, 4);
+		for (const name of ["total-1", "mutation-1"]) {
+			mkdirSync(join(dir, name));
+			writeFileSync(join(dir, name, "pid"), "121\n");
+		}
+		writeFileSync(join(dir, ".wait-122.json"), JSON.stringify(info(122, "mutation", Date.now())));
+		// A waiter of this engine publishes its record before its marker (review of 514 E: without it, it is an older copy's).
+		writeFileSync(join(dir, runOrderName(122)), JSON.stringify({ v: 1, key: null, files: null, passedBy: 0 }));
+		const now = Date.now();
+		const beside = heavyQueue(dir, readHeavySlots(dir, all, now), now).waiting.map(({ wait, expectedStart }) => [wait.pid, expectedStart]);
+		mkdirSync(join(dir, "exclusive-wait"));
+		writeFileSync(join(dir, "exclusive-wait", "pid"), "123\n");
+		const behind = heavyQueue(dir, readHeavySlots(dir, all, now), now).waiting.map(({ wait, expectedStart }) => [wait.pid, expectedStart]);
+		// The older copy's waiter has no wait marker here, so no request time: it ranks last, and still nothing starts beside it.
+		deepStrictEqual([beside, behind], [[[122, now]], [[122, null], [123, null]]]);
+	}) },
+	{ name: "514 E review: a waiting mutation run whose record could not be written holds back no claim of another command", run: ({ hs }) => withQueue(hs, async (q) => {
+		q.hold(11, "test");
+		q.hold(12, "mutation");
+		mkdirSync(join(q.dir, ".wait-21.order.tmp"));
+		q.wait(21, "mutation", null);
+		await q.tick(2);
+		q.wait(22, "test", null);
+		await q.tick(2);
+		q.release(11);
+		await q.until(() => q.claims.length === 1);
+		deepStrictEqual([q.claims, existsSync(join(q.dir, runOrderName(21))), q.notices.filter(([pid, line]) => pid === 21 && line.startsWith("HEAVY_ORDER_UNWRITABLE")).length],
+			[[22], false, 1]);
 	}) },
 	{ name: "514: texts name the command the caller used, and the English refusal reads right", run: ({ hs }) => {
 		const repo = hs.parseArgs(["go"], "en");

@@ -691,8 +691,11 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => within(async (t) => {
 			const holder = Bun.spawn(["/bin/sleep", "30"], { stdout: "ignore", stderr: "ignore" });
 			try {
-				mkdirSync(join(slotFolder(t), "total-1"), { recursive: true });
-				writeFileSync(join(slotFolder(t), "total-1", "pid"), `${holder.pid}\n`);
+				// Improvement 514 E: a mutation run waits for its kind cap (1 at the total of 2), not for an empty Mac.
+				for (const name of ["total-1", "mutation-1"]) {
+					mkdirSync(join(slotFolder(t), name), { recursive: true });
+					writeFileSync(join(slotFolder(t), name, "pid"), `${holder.pid}\n`);
+				}
 				const run = await runScript(m, t, { ZGW_MUTATION_DIR: suites(t.root, ["pass"]) }, 1_500);
 				strictEqual(run.code, 143, run.out);
 				// Improvement 514 todo 16: the wait line gives the run's position and the slots in use, not the holder pids, in the
@@ -700,8 +703,8 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 				ok(run.out.includes("Heavy slot wait: mutation, position 1 (in use 1/2, default, no estimate)"), run.out);
 				ok(!run.out.includes("MUTATION_RUN files="), run.out);
 				strictEqual(readFileSync(join(slotFolder(t), "total-1", "pid"), "utf8").trim(), String(holder.pid), "a live holder's slot was taken over");
-				// Bug 571: a stop signal before the claim ends the wait at once, and the wait itself removes its exclusive-wait.
-				deepStrictEqual(heldSlots(t), ["total-1"], "the waiting run kept a slot or its exclusive-wait");
+				// Bug 571: a stop signal before the claim ends the wait at once and leaves nothing of the waiting run.
+				deepStrictEqual(heldSlots(t), ["total-1", "mutation-1"], "the waiting run kept a slot");
 			} finally {
 				holder.kill("SIGKILL");
 			}

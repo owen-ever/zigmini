@@ -1,0 +1,134 @@
+Improvement 514 E, bug 461: mutation runs use at most half of the heavy slots (work e41deb71)
+THIS COMMIT WAITS FOR THE OVERLAP CHECK OF TODO 6: branch feat/heavy-slots-514-half is merged only when that check passes;
+otherwise it is thrown away.
+Branch feat/heavy-slots-514-half from d0631456e. All unit runs through short-test.ts (clean env, 2 minutes, group killed).
+
+What changed
+- EXCLUSIVE_KINDS is gone (it would be an empty set nothing reads): mutation is a normal kind, capped by kindCap ->
+  mutationCap(total) = half the total rounded down, at least 1.
+- Kept for copies from before 514 E (they can still run beside this engine):
+  heavy-slots.ts holdsAlone() (one pid with total-1 and total-2) and exclusiveKind() in the reader; heavy-slot.ts
+  exclusiveHolder(), exclusiveWaiting(), blocked() (an older copy's EXCLUSIVE_WAIT keeps new starts out unless the claim
+  backfills), the holdsAlone check in slotUsable() and in the recount (overLimit); reap() of exclusive-wait; the publisher's
+  exclusive-waiter rule in canStart(); schedule()'s "alone" now names pids (an older copy's exclusive holder and its
+  exclusive-wait waiter), set by heavyQueue().
+- Removed, unreachable now: isExclusive(), the exclusive claim path of attempt() (total-1..max(total,2)), the exclusive
+  branch of overLimit() and slotUsable(), acquire()'s own EXCLUSIVE_WAIT claim and its removal, the nestedExclusive text.
+- Bug 608 stays: a mutation run inside a slot of another kind is refused with the nestedCapped text; inside a mutation
+  slot it runs at once (existing guards "bug-608-..." and heavy-slot.test "bug 608: build.sh mutation inside ...").
+- Backfill: comments in heavy-slot.ts (header and acquire) and heavy-turn.ts mayBackfill say it applies only beside an
+  older copy's exclusive waiter.
+- Sentences: header comments of src/heavy-slot.ts, heavy-schedule.ts schedule(), heavy-turn.ts mayBackfill, heavy-slots.ts.
+  scripts/mutation-run.ts has no sentence that says mutation runs alone (checked by search). No documents changed.
+
+RED before the change, short-test.ts test/unit/heavy-slot.test.ts -t "514 E half":
+✗ heavy slot: 514 E half: at a total of 4 two mutation runs hold slots beside two tests, and a third mutation run waits [6.85ms]
+✗ heavy slot: 514 E half: at a total of 2 or 3 one mutation run runs beside others, and at 1 it runs alone [5.23ms]
+✗ heavy slot: 514 E half: a new test starts while a mutation run of this engine waits [3.79ms]
+✓ heavy slot: 514 E half: an older copy's exclusive waiter or exclusive run still keeps new starts out [1.19ms]
+✗ heavy slot: 514 E half: the queue view starts a mutation waiter beside a mutation run under its cap, and still not beside an older exclusive waiter [1.72ms]
+ 1 pass
+ 4 fail
+SHORT_TEST exit=1 left=0
+(The older-copy case passes by design: that behavior stays.)
+
+GREEN before the merge of feat/heavy-slots-514 (7e5c5b061, dbe4a2223):
+  heavy-slot.test.ts:  136 pass  0 fail SHORT_TEST exit=0 left=0
+  heavy-cancel.test.ts heavy-capacity-publisher.test.ts heavy-capacity.test.ts heavy-input-notice.test.ts heavy-order.test.ts heavy-queue.test.ts heavy-schedule.test.ts heavy-slots-web.test.ts heavy-slots.test.ts heavy-start.test.ts heavy-switch.test.ts heavy-turn.test.ts:  187 pass  0 fail SHORT_TEST exit=0 left=0
+  cli-doctor.test.ts cli-heavy.test.ts mutation-safe.test.ts tree-check.test.ts work-status-web.test.ts work-status.test.ts:  127 pass  0 fail SHORT_TEST exit=0 left=0
+  mutation-runner.test.ts:  23 pass  0 fail SHORT_TEST exit=0 left=0
+  bunx tsc --noEmit: EXIT=0
+  mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3518 missing=0 unchecked=47
+
+Changed expectations (old "mutation alone" pins):
+- kept for older copies, rewritten to model one: heavy-queue.guards "an older copy's exclusive waiter waits for an empty
+  pool ..." (exclusive-wait folder of pid 31); heavy-schedule.guards two cases now pass the older copy's pid as "alone";
+  heavy-slot-order.guards backfill case: the exclusive waiter is an exclusive-wait folder; heavy-slot.guards "a live pid
+  holding total-1 and total-2 or a live exclusive-wait ... blocks new starts" (a mutation run of this engine is busy there too).
+- changed: heavy-slot.guards "publishes-one-complete-wait-record..." (waits at a total of 1, holds mutation-1 + total-1),
+  "cleans-the-wait-record-when-sleep-throws" (total 1), "bug-520 ... reclaims a slot folder" (total-1 + mutation-1),
+  "mutation-runs-alone-on-every-total-slot" -> "514 E: a mutation run takes one total slot beside a test run ...",
+  races: the exclusive claimer is gone; a total-4 race of three mutation runs and two tests keeps exactly four;
+  heavy-slot.test "bug 608: heavy mutation -- build.sh ..." (mutation-1, total-1, no total-2, twice);
+  heavy-cancel.guards and heavy-cancel.test "bug 571 ..." (no exclusive-wait while a mutation run waits);
+  mutation-runner.guards "run-script-waits-for-a-held-slot..." (the holder takes total-1 and mutation-1, the cap of 1);
+  heavy-schedule.guards "a mutation run is a normal kind under its cap" (name only).
+- removed (they test only the deleted exclusive claim): heavy-slot.guards "a-waiting-mutation-holds-back-new-commands",
+  "514: an exclusive mutation claims total-1 to the larger of the total and 2 ...", isExclusive checks, the exclusive
+  claimer race and the exclusive-wait owner's own claim.
+New guards (heavy-slot-order.guards, "514 E half"): total 4 two mutations + two tests + third waits; totals 2/3/1; a new
+test starts while a mutation run waits; an older exclusive waiter or run keeps new starts out; the queue view.
+
+MERGE of feat/heavy-slots-514 (7e5c5b061, dbe4a2223, 948dbbf5f) into feat/heavy-slots-514-half, after commit 84a62263f.
+The working tree held this change uncommitted, so it was committed first (no stash), then merged. One conflict: the
+import line of src/heavy-queue.ts (this branch's holdsAlone/EXCLUSIVE_WAIT/slotOwner and the incoming overtakes import);
+both kept. No EXCLUSIVE_KINDS or isExclusive came back (search over src, test, host, scripts: none).
+GREEN on the merged tree:
+  heavy-slot.test.ts: 136 pass 0 fail SHORT_TEST exit=0 left=0
+  heavy-cancel.test.ts heavy-capacity-publisher.test.ts heavy-capacity.test.ts heavy-input-notice.test.ts heavy-order.test.ts heavy-queue.test.ts heavy-schedule.test.ts heavy-slots-web.test.ts heavy-slots.test.ts heavy-start.test.ts heavy-switch.test.ts heavy-turn.test.ts: 188 pass 0 fail SHORT_TEST exit=0 left=0
+  cli-doctor.test.ts cli-heavy.test.ts mutation-safe.test.ts tree-check.test.ts work-status-web.test.ts work-status.test.ts: 127 pass 0 fail SHORT_TEST exit=0 left=0
+  mutation-runner.test.ts: 23 pass 0 fail SHORT_TEST exit=0 left=0
+  bunx tsc --noEmit: EXIT=0
+  mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3518 missing=0 unchecked=47
+Moves: hs514-half-* (this work's temp folder for the anchor-list evidence, created by it) moved to the Trash at 2026-12-22 21:06:40 KST (TRASHED).
+
+== Review of feat/heavy-slots-514-half (d6814fbed), four minor points ==
+Merged feat/heavy-slots-514 at 8f42aa4ff (head subject "test(heavy-slots): script of the final gate ...") first: 54a77b466, no conflict.
+1. heavyQueue()'s cache key now holds the set of pids that go alone: an older copy's holder that takes total-2 changes no
+   other input, so the cards kept the old starts. heavy-queue.guards "514 E review: an older copy's holder that takes total-2 ...".
+2. A waiting mutation run without its record (.wait-<pid>.order.json) is an older copy's and goes alone. Shown from the code:
+   writeRunOrder publishes in one rename; acquire() writes the record before its wait marker and removes it after the marker;
+   the only other loss is publish()'s catch after a failed write (src/heavy-slot.ts acquire). After such a failure the waiter
+   shows as alone in the times of the view only: no claim reads `alone` (claims go by rank order, slotUsable and the
+   exclusive-wait folder). heavy-queue.guards "514 E review: a waiting mutation run without its own record ..." and
+   heavy-slot-order.guards "514 E review: a waiting mutation run whose record could not be written holds back no claim".
+   Open point: in that failure case the shown expected starts of the waiters behind it are later than they will be.
+3. src/heavy-slot.ts no longer imports DEFAULT_TOTAL.
+4. nestedExclusive() is nestedRefused() in src/heavy-slot.ts, scripts/mutation-run.ts and test/unit/heavy-slot.guards.ts
+   (also its mutation anchor). docs/patch-notes-next.md:1860 still names nestedExclusive; that file is not mine to edit.
+Changed fixture: heavy-slot-order.guards "514 E half: the queue view starts a mutation waiter ..." now gives waiter 122 its
+record, as this engine does; expectations unchanged.
+RED (new tests on the code before the change):
+✗ guard (unmutated) heavy queue: 514 E review: an older copy's holder that takes total-2 after the last view goes alone at once, not with the old times [5.38ms]
+✗ guard (unmutated) heavy queue: 514 E review: a waiting mutation run without its own record is an older copy's and goes alone; with the record it is this engine's [1.79ms]
+ 0 pass
+ 2 fail
+SHORT_TEST exit=1 left=0
+✓ heavy slot: 514 E review: a waiting mutation run whose record could not be written holds back no claim of another command [13.07ms]
+ 1 pass
+ 0 fail
+SHORT_TEST exit=0 left=0
+(The claim guard passes before and after: it holds an invariant the change must keep.)
+GREEN:
+  heavy-slot.test.ts: 137 pass 0 fail SHORT_TEST exit=0 left=0
+  heavy-cancel.test.ts heavy-capacity-publisher.test.ts heavy-capacity.test.ts heavy-input-notice.test.ts heavy-order.test.ts heavy-queue.test.ts heavy-schedule.test.ts heavy-slots-web.test.ts heavy-slots.test.ts heavy-start.test.ts heavy-switch.test.ts heavy-turn.test.ts: 190 pass 0 fail SHORT_TEST exit=0 left=0
+  cli-doctor.test.ts cli-heavy.test.ts mutation-safe.test.ts tree-check.test.ts work-status-web.test.ts work-status.test.ts: 127 pass 0 fail SHORT_TEST exit=0 left=0
+  mutation-runner.test.ts: 23 pass 0 fail SHORT_TEST exit=0 left=0
+  bunx tsc --noEmit: EXIT=0
+  mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3518 missing=0 unchecked=47
+Moves: hs514-review-* (this work's temp folder for the anchor-list evidence, created by it) moved to the Trash at 2026-12-22 21:23:32 KST (TRASHED).
+
+MERGED WITH THE WORKS THAT GO FIRST (root, 2026-12-22), feat/heavy-slots-514-next e8c0ddd03 plus this branch 87bbd4f20. It still waits for the overlap check.
+bunx tsc --noEmit: exit 0. MUTATION_ANCHORS checked=3584 missing=0 unchecked=48
+engine, 1 files: 137 pass | 0 fail | SHORT_TEST exit=0 left=0
+heavy, 12 files: 190 pass | 0 fail | SHORT_TEST exit=0 left=0
+cli, 8 files: 214 pass | 0 fail | SHORT_TEST exit=0 left=0
+cards, 10 files: 306 pass | 0 fail | SHORT_TEST exit=0 left=0
+runner, 2 files: 30 pass | 0 fail | SHORT_TEST exit=0 left=0
+documents, 7 files: 66 pass | 0 fail | SHORT_TEST exit=0 left=0
+web, 9 files: 203 pass | 0 fail | SHORT_TEST exit=0 left=0
+
+LIVE CHECK with this engine (root, 2026-12-22 21:28 to 21:3x KST), c8f4268a6, isolated gateway, one test slot of the known-good launcher
+task-18-heavy.ts: exit 0, 17 of 17 steps. Stop gate of main: 4a 557 ms exit 143, 4c 97 ms exit 143, 4d 439 ms exit 143, 4e 2 ms exit 143.
+The script has no step with two mutation runs at once; task-19-gate.ts shows that with real commands.
+
+MERGED AGAIN with feat/heavy-slots-514-next at 800039eed (687 at a3af6665a with bug 454). tsc exit 0.
+1 files: 137 pass | 0 fail | SHORT_TEST exit=0 left=0
+12 files: 190 pass | 0 fail | SHORT_TEST exit=0 left=0
+27 files: 527 pass | 0 fail | SHORT_TEST exit=0 left=0
+
+MERGED AGAIN with the stronger guards A and B, 687 at 4994dd981 and 454 at 0677974e3 (feat/heavy-slots-514-next 7e8555654). One conflict in heavy-queue.guards.ts: the new
+guards and those of this rule are both there; only the guard of the exclusive run, which this rule removes, is gone. tsc exit 0. MUTATION_ANCHORS checked=3586 missing=0 unchecked=48
+1 files:  137 pass |  0 fail | SHORT_TEST exit=0 left=0
+12 files:  212 pass |  0 fail | SHORT_TEST exit=0 left=0
+7 files:  168 pass |  0 fail | SHORT_TEST exit=0 left=0

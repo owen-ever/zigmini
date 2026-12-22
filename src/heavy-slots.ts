@@ -4,11 +4,6 @@ import { runtimeHome, type Env } from "./runtime/paths.ts";
 
 export const KINDS = ["android", "test", "mutation", "omo-check", "build"] as const;
 export type Kind = typeof KINDS[number];
-/**
- * The kinds that run alone (bug 461). Here rather than in the engine so the engine and the queue view (src/heavy-queue.ts)
- * read one list without importing each other.
- */
-export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 export const SLOT_INFO_FILE = "info.json";
 /** Work 567c0b80: the limit and deadline of the run that holds a slot, written beside info.json in the same claim. */
 export const SLOT_RUN_FILE = "run.json";
@@ -235,11 +230,17 @@ function readInputChanged(path: string): string | null {
 }
 
 /**
- * The kind of a holder without a readable kind slot: a pid that owns total-1 and total-2 is an exclusive mutation run, of
- * this code or an older copy (src/heavy-slot.ts holds the same rule), since every other run takes one total slot.
+ * How a copy from before improvement 514 E holds an exclusive mutation run: one pid owns total-1 and total-2 (bug 461). This
+ * engine never runs anything alone any more; the rule stays because such a copy may still run beside it, and then nothing
+ * else may start. The engine, the queue view and the reader below share it.
  */
+export function holdsAlone(slots: readonly string[]): boolean {
+	return slots.includes("total-1") && slots.includes("total-2");
+}
+
+/** The kind of a holder without a readable kind slot: an older copy's exclusive run is a mutation run. */
 function exclusiveKind(slots: readonly string[]): Kind | null {
-	return slots.includes("total-1") && slots.includes("total-2") ? "mutation" : null;
+	return holdsAlone(slots) ? "mutation" : null;
 }
 
 /** A strictly valid end record: the display record plus exactly the five end keys. */

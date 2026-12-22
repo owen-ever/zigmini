@@ -155,10 +155,11 @@ test("bug 608: heavy mutation -- build.sh mutation and build.sh mutation alone r
 	try {
 		for (const argv of [["bun", s.heavy, "run", "mutation", "--", "bash", s.build, "mutation", "1"], ["bash", s.build, "mutation", "1"]]) {
 			expect({ argv, code: s.spawn(argv).exitCode }).toEqual({ argv, code: 0 });
-			expect(s.seen()).toEqual(["slot=mutation", "mutation-1", "total-1", "total-2"]);
+			// Improvement 514 E: a mutation run takes one total slot, as every other kind does.
+			expect(s.seen()).toEqual(["slot=mutation", "mutation-1", "total-1"]);
 		}
 		expect(s.spawn(["bun", s.heavy, "run", "mutation", "--", "bash", s.build, "test"]).exitCode).toBe(0);
-		expect(s.seen()).toEqual(["slot=android", "mutation-1", "total-1", "total-2"]);
+		expect(s.seen()).toEqual(["slot=android", "mutation-1", "total-1"]);
 		expect(hs.holders(join(s.dir, "home/heavy-slots"))).toEqual([]);
 	} finally {
 		rmSync(s.dir, { recursive: true, force: true });

@@ -155,8 +155,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const view = q.heavyQueue(dir, { holders: [], waiting: waits, ended: [] }, NOW);
 		expect(view.waiting.map((item) => [item.wait.pid, item.prioritized]).sort(([a], [b]) => Number(a) - Number(b))).toEqual([[21, true], [22, false], [23, false], [24, false]]);
 	}) },
-	{ name: "while mutation is exclusive, a mutation waiter waits for an empty pool and holds back the test behind it", run: ({ queue: q, schedule: s }) => inDir((dir) => {
-		// Follows the engine's EXCLUSIVE_KINDS (src/heavy-slot.ts); the empty list is a guard of schedule() in heavy-schedule.guards.ts.
+	{ name: "514 E review: an older copy's holder that takes total-2 after the last view goes alone at once, not with the old times", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		s.writeRunOrder(join(dir, s.runOrderName(42)), { v: 1, key: "k42", files: null, passedBy: 0 });
+		const first = q.heavyQueue(dir, { holders: [holder(41, 10, { kind: "mutation", slots: ["mutation-1", "total-1"] })], waiting: [wait(42, 5)], ended: [] }, NOW);
+		const both = { holders: [holder(41, 10, { kind: "mutation", slots: ["mutation-1", "total-1", "total-2"] })], waiting: [wait(42, 5)], ended: [] };
+		expect([times(first).waiting, times(q.heavyQueue(dir, both, NOW + 1_000, first)).waiting]).toEqual([[[42, 1, NOW, null]], [[42, 1, null, null]]]);
+	}) },
+	{ name: "514 E review: a waiting mutation run without its own record is an older copy's and goes alone; with the record it is this engine's", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		history(s, dir, 30);
+		s.writeRunOrder(join(dir, s.runOrderName(53)), { v: 1, key: "k53", files: null, passedBy: 0 });
+		const snapshot: HeavySnapshot = { holders: [holder(51, 10)], waiting: [wait(52, 6, { kind: "mutation" }), wait(53, 4)], ended: [] };
+		const older = times(q.heavyQueue(dir, snapshot, NOW)).waiting.map(([pid, , start]) => [pid, start]);
+		s.writeRunOrder(join(dir, s.runOrderName(52)), { v: 1, key: "k52", files: null, passedBy: 0 });
+		const newer = times(q.heavyQueue(dir, snapshot, NOW)).waiting.map(([pid, , start]) => [pid, start]);
+		expect([older, newer]).toEqual([[[52, NOW + 20 * MIN], [53, null]], [[52, NOW], [53, NOW + 20 * MIN]]]);
+	}) },
+	{ name: "an older copy's exclusive waiter waits for an empty pool and holds back the test behind it", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		// Improvement 514 E: only a copy from before 514 E still waits to run alone; its exclusive-wait folder names the waiter.
+		mkdirSync(join(dir, "exclusive-wait"));
+		writeFileSync(join(dir, "exclusive-wait", "pid"), "31\n");
 		history(s, dir, 30);
 		s.writeRunOrder(join(dir, s.runOrderName(31)), { v: 1, key: "km", files: 3, passedBy: 0 });
 		const snapshot: HeavySnapshot = { holders: [holder(5, 10)], waiting: [wait(31, 6, { kind: "mutation", command: "bun run test:mutation" }), wait(32, 4)], ended: [] };
