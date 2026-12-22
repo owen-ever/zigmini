@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-terminal-handles.contract.test.ts:
+(pass) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill [949.99ms]
+(pass) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events [4182.56ms]
+(pass) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill [732.98ms]
+(pass) QA-T13-A targets: RPC all, another session, a task id and a watch outside the agent's paths are refused before anything is watched [2406.78ms]
+T13_RESTART_SAVED [{"id":"mon_EEPXDQ1XC5H04BY9","kind":"command","suspended":true},{"id":"mon_336QJP7CYRNQN26E","kind":"file","suspended":true},{"id":"mon_RFMRQ1NHNMR2N9MR","kind":"rpc","suspended":true}]
+(pass) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [6865.86ms]
+T13_RESTART_SAVED [{"id":"mon_336QJP7CYRNQN26E","kind":"file","suspended":true},{"id":"mon_RFMRQ1NHNMR2N9MR","kind":"rpc","suspended":true},{"id":"mon_EEPXDQ1XC5H04BY9","kind":"command","suspended":true}]
+T13_RESTART_SAVED [{"id":"mon_336QJP7CYRNQN26E","kind":"file","suspended":true},{"id":"mon_RFMRQ1NHNMR2N9MR","kind":"rpc","suspended":true},{"id":"mon_EEPXDQ1XC5H04BY9","kind":"command","suspended":true}]
+(pass) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [8976.12ms]
+T13_RESTART_SAVED [{"id":"mon_RFMRQ1NHNMR2N9MR","kind":"rpc","suspended":true},{"id":"mon_EEPXDQ1XC5H04BY9","kind":"command","suspended":true},{"id":"mon_T6WWV5A25WE9A9KV","kind":"file","suspended":true}]
+(pass) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart [4578.25ms]
+T13_RESTART_SAVED [{"id":"mon_RFMRQ1NHNMR2N9MR","kind":"rpc","suspended":true},{"id":"mon_EEPXDQ1XC5H04BY9","kind":"command","suspended":true}]
+(pass) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started [2505.71ms]
+AGENT_ISOLATION_T13_EVIDENCE {"engine":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-5db751fcaff557e1/omo/5.1.79-zgw.14 (E2 5.1.79 revision 14 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch, omo-5.1.79-rpc-login.patch, omo-5.1.79-detached-child-answer.patch, omo-5.1.79-fallback-restore.patch, omo-5.1.79-opus-5-6.patch, omo-5.1.79-sonnet-5-6.patch; candidate manifest sha256 82e7252cc19679b9e57217aa1a29855302eef2fa0e701301d3fd7e3416d7e62c)","evidence":[{"id":"QA-T13-H/tool-bash_input+bash_output+bash_resize+kill_bash","input":"echoed","resize":"100x30","killed":1,"left":0},{"id":"QA-T13-H/tool-monitor","command":"line delivered","file":"modify delivered","rpc":["children","self"]},{"id":"QA-T13-F/stale-handle","refused":["output","input","resize","kill","rearm"],"killAll":{"own":1,"other":0}},{"id":"QA-T13-A/rpc-all-content-mirror+path","refused":["all","other","task","outside-path"],"mirrored":0},{"id":"QA-T13-H/restore","digestAfterActivation":true,"restored":["command","file","rpc"],"pidReuse":"unrelated process untouched"},{"id":"QA-T13-F/pre-activation-abort","startedBeforeActivation":0,"restoredAfter":3,"restoredFileEvent":"delivered"},{"id":"QA-T13-A/path-swap","file":"lost","reason":"agent_monitor_path_denied"},{"id":"QA-T13-F/revoke-restore-rearm","restored":0,"processes":0,"rearm":"blocked"}]}
+T13_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+
+ 8 pass
+ 0 fail
+ 48 expect() calls
+Ran 8 tests across 1 file. [45.98s]

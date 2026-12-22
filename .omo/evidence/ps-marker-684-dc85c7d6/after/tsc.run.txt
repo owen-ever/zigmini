@@ -1,0 +1,4 @@
+test/unit/process-markers.guards.ts(64,46): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+      Type 'undefined' is not assignable to type 'string'.

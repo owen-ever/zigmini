@@ -1,0 +1,16 @@
+# 2026-12-22 19:38:57 KST, final tree, clean environment
+$ bunx tsc --noEmit
+TSC_EXIT 0
+$ bun test test/unit/process-markers.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/process-markers.test.ts:
+(pass) bug 684 process marker guard: a process of this run is counted once by its marker, and not after it ended [172.36ms]
+(pass) bug 684 process marker guard: another run's process with the same kind of marker is never counted for this run [195.51ms]
+(pass) bug 684 process marker guard: the counting process itself is never counted, even when its own command line names the marker [60.53ms]
+(pass) bug 684 process marker guard: run ids have nine digits over the whole range, so a marker can be a sleep fraction and runs rarely share one [2.19ms]
+
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [480.00ms]
+GUARDS_EXIT 0

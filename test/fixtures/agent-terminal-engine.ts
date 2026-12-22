@@ -24,6 +24,7 @@ import { boundEngineCommand, engineBinding, engineCommands, enginePolicy, pushSe
 import { BRIDGE_EXTENSIONS, buildEngineClone, managedAgentContext, OWNER } from "./agent-tool-engine.ts";
 import { definition } from "./agent-control.ts";
 import { testTrashEnv } from "./owned-temp.ts";
+import { processesNaming } from "./process-markers.ts";
 import { responseEvents } from "./attachments/engine/runtime.ts";
 
 export const TERMINAL_WAIT_MS = 60_000;
@@ -56,13 +57,6 @@ export type Frame = Record<string, unknown>;
 const killPid = (pid: number, signal: NodeJS.Signals = "SIGKILL") => {
 	try { process.kill(pid, signal); } catch (error) { if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) throw error; }
 };
-/** The processes whose command line names `marker` (this world's temp root, or a test's unique command token), this process excluded. */
-export function processesNaming(marker: string): number[] {
-	return Bun.spawnSync(["ps", "-axww", "-o", "pid=,command="]).stdout.toString().split("\n").flatMap((line) => {
-		const match = /^\s*(\d+)\s+(.*)$/.exec(line);
-		return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];
-	});
-}
 
 /**
  * One world: its folders, the candidate engine clone (E2 + the candidate manifest's patches), a real Store, the Hub's bindings and the

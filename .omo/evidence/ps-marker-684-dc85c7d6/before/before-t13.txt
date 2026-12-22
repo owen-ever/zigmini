@@ -1,0 +1,5 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "30" -- bash "~/Documents/zigmini-output/tmp/repro684-dc85c7d6/before-t13.sh" "~/Developer/zigmini-gateway-wt/ps-marker-684-before-dc85c7d6" "~/Developer/zigmini-gateway-wt/ps-marker-684-dc85c7d6/.omo/evidence/ps-marker-684-dc85c7d6/before"
+BEFORE markers=0 at 19:36:28
+C1_EXIT 1
+C2_EXIT 1
+AFTER markers=0 at 19:37:52
