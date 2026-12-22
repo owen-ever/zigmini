@@ -13,12 +13,12 @@ Command: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation --clean-env --l
 
 - test/mutation/decision-reconcile.test.ts, seed 139392871: 15/16. Survivor: src/work.ts:1543 equality-flip, `unresolvedWorkDecisions(work.id) === 0` to `!== 0`.
 - Cause (confirmed, code): the line is the bug 671 change inside the bug 113 disconnect region. No guard of that file had a work that waits for input, so neither branch of the new condition was observed. Not an equivalent mutant: it brings bug 671 back.
-- Fix: a new guard in test/unit/decision-reconcile.guards.ts (bug 671: a disconnect keeps a work that waits for the answer to its open question waiting, and cuts off one with no open decision). It passes on the fixed code (11 pass, 0 fail) and fails on the src of origin/dev cb891beec, before the 671 fix.
-- Reruns of that file only (main command 42; the other files passed and were not run again):
-  - MUTATION_RESULT seed=139392871 killed=16/16 ms=3510
-  - MUTATION_RESULT seed=162906583 killed=16/16 ms=3335
-  - MUTATION_RESULT seed=1389117371 killed=16/16 ms=3663
-  - The survivor of seed 139392871 is now killed by the new guard (killedBy: bug 671 ...).
+- Fix: a new guard in test/unit/decision-reconcile.guards.ts (bug 671: a disconnect keeps a work that waits for the answer to its open question waiting, and cuts off a running one with an open question). It passes on the fixed code (11 pass, 0 fail) and fails on the src of origin/dev cb891beec, before the 671 fix (the waiting work becomes unknown/omo_disconnected). The first version of the guard set a waiting work without a decision through observeWork, which only takes running or unknown (tsc error TS2345); no store path reaches that state (a question report needs a decision, bug 24), so the second case is now a running work with an open question. bunx tsc --noEmit exits 0 after the change.
+- Reruns of that file only, with the final guard (main command 42; the other files passed and were not run again):
+  - MUTATION_RESULT seed=139392871 killed=16/16 (the same seed as the failing run; the seed is passed after `--`, since --clean-env drops ZGW_MUTATION_SEED)
+  - MUTATION_RESULT seed=718668830 killed=16/16 (new seed)
+  - In both runs the equality-flip `=== 0` to `!== 0` of src/work.ts:1543 is killed by the new bug 671 guard.
+  - Earlier reruns with the first guard version: seeds 139392871, 162906583, 1389117371, all 16/16 (records kept in mutation/).
 
 ## Per file (seed and result as printed)
 

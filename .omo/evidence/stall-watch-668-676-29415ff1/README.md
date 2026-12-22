@@ -37,4 +37,4 @@ Design: `docs/work-watcher-design.md` (`19918f8be`, wording in `ae96b3d33`). Mut
 - `test:all` at c76674105 (origin/dev cb891beec + this work): exit 0, 8195 pass, 0 fail (`test-all-c76674105.txt`).
 - Mutation run before the merge, selection seed 1223417319: 105 files, 104 passed. One survivor in the bug 113 file
   (`decision-reconcile`, seed 139392871) on the bug 671 line; a new guard in `test/unit/decision-reconcile.guards.ts` kills it
-  (same seed 16/16, seeds 162906583 and 1389117371 16/16). Details: `mutation.md`, raw records: `mutation/`.
+  (same seed 16/16, new seed 718668830 16/16). Details: `mutation.md`, raw records: `mutation/`.
