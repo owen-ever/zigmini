@@ -350,6 +350,7 @@ const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 const capacityPublisher = new HeavyCapacityPublisher({
 	dir: heavySlotsDir(process.env), sample: () => sampleHost(runtime.home), snapshot: () => heavySlots.snapshot(),
 	works: () => openWorks(store), priorities: () => heavyOrder.priorities(), now: Date.now, log: (line) => console.error(line),
+	published: () => workStatus.schedule(),
 	platform: process.platform, pid: process.pid,
 });
 // Improvement 514 todo 22: the operator's order of waiting heavy commands, set by main's zgw_heavy_order.

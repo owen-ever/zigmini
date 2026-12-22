@@ -68,6 +68,8 @@ export interface PublisherDeps {
 	readonly priorities: () => ReadonlyMap<string, number>;
 	readonly now: () => number;
 	readonly log: (line: string) => void;
+	/** Something the cards show may have changed without a slot change: the total, its reason, the order or a passed time. */
+	readonly published: () => void;
 	readonly platform: string;
 	readonly pid: number;
 	readonly every?: (tick: () => void, ms: number) => () => void;
@@ -123,12 +125,16 @@ export class HeavyCapacityPublisher {
 		}
 		this.enabled = true;
 		if (this.inFlight) {
-			if (this.deps.now() - this.inFlight.since <= STALE_MS) return this.inFlight.promise;
+			if (this.deps.now() - this.inFlight.since <= STALE_MS) {
+				this.deps.published();
+				return this.inFlight.promise;
+			}
 			this.fail("capacity", new Error("the sample has not answered"));
 		}
 		const generation = ++this.generation;
 		const promise = this.publish(generation).finally(() => {
 			if (generation === this.generation) this.inFlight = null;
+			this.deps.published();
 		});
 		this.inFlight = { promise, since: this.deps.now() };
 		return promise;
@@ -144,6 +150,7 @@ export class HeavyCapacityPublisher {
 			if (key !== this.orderKey) {
 				writeWorkOrder(dir, order);
 				this.orderKey = key;
+				this.deps.published();
 			}
 			this.ok("order");
 		} catch (error) {
@@ -195,6 +202,7 @@ export class HeavyCapacityPublisher {
 		this.logged = null;
 		this.orderKey = null;
 		this.ok("off");
+		this.deps.published();
 	}
 
 	private fail(what: string, error: unknown): void {

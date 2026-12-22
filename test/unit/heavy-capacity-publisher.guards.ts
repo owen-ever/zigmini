@@ -72,7 +72,7 @@ export function rig(m: Modules["publisher"], home: string, overrides: Partial<Pu
 			return hostSample(r.sample);
 		},
 		snapshot: () => r.snapshot, works: () => r.works, priorities: () => r.priorities, now: () => r.clock,
-		log: (line) => r.logs.push(line), platform: "darwin", pid: 4242,
+		log: (line) => r.logs.push(line), published: () => {}, platform: "darwin", pid: 4242,
 		every: (tick, ms) => {
 			r.timer = tick;
 			r.intervals.push(ms);
@@ -361,6 +361,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const bad = m.workOrder(snap([], [wait(16, "test", { session: "bad.jsonl" })]), { works, priorities: new Map(), sessionId: () => null });
 		expect([...bad]).toEqual([[16, { startedAt: NOW - 16_000, createdAt: null, priority: null }]]);
 	} },
+	{ name: "the cards are told after every sample, failed or not, after a new order and once when the switch goes off", run: ({ publisher: m }) => inHome(async (home) => {
+		const seen: string[] = [];
+		const r = rig(m, home, { published: () => seen.push(`${readCapacity(r.dir, r.clock).source}:${[...readWorkOrder(r.dir).values()].map((entry) => entry.priority)}`) });
+		switchOn(r.dir);
+		r.works = [{ id: "w1", sessionPath: join(home, "top.jsonl"), createdAt: iso(NOW - 60_000) }];
+		r.snapshot = snap([], [wait(11, "test", { session: "top.jsonl" })]);
+		await r.publisher.tick();
+		expect(seen.at(-1)).toBe("published:");
+		seen.length = 0;
+		await tickAfter(r);
+		expect(seen).toEqual(["published:"]);
+		r.priorities = new Map([["w1", 0]]);
+		r.publisher.publishOrder();
+		r.publisher.publishOrder();
+		expect(seen).toEqual(["published:", "published:0"]);
+		r.sample = new Error("no vm_stat");
+		await tickAfter(r, STALE_MS + 1);
+		expect(seen.slice(2)).toEqual(["default:0"]);
+		switchOff(r.dir);
+		await r.publisher.tick();
+		await r.publisher.tick();
+		expect(seen.slice(3)).toEqual(["default:"]);
+	}) },
+	{ name: "the cards are told that the file went stale while a sample hangs", run: ({ publisher: m }) => inHome(async (home) => {
+		const seen: string[] = [];
+		let calls = 0;
+		const r = rig(m, home, {
+			sample: () => ++calls === 1 ? Promise.resolve(hostSample()) : new Promise<CapacitySample>(() => {}),
+			published: () => seen.push(readCapacity(r.dir, r.clock).source),
+		});
+		switchOn(r.dir);
+		await r.publisher.tick();
+		r.clock += SAMPLE_MS;
+		void r.publisher.tick();
+		seen.length = 0;
+		r.clock += STALE_MS;
+		void r.publisher.tick();
+		expect([calls, seen]).toEqual([2, ["default"]]);
+	}) },
 	{ name: "the work order file is written on a change of waiters or priorities, only while on", run: ({ publisher: m }) => inHome(async (home) => {
 		const r = rig(m, home);
 		switchOn(r.dir);

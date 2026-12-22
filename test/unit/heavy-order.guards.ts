@@ -91,7 +91,7 @@ export async function open(m: Modules, home: string) {
 	const publisher = new m.publisher.HeavyCapacityPublisher({
 		dir, sample: async () => sample(), snapshot: () => r.snapshot, works: () => m.publisher.openWorks(store),
 		priorities: () => order!.priorities(), now: () => r.clock, log: (line) => r.logs.push(line), platform: "darwin", pid: 4242,
-		every: () => () => {},
+		published: () => {}, every: () => () => {},
 	});
 	order = new m.order.HeavyOrder({ store, dir, snapshot: () => r.snapshot, publish: () => publisher.publishOrder(), now: () => r.clock, log: (line) => r.logs.push(line) });
 	await publisher.tick();
