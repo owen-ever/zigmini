@@ -21,8 +21,8 @@ export interface Modules {
 	readonly recovery: typeof RecoveryModule;
 }
 
-const T0 = Date.parse("2026-12-21T00:00:00.000Z");
-const MIN = 60_000;
+export const T0 = Date.parse("2026-12-21T00:00:00.000Z");
+export const MIN = 60_000;
 const RealDate = Date;
 
 /** The store, the slot reader and the watcher all read the wall clock, so the whole case runs on one fake one. */
@@ -38,9 +38,9 @@ function fakeClock() {
 	return { now: () => now, at: (minute: number) => { now = T0 + minute * MIN; }, restore: () => { globalThis.Date = RealDate; } };
 }
 
-interface Work { readonly id: string; readonly path: string; readonly file: string; readonly sid: string }
+export interface Work { readonly id: string; readonly path: string; readonly file: string; readonly sid: string }
 type Background = readonly { readonly source: string; readonly activeCount: number }[];
-const TERMINAL: Background = [{ source: "terminal", activeCount: 1 }];
+export const TERMINAL: Background = [{ source: "terminal", activeCount: 1 }];
 
 /** The engine side of the real WorkRouter: one state for every session, and the entries each session file holds. */
 class Engine {
@@ -65,7 +65,7 @@ class Engine {
 	}
 }
 
-function world(m: Modules) {
+export function world(m: Modules) {
 	const clock = fakeClock();
 	const home = mkdtempSync(join(tmpdir(), "zgw-watch-verdict-"));
 	const slotDir = join(home, "heavy-slots");
@@ -199,12 +199,16 @@ function world(m: Modules) {
 			return store.submitDecision(id, { expectedRevision: card.revision, submissionId: crypto.randomUUID(), mode: "answer",
 				response: { answers: { q: { selected: ["A"] } } }, liveBinding: { sourceSessionPath: card.sourceSessionPath!, sourceRequestId: card.sourceRequestId } });
 		},
-		/** The operator answers the work's broken card with "keep waiting". */
-		keepWaiting(work: Work) {
+		/**
+		 * The operator answers the work's broken card with "keep waiting" through the store's answer path, which records when; main
+		 * receives the answer at once, or with [received] false only when the test delivers it later (bug 669).
+		 */
+		keepWaiting(work: Work, received = true) {
 			const card = store.workBrokenCards("main", work.id).at(-1)!;
-			const sent = store.submitDecision(card.id, { expectedRevision: card.revision, submissionId: crypto.randomUUID(), mode: "resume",
+			const { decision } = store.claimDecision(card.id, { expectedRevision: card.revision, submissionId: crypto.randomUUID(), mode: "resume",
 				response: { answers: { action: { selected: [(card.payload as { choices: { wait: string } }).choices.wait] } } } });
-			store.transitionDecision(sent.id, sent.revision, { status: "delivered", reason: "answered" });
+			if (received) store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "answered" });
+			return decision.id;
 		},
 		deliver: (id: string) => store.transitionDecision(id, store.getDecision(id)!.revision, { status: "delivered", reason: "live_receipt" }),
 		dismiss(id: string) {
@@ -250,6 +254,8 @@ function world(m: Modules) {
 			await m.recovery.recoverWorks({ main: Promise.resolve(), current: () => true, watcher, works: router, report: (error) => { throw error; } });
 			await w.settled();
 		},
+		/** Bug 669: the router reads the work's state and new entries, as it does after a turn; the next read starts after them. */
+		read: async (work: Work) => { await router!.reconcile(work.id); },
 		/** A work the connected engine runs from its start, so the reconnect that opened the connection says nothing about it. */
 		async connected(name?: string): Promise<Work> {
 			if (!router) await w.reconnect({ gateway: true });
@@ -267,15 +273,15 @@ function world(m: Modules) {
 	};
 	return w;
 }
-type World = ReturnType<typeof world>;
+export type World = ReturnType<typeof world>;
 
-const guard = (name: string, body: (w: World, m: Modules) => void | Promise<void>): Guard<Modules> => ({ name, run: async (m) => {
+export const guard = (name: string, body: (w: World, m: Modules) => void | Promise<void>): Guard<Modules> => ({ name, run: async (m) => {
 	const w = world(m);
 	try { await body(w, m); } finally { w.close(); }
 } });
 
-const NOTICE = { instructions: "merged", notice: "merge" };
-const NO_REPORT = { instructions: "wait", report: "none" };
+export const NOTICE = { instructions: "merged", notice: "merge" };
+export const NO_REPORT = { instructions: "wait", report: "none" };
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	guard("bug 646: a sub-task goes on after its heavy command ended, so nothing tells main the work stopped", (w) => {
@@ -714,7 +720,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "if (details.source === ERROR_SOURCE) {" },
 	{ file: WATCH, anchor: "private keepError(workId: string" },
 	{ file: WATCH, anchor: "entriesRead(workId: string, entries" },
-	{ file: WATCH, anchor: "if (wasActive && !engineActive(live)) live.waitEndedAt = now;", lines: 1 },
+	{ file: WATCH, anchor: "if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now);", lines: 1 },
 	{ file: WATCH, anchor: "live.lifecycle = { quiet, at: now, state };", lines: 2 },
 	{ file: WATCH, anchor: "// A new run ends the error of the one before it", lines: 2 },
 	{ file: WATCH, anchor: "private endError(workId: string" },

@@ -28,7 +28,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-watch.ts", anchor: "function stopItems(value: unknown)" },
 	{ file: "src/work-watch.ts", anchor: "export function ownedStopReceipt(answer: unknown)" },
 	{ file: "src/work-watch.ts", anchor: "function storedStopReceipt(" },
-	{ file: "src/work-watch.ts", anchor: "private setLifecycle(live: Live" },
+	{ file: "src/work-watch.ts", anchor: "private setLifecycle(workId: string, live: Live" },
 	{ file: "src/work-watch.ts", anchor: "\tlifecycle(workId: string, lifecycle: unknown): void {" },
 	{ file: "src/work.ts", anchor: "private recordStopReceipt(" },
 	{ file: "src/store.ts", anchor: "const lateSuccess = ", lines: 2 },

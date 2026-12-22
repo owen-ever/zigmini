@@ -1,0 +1,66 @@
+# env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env --limit 150 -- bun run test:all
+# tested commit a313c4958 (origin/dev f44e3bd5e merged), started 2026-12-22 16:08 KST; work 679 (session 90a10853) ran test:all on a tree with this branch from 16:08:32 KST at the same time
+TREE_CHECK before rows=0
+ 7366 pass
+ 0 fail
+TEST_SPLIT shared files=445 exit=0
+ 8 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 11 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+ 4 pass
+ 0 fail
+ 22 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 610 pass
+ 1 skip
+ 3 fail
+TEST_SPLIT shared files=155 exit=1
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TREE_CHECK result clean
+TESTALL_EXIT 1
+# failures (each printed twice by bun):
+(fail) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [1899.19ms]
+(fail) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [5567.28ms]
+(fail) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [68065.77ms]
+# failing assertions:
+133 | 		expect(processesNaming("FT_LATE_BG")).toEqual([]);
+206 | 		expect(processesNaming(TICK)).toHaveLength(1);
+218 | 	expect(processesNaming(TICK)).toEqual([]);
