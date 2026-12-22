@@ -81,6 +81,45 @@ function waitOnce(w: World, work: Work, source: "lifecycle" | "children"): void 
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	guard("bug 668: a status request answered with a question gets its ten minutes from the answer, not a breakdown at once", (w) => {
+		const { work, card } = askedBack(w);
+		w.every(150, 199);
+		w.clock(200);
+		w.answer(card);
+		w.deliver(card);
+		w.every(200, 209);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[], [], 1]);
+		w.every(210, 230);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[210, "status_request_unanswered"]], ["pending"], 1]);
+	}),
+	guard("bug 668: the same when the operator deletes the answered card whose receipt was lost", (w) => {
+		const { work, card } = askedBack(w);
+		w.clock(150);
+		w.answer(card);
+		w.store.transitionDecision(card, w.store.getDecision(card)!.revision, { status: "needs_review", reason: "receipt_unknown" });
+		w.every(150, 199);
+		strictEqual(w.state(work), "waiting_input/decision_pending");
+		w.clock(200);
+		w.dismiss(card);
+		w.every(200, 209);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[], []]);
+		w.every(210, 230);
+		deepStrictEqual(w.alerts(work), [[210, "status_request_unanswered"]]);
+	}),
+	guard("bug 668: a background command the work started after the status request ends, and the work gets its ten minutes from the end", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_human");
+		w.every(1, 10);
+		w.clock(11);
+		w.turn(work, "waiting_background", { background: TERMINAL });
+		w.every(11, 39);
+		w.clock(40);
+		w.lifecycle(work, "waiting_human");
+		w.every(40, 49);
+		deepStrictEqual([w.alerts(work), w.requests.length], [[], 1]);
+		w.every(50, 60);
+		deepStrictEqual(w.alerts(work), [[50, "status_request_unanswered"]]);
+	}),
 	guard("bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it", async (w) => {
 		const work = await w.connected();
 		w.clock(1);
@@ -145,6 +184,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 const WATCH = "src/work-watch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: WATCH, anchor: "const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (!live) this.endInputWait(decision.workId", lines: 1 },
 	{ file: "src/work.ts", anchor: "if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions", lines: 1 },
 ];

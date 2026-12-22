@@ -694,7 +694,9 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	if (stall.held !== null) return { state: "waiting", reason: `heavy_${stall.held.state}`, note: slotNote(stall.held), since: stoppedAt, next: stall.next };
 	if (active === true) return { state: "waiting", reason: "session_active", note: say(NOTE_SESSION_ACTIVE), since: stoppedAt, next: stall.next };
 	if (isStatusRequest(command)) {
-		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
+		// Bug 668: what explained the stop after the request ended (a question the work asked back, its background wait), so the work gets
+		// its time to answer from that end, as before the request (5.2 principle 2).
+		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));
 		const brokenAt = at + config.reportResponseMs;
 		if (now >= brokenAt) {
 			return {
