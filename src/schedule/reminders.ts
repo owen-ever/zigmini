@@ -18,15 +18,11 @@ export interface ReminderPayload {
 /** A sent notice no phone acked is offered again on an app's hello for this long. */
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
 
-function offsetMinutes(offset: string): number {
-	const m = /^([+-])(\d{2}):(\d{2})$/.exec(offset);
-	return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
-}
-
 /** `at` as local time with its offset in the zone, e.g. "2026-09-28T04:00:00+09:00". */
 function localStart(at: number, timeZone: string): string {
 	const offset = utcOffset(timeZone, at);
-	return `${new Date(at + offsetMinutes(offset) * 60_000).toISOString().slice(0, 19)}${offset}`;
+	// The epoch's midnight at that offset is minus the offset in milliseconds.
+	return `${new Date(at - Date.parse(`1970-01-01T00:00:00${offset}`)).toISOString().slice(0, 19)}${offset}`;
 }
 
 /**

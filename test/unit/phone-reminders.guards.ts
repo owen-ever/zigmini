@@ -105,7 +105,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/schedule/reminders.ts", anchor: "const RESEND_WINDOW_MS", lines: 1 },
-	{ file: "src/schedule/reminders.ts", anchor: "function offsetMinutes(" },
 	{ file: "src/schedule/reminders.ts", anchor: "function localStart(" },
 	{ file: "src/schedule/reminders.ts", anchor: "\tnotify(" },
 	{ file: "src/schedule/reminders.ts", anchor: "\tpending(" },
