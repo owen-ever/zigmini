@@ -166,7 +166,8 @@ export const PS_OUTPUT = `  PID  PPID    RSS
 
 const HOST_OS = {
 	availableParallelism: () => 14,
-	loadavg: () => [1.5, 2.25, 3],
+	cpus: () => [{ times: { user: 100, nice: 1, sys: 40, idle: 800, irq: 2 } }, { times: { user: 300, nice: 0, sys: 60, idle: 200, irq: 0 } }],
+	loadavg: () => { throw new Error("os_loadavg_used"); },
 	freemem: () => { throw new Error("os_freemem_used"); },
 };
 const HOST_STATFS = (_path: string) => ({ bavail: 19653696, bsize: 4096 });
@@ -174,7 +175,7 @@ const HOST_STATFS = (_path: string) => ({ bavail: 19653696, bsize: 4096 });
 /** Injected runner: replies per command, or fails when a reply is null. */
 function hostRun(calls: string[], overrides: Readonly<Record<string, string | null>> = {}) {
 	const replies: Record<string, string | null> = {
-		"/usr/sbin/sysctl -n hw.perflevel0.physicalcpu": "10\n", "/usr/sbin/sysctl -n hw.memsize": "25769803776\n",
+		"/usr/sbin/sysctl -n hw.memsize": "25769803776\n",
 		"/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level": "1\n", "/usr/bin/vm_stat": VM_OUTPUT,
 		"/usr/sbin/sysctl vm.swapusage": SWAP_OUTPUT.replace("4533.44M", "4201.69M"), ...overrides,
 	};
@@ -255,13 +256,13 @@ export const RESOURCE_GUARDS: readonly Guard<Modules>[] = [
 		expect(calls).toHaveLength(5);
 		expect((await r.sampleResources(523, null, run)).newTreeRss).toBeNull();
 	} },
-	{ name: "host sampler returns exact numbers from injected probes and never reads os.freemem", run: async ({ resource: r }) => {
+	{ name: "host sampler returns exact numbers from injected probes and never reads os.freemem or the load average", run: async ({ resource: r }) => {
 		const calls: string[] = [];
 		const result = await r.sampleHost("/runtime-home", hostRun(calls), HOST_OS, HOST_STATFS);
-		expect(result).toEqual({ logicalCores: 14, perfCores: 10, load1: 1.5, load5: 2.25, memBytes: 24 * G,
+		expect(result).toEqual({ logicalCores: 14, cpu: { idleMs: 1_000, totalMs: 1_503 }, memBytes: 24 * G,
 			pressureLevel: 1, availableBytes: 438189 * 16384, swapUsedBytes: 4201.69 * 1024 ** 2, diskFreeBytes: 19653696 * 4096 });
 		expect([...calls].sort()).toEqual([
-			"/usr/bin/vm_stat", "/usr/sbin/sysctl -n hw.memsize", "/usr/sbin/sysctl -n hw.perflevel0.physicalcpu",
+			"/usr/bin/vm_stat", "/usr/sbin/sysctl -n hw.memsize",
 			"/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level", "/usr/sbin/sysctl vm.swapusage",
 		]);
 	} },
@@ -271,9 +272,7 @@ export const RESOURCE_GUARDS: readonly Guard<Modules>[] = [
 		expect(error).toBeInstanceOf(r.ResourceParseError);
 		expect((error as InstanceType<typeof r.ResourceParseError>).field).toBe("pages_purgeable");
 	} },
-	{ name: "host sampler falls back to logical cores only when perflevel fails", run: async ({ resource: r }) => {
-		const fallback = await r.sampleHost("/runtime-home", hostRun([], { "/usr/sbin/sysctl -n hw.perflevel0.physicalcpu": null }), HOST_OS, HOST_STATFS);
-		expect([fallback.logicalCores, fallback.perfCores]).toEqual([14, 14]);
+	{ name: "host sampler rejects when any probe fails", run: async ({ resource: r }) => {
 		for (const command of ["/usr/sbin/sysctl -n hw.memsize", "/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level", "/usr/bin/vm_stat", "/usr/sbin/sysctl vm.swapusage"]) {
 			await expect(r.sampleHost("/runtime-home", hostRun([], { [command]: null }), HOST_OS, HOST_STATFS)).rejects.toThrow("probe_failed");
 		}
