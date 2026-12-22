@@ -77,6 +77,8 @@ import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
+import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts";
+import { sampleHost } from "./runtime/resource-sample.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
@@ -341,6 +343,13 @@ const watcher = new WorkWatcher(store, {
 const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	workStatus.schedule();
 	watcher.schedule();
+	capacityPublisher.publishOrder();
+});
+// Improvement 514: this gateway publishes the shared heavy-slot total and the work order of waiting commands.
+const capacityPublisher = new HeavyCapacityPublisher({
+	dir: heavySlotsDir(process.env), sample: () => sampleHost(runtime.home), snapshot: () => heavySlots.snapshot(),
+	works: () => openWorks(store), priorities: () => new Map(), now: Date.now, log: (line) => console.error(line),
+	platform: process.platform, pid: process.pid,
 });
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
@@ -1114,9 +1123,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (response) return response;
 	}
 	if (url.pathname === HEAVY_SLOTS_PATH) {
-		const response = await handleHeavySlotsSetting(req, trusted, heavySlotsDir(process.env), (enabled) => publish({
-			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "heavy-slots.updated", data: { enabled },
-		}));
+		const response = await handleHeavySlotsSetting(req, trusted, heavySlotsDir(process.env), (enabled) => {
+			publish({
+				v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "heavy-slots.updated", data: { enabled },
+			});
+			void capacityPublisher.refresh();
+		});
 		if (response) return response;
 	}
 	{
@@ -1444,6 +1456,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 heavySlots.start();
+capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;
 function tickSchemaNotice(): void {
@@ -1483,6 +1496,7 @@ function finishShutdown(): void {
 	decisions.stop();
 	messageGuard.stop();
 	heavySlots.stop();
+	capacityPublisher.stop();
 	watcher.stop();
 	hub.stopProviderRetries();
 	work.stop();
