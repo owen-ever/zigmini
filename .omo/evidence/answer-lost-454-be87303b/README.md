@@ -43,6 +43,7 @@
 
 - `store-order-before.txt`: 고치기 전 순서별 상태 기록. P9는 주인의 질문과 관계없는 버그 693입니다.
 - `unit-after.txt`, `contract-after.txt`: 고친 뒤의 단위 시험과 계약 시험.
+- `mutation.txt`: 뮤테이션 71개 파일의 시드와 결과. 버그 454를 감시하는 시험은 변이를 모두 잡았고, 이 변경과 관계없는 두 시험에서 변이 3개가 살아남았습니다. 이 빈틈은 버그 694로 기록하고 감시 3개를 더했습니다. 더한 뒤에는 같은 시드, 해당 줄의 변이 후보 전부, 새 시드에서 살아남은 변이가 0개입니다.
 
 - `unit-before.txt`: 고치기 전 `test/unit/agent-collaboration-questions.test.ts`. 4건 실패, 8건 통과.
 - `contract-before.txt`: 고치기 전 계약 재현과 붙잡지 않은 실행 3회. 재현용 임시 시험 하나는 `receipt_unknown`을 기다리는 방식이 잘못되어 시간을 넘겼습니다. 이 항목은 단위 재현으로 확인했습니다.

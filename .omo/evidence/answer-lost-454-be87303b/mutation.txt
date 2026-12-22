@@ -1,0 +1,107 @@
+1. The 71 mutation files that watch the change, commit 5f44a8ae4, new random seeds, 2026-12-22 22:53 to 23:06 KST: exit 1, 69 files passed, 2 failed, 3 survivors
+   bun run test:mutation --base 4f9077787 (anchors checked 3452, missing 0; no timeout, no file left out; 764 s)
+   Counts of files that print each mutant twice can be higher than the number of mutants. notKilled agrees with the failed tests.
+   Survivors (bug 694), none in a file that commit 5f44a8ae4 changed:
+   src/security/revision-probe.ts:158 statement-deletion, src/cli/scan.ts:82 statement-deletion, src/work-watch.ts:1335 boolean-flip
+
+accounts-api seeds=668992780 killed=133 notKilled=0 failed=false
+agent-collaboration-admission seeds=366905598 killed=30 notKilled=0 failed=false
+agent-collaboration-cancel seeds=2811708070 killed=6 notKilled=0 failed=false
+agent-collaboration-f3 seeds=2487741980 killed=15 notKilled=0 failed=false
+agent-collaboration-f4 seeds=1006744284 killed=9 notKilled=0 failed=false
+agent-collaboration-final-reply seeds=3945633899 killed=8 notKilled=0 failed=false
+agent-collaboration-gaps-counterexample seeds=4134762558 killed=6 notKilled=0 failed=false
+agent-collaboration-gaps-engine seeds=2720047673 killed=12 notKilled=0 failed=false
+agent-collaboration-gaps-http seeds=836422476 killed=20 notKilled=0 failed=false
+agent-collaboration-gaps-race seeds=3494468972 killed=20 notKilled=0 failed=false
+agent-collaboration-gaps-restart seeds=3703449889 killed=8 notKilled=0 failed=false
+agent-collaboration-lineage seeds=262897748 killed=8 notKilled=0 failed=false
+agent-collaboration-questions seeds=3436096062 killed=14 notKilled=0 failed=false
+agent-collaboration-read seeds=3271543552 killed=28 notKilled=0 failed=false
+agent-collaboration-recovery seeds=1596527853 killed=6 notKilled=0 failed=false
+agent-collaboration-results seeds=3065947280 killed=8 notKilled=0 failed=false
+agent-collaboration-stop seeds=1307562532 killed=16 notKilled=0 failed=false
+agent-collaboration-store seeds=4157775942 killed=26 notKilled=0 failed=false
+agent-collaboration-terminal seeds=4211312086 killed=7 notKilled=0 failed=false
+agent-collaboration-tool-permission seeds=3207024883 killed=6 notKilled=0 failed=false
+agent-history seeds=207351053 killed=15 notKilled=0 failed=false
+agent-isolation-f1-rows seeds=1965565071 killed=12 notKilled=0 failed=false
+agent-isolation-t02 seeds=1554428179 killed=32 notKilled=0 failed=false
+agent-isolation-t03 seeds=964425762 killed=16 notKilled=0 failed=false
+agent-isolation-t10 seeds=263515962 killed=24 notKilled=0 failed=false
+agent-isolation-t16 seeds=1138246885 killed=33 notKilled=0 failed=false
+agent-isolation-t18 seeds=39216737 killed=36 notKilled=0 failed=false
+agent-isolation-t23 seeds=1343599176 killed=16 notKilled=0 failed=false
+agent-isolation-t24 seeds=1400602306 killed=16 notKilled=0 failed=false
+agent-migration seeds=1180948206 killed=21 notKilled=0 failed=false
+agent-store-columns seeds=1769161700 killed=14 notKilled=0 failed=false
+agent-tool-application seeds=1194686660 killed=16 notKilled=0 failed=false
+agent-tool-continuation-action seeds=457946022 killed=20 notKilled=0 failed=false
+agent-tool-edit seeds=1991050385 killed=20 notKilled=0 failed=false
+agent-tool-migration seeds=656996158 killed=20 notKilled=0 failed=false
+agent-tool-permissions-ledger seeds=735218472 killed=16 notKilled=0 failed=false
+agent-tool-request seeds=292275668 killed=20 notKilled=0 failed=false
+blocked-main-question seeds=2064668519 killed=12 notKilled=0 failed=false
+decision-recheck-answer seeds=244897368 killed=16 notKilled=0 failed=false
+decision-reconcile seeds=497293098 killed=16 notKilled=0 failed=false
+device-list-refresh seeds=1620580621 killed=7 notKilled=0 failed=false
+enroll seeds=1989944557 killed=16 notKilled=0 failed=false
+event-type-index seeds=1004030471 killed=5 notKilled=0 failed=false
+forced-rotation seeds=2032354566 killed=16 notKilled=0 failed=false
+git-guard-allow seeds=419621603 killed=10 notKilled=0 failed=false
+git-guard-recheck seeds=994753471 killed=16 notKilled=0 failed=false
+main-question-release seeds=686815497 killed=12 notKilled=0 failed=false
+manual-compact seeds=1824650043 killed=24 notKilled=0 failed=false
+merge-notice-decision seeds=1557527047 killed=12 notKilled=0 failed=false
+misc-text seeds=3684904 killed=8 notKilled=0 failed=false
+notification-server seeds=1356501190 killed=16 notKilled=0 failed=false
+pending-main-users seeds=1172113579 killed=10 notKilled=0 failed=false
+phone-reminders seeds=798217956 killed=20 notKilled=0 failed=false
+question-deadlock seeds=74954417 killed=12 notKilled=0 failed=false
+question-rebind seeds=1466805397 killed=16 notKilled=0 failed=false
+reconcile-store seeds=1090728669 killed=20 notKilled=0 failed=false
+replacement-question-ids seeds=259199076 killed=12 notKilled=0 failed=false
+rotation-hold seeds=840058667 killed=16 notKilled=0 failed=false
+scheduled-runs seeds=1162246339 killed=24 notKilled=0 failed=false
+security-baseline seeds=1064841005 killed=20 notKilled=0 failed=false
+security-check seeds=1969797133 killed=16 notKilled=0 failed=false
+security-scan-cli seeds=105356176 killed=30 notKilled=2 failed=true
+turn-stats seeds=1844051637 killed=12 notKilled=0 failed=false
+work-broken-card seeds=1338021264 killed=13 notKilled=1 failed=true
+work-failed-card seeds=1988013120 killed=14 notKilled=0 failed=false
+work-model seeds=685203555 killed=24 notKilled=0 failed=false
+work-question-handoff seeds=1021360697 killed=16 notKilled=0 failed=false
+work-question-release seeds=1656690305 killed=12 notKilled=0 failed=false
+work-retitle seeds=1980210799 killed=20 notKilled=0 failed=false
+work-watch-retest seeds=481022466 killed=16 notKilled=0 failed=false
+work-watch-verdict seeds=1613884089 killed=16 notKilled=0 failed=false
+
+2. After three new guards (product code unchanged), 2026-12-22 23:11 to 23:12 KST: exit 0, 0 survivors
+STEP same-seed-scan
+MUTATION_RESULT seed=105356176 killed=32/32 ms=11467
+STEP_EXIT 0
+STEP same-seed-card
+MUTATION_RESULT seed=1338021264 killed=14/14 ms=2705
+STEP_EXIT 0
+STEP lines-scan
+MUTATION_ID_FILTER pattern=error instanceof SyntaxError|scope range --tip --base|scope === "range" \? tip === undefined kept=16 of=290
+MUTATION_RESULT seed=1236393345 killed=42/42 ms=12441
+STEP_EXIT 0
+STEP lines-card
+MUTATION_ID_FILTER pattern=replies\.lastActivityAt kept=2 of=70
+MUTATION_RESULT seed=811645969 killed=2/2 ms=670
+STEP_EXIT 0
+STEP new-seed-scan
+MUTATION_RESULT seed=148519434 killed=32/32 ms=12835
+STEP_EXIT 0
+STEP new-seed-card
+MUTATION_RESULT seed=47353058 killed=14/14 ms=2901
+STEP_EXIT 0
+
+   lines-scan and lines-card run every candidate that ZGW_MUTATION_ID matches, together with the files' pinned mutants.
+   The three earlier survivors, same seeds:
+   src/security/revision-probe.ts:158 statement-deletion: killed by revision-fault-of-the-program-is-not-reported-as-a-bad-body
+   src/cli/scan.ts:82 statement-deletion: killed by range-needs-a-tip-and-exactly-one-of-base-and-remote-which-no-other-scope-takes
+   src/work-watch.ts:1335 boolean-flip: killed by a model reply in the session file is life only when it is newer than the card, also after a restart that saw no step
+
+3. Unit tests of the changed guard files (security-scan-cli-allow.test.ts, security-scan-cli-baseline.test.ts, security-scan-cli-probe.test.ts, security-scan-cli-report.test.ts, security-scan-cli-sync.test.ts, security-scan-cli.test.ts, work-broken-card.test.ts): 141 pass, 0 fail
