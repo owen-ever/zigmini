@@ -2211,6 +2211,92 @@
 - **담당:** 작업 eee21a09. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 파일:줄은 origin/dev `a385152b7` 기준입니다. 재현 절차와 결과는 `.omo/evidence/backup-voice-6f3f3efc/README.md`에 있습니다.
 
+### 684. 같은 맥에서 `test:all` 두 개가 겹치면 agent-terminal-handles·forced-takeover 계약 시험이 다른 실행의 같은 이름 프로세스를 세어 실패함
+
+- **발견:** 2026-12-22 KST. 작업 29415ff1(버그 668~676, 작업 정지 감시 수정)과 작업 eee21a09(버그 679, 음성 "설치됨" 판정 수정)의 최종 `test:all`이 16:08 KST에 약 30초 차이로 겹쳐 돌았습니다(무거운 명령 슬롯 test-1, test-2). 두 실행 모두 계약 시험에서 실패했습니다. 원인 확인은 main 명령 44~46(17:31~17:50 KST)과 작업 eee21a09의 단독 재실행입니다. 기록은 작업 f165c88f입니다. 코드와 시험은 고치지 않았습니다.
+- **증상(확인됨):**
+  - 작업 29415ff1의 `test:all`(커밋 a313c4958): 종료 1, 실패 3개. `test/contract/agent-terminal-handles.contract.test.ts`의 QA-T13-H restore(`:206`)와 QA-T13-F abort(`:218`), `test/contract/forced-takeover.contract.test.ts`의 "a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap"(`:133`)입니다. 그 밖의 실패는 없습니다.
+  - 작업 eee21a09의 `test:all`(커밋 33ad4bdb): 실패 1개. agent-terminal-handles의 QA-T13-F stale handle(`:167`)입니다. 기대 값은 `[1, 0, 1]`, 받은 값은 `[1, 0, 2]`입니다. 즉 `tick-t13x` 프로세스를 1개가 아니라 2개 셌습니다. 그 밖의 실패는 없습니다.
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 두 시험은 맥 전체의 프로세스 목록(`ps -axww -o pid=,command=`)에서 명령줄에 정해진 글자가 있는 프로세스를 셉니다.
+     - agent-terminal-handles는 `test/fixtures/agent-terminal-engine.ts:60-65`의 `processesNaming`을 씁니다. 이 함수는 자기 프로세스(`process.pid`)만 뺍니다. 세는 글자는 고정 문자열 `TICK = "tick-t13x"`(`agent-terminal-handles.contract.test.ts:23`, 감시 명령 `:24`)와 `sleep 30.5`, `sleep 31.25`, `sleep 32.75`입니다.
+     - forced-takeover는 같은 방식의 자기 함수(`forced-takeover.contract.test.ts:21-27`)를 씁니다. 이 함수는 `ps -axww` 줄만 뺍니다. 세는 글자는 `FT_LATE_BG`입니다. 이 글자는 시험 모델이 띄우는 배경 명령 `sleep 600; echo FT_LATE_BG`(`test/fixtures/forced-takeover-model.ts:112`)에 들어 있습니다.
+  2. 이 글자는 실행마다 같습니다. 그래서 같은 맥에서 같은 시험을 돌리는 다른 실행의 프로세스도 셉니다. 시험 주석(`agent-terminal-handles.contract.test.ts:22`, "Unique command tokens")과 함수 설명(`agent-terminal-engine.ts:59`)은 이 글자가 고유하다고 봅니다. 이 가정은 한 실행 안에서만 맞습니다.
+  3. 그래서 "1개 있음" 검사(`:167`, `:206`)는 다른 실행의 프로세스까지 세어 2개가 되고, "없음" 검사(`:218`, `:133`)는 다른 실행의 프로세스가 아직 돌아 빈 목록이 되지 않습니다. 받은 값이 기록에 남은 것은 `:167`(2개)뿐입니다.
+  - 재현(main 명령 44~46, 커밋 a313c4958, 무거운 명령 슬롯 test 종류, 확인 전후 남은 표식 프로세스 0개):
+    - 두 파일을 혼자 돌림: 9 통과, 0 실패.
+    - agent-terminal-handles를 두 실행 동시에 돌림: 두 실행 모두 실패(5개, 4개). 두 실행 모두 QA-T13-H handles, QA-T13-H monitors, QA-T13-F stale handle, QA-T13-F abort가 실패했고, 한 실행은 QA-T13-H restore도 실패했습니다.
+    - forced-takeover를 혼자 5번 돌림: 5번 모두 통과.
+    - forced-takeover 두 실행을 10·20·30초 어긋나게 시작함: 세 번 모두 먼저 시작한 실행이 `:133`에서 실패하고 나중 실행은 통과. 먼저 실행이 `:133`을 확인할 때 나중 실행의 `FT_LATE_BG`가 아직 돕니다.
+  - 단독 재실행(작업 eee21a09, 커밋 33ad4bdb, 17:38 KST, 다른 실행의 표식 프로세스 0개를 확인한 뒤): agent-terminal-handles 8 통과, 0 실패.
+- **같은 함수를 쓰는 곳(origin/dev `0fdc3adfa`, `git grep processesNaming`, 읽기만 함):**
+  - 고정 글자로 세는 곳은 위 두 파일뿐입니다.
+    - agent-terminal-handles: `:120`, `:122`(`sleep 30.5`), `:147`(`TICK`), `:153`(`sleep 31.25`), `:167`, `:206`, `:218`, `:221`, `:257`(`TICK`). forced-takeover: `:116`, `:133`(`FT_LATE_BG`).
+    - 실패를 본 줄(확인됨): `:133`, `:167`, `:206`, `:218`.
+    - 나머지 줄도 같은 방식이라 같은 위험이 있습니다(추정, 줄별로 재현하지 않음). 동시 재현에서 실패한 QA-T13-H handles와 monitors가 어느 줄에서 실패했는지는 기록에 없습니다.
+    - forced-takeover `:116`은 "1개 이상"을 봅니다. 그래서 다른 실행 때문에 실패하지는 않지만, 자기 배경 명령이 없어도 다른 실행의 것으로 통과할 수 있습니다(추정).
+  - 실행마다 다른 글자로 세어 이 문제가 없는 곳(확인됨, 코드 흐름): `test/contract/agent-process-children.contract.test.ts:184`, `:187`(`f.engineRoot`), `test/fixtures/agent-terminal-engine.ts:211`(`engineRoot`), `:317`(`temp`). 이 경로는 실행마다 `mkdtempSync`로 만든 임시 폴더 아래입니다(`agent-terminal-engine.ts:78`, `:93`).
+  - 두 파일은 시간 한도 시험 목록(`test/timing-sensitive.json`)에 없습니다. 그래서 `test:all`의 공유 묶음에서 다른 계약 시험과 함께 돕니다(33ad4bdb 기록 `:89`, `failed=shared`).
+- **영향 범위:**
+  - 운영 게이트웨이 동작에는 영향이 없습니다. 시험만 실패합니다.
+  - 무거운 명령 슬롯은 test 종류를 동시에 2개까지 허용합니다(`host/heavy-slot.ts:57` `KIND_CAPS` test 2, `:58` `TOTAL_CAP` 2). 그래서 같은 맥에서 최종 `test:all` 두 개가 겹치면 코드가 맞아도 두 실행이 이 시험에서 실패할 수 있습니다. 모든 설치의 개발 절차(dev 머지 전 `test:all`)에 해당합니다.
+  - 2026-12-22에는 원인 확인에 약 20분(main 명령 44~46)이 들었습니다.
+- **수정 후보(정하지 않음):**
+  1. 실행마다 다른 표식 이름을 씁니다. 예: `tick-t13x-<난수>`, `FT_LATE_BG-<난수>`. `sleep 30.5` 같은 시간 값 표식에도 실행마다 다른 글자가 필요합니다. forced-takeover는 시험 모델(`forced-takeover-model.ts:112`)에도 그 표식을 넘겨야 합니다.
+  2. 이 실행이 만든 자식 프로세스만 셉니다. 예: 시험 세계의 임시 폴더를 작업 폴더로 쓰는 프로세스, 또는 이 실행의 엔진·게이트웨이 프로세스의 자손만 봅니다. 버그 644 수정이 쓴 방식(`test/fixtures/owned-processes.py`, 작업 폴더와 자손으로 찾음)과 같은 방향입니다.
+- **관련 항목:**
+  - 버그 644(같은 맥의 `test:all` 겹침에서 fresh-install-check가 다른 실행의 `pgrep`를 잡음)와 같은 종류입니다. 시험 파일과 표식이 달라 따로 적습니다. 644 기록은 `forced-takeover.contract.test.ts:22-25`를 "실행마다 고유한 글자로 찾아 이 문제가 없는 곳"으로 분류했습니다. 그러나 표식 `FT_LATE_BG`는 실행마다 같으므로 이 분류는 맞지 않습니다(이번 재현으로 확인).
+  - 버그 633(forced-takeover 사례 2의 `not_continuable` 들쭉날쭉 실패)과는 다른 문제입니다. 633은 하위 작업 다시 연결(사례 2)이고, 이번 실패는 배경 작업 정지 확인(사례 3, `:133`)입니다.
+  - 버그 270(시간 한도 시험 분리)은 시간 때문에 실패하는 시험을 다룹니다. 이번 실패는 프로세스 이름 겹침이라 그 목록으로 해결되지 않습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 파일:줄은 origin/dev `0fdc3adfa` 기준입니다.
+  - `.omo/evidence/stall-watch-668-676-29415ff1/test-all-a313c4958.txt:1-3`(시작 시각, 동시 실행), `:58-66`(실패 3개와 실패 줄), `README.md:41-47`.
+  - 같은 폴더의 `qa-t13-forced-takeover-check.txt`(단독 9/0, 동시 두 실행 5개·4개 실패), `forced-takeover-offset-check.txt`(단독 5/5, 어긋난 시작 3번 모두 먼저 실행 `:133` 실패).
+  - `.omo/evidence/voice-installed-679-eee21a09/test-all-33ad4bdb.txt:1-3`(시각, 동시 실행), `:96-119`(`:167` 실패, 받은 값 2), `solo-agent-terminal-handles-33ad4bdb.txt`(단독 8/0).
+
+### 685. 단위 시험의 가짜 서버가 주소 없이 `port: 0`을 쓰면 다른 프로세스가 쓰는 포트를 받아, schedule.test.ts 시험 5개가 다른 서버의 404로 실패함
+
+- **발견:** 2026-12-22 KST. 작업 3ce20281(버그 678, 추가 사용량을 충전해도 엔진이 막힌 Claude 계정을 초기화 시각까지 풀지 않음)의 최종 `test:all`(커밋 99f2837c4, 18:14:54~18:26:39 KST)에서 나왔습니다. 같은 맥에서 작업 cbb15527(버그 677, 앱에서 Claude 계정 다시 로그인이 멈춤)의 `test:all`(17:53:56 KST 시작)이 함께 돌고 있었습니다. 원인 확인과 기록은 작업 e03da52a입니다. 코드와 시험은 고치지 않았습니다.
+- **증상(확인됨, 기록):**
+  - `test/unit/schedule.test.ts`의 5개가 실패했습니다. "Notion schedule client"의 3개(setup creates the database, add·list·move·cancel·delete, errors carry Notion's status and code)와 "routines in Notion"의 2개(setup makes the repeating-reminders database, routines round-trip)입니다. 이 실행의 다른 실패는 없습니다. 단위 시험이 실패해 계약 시험은 돌지 않았습니다.
+  - 오류는 `notion 404 http_error: Not Found`입니다.
+  - 작업 3ce20281의 보고로는, 같은 커밋에서 이 파일만 돌리면 16개가 모두 통과합니다.
+- **원인(확인됨, 코드 흐름과 재현):** 가짜 Notion 서버가 아니라 같은 포트 번호를 쓰는 다른 서버가 답했습니다.
+  1. 가짜 서버의 404에는 늘 `code`가 있습니다(`schedule.test.ts:34`, `:49`). `http_error`는 답에 `code`가 없을 때 쓰는 기본값입니다(`src/schedule/notion.ts:306`). 그래서 이 404는 가짜 서버의 답이 아닙니다.
+  2. 가짜 서버는 `Bun.serve({ port: 0 })`로 주소를 정하지 않고 뜹니다(`schedule.test.ts:17-18`). 그러면 모든 주소에서 포트를 엽니다. 시험은 `http://127.0.0.1:<포트>`로 부릅니다(`:52`).
+  3. macOS에서는 모든 주소를 쓰는 서버와 `127.0.0.1`만 쓰는 서버가 같은 포트 번호를 함께 쓸 수 있습니다. 이때 `127.0.0.1` 요청은 `127.0.0.1` 서버가 답합니다. 어느 서버가 먼저 떴는지는 상관없습니다.
+  4. 포트가 겹치는 길은 두 가지입니다.
+     - 운영체제가 `port: 0`에 다른 프로세스가 `127.0.0.1`에서 이미 쓰는 포트를 줍니다. 빈 포트를 골라 닫는 도우미가 없어도 생깁니다.
+     - 가짜 서버가 뜬 뒤 다른 프로세스가 같은 번호로 `127.0.0.1`에 뜹니다.
+     - 이번 실패는 첫째 길일 가능성이 큽니다(추정). 가짜 서버가 뜬 뒤 첫 시험까지의 시간이 아주 짧고, 첫 시험부터 실패했습니다.
+- **재현(작업 e03da52a, Bun 1.4.2, 운영체제가 준 임시 포트, 저장소 밖 임시 폴더, 고정 대기 없음):**
+  - a) 주소 없는 `port: 0` 서버가 뜬 뒤 다른 프로세스가 같은 포트를 `127.0.0.1`로 열었습니다. 3번 모두 열렸고, `127.0.0.1` 요청은 3번 모두 나중 프로세스가 답했습니다. 나중 프로세스도 주소 없이 열면 `EADDRINUSE`로 거절됩니다(1번).
+  - a-2) 한 프로세스가 `127.0.0.1`에서 포트 하나를 연 채로, 다른 프로세스가 주소 없는 `port: 0` 서버를 하나씩 열고 닫았습니다. 2번 모두 약 16,380번째에 운영체제가 그 포트를 다시 주었습니다. 그 포트의 `127.0.0.1` 요청은 먼저 연 프로세스가 답했습니다. 이 맥의 임시 포트는 49152~65535(16,384개)이고 차례대로 나옵니다(`net.inet.tcp.randomize_ports` 0).
+  - b) origin/dev 임시 복사본의 `schedule.test.ts`에서, 가짜 서버가 뜬 뒤 같은 포트를 `127.0.0.1`로 여는 404 서버를 띄웠습니다. 위 기록과 같은 5개가 `notion 404 http_error: Not Found`로 실패하고 11개가 통과했습니다. 바꾸지 않은 파일은 16개가 모두 통과했습니다.
+  - c) b의 복사본에서 가짜 서버만 `hostname: "127.0.0.1"`로 바꿨습니다. 다른 서버는 `EADDRINUSE`로 뜨지 못했고 16개가 모두 통과했습니다. 따로 연 서버로도 3번 모두 거절됐습니다. `127.0.0.1`로 연 `port: 0`에는 운영체제가 이미 쓰는 포트를 주지 않았습니다(임시 포트를 3바퀴씩 2번 돌려 0번).
+  - d) 계약 시험의 `freePort`(`test/contract/harness.ts:137-142`)는 `127.0.0.1`에서 포트를 고른 뒤 닫고 번호만 돌려줍니다. 그 틈에 다른 프로세스가 같은 포트를 `127.0.0.1`로 열면 나중 서버는 `EADDRINUSE`로 뜨지 못합니다. 주소 없이 열면 두 서버가 모두 뜨고 `127.0.0.1` 요청은 나중 서버가 답합니다. 포트가 차례대로 나오므로 짧은 틈에 같은 번호가 다시 나올 가능성은 작습니다(추정).
+- **확인하지 못한 것:** 그때 그 포트를 쓴 프로세스가 무엇인지는 기록이 없습니다.
+  - 작업 cbb15527의 계약 시험이 띄운 서버일 수 있습니다(추정). 그 실행은 단위 시험 시간의 합(약 11분)으로 보아 18:06 KST 무렵부터 계약 시험을 돌렸습니다.
+  - 그중 `accounts-partial-block` 시험의 게이트웨이일 가능성은 낮습니다(추정). 이 파일은 계약 시험의 여섯 번째이고 앞 시험 시간의 합이 약 11초라서, 18:14:54 전에 끝났을 것입니다.
+  - 같은 `test:all` 안의 다른 시험 서버나 이 맥의 다른 프로세스도 후보입니다. `code` 없는 404는 게이트웨이(`src/main.ts:883`)와 여러 시험용 서버가 똑같이 냅니다. 18:33 KST 무렵 이 맥에서 `127.0.0.1`의 임시 포트를 연 bun 소켓은 92개였습니다.
+  - 그래서 `test:all` 하나만 돌 때도 생길 수 있습니다(추정, 그런 실패 기록은 보지 못함).
+- **영향 범위(origin/dev `481993b38`, 코드 읽기):**
+  - 운영 게이트웨이 동작에는 영향이 없습니다. 제품 코드(`src`, `host`, `scripts`)에 주소 없는 `port: 0`은 없습니다. `src/cli/onboarding-server.ts:286`, `src/engine/install.ts:321`, `scripts/release-publish.ts:151`, `host/omo-bridge/bridge.ts:472`는 `127.0.0.1`을 씁니다. `src/main.ts:1398`, `:1401`은 설정한 주소와 포트를 씁니다.
+  - 주소 없이 `port: 0`을 쓰는 시험: 4곳(`port: 0` 호출 156곳 중). 모두 `test/unit`입니다.
+    - `schedule.test.ts:17`: 확인됨(재현 b).
+    - `tts.test.ts:26`, `work.test.ts:3107`: `127.0.0.1`로 불러 같은 위험이 있습니다(추정, 재현하지 않음).
+    - `document-prepare.test.ts:107`: 요청이 오지 않는 것만 봅니다(`:120`). 포트가 겹치면 실패하지 않고, 잘못 나간 요청을 놓쳐 통과할 수 있습니다(추정, 재현하지 않음).
+  - 빈 포트를 골라 닫고 다시 쓰는 곳: 17곳. `harness.ts:137`만 재현했고 나머지는 추정입니다. 모두 `127.0.0.1`에서 고르므로 이번 실패와는 다른 위험(`EADDRINUSE`)입니다.
+    - `port: 0`으로 고름(13곳): `test/contract/`의 `harness.ts:137`, `question-notifications.harness.ts:34`, `agent-lock.contract.test.ts:20`, `bridge-continuity.contract.test.ts:29`, `maintenance-guard.contract.test.ts:22`, `accounts-api.contract.test.ts:102`, `accounts-attention-gateway.contract.test.ts:81`, `accounts-partial-block.contract.test.ts:43`, 그리고 `test/e2e/web-onboarding.ts:28`, `test/runtime/session-continuity-protection.test.ts:22`, `test/unit/app-download.test.ts:23`, `test/unit/enroll.test.ts:19`, `test/unit/notion-token-route.guards.ts:44`.
+    - 정한 범위나 난수로 고름(4곳): `test/contract/gateway-host.contract.test.ts:21`(18661~18690), `security-baseline.contract.test.ts:28`과 `security-import.contract.test.ts:11`(둘 다 18640~18660), `test/unit/voice-host.guards.ts:42`(30000~60000 난수).
+    - `harness.ts`와 `question-notifications.harness.ts`의 `freePort`를 가져다 쓰는 파일은 40개입니다(`test/contract` 35, `test/fixtures` 5).
+- **수정 후보(정하지 않음):**
+  1. 주소 없는 `port: 0` 4곳에 `hostname: "127.0.0.1"`을 넣습니다. `schedule.test.ts`에서는 재현 c로 효과를 확인했습니다. 나머지 3곳은 확인하지 않았습니다.
+  2. 빈 포트를 골라 닫는 대신, 서버를 `port: 0`으로 바로 띄우고 실제 포트를 읽습니다. 게이트웨이와 브리지가 이 방식을 지원하는지는 확인하지 않았습니다.
+- **관련 항목:** 버그 684(`test:all` 두 개가 겹치면 정해진 이름의 프로세스를 함께 세어 계약 시험이 실패함)와 원인이 다릅니다. 684는 프로세스 이름, 이 버그는 포트 번호가 겹칩니다. 그래서 684의 수정(작업 dc85c7d6)으로는 해결되지 않습니다. 버그 644(정리 시험이 다른 실행의 `pgrep`를 잡음)도 프로세스 이름 문제입니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 파일:줄은 origin/dev `481993b38` 기준입니다. `schedule.test.ts`와 `notion.ts`는 실패한 커밋 99f2837c4와 같습니다. 실패 기록은 작업 3ce20281의 `test-all-3.log:7186-7277`, `:9320`(`shared=447 alone=5 failed=shared`)이고, 두 실행의 시각은 그 기록과 작업 cbb15527의 `test-all-1f424d1f8.log`, 무거운 명령 슬롯의 끝 기록입니다. 두 기록은 작업의 임시 폴더에 있어 저장소에는 없습니다.
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
