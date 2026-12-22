@@ -1,3 +1,5 @@
+import { statfsSync } from "node:fs";
+import * as nodeOs from "node:os";
 import type { ResourceSample } from "./overlap-policy.ts";
 
 export interface ProcessRss {
@@ -73,6 +75,56 @@ async function runResourceCommand(command: readonly string[]): Promise<string> {
 	const [code, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
 	if (code !== 0) throw new Error(`resource_command_failed:${command.join(" ")}:${code}:${stderr}`);
 	return stdout;
+}
+
+export interface HostSample {
+	readonly logicalCores: number;
+	readonly perfCores: number;
+	readonly load1: number;
+	readonly load5: number;
+	readonly memBytes: number;
+	readonly pressureLevel: number;
+	readonly availableBytes: number;
+	readonly swapUsedBytes: number;
+	readonly diskFreeBytes: number;
+}
+
+const SYSCTL = "/usr/sbin/sysctl";
+const VM_STAT = "/usr/bin/vm_stat";
+
+/**
+ * Read-only macOS probes for the heavy-slot cap. Absolute binaries keep the sample independent of the launchd PATH.
+ * Memory is available bytes (free+inactive+speculative+purgeable), never os.freemem(), which counts free pages only.
+ * diskFreeBytes covers the runtime-home volume and uses bavail, which leaves out APFS purgeable space (conservative).
+ * A failing perflevel probe (no performance cores reported) falls back to logicalCores; any other failure rejects.
+ */
+export async function sampleHost(
+	home: string,
+	run: ResourceCommand = runResourceCommand,
+	os: Pick<typeof nodeOs, "availableParallelism" | "loadavg"> = nodeOs,
+	statfs: (path: string) => { bavail: number; bsize: number } = statfsSync,
+): Promise<HostSample> {
+	const logicalCores = os.availableParallelism();
+	const [perf, memory, pressure, vm, swap] = await Promise.all([
+		run([SYSCTL, "-n", "hw.perflevel0.physicalcpu"]).catch(() => null),
+		run([SYSCTL, "-n", "hw.memsize"]),
+		run([SYSCTL, "-n", "kern.memorystatus_vm_pressure_level"]),
+		run([VM_STAT]),
+		run([SYSCTL, "vm.swapusage"]),
+	]);
+	const [load1, load5] = os.loadavg();
+	const disk = statfs(home);
+	return {
+		logicalCores,
+		perfCores: perf === null ? logicalCores : parseSysctlNumber(perf),
+		load1: load1 ?? 0,
+		load5: load5 ?? 0,
+		memBytes: parseSysctlNumber(memory),
+		pressureLevel: parseSysctlNumber(pressure),
+		availableBytes: parseAvailableBytes(vm),
+		swapUsedBytes: parseSwapUsedBytes(swap),
+		diskFreeBytes: disk.bavail * disk.bsize,
+	};
 }
 
 /** Read-only macOS probes. One ps snapshot measures both trees without mixing sample times. */

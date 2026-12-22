@@ -23,6 +23,7 @@ test("overlap policy and resource parser guards kill seeded source mutants", asy
 		...["parseSysctlNumber", "parseAvailableBytes", "parseSwapUsedBytes", "parseProcessRss", "treeRss"].map((name) => ({
 			file: "src/runtime/resource-sample.ts", anchor: `export function ${name}`,
 		})),
+		{ file: "src/runtime/resource-sample.ts", anchor: "export async function sampleHost" },
 	];
 	const candidates = enumerateMutants(regions, [RELATIONAL_FLIP, THRESHOLD_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, Number(process.env.ZGW_MUTATION_COUNT ?? 64));
