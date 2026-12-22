@@ -53,7 +53,10 @@ export function cancelFile(dir: string, pid: number): string {
 	return join(dir, `.cancel-${pid}`);
 }
 
-/** The runner's side: true when a cancel for `pid` was waiting; the file is removed in the same step, which answers the canceller. */
+/**
+ * True when a cancel for `pid` was waiting; the file is removed in the same step, so only one side can have it. The runner takes
+ * a cancel with it, which answers the canceller; a canceller that waited long enough takes its request back with it.
+ */
 export function takeCancel(dir: string, pid: number): boolean {
 	try {
 		rmSync(cancelFile(dir, pid));
@@ -129,8 +132,9 @@ export async function cancelHeavy(dir: string, target: number | null, options: C
 		if (unread.length === 0 || now() >= deadline) break;
 		await sleep(options.pollMs ?? CANCEL_POLL_MS);
 	}
+	// At the deadline the canceller takes its own request back; a file that is gone was taken by its runner at the last moment.
+	unread = unread.filter((pid) => takeCancel(dir, pid));
 	for (const pid of pids) {
-		if (unread.includes(pid)) rmSync(cancelFile(dir, pid), { force: true });
 		notice(say(lang, ended.has(pid) ? "ended" : unread.includes(pid) ? "oldCopy" : "taken", pid));
 	}
 	return unread.length > 0 ? 1 : 0;

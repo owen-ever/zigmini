@@ -20,3 +20,10 @@ The last fix, red then green: (fail) heavy slots: 514 F4: slots in use count eve
 - Its one open point, checked by the root: the inputs of mainTurn() are rows of the events table (getEvent, eventsAfter), so input.seq and the seq of turn.completed are the same key.
 - Minor, solved: the guard on the ending of a temp file name used an accidental example. It now shows the reason of the limit, the random part of a mktemp name, and still catches both mutants ({1,5} and {2,4}).
 - The guards of the slot engine (guards-c.txt) get their own look.
+
+## Fifth look, the slot engine's guards and 164c82be8
+
+- Engine reviewer (claude-opus-5-5) on 64acd865e: APPROVE. A run stopped from outside differs in no line, record, notice or status; the three EQUIVALENT entries and the removed one are right.
+- Solved, a real defect: a cancel that its runner took in the last moment before the 20 s deadline was reported as "did not take the cancel (an older copy)" with exit 1. The file now belongs to the side that removes it (takeCancel), so the canceller says "took the cancel" and exits 0. Red: (fail) heavy slot: 514 A: a cancel file that its runner takes away while the canceller looks is no error [6.22ms] | (fail) heavy slot: 514 A: a cancel file that its runner takes away while the canceller looks is no error [6.22ms] |  157 pass |  1 fail | SHORT_TEST exit=1 left=0. Green:  158 pass |  0 fail | SHORT_TEST exit=0 left=0 ||  84 pass |  0 fail | SHORT_TEST exit=0 left=0. Mutants by hand: line removed: caught, negated: caught.
+- Solved: the two guards on the moment of the kill no longer depend on the poll step; one comment and one function name were wrong.
+- Not taken: empty git settings for the guard that commits in a temp repository. That would also skip a commit hook set for the whole Mac, which main ruled out (command_seq 14).
