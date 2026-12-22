@@ -28,7 +28,7 @@ const SPECULATIVE = `${CORE}extensions/builtin/compaction/speculative.js`;
 // The stock file is a dependency of this fixture, so its hash binds it and no manifest patch may touch it.
 const FAILOVER = `${SUB}failover.js`;
 /**
- * Bug 678 (revision 22): the extra-usage-release patch changes this dependency of the failover engine, which evaluates it from the
+ * Bug 678 (revision 23): the extra-usage-release patch changes this dependency of the failover engine, which evaluates it from the
  * replay; its manifest hashes bind it. Every other dependency stays byte-for-byte stock.
  */
 const PATCHED_DEPENDENCIES: ReadonlySet<string> = new Set([`${CORE}subscription-limits/usage-capacity.js`]);

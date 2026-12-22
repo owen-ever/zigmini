@@ -1,14 +1,14 @@
 # Gateway OMO patches
 
-## OMO 5.1.79 revision 22, second patch: bought Claude extra usage lifts a usage-limit block, and a gateway message gets the account pool's recheck (bug 678, work 3ce20281)
+## OMO 5.1.79 revision 23, second patch: bought Claude extra usage lifts a usage-limit block, and a gateway message gets the account pool's recheck (bug 678, work 3ce20281)
 
-Revision 22 (not yet deployed) also carries `omo-5.1.79-extra-usage-release.patch`, after `omo-5.1.79-opus-5-6.patch` (section
-below); the two patches touch no file in common. It changes five files of `core/subscription-limits/` (`usage-endpoints.js`,
+Revision 23 (not yet deployed) also carries `omo-5.1.79-extra-usage-release.patch`, after `omo-5.1.79-sonnet-5-6.patch` (section
+below); no two of the unreleased patches touch a file in common. It changes five files of `core/subscription-limits/` (`usage-endpoints.js`,
 `usage-poller.js`, `usage-cache.js`, `limit-store.js`, `usage-capacity.js`; all five are new in the manifest, which now lists 183
 files) and two marking statements of `core/agent-session.js`. Every `originalSha256` is the stock 5.1.79 file and every
-`patchedSha256` the file after all 44 patches, re-derived from stock with the repository's own `applyPatch` (the agent-session.js
+`patchedSha256` the file after all 45 patches, re-derived from stock with the repository's own `applyPatch` (the agent-session.js
 replay through revision 21 reproduces its revision 21 hash). The isolation candidate fixture lists the patch after
-`omo-5.1.79-opus-5-6.patch`.
+`omo-5.1.79-sonnet-5-6.patch`. Revision 22 shipped in 2.7.0-beta without it.
 
 - Incident (2026-12-21 KST, the operator's other Mac): all three Claude accounts held usage-limit blocks for up to a day. The
   operator bought extra usage and sent a message; the engine answered "All Claude accounts ... are currently blocked" and "No
@@ -43,6 +43,43 @@ with its cache file, limit store, isolate mirror, capacity rule) and the patched
 `turn-origin.js`, `limit-recheck.js` and account pool. `test/mutation/engine-5179-extra-usage-release.test.ts` kills seeded
 mutants of the added code lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and the new patch's
 bytes.
+
+## OMO 5.1.79 revision 23: Claude Sonnet 5.6 (improvement 682, work 25530134)
+
+Revision 23 builds `5.1.79-zgw.23` from the same pins. Revision 22 shipped in 2.7.0-beta, so this patch takes a new revision: an
+install that already has `5.1.79-zgw.22` reuses that folder after a hash check only (`src/engine/install.ts` `buildPatched`), and
+new bytes under the old number would stop its next update with `engine_hash_mismatch`. The 43 revision 22 patches are unchanged
+and come first; `omo-5.1.79-sonnet-5-6.patch` comes last. It changes three files that `omo-5.1.79-opus-5-6.patch` already
+changes, so the manifest still lists 178 files; only their three `patchedSha256` values move. Every `originalSha256` is the
+stock 5.1.79 file and every `patchedSha256` the file after all 44 patches, re-derived from stock with the repository's own
+`applyPatch` (the same replay reproduces the other 175 revision 22 hashes). The isolation candidate fixture lists the patch
+after `omo-5.1.79-opus-5-6.patch`.
+
+- Why: the operator asked for Claude Sonnet 5.6 (`claude-sonnet-5-6`), which Anthropic released with Opus 5.6 on 2026-12-21.
+  Revision 22 added only Opus 5.6, so the gateway's model list still does not offer Sonnet 5.6.
+- Catalog: pi-ai `providers/data/anthropic.json` gets `chat:claude-sonnet-5-6`, the stock Sonnet 5.5 entry with id
+  `claude-sonnet-5-6` and name `Claude Sonnet 5.6` (a `@@ replace @@` block after the Sonnet 5.5 entry, the last one in the
+  file, so the model picker, which keeps the catalog order, lists it right after Sonnet 5.5). Anthropic's model page gives Sonnet 5.6 the values of that entry: 1M context, 128K output, adaptive
+  thinking low to max, $2 input and $10 output per MTok, $2.50 cache write (5 minutes), $0.10 cache read, text and image
+  input. The Claude subscription lane copies the Anthropic catalog, so the model is offered there too.
+- Prompt: senpi `prompt-preset/matchers.js` adds `sonnet-5-6` and `sonnet-5.6` to the Sonnet 5.5 markers, so Sonnet 5.6 gets
+  the `claude-sonnet-5-5` preset (`prompt-preset/contract.js` maps those markers to it). Before, no preset matched it and it
+  got the default dynamic prompt, as Sonnet 5 does (CONFIRMED by the guard below on the revision 22 files).
+- Forced tool choice: pi-ai `utils/prompt-cache-ttl.js` adds Sonnet 5.6 to the models that reject `tool_choice` `any` or
+  `tool` (the Anthropic API key lane only). Anthropic's Sonnet 5.6 migration guide allows only `auto` or `none`.
+- Unchanged: `retry-fallback/settings.js` has no chain for Sonnet 5.5, so Sonnet 5.6 gets none either. The default model, the
+  recommended models and the disabled-thinking family list stay as they are (the catalog entry carries
+  `supportsDisabledThinking: false` and `forceAdaptiveThinking: true`, and Anthropic says thinking cannot be turned off on
+  Sonnet 5.6).
+- Claude Code stays as it is. On 2026-12-22 a live request to `claude-sonnet-5-6` through the engine's bundled Claude Code
+  2.1.321 and through Claude Code 2.1.351 (first on PATH) both returned the answer (`subtype: success`); both print only the
+  client warning `[claude-code:unrecognized_model]`. Evidence: `.omo/evidence/sonnet-5.6-25530134/`.
+- The bundles under `senpi/dist/bundle` stay unchanged, as in revision 22.
+
+Guards: `test/unit/engine-5179-sonnet-5-6.guards.ts` runs the engine's own catalog flattener, `resolvePresetName` and
+`getAnthropicCompat` on the patched files; all four behavior guards and the manifest binding fail with the changes taken out.
+`test/mutation/engine-5179-sonnet-5-6.test.ts` kills seeded mutants of the three added code lines.
+`test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and the new patch's bytes.
 
 ## OMO 5.1.79 revision 22: Claude Opus 5.6 (improvement 681, work 774903f7)
 

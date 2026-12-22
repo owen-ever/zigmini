@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 22,
+	revision: 23,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -76,6 +76,7 @@ const PINNED = {
 		"omo-5.1.79-detached-child-answer.patch": "6b9f008aba534c50e1b1e8f29df61b508aa3eb4bd6afc136f8d2b8737ec5f9d7",
 		"omo-5.1.79-fallback-restore.patch": "3a0d320345c06008782b254477a7df493fb2b9e0ef50c4b5be63c26ea63103fa",
 		"omo-5.1.79-opus-5-6.patch": "38bcf48b720ce71082de1205658c883a03dfa3f2be7c7a51a9242a6d7c3571c7",
+		"omo-5.1.79-sonnet-5-6.patch": "e19160d214c7774d10a966ee47f118fc422fb0dd89b86526ceb09849f785180a",
 		"omo-5.1.79-extra-usage-release.patch": "b63298974d0a9e4cf2e984eff9ee8c0bd57e664e6a70bf17ea87a1d647643414",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
@@ -137,7 +138,7 @@ const PINNED = {
 		// forced tool choice rule.
 		"@earendil-works/pi-ai/dist/providers/data/anthropic.json", "@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js", "@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
-		// Revision 22 (bug 678): the extra-usage-release patch adds five subscription-limits files.
+		// Revision 23 (bug 678): the extra-usage-release patch adds five subscription-limits files.
 		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js", "@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
 		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js", "@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
 		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
