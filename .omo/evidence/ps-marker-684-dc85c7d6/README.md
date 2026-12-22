@@ -57,4 +57,9 @@ origin/dev `481993b38` 그대로인 별도 worktree에서 돌렸습니다. 다�
 
 ## 뮤테이션
 
-새 시험은 가드 4개이고, 4개 모두 뮤테이션 감시 시험입니다(`test/unit/process-markers.guards.ts`, `test/mutation/process-markers.test.ts`). 변이 후보는 11개입니다. 실행 결과는 `mutation/`에 따로 더합니다.
+새 시험은 가드 4개이고, 4개 모두 뮤테이션 감시 시험입니다(`test/unit/process-markers.guards.ts`, `test/mutation/process-markers.test.ts`). 변이 후보는 11개입니다.
+
+- 실행: 2026-12-22 20:26 KST, 커밋 `ebf1cc465`, `bun run heavy mutation --clean-env -- bun run test:mutation`(도는 `test:all`이 없을 때 단독 실행). 종료 0, 파일 2개 모두 통과. 전체 출력은 `mutation/run.txt`입니다.
+- `process-markers`: 새 무작위 시드 `260947365`, 11개 중 11개 잡음. 후보 전부를 돌렸고, 제외 목록(`EQUIVALENT`)은 비어 있습니다.
+- `accounts-api`: 시드 `1647684057`, 133개 중 살아남은 변이 0개. 이 파일은 대상을 읽을 수 없어 도구가 늘 고릅니다. 이번 변경과는 관계가 없습니다.
+- 모든 뮤테이션 시험이 대상 코드를 찾는지도 확인했습니다(`MUTATION_ANCHORS`의 `missing=0`).
