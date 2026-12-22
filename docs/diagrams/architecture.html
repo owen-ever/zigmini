@@ -185,7 +185,7 @@
     <div class="diagram-container">
       <svg viewBox="0 0 1280 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
         <title id="architecture-title">지그미니 게이트웨이 아키텍처</title>
-        <desc id="architecture-desc">웹과 Android 앱이 Docker의 게이트웨이에 붙고, 게이트웨이가 맥 호스트의 OMO 브리지를 거쳐 OMO의 main 세션과 작업 세션을 실행하며, OMO는 모델 공급자를, 게이트웨이는 SQLite, STT·TTS 서버, 노션 일정 DB를 사용하는 구조입니다.</desc>
+        <desc id="architecture-desc">웹과 Android 앱이 Docker의 게이트웨이에 붙고, 게이트웨이가 맥 호스트의 OMO 브리지를 거쳐 OMO의 main 세션과 작업 세션을 실행하며, OMO는 모델 공급자를, 게이트웨이는 SQLite와 STT·TTS 서버를 사용하는 구조입니다.</desc>
         <defs>
 <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
 <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
@@ -210,8 +210,6 @@
 <path d="M 860 184 V 164 Q 860 156 852 156 H 372 Q 364 156 364 164 V 184" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
 <path d="M 464 344 H 512 Q 520 344 520 352 V 476 Q 520 484 528 484 H 560" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
 <path d="M 980 228 H 1056" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-<path d="M 444 384 V 576 Q 444 584 452 584 H 1128 Q 1136 584 1136 576 V 528" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-<path d="M 980 320 H 1128 Q 1136 320 1136 328 V 440" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
 <rect x="194" y="208" width="60" height="12" rx="2" fill="#f5f5f5"/>
 <text x="224" y="217" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">WS · HTTP</text>
 <rect x="192" y="320" width="64" height="12" rx="2" fill="#f5f5f5"/>
@@ -228,10 +226,6 @@
 <text x="554" y="409" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTP /V1</text>
 <rect x="1000" y="208" width="36" height="12" rx="2" fill="#f5f5f5"/>
 <text x="1018" y="217" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS</text>
-<rect x="840" y="564" width="80" height="12" rx="2" fill="#f5f5f5"/>
-<text x="880" y="573" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SCHEDULE POLL</text>
-<rect x="1018" y="300" width="76" height="12" rx="2" fill="#f5f5f5"/>
-<text x="1056" y="309" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SCHEDULE CLI</text>
 <rect x="40" y="184" width="144" height="88" rx="6" fill="#f5f5f5"/>
 <rect x="40" y="184" width="144" height="88" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
 <rect x="48" y="190" width="28" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.4)" stroke-width="0.8"/>
@@ -256,7 +250,7 @@
 <line x1="280" y1="268" x2="448" y2="268" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
 <text x="364" y="292" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">API · /ws · 확인함</text>
 <text x="364" y="314" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">작업 라우터 · 작업 감시자</text>
-<text x="364" y="336" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">일정 알림 · 음성 중계</text>
+<text x="364" y="336" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">예약 실행 · 음성 중계</text>
 <text x="364" y="358" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">세션 복구 · 모델 선택</text>
 <rect x="264" y="440" width="160" height="88" rx="6" fill="#f5f5f5"/>
 <rect x="264" y="440" width="160" height="88" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
@@ -299,13 +293,6 @@
 <text x="1136" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">모델 공급자</text>
 <text x="1136" y="241" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">anthropic-subscription</text>
 <text x="1136" y="255" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">chatgpt-subscription</text>
-<rect x="1056" y="440" width="160" height="88" rx="6" fill="#f5f5f5"/>
-<rect x="1056" y="440" width="160" height="88" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-<rect x="1064" y="446" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
-<text x="1078" y="455" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
-<text x="1136" y="480" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">노션 일정 DB</text>
-<text x="1136" y="497" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Notion API 2025-09-03</text>
-<text x="1136" y="512" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">일정 · 반복 알림</text>
 <path d="M 96 424 Q 92 404 96 388" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
 <circle cx="96" cy="388" r="2" fill="#2d3142"/>
 <text x="40" y="444" fill="#2d3142" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif KR', serif">LAN :8701과 redacted은</text>
@@ -327,8 +314,6 @@
 <text x="664" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">HTTP · API 호출</text>
 <line x1="796" y1="640" x2="812" y2="640" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
 <text x="820" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">내부 연결</text>
-<line x1="904" y1="640" x2="920" y2="640" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-<text x="928" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">에이전트 CLI</text>
 </g>
 
       </svg>
