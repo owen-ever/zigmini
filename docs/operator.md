@@ -510,7 +510,7 @@ Each run finds candidates without changing anything and then judges each one. GC
 | --- | --- | --- | --- | --- |
 | `db-backup` | GC | DB backups beyond the newest 10 that are older than 30 days | Operator | Trash (checkout install: deleted, see below) |
 | `omo-version` | GC | Engine folders other than the current and the previous one | Operator | Trash |
-| `update-file` | GC | Update logs and request files older than 7 days | Operator | Trash |
+| `update-file` | GC | Update logs and request files older than 7 days; update packages in `<home>/update/`: every `target-*.tgz` and every `prev-*.tgz` but the newest, never the packages of an update that runs now (improvement 680) | Operator | Trash |
 | `temp-dir` | GC | `zgw-*` and `zigmini-*` temp folders older than 7 days that no process uses | Operator | Trash |
 | `agent-trash` | GC | Archived agent folders older than 30 days | Operator | Trash |
 | `agent-file-trash` | GC | Agent knowledge files deleted more than 30 days ago (`agents/.file-trash/`) | Operator | Trash |

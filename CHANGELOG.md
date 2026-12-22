@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Cleanup lists update packages (improvement 680). Every update leaves two packages, about 35 MB together, in `<home>/update/`: `target-<version>.tgz`, which the update downloads only to check the target version, and `prev-<version>.tgz`, the rollback copy of the version before. No cleanup rule listed them, so they piled up with each update. Settings → Cleanup now lists them under "Leftover update files": every target package, and every prev package but the newest one, which stays for a manual rollback. The packages of an update that runs now are never listed. Files go away only when you tick them and click "Clean the selected items" (to the macOS Trash), as before. No setting or migration.
 - Release evidence: 2.7.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.22`, setup page 11/0 and 2.6.2-beta to 2.7.0-beta update 10/0) and the pre-publish live request to `claude-opus-5-6` through engine `5.1.79-zgw.22` (`live-opus-5-6.md`: answered by `claude-opus-5-6` with the Opus 5.5 preset; work cf5bd439). Docs only; no behavior change.
 
 ## 2.7.0-beta - 2026-12-22
