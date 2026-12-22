@@ -1,0 +1,108 @@
+Mutation runs over the guards of improvement 514 (work e41deb71), 2026-12-22 23:06 to 2026-12-23 00:01 KST
+Every run: one exclusive mutation slot of the known-good launcher, bun scripts/mutation-run.ts <suites>. Replay: ZGW_MUTATION_SEED=<seed>. All mutants of a suite: ZGW_MUTATION_COUNT=400.
+
+1. FIRST RUN, a random sample, tree 888f103c6: exit 1. 24 suite files, 17 passed, 7 failed. 476 mutants, 16 survive.
+   cli-heavy did not run: its guards file had no load() (fixed in 61d3fde62). reconcile-work, scheduled-runs-web and the other suites without a line here passed too (the runner's own count).
+  cli-doctor                     seed 1032263957  ran   20 of  168   survive 0
+  engine-adapter                 seed 1971466311  ran   16 of   87   survive 0
+  heavy-capacity-publisher       seed 1731595080  ran   32 of   68   survive 1
+  heavy-capacity                 seed 424292547   ran   32 of  112   survive 4
+  heavy-input-notice             seed 3150880096  ran   26 of   26   survive 0
+  heavy-order                    seed 1247696499  ran   24 of   81   survive 6
+  heavy-queue                    seed 307658981   ran   23 of   23   survive 3
+  heavy-schedule                 seed 825167503   ran   32 of  168   survive 1
+  heavy-slot                     seed 609506485   ran   16 of  421   survive 0
+  heavy-slots-web                seed 1826938571  ran   12 of   21   survive 0
+  heavy-switch                   seed 1588131799  ran   15 of   15   survive 0
+  heavy-turn                     seed 292111313   ran   32 of   64   survive 1
+  merge-turn                     seed 1825231535  ran   40 of  154   survive 0
+  mutation-runner-child          seed 718788666   ran    4 of   13   survive 0
+  mutation-runner-tree           seed 1457688718  ran    2 of    7   survive 0
+  mutation-runner-supervisor     seed 542231926   ran    4 of    5   survive 0
+  mutation-runner-control        seed 46070730    ran    4 of    7   survive 0
+  mutation-runner-script-slot    seed 487443307   ran    2 of    4   survive 0
+  mutation-runner-timing         seed 1842269134  ran    4 of   12   survive 0
+  mutation-runner-script-run     seed 381166328   ran    2 of   33   survive 0
+  mutation-safe                  seed 1253172568  ran    6 of   18   survive 0
+  reconcile-work                 seed 1440450496  ran   20 of  190   survive 0
+  scheduled-runs-web             seed 197221086   ran   24 of  103   survive 0
+  tour-web                       seed 99896296    ran   16 of  196   survive 0
+  tree-check                     seed 193794604   ran   16 of   35   survive 0
+  work-heavy-web                 seed 1199759146  ran   24 of  108   survive 0
+  work-retitle                   seed 1397964342  ran   20 of   22   survive 0
+  heavy-slots                    seed 760217143   ran    8 of    ?   survive 0
+
+2. ALL MUTANTS of 15 short suites, tree 888f103c6: exit 1, 9 passed, 6 failed. 1212 mutants, 37 survive. overlap-policy passed too.
+  cli-doctor                     seed 2104856780  ran  168 of  168   survive 0
+  heavy-capacity-publisher       seed 1850641612  ran   68 of   68   survive 3
+  heavy-capacity                 seed 1015494553  ran  112 of  112   survive 7
+  heavy-input-notice             seed 4140606740  ran   26 of   26   survive 0
+  heavy-order                    seed 630763168   ran   81 of   81   survive 14
+  heavy-queue                    seed 1855933000  ran   23 of   23   survive 3
+  heavy-schedule                 seed 911239887   ran  168 of  168   survive 6
+  heavy-slots-web                seed 243019571   ran   21 of   21   survive 0
+  heavy-switch                   seed 1309481196  ran   15 of   15   survive 0
+  heavy-turn                     seed 844929698   ran   64 of   64   survive 4
+  merge-turn                     seed 3010413955  ran  154 of  154   survive 0
+  tour-web                       seed 444523015   ran  196 of  196   survive 0
+  work-heavy-web                 seed 565758475   ran  108 of  108   survive 0
+  heavy-slots                    seed 2042000762  ran    8 of    ?   survive 0
+
+3. ALL MUTANTS of the slot engine, tree 888f103c6, one seed in 16 slices, one slot each. 421 mutants, 42 survive.
+   Slices with survivors: 15 of 16. No slice hit a time limit.
+   src/heavy-slot.ts#number-shift#1#kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
+   src/heavy-slot.ts#statement-deletion#0#if ("cancel" in parsed) return cancelHeavy(slotDir(process.env), parsed.cancel, { lang });
+   src/heavy-slot.ts#equality-flip#0#kind, key, requestedAt: Date.parse(info.startedAt), claimedAt, endedAt, files: files === null ? null : await files,
+   src/heavy-slot.ts#boolean-flip#0#const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", detached: true });
+   src/heavy-slot.ts#logical-flip#0#kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
+   src/heavy-slot.ts#boolean-flip#0#prioritized: false,
+   src/heavy-slot.ts#number-shift#2#const wait = /^\.(?:wait-([1-9]\d*)\.(?:json|tmp|order\.json|order\.tmp)|cancel-([1-9]\d*))$/.exec(name);
+   src/heavy-slot.ts#boolean-flip#0#waiting = false;
+   src/heavy-slot.ts#equality-flip#0#if (!left.group && left.pids.length === 0) return;
+   src/heavy-slot.ts#boolean-flip#0#let restart = false;
+   src/heavy-slot.ts#equality-flip#0#return totals < total && others.filter((holder) => holder.kind === kind).length < kindCap(kind, total)
+   src/heavy-slot.ts#statement-deletion#0#return 2;#copy2
+   src/heavy-slot.ts#boolean-flip#1#rmSync(sidecar.replace(/\.json$/, ".tmp"), { recursive: true, force: true });
+   src/heavy-slot.ts#relational-flip#0#if ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;
+   src/heavy-slot.ts#equality-flip#0#const files = kind === "mutation" ? changedFiles(cwd) : null;
+   src/heavy-slot.ts#number-shift#0#return 2;#copy2
+   src/heavy-cancel.ts#boolean-flip#0#if (unread.includes(pid)) rmSync(cancelFile(dir, pid), { force: true });
+   src/heavy-slot.ts#equality-flip#1#if (code === "ENOENT" || code === "ENOTDIR") return false;
+   src/heavy-cancel.ts#boolean-flip#0#rmSync(cancelFile(dir, pid), { force: true });
+   src/heavy-slot.ts#negation-removal#0#if (!left.group && left.pids.length === 0) return;
+   src/heavy-slot.ts#logical-flip#0#notice(total === 0 || shown === null ? text(lang, "diskWait") : waitLine(shown, lang));
+   src/heavy-slot.ts#logical-flip#0#if (pid !== null && alive(pid)) owners.set(name, pid);
+   src/heavy-slot.ts#relational-flip#0#if (counted.count > 0) {
+   src/heavy-slot.ts#number-shift#0#const first = owners.get("total-1");
+   src/heavy-slot.ts#logical-flip#0#if (!left.group && left.pids.length === 0) return;
+   src/heavy-slot.ts#boolean-flip#0#let unreadable = false;
+   src/heavy-slot.ts#logical-flip#0#if ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;
+   src/heavy-slot.ts#number-shift#0#if (!left.group && left.pids.length === 0) return;
+   src/heavy-slot.ts#equality-flip#0#cancelled ||= first.signal === null;
+   src/heavy-slot.ts#number-shift#0#kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
+   src/heavy-slot.ts#boolean-flip#0#let cancelled = false;
+   src/heavy-slot.ts#statement-deletion#0#return { error: `${text(lang, "badPid", { value: cancel.join(" ") })}\n${usage}` };
+   src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {
+   src/heavy-slot.ts#logical-flip#0#cancelled ||= first.signal === null;
+   src/heavy-slot.ts#boolean-flip#0#let backfill = false;
+   src/heavy-slot.ts#logical-flip#0#if (!waiting || !recorded) return;
+   src/heavy-slot.ts#boolean-flip#0#unreadable = true;
+   src/heavy-slot.ts#boolean-flip#0#recorded = false;
+   src/heavy-slot.ts#negation-removal#0#if (!unreadable) notice(text(lang, "orderUnreadable", { error: String(error) }));
+   src/heavy-slot.ts#number-shift#0#notice(total === 0 || shown === null ? text(lang, "diskWait") : waitLine(shown, lang));
+   src/heavy-slot.ts#relational-flip#1#return totals < total && others.filter((holder) => holder.kind === kind).length < kindCap(kind, total)
+   src/heavy-slot.ts#statement-deletion#0#if (!(error instanceof HeavyRefusal)) throw error;
+
+4. ALL MUTANTS of the 7 failed suites after the stronger guards A and B, tree 8deb5179c: exit 0, 7 passed. 505 mutants, 0 survive.
+  cli-heavy                      seed 890559223   ran   10 of   10   survive 0
+  heavy-capacity-publisher       seed 821949488   ran   67 of   67   survive 0
+  heavy-capacity                 seed 568085002   ran  102 of  102   survive 0
+  heavy-order                    seed 1493704652  ran   74 of   74   survive 0
+  heavy-queue                    seed 1734827296  ran   23 of   23   survive 0
+  heavy-schedule                 seed 1204169405  ran  167 of  167   survive 0
+  heavy-turn                     seed 855660821   ran   62 of   62   survive 0
+
+What was done with each survivor: guards-a.txt, guards-b.txt, guards-c.txt. Of the 42 of the slot engine 36 are caught by new guards, 3 went with code that nothing used, 3 are EQUIVALENT.
+STILL OPEN: the 36, the two new mutants of 164c82be8, and all mutants of heavy-turn and heavy-schedule (changed after run 4) once more in the runner. All heavy runs are stopped since
+2026-12-23 00:05 KST, because the memory of fseventsd passed the limit of 500 MB (bug 598).
+The first part of the final mutation run (seed 220969296) was stopped then after 4 of 93 suites, all passed; it starts again from the beginning.
