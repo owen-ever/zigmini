@@ -1,5 +1,5 @@
 {
-  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20; omo-5.1.79-fallback-restore.patch, revision 21; omo-5.1.79-extra-usage-release.patch, revision 22). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-22 hash: the shipped manifest is the base patches followed by these.",
+  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20; omo-5.1.79-fallback-restore.patch, revision 21; omo-5.1.79-opus-5-6.patch, revision 22; omo-5.1.79-extra-usage-release.patch, revision 22). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-22 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
   "revision": 22,
   "base": "agent-isolation-baseline.manifest.json",
@@ -24,6 +24,7 @@
     "omo-5.1.79-rpc-login.patch",
     "omo-5.1.79-detached-child-answer.patch",
     "omo-5.1.79-fallback-restore.patch",
+    "omo-5.1.79-opus-5-6.patch",
     "omo-5.1.79-extra-usage-release.patch"
   ],
   "files": [
@@ -471,6 +472,26 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
       "originalSha256": "0261dc1c1654d8be98c88a60391761554982be02a46dce9680b35850fff2189f",
       "patchedSha256": "d6abf2cf9013ad3f36632d4c34fa75bdb4b998fa94e533096f8bab7df06db82a"
+    },
+    {
+      "path": "node_modules/@earendil-works/pi-ai/dist/providers/data/anthropic.json",
+      "originalSha256": "4e1e3185a5e9c8766d7e3939c26f854e76a7fa95313efeda5c81c31f89a52de8",
+      "patchedSha256": "8ffa7805b571494bc407eb95418f955b76f3daa21a5d5f0f3ce7094927c5c76f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
+      "originalSha256": "0f73788ecebd77e1e290a486235adb9f6e8c75e0169b3166de184bf3f1cbb848",
+      "patchedSha256": "4f1bae5ac1ccad767e2ad1fc19eb4a6f9e943e64e0e355c0fafc65d6a40c8250"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js",
+      "originalSha256": "4180836e3d286d0c08a535530ba1b9ce2ef562779deede51ae9c1d238b519311",
+      "patchedSha256": "6bc72639be3b8afd6dff7182cd6f6e9ba8079d36c4e4d560f7a8fbbc5ab4302f"
+    },
+    {
+      "path": "node_modules/@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
+      "originalSha256": "d2325412ea2ce3500b382191a6735c5e0e04592645fc75fe798c4773eb89f408",
+      "patchedSha256": "48b62a31551689ead1597eb0ec21bfb4cf327f8908c6d981a5ece6dff5363b7c"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js",

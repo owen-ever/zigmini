@@ -1,0 +1,10 @@
+# After the fix: omo-5.1.79-opus-5-6.patch as committed
+# runner: scratch copy of the patch tree, guards test/unit/engine-5179-opus-5-6.guards.ts, stock files from the revision 21 contract engine cache
+# run at 2026-12-22T01:42:24.405Z
+PASS 5179 opus-5-6: the Anthropic catalog lists Claude Opus 5.6 with the documented limits, prices and thinking levels
+PASS 5179 opus-5-6: the Opus 5.6 entry is the stock Opus 5.5 entry with its own id and name, and Opus 5.5 is unchanged
+PASS 5179 opus-5-6: Claude Opus 5.6 gets the Opus 5.5 prompt preset on every Claude lane and spelling
+PASS 5179 opus-5-6: Claude Opus 5.6 falls back like Opus 5.5 (Fable 5.2 at medium, then Kimi K3.1 Pro at max)
+PASS 5179 opus-5-6: the Anthropic API lane never forces a tool choice on Claude Opus 5.6
+PASS 5179 opus-5-6 patch binds its four files to the manifest
+RESULT mode=after guards=6 failed=0
