@@ -174,7 +174,7 @@ export function createAutoClean(deps: AutoCleanDeps): AutoClean {
 		async handle(req) {
 			if (new URL(req.url).pathname !== AUTO_CLEAN_PATH) return null;
 			if (req.method === "GET") return Response.json(autoCleanView(readAutoClean(deps.file)));
-			if (req.method !== "PUT") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+			if (req.method !== "PUT") return null;
 			const update = parseAutoCleanUpdate(await req.json().catch(() => null));
 			if (typeof update === "string") return bad(update);
 			const saved = applyAutoCleanUpdate(readAutoClean(deps.file), update, deps.now());

@@ -176,7 +176,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		state.clock = NOW + DAY;
 		deepStrictEqual(await call(auto, "PUT", JSON.stringify({ days: 30 })), { status: 200, body: view({ enabled: true, days: 30, nextRunAt: iso(NOW + 30 * DAY) }) });
 		deepStrictEqual(await call(auto, "GET"), { status: 200, body: view({ enabled: true, days: 30, nextRunAt: iso(NOW + 30 * DAY) }) });
-		strictEqual((await call(auto, "POST", "{}"))?.status, 405);
+		strictEqual(await call(auto, "POST", "{}"), null);
 		strictEqual(await call(auto, "GET", undefined, "http://127.0.0.1/api/housekeeping"), null);
 		strictEqual(state.calls.clean, 0);
 	}) },

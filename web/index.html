@@ -301,6 +301,28 @@
         <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
         <div class="gc-actions"><button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings.gc.audit">View log</button><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
         <ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings.gc.audit.label" hidden></ul>
+        <!-- Improvement 683: the gateway cleans the Leftover update files items by itself once per period, off until the user turns it on. web/gc.js decides, app.js wires the controls. -->
+        <div class="gc-auto" id="gc-auto" role="group" aria-labelledby="toggle-gc-auto-label">
+          <div class="switch-row">
+            <span class="switch-label" id="toggle-gc-auto-label" data-i18n="settings.gc.auto.title">Clean leftover update files automatically</span>
+            <button type="button" class="switch" id="toggle-gc-auto" role="switch" aria-checked="false" aria-labelledby="toggle-gc-auto-label" aria-describedby="toggle-gc-auto-summary" disabled></button>
+          </div>
+          <p class="update-note switch-summary" id="toggle-gc-auto-summary" data-i18n="settings.gc.auto.summary">When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default.</p>
+          <div class="access-form gc-auto-period">
+            <label class="gc-auto-label" for="gc-auto-days" data-i18n="settings.gc.auto.period">Period</label>
+            <select class="access-input" id="gc-auto-days" aria-describedby="gc-auto-status" disabled>
+              <option value="1" data-i18n="settings.gc.auto.day1">Every day</option>
+              <option value="7" selected data-i18n="settings.gc.auto.day7">Every 7 days</option>
+              <option value="30" data-i18n="settings.gc.auto.day30">Every 30 days</option>
+              <option value="custom" data-i18n="settings.gc.auto.custom">Custom</option>
+            </select>
+            <form class="gc-auto-custom" id="gc-auto-custom" novalidate hidden>
+              <input class="access-input" id="gc-auto-custom-days" type="number" min="1" max="365" step="1" inputmode="numeric" autocomplete="off" aria-describedby="gc-auto-status" data-i18n-attr="placeholder:settings.gc.auto.days;aria-label:settings.gc.auto.days">
+              <button type="submit" class="text-btn" id="gc-auto-save" data-i18n="common.save">Save</button>
+            </form>
+          </div>
+          <p class="gc-message" id="gc-auto-status" role="status" aria-live="polite"></p>
+        </div>
       </section>
       <section class="settings-section setup-done" id="setup-done" aria-labelledby="setup-done-title">
         <div class="section-label"><span id="setup-done-title" data-i18n="setup.done.title">Done</span></div>
