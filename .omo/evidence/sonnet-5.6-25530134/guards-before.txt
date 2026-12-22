@@ -1,0 +1,9 @@
+# Before the fix: the three sonnet-5-6 patch sections with every change taken out (the revision 22 bytes of those files)
+# runner: scratch copy of the patch tree, guards test/unit/engine-5179-sonnet-5-6.guards.ts; engine modules and stock files from the revision 22 contract engine cache (ZGW_OMO_BIN)
+# mode=before guards=5 patch=host/omo-check/patches/omo-5.1.79-sonnet-5-6.patch at 2026-12-22T05:20:11.397Z
+FAIL 5179 sonnet-5-6: the Anthropic catalog lists Claude Sonnet 5.6 with the documented limits, prices and thinking levels :: sonnet56_catalog_missing:claude-sonnet-5-6
+FAIL 5179 sonnet-5-6: the Sonnet 5.6 entry is the stock Sonnet 5.5 entry with its own id and name, right after it, and no stock entry changes :: sonnet56_catalog_missing:claude-sonnet-5-6
+FAIL 5179 sonnet-5-6: Claude Sonnet 5.6 gets the Sonnet 5.5 prompt preset on every Claude lane and spelling :: anthropic-subscription/claude-sonnet-5-6 | + actual - expected | + undefined | - 'claude-sonnet-5-5'
+FAIL 5179 sonnet-5-6: the Anthropic API lane never forces a tool choice on Claude Sonnet 5.6 :: claude-sonnet-5-6 | true !== false
+FAIL 5179 sonnet-5-6 patch binds its three files to the manifest :: @earendil-works/pi-ai/dist/providers/data/anthropic.json | + actual - expected | + '8ffa7805b571494bc407eb95418f955b76f3daa21a5d5f0f3ce7094927c5c76f' | - '17631935948da6b69b04fc958cafe09ed79753014e92beebe114efb69ead1159'
+RESULT mode=before guards=5 failed=5
