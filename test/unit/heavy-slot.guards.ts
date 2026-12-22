@@ -30,7 +30,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"function slotNames", "export function claim", "function discard", "function isLeftover", "export function reap",
 		"export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
-		"export function exitStatus", "export async function runHeavy", "export function nestedExclusive", "export function nestedLine",
+		"export function exitStatus", "export async function runHeavy", "export function nestedRefused", "export function nestedLine",
 		"function limitOf", "export function limitLine", "function collect(", "function ownTargets", "function signalOwn", "async function stopGroup",
 		"async function supervise", "function writeEnd", "function isOldEnd", "async function untilGone",
 		"export function projectUsesMutation", "function text(", "function liveOwners", "function ownersOf", "function exclusiveHolder", "function blocked",
@@ -430,14 +430,14 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "toString" }, "android"), true);
 	} },
 	{ name: "bug-608-a-mutation-run-inside-the-slot-of-another-kind-is-refused", run: ({ hs }) => {
-		for (const outer of ["android", "test", "omo-check"] as const) strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer, outer);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "mutation" }, "mutation"), null, "the same kind reuses the outer slot");
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "mutation" }, "android"), null, "bug 461: a build inside a mutation run");
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "test" }, "android"), null, "a non-exclusive kind waits for a free total slot");
-		strictEqual(hs.nestedExclusive({}, "mutation"), null);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "toString" }, "mutation"), null);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", CI: "true" }, "mutation"), null);
-		strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: "android", ZGW_HEAVY_SLOTS: "off" }, "mutation"), null);
+		for (const outer of ["android", "test", "omo-check"] as const) strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer, outer);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "mutation" }, "mutation"), null, "the same kind reuses the outer slot");
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "mutation" }, "android"), null, "bug 461: a build inside a mutation run");
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "test" }, "android"), null, "a non-exclusive kind waits for a free total slot");
+		strictEqual(hs.nestedRefused({}, "mutation"), null);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "toString" }, "mutation"), null);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "android", CI: "true" }, "mutation"), null);
+		strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: "android", ZGW_HEAVY_SLOTS: "off" }, "mutation"), null);
 		const line = hs.nestedLine("omo-check", "mutation", ["bash", "android/build.sh", "mutation", "1"]);
 		ok(line.includes("omo-check") && line.includes("버그 608") && line.includes("bun run heavy mutation -- bash android/build.sh mutation 1"), line);
 	} },
@@ -969,7 +969,7 @@ const NESTED: readonly Guard<Modules>[] = [
 	{ name: "514: inside any known slot a nested command takes no slot, and only mutation inside another kind is refused", run: ({ hs }) => {
 		for (const outer of ["android", "test", "mutation", "omo-check", "build"] as const) {
 			for (const kind of ["android", "test", "omo-check", "build"] as const) strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: outer }, kind), false, `${kind} in ${outer}`);
-			strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer === "mutation" ? null : outer, outer);
+			strictEqual(hs.nestedRefused({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer === "mutation" ? null : outer, outer);
 		}
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "toString" }, "build"), true);
 		strictEqual(hs.needsSlot({}, "build"), true);

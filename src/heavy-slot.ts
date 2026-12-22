@@ -94,7 +94,7 @@ import { constants } from "node:os";
 import { dirname, join } from "node:path";
 import { resolveLanguage, type Language } from "./cli/messages.ts";
 import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
-import { DEFAULT_TOTAL, HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
+import { HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
 import { watchInput } from "./heavy-input.ts";
 import { heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
 import { appendDuration, commandKey, runOrderName, type RunOrder, writeRunOrder } from "./heavy-schedule.ts";
@@ -241,7 +241,7 @@ export function needsSlot(env: Env, _kind: Kind): boolean {
 }
 
 /** Bug 608: the kind of the slot the caller is inside when a mutation command would run inside another kind's slot; null otherwise. */
-export function nestedExclusive(env: Env, kind: Kind): Kind | null {
+export function nestedRefused(env: Env, kind: Kind): Kind | null {
 	const outer = env.ZGW_HEAVY_SLOT ?? "";
 	return !isBypassed(env) && kind === "mutation" && isKind(outer) && outer !== kind ? outer : null;
 }
@@ -819,7 +819,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	if (asTest) notice(text(lang, "noMutation"));
 	const kind: Kind = asTest ? "test" : requested;
 	const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
-	const outer = nestedExclusive(env, kind);
+	const outer = nestedRefused(env, kind);
 	if (outer !== null) {
 		notice(nestedLine(outer, kind, command, lang, options.entry));
 		return 2;

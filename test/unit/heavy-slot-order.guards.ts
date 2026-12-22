@@ -628,6 +628,8 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(join(dir, name, "pid"), "121\n");
 		}
 		writeFileSync(join(dir, ".wait-122.json"), JSON.stringify(info(122, "mutation", Date.now())));
+		// A waiter of this engine publishes its record before its marker (review of 514 E: without it, it is an older copy's).
+		writeFileSync(join(dir, runOrderName(122)), JSON.stringify({ v: 1, key: null, files: null, passedBy: 0 }));
 		const now = Date.now();
 		const beside = heavyQueue(dir, readHeavySlots(dir, all, now), now).waiting.map(({ wait, expectedStart }) => [wait.pid, expectedStart]);
 		mkdirSync(join(dir, "exclusive-wait"));
@@ -635,6 +637,19 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		const behind = heavyQueue(dir, readHeavySlots(dir, all, now), now).waiting.map(({ wait, expectedStart }) => [wait.pid, expectedStart]);
 		// The older copy's waiter has no wait marker here, so no request time: it ranks last, and still nothing starts beside it.
 		deepStrictEqual([beside, behind], [[[122, now]], [[122, null], [123, null]]]);
+	}) },
+	{ name: "514 E review: a waiting mutation run whose record could not be written holds back no claim of another command", run: ({ hs }) => withQueue(hs, async (q) => {
+		q.hold(11, "test");
+		q.hold(12, "mutation");
+		mkdirSync(join(q.dir, ".wait-21.order.tmp"));
+		q.wait(21, "mutation", null);
+		await q.tick(2);
+		q.wait(22, "test", null);
+		await q.tick(2);
+		q.release(11);
+		await q.until(() => q.claims.length === 1);
+		deepStrictEqual([q.claims, existsSync(join(q.dir, runOrderName(21))), q.notices.filter(([pid, line]) => pid === 21 && line.startsWith("HEAVY_ORDER_UNWRITABLE")).length],
+			[[22], false, 1]);
 	}) },
 	{ name: "514: texts name the command the caller used, and the English refusal reads right", run: ({ hs }) => {
 		const repo = hs.parseArgs(["go"], "en");

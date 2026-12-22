@@ -71,3 +71,39 @@ GREEN on the merged tree:
   bunx tsc --noEmit: EXIT=0
   mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3518 missing=0 unchecked=47
 Moves: hs514-half-* (this work's temp folder for the anchor-list evidence, created by it) moved to the Trash at 2026-12-22 21:06:40 KST (TRASHED).
+
+== Review of feat/heavy-slots-514-half (d6814fbed), four minor points ==
+Merged feat/heavy-slots-514 at 8f42aa4ff (head subject "test(heavy-slots): script of the final gate ...") first: 54a77b466, no conflict.
+1. heavyQueue()'s cache key now holds the set of pids that go alone: an older copy's holder that takes total-2 changes no
+   other input, so the cards kept the old starts. heavy-queue.guards "514 E review: an older copy's holder that takes total-2 ...".
+2. A waiting mutation run without its record (.wait-<pid>.order.json) is an older copy's and goes alone. Shown from the code:
+   writeRunOrder publishes in one rename; acquire() writes the record before its wait marker and removes it after the marker;
+   the only other loss is publish()'s catch after a failed write (src/heavy-slot.ts acquire). After such a failure the waiter
+   shows as alone in the times of the view only: no claim reads `alone` (claims go by rank order, slotUsable and the
+   exclusive-wait folder). heavy-queue.guards "514 E review: a waiting mutation run without its own record ..." and
+   heavy-slot-order.guards "514 E review: a waiting mutation run whose record could not be written holds back no claim".
+   Open point: in that failure case the shown expected starts of the waiters behind it are later than they will be.
+3. src/heavy-slot.ts no longer imports DEFAULT_TOTAL.
+4. nestedExclusive() is nestedRefused() in src/heavy-slot.ts, scripts/mutation-run.ts and test/unit/heavy-slot.guards.ts
+   (also its mutation anchor). docs/patch-notes-next.md:1860 still names nestedExclusive; that file is not mine to edit.
+Changed fixture: heavy-slot-order.guards "514 E half: the queue view starts a mutation waiter ..." now gives waiter 122 its
+record, as this engine does; expectations unchanged.
+RED (new tests on the code before the change):
+✗ guard (unmutated) heavy queue: 514 E review: an older copy's holder that takes total-2 after the last view goes alone at once, not with the old times [5.38ms]
+✗ guard (unmutated) heavy queue: 514 E review: a waiting mutation run without its own record is an older copy's and goes alone; with the record it is this engine's [1.79ms]
+ 0 pass
+ 2 fail
+SHORT_TEST exit=1 left=0
+✓ heavy slot: 514 E review: a waiting mutation run whose record could not be written holds back no claim of another command [13.07ms]
+ 1 pass
+ 0 fail
+SHORT_TEST exit=0 left=0
+(The claim guard passes before and after: it holds an invariant the change must keep.)
+GREEN:
+  heavy-slot.test.ts: 137 pass 0 fail SHORT_TEST exit=0 left=0
+  heavy-cancel.test.ts heavy-capacity-publisher.test.ts heavy-capacity.test.ts heavy-input-notice.test.ts heavy-order.test.ts heavy-queue.test.ts heavy-schedule.test.ts heavy-slots-web.test.ts heavy-slots.test.ts heavy-start.test.ts heavy-switch.test.ts heavy-turn.test.ts: 190 pass 0 fail SHORT_TEST exit=0 left=0
+  cli-doctor.test.ts cli-heavy.test.ts mutation-safe.test.ts tree-check.test.ts work-status-web.test.ts work-status.test.ts: 127 pass 0 fail SHORT_TEST exit=0 left=0
+  mutation-runner.test.ts: 23 pass 0 fail SHORT_TEST exit=0 left=0
+  bunx tsc --noEmit: EXIT=0
+  mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3518 missing=0 unchecked=47
+Moves: hs514-review-* (this work's temp folder for the anchor-list evidence, created by it) moved to the Trash at 2026-12-22 21:23:32 KST (TRASHED).

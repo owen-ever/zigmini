@@ -70,19 +70,25 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	// Every run that asked later counts, also one of a kind that never competed with the waiter: the files do not tell, and the
 	// error only makes the waiter reach its limit sooner, never wait longer.
 	const runs = [...snapshot.holders, ...snapshot.ended];
+	const records = new Map(snapshot.waiting.map(({ pid }) => [pid, readRunOrder(join(dir, runOrderName(pid)))]));
 	const waiters = snapshot.waiting.map((wait) => {
-		const waiter = waiterOf(wait, readRunOrder(join(dir, runOrderName(wait.pid))));
+		const waiter = waiterOf(wait, records.get(wait.pid) ?? null);
 		return { ...waiter, passedBy: Math.max(waiter.passedBy, overtakes(waiter.startedAt, new Set(), runs).count) };
 	});
 	const ranked = rank(waiters, history, now, order);
 	const holders = snapshot.holders.map((holder) => holderOf(dir, holder, history));
-	const key = JSON.stringify([total, holders, ranked, [...order]]);
-	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };
-	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
-	// Only a copy from before 514 E runs alone: its exclusive run (total-1 with total-2) and its waiter in exclusive-wait.
+	// Only a copy from before 514 E runs alone: its exclusive run (total-1 with total-2), its waiter in exclusive-wait and every
+	// other mutation waiter of it, which waits for exclusive-wait. Such a waiter is known by its missing record: this engine
+	// writes the record before its wait marker and removes it after the marker (src/heavy-slot.ts acquire), so a waiter of
+	// this engine is without it only after a failed write (HEAVY_ORDER_UNWRITABLE). It then shows as alone in the times of
+	// this view, but no claim reads them: claims go by rank order, the counts and the exclusive-wait folder (turn, slotUsable).
 	const waiter = slotOwner(join(dir, EXCLUSIVE_WAIT));
 	const alone = new Set([...snapshot.holders.filter(({ slots }) => holdsAlone(slots)).map(({ pid }) => pid),
-		...snapshot.waiting.filter(({ pid }) => pid === waiter).map(({ pid }) => pid)]);
+		...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === "mutation" && records.get(pid) === null)).map(({ pid }) => pid)]);
+	// `alone` is an input too: an older copy's holder that takes total-2 changes no other input.
+	const key = JSON.stringify([total, holders, ranked, [...order], [...alone].sort((a, b) => a - b)]);
+	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };
+	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
 	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now, alone);
 	return {
 		total, capacity, ends: planned.ends, key, holders,
