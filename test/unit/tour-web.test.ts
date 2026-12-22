@@ -162,6 +162,11 @@ test("the stylesheet gives the block of a step's extra lines a display, so it al
 	expect(css).toContain(".tour-more[hidden] { display: none; }");
 });
 
+test("the stylesheet sets the type of a step's extra lines on the lines, not on their block: a button takes its parent's line height, so the manual button stays as tall as 다음 and 건너뛰기", () => {
+	expect(css).toMatch(/\n\.tour-more p \{[^}]*line-height: /);
+	expect(css).not.toMatch(/\n\.tour-more \{[^}]*(?:line-height|font-size): /);
+});
+
 test("F3 V2: the tour marks the page quiet and the stylesheet keeps every page tooltip out of sight while that mark is there", () => {
 	const tour = read("web/tour.js");
 	expect(tour).toMatch(/^import \{ TIP_QUIET_ATTR \} from "\.\/tooltip\.js";$/m);

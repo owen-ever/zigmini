@@ -1095,10 +1095,12 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-text { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .tour-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 /* Improvement 514: a step with more than its sentence (the 헤비슬롯 step) sets its lines and its manual button under the
-   sentence, in the page text colour and regular weight so they read apart from the sentence above and the hint below. */
-.tour-more { display: grid; justify-items: start; gap: 4px; margin-top: 8px; font-size: 13px; line-height: 1.5; }
+   sentence, in the page text colour and regular weight so they read apart from the sentence above and the hint below.
+   The type is set on the lines, not on the block: a button takes its parent's line height (button { font: inherit }),
+   and the manual button must stay as tall as 다음 and 건너뛰기. */
+.tour-more { display: grid; justify-items: start; gap: 4px; margin-top: 8px; }
 .tour-more[hidden] { display: none; }
-.tour-more p { margin: 0; }
+.tour-more p { margin: 0; font-size: 13px; line-height: 1.5; }
 .tour-link { margin-top: 4px; }
 .tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .tour-count { margin-right: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
