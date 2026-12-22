@@ -1,0 +1,486 @@
+{
+  "surface": "isolated npm-kind gateway (temporary home, own port, test Trash), Aside CLI (aside repl), own background tabs, all closed",
+  "code": "the tree committed as d1237ac48",
+  "desktop": {
+    "viewport": "1440x900",
+    "steps": [
+      {
+        "step": "1 default",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "false",
+          "locked": false,
+          "period": "7",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": false,
+          "customText": "",
+          "status": "",
+          "error": false,
+          "server": {
+            "enabled": false,
+            "days": 7,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": null
+          }
+        }
+      },
+      {
+        "step": "2 on",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "true",
+          "locked": false,
+          "period": "7",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": false,
+          "customText": "",
+          "status": "다음 실행: 12. 29. 19:24",
+          "error": false,
+          "server": {
+            "enabled": true,
+            "days": 7,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": "2026-12-29T10:24:57.640Z"
+          }
+        }
+      },
+      {
+        "step": "3 custom opened",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "true",
+          "locked": false,
+          "period": "custom",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": true,
+          "customText": "",
+          "status": "다음 실행: 12. 29. 19:24",
+          "error": false,
+          "server": {
+            "enabled": true,
+            "days": 7,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": "2026-12-29T10:24:57.640Z"
+          }
+        }
+      },
+      {
+        "step": "4 refused \"0\"",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "true",
+          "locked": false,
+          "period": "custom",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": true,
+          "customText": "0",
+          "status": "주기는 1일에서 365일 사이여야 합니다",
+          "error": true,
+          "server": {
+            "enabled": true,
+            "days": 7,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": "2026-12-29T10:24:57.640Z"
+          }
+        }
+      },
+      {
+        "step": "4 refused \"366\"",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "true",
+          "locked": false,
+          "period": "custom",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": true,
+          "customText": "366",
+          "status": "주기는 1일에서 365일 사이여야 합니다",
+          "error": true,
+          "server": {
+            "enabled": true,
+            "days": 7,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": "2026-12-29T10:24:57.640Z"
+          }
+        }
+      },
+      {
+        "step": "4 refused \"2.5\"",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "true",
+          "locked": false,
+          "period": "custom",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": true,
+          "customText": "2.5",
+          "status": "주기는 1일에서 365일 사이의 정수로 입력하세요",
+          "error": true,
+          "server": {
+            "enabled": true,
+            "days": 7,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": "2026-12-29T10:24:57.640Z"
+          }
+        }
+      },
+      {
+        "step": "4 refused \"\"",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "true",
+          "locked": false,
+          "period": "custom",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": true,
+          "customText": "",
+          "status": "주기는 1일에서 365일 사이의 정수로 입력하세요",
+          "error": true,
+          "server": {
+            "enabled": true,
+            "days": 7,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": "2026-12-29T10:24:57.640Z"
+          }
+        }
+      },
+      {
+        "step": "5 saved 14",
+        "result": {
+          "lang": "ko",
+          "title": "업데이트 남은 파일 자동 정리",
+          "on": "true",
+          "locked": false,
+          "period": "custom",
+          "options": [
+            "1일",
+            "7일",
+            "30일",
+            "직접 입력"
+          ],
+          "customShown": true,
+          "customText": "14",
+          "status": "다음 실행: 1. 5. 19:24",
+          "error": false,
+          "server": {
+            "enabled": true,
+            "days": 14,
+            "choices": [
+              1,
+              7,
+              30
+            ],
+            "min": 1,
+            "max": 365,
+            "lastRunAt": null,
+            "nextRunAt": "2027-01-05T10:24:57.640Z"
+          }
+        }
+      },
+      {
+        "step": "open tabs left",
+        "result": 0
+      }
+    ],
+    "note": "The run stopped at its reload step: the script clicked the settings button while the page was still loading (the button had no handler yet). The next run waited for the handler and shows the saved values after the reload."
+  },
+  "reloadAndMobile": {
+    "note": "Mobile widths are a same-origin iframe of that width in the own tab, so no viewport override was set. blockOverflow 4 is the invisible touch area of every switch (web/style.css .switch::after, inset -12px -4px); pageOverflow is 0.",
+    "steps": [
+      {
+        "step": "reload: at once",
+        "result": {
+          "rs": "loading",
+          "settingsHidden": true,
+          "toggleHandler": "object",
+          "locked": true,
+          "on": "false",
+          "period": "7",
+          "custom": "",
+          "status": ""
+        }
+      },
+      {
+        "step": "reload: after click",
+        "result": {
+          "rs": "complete",
+          "settingsHidden": false,
+          "toggleHandler": "function",
+          "locked": false,
+          "on": "true",
+          "period": "custom",
+          "custom": "14",
+          "status": "다음 실행: 1. 5. 19:24"
+        }
+      },
+      {
+        "step": "reload: ready",
+        "result": {
+          "rs": "complete",
+          "settingsHidden": false,
+          "toggleHandler": "function",
+          "locked": false,
+          "on": "true",
+          "period": "custom",
+          "custom": "14",
+          "status": "다음 실행: 1. 5. 19:24"
+        }
+      },
+      {
+        "step": "mobile ko 390",
+        "result": {
+          "lang": "ko",
+          "w": 390,
+          "pageOverflow": 0,
+          "blockOverflow": 4,
+          "block": [
+            16,
+            628,
+            374,
+            844
+          ],
+          "select": [
+            47,
+            775,
+            206,
+            819
+          ],
+          "input": [
+            214,
+            775,
+            324,
+            819
+          ],
+          "save": [
+            332,
+            775,
+            374,
+            819
+          ],
+          "sw": [
+            338,
+            649,
+            374,
+            669
+          ],
+          "text": "업데이트 남은 파일 자동 정리 |  | 켜면 게이트웨이가 이 목록의 \"업데이트 남은 파일\" 항목을 주기마다 한 번 휴지통으로 옮깁니다. 가장 최근에 저장한 이전 버전과 진행 중인 업데이트의 파일은 남겨 둡니다. 업데이트 중에는 실행하지 않습니다. 처음에는 꺼져 있습니다. |  | 주기 | 1일 | 7일 | 30일 | 직접 입력 | 저장 |  | 다음 실행: 1. 5. 19:24"
+        }
+      },
+      {
+        "step": "mobile ko 320",
+        "result": {
+          "lang": "ko",
+          "w": 320,
+          "pageOverflow": 0,
+          "blockOverflow": 4,
+          "block": [
+            16,
+            556,
+            304,
+            844
+          ],
+          "select": [
+            47,
+            723,
+            304,
+            767
+          ],
+          "input": [
+            16,
+            775,
+            254,
+            819
+          ],
+          "save": [
+            262,
+            775,
+            304,
+            819
+          ],
+          "sw": [
+            268,
+            577,
+            304,
+            597
+          ],
+          "text": "업데이트 남은 파일 자동 정리 |  | 켜면 게이트웨이가 이 목록의 \"업데이트 남은 파일\" 항목을 주기마다 한 번 휴지통으로 옮깁니다. 가장 최근에 저장한 이전 버전과 진행 중인 업데이트의 파일은 남겨 둡니다. 업데이트 중에는 실행하지 않습니다. 처음에는 꺼져 있습니다. |  | 주기 | 1일 | 7일 | 30일 | 직접 입력 | 저장 |  | 다음 실행: 1. 5. 19:24"
+        }
+      },
+      {
+        "step": "mobile en 390",
+        "result": {
+          "lang": "en",
+          "w": 390,
+          "pageOverflow": 0,
+          "blockOverflow": 4,
+          "block": [
+            16,
+            610,
+            374,
+            844
+          ],
+          "select": [
+            63,
+            776,
+            214,
+            820
+          ],
+          "input": [
+            222,
+            776,
+            317,
+            820
+          ],
+          "save": [
+            325,
+            776,
+            374,
+            820
+          ],
+          "sw": [
+            338,
+            631,
+            374,
+            651
+          ],
+          "text": "Clean leftover update files automatically |  | When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default. |  | Period | Every day | Every 7 days | Every 30 days | Custom | Save |  | Next run: 1/5, 19:24"
+        }
+      },
+      {
+        "step": "mobile en 320",
+        "result": {
+          "lang": "en",
+          "w": 320,
+          "pageOverflow": 0,
+          "blockOverflow": 4,
+          "block": [
+            16,
+            557,
+            304,
+            844
+          ],
+          "select": [
+            63,
+            724,
+            304,
+            768
+          ],
+          "input": [
+            16,
+            776,
+            247,
+            820
+          ],
+          "save": [
+            255,
+            776,
+            304,
+            820
+          ],
+          "sw": [
+            268,
+            578,
+            304,
+            598
+          ],
+          "text": "Clean leftover update files automatically |  | When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default. |  | Period | Every day | Every 7 days | Every 30 days | Custom | Save |  | Next run: 1/5, 19:24"
+        }
+      },
+      {
+        "step": "open tabs left",
+        "result": 0
+      }
+    ]
+  }
+}
