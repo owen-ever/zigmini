@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20; omo-5.1.79-fallback-restore.patch, revision 21). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-21 hash: the shipped manifest is the base patches followed by these.",
+  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20; omo-5.1.79-fallback-restore.patch, revision 21; omo-5.1.79-cli-login-url.patch, revision 22). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-22 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
-  "revision": 21,
+  "revision": 22,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -23,7 +23,8 @@
     "omo-5.1.79-agent-isolation-t19.patch",
     "omo-5.1.79-rpc-login.patch",
     "omo-5.1.79-detached-child-answer.patch",
-    "omo-5.1.79-fallback-restore.patch"
+    "omo-5.1.79-fallback-restore.patch",
+    "omo-5.1.79-cli-login-url.patch"
   ],
   "files": [
     {
@@ -470,6 +471,16 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
       "originalSha256": "0261dc1c1654d8be98c88a60391761554982be02a46dce9680b35850fff2189f",
       "patchedSha256": "d6abf2cf9013ad3f36632d4c34fa75bdb4b998fa94e533096f8bab7df06db82a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
+      "originalSha256": "ed717d8bba2fb2667e90120cce1b03ce23fbc0b43ee152bf0cf1dfe680a78179",
+      "patchedSha256": "a7c2fb33fe1caa3e722e48d62676db2befb72cb76a98e1a1ae4bbc15a87a76d0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/bundle/chunks/chunk-FRUDQUE5.js",
+      "originalSha256": "4dd89baf2f0fd228f2cc96178ab43dc2c8e7ae798b9fca44d223d8e6319f33d9",
+      "patchedSha256": "30f2d55db3bc5ace0ee96ebc24d8d344644a9938c36583ddb39b717ef865443a"
     }
   ]
 }

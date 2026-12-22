@@ -1,5 +1,34 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 22: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
+
+Revision 22 builds `5.1.79-zgw.22` from the same pins. The 42 revision 21 patches are unchanged and come first;
+`omo-5.1.79-cli-login-url.patch` comes last. It changes the reader `MANUAL_URL_LINE` in
+`core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (a unified hunk) and the same reader in
+`bundle/chunks/chunk-FRUDQUE5.js` (a `@@ replace @@` block); the manifest lists 176 files (both are new). Every `originalSha256` is
+the stock 5.1.79 file and every `patchedSha256` the file after all 43 patches. The gateway launcher runs the unbundled graph, so
+`claude-cli-auth.js` is the copy that runs; the bundle chunk is patched so the package's two copies of the reader agree. The isolation
+candidate fixture lists the patch after `omo-5.1.79-fallback-restore.patch`.
+
+- Incident (2026-12-22 09:37 KST): "sign in again" of a Claude account from the app stayed at "starting" with no address and no
+  code question; the Mac web's "Copy code login (headless)" did the same. Evidence: `.omo/evidence/bug-677-ea12a256/`.
+- Cause (CONFIRMED by an isolated reproduction and by running the CLI directly, work ea12a256): the engine sends the copy-code
+  address and the code question only after `MANUAL_URL_LINE` matches the CLI's output. The stock reader takes the address only on the
+  `If the browser didn't open, visit:` line. Claude Code 2.1.351 prints it on the next line; the engine's bundled 2.1.321 prints it
+  on the same line. The engine runs the `claude` on PATH when it is newer than the bundled one (`executable.js`), and this Mac's
+  bridge PATH has 2.1.351 first. The gateway always picks copy code for the app, so the app had no way through.
+- Fix: any whitespace, line breaks included, may stand between `visit:` and the address (`visit:\s*(https:\/\/\S+)\r?\n`). This is
+  the reader of npm `@code-yeongyu/senpi` 2026.12.19-12 (used by omo-ai 5.1.164). The address must still end its line, and only
+  Claude's own sign-in hosts are passed on (`isClaudeSignInUrl`, unchanged).
+
+Guards: `test/unit/engine-5179-cli-login-url.guards.ts` runs the patched `claude-cli-auth.js` against a fake CLI
+(`test/fixtures/fake-claude-cli.ts`) that prints the output of 2.1.321, of 2.1.351 and of 2.1.351 with CRLF line ends, and a full
+copy-code sign-in that pastes a code; it also runs the patched bundle chunk's reader on the same outputs.
+`test/contract/accounts-relogin.contract.test.ts` runs the whole engine's RPC re-login with that fake CLI as
+`CLAUDE_CODE_EXECUTABLE`, through copy code and browser, to the address and the code question. `test/mutation/engine-5179-cli-login-url.test.ts`
+kills seeded mutants of the two added reader lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and
+the new patch's bytes.
+
 ## OMO 5.1.79 revision 21: a fallback keeps the session's thinking level, and a sign-in brings the original model back (bug 641, work e7b395a3)
 
 Revision 21 builds `5.1.79-zgw.21` from the same pins. The 41 revision 20 patches are unchanged and come first;

@@ -1,0 +1,18 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js
+@@ -3,7 +3,9 @@
+ import { spawnClaudeCli, stopClaudeCli } from "./claude-cli-process.js";
+ const LOGIN_IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+ const KILL_GRACE_MS = 5_000;
+-const MANUAL_URL_LINE = /If the browser didn't open, visit: (https:\/\/\S+)\r?\n/;
++// zigmini bug 677: Claude Code 2.1.351 prints the copy-code URL on the line after "visit:" (2.1.321 printed it on the
++// same line). Any whitespace, line breaks included, may separate them, as senpi 2026.12.19-12 reads it.
++const MANUAL_URL_LINE = /If the browser didn't open, visit:\s*(https:\/\/\S+)\r?\n/;
+ const SUCCESS_LINE = /^(?:Paste code here if prompted > )?Login successful\.\r?$/m;
+ // OSC sequences (an OSC 8 hyperlink is ESC]8;;<uri>ST<text>ESC]8;;ST, ST being BEL or ESC\) and CSI sequences (colors),
+ // removed explicitly so the visible text is left. node:util's stripVTControlCharacters is not used: under Bun 1.4.4 it
+--- a/@code-yeongyu/senpi/dist/bundle/chunks/chunk-FRUDQUE5.js
++++ b/@code-yeongyu/senpi/dist/bundle/chunks/chunk-FRUDQUE5.js
+@@ replace @@
+-MANUAL_URL_LINE=/If the browser didn't open, visit: (https:\/\/\S+)\r?\n/
++MANUAL_URL_LINE=/If the browser didn't open, visit:\s*(https:\/\/\S+)\r?\n/

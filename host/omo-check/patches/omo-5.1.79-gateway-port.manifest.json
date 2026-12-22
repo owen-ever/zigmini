@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 21,
+  "revision": 22,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.21",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.22",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -51,7 +51,8 @@
     "omo-5.1.79-agent-isolation-t19.patch",
     "omo-5.1.79-rpc-login.patch",
     "omo-5.1.79-detached-child-answer.patch",
-    "omo-5.1.79-fallback-restore.patch"
+    "omo-5.1.79-fallback-restore.patch",
+    "omo-5.1.79-cli-login-url.patch"
   ],
   "files": [
     {
@@ -923,6 +924,16 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
       "originalSha256": "0261dc1c1654d8be98c88a60391761554982be02a46dce9680b35850fff2189f",
       "patchedSha256": "d6abf2cf9013ad3f36632d4c34fa75bdb4b998fa94e533096f8bab7df06db82a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
+      "originalSha256": "ed717d8bba2fb2667e90120cce1b03ce23fbc0b43ee152bf0cf1dfe680a78179",
+      "patchedSha256": "a7c2fb33fe1caa3e722e48d62676db2befb72cb76a98e1a1ae4bbc15a87a76d0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/bundle/chunks/chunk-FRUDQUE5.js",
+      "originalSha256": "4dd89baf2f0fd228f2cc96178ab43dc2c8e7ae798b9fca44d223d8e6319f33d9",
+      "patchedSha256": "30f2d55db3bc5ace0ee96ebc24d8d344644a9938c36583ddb39b717ef865443a"
     }
   ]
 }
