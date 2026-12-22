@@ -1,0 +1,113 @@
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { guard, load, NOTICE, TERMINAL, type Modules, type Work, type World } from "./work-watch-verdict.guards.ts";
+
+export { load };
+
+// Bugs 668 to 676 (work 29415ff1): the retest of 2.6.2-beta (work 06eaa8a4) found these after the stall watch fixes of bugs 646 to 655.
+// The guards run the same world as the bugs 646 to 654 guards: the real Store, watcher, WorkRouter, heavy slot files and session files,
+// minute by minute. Each case failed on 2.6.2-beta; each one that must stay silent has a partner that must alert.
+
+/** A work stopped without a report, got the watcher's status request at minute 10 and answered it with a question at 11. */
+function askedBack(w: World): { work: Work; card: string } {
+	const work = w.work();
+	w.turn(work, "waiting_human");
+	w.every(1, 10);
+	strictEqual(w.requests.length, 1);
+	w.clock(11);
+	const card = w.ask(work).id;
+	w.event(work, "agent_start");
+	w.report(work, "question");
+	w.line(work, "assistant");
+	w.lifecycle(work, "waiting_human");
+	w.event(work, "agent_settled");
+	w.every(11, 149);
+	strictEqual(w.state(work), "waiting_input/decision_pending");
+	return { work, card };
+}
+
+/** A broken work that ran again after the operator's "keep waiting" at minute 85, then stopped at 120 without a report. */
+function ranAfterKeepWaiting(w: World, work: Work, received: boolean): string {
+	w.event(work, "agent_start");
+	w.event(work, "tool_execution_start", { toolCallId: "t", toolName: "bash" });
+	w.every(1, 80);
+	deepStrictEqual([w.alerts(work), w.cards(work)], [[[80, "no_activity"]], ["pending"]]);
+	w.clock(85);
+	const card = w.keepWaiting(work, received);
+	w.every(85, 89);
+	w.clock(90);
+	w.event(work, "tool_execution_end", { toolCallId: "t" });
+	w.every(90, 119, (minute) => {
+		if (minute % 5 !== 0) return;
+		w.line(work, "assistant", { stopReason: "toolUse" });
+		w.event(work, "message_end", { message: { role: "assistant", stopReason: "toolUse" } });
+	});
+	w.clock(120);
+	w.lifecycle(work, "waiting_human");
+	w.event(work, "agent_settled");
+	w.every(120, 124);
+	return card;
+}
+
+/** A work broken by a model error at minute 5 after its waiting report; while the gateway is away from 20 to 30 its session gets [away]. */
+async function brokenThenAway(w: World, away: (work: Work) => void): Promise<Work> {
+	const work = await w.connected();
+	w.clock(1);
+	w.turn(work, "waiting_human", { report: "waiting" });
+	await w.settled();
+	w.clock(5);
+	w.failTurn(work);
+	await w.settled();
+	w.at(6);
+	deepStrictEqual([w.state(work), w.cards(work)], ["broken/model_error", ["pending"]]);
+	w.clock(20);
+	await w.reconnect({ gateway: true, whileAway: () => {
+		away(work);
+		w.clock(30);
+	} });
+	w.at(30);
+	return work;
+}
+
+/** The engine's wait starts and ends at once: the lifecycle names a background command, or a sub-task runs. */
+function waitOnce(w: World, work: Work, source: "lifecycle" | "children"): void {
+	if (source === "lifecycle") {
+		w.lifecycle(work, "waiting_background", 0, TERMINAL);
+		w.lifecycle(work, "waiting_human");
+	} else {
+		w.children(work, 1);
+		w.children(work, 0);
+	}
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	guard("bug 675: a git guard card that a recheck closes as expired ends the work's wait for input, so its stop is judged", (w) => {
+		const work = w.work();
+		const card = w.store.createDecision({ ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.path,
+			sourceRequestId: crypto.randomUUID(), method: "select", required: true, bindingState: "unknown", payload: { gitGuard: true, title: "git", options: ["proceed"] } });
+		w.event(work, "agent_start");
+		let refused = "";
+		try {
+			w.store.recordWorkUpdate(work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: 1, summary: "done", details: {} });
+		} catch (error) {
+			refused = (error as { code: string }).code;
+		}
+		strictEqual(refused, "required_decisions_pending");
+		w.line(work, "assistant");
+		w.lifecycle(work, "waiting_human");
+		w.event(work, "agent_settled");
+		w.every(1, 4);
+		w.clock(5);
+		w.store.claimDecision(card.id, { mode: "recheck", expectedRevision: w.store.getDecision(card.id)!.revision, submissionId: crypto.randomUUID() });
+		deepStrictEqual([w.store.getDecision(card.id)!.reason, w.store.getWork(work.id)!.status], ["git_guard_expired", "running"]);
+		w.every(5, 14);
+		strictEqual(w.requests.length, 0);
+		w.at(15);
+		strictEqual(w.requests.length, 1);
+	}),
+];
+
+const WATCH = "src/work-watch.ts";
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/store.ts", anchor: "if (!live) this.endInputWait(decision.workId", lines: 1 },
+];
