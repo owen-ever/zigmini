@@ -300,7 +300,7 @@ A second model line shows up only when there is more to tell:
 For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub gpt-6.2-astra ×2`.
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
-- Heavy command tag: a developer of the gateway itself can run heavy commands (full tests, Android builds, mutation runs) through the host slots of `bun run heavy`. When a work runs one, its slot shows a small tag with the slot kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command and when it started. An install that doesn't use these slots never shows the tag.
+- Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
 - Click a completed or cancelled work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
 - A failed slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads cancelled or completed.
 - The fold button hides and shows the work status area.
@@ -488,6 +488,24 @@ A script runs with this Mac user's permissions and nobody watches it. Don't writ
 #### Voice settings
 
 Voice settings live in the header buttons, not in the settings card. See the table in 2.1 and section 2.9.
+
+#### Heavy slots
+
+Heavy slots keep full tests, builds and mutation runs from loading the Mac all at once. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one.
+
+Turn on Heavy slot auto-sizing in the settings to let the gateway decide how many slots there are. It's off on a new install, and on where heavy slots are already in use. With it off, `zigmini heavy` runs the command at once, without a slot.
+
+With it on, the gateway checks this Mac every 15 seconds and keeps the total between 1 and 8. It adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
+
+Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from 12 changed files)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
+
+Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
+
+When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only its own commands.
+
+Mutation runs only in projects whose `test/mutation/` folder holds test code. A project with only `test/`, or an empty `test/mutation/`, runs a `mutation` request as `test`. Mutation runs use at most half of the heavy slots, so tests and builds still run beside them.
+
+Commands started from a branch older than this feature ignore the total and the order until that branch is updated.
 
 ### 2.9 Voice on the web
 
@@ -682,7 +700,7 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
-- The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command and when it started.
+- The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots).
 - Tap a completed or cancelled slot to clear it.
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - ID 복사 copies the work ID.

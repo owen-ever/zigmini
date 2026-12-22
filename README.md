@@ -35,6 +35,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 - When Zig or a work needs a decision, the question shows as a card in the chat and in the inbox, and the phone gets a notification. Answer in either place.
 - If a work breaks, the inbox gets a "Broken work" card. You choose to cancel it, send a new instruction or keep waiting.
 - [Scheduled runs](docs/manual.md#scheduled-runs) start a work at set times: once, every day or on chosen weekdays. A script can write the instruction, and a run with no script output starts nothing.
+- Agents run full tests, builds and mutation tests through `zigmini heavy`, so heavy commands wait their turn instead of loading the Mac all at once. With [Heavy slot auto-sizing](docs/manual.md#heavy-slots) on in the settings, the gateway sets how many run at once from this Mac's CPU, memory and disk.
 
 ### 3. Built-in security checks
 
