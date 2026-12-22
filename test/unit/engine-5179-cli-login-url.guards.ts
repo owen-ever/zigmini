@@ -87,9 +87,8 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "5179 cli-login-url: the bundle chunk's reader finds the address of both outputs",
 		run({ bundleReader }) {
-			for (const [version, output] of [...Object.entries(CLI_OUTPUTS), ["2.1.351 CRLF", CRLF_OUTPUT]]) {
-				strictEqual(bundleReader.exec(output!)?.[1], MANUAL_URL, version);
-			}
+			const outputs: [string, string][] = [...Object.entries(CLI_OUTPUTS), ["2.1.351 CRLF", CRLF_OUTPUT]];
+			for (const [version, output] of outputs) strictEqual(bundleReader.exec(output)?.[1], MANUAL_URL, version);
 		},
 	},
 ];
