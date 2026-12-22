@@ -23,6 +23,10 @@ const EQUIVALENT: Record<string, string> = {
 	"src/heavy-slot.ts#relational-flip#0#while (treeAlive(pgid, tree) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);":
 		"untilGone's wall-clock bound: `<=` instead of `<` differs only when Date.now() equals the bound to the millisecond, and then adds one more 50 ms poll of a tree that is still alive; the signals sent and the result do not change",
 	// Improvement 514, guard gaps C.
+	"src/heavy-slot.ts#equality-flip#0#cancelled ||= first.signal === null;":
+		"runHeavy's cancelled flag is read only by endingOf(), which then says \"cancelled\" or \"signal\"; historyLine() returns null for both (as for \"limit\"), and the end record takes the signal, not the flag, so neither value changes any file, notice or exit status",
+	"src/heavy-slot.ts#number-shift#0#const first = owners.get(\"total-1\");":
+		"exclusiveHolder: holdsAlone is true only when one pid owns both total-1 and total-2, and then owners.get(\"total-1\") and owners.get(\"total-2\") are that same pid; for every other owner map (one of them missing, or two different owners) both lookups lead to false. The map is built by liveOwners, so no content of the shared folder can make the two lookups differ in the result",
 	"src/heavy-slot.ts#boolean-flip#0#let restart = false;":
 		"acquire's first restart value is read by turn() only while freeSince is still null: both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way, so true and false give the same claim decision",
 };

@@ -449,6 +449,21 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 		await hs.stopGroup(900_001, 1_000, stop.deps);
 		ok(stop.sent.some(([pid, signal]) => pid === -900_001 && signal === "SIGKILL"), JSON.stringify(stop.sent));
 	} },
+	{ name: "514 A: the kill waits the whole grace also when only the group or only a collected descendant is left", run: async ({ hs }) => {
+		const leader = `${SELF_ROW}\n900001 ${SELF} 900001 ${START_TIME}`;
+		const left = {
+			group: [leader, `${SELF_ROW}\n900003 1 900001 ${START_TIME}`],
+			descendant: [TREE, `${SELF_ROW}\n900002 1 900002 ${START_TIME}`],
+		} as const;
+		for (const [what, [before, after]] of Object.entries(left)) {
+			let killedAt = -1;
+			const stop = fakeStop((sent) => sent.length === 0 ? before : sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW : after, (_pid, signal) => {
+				if (signal === "SIGKILL" && killedAt < 0) killedAt = stop.deps.now();
+			});
+			await hs.stopGroup(900_001, 1_000, stop.deps);
+			strictEqual(killedAt, 1_000, what);
+		}
+	} },
 	{ name: "514 A: a cancel file that its runner takes away while the canceller looks is no error", run: ({ hs }) => withDir(async (dir) => {
 		const pid = 900_123;
 		const file = join(dir, `.cancel-${pid}`);

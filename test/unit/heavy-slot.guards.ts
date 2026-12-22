@@ -1272,6 +1272,54 @@ const GAPS_C: readonly Guard<Modules>[] = [
 		}
 		ok(notices[0]?.startsWith("HEAVY_ORDER_UNWRITABLE"), notices.join("\n"));
 	}) },
+	{ name: "514: a wait that moves from a normal total to a blocked disk says that the disk is why it waits", run: ({ hs }) => withDir(async (dir) => {
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		capacity(dir, 2, t);
+		ok([3121, 3122].every((pid) => hs.tryAcquire(dir, "test", pid, ALIVE, { ...INFO, kind: "test" })));
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const sleep = async () => {
+			t += hs.NOTICE_MS;
+			capacity(dir, 0, t);
+		};
+		const notice = (line: string) => {
+			notices.push(line);
+			if (notices.length === 2) stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 3123, alive: ALIVE, now: () => t, sleep, random: () => 0.5, lang: "en", stop: stop.promise, notice },
+			{ ...INFO, kind: "test", startedAt: new Date(t).toISOString() }), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		ok(notices[0]?.startsWith("Heavy slot wait: test, position 1"), notices.join("\n"));
+		ok(notices[1]?.includes("free disk space is too low"), notices.join("\n"));
+	}) },
+	{ name: "514: at a total of 0 a slot of a dead command kept by a live reap guard does not count as running", run: ({ hs }) => withDir(async (dir) => {
+		capacity(dir, 0, 0);
+		held(dir, "total-1", 3131);
+		held(dir, ".reap-total-1", 3132);
+		const alive = (pid: number) => pid === 3132 || pid === 3133;
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const options = { pid: 3133, alive, now: () => 0, sleep: async () => {}, random: () => 0.5, lang: "en" as const, stop: stop.promise, notice: () => stop.resolve("SIGTERM") };
+		await rejects(within(hs.acquire(dir, "test", options), 10_000, "the run did not end"), /HEAVY_DISK_BLOCKED/);
+	}) },
+	{ name: "514: a waiter writes its order record again only when its count of overtakes changes", run: ({ hs }) => withDir(async (dir) => {
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		ok([3141, 3142].every((pid) => hs.tryAcquire(dir, "test", pid, ALIVE, { ...INFO, kind: "test" })));
+		const sidecar = join(dir, ".wait-3143.order.json");
+		const seen: boolean[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const sleep = async () => {
+			t += 500;
+			if (seen.length === 0 && existsSync(sidecar)) {
+				rmSync(sidecar);
+				seen.push(true);
+				return;
+			}
+			seen.push(existsSync(sidecar));
+			stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 3143, alive: ALIVE, now: () => t, sleep, random: () => 0.5, notice: () => {}, stop: stop.promise },
+			{ ...INFO, kind: "test", startedAt: new Date(t).toISOString() }), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		deepStrictEqual(seen, [true, false], "the record removed from outside was written again without a new overtake");
+	}) },
 	{ name: "514: a test/mutation that is a file means no mutation tests", run: ({ hs }) => withDir((dir) => {
 		strictEqual(hs.projectUsesMutation(project(dir, "file", ["test/mutation"])), false);
 	}) },

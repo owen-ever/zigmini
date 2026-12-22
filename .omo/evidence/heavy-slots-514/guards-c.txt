@@ -8,7 +8,7 @@ feat/heavy-slots-514-final, 16 slices). Line numbers below: "run" is the line in
 Method. Red: the mutant text was put into src/heavy-slot.ts of this tree by hand, the new guards ran through
 `bun ~/Developer/zigmini-gateway-wt/heavy-slots-514-a094f6da/.omo/ulw-execute/heavy-slots-514/short-test.ts <worktree> test/unit/heavy-slot.test.ts -t <new guards>`,
 and the source was restored byte for byte in a finally (content compare; `git diff --stat -- src` empty at the end).
-Green: the whole file on the restored source: 148 pass, 0 fail, `SHORT_TEST exit=0 left=0`; test/unit/heavy-cancel.test.ts 4 pass.
+Green: the whole file on the restored source: 152 pass, 0 fail, `SHORT_TEST exit=0 left=0`; test/unit/heavy-cancel.test.ts 4 pass.
 The new guards sit in one group GAPS_C just before `export const GUARDS` of test/unit/heavy-slot.guards.ts, a part the half-rule
 branch does not change (its hunks in this file end at NESTED); GUARDS gains `...GAPS_C` at its end.
 
@@ -34,8 +34,17 @@ One line per survivor: run line -> here line, operator | closed by | red | green
 heavy-cancel.ts:133 boolean-flip (`force: false` for an unread cancel file at the deadline) | guard "514 A: a cancel file that its runner takes away while the canceller looks is no error" in heavy-cancel.guards.ts (the injected liveness check, which runs between the look at the file and its removal, takes the file away as a runner would) | red exit 1 | green
 heavy-cancel.ts:126 boolean-flip (`force: false` for the cancel file of an ended command) | same guard | red exit 1 | green
 1058 -> 1083 negation-removal (`left.group && left.pids.length === 0`) | guard "514 A: a group whose leader ended but whose uncollected members outlive the grace gets the kill" in heavy-cancel.guards.ts | red exit 1 | green
+693 -> 717 logical-flip (`total === 0 && shown === null`) | guard "514: a wait that moves from a normal total to a blocked disk says that the disk is why it waits" | red exit 1 | green
+410 -> 422 logical-flip (`pid !== null || alive(pid)` in liveOwners) | guard "514: at a total of 0 a slot of a dead command kept by a live reap guard does not count as running" (reap keeps that slot; the run must be refused with HEAVY_DISK_BLOCKED, not wait for it) | red exit 1 | green
+654 -> 679 relational-flip (`counted.count >= 0`) | guard "514: a waiter writes its order record again only when its count of overtakes changes" (the record removed from outside stays away without a new overtake) | red exit 1 | green
+1058 -> 1083 logical-flip (`!left.group || left.pids.length === 0`) | the two stopGroup guards of heavy-cancel.guards.ts above | red exit 1 | green
+1058 -> 1083 number-shift (`left.pids.length === 1`) | guard "514 A: the kill waits the whole grace also when only the group or only a collected descendant is left" | red exit 1 | green
+631 -> 655 boolean-flip (`let unreadable = true`) | guard "514: with unreadable order files the wait line shows the place in request order and no operator priority" (the HEAVY_ORDER_UNREADABLE notice must come) | red exit 1 | green
+422 -> 438 number-shift (`owners.get("total-2")` in exclusiveHolder) | EQUIVALENT: holdsAlone is true only when one pid owns both total-1 and total-2, and then both lookups give that pid; for every other owner map (one missing, or two different owners) both lead to false; the map comes from liveOwners, so no folder content separates them | no red possible | green
+1039 -> 1064 logical-flip (`!own.group || own.pids.length === 0` in untilGone) | guard "514 A: the kill waits the whole grace also when only the group or only a collected descendant is left" (fake clock: SIGKILL at 1000 ms in both cases) | red exit 1 | green
+867 -> 892 equality-flip (`cancelled ||= first.signal !== null`) | EQUIVALENT: the flag is read only by endingOf(), which says "cancelled" or "signal"; historyLine() returns null for both, and the end record takes the signal, not the flag, so no file, notice or exit status changes | no red possible | green
 
-Slices read: 1 to 7 finished, slice 8 up to its 8th mutant. The other slices follow below when they finish.
+Slices read: 1 to 11 finished. The other slices follow below when they finish.
 EQUIVALENT entries re-checked after the review against a shared folder whose files may vanish, be stale or come from an older copy: the
 restart entry holds (locals only); the guards-a entries hold too (cli:24 depends only on the arguments, capacity:198/200 on any parsed
 JSON, publisher:86 on a private counter).
@@ -48,6 +57,8 @@ Notes for the orchestrator
 Code that is not needed at run time (reported, src unchanged)
 -------------------------------------------------------------
 - None in this part: the fallback after `||` on line 689 is used when the own marker is removed from outside (review of 42186d572).
+- src/heavy-slot.ts:868 and :892, the `cancelled` flag of runHeavy, and the "cancelled" branch of endingOf (:959): no output reads the
+  difference to "signal" (historyLine returns null for both). Either the history should treat a cancel differently, or the flag can go.
 
 Other checks
 ------------
