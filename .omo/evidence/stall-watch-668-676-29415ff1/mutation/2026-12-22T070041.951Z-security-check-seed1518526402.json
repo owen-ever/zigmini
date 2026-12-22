@@ -1,0 +1,201 @@
+{
+  "target": "message security check and exact runtime consent (165, 204)",
+  "seed": 1518526402,
+  "count": 16,
+  "candidates": 290,
+  "excluded": {
+    "src/security-check.ts#statement-deletion#0#this.alarms.delete(id);": "Bug 299: the line before already cleared this alarm's timer; alarms is read only to clear timers (here and in stop()) and a new alarm for the id overwrites the entry, so a stale entry for a cleared timer changes nothing observable",
+    "src/security-check.ts#statement-deletion#0#this.alarms.clear();": "Bug 299: stop() clears every alarm timer on the line before and empties held; a later reader of alarms (line 326) only calls clearTimeout on an already cleared handle and deletes it, and a new alarm for the same id overwrites the entry, so leaving the entries in the map changes nothing observable",
+    "src/security-allow.ts#number-shift#0#const finish = at < 0 ? text.length : at + closing.length;": "Bug 303: at is indexOf(closing, begin + match[0].length), so it is -1 or at least the length of the BEGIN line (> 0). at < 1 and at < 0 agree on every reachable value.",
+    "src/security-check.ts#relational-flip#0#if (found.length > 0 && found.every((occurrence) => allowed.has(occurrence.canonicalValue ?? occurrence.value))) return null;": "The earlier found.length === 0 branch returned already, and found is unchanged. Both > 0 and >= 0 are true before the same every predicate here.",
+    "src/store.ts#number-shift#0#...record.state, revision: record.state.revision + 1,": "claimSecurityHold revision is an opaque monotone concurrency token, not an event count. A +2 step preserves equality for retries and strict ordering for later state; clients send the observed token and never derive the next value.",
+    "src/store.ts#number-shift#0#...record.state, revision: record.state.revision + 1, remembered: remember, allowlistRevision: revision,": "reserveSecurityDispatch writes the same opaque hold revision to both hold and decision in one transaction. A +2 step preserves all token comparisons and does not change the independent allowlistRevision.",
+    "src/security-check.ts#relational-flip#0#return found.length > 0 ? found : null;": "check returns at found.length === 0 before this branch. The local occurrences array is not mutated afterward, so > 0 and >= 0 both select found here.",
+    "src/security-allow.ts#relational-flip#0#while (finish < text.length && !/[\\s,;}]/.test(text[finish] ?? \"\")) finish++;": "At text.length, the fallback empty string matches no delimiter, so <= adds only one local increment. slice clamps either end to text.length; no value or observable side effect changes.",
+    "src/security-allow.ts#relational-flip#0#const lineEnd = nextLine < 0 ? text.length : nextLine;": "A detector hit is nonempty, so end > 0. indexOf searching from end returns -1 or an index >= end, never 0.",
+    "src/security-allow.ts#number-shift#0#const lineEnd = nextLine < 0 ? text.length : nextLine;": "Changing < 0 to < 1 differs only at zero; the search starts after a nonempty hit and never returns zero.",
+    "src/security-allow.ts#relational-flip#0#const finish = at < 0 ? text.length : at + closing.length;": "The closing marker search starts after a nonempty BEGIN marker. Its result is -1 or a positive index, never 0.",
+    "src/security-check.ts#number-shift#0#private update(id: string, change: Parameters<Store[\"updateSecurityHold\"]>[1], receipt?: SecurityReceipt, intent?: SecurityIntent): void {": "This changes only an erased TypeScript type index. Bun emits identical runtime behavior; the unmutated source still passes the real typecheck.",
+    "src/security-check.ts#number-shift#0#const end = match.indices?.[rule.group]?.[1] ?? start + value.length;": "A regex capture's UTF-16 end equals its exact start plus captured value.length. Index 2 is undefined and selects that identical fallback."
+  },
+  "ms": 13485,
+  "results": [
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!context.key) return null;",
+      "file": "src/security-check.ts",
+      "line": 240,
+      "operator": "negation-removal",
+      "before": "\t\tif (!context.key) return null;",
+      "after": "\t\tif (context.key) return null;",
+      "killedBy": "memory-only-claims-reject-changed-intent-after-resolution: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (!context.key) return null;",
+      "file": "src/security-check.ts",
+      "line": 240,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!context.key) return null;",
+      "after": "",
+      "killedBy": "missing-source-key-does-not-require-a-storage-read: state_persist_failed",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/security-check.ts#return-change#0#if (!this.held.has(id)) return null;",
+      "file": "src/security-check.ts",
+      "line": 474,
+      "operator": "return-change",
+      "before": "\t\tif (!this.held.has(id)) return null;",
+      "after": "\t\tif (!this.held.has(id)) return \"context_changed\";",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!record) throw new SecurityRuntimeError(\"held_conflict\");",
+      "file": "src/store.ts",
+      "line": 2936,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!record) throw new SecurityRuntimeError(\"held_conflict\");",
+      "after": "\t\t\tif (record) throw new SecurityRuntimeError(\"held_conflict\");",
+      "killedBy": "independently-quoted-address-after-path-same-line: held_conflict",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!record) return null;#copy2",
+      "file": "src/security-check.ts",
+      "line": 317,
+      "operator": "negation-removal",
+      "before": "\t\tif (!record) return null;",
+      "after": "\t\tif (record) return null;",
+      "killedBy": "held-api-lists-sends-drops-and-refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/security-check.ts",
+      "line": 488,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.failures.set(id, failure);",
+      "file": "src/security-check.ts",
+      "line": 429,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.failures.set(id, failure);",
+      "after": "",
+      "killedBy": "repeat-persistence-error-carries-the-current-durable-failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 236
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (!record) return null;",
+      "file": "src/security-check.ts",
+      "line": 244,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!record) return null;",
+      "after": "",
+      "killedBy": "memory-only-claims-reject-changed-intent-after-resolution: undefined is not an object (evaluating 'record.state')",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.held.clear();",
+      "file": "src/security-check.ts",
+      "line": 469,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.held.clear();",
+      "after": "",
+      "killedBy": "stopping-clears-originals-and-cancels-the-receipt-timer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 239
+    },
+    {
+      "id": "src/security-check.ts#return-change#0#if (!record) return null;",
+      "file": "src/security-check.ts",
+      "line": 244,
+      "operator": "return-change",
+      "before": "\t\tif (!record) return null;",
+      "after": "\t\tif (!record) return \"context_changed\";",
+      "killedBy": "memory-only-claims-reject-changed-intent-after-resolution: held_conflict",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!record.receipt || ![\"processing\", \"unconfirmed\"].includes(record.state.status)) continue;",
+      "file": "src/security-check.ts",
+      "line": 354,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!record.receipt || ![\"processing\", \"unconfirmed\"].includes(record.state.status)) continue;",
+      "after": "\t\t\t\tif (record.receipt || ![\"processing\", \"unconfirmed\"].includes(record.state.status)) continue;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10034
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!record || record.state.status !== \"processing\" || record.dispatchReserved) throw new SecurityRuntimeError(\"held_conflict\", record?.state);",
+      "file": "src/store.ts",
+      "line": 2955,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!record || record.state.status !== \"processing\" || record.dispatchReserved) throw new SecurityRuntimeError(\"held_conflict\", record?.state);",
+      "after": "\t\t\tif (!record || record.state.status === \"processing\" || record.dispatchReserved) throw new SecurityRuntimeError(\"held_conflict\", record?.state);",
+      "killedBy": "independently-quoted-address-after-path-same-line: allowlist_persist_failed",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/security-allow.ts#logical-flip#1#const finish = enclosing && enclosing.end !== null && match.index >= enclosing.start ?",
+      "file": "src/security-allow.ts",
+      "line": 187,
+      "operator": "logical-flip",
+      "before": "\t\tconst finish = enclosing && enclosing.end !== null && match.index >= enclosing.start ?",
+      "after": "\t\tconst finish = enclosing && enclosing.end !== null || match.index >= enclosing.start ?",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: false == true",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/security-check.ts#logical-flip#0#if (!record.receipt || ![\"processing\", \"unconfirmed\"].includes(record.state.status)) continue;",
+      "file": "src/security-check.ts",
+      "line": 354,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!record.receipt || ![\"processing\", \"unconfirmed\"].includes(record.state.status)) continue;",
+      "after": "\t\t\t\tif (!record.receipt && ![\"processing\", \"unconfirmed\"].includes(record.state.status)) continue;",
+      "killedBy": "one-claim-wins-concurrent-approval-and-cancellation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/security-allow.ts#number-shift#0#const lineStart = text.lastIndexOf(\"\\n\", start - 1) + 1;",
+      "file": "src/security-allow.ts",
+      "line": 147,
+      "operator": "number-shift",
+      "before": "\tconst lineStart = text.lastIndexOf(\"\\n\", start - 1) + 1;",
+      "after": "\tconst lineStart = text.lastIndexOf(\"\\n\", start - 2) + 1;",
+      "killedBy": "canonical-path-url-and-key-do-not-authorize-prefixes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const reused = intent.submissionId === null ? null : this.db.query<{ id: string }, [string]>(\"SELECT id FROM security_holds WHERE intent_submission = ?\").get(intent.submissionId);",
+      "file": "src/store.ts",
+      "line": 2941,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst reused = intent.submissionId === null ? null : this.db.query<{ id: string }, [string]>(\"SELECT id FROM security_holds WHERE intent_submission = ?\").get(intent.submissionId);",
+      "after": "\t\t\tconst reused = intent.submissionId !== null ? null : this.db.query<{ id: string }, [string]>(\"SELECT id FROM security_holds WHERE intent_submission = ?\").get(intent.submissionId);",
+      "killedBy": "stale-revisions-and-reused-submissions-cannot-claim-another-hold: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 256
+    }
+  ],
+  "survivors": []
+}

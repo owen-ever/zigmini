@@ -1,0 +1,453 @@
+# bun test test/unit/work-watch-retest.test.ts at 4e9304c32 plus the uncommitted tests (src/ = origin/dev 3f19abde8, before any fix)
+bun test v1.4.2 (744846f84)
+
+test/unit/work-watch-retest.test.ts:
+86 | 		w.every(150, 199);
+87 | 		w.clock(200);
+88 | 		w.answer(card);
+89 | 		w.deliver(card);
+90 | 		w.every(200, 209);
+91 | 		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[], [], 1]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [
++     [
++       200,
++       'status_request_unanswered'
++     ]
++   ],
++   [
++     'pending'
++   ],
+-   [],
+-   [],
+    1
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [ 200, "status_request_unanswered" ]
+  ], [ "pending" ], 1
+],
+   expected: [
+  [], [], 1
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:91:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 668: a status request answered with a question gets its ten minutes from the answer, not a breakdown at once [63.10ms]
+100 | 		w.every(150, 199);
+101 | 		strictEqual(w.state(work), "waiting_input/decision_pending");
+102 | 		w.clock(200);
+103 | 		w.dismiss(card);
+104 | 		w.every(200, 209);
+105 | 		deepStrictEqual([w.alerts(work), w.cards(work)], [[], []]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [
++     [
++       200,
++       'status_request_unanswered'
++     ]
++   ],
++   [
++     'pending'
++   ]
+-   [],
+-   []
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [ 200, "status_request_unanswered" ]
+  ], [ "pending" ]
+],
+   expected: [
+  [], []
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:105:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 668: the same when the operator deletes the answered card whose receipt was lost [48.66ms]
+114 | 		w.turn(work, "waiting_background", { background: TERMINAL });
+115 | 		w.every(11, 39);
+116 | 		w.clock(40);
+117 | 		w.lifecycle(work, "waiting_human");
+118 | 		w.every(40, 49);
+119 | 		deepStrictEqual([w.alerts(work), w.requests.length], [[], 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [
++     [
++       40,
++       'status_request_unanswered'
++     ]
++   ],
+-   [],
+    1
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [ 40, "status_request_unanswered" ]
+  ], 1
+],
+   expected: [
+  [], 1
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:119:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 668: a background command the work started after the status request ends, and the work gets its ten minutes from the end [26.67ms]
+124 | 		const work = w.work();
+125 | 		const card = ranAfterKeepWaiting(w, work, false);
+126 | 		w.clock(125);
+127 | 		w.deliver(card);
+128 | 		w.every(125, 160);
+129 | 		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [140, "status_request_unanswered"]], ["delivered", "pending"], 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      [
+        80,
+        'no_activity'
+      ],
+-     [
+-       140,
+-       'status_request_unanswered'
+-     ]
+    ],
+    [
+      'delivered',
+-     'pending'
+    ],
+    1
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [ 80, "no_activity" ]
+  ], [ "delivered" ], 1
+],
+   expected: [
+  [
+    [ 80, "no_activity" ], [ 140, "status_request_unanswered" ]
+  ], [ "delivered", "pending" ], 1
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:129:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 669: main received 'keep waiting' after the work ran again and stopped; the unanswered status request is a new breakage [50.20ms]
+132 | 		const work = await w.connected();
+133 | 		ranAfterKeepWaiting(w, work, true);
+134 | 		w.clock(125);
+135 | 		await w.reconnect({ gateway: true });
+136 | 		w.every(125, 160);
+137 | 		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [135, "status_request_unanswered"]], ["delivered", "pending"], 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      [
+        80,
+        'no_activity'
+      ],
+-     [
+-       135,
+-       'status_request_unanswered'
+-     ]
+    ],
+    [
+      'delivered',
+-     'pending'
+    ],
+    1
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [ 80, "no_activity" ]
+  ], [ "delivered" ], 1
+],
+   expected: [
+  [
+    [ 80, "no_activity" ], [ 135, "status_request_unanswered" ]
+  ], [ "delivered", "pending" ], 1
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:137:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage [55.10ms]
+(pass) work watcher retest: bug 669 pair: main received 'keep waiting' at once, the same run and stop alerts the same [41.34ms]
+142 | 		w.every(125, 160);
+143 | 		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [140, "status_request_unanswered"]], ["delivered", "pending"], 1]);
+144 | 	}),
+145 | 	guard("bug 670: a work that replied while the gateway was away closes its broken card as recovered", async (w) => {
+146 | 		const work = await brokenThenAway(w, { stopReason: "stop" });
+147 | 		deepStrictEqual([w.state(work), w.cards(work), w.alerts(work)], ["waiting/reported_waiting", ["work_broken_recovered"], [[5, "model_error"]]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'waiting/reported_waiting',
+    [
++     'pending'
+-     'work_broken_recovered'
+    ],
+    [
+      [
+        5,
+        'model_error'
+
+ generatedMessage: true,
+     actual: [ "waiting/reported_waiting", [ "pending" ], [
+    [ 5, "model_error" ]
+  ] ],
+   expected: [ "waiting/reported_waiting", [ "work_broken_recovered" ], [
+    [ 5, "model_error" ]
+  ] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:147:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 670: a work that replied while the gateway was away closes its broken card as recovered [22.54ms]
+(pass) work watcher retest: bug 670 pair: an aborted reply written while the gateway was away is no recovery: it can be the cut of the run that broke [25.95ms]
+165 | 		await w.reconnect({ gateway: true });
+166 | 		w.every(5, 99);
+167 | 		w.clock(100);
+168 | 		w.answer(card);
+169 | 		w.every(100, 130);
+170 | 		deepStrictEqual([w.state(work), w.requests], ["waiting_input/decision_pending", []]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'broken/status_request_unanswered',
++   [
++     'watch:status:475dacc6-3c1f-440e-9789-6b22fa9115ef:1'
++   ]
+-   'waiting_input/decision_pending',
+-   []
+  ]
+
+ generatedMessage: true,
+     actual: [ "broken/status_request_unanswered", [ "watch:status:475dacc6-3c1f-440e-9789-6b22fa9115ef:1" ] ],
+   expected: [ "waiting_input/decision_pending", [] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:170:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it [35.74ms]
+182 | 		w.clock(1);
+183 | 		const notice = w.send(work, NOTICE, "refused");
+184 | 		w.clock(2);
+185 | 		await w.reconnect({ whileAway: () => w.clock(14) });
+186 | 		w.every(14, 30);
+187 | 		deepStrictEqual([w.store.getWorkCommand(notice)!.delivery, w.alerts(work).filter(([, reason]) => reason === "stall_unconfirmed")], ["accepted", []]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'accepted',
++   [
++     [
++       14,
++       'stall_unconfirmed'
++     ]
++   ]
+-   []
+  ]
+
+ generatedMessage: true,
+     actual: [ "accepted", [
+    [ 14, "stall_unconfirmed" ]
+  ] ],
+   expected: [ "accepted", [] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:187:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 672: a notice still to be sent when the engine comes back after twelve minutes is sent, and main is not told [32.80ms]
+191 | 		const works = (["lifecycle", "children"] as const).map((source) => ({ source, work: w.work(`work-${source}`) }));
+192 | 		for (const { work } of works) w.turn(work, "waiting_human", { report: "progress" });
+193 | 		w.every(1, 60, (minute) => {
+194 | 			if (minute % 9 === 0) for (const { source, work } of works) waitOnce(w, work, source);
+195 | 		});
+196 | 		for (const { work } of works) deepStrictEqual(w.alerts(work), [[19, "stall_stopped"]]);
+                                      ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   [
+-     19,
+-     'stall_stopped'
+-   ]
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [
+  [ 19, "stall_stopped" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:196:33
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 673: an engine wait that starts and ends again and again with no record wakes main ten minutes after the first end [47.81ms]
+(pass) work watcher retest: bug 673 pair: a work that left a record after the first wait gets its ten minutes again from the next end [27.00ms]
+211 | 		w.event(work, "agent_start");
+212 | 		w.every(1, 60, (minute) => {
+213 | 			if (minute % 40 === 1) w.hold(100 + minute, "test", { session: "child.jsonl", root: work.sid });
+214 | 			if (minute % 40 === 30) w.end(100 + minute - 29);
+215 | 		});
+216 | 		deepStrictEqual([w.alerts(work), w.cards(work)], [[[30, "no_activity"]], ["pending"]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [],
++   []
+-   [
+-     [
+-       30,
+-       'no_activity'
+-     ]
+-   ],
+-   [
+-     'pending'
+-   ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [], []
+],
+   expected: [
+  [
+    [ 30, "no_activity" ]
+  ], [ "pending" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:216:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 673: heavy commands of a sub-task do not hold off the breakdown of its parent's quiet run [42.48ms]
+(pass) work watcher retest: bug 673 pair: a parent inside a tool call may wait for its sub-task, so the sub-task's heavy command still explains the quiet [40.73ms]
+243 | 		w.lifecycle(work, "waiting_human");
+244 | 		w.event(work, "agent_settled");
+245 | 		w.every(1, 4);
+246 | 		w.clock(5);
+247 | 		w.store.claimDecision(card.id, { mode: "recheck", expectedRevision: w.store.getDecision(card.id)!.revision, submissionId: crypto.randomUUID() });
+248 | 		deepStrictEqual([w.store.getDecision(card.id)!.reason, w.store.getWork(work.id)!.status], ["git_guard_expired", "running"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'git_guard_expired',
++   'waiting_input'
+-   'running'
+  ]
+
+ generatedMessage: true,
+     actual: [ "git_guard_expired", "waiting_input" ],
+   expected: [ "git_guard_expired", "running" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:248:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 675: a git guard card that a recheck closes as expired ends the work's wait for input, so its stop is judged [16.06ms]
+262 | 		strictEqual(answer.delivery, "pending");
+263 | 		w.every(2, 11);
+264 | 		deepStrictEqual(w.alerts(work), []);
+265 | 		w.every(12, 60);
+266 | 		w.at(1440);
+267 | 		deepStrictEqual([w.alerts(work), w.requests], [[[12, "stall_unconfirmed"]], []]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   [
+-     [
+-       12,
+-       'stall_unconfirmed'
+-     ]
+-   ],
+    [],
++   []
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [], []
+],
+   expected: [
+  [
+    [ 12, "stall_unconfirmed" ]
+  ], []
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-retest.guards.ts:267:3
+      at ~/Developer/zigmini-gateway-wt/stall-watch-668-676-29415ff1/test/unit/work-watch-verdict.guards.ts:278:14
+(fail) work watcher retest: bug 676: a command that waits behind a notice whose receipt is unknown wakes main once, ten minutes after it was made [20.43ms]
+(pass) work watcher retest: bug 676 pair: a command behind a confirmed notice only waits to be sent [23.52ms]
+
+ 5 pass
+ 12 fail
+Ran 17 tests across 1 file. [653.00ms]

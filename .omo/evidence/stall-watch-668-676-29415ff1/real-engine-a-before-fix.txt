@@ -1,0 +1,167 @@
+# Bugs 668, 671, 672, 674, 676: real-engine scenarios on the base code (work 29415ff1)
+
+Base: branch test/stall-watch-realengine-29415ff1 at efdd95f8a (src/ unchanged from 4e9304c32), engine 5.1.79-zgw.21 (contract engine).
+Home paths are written as ~ and temp paths as <tmp>. Heavy-slot wait lines are left out.
+
+## Run 1: the whole file, then test/contract/work-broken-card.contract.test.ts (one heavy slot)
+
+The 676 scenario in this run still had a setup check that read the wrong field (the recheck's DecisionInfo has no commandId);
+run 2 below is the same scenario with that check fixed. Nothing else changed between the runs.
+
+```
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV" "2700" sh -c "bunx tsc --noEmit; echo \"TSC_EXIT=\$?\"; env ZGW_TEST_EVIDENCE_DIR=\"<tmp>" bun test --timeout 300000 test/contract/work-watch-retest-a.contract.test.ts; echo \"RETEST_A_EXIT=\$?\"; bun test --timeout 300000 test/contract/work-broken-card.contract.test.ts; echo \"BROKEN_CARD_EXIT=\$?\""
+TSC_EXIT=0
+bun test v1.4.2 (744846f84)
+
+test/contract/work-watch-retest-a.contract.test.ts:
+[668-order]
+engine 5.1.79-zgw.21; answer route live_response; delivered true; work agent_start after answer true
++0ms native-to-gateway extension_ui_request
++0ms native-to-gateway extension_event
++1ms gateway-to-native extension_ui_response id=a5ce4074-37fc-4db4-8b7e-1cf88c2f20bf
++2ms native-to-gateway entry_appended
++4ms native-to-gateway session_lifecycle
++4ms native-to-gateway question_resolved outcome=answered
++4ms native-to-gateway response command=extension_ui_response success=true
++4ms native-to-gateway entry_appended
++4ms native-to-gateway entry_appended
++4ms native-to-gateway session_lifecycle
++4ms native-to-gateway entry_appended
++4ms native-to-gateway entry_appended
++4ms native-to-gateway session_lifecycle
++48ms native-to-gateway response command=get_entries success=true
++52ms native-to-gateway response command=send_custom_message success=true
++58ms native-to-gateway response command=get_entries success=true
++112ms native-to-gateway agent_settled
++113ms gateway-to-native get_state
++114ms gateway-to-native get_entries
++115ms native-to-gateway response command=get_state success=true
++116ms native-to-gateway response command=get_entries success=true
++116ms native-to-gateway extension_ui_request
++116ms native-to-gateway extension_ui_request
++122ms native-to-gateway entry_appended
++126ms native-to-gateway session_lifecycle
++126ms native-to-gateway extension_ui_request
++126ms native-to-gateway extension_event
++127ms native-to-gateway extension_event
++127ms native-to-gateway agent_start
++127ms native-to-gateway turn_start
++127ms native-to-gateway message_start
++127ms native-to-gateway message_end
++127ms native-to-gateway entry_appended
++127ms native-to-gateway session_lifecycle
++129ms native-to-gateway message_start
++129ms native-to-gateway session_lifecycle
++129ms native-to-gateway message_end
++129ms native-to-gateway entry_appended
++129ms native-to-gateway turn_end
++129ms native-to-gateway entry_appended
++129ms native-to-gateway extension_ui_request
++130ms native-to-gateway extension_event
++130ms native-to-gateway extension_event
++130ms native-to-gateway extension_event
++131ms native-to-gateway agent_end
+socket decision.updated status=submitted reason=- route=live_response updatedAt=2026-12-22T03:12:26.958Z
+socket decision.updated status=delivered reason=question_receipt route=live_response updatedAt=2026-12-22T03:12:26.961Z
+(pass) 668 STEP 1: the order of an optional work question's answer receipt and the work's next turn on the real engine [11078.30ms]
+[668 answered] broken card 15051 ms after the answer's receipt (reportResponseMs 15000)
+(pass) 668 answered (real engine order): a work whose status request was answered by a question is not broken when the answer arrives [41359.48ms]
+[668 deleted] broken card 15059 ms after the answered card was deleted (reportResponseMs 15000)
+(pass) 668: a work whose status request was answered by a question is not broken when its answered card is deleted, only reportResponseMs after it [70430.87ms]
+(pass) 668 control: a work that stays silent after the status request is broken reportResponseMs after the request, not before [22499.48ms]
+[671] before the answer: stored unknown/omo_disconnected, board waiting_input; route live_response, mode answer, binding live/-; during the held receipt: stored unknown/omo_disconnected, board waiting (The engine still runs the work (a background wait)), receipt frames held 1
+(pass) 671: after a gateway restart with a question open, the work gets no status request before the answer's receipt [23245.56ms]
+(pass) 672: a no-report instruct pending across an engine outage longer than reportResponseMs is sent on reconnect without a stall_unconfirmed alert [25334.11ms]
+(pass) 672 control: a no-report instruct pending across an engine outage shorter than reportResponseMs gets no stall_unconfirmed alert [12402.71ms]
+26 | 	return event.type === "decision.updated" && record(event.data) ? event.data.decision as DecisionInfo : undefined;
+27 | }
+28 | 
+29 | /** A failed expectation with the bug's own words, so the before-fix output shows why it failed. */
+30 | function must(condition: boolean, message: string): asserts condition {
+31 | 	if (!condition) throw new Error(message);
+                                ^
+error: 674 R1: the late first open_session succeeded (released 2026-12-22T03:16:52.597Z) but the work was never read: no status request within 120 s; expected the late-opened session to be read and judged (design 8)
+      at must (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:31:28)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:463:2)
+(fail) 674 R1: a work whose first open_session is answered late, after the second open was refused (busy), is read and judged [189035.81ms]
+(pass) 674 R1 control: with the second open refused as session_closing (retryable), the work is read and judged [130551.35ms]
+26 | 	return event.type === "decision.updated" && record(event.data) ? event.data.decision as DecisionInfo : undefined;
+27 | }
+28 | 
+29 | /** A failed expectation with the bug's own words, so the before-fix output shows why it failed. */
+30 | function must(condition: boolean, message: string): asserts condition {
+31 | 	if (!condition) throw new Error(message);
+                                ^
+error: 674 R2: no reconcile_confirm_unreachable alert within 130 s although 2 get_state read(s) were refused (busy) after 40 s; expected a late refusal to count as reconcile evidence like an early one
+      at must (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:31:28)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:494:2)
+(fail) 674 R2: every get_state of the work refused (busy) after 40 s still tells main the work is unreachable [140004.43ms]
+(pass) 674 R2 control: every get_state of the work refused (busy) after 10 s tells main the work is unreachable [20227.41ms]
+26 | 	return event.type === "decision.updated" && record(event.data) ? event.data.decision as DecisionInfo : undefined;
+27 | }
+28 | 
+29 | /** A failed expectation with the bug's own words, so the before-fix output shows why it failed. */
+30 | function must(condition: boolean, message: string): asserts condition {
+31 | 	if (!condition) throw new Error(message);
+                                ^
+error: 674 R3: the work waiting on its permission request was judged broken after the engine stood still (card human_request_without_card 2026-12-22T03:25:08.298Z, alerts 1); expected an input wait
+      at must (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:31:28)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:539:3)
+(fail) 674 R3: a work waiting on a permission request raised while the link was down is not broken after the engine stood still for 75 s [86386.78ms]
+26 | 	return event.type === "decision.updated" && record(event.data) ? event.data.decision as DecisionInfo : undefined;
+27 | }
+28 | 
+29 | /** A failed expectation with the bug's own words, so the before-fix output shows why it failed. */
+30 | function must(condition: boolean, message: string): asserts condition {
+31 | 	if (!condition) throw new Error(message);
+                                ^
+error: 676 setup: the recheck goes to the work as a command (submitted/null/null)
+      at must (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:31:28)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:596:3)
+(fail) 676: an answer command blocked behind an unconfirmed no-report command wakes main within reportResponseMs [49150.12ms]
+
+ 9 pass
+ 4 fail
+ 15 expect() calls
+Ran 13 tests across 1 file. [821.76s]
+RETEST_A_EXIT=1
+bun test v1.4.2 (744846f84)
+
+test/contract/work-broken-card.contract.test.ts:
+(pass) real gateway: a broken work keeps its card, the gateway asks the operator, and the answer reaches main as a decision command [19510.11ms]
+
+ 1 pass
+ 0 fail
+ 13 expect() calls
+Ran 1 test across 1 file. [19.56s]
+BROKEN_CARD_EXIT=0
+EXIT 0
+```
+
+## Run 2: 676 only, after the setup fix
+
+```
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV" "900" sh -c "bunx tsc --noEmit; echo \"TSC_EXIT=\$?\"; bun test --timeout 300000 test/contract/work-watch-retest-a.contract.test.ts -t \"676\"; echo \"RETEST_A_676_EXIT=\$?\""
+TSC_EXIT=0
+bun test v1.4.2 (744846f84)
+
+test/contract/work-watch-retest-a.contract.test.ts:
+26 | 	return event.type === "decision.updated" && record(event.data) ? event.data.decision as DecisionInfo : undefined;
+27 | }
+28 | 
+29 | /** A failed expectation with the bug's own words, so the before-fix output shows why it failed. */
+30 | function must(condition: boolean, message: string): asserts condition {
+31 | 	if (!condition) throw new Error(message);
+                                ^
+error: 676: no alert to main within reportResponseMs + 30 s after the answer command was blocked; notice unknown/omo_disconnected, answer command pending; expected main to be woken
+      at must (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:31:28)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-29415ff1/test/contract/work-watch-retest-a.contract.test.ts:609:3)
+(fail) 676: an answer command blocked behind an unconfirmed no-report command wakes main within reportResponseMs [82233.30ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+Ran 1 test across 1 file. [82.32s]
+RETEST_A_676_EXIT=1
+EXIT 0
+```
