@@ -1,0 +1,20 @@
+Cleanup of improvement 514 (work e41deb71)
+
+WORKTREES of finished sub tasks, moved to the Trash one by one, 2026-12-22 21:31 KST, then git worktree prune. Each was checked directly before the move: made by this
+work (name and branch pattern), its head is part of feat/heavy-slots-514, no changed or untracked file, no process with its working directory there. The branches stay.
+hs514-t11-e41deb71 (feat/heavy-slots-514-t11 at edb5b43e4)
+hs514-t12-e41deb71 (feat/heavy-slots-514-t12 at 0991b2eea)
+hs514-t13-e41deb71 (feat/heavy-slots-514-t13 at 710dbfd20)
+hs514-t14b-e41deb71 (feat/heavy-slots-514-t14b at 42f820c90)
+hs514-t17-e41deb71 (feat/heavy-slots-514-t17 at a85a2d464)
+hs514-t2-e41deb71 (feat/heavy-slots-514-t2 at 030280c40)
+hs514-t22-e41deb71 (feat/heavy-slots-514-t22 at 2d29cec9a)
+hs514-t3-e41deb71 (feat/heavy-slots-514-t3 at b8b64afa8)
+hs514-t4-e41deb71 (feat/heavy-slots-514-t4 at 592df501b)
+hs514-t5-e41deb71 (feat/heavy-slots-514-t5 at 6fdb79d14)
+hs514-t6-e41deb71 (feat/heavy-slots-514-t6 at 9856f11c1)
+hs514-t7-e41deb71 (feat/heavy-slots-514-t7 at 3813f2c73)
+hs514-t8-e41deb71 (feat/heavy-slots-514-t8 at 57a4d5cc5)
+hs514-t9-e41deb71 (feat/heavy-slots-514-t9 at 1b99c7aa5)
+
+Still in use until the final gates end: hs514-qa1-e41deb71, hs514-t10-e41deb71, hs514-t14-e41deb71, hs514-t15-e41deb71, hs514-t18-e41deb71
