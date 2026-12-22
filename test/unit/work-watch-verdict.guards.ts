@@ -254,6 +254,8 @@ export function world(m: Modules) {
 			await m.recovery.recoverWorks({ main: Promise.resolve(), current: () => true, watcher, works: router, report: (error) => { throw error; } });
 			await w.settled();
 		},
+		/** Bug 669: the router reads the work's state and new entries, as it does after a turn; the next read starts after them. */
+		read: async (work: Work) => { await router!.reconcile(work.id); },
 		/** A work the connected engine runs from its start, so the reconnect that opened the connection says nothing about it. */
 		async connected(name?: string): Promise<Work> {
 			if (!router) await w.reconnect({ gateway: true });

@@ -131,10 +131,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	guard("bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage", async (w) => {
 		const work = await w.connected();
 		ranAfterKeepWaiting(w, work, true);
+		// The router read the work after its turn, as the real one does, so the reconnect's read finds none of the replies, and the work
+		// it already saw stopped is not a turn the reconnect cut: it is asked ten minutes after the reconnect.
+		await w.read(work);
 		w.clock(125);
 		await w.reconnect({ gateway: true });
 		w.every(125, 160);
-		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [135, "status_request_unanswered"]], ["delivered", "pending"], 1]);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [145, "status_request_unanswered"]], ["delivered", "pending"], 1]);
 	}),
 	guard("bug 669 pair: main received 'keep waiting' at once, the same run and stop alerts the same", (w) => {
 		const work = w.work();
@@ -328,7 +331,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "const blocker = command.kind === \"cancel\"", lines: 4 },
 	{ file: WATCH, anchor: "const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));", lines: 1 },
 	{ file: WATCH, anchor: "const wakeAt = Math.max(requestAt, confirmFrom(unconfirmed, live)", lines: 1 },
-	{ file: WATCH, anchor: "const replies = entries.filter(", lines: 6 },
+	{ file: "src/engine/session-activity.ts", anchor: "export function modelReplyAt(line: string)" },
+	{ file: WATCH, anchor: "if ((this.replies.lastActivityAt(work.sessionPath) ?? -Infinity) > since) return true;", lines: 1 },
 	{ file: WATCH, anchor: "private waitEnded(workId: string" },
 	{ file: "src/store.ts", anchor: "if (!live) this.endInputWait(decision.workId", lines: 1 },
 	{ file: "src/work.ts", anchor: "if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions", lines: 1 },

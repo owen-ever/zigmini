@@ -14,8 +14,6 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-watch-rete
 const EQUIVALENT: Record<string, string> = {
 	"src/work-watch.ts#relational-flip#0#const blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");":
 		"The command itself is pending or sending here, never unknown, so also looking at its own seq finds no other blocker.",
-	"src/work-watch.ts#relational-flip#0#if (steppedAt > (live.lastStepAt ?? -Infinity)) live.lastStepAt = steppedAt;":
-		"An equal time assigns the value lastStepAt already holds.",
 };
 
 test("bugs 668 to 676 guards kill a fresh seeded sample of the work watcher's retest mutants", async () => {
