@@ -6,7 +6,9 @@
  *   overlap (inside ONE mutation slot, so nested commands take no slot):
  *     env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts \
  *       run mutation --limit 30 -- bun .omo/evidence/heavy-slots-514/task-6-overlap.ts overlap --out <dir outside the repo> \
- *       [--rounds 1] [--seed <n>] [--compare <solo result.json>]
+ *       [--rounds 1] [--seed <n>] [--compare <solo result.json>] [--until <minutes>]
+ *     With --until no new run starts after that many minutes, and exit 3 says that runs are left: the same command in the next
+ *     slot goes on with them from <out>/result.json, only at the same commit. A failed run stays failed and is never run again.
  *   solo (same, without load; the fixed-seed reference):   ... task-6-overlap.ts solo --out <dir> --seed <n>
  *   sample (inside a test slot, around a real test:all):   ... run test -- bun .omo/evidence/heavy-slots-514/task-6-overlap.ts \
  *       sample --out <dir> -- bun run test:all
@@ -23,7 +25,7 @@
  * a solo result of the same seed. Exit 0 only when every run passed without a failure marker (and, with --compare,
  * every verdict matched); 1 otherwise; 2 on a usage error or outside the expected slot.
  */
-import { chownSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chownSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { join, relative, resolve } from "node:path";
 import type { Subprocess } from "bun";
@@ -36,7 +38,7 @@ const MARKERS = ["mutation_control_slow", "mutation_budget_exceeded", "MUTATION_
 const SAMPLE_MS = 15_000;
 
 type Mode = "overlap" | "solo" | "sample";
-interface Options { mode: Mode; out: string; rounds: number; seed: number | null; batch: number; compare: string | null; command: string[] }
+interface Options { mode: Mode; out: string; rounds: number; seed: number | null; batch: number; compare: string | null; until: number | null; command: string[] }
 interface Mutant { readonly key: string; readonly verdict: string; readonly killedBy: string | null }
 interface Run { round: number; suite: string; seed: number; exit: number; ms: number; control: string[]; markers: string[]; mutants: Mutant[]; result: string | null }
 interface Sample { at: string; load1: number; cpuShare: number }
@@ -49,7 +51,7 @@ function usage(error: string): never {
 function parse(argv: readonly string[]): Options {
 	const mode = argv[0];
 	if (mode !== "overlap" && mode !== "solo" && mode !== "sample") usage(`unknown mode ${mode ?? "(none)"}`);
-	const options: Options = { mode, out: "", rounds: 1, seed: null, batch: 25, compare: null, command: [] };
+	const options: Options = { mode, out: "", rounds: 1, seed: null, batch: 25, compare: null, until: null, command: [] };
 	for (let i = 1; i < argv.length; i++) {
 		const [arg, value] = [argv[i]!, argv[i + 1]];
 		if (arg === "--") { options.command = argv.slice(i + 1); break; }
@@ -59,6 +61,7 @@ function parse(argv: readonly string[]): Options {
 		else if (arg === "--seed") options.seed = Number(value);
 		else if (arg === "--batch") options.batch = Number(value);
 		else if (arg === "--compare") options.compare = resolve(value);
+		else if (arg === "--until") options.until = Number(value);
 		else usage(`unknown option ${arg}`);
 		i++;
 	}
@@ -66,6 +69,7 @@ function parse(argv: readonly string[]): Options {
 	if (!relative(ROOT, options.out).startsWith("..")) usage("--out must be outside the repository (test:all's tree check)");
 	if (!(options.rounds >= 1 && Number.isInteger(options.rounds)) || !(options.batch >= 1)) usage("--rounds and --batch must be positive integers");
 	if (options.seed !== null && !Number.isInteger(options.seed)) usage("--seed must be an integer");
+	if (options.until !== null && !(options.until > 0)) usage("--until must be a number of minutes");
 	if (mode === "sample" ? options.command.length === 0 : process.env.ZGW_HEAVY_SLOT !== "mutation") {
 		usage(mode === "sample" ? "sample needs a command after --" : "run it inside one mutation slot (ZGW_HEAVY_SLOT=mutation)");
 	}
@@ -92,6 +96,9 @@ async function sample(roots: readonly number[]): Promise<Sample> {
 	return { at: new Date().toISOString(), load1, cpuShare: Number((cpu / (cpus().length * 100)).toFixed(4)) };
 }
 
+/** Load files that failed beside the mutation runs: written down, they do not decide the check. */
+const loadFailures: { tree: string; exit: number; files: readonly string[] }[] = [];
+
 /** One load tree: runs `batches` in a loop, each as `bun test` in its own temp TMPDIR, until the stop file exists. */
 async function loadTree(name: string, batches: readonly (readonly string[])[], stop: string, log: string, children: Set<Subprocess>): Promise<number> {
 	let runs = 0;
@@ -105,6 +112,7 @@ async function loadTree(name: string, batches: readonly (readonly string[])[], s
 		children.delete(child);
 		removeOwnedTemp(tmp);
 		console.log(`OVERLAP_LOAD tree=${name} batch=${i} exit=${code}`);
+		if (code !== 0) loadFailures.push({ tree: name, exit: code, files: batches[i]! });
 		runs++;
 	}
 	return runs;
@@ -141,20 +149,32 @@ function differences(runs: readonly Run[], file: string): { suite: string; key: 
 		if (!reference) { found.push({ suite: run.suite, key: "(run)", solo: "missing", loaded: `seed ${run.seed}` }); continue; }
 		const verdicts = new Map(reference.mutants.map((mutant) => [mutant.key, mutant.verdict]));
 		for (const mutant of run.mutants) if (verdicts.get(mutant.key) !== mutant.verdict) found.push({ suite: run.suite, key: mutant.key, solo: verdicts.get(mutant.key) ?? "missing", loaded: mutant.verdict });
+		const loaded = new Set(run.mutants.map((mutant) => mutant.key));
+		for (const [key, verdict] of verdicts) if (!loaded.has(key)) found.push({ suite: run.suite, key, solo: verdict, loaded: "missing" });
 	}
 	return found;
 }
 
+const begun = performance.now();
 const options = parse(process.argv.slice(2));
 mkdirSync(options.out, { recursive: true });
 const stop = join(options.out, "stop");
+const seedPolicy = options.seed === null ? "fresh" : `fixed ${options.seed}`;
+const commit = (await Bun.$`git -C ${ROOT} rev-parse HEAD`.quiet().text()).trim();
+interface Earlier { mode: Mode; rounds: number; seedPolicy: string; commit: string; slot: number; runs: Run[]; samples: Sample[]; loadFailures: typeof loadFailures }
+const earlier = existsSync(join(options.out, "result.json")) ? JSON.parse(readFileSync(join(options.out, "result.json"), "utf8")) as Earlier : null;
+if (earlier && (earlier.mode !== options.mode || earlier.rounds !== options.rounds || earlier.seedPolicy !== seedPolicy || earlier.commit !== commit)) usage("--out holds the result of another run or commit");
+const slot = (earlier?.slot ?? 0) + 1;
+rmSync(stop, { force: true });
 const children = new Set<Subprocess>();
-const samples: Sample[] = [];
-const runs: Run[] = [];
+loadFailures.push(...(earlier?.loadFailures ?? []));
+const samples: Sample[] = earlier?.samples ?? [];
+const runs: Run[] = earlier?.runs ?? [];
 const roots: number[] = [];
+const extras: Record<string, unknown> = {};
 const record = (extra: Record<string, unknown> = {}) => writeFileSync(join(options.out, "result.json"), `${JSON.stringify({
-	mode: options.mode, rounds: options.rounds, seedPolicy: options.seed === null ? "fresh" : `fixed ${options.seed}`, cpus: cpus().length,
-	medianLoad1: median(samples.map((item) => item.load1)), medianCpuShare: median(samples.map((item) => item.cpuShare)), runs, samples, ...extra,
+	mode: options.mode, rounds: options.rounds, seedPolicy, commit, slot, cpus: cpus().length, loadFailures,
+	medianLoad1: median(samples.map((item) => item.load1)), medianCpuShare: median(samples.map((item) => item.cpuShare)), runs, samples, ...Object.assign(extras, extra),
 }, null, 2)}\n`);
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, () => {
 	writeFileSync(stop, `${signal}\n`);
@@ -178,16 +198,17 @@ if (options.mode === "sample") {
 	const contract = plan(suiteFiles(ROOT, "contract"), timing, "contract").shared;
 	const unitBatches = Array.from({ length: Math.ceil(unit.length / options.batch) }, (_, i) => unit.slice(i * options.batch, (i + 1) * options.batch));
 	const trees = options.mode === "overlap"
-		? [loadTree("unit", unitBatches, stop, join(options.out, "load-unit"), children), loadTree("contract", contract.map((file) => [file]), stop, join(options.out, "load-contract"), children)]
+		? [loadTree("unit", unitBatches, stop, join(options.out, `load-${slot}-unit`), children), loadTree("contract", contract.map((file) => [file]), stop, join(options.out, `load-${slot}-contract`), children)]
 		: [];
 	const watch = setInterval(() => { roots.splice(0, roots.length, ...[...children].map((child) => child.pid)); }, 1_000);
-	for (let round = 1; round <= options.rounds && !existsSync(stop); round++) {
+	let left = 0;
+	for (let round = 1; round <= options.rounds; round++) {
 		for (const suite of SUITES) {
-			if (existsSync(stop)) break;
+			if (runs.some((run) => run.round === round && run.suite === suite)) continue;
+			if (existsSync(stop) || (options.until !== null && performance.now() - begun > options.until * 60_000)) { left++; continue; }
 			const run = await mutationRun(round, suite, options);
 			runs.push(run);
 			console.log(`OVERLAP_RUN round=${round} suite=${suite} seed=${run.seed} exit=${run.exit} ms=${run.ms} markers=${run.markers.join(",") || "none"} mutants=${run.mutants.length}`);
-			if (run.exit !== 0 || run.markers.length > 0) exit = 1;
 			record();
 		}
 	}
@@ -195,8 +216,8 @@ if (options.mode === "sample") {
 	const loadRuns = await Promise.all(trees);
 	clearInterval(watch);
 	const diff = options.compare === null ? null : differences(runs, options.compare);
-	if (diff !== null && diff.length > 0) exit = 1;
-	record({ loadRuns, verdictDifferences: diff });
+	exit = runs.some((run) => run.exit !== 0 || run.markers.length > 0) || (diff !== null && diff.length > 0) ? 1 : left > 0 ? 3 : 0;
+	record({ loadRuns, verdictDifferences: diff, left });
 }
 clearInterval(sampler);
 record();
