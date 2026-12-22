@@ -5,6 +5,7 @@ import {
 	waiterOf,
 } from "./heavy-schedule.ts";
 import { EXCLUSIVE_KINDS, type HeavyHolder, type HeavySnapshot, type HeavyWait, isKind } from "./heavy-slots.ts";
+import { overtakes } from "./heavy-turn.ts";
 
 /**
  * Improvement 514: the waiting heavy commands in the order in which they get a free slot, read from the slot folder the
@@ -64,7 +65,14 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	const { total } = capacity;
 	const history = readDurations(dir);
 	const order = readWorkOrder(dir);
-	const ranked = rank(snapshot.waiting.map((wait) => waiterOf(wait, readRunOrder(join(dir, runOrderName(wait.pid))))), history, now, order);
+	// A waiter counts in its own record only the holders it sees at a poll. A run that starts and ends between two polls is in
+	// the end records, so the overtakes are also counted here from the folder: everyone who ranks gets the same number at once.
+	const runs = [...snapshot.holders, ...snapshot.ended];
+	const waiters = snapshot.waiting.map((wait) => {
+		const waiter = waiterOf(wait, readRunOrder(join(dir, runOrderName(wait.pid))));
+		return { ...waiter, passedBy: Math.max(waiter.passedBy, overtakes(waiter.startedAt, new Set(), runs).count) };
+	});
+	const ranked = rank(waiters, history, now, order);
 	const holders = snapshot.holders.map((holder) => holderOf(dir, holder, history));
 	const key = JSON.stringify([total, holders, ranked, [...order]]);
 	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };

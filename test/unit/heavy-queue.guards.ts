@@ -72,6 +72,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(times(q.heavyQueue(dir, snapshot, NOW + 10 * MIN, first))).toEqual(times(first));
 		expect(times(q.heavyQueue(dir, snapshot, NOW + 20 * MIN - 1, first))).toEqual(times(first));
 	}) },
+	{ name: "runs that asked later and have already ended count as overtakes, also when the passed waiter never saw them", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		const short = "bun test test/unit/short.test.ts";
+		history(s, dir, 60);
+		history(s, dir, 4, "test", s.commandKey(short)!);
+		const passed = (count: number) => Array.from({ length: count }, (_, i) => ({
+			...wait(31 + i, 8 - i, { command: short }), startedAt: iso(NOW - (8 - i) * MIN), endedAt: iso(NOW - 2 * MIN), exitCode: 0, signal: null, timedOut: false, limitMs: 60 * MIN,
+		}));
+		const order = (ended: HeavySnapshot["ended"], holders: readonly HeavyHolder[] = []) =>
+			q.heavyQueue(dir, { holders, waiting: [wait(21, 10), wait(22, 1, { command: short })], ended }, NOW).waiting.map((item) => [item.wait.pid, item.passedBy]);
+		expect(order(passed(3))).toEqual([[22, 0], [21, 3]]);
+		expect(order(passed(4))).toEqual([[21, 4], [22, 0]]);
+		// The same run seen as a holder and as an end record is one overtake; a run that asked earlier is none.
+		const last = passed(3)[2]!;
+		expect(order(passed(3), [holder(last.pid, 0, { command: short, startedAt: last.startedAt }), holder(5, 30)])).toEqual([[22, 0], [21, 3]]);
+	}) },
 	{ name: "an expected end that passes gives one new view, which then stays", run: ({ queue: q, schedule: s }) => inDir((dir) => {
 		history(s, dir, 30);
 		const snapshot: HeavySnapshot = { holders: [holder(5, 10)], waiting: [wait(21, 5), wait(22, 3)], ended: [] };

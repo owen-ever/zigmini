@@ -479,10 +479,11 @@ async function liveSteps(step: ReturnType<typeof runner>, ctx: Live): Promise<vo
 		await until("card still shows inputChangedAt", feed, (data) => typeof useOf(data, a.id, "holding", argv)?.inputChangedAt === "string", 30_000);
 		// A slot change makes the gateway look at the changed holder again; it must add no second notice.
 		const other = gated("q1", b.session);
-		await until("the slot change reached the feed", feed, (data) => useOf(data, b.id, "holding", gates.argv("q1")) !== undefined, 30_000);
+		const q1 = gates.argv("q1");
+		await until("the slot change reached the feed", feed, (data) => useOf(data, b.id, "holding", q1) !== undefined, 30_000);
 		gates.release("q1");
 		soft(note, "q1 exit 0", (await exitOf(other, 30_000)) === 0);
-		await until("q1 left the feed", feed, (data) => useOf(data, b.id, "holding", gates.argv("q1")) === undefined, 30_000);
+		await until("q1 left the feed", feed, (data) => useOf(data, b.id, "holding", q1) === undefined, 30_000);
 		let afterRestart = -1;
 		await ctx.server.restart(async () => { afterRestart = inputNotices(ctx.server.dataDir, a.id, run.pid); });
 		note.notices = { atRestart, afterRestart };
