@@ -76,6 +76,10 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.WorkItemKind
+import dev.zigmini.core.HeavyBasis
+import dev.zigmini.core.HeavyCapacity
+import dev.zigmini.core.HeavyEstimate
+import dev.zigmini.core.HeavyUse
 import dev.zigmini.core.HeavyWorkStatus
 import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.WorkModel
@@ -86,6 +90,9 @@ import dev.zigmini.core.relativeTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import dev.zigmini.core.I18n
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.defaultUserName
@@ -424,11 +431,11 @@ internal fun WorkStatusPanel(
                             ),
                     )
                     if (nameKey == mainKey) {
-                        NameBubble(main, width, geo.chipW, now, mainBadgeY = badgeY) { nameKey = null }
+                        NameBubble(main, width, geo.chipW, now, status?.heavyCapacity, mainBadgeY = badgeY) { nameKey = null }
                     }
                 }
                 geo.nodes.firstOrNull { it.key == nameKey }?.let { node ->
-                    NameBubble(node.item, width, geo.chipW, now, node) { nameKey = null }
+                    NameBubble(node.item, width, geo.chipW, now, status?.heavyCapacity, node) { nameKey = null }
                 }
             }
         }
@@ -694,7 +701,7 @@ private fun CopyIdButton(id: String) {
 }
 
 @Composable
-private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Long, node: NodeGeo? = null, mainBadgeY: Float = 0f, onHide: () -> Unit) {
+private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Long, capacity: HeavyCapacity?, node: NodeGeo? = null, mainBadgeY: Float = 0f, onHide: () -> Unit) {
     // The taller model detail can overlap a later row. Leave the opposite column's card centers tappable.
     val sideInset = chipW / 2 + 4f
     val bubbleW = min(300f, width - (if (node == null) 8f else sideInset + 4f))
@@ -728,7 +735,8 @@ private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Lo
         if (node != null) Column(Modifier.semantics(mergeDescendants = true) {}.testTag("work-status-model-detail")) {
             WorkModelDetail(item)
         }
-        item.heavy?.let { HeavySlotDetail(it, now) }
+        // Improvement 514: the capacity line shows on a card that holds or waits, and always in the main card's details.
+        if (item.heavy != null || node == null) HeavySlotDetail(item.heavy, capacity, now)
     }
 }
 
@@ -765,19 +773,68 @@ private fun HeavySlotBadge(mark: HeavySlotMark, modifier: Modifier = Modifier) {
     )
 }
 
-@Composable
-private fun HeavySlotDetail(heavy: HeavyWorkStatus, now: Long) {
-    val lang = LocalUiLanguage.current
-    for ((heading, uses) in listOf("ws.heavyHolding" to heavy.holding, "ws.heavyWaiting" to heavy.waiting)) {
-        if (uses.isEmpty()) continue
-        Text(tr(WorkStatusUiStrings, heading), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        for (use in uses) {
-            val time = use.startedAt?.let { relativeTime(it, now, lang).ifEmpty { null } }
-            Text(
-                listOfNotNull(use.slots.joinToString(", ").ifEmpty { use.kind }, use.command, time).joinToString(" · "),
-                color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("work-status-heavy-use"),
-            )
+/** Improvement 514: what the heavy-slot lines need besides the use, so a test can fix the clock and the zone. */
+internal data class HeavyTextContext(val nowMs: Long, val zone: ZoneId, val lang: UiLanguage)
+
+private val HEAVY_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun heavyEstimateText(estimate: HeavyEstimate, key: String, context: HeavyTextContext): String = when (estimate) {
+    HeavyEstimate.Unknown -> I18n.t(WorkStatusUiStrings, "ws.heavyNoEstimate", context.lang)
+    is HeavyEstimate.At -> {
+        val time = HEAVY_CLOCK.format(Instant.parse(estimate.at).atZone(context.zone))
+        val basis = when (val by = estimate.basis) {
+            null -> null
+            is HeavyBasis.Runs -> I18n.t(WorkStatusUiStrings, "ws.heavyBasisRuns", context.lang, "count" to by.runs.toString())
+            is HeavyBasis.Files -> if (by.files == 1) I18n.t(WorkStatusUiStrings, "ws.heavyBasisOneFile", context.lang)
+                else I18n.t(WorkStatusUiStrings, "ws.heavyBasisFiles", context.lang, "count" to by.files.toString())
         }
+        listOfNotNull(I18n.t(WorkStatusUiStrings, key, context.lang, "time" to time), basis).joinToString(" ")
+    }
+}
+
+/**
+ * Improvement 514: the heading and the detail row of one heavy command (feed contract). The row keeps the old parts
+ * (slots or kind, command, elapsed time) and adds the expected time and a flag only when a newer gateway sent them.
+ */
+internal fun heavyUseLines(use: HeavyUse, holding: Boolean, context: HeavyTextContext): List<String> {
+    val lang = context.lang
+    val heading = when {
+        holding -> I18n.t(WorkStatusUiStrings, "ws.heavyHoldingMark", lang, "kind" to use.kind)
+        use.position != null -> I18n.t(WorkStatusUiStrings, "ws.heavyWaitingPosition", lang, "position" to use.position.toString(), "kind" to use.kind)
+        else -> I18n.t(WorkStatusUiStrings, "ws.heavyWaitingMark", lang, "kind" to use.kind)
+    }
+    val elapsed = use.startedAt?.let { relativeTime(it, context.nowMs, lang).ifEmpty { null } }
+    val estimate = if (holding) use.expectedEnd?.let { heavyEstimateText(it, "ws.heavyExpectedEnd", context) }
+        else use.expectedStart?.let { heavyEstimateText(it, "ws.heavyExpectedStart", context) }
+    val flag = when {
+        holding && use.inputChangedAt != null -> I18n.t(WorkStatusUiStrings, "ws.heavyInputChanged", lang)
+        !holding && use.prioritized -> I18n.t(WorkStatusUiStrings, "ws.heavyPrioritized", lang)
+        else -> null
+    }
+    val row = listOfNotNull(use.slots.joinToString(", ").ifEmpty { use.kind }, use.command, elapsed, estimate, flag)
+    return listOf(heading, row.joinToString(" · "))
+}
+
+/** Improvement 514: `헤비슬롯 <used>/<total> · <reason>`; a reason word this app does not know adds no part. */
+internal fun heavyCapacityLine(capacity: HeavyCapacity, lang: UiLanguage): String {
+    val count = I18n.t(WorkStatusUiStrings, "ws.heavyCapacity", lang, "used" to capacity.used.toString(), "total" to capacity.total.toString())
+    val reasonKey = "ws.heavyReason.${capacity.reason}"
+    val reason = if (reasonKey in WorkStatusUiStrings) I18n.t(WorkStatusUiStrings, reasonKey, lang) else null
+    return listOfNotNull(count, reason).joinToString(" · ")
+}
+
+@Composable
+private fun HeavySlotDetail(heavy: HeavyWorkStatus?, capacity: HeavyCapacity?, now: Long) {
+    val context = HeavyTextContext(now, ZoneId.systemDefault(), LocalUiLanguage.current)
+    for ((holding, uses) in listOf(true to heavy?.holding.orEmpty(), false to heavy?.waiting.orEmpty())) {
+        for (use in uses) {
+            val (heading, row) = heavyUseLines(use, holding, context)
+            Text(heading, color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("work-status-heavy-heading"))
+            Text(row, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("work-status-heavy-use"))
+        }
+    }
+    capacity?.let {
+        Text(heavyCapacityLine(it, context.lang), color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("work-status-heavy-capacity"))
     }
 }
 

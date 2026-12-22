@@ -1,12 +1,20 @@
 package dev.zigmini.app
 
 import dev.zigmini.app.ui.HeavySlotMark
+import dev.zigmini.app.ui.HeavyTextContext
+import dev.zigmini.core.HeavyCapacity
+import dev.zigmini.core.HeavyUse
+import dev.zigmini.core.UiLanguage
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import kotlin.random.Random
 
 private object HeavySlotMutator : CodeMutator("dev.zigmini.app.ui.WorkStatusKt", { it == "heavySlotMark" }, emptyMap())
+
+private val heavyTextMethods = setOf("heavyUseLines", "heavyEstimateText", "heavyCapacityLine")
+
+private object HeavyTextMutator : CodeMutator("dev.zigmini.app.ui.WorkStatusKt", { it in heavyTextMethods }, emptyMap())
 
 class HeavySlotMutationTest {
     @Test(timeout = 10_000)
@@ -37,6 +45,40 @@ class HeavySlotMutationTest {
         }
         print(log)
         File("build/mutation").apply { mkdirs() }.resolve("heavy-slot.txt").writeText(log)
+        assertTrue("seed=$seed: surviving mutants $survivors", survivors.isEmpty())
+    }
+
+    @Test(timeout = 20_000)
+    fun seededDetailTextMutantsAreKilledByTheGuards() {
+        fun exercise(bytes: ByteArray) {
+            val methods = HeavyTextMutator.load(bytes).declaredMethods
+            val lines = methods.single { it.name == "heavyUseLines" }
+            val capacity = methods.single { it.name == "heavyCapacityLine" }
+            @Suppress("UNCHECKED_CAST") // reflection returns Any; heavyUseLines is declared to return List<String>
+            val useText: HeavyUseText = { use: HeavyUse, holding: Boolean, context: HeavyTextContext -> lines.invoke(null, use, holding, context) as List<String> }
+            val capacityText: HeavyCapacityText = { value: HeavyCapacity, lang: UiLanguage -> capacity.invoke(null, value, lang) as String }
+            guardFullHoldingAndWaitingLines(useText)
+            guardUnknownBareAndOldLines(useText)
+            guardCapacityLine(capacityText)
+        }
+
+        exercise(HeavyTextMutator.original)
+        val seed = testSeed("heavyTextMutants", env = "ZGW_MUTATION_SEED")
+        val (excluded, candidates) = HeavyTextMutator.all().partition { HeavyTextMutator.excludedReason(it) != null }
+        val chosen = if (System.getenv("ZGW_MUTANTS") == "all") candidates else candidates.shuffled(Random(seed)).take(12)
+        assertTrue(chosen.isNotEmpty())
+        val survivors = mutableListOf<String>()
+        val log = buildString {
+            appendLine("seed=$seed mutants=${excluded.size + candidates.size} excluded=${excluded.size} chosen=${chosen.size}")
+            for (mutant in excluded) appendLine("excluded ${mutant.id}: ${HeavyTextMutator.excludedReason(mutant)}")
+            for (mutant in chosen) {
+                val failure = runCatching { exercise(HeavyTextMutator.bytesOf(mutant)) }.exceptionOrNull()
+                if (failure == null) survivors += mutant.id
+                appendLine("${mutant.id} ${failure?.let { "killed: ${it.javaClass.simpleName}" } ?: "SURVIVED"}")
+            }
+        }
+        print(log)
+        File("build/mutation").apply { mkdirs() }.resolve("heavy-slot-text.txt").writeText(log)
         assertTrue("seed=$seed: surviving mutants $survivors", survivors.isEmpty())
     }
 }
