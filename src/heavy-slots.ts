@@ -147,7 +147,7 @@ export function endRecordName(startedAt: string, pid: number): string {
 }
 
 /** An ISO time as Date#toISOString writes it, or null. */
-function isoTime(value: unknown): string | null {
+export function isoTime(value: unknown): string | null {
 	if (typeof value !== "string") return null;
 	const time = new Date(value);
 	return Number.isFinite(time.valueOf()) && time.toISOString() === value ? value : null;
