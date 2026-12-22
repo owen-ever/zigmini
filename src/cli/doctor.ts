@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readlinkSync, statfsSync } from "node:fs";
+import { readFileSync, readlinkSync, statfsSync } from "node:fs";
 import { createConnection } from "node:net";
 import { relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
@@ -8,7 +8,7 @@ import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
-import { voiceLayout } from "../voice/install.ts";
+import { voiceInstalled, voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
 import { runCommand } from "../update/cli.ts";
 import { clearStaleSlots } from "../update/handoff.ts";
@@ -61,7 +61,7 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly gcCandidates?: () => number | null | Promise<number | null>;
 	/** Open candidates of the housekeeping reconcile role (상태 정리); null when the gateway did not answer. */
 	readonly reconcileCandidates?: () => number | null | Promise<number | null>;
-	/** npm install only (Todo 26): the raw voice setting and whether <home>/voice/installed.json exists; null elsewhere. */
+	/** npm install only (Todo 26): the raw voice setting and whether the voice install is complete (bug 679); null elsewhere. */
 	readonly voiceInstall?: () => { readonly on: boolean; readonly installed: boolean } | null;
 	/** GET /api/update/status of the running gateway; null when it did not answer. */
 	readonly updateStatus?: (url: string) => Promise<UpdateStatus | null>;
@@ -457,7 +457,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			return removed;
 		},
 		voiceInstall: () => kind === "checkout" ? null
-			: { on: readVoiceSetting(ctx.paths.voiceSettingFile), installed: existsSync(voiceLayout(ctx.paths.voice).installed) },
+			: { on: readVoiceSetting(ctx.paths.voiceSettingFile), installed: voiceInstalled(voiceLayout(ctx.paths.voice)) },
 		consent: () => {
 			if (kind === "checkout") return { state: "skipped", version: null, noticeVersion: null };
 			const notice = loadNotice();

@@ -6,6 +6,7 @@ import { consentState, loadNotice, type PermissionNotice, readConsent } from "..
 import { installEngine } from "../engine/install.ts";
 import { type Env, LEGACY_HOME, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
+import { voiceLayout } from "../voice/install.ts";
 import { HEALTH_REQUEST_MS } from "./launchd.ts";
 import { ACCESS_CHOICES, type AccessChoice, mergeConfigEnv, servicePath } from "./setup.ts";
 
@@ -311,7 +312,7 @@ function printPlan(options: MigrateOptions, deps: MigrateDeps, updates: Readonly
 	deps.out(engineTarget === null
 		? `  4. 엔진: 옛 엔진이 고정 버전 ${deps.pinnedEngine}이 아니라 설치기로 설치${options.acceptLicense ? "" : " (--accept-license 필요)"}\n`
 		: `  4. 엔진: ${join(options.from, "omo", engineTarget)} 복사, current → ${engineTarget}\n`);
-	deps.out(`  5. 음성 넘겨받기: voice-setting 유지, ${paths.launchdPrefix}.stt(${paths.ports.stt})·${paths.launchdPrefix}.tts(${paths.ports.tts}) 계획 → ${join(paths.voice, "installed.json")} (mlx-serve 23244는 넘겨받지 않음)\n`);
+	deps.out(`  5. 음성 넘겨받기: voice-setting 유지, ${paths.launchdPrefix}.stt(${paths.ports.stt})·${paths.launchdPrefix}.tts(${paths.ports.tts}) 계획 → ${voiceLayout(paths.voice).migratePlan} (mlx-serve 23244는 넘겨받지 않음)\n`);
 	deps.out(`  6. 되돌리기: ${rollbackCommands(options.checkout).join(" → ")}\n`);
 }
 
@@ -378,8 +379,11 @@ export async function runMigrate(options: MigrateOptions, deps: MigrateDeps): Pr
 		if (uv === null) throw new Error("uv 를 PATH 에서 찾지 못했습니다(음성 서버 넘겨받기에 필요)");
 		mkdirSync(paths.voice, { recursive: true });
 		const plan = voicePlan(uv, options.from, deps);
-		writeFileSync(join(paths.voice, "installed.json"), `${JSON.stringify(plan, null, "\t")}\n`);
-		deps.out(`5. 음성 넘겨받기 계획: ${join(paths.voice, "installed.json")} (음성 ${readVoiceSetting(paths.voiceSettingFile) ? "켜짐" : "꺼짐"} 유지)\n`);
+		// Bug 679: the plan has its own file name. installed.json is the voice install's "finished" marker; a plan written
+		// there made the gateway report voice as installed without uv, server files or models.
+		const planFile = voiceLayout(paths.voice).migratePlan;
+		writeFileSync(planFile, `${JSON.stringify(plan, null, "\t")}\n`);
+		deps.out(`5. 음성 넘겨받기 계획: ${planFile} (음성 ${readVoiceSetting(paths.voiceSettingFile) ? "켜짐" : "꺼짐"} 유지)\n`);
 	} catch (error) {
 		for (const path of created.reverse()) if (existsSync(path)) rmSync(path, { recursive: true });
 		if (configBefore === null) rmSync(configFile, { force: true });

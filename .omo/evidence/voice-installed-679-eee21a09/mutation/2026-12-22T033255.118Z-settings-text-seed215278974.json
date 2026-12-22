@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 215278974,
+  "count": 8,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 2781,
+  "results": [
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#if (units === null) return [];",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\tif (units === null) return [];",
+      "after": "",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: null is not an object (evaluating '(await deps.rpcUnits()).filter')",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#equality-flip#0#return units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter((unit) => unit.verdict !== \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "killedBy": "cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 305
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 268,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "\tif (code === 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Downloading the voice models failed (exit code 0)",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#return error instanceof Error ? error.message : String(error);",
+      "file": "src/formal-verification.ts",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\treturn error instanceof Error ? error.message : String(error);",
+      "after": "",
+      "killedBy": "formal-install-codes-without-detail-and-plain-errors-keep-their-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (booted.code !== 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));",
+      "file": "src/voice/agents.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\t\tif (booted.code !== 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));",
+      "after": "\t\tif (booted.code === 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "",
+      "killedBy": "voice-install-failures-carry-english-or-korean-messages-and-stable-codes: expected a rejection",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return ms < 60_000 ? say(SECONDS, { count: Math.round(ms / 1000) }) : say(MINUTES, { count: Math.round(ms / 60_000) });",
+      "file": "src/work-watch.ts",
+      "line": 400,
+      "operator": "statement-deletion",
+      "before": "\treturn ms < 60_000 ? say(SECONDS, { count: Math.round(ms / 1000) }) : say(MINUTES, { count: Math.round(ms / 60_000) });",
+      "after": "",
+      "killedBy": "work-watcher-notes-follow-the-language-and-keep-state-and-reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#if (error instanceof InstallError) return `${errorText(error.code)}${error.detail ? ` (${error.detail})` : \"\"}`;",
+      "file": "src/formal-verification.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (error instanceof InstallError) return `${errorText(error.code)}${error.detail ? ` (${error.detail})` : \"\"}`;",
+      "after": "",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 160
+    }
+  ],
+  "survivors": []
+}

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 // Improvement 71: one on/off setting for the three voice servers, kept in a one-line file that the host scripts
@@ -37,15 +37,15 @@ export class VoiceSetting {
 	private timer: ReturnType<typeof setInterval> | null = null;
 
 	/**
-	 * `installedFile` is set on an npm install (Todo 26): voice counts as on only while the setting is on and that file
-	 * (<home>/voice/installed.json) exists. A checkout or Docker run passes null and keeps the setting-only rule.
+	 * `isInstalled` is set on an npm install (Todo 26): voice counts as on only while the setting is on and the voice
+	 * install is complete (`voiceInstalled`, bug 679). A checkout or Docker run passes null and keeps the setting-only rule.
 	 */
-	constructor(readonly file: string, readonly installedFile: string | null = null) {
+	constructor(readonly file: string, private readonly isInstalled: (() => boolean) | null = null) {
 		this.published = this.enabled();
 	}
 
 	installed(): boolean {
-		return this.installedFile === null || existsSync(this.installedFile);
+		return this.isInstalled === null || this.isInstalled();
 	}
 
 	/** Reads the files on every call: no cache, so a change applies without a gateway restart. */

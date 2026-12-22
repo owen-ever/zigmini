@@ -55,6 +55,8 @@ export interface VoiceLayout {
 	readonly download: string;
 	readonly state: string;
 	readonly installed: string;
+	/** Where `zigmini migrate` writes its voice plan (bug 679: it used to write it to `installed`). */
+	readonly migratePlan: string;
 }
 
 export interface InstallProgress {
@@ -108,6 +110,7 @@ export function voiceLayout(root: string): VoiceLayout {
 		download: join(root, ".download"),
 		state: join(root, "install-state.json"),
 		installed: join(root, "installed.json"),
+		migratePlan: join(root, "migrate-plan.json"),
 	};
 }
 
@@ -158,6 +161,51 @@ export function readDoneSteps(file: string): InstallStep[] {
 	const done = (parsed as { done?: unknown } | null)?.done;
 	if (!Array.isArray(done)) return [];
 	return INSTALL_STEPS.filter((step) => done.includes(step));
+}
+
+/** The content installVoice writes to installed.json after the last step. */
+export interface InstalledMarker {
+	readonly uv: string;
+	readonly models: { readonly stt: string; readonly tts: string };
+	readonly installedAt: string;
+}
+
+/**
+ * installed.json when it has the shape installVoice writes; null for a missing, broken or foreign file. Bug 679: an older
+ * `zigmini migrate` wrote its voice plan ({adopted, from, servers, models: [...]}) to this file name.
+ */
+export function readInstalledMarker(file: string): InstalledMarker | null {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(readFileSync(file, "utf8"));
+	} catch {
+		return null;
+	}
+	const { uv, models, installedAt } = (parsed ?? {}) as { uv?: unknown; models?: unknown; installedAt?: unknown };
+	const { stt, tts } = (models ?? {}) as { stt?: unknown; tts?: unknown };
+	if (typeof uv !== "string" || typeof installedAt !== "string" || typeof stt !== "string" || typeof tts !== "string") return null;
+	return { uv, models: { stt, tts }, installedAt };
+}
+
+/** The files a step leaves in the voice folder. deps (the uv cache) and launchd (it follows the voice setting) leave none. */
+export function stepFiles(layout: VoiceLayout, step: InstallStep): readonly string[] {
+	if (step === "uv") return [layout.uv];
+	if (step === "servers") return [layout.sttServer, layout.ttsServer, layout.fetchModels];
+	if (step === "models") return [join(layout.models, VOICE_MODELS.stt), join(layout.models, VOICE_MODELS.tts)];
+	return [];
+}
+
+function stepPresent(layout: VoiceLayout, step: InstallStep): boolean {
+	return stepFiles(layout, step).every((file) => existsSync(file));
+}
+
+/**
+ * Bug 679: voice counts as installed only when installed.json has the shape installVoice writes and every file the steps
+ * leave (uv, the server files, both models) is in the voice folder. The file name alone is not enough: an older
+ * `zigmini migrate` wrote its plan there, and a user can delete a model.
+ */
+export function voiceInstalled(layout: VoiceLayout): boolean {
+	return readInstalledMarker(layout.installed) !== null && INSTALL_STEPS.every((step) => stepPresent(layout, step));
 }
 
 async function installUv(ctx: InstallContext, deps: InstallDeps): Promise<void> {
@@ -227,7 +275,8 @@ async function registerAgents(deps: InstallDeps): Promise<void> {
 
 /**
  * Runs the steps that are not done yet, in order. Each finished step is recorded in install-state.json, so a failed
- * install restarts at the step that failed. installed.json is written only after the last step.
+ * install restarts at the step that failed, and a finished step whose files are gone runs again (bug 679). installed.json
+ * is written only after the last step.
  */
 export async function installVoice(ctx: InstallContext, deps: InstallDeps): Promise<void> {
 	const { layout } = ctx;
@@ -235,7 +284,7 @@ export async function installVoice(ctx: InstallContext, deps: InstallDeps): Prom
 	const done = readDoneSteps(layout.state);
 	for (let i = 0; i < total; i++) {
 		const step = INSTALL_STEPS[i]!;
-		if (done.includes(step) && (step !== "uv" || existsSync(layout.uv))) continue;
+		if (done.includes(step) && stepPresent(layout, step)) continue;
 		deps.progress({ state: "running", step, index: i + 1, total, message: say(STEP_MESSAGES[step]) });
 		if (step === "uv") await installUv(ctx, deps);
 		else if (step === "servers") copyServers(ctx);
@@ -244,6 +293,12 @@ export async function installVoice(ctx: InstallContext, deps: InstallDeps): Prom
 		else await registerAgents(deps);
 		done.push(step);
 		writeFileSync(layout.state, `${JSON.stringify({ done })}\n`);
+	}
+	// Bug 679: on a home moved by an older `zigmini migrate`, installed.json holds that tool's voice plan. It moves to the
+	// plan's own name instead of being overwritten. migrate refuses a home that already has data, so no plan can already
+	// be under that name; a file found there anyway is never replaced.
+	if (existsSync(layout.installed) && readInstalledMarker(layout.installed) === null && !existsSync(layout.migratePlan)) {
+		renameSync(layout.installed, layout.migratePlan);
 	}
 	writeFileSync(layout.installed, `${JSON.stringify({ uv: ctx.lock.version, models: VOICE_MODELS, installedAt: deps.now().toISOString() }, null, 2)}\n`);
 	deps.progress({ state: "done", step: null, index: total, total, message: say(INSTALL_DONE) });
@@ -307,7 +362,7 @@ export class VoiceInstaller {
 	constructor(private readonly ctx: InstallContext, private readonly deps: InstallDeps) {}
 
 	installed(): boolean {
-		return existsSync(this.ctx.layout.installed);
+		return voiceInstalled(this.ctx.layout);
 	}
 
 	status(): InstallStatus {
