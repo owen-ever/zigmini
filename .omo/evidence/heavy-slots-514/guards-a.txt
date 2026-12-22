@@ -57,3 +57,8 @@ Other checks
 - bun scripts/mutation-run.ts --list: MUTATION_ANCHORS checked=3587 missing=0 (unchecked=48 are other suites, as before);
   cli-heavy, heavy-capacity and heavy-capacity-publisher are selected; the publisher suite now also targets src/heavy-slots.ts.
 - Mutation suites were not run here (orchestrator, exclusive slot).
+
+DECIDED BY THE ROOT (main, command_seq 29: remove code that is not needed)
+- src/heavy-capacity.ts readCapacity(): the check of the object and its keys is gone, and with it the five EQUIVALENT entries of this suite. The lines after it check every value again; null reads as {}.
+- The entries for the start value of generation (never seen from outside) and for src/cli/heavy.ts "cancel" in parsed (needed for the type) were checked against the code and stay.
+Tests:  87 pass |  0 fail | SHORT_TEST exit=0 left=0. src changed, so F3 runs again on the final tree.

@@ -191,13 +191,12 @@ const FALLBACK: Capacity = { total: DEFAULT_TOTAL, reason: null, source: "defaul
 
 /** The published total, or DEFAULT_TOTAL when the file is missing, malformed, of another version or not within STALE_MS of `now`. */
 export function readCapacity(dir: string, now: number): Capacity {
-	let value: unknown;
+	let value: Readonly<Partial<Record<"v" | "rules" | "total" | "reason" | "at", unknown>>>;
 	try {
-		value = JSON.parse(readFileSync(join(dir, CAPACITY_FILE), "utf8"));
+		value = JSON.parse(readFileSync(join(dir, CAPACITY_FILE), "utf8")) ?? {};
 	} catch {
 		return FALLBACK;
 	}
-	if (!value || typeof value !== "object" || !("v" in value && "rules" in value && "total" in value && "reason" in value && "at" in value)) return FALLBACK;
 	const { v, rules, total, reason, at } = value;
 	if (v !== 1 || typeof rules !== "number" || !Number.isInteger(rules) || rules < 1) return FALLBACK;
 	if (typeof total !== "number" || !Number.isInteger(total) || total < 0 || total > MAX_TOTAL) return FALLBACK;
