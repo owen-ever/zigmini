@@ -472,8 +472,8 @@ async function liveSteps(step: ReturnType<typeof runner>, ctx: Live): Promise<vo
 		const firstPid = ctx.server.gatewayPid;
 		let atRestart = -1;
 		await ctx.server.restart(async () => { atRestart = inputNotices(ctx.server.dataDir, a.id, run.pid); });
-		const resumed = await until("the restarted gateway publishes", () => existsSync(join(slots, CAPACITY_FILE)) ? JSON.parse(readFileSync(join(slots, CAPACITY_FILE), "utf8")) : null,
-			(file: Json | null) => file !== null && file.pid === ctx.server.gatewayPid, 40_000);
+		const resumed = (await until("the restarted gateway publishes", () => existsSync(join(slots, CAPACITY_FILE)) ? JSON.parse(readFileSync(join(slots, CAPACITY_FILE), "utf8")) : null,
+			(file: Json | null) => file !== null && file.pid === ctx.server.gatewayPid, 40_000))!;
 		note.restart = { gateways: [firstPid, ctx.server.gatewayPid], totalBefore: before.total, totalAfter: resumed.total, reasonAfter: resumed.reason };
 		soft(note, "the restarted gateway resumes the same total", before.source === "published" && resumed.total === before.total);
 		await until("card still shows inputChangedAt", feed, (data) => typeof useOf(data, a.id, "holding", argv)?.inputChangedAt === "string", 30_000);
