@@ -379,10 +379,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.sample = new Error("no vm_stat");
 		await tickAfter(r, STALE_MS + 1);
 		expect(seen.slice(2)).toEqual(["default:0"]);
+		r.snapshot = snap();
 		switchOff(r.dir);
 		await r.publisher.tick();
 		await r.publisher.tick();
 		expect(seen.slice(3)).toEqual(["default:"]);
+	}) },
+	{ name: "with the switch off the cards are still told on every tick while a command holds or waits, so a passed end goes away", run: ({ publisher: m }) => inHome(async (home) => {
+		let told = 0;
+		const r = rig(m, home, { published: () => { told++; } });
+		switchOn(r.dir);
+		switchOff(r.dir);
+		await r.publisher.tick();
+		told = 0;
+		await r.publisher.tick();
+		const idle = told;
+		r.snapshot = snap([holder(21)]);
+		await r.publisher.tick();
+		const held = told - idle;
+		r.snapshot = snap([], [wait(22)]);
+		await r.publisher.tick();
+		expect([idle, held, told - idle - held, r.calls]).toEqual([0, 1, 1, 0]);
 	}) },
 	{ name: "the cards are told that the file went stale while a sample hangs", run: ({ publisher: m }) => inHome(async (home) => {
 		const seen: string[] = [];

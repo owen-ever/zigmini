@@ -868,7 +868,8 @@ export class WorkRouter {
 	/**
 	 * Improvement 514: tells the owning open work once per run (pid and start time) that files in the folder of its running
 	 * heavy command changed. A sub-task's command belongs to its root work (heavyOwned); main's commands and commands of no
-	 * work get nothing. The request key makes a later snapshot, also after a gateway restart, add nothing.
+	 * work get nothing. The request key makes a later snapshot, also after a gateway restart, add nothing. The slot watch calls
+	 * this from its timer: a notice that cannot be stored is reported and tried again at the next change of the slots.
 	 */
 	notifyHeavyInputs(holders: readonly HeavyHolder[]): void {
 		const changed = holders.filter((holder) => holder.inputChangedAt !== null);
@@ -877,7 +878,11 @@ export class WorkRouter {
 		for (const work of this.allWorks()) {
 			for (const { pid, kind, command, startedAt } of heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id).holding) {
 				if (kind === null || startedAt === null) continue;
-				this.sendNotice(work.id, `heavy-input:${pid}:${startedAt}`, heavyInputPayload({ pid, kind, command, startedAt }));
+				try {
+					this.sendNotice(work.id, `heavy-input:${pid}:${startedAt}`, heavyInputPayload({ pid, kind, command, startedAt }));
+				} catch (error) {
+					this.options.onError?.(error);
+				}
 			}
 		}
 	}

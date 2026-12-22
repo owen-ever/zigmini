@@ -121,6 +121,9 @@ export class HeavyCapacityPublisher {
 	tick(): Promise<void> {
 		if (!heavySlotsEnabled(this.deps.dir)) {
 			this.turnOff();
+			// `bun run heavy` of this repository keeps its slots with the switch off; a passed expected end must leave its card.
+			const { holders, waiting } = this.deps.snapshot();
+			if (holders.length + waiting.length > 0) this.deps.published();
 			return Promise.resolve();
 		}
 		this.enabled = true;

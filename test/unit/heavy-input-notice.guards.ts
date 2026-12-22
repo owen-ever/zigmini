@@ -136,6 +136,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "a notice that cannot be stored is reported, never thrown at the slot watch, does not hold back the other works and is sent later",
+		run: (m) => withSetup(m, (t) => {
+			const first = t.work("first.jsonl", "first-id").work;
+			const second = t.work("second.jsonl", "second-id").work;
+			const holders = [holder({ pid: 7001, session: "first.jsonl" }), holder({ pid: 7002, session: "second.jsonl" })];
+			const store = t.store, add = store.addWorkCommand.bind(store);
+			store.addWorkCommand = (...args: Parameters<typeof add>) => {
+				if (args[0] === first.id) throw new Error("disk full");
+				return add(...args);
+			};
+			t.router.notifyHeavyInputs(holders);
+			deepStrictEqual([t.notices(first.id).length, t.notices(second.id).length, t.errors.map(String)], [0, 1, ["Error: disk full"]]);
+			store.addWorkCommand = add;
+			t.router.notifyHeavyInputs(holders);
+			deepStrictEqual([t.notices(first.id).length, t.notices(second.id).length], [1, 1]);
+		}),
+	},
+	{
 		name: "a sub-task's holder reaches its root work and no other work",
 		run: (m) => withSetup(m, (t) => {
 			const root = t.work("root.jsonl", "root-id").work;

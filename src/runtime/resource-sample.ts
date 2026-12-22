@@ -70,8 +70,11 @@ export function treeRss(rootPid: number, processes: readonly ProcessRss[]): numb
 
 export type ResourceCommand = (command: readonly string[]) => Promise<string>;
 
-async function runResourceCommand(command: readonly string[]): Promise<string> {
-	const proc = Bun.spawn([...command], { stdout: "pipe", stderr: "pipe" });
+/** A measuring command answers in milliseconds; one still running after this is killed, so a hanging one never piles up. */
+const PROBE_LIMIT_MS = 10_000;
+
+export async function runResourceCommand(command: readonly string[], limitMs = PROBE_LIMIT_MS): Promise<string> {
+	const proc = Bun.spawn([...command], { stdout: "pipe", stderr: "pipe", timeout: limitMs, killSignal: "SIGKILL" });
 	const [code, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
 	if (code !== 0) throw new Error(`resource_command_failed:${command.join(" ")}:${code}:${stderr}`);
 	return stdout;
