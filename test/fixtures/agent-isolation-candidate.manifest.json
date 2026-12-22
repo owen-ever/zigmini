@@ -497,11 +497,6 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
       "originalSha256": "ed717d8bba2fb2667e90120cce1b03ce23fbc0b43ee152bf0cf1dfe680a78179",
       "patchedSha256": "a7c2fb33fe1caa3e722e48d62676db2befb72cb76a98e1a1ae4bbc15a87a76d0"
-    },
-    {
-      "path": "node_modules/@code-yeongyu/senpi/dist/bundle/chunks/chunk-FRUDQUE5.js",
-      "originalSha256": "4dd89baf2f0fd228f2cc96178ab43dc2c8e7ae798b9fca44d223d8e6319f33d9",
-      "patchedSha256": "30f2d55db3bc5ace0ee96ebc24d8d344644a9938c36583ddb39b717ef865443a"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
 import { MANIFEST, MUTATION_OPERATORS, MUTATION_REGIONS } from "../unit/engine-5179-cli-login-url.guards.ts";
 
-// Local only (bun run test:mutation); ZGW_MUTATION_SEED replays a run. Each mutant rewrites one added reader line of the
+// Local only (bun run test:mutation); ZGW_MUTATION_SEED replays a run. Each mutant rewrites the added reader line of the
 // cli-login-url patch (bug 677); the guards apply the mutated patch onto the built contract engine's stock files and run it.
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/engine-5179-cli-login-url.guards.ts"),

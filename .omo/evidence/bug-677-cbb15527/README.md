@@ -5,10 +5,9 @@
 ## 고친 내용
 
 - 엔진 패치 `host/omo-check/patches/omo-5.1.79-cli-login-url.patch`를 더했습니다.
-- 패치 목록 revision 23(`5.1.79-zgw.23`)에 들어갑니다. revision 22는 2.7.0-beta가 배포한 판(개선 681, Claude Opus 5.6 모델 추가)입니다. 이 패치는 그 43개 패치 뒤에 적용됩니다. manifest는 패치 44개, 파일 180개이고, 모든 해시를 원본에서 저장소의 `applyPatch`로 다시 계산해 맞췄습니다.
-- 바꾼 곳은 엔진의 주소 읽기 규칙 `MANUAL_URL_LINE` 하나입니다. 같은 규칙이 두 파일에 있어서 둘 다 고쳤습니다.
-  - `@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js`: 게이트웨이 실행기가 실제로 쓰는 파일입니다.
-  - `@code-yeongyu/senpi/dist/bundle/chunks/chunk-FRUDQUE5.js`: 패키지의 번들 사본입니다.
+- 패치 목록 revision 23(`5.1.79-zgw.23`)에 들어갑니다. revision 22는 2.7.0-beta가 배포한 판(개선 681, Claude Opus 5.6 모델 추가)입니다. 이 패치는 그 43개 패치 뒤에 적용됩니다. manifest는 패치 44개, 파일 179개이고, 모든 해시를 원본에서 저장소의 `applyPatch`로 다시 계산해 맞췄습니다.
+- 바꾼 곳은 엔진의 주소 읽기 규칙 `MANUAL_URL_LINE` 하나입니다. 파일은 `@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` 하나입니다. 게이트웨이 실행기가 실제로 쓰는 파일입니다.
+- 같은 규칙이 든 번들 `bundle/chunks/chunk-FRUDQUE5.js`는 원본 그대로 둡니다. 실행기는 번들을 읽지 않습니다. 이 파일에는 Terra 가드가 원본으로 묶은 카탈로그도 있어서, 처음 판(번들도 고친 판)은 전체 시험에서 Terra 가드 1개가 실패했습니다. 번들을 원본으로 둔 판에서 계약 시험이 2.1.351 출력의 주소와 코드 질문까지 가면, 실행기가 읽는 파일이 `claude-cli-auth.js`라는 뜻입니다.
 - 전에는 `visit: (https...)` 모양이었습니다. 그래서 `visit:` 다음 공백 하나 뒤의 같은 줄 주소만 읽었습니다.
 - 지금은 `visit:\s*(https...)` 모양입니다. 그래서 공백과 줄바꿈을 건너뛰고 다음 줄의 주소도 읽습니다. npm `@code-yeongyu/senpi` 2026.12.19-12와 같은 뜻입니다.
 - 주소는 그 줄에서 끝나야 합니다. Claude 로그인 주소만 넘기는 확인(`isClaudeSignInUrl`)은 바꾸지 않았습니다.

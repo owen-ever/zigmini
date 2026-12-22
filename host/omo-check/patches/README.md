@@ -6,11 +6,15 @@ Revision 23 builds `5.1.79-zgw.23` from the same pins. The 43 revision 22 patche
 `omo-5.1.79-cli-login-url.patch` comes last. Revision 22 shipped in 2.7.0-beta, and the installer reuses an existing candidate
 folder of the same build id after only checking its hashes (`src/engine/install.ts` `buildPatched`), so a patch that ships later
 needs a new revision. The patch changes the reader `MANUAL_URL_LINE` in
-`core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (a unified hunk) and the same reader in
-`bundle/chunks/chunk-FRUDQUE5.js` (a `@@ replace @@` block); the manifest lists 180 files (both are new). Every `originalSha256` is
-the stock 5.1.79 file and every `patchedSha256` the file after all 44 patches. The gateway launcher runs the unbundled graph, so
-`claude-cli-auth.js` is the copy that runs; the bundle chunk is patched only so that the package's two copies of the reader agree.
-The isolation candidate fixture lists the patch after `omo-5.1.79-opus-5-6.patch`.
+`core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (one unified hunk); the manifest lists 179 files (that file is
+new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 44 patches. The isolation
+candidate fixture lists the patch after `omo-5.1.79-opus-5-6.patch`.
+
+The same reader also sits in `bundle/chunks/chunk-FRUDQUE5.js`, which stays stock, as the Opus 5.6 patch below leaves the bundles:
+the gateway launcher always runs the unbundled `dist/cli.js` (`package-paths.js` in `omo-5.1.79-provider-port.patch`), so the
+bundle chunk is never loaded, and that chunk also holds a ChatGPT catalog that `test/unit/engine-5179-terra.guards.ts` binds to the
+stock bytes. The contract run below proves the unbundled file is the one that reads the CLI output: with the chunk stock, the
+2.1.351 output reaches the address and the code question.
 
 - Incident (2026-12-22 09:37 KST): "sign in again" of a Claude account from the app stayed at "starting" with no address and no
   code question; the Mac web's "Copy code login (headless)" did the same. Evidence: `.omo/evidence/bug-677-ea12a256/`.
@@ -25,10 +29,10 @@ The isolation candidate fixture lists the patch after `omo-5.1.79-opus-5-6.patch
 
 Guards: `test/unit/engine-5179-cli-login-url.guards.ts` runs the patched `claude-cli-auth.js` against a fake CLI
 (`test/fixtures/fake-claude-cli.ts`) that prints the output of 2.1.321, of 2.1.351 and of 2.1.351 with CRLF line ends, and a full
-copy-code sign-in that pastes a code; it also runs the patched bundle chunk's reader on the same outputs.
+copy-code sign-in that pastes a code.
 `test/contract/accounts-relogin.contract.test.ts` runs the whole engine's RPC re-login with that fake CLI as
 `CLAUDE_CODE_EXECUTABLE`, through copy code and browser, to the address and the code question. `test/mutation/engine-5179-cli-login-url.test.ts`
-kills seeded mutants of the two added reader lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and
+kills seeded mutants of the added reader line. `test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and
 the new patch's bytes.
 
 ## OMO 5.1.79 revision 22: Claude Opus 5.6 (improvement 681, work 774903f7)
