@@ -21,6 +21,7 @@ import { SCAN_DISABLED_EXIT, scanDisabledNotice } from "../repo-security-setting
 import { probeRevision } from "../security/revision-probe.ts";
 import { scanCacheFile } from "../security/scan-cache.ts";
 import { runMergeCheck } from "./merge-check.ts";
+import { heavyCommand } from "./heavy.ts";
 
 export const HELP = message("ko", "help");
 
@@ -105,6 +106,8 @@ if (import.meta.main) {
 		process.exit(argv[0] === "migrate" ? await runMigrate(options, systemMigrateDeps()) : await runMigrateRun(options, systemMigrateRunDeps()));
 	}
 	if (argv[0] === "merge-check") process.exit(await runMergeCheck(argv.slice(1), { cwd: process.cwd(), out: (t) => process.stdout.write(t), err: (t) => process.stderr.write(t) }));
+	// Before the consent gate: the gate exits 0 on a refusal without running anything, so a wrapped test would look green.
+	if (argv[0] === "heavy") process.exit(await heavyCommand(argv.slice(1)));
 	const deps = systemDeps();
 	const ctx = systemContext();
 	const kind = installKind();

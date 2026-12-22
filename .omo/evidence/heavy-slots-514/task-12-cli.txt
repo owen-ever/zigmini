@@ -1,0 +1,81 @@
+Improvement 514 todo 12 part A: zigmini heavy (executor evidence)
+
+Code: src/cli/heavy.ts (heavyCommand), dispatch in src/cli/main.ts before the consent gate, help lines in src/cli/messages.ts.
+No package.json change: files already ships src/ and excludes host/heavy-slot.ts.
+
+## Red (before src/cli/heavy.ts existed)
+bun test test/unit/cli-heavy.test.ts test/unit/package-shape.test.ts
+  22 pass, 2 fail, 1 error
+  test/unit/cli-heavy.test.ts: Cannot find module '../../src/cli/heavy.ts'
+  package-shape: "every file that zigmini heavy imports ..." failed (src/cli/heavy.ts not in the packed list)
+
+## Green
+bun test test/unit/cli-heavy.test.ts test/unit/package-shape.test.ts -> 42 pass, 0 fail
+bun test test/unit/cli-*.test.ts test/unit/heavy-switch.test.ts test/unit/heavy-slot.test.ts test/unit/package-shape.test.ts -> 295 pass, 0 fail (10 files)
+bunx tsc --noEmit -> exit 0
+
+## Cases
+- 10 guards (test/unit/cli-heavy.guards.ts, MUTATION_REGIONS over heavyCommand and runUnslotted, suite test/mutation/cli-heavy.test.ts, not run here)
+- 9 real-process cases in cli-heavy.test.ts (exit 7 on and off, unknown kind prioritize on and off, --clean-env on and off, SIGTERM then SIGINT on and off -> 143, end record in the temp home only)
+- 2 package-shape cases (src/heavy-slot.ts packed and host/heavy-slot.ts not; every import of src/cli/heavy.ts stays in src/ and is packed)
+- Guard share: 10 of 21 new cases.
+
+## Manual QA (bin/zigmini, temp home, env without ZGW_HEAVY_SLOT, ZGW_HEAVY_SLOTS, CI)
+## switch off, no consent given
+$ zigmini heavy test -- sh -c exit 7
+exit=7
+stdout=""
+stderr=""
+home-entries=[] slots-entries=null
+
+## switch on, no consent given
+$ zigmini heavy test -- sh -c exit 7
+exit=7
+stdout=""
+stderr=""
+home-entries=["heavy-slots"] slots-entries=[".end-N-N.json",".switch"]
+
+## unknown kind (switch off)
+$ zigmini heavy prioritize -- true
+exit=2
+stdout=""
+stderr="Unknown kind: prioritize\nUsage: bun host/heavy-slot.ts run <android|test|mutation|omo-check|build> [--clean-env] [--limit <minutes>] -- <command...>\n"
+home-entries=[] slots-entries=null
+
+## unknown kind (switch on)
+$ zigmini heavy prioritize -- true
+exit=2
+stdout=""
+stderr="Unknown kind: prioritize\nUsage: bun host/heavy-slot.ts run <android|test|mutation|omo-check|build> [--clean-env] [--limit <minutes>] -- <command...>\n"
+home-entries=["heavy-slots"] slots-entries=[".end-N-N.json",".switch"]
+
+## echo ok, switch off
+$ zigmini heavy test -- echo ok
+exit=0
+stdout="ok\n"
+stderr=""
+home-entries=[] slots-entries=null
+
+## cancel passes to the engine (not tested, engine does not know it yet)
+$ zigmini heavy cancel
+exit=2
+stdout=""
+stderr="Usage: bun host/heavy-slot.ts run <android|test|mutation|omo-check|build> [--clean-env] [--limit <minutes>] -- <command...>\n"
+home-entries=[] slots-entries=null
+
+
+## Real slot folder (~/.zigmini/heavy-slots) and top-level entries of ~/.zigmini
+Listed before and after the QA run (names only): identical. None of the test processes left a name there; every run used its own temp home.
+
+## Adversarial classes
+- malformed input: empty args, unknown kind, missing command, bad or missing --limit with the switch off -> exit 2 with the engine usage, nothing run, no folder (guard switch-off-refuses-bad-arguments).
+- stale state: a switch folder with only .switch (off) gains no file; a folder without a switch file counts as on (guards).
+- repeated interruptions: SIGTERM then SIGINT at once, switch off and on -> both 143, command group gone, no leftover slot.
+- misleading success output: exit status of the wrapped command (7, 137 after kill -9) is returned; zigmini heavy without consent still runs it; unknown kind is 2, never 0.
+- ruled out: concurrency of slot claims (engine, not touched); time limits (switch off runs with no limit by design: --limit is parsed but unused).
+
+## Open
+- zigmini heavy cancel is passed to the engine entry as "cancel ..." but the engine (todo 8, other worker) does not know it yet: today it prints the usage and exits 2. Not tested.
+- The PATH check of todo 12 (zigmini on the agent PATH) was not part of this part.
+- The engine usage line still says "bun host/heavy-slot.ts run"; under zigmini it should name "zigmini heavy". It lives in src/heavy-slot.ts (not my file).
+- The engine's own bypass (ZGW_HEAVY_SLOTS=off) does not forward stop signals to the command (spawnAndWait), so the switch-off path is its own small supervisor in src/cli/heavy.ts. An engine-side fix would let this reuse it.

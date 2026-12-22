@@ -17,6 +17,30 @@ test("npm pack --dry-run of this repository has every required file and no forbi
 	expect(shape.findPackViolations(info)).toEqual([]);
 });
 
+test("the packed file list ships the slot engine of src/ and not the repository copy in host/", () => {
+	const files = shape.packDryRun(ROOT).files;
+	expect(files).toContain("src/heavy-slot.ts");
+	expect(files).not.toContain("host/heavy-slot.ts");
+});
+
+test("every file that `zigmini heavy` imports, directly or not, stays in src/ and is in the packed file list", () => {
+	const packed = new Set(shape.packDryRun(ROOT).files);
+	const seen = new Set<string>();
+	const todo = ["src/cli/heavy.ts"];
+	while (todo.length > 0) {
+		const file = todo.pop() as string;
+		if (seen.has(file)) continue;
+		seen.add(file);
+		expect(packed.has(file), `${file} is packed`).toBe(true);
+		for (const match of readFileSync(join(ROOT, file), "utf8").matchAll(/(?:from|import\()\s*"(\.[^"]+)"/g)) {
+			const target = join(dirname(file), match[1] as string);
+			expect(target.startsWith("src/"), `${file} imports ${match[1]}`).toBe(true);
+			todo.push(target);
+		}
+	}
+	expect(seen.has("src/heavy-slot.ts")).toBe(true);
+});
+
 test("a test file added to the files allow list makes the shape check fail", () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-pack-"));
 	try {
