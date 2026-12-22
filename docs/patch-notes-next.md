@@ -883,10 +883,15 @@
 - **원인:** 확인하지 않았습니다.
   - 확인됨(코드): `src/decisions.ts:376-379`의 `dispatch()`는 보낸 작업(협업 대화 깨우기 `dispatchCollaboration`)이 실패하면 결정을 `receipt_unknown`으로 돌립니다. 질문 결정이 이 상태이므로 협업 대화 깨우기가 실패했을 가능성이 있습니다. 실패 이유는 기록에 없습니다.
   - 추정: 같은 맥에서 다른 작업의 전체 시험이 돌던 부하에서 재개 순서가 바뀌어, B의 재개 턴이 답 없이 시작됐을 수 있습니다. 단독 실행 한 번의 통과만으로는 시간 한도 문제(버그 270 유형)로 정하지 않습니다. 상태가 `interrupted`로 끝나는 것은 느림만으로 설명되지 않습니다.
+- **재발(2026-12-22 KST, 작업 3ce20281, 커밋 `99f2837c4`의 `test:all`):** contract 공유 묶음 155개 파일에서 Q-06 하나만 실패했습니다(128.9초, "A consumed the reply" 시간 초과). 위 첫 기록과 비교한 항목이 모두 같습니다: 요청 상태의 흐름, `final_reply`의 `interrupted`·`result_missing`, 질문 결정의 `needs_review`·`receipt_unknown`, `pending`으로 남은 `agent_tool_migration`, B의 `phase: request` 두 번과 `phase: answer` 없음, 빈 `errors`.
+  - 확인됨(이번 기록의 순서): B가 질문한 턴의 활성이 정리(`settled`)되기 전에 주인의 답이 새 입력으로 들어왔습니다. 그 뒤 앞 턴의 활성이 정리되면서 그 활성에 `result_missing`이 기록됐고, 새 입력은 엔진에 전달(`admitted`)되지 않았습니다.
+  - 확인됨(코드): `finalizeAgentActivation`(`src/store.ts`)은 정리된 활성에 결과가 없고 요청이 `running`이면 요청을 `interrupted`·`result_missing`으로 끝냅니다. 주인의 답이 들어오면 요청은 `waiting_owner`에서 `running`으로 돌아갑니다.
+  - 추정: 부하 때문에 앞 턴의 정리가 늦어져 이 순서가 됐습니다. 이 순서를 일부러 만들어 재현하지는 않았습니다. 맞다면 운영에서도 주인이 아주 빨리 답할 때 생길 수 있습니다.
+  - 버그 678의 변경은 이 경로의 값을 바꾸지 않습니다(확인됨, 코드): B를 깨우는 협업 입력에는 `originalInput`이 없고, 바뀐 표시는 Claude 구독 제공자만 읽습니다.
 - **영향 범위(추정):** 이 시험이 실패하면 `test:all`이 실패해 dev 머지가 늦어집니다. 같은 경쟁이 제품 코드에 있다면, 운영에서도 협업 요청이 주인의 답 뒤에 결과 없이 `interrupted`로 끝날 수 있습니다. 운영에서 본 사례는 아직 없습니다.
 - **고칠 방향 후보:** 공유 묶음에서 실패를 재현하고, 재개 때 B의 세션에 들어간 입력과 `dispatchCollaboration`의 실패 이유를 기록해 원인을 찾습니다. 시간 민감 목록(`test/timing-sensitive.json`)에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 작업 `665a4559`의 test:all 로그와 단독 실행 로그(커밋하지 않음, `~/Documents/zigmini-output/tmp/bug405-665a4559/`의 `testall.log`, `q06-alone.log`), `test/contract/agent-collaboration-flow.contract.test.ts:16-105`, `src/decisions.ts:376-379`.
+- **근거:** 작업 `665a4559`의 test:all 로그와 단독 실행 로그(커밋하지 않음, `~/Documents/zigmini-output/tmp/bug405-665a4559/`의 `testall.log`, `q06-alone.log`), `test/contract/agent-collaboration-flow.contract.test.ts:16-105`, `src/decisions.ts:376-379`. 재발: `.omo/evidence/bug678-account-block-3ce20281/test-all-99f2837c4.txt`.
 
 ### 456. turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함
 
