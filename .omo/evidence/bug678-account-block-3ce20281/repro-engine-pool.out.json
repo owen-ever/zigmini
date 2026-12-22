@@ -1,5 +1,5 @@
 {
-  "case1_extra_usage_bought": {
+  "case1_windows_only_reading": {
     "parsedWindowIds": [
       "claude:5h",
       "claude:7d"
@@ -37,6 +37,18 @@
     "personTurn": {
       "requests": 1,
       "refusal": ""
+    }
+  },
+  "case4_poll_after_charge": {
+    "storedExtraUsage": null,
+    "isLimitLiftedEarly": false,
+    "gatewayTurn": {
+      "requests": 0,
+      "refusal": "AllAccountsBlockedError (pool refused locally)"
+    },
+    "personTurn": {
+      "requests": 0,
+      "refusal": "AllAccountsBlockedError (pool refused locally)"
     }
   }
 }

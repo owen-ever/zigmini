@@ -2,6 +2,8 @@
 // after the operator buys extra usage, and refuses the next turn locally ("No request was sent").
 // Runs the engine's own modules with fake accounts, a fake usage reading and a fixed clock. No network, no real account.
 // Usage: ENGINE=<engine package dir> bun repro-engine-pool.ts
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const engine = process.env.ENGINE;
@@ -14,6 +16,7 @@ const { usageShowsCapacity } = await import(join(dist, "subscription-limits/usag
 const { selectAccount, isLimitLiftedEarly, AllAccountsBlockedError } = await import(join(sub, "affinity.js"));
 const { unverifiedLimitBlock } = await import(join(sub, "limit-recheck.js"));
 const { runFailover } = await import(join(sub, "failover.js"));
+const { UsagePoller } = await import(join(dist, "subscription-limits/usage-poller.js"));
 
 const HOUR = 3_600_000;
 const NOW = Date.parse("2026-12-21T16:20:00.000Z");
@@ -61,13 +64,13 @@ async function turn(account: ReturnType<typeof held>, rechecked: Set<string> | u
 
 const report: Record<string, unknown> = {};
 
-// Case 1: a usage reading newer than the block, taken after extra usage was bought (the poller reads every 5 minutes).
+// Case 1: a reading newer than the block, stored as windows only (what the engine before bug 678's patch keeps of a body).
 {
 	const account = held("acct-a");
 	const windows = claudeWindowsFromUsage(usageBody(100));
 	subscriptionLimits.report(PROVIDER, account.name, { windows, reportedAt: new Date(NOW - 60_000) });
 	const limits = subscriptionLimits.snapshot().find((entry: { account: string }) => entry.account === account.name);
-	report.case1_extra_usage_bought = {
+	report.case1_windows_only_reading = {
 		parsedWindowIds: windows.map((window: { id: string }) => window.id),
 		parsedKeepsExtraUsage: JSON.stringify(windows).includes("extra"),
 		usageShowsCapacity: usageShowsCapacity(limits, account.blockedAt, NOW),
@@ -94,6 +97,37 @@ const report: Record<string, unknown> = {};
 	const account = held("acct-c");
 	report.case3_no_newer_reading = {
 		unverifiedLimitBlock: unverifiedLimitBlock(account, NOW),
+		gatewayTurn: await turn(account, undefined),
+		personTurn: await turn(account, new Set()),
+	};
+}
+
+// Case 4: the engine's own poller reads the account before the purchase (extra usage off) and after it (on); the block was
+// stored between the two. Before bug 678's patch nothing lifts the block; with it the next turn sends one request.
+{
+	const account = held("acct-d");
+	const dir = mkdtempSync(join(tmpdir(), "zgw-678-repro-"));
+	const clock = { now: NOW - 4 * HOUR };
+	const answers = [
+		{ ...usageBody(100), extra_usage: { is_enabled: false, monthly_limit: 5000, used_credits: 5000, utilization: 100 } },
+		usageBody(100),
+	];
+	const poller = new UsagePoller({
+		store: subscriptionLimits, cachePath: join(dir, "subscription-usage.json"), now: () => clock.now,
+		listAccounts: async () => [{ provider: PROVIDER, account: account.name, access: async () => ({ access: "fake-token" }) }],
+		fetch: async () => answers.shift(),
+	});
+	try {
+		await poller.pollOnce();
+		clock.now = NOW - 60_000;
+		await poller.pollOnce();
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+	const limits = subscriptionLimits.snapshot().find((entry: { account: string }) => entry.account === account.name);
+	report.case4_poll_after_charge = {
+		storedExtraUsage: limits?.extraUsage ?? null,
+		isLimitLiftedEarly: isLimitLiftedEarly(account, NOW),
 		gatewayTurn: await turn(account, undefined),
 		personTurn: await turn(account, new Set()),
 	};

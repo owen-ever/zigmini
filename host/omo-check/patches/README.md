@@ -1,5 +1,49 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 22: bought Claude extra usage lifts a usage-limit block, and a gateway message gets the account pool's recheck (bug 678, work 3ce20281)
+
+Revision 22 builds `5.1.79-zgw.22` from the same pins. The 42 revision 21 patches are unchanged and come first;
+`omo-5.1.79-extra-usage-release.patch` comes last. It changes five files of `core/subscription-limits/` (`usage-endpoints.js`,
+`usage-poller.js`, `usage-cache.js`, `limit-store.js`, `usage-capacity.js`; all five are new in the manifest, which now lists 179
+files) and two marking statements of `core/agent-session.js`. Every `originalSha256` is the stock 5.1.79 file and every
+`patchedSha256` the file after all 43 patches, re-derived from stock with the repository's own `applyPatch` (the agent-session.js
+replay through revision 21 reproduces its revision 21 hash). The isolation candidate fixture lists the patch after
+`omo-5.1.79-fallback-restore.patch`.
+
+- Incident (2026-12-21 KST, the operator's other Mac): all three Claude accounts held usage-limit blocks for up to a day. The
+  operator bought extra usage and sent a message; the engine answered "All Claude accounts ... are currently blocked" and "No
+  request was sent: the account pool refused it locally". Evidence: `.omo/evidence/bug678-account-block-3ce20281/`.
+- Cause A (CONFIRMED by code flow and an engine-module reproduction): a confirmed usage limit blocks the account until its
+  reset (`anthropic-subscription/failover.js`). Only two things lift it earlier: a usage reading after the block in which every
+  window is under 100% (`affinity.js` `isLimitLiftedEarly`, `usage-capacity.js`), and one recheck per person's turn while no
+  reading came after the block (`limit-recheck.js`). The poller reads every 5 minutes but keeps only the windows; it drops the
+  body's `extra_usage` (`usage-endpoints.js` `claudeWindowsFromUsage`), whose `is_enabled` is false while extra usage cannot
+  cover sends (Claude Agent SDK `sdk.d.ts`). After the purchase the 5-hour window still read 100%, so neither path lifted the
+  block. Upstream's own remedy is the terminal command `/claude-account unblock` (`account-management.js`), which the gateway's
+  web and app cannot run.
+- Cause B (CONFIRMED the same way): the pool's recheck opens only on a person's turn, and the engine marks a turn as a person's
+  only for attribution `user` (`agent-session.js` `markInputTurnOrigin`, `turn-origin.js` `currentPersonTurn`). The gateway's
+  connection never declares `interactive_user`; the bug 354 patch let its original input recheck four session holds, not this
+  mark.
+- Fix A: a usage reading keeps `extraUsage: { enabled }` when the body holds the boolean `extra_usage.is_enabled`, and the poller
+  adds `since`, the time the account's extra usage took that state (kept while the state stays, through a failed poll, and in the
+  shared cache for other processes). `usageShowsCapacity` also answers yes when extra usage is on and took that state after
+  `since` (the block's or the session hold's time). A block stored while extra usage was already on stays, so an account that
+  extra usage could not cover does not get a request every poll. A body without the boolean keeps the old behavior.
+- Fix B: both marking statements (a prompt and a queued input) use the bug 354 helper `rechecksHeldAccount`, so the operator's
+  gateway message and a work's start or instruction open a person's turn for the pool. An automated input (a watcher status
+  request, a merge notice) has no original input and keeps the refusal; nothing repeats on its own.
+- Known limit: the first reading with the flag (after the update, or after a reading without it) starts `since` at that reading.
+  A block stored before it while extra usage was already on can get one request then; a refusal blocks again with a newer time
+  that no later reading lifts.
+- Tested with fake endpoint bodies, fake accounts and a fixed clock only, never with a real Claude account.
+
+Guards: `test/unit/engine-5179-extra-usage-release.guards.ts` runs the patched subscription-limits modules (usage read, poller
+with its cache file, limit store, isolate mirror, capacity rule) and the patched marking statements with the engine's own
+`turn-origin.js`, `limit-recheck.js` and account pool. `test/mutation/engine-5179-extra-usage-release.test.ts` kills seeded
+mutants of the added code lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and the new patch's
+bytes.
+
 ## OMO 5.1.79 revision 21: a fallback keeps the session's thinking level, and a sign-in brings the original model back (bug 641, work e7b395a3)
 
 Revision 21 builds `5.1.79-zgw.21` from the same pins. The 41 revision 20 patches are unchanged and come first;

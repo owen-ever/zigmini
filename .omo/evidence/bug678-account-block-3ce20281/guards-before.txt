@@ -1,0 +1,9 @@
+FAIL 5179 bug 678: a usage poll keeps extra_usage.is_enabled only when the body holds that boolean :: Expected values to be strictly deep-equal:
+FAIL 5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls :: Expected values to be strictly deep-equal:
+FAIL 5179 bug 678: the shared usage cache keeps a well-formed extra-usage state and drops a malformed one :: Expected values to be strictly deep-equal:
+FAIL 5179 bug 678: only extra usage that opened after the block lifts it; the window rule stays :: opened after the block
+FAIL 5179 bug 678: the limit store keeps the poll's extra-usage state through a turn's headers and a failed poll :: Expected values to be strictly deep-equal:
+FAIL 5179 bug 678: isolate stores that write at the same stamp keep the extra-usage state :: the same report time combines both sides
+FAIL 5179 bug 678: the operator's gateway message and a work's start or instruction open a person's turn, so the pool rechecks a held account once :: prompt {"version":1,"inputId":"m1","origin":"human","receiptId":"zgw:main:m1","textBlocks":["다시 해 줘"]}
+PASS 5179 bug 678: an automated gateway input keeps the pool's refusal, and a person's own input still rechecks
+BEFORE_RESULT failed=7 of=8

@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 21,
+  "revision": 22,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.21",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.22",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -51,7 +51,8 @@
     "omo-5.1.79-agent-isolation-t19.patch",
     "omo-5.1.79-rpc-login.patch",
     "omo-5.1.79-detached-child-answer.patch",
-    "omo-5.1.79-fallback-restore.patch"
+    "omo-5.1.79-fallback-restore.patch",
+    "omo-5.1.79-extra-usage-release.patch"
   ],
   "files": [
     {
@@ -207,7 +208,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "481619c3f981572db7979dded103c2402cfe741a621a38eb07179a7842c28b48",
-      "patchedSha256": "118f183c2f566130c3778292b59a55f16b566194a71e1b7028ed8860ce0122fb"
+      "patchedSha256": "a0846bc37dab6461c591b93583ea6c99cc96e888920e2e58a8aa9bf55b91e05c"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/compaction/compaction.js",
@@ -923,6 +924,31 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
       "originalSha256": "0261dc1c1654d8be98c88a60391761554982be02a46dce9680b35850fff2189f",
       "patchedSha256": "d6abf2cf9013ad3f36632d4c34fa75bdb4b998fa94e533096f8bab7df06db82a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js",
+      "originalSha256": "346c7f14d960d46159457037a57aaec45831c318409af860bd179a9b8a284c66",
+      "patchedSha256": "82e04707055b264d72f42b50ea884f2b241a4038686d2e5020fc8a9370094245"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
+      "originalSha256": "6ecfd57d44aa9e9f04ab39ed287aaef4201d1ef8d5cb67c52bda38a14a8bc763",
+      "patchedSha256": "a7079e52c44f2c7f447f40379edef3c5765a135c4554f8f4a49ef4555358d70c"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js",
+      "originalSha256": "f5861099dbef8ed7f6ef53f59a274fcd50f1aec0e2d828111226f725af068812",
+      "patchedSha256": "676971b713692437abd3d95dd068f03cfc791599486f4a54a86ae3c66d7c7fc7"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
+      "originalSha256": "1643eedfe6a85affe7d11760dda1fe8e32a8b30e4ad211d3db1a3a05c683cf3e",
+      "patchedSha256": "19a628edaac83b597f29e31a6ca290fd9453a907400272a844844d164de89293"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
+      "originalSha256": "5a20a296eea1ba87f7bd18cdcada2b848e23c80a0785b2964fce213109006bd5",
+      "patchedSha256": "e624342692f2ce47b000566465942ff2489e6a1266fa7f551bc1600ec98a4823"
     }
   ]
 }

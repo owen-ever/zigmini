@@ -27,6 +27,11 @@ const SPECULATIVE = `${CORE}extensions/builtin/compaction/speculative.js`;
 // 5.1.79 dropped the 5.1.51 failover.js hunk: upstream ClassifiedSdkError already keeps the provider error as .original.
 // The stock file is a dependency of this fixture, so its hash binds it and no manifest patch may touch it.
 const FAILOVER = `${SUB}failover.js`;
+/**
+ * Bug 678 (revision 22): the extra-usage-release patch changes this dependency of the failover engine, which evaluates it from the
+ * replay; its manifest hashes bind it. Every other dependency stays byte-for-byte stock.
+ */
+const PATCHED_DEPENDENCIES: ReadonlySet<string> = new Set([`${CORE}subscription-limits/usage-capacity.js`]);
 // The memory token estimate target (one 1.5 MB minified line) has its own guards in engine-5179-memory-receipts.
 const RECEIPTS_PATCH = `omo-${PIN.omo}-memory-receipts.patch`;
 // The guards replay PATCHES by position (stage 6 = before long context), so the manifest must start with them; the
@@ -674,7 +679,10 @@ export async function load(src: string, root: string): Promise<Modules> {
 				const original = originals.get(path);
 				if (original === undefined) throw new Error(`engine_5179_dependency_missing:${path}`);
 				strictEqual(hash(original), expected, path);
-				strictEqual(sources.get(path), original, path);
+				const bound = manifest.files.find((file) => file.path === `node_modules/${path}`);
+				strictEqual(bound !== undefined, PATCHED_DEPENDENCIES.has(path), path);
+				if (bound === undefined) strictEqual(sources.get(path), original, path);
+				else strictEqual(hash(sources.get(path) ?? ""), bound.patchedSha256, path);
 			}
 			let bound = 0;
 			for (const file of manifest.files) {
