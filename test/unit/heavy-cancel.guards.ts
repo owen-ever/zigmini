@@ -337,7 +337,7 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 		});
 		strictEqual(status, 3);
 		ok(typeof JSON.parse(readFileSync(out, "utf8")).at === "string");
-		deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-")), []);
+		deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-") && name !== ".durations.jsonl"), []);
 	}) },
 	{ name: "514 A: stopGroup does not signal a collected pid that a stranger took over before the kill", run: async ({ hs }) => {
 		const stop = fakeStop((sent) => sent.length === 0 ? TREE : `${SELF_ROW}\n900002 77 900002 ${LATER}`);

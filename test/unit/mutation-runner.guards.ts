@@ -699,8 +699,8 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 				ok(run.out.includes(`슬롯 대기: mutation (사용 중: ${[holder.pid, run.pid].sort((a, b) => a - b).join(", ")})`), run.out);
 				ok(!run.out.includes("MUTATION_RUN files="), run.out);
 				strictEqual(readFileSync(join(slotFolder(t), "total-1", "pid"), "utf8").trim(), String(holder.pid), "a live holder's slot was taken over");
-				// A stop signal before the claim ends runHeavy at once; reap() later removes the exclusive-wait marker of its dead pid.
-				deepStrictEqual(heldSlots(t).filter((name) => name !== "exclusive-wait"), ["total-1"], "the waiting run kept a slot");
+				// Bug 571: a stop signal before the claim ends the wait at once, and the wait itself removes its exclusive-wait.
+				deepStrictEqual(heldSlots(t), ["total-1"], "the waiting run kept a slot or its exclusive-wait");
 			} finally {
 				holder.kill("SIGKILL");
 			}

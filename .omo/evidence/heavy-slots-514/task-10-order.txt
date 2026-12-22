@@ -1,0 +1,129 @@
+Improvement 514, todo 10 part 2 (engine order) and two todo 8 review defects (work e41deb71)
+Branch feat/heavy-slots-514-t10, fast-forwarded to feat/heavy-slots-514 0a72cf10c. All runs: clean env of bug 97
+(HOME PATH USER LOGNAME SHELL TMPDIR LANG only). No heavy command was run; no mutation suite was run (worker rules).
+
+== C1: stopGroup signals only processes that are still the command's own (commit 33fb6e83d) ==
+Defect: stopGroup collected pids at the start and sent SIGKILL up to 10 s later to whatever had those pids then.
+Fix: src/runtime/process-tree.ts reads the lstart column (processRows); stopGroup keeps pid -> start time and signals a
+pid only while its start time is unchanged; the group only while its leader is the collected command or, with the leader
+gone, while it has members (a group id is not given to a new process while the group has members). Liveness uses the same
+table. Injected process table (StopDeps: ps, kill, self, now, sleep).
+RED (before the fix), bun test test/unit/heavy-cancel.test.ts test/unit/heavy-slot.test.ts -t "<the 4 new cases>":
+✓ heavy slot: 514 A: stopGroup also stops a descendant that moved to its own process group [74.39ms]
+✗ heavy slot: 514 A: stopGroup does not signal a collected pid that a stranger took over before the kill [22.14ms]
+✗ heavy slot: 514 A: processes that keep their pid and start time through the grace get the kill [19.70ms]
+✗ heavy slot: 514 A: a group whose leader has exited is still signalled while its members live, a leader with another start time is not [19.27ms]
+✗ heavy slot: 514 A: a signal this user may not send is an error, not a stopped group [19.29ms]
+ 1 pass
+ 4 fail
+EXIT=1
+GREEN after the fix (heavy-slot, heavy-cancel, mutation-safe, cli-heavy unit tests):
+ 129 pass
+ 0 fail
+EXIT=0
+Changed expectations (C1): "a-stop-signal-that-cannot-be-sent-is-an-error-not-a-stopped-group" and
+"a-group-this-user-may-not-signal-counts-as-alive-so-it-still-gets-the-kill" replaced process.kill and expected signals to a
+group no process table shows; such a group is not the command's own any more, so they were removed and replaced by the
+injected-table cases "a signal this user may not send is an error, not a stopped group" and "processes that keep their pid
+and start time through the grace get the kill".
+
+== A/B/C2: shorter heavy commands start first, with aging (engine commit) ==
+RED (before the engine change), bun test test/unit/heavy-slot.test.ts test/unit/heavy-turn.test.ts -t "<new cases>":
+✓ improvement 514 turn: a busy moment restarts the count [0.07ms]
+✓ improvement 514 turn: a waiter missing from the order goes last; a clock that went back restarts the count [0.03ms]
+✗ improvement 514 turn: a claim that stepped back restarts the count: the first in line claims at once, the second waits its second [0.34ms]
+✗ improvement 514 turn: changed files: a git call that does not answer in time counts as failed [5000.00ms]
+✗ heavy slot: 514 B: through the acquire loop a 4-minute command claims before an earlier 60-minute one and publishes its record [28.13ms]
+✓ heavy slot: 514 B: through the acquire loop a 30-minute command does not claim before an earlier 60-minute one [22.08ms]
+✗ heavy slot: 514 B: a waiter counts each later holder once, and after four of them a short command no longer passes it [26.54ms]
+✗ heavy slot: 514 B: of five short commands behind a long one, four go first, then the long one [101.25ms]
+✗ heavy slot: 514 B: two requests of the same second go by the age of their work [12.01ms]
+✗ heavy slot: 514 B: a waiter the operator put first claims first, though it asked last [15.74ms]
+✗ heavy slot: 514 B: a newcomer behind a waiter whose kind is full waits one second with its marker and record, then claims [7.69ms]
+✓ heavy slot: 514 B: a newcomer with nobody ahead claims at once and never writes a marker [1.20ms]
+✗ heavy slot: 514 B: beside an exclusive waiter only a command that fits the holders' remaining time backfills [18.15ms]
+✓ heavy slot: 514 B: broken history, work order and sidecar files mean request order, and a waiter that never claims only delays [13.43ms]
+✗ heavy slot: 514 B: two claimers that both stepped back part: the first in line claims at once, the second waits its second [3.48ms]
+✗ heavy slot: 514 B: a finished run adds a history line on success and on failure, none after a cancel, a stop signal or the limit [569.46ms]
+✗ heavy slot: 514 B: a history line that cannot be written is reported once and leaves the exit status alone [21.07ms]
+✗ heavy slot: 514 B: with the slots off a command runs without a slot but with its limit [10002.17ms]
+✗ heavy slot: 514 A: a git that never answers neither holds the command nor its stop [5003.79ms]
+✗ heavy slot: 514: texts name the command the caller used, and the English refusal reads right [0.60ms]
+ 5 pass
+ 15 fail
+EXIT=1
+(The 5 passing cases guard behavior that already held: request order for 30 vs 60 min, a lone newcomer, broken files,
+two turn() rules.)
+GREEN, bun test test/unit/heavy-slot.test.ts test/unit/heavy-turn.test.ts test/unit/heavy-cancel.test.ts test/unit/cli-heavy.test.ts test/unit/heavy-queue.test.ts:
+ 165 pass
+ 0 fail
+EXIT=0
+bunx tsc --noEmit: exit 0. mutation-runner "run-script-waits-for-a-held-slot-and-a-signal-during-the-wait-ends-it": pass.
+
+Changed expectations (engine):
+- heavy-slot.guards "runs-the-command-inside-a-slot-and-keeps-its-exit-code", "a-normal-end-leaves-an-end-record-...",
+  heavy-cancel.guards "514 A: runHeavy marks its kind slot when the input ... changes": the slot folder now also holds
+  .durations.jsonl after a run (the history line of todo 10).
+- heavy-slot.guards "514: a collision waits a jittered delay and a busy slot waits one poll": with total-1 and total-3 held
+  under a total of 2 the waiter now sees the total full before it claims and waits one poll (500) instead of claiming,
+  colliding and waiting 250. retryDelay's own checks in the same case are unchanged; a collision now comes only from racing
+  claimers (covered by the RACES guards and "two claimers that both stepped back part").
+- heavy-slot.test "514: CLI usage is English ...": the repository usage now names "bun run heavy" (was "bun host/heavy-slot.ts run").
+- mutation-runner.guards "run-script-waits-for-a-held-slot-...": since bug 571 the stopped wait removes its exclusive-wait,
+  so no exclusive-wait is left behind (was filtered out as a reap() leftover).
+- cli-heavy.guards: the region of the deleted src/cli/heavy.ts runUnslotted is gone; the switch-off path is the engine's
+  runUnslotted (heavy-slot guards region). New case: the switch off keeps --limit (124).
+
+Collision acceptance line: one process cannot make two acquire loops collide (each attempt runs to its end in one step), so
+"two claimers that both recount over the cap and both discard make progress" is shown by driving two attempt() runs step by
+step into "collided"/"collided" and then turn() with restart: rank 0 claims at once, rank 1 waits its second; rank 0 holds.
+The engine passes restart = (last outcome was "collided").
+
+MANUAL QA (real processes, temp ZIGMINI_HOME/ZGW_HOME, repository entry host/heavy-slot.ts, two holders, a corrupt line
+first in .durations.jsonl, waiters started 1.1 s apart while both slots were held, then one slot freed):
+{
+ "results": [
+  {
+   "label": "operator-4-vs-60",
+   "first": "short4",
+   "all": [
+    "short4",
+    "long60"
+   ]
+  },
+  {
+   "label": "operator-30-vs-60",
+   "first": "long60b",
+   "all": [
+    "long60b",
+    "short30"
+   ]
+  },
+  {
+   "label": "priority-last",
+   "first": "c",
+   "all": [
+    "c",
+    "a",
+    "b"
+   ]
+  }
+ ],
+ "historyLines": 21,
+ "historyKeysOfRuns": 13,
+ "leftover": [
+  ".durations.jsonl",
+  ".work-order.json"
+ ]
+}
+
+The production slot folder listing (~/.zigmini/heavy-slots) was the same before and after: true.
+Scenario script: kept outside the repository; it used only the temp home and removed it.
+
+Contradictions / notes:
+- tree-state.ts (not an allowed file) git() has no time limit: heavy-input now treats a state not read in GIT_LIMIT_MS as
+  failed, so neither the start nor a stop waits for it, but a hung git child of tree-state is left to end by itself.
+  Smallest change: Bun.spawn timeout + killSignal in src/runtime/tree-state.ts git().
+- readDurations/readWorkOrder (heavy-schedule.ts) throw for a non-file (EISDIR); the engine catches a failing queue read
+  once per wait (HEAVY_ORDER_UNREADABLE) and waits in request order instead of crashing.
+- src/heavy-slot.ts is far over 250 lines (it was before this change); not split here.

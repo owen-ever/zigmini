@@ -12,7 +12,6 @@ export interface Modules { readonly heavy: typeof import("../../src/cli/heavy.ts
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/heavy.ts", anchor: "export async function heavyCommand" },
-	{ file: "src/cli/heavy.ts", anchor: "async function runUnslotted" },
 ];
 
 const BASE_ENV = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp", LANG: "en_US.UTF-8" };
@@ -109,7 +108,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const args of bad) {
 			const { value, lines } = await captureErrors(() => heavy.heavyCommand(args, env, recordingEngine(99).engine));
 			strictEqual(value, 2, args.join(" "));
-			ok(lines.join("\n").includes("--"), `usage printed for: ${args.join(" ")}`);
+			ok(lines.join("\n").includes("zigmini heavy <") && !lines.join("\n").includes("bun run heavy"), `usage of zigmini heavy printed for: ${args.join(" ")}`);
 		}
 		strictEqual(existsSync(marker), false);
 		strictEqual(existsSync(slots), false);
@@ -118,8 +117,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		slotsOn(slots, "on\n");
 		const { value, lines } = await captureErrors(() => heavy.heavyCommand(["prioritize", "--", "true"], env));
 		strictEqual(value, 2);
-		ok(lines.join("\n").includes("prioritize"));
+		ok(lines.join("\n").includes("prioritize") && lines.join("\n").includes("zigmini heavy <"), lines.join("\n"));
 		deepStrictEqual(readdirSync(slots), [".switch"]);
+	}) },
+	{ name: "switch-off-keeps-the-time-limit-of-the-command", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+		const { value, lines } = await captureErrors(() => heavy.heavyCommand(["test", "--limit", "0.005", "--", "sh", "-c", "sleep 30"], env, recordingEngine(99).engine));
+		strictEqual(value, 124, lines.join("\n"));
+		ok(lines.join("\n").includes("--limit"), lines.join("\n"));
+		strictEqual(existsSync(slots), false);
 	}) },
 	{ name: "stop-signals-reach-the-unslotted-command-and-the-status-is-128-plus-the-first-signal", run: async ({ heavy }) => withHome(async (home, _slots, env) => {
 		const pidFile = join(home, "pid");

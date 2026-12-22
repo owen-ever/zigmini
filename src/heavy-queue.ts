@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { type Capacity, kindCap, readCapacity } from "./heavy-capacity.ts";
 import {
-	type Basis, type DurationLine, estimate, estimateBySize, type Holder, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule, waiterOf,
+	type Basis, type DurationLine, type Estimate, estimate, estimateBySize, type Holder, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule,
+	waiterOf,
 } from "./heavy-schedule.ts";
-import { EXCLUSIVE_KINDS } from "./heavy-slot.ts";
-import { type HeavyHolder, type HeavySnapshot, type HeavyWait, isKind } from "./heavy-slots.ts";
+import { EXCLUSIVE_KINDS, type HeavyHolder, type HeavySnapshot, type HeavyWait, isKind } from "./heavy-slots.ts";
 
 /**
  * Improvement 514: the waiting heavy commands in the order in which they get a free slot, read from the slot folder the
@@ -23,6 +23,8 @@ export interface QueuedWait {
 	/** The operator's order (`.work-order.json`) puts this command first. */
 	readonly prioritized: boolean;
 	readonly passedBy: number;
+	/** The expected time of this command; null when it is not known. The engine's backfill reads it. */
+	readonly estimate: Estimate | null;
 }
 
 export interface HeavyQueue {
@@ -33,6 +35,8 @@ export interface HeavyQueue {
 	/** What each expected end rests on, by pid; null beside an unknown end. */
 	readonly endBases: ReadonlyMap<number, Basis | null>;
 	readonly waiting: readonly QueuedWait[];
+	/** The running commands with their claim times and estimates, as the times were computed from them. */
+	readonly holders: readonly Holder[];
 	/** The inputs the times were computed from. */
 	readonly key: string;
 }
@@ -67,12 +71,14 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
 	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now, EXCLUSIVE_KINDS);
 	return {
-		total, capacity, ends: planned.ends, key,
+		total, capacity, ends: planned.ends, key, holders,
 		endBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),
 		waiting: planned.waiters.map(({ pid, position, expectedStart, basis }, index) => {
-			const { startedAt, passedBy } = ranked[index]!;
+			const { startedAt, passedBy, estimate: expected } = ranked[index]!;
 			const entry = order.get(pid);
-			return { wait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy };
+			return {
+				wait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,
+			};
 		}),
 	};
 }

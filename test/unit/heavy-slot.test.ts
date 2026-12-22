@@ -81,7 +81,7 @@ test("514: CLI usage is English with an English locale, and the saved language o
 		const usage = (env: Record<string, string>) => Bun.spawnSync(["bun", SCRIPT, "run", "gpu", "--", "true"], { env: { PATH: process.env.PATH, ZGW_HOME: dir, ...env } });
 		const en = usage({ LANG: "en_US.UTF-8" });
 		expect(en.exitCode).toBe(2);
-		expect(en.stderr.toString()).toStartWith("Unknown kind: gpu\nUsage: bun host/heavy-slot.ts run <android|test|mutation|omo-check|build>");
+		expect(en.stderr.toString()).toStartWith("Unknown kind: gpu\nUsage: bun run heavy <android|test|mutation|omo-check|build>");
 		writeFileSync(join(dir, "language"), "ko\n");
 		expect(usage({ LANG: "en_US.UTF-8" }).stderr.toString()).toStartWith("알 수 없는 종류: gpu\n사용법: ");
 	} finally {

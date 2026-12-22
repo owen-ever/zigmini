@@ -4,6 +4,11 @@ import { runtimeHome, type Env } from "./runtime/paths.ts";
 
 export const KINDS = ["android", "test", "mutation", "omo-check", "build"] as const;
 export type Kind = typeof KINDS[number];
+/**
+ * The kinds that run alone (bug 461). Here rather than in the engine so the engine and the queue view (src/heavy-queue.ts)
+ * read one list without importing each other.
+ */
+export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 export const SLOT_INFO_FILE = "info.json";
 /** Work 567c0b80: the limit and deadline of the run that holds a slot, written beside info.json in the same claim. */
 export const SLOT_RUN_FILE = "run.json";
@@ -129,9 +134,14 @@ export function readSessionHeader(file: string): { id: string | null; root: stri
 	}
 }
 
-export function slotInfo(kind: Kind, command: readonly string[], env: Env, now: Date): SlotInfo {
+/** The command as every runner shows it: env words removed, the home folder as `~`, not cut (the estimate key reads it whole). */
+export function commandText(command: readonly string[], env: Env): string {
 	const text = command.slice(commandStart(command)).join(" ");
-	const display = env.HOME ? text.replaceAll(env.HOME, () => "~") : text;
+	return env.HOME ? text.replaceAll(env.HOME, () => "~") : text;
+}
+
+export function slotInfo(kind: Kind, command: readonly string[], env: Env, now: Date): SlotInfo {
+	const display = commandText(command, env);
 	const chars = [...display];
 	const root = env.PI_SESSION_FILE ? readSessionHeader(env.PI_SESSION_FILE).root : null;
 	return {
