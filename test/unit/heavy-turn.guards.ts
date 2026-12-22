@@ -137,16 +137,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		])).toEqual([null, null, null, null, null, 1]);
 	} },
 	{ name: "a finished run gives a history line with its times, exit and files", run: ({ turn: t }) => {
-		const run = { kind: "test", key: "k1", requestedAt: NOW - 5_000, claimedAt: NOW - 3_000, endedAt: NOW, files: 4, ending: { how: "exited", exit: 3 } } as const;
+		const run = { kind: "test", key: "k1", requestedAt: NOW - 5_000, claimedAt: NOW - 3_000, endedAt: NOW, files: 4, exit: 3 } as const;
 		expect(t.historyLine(run)).toEqual({ v: 1, kind: "test", key: "k1", ms: 3_000, waitMs: 2_000, exit: 3, at: iso(NOW), files: 4 });
-		expect(t.historyLine({ ...run, files: null, ending: { how: "exited", exit: 0 } })).toEqual({ v: 1, kind: "test", key: "k1", ms: 3_000, waitMs: 2_000, exit: 0, at: iso(NOW) });
+		expect(t.historyLine({ ...run, files: null, exit: 0 })).toEqual({ v: 1, kind: "test", key: "k1", ms: 3_000, waitMs: 2_000, exit: 0, at: iso(NOW) });
 	} },
 	{ name: "a stopped run or a command without a key gives no history line; a clock step never gives a negative time", run: ({ turn: t }) => {
-		const run = { kind: "test", key: "k1", requestedAt: NOW, claimedAt: NOW, endedAt: NOW, files: null, ending: { how: "exited", exit: 0 } } as const;
-		expect([
-			t.historyLine({ ...run, ending: { how: "cancelled" } }), t.historyLine({ ...run, ending: { how: "signal" } }),
-			t.historyLine({ ...run, ending: { how: "limit" } }), t.historyLine({ ...run, key: null }),
-		]).toEqual([null, null, null, null]);
+		const run = { kind: "test", key: "k1", requestedAt: NOW, claimedAt: NOW, endedAt: NOW, files: null, exit: 0 } as const;
+		expect([t.historyLine({ ...run, exit: null }), t.historyLine({ ...run, key: null })]).toEqual([null, null]);
 		expect(t.historyLine({ ...run, requestedAt: NOW + 10, endedAt: NOW - 10 })).toMatchObject({ ms: 0, waitMs: 0 });
 	} },
 ];

@@ -37,7 +37,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"function overLimit", "function slotOf", "export function* attempt", "function runToEnd", "export function retryDelay", "function diskBlocked",
 		"export async function main",
 		// Improvement 514 todo 10: the waiting order, backfill, history and the run without a slot (ORDER_GUARDS).
-		"function exclusiveWaiting", "function slotUsable", "function endingOf", "export async function runUnslotted", "function clockTime",
+		"function exclusiveWaiting", "function slotUsable", "export async function runUnslotted", "function clockTime",
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
 	// Improvement 514 todo 16: the reason words of the wait line and doctor.
 	...["function isReason", "export function reasonWord"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
