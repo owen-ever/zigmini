@@ -9,11 +9,9 @@ import { ENGINE_FILE, MUTATION_REGIONS, SCRIPT_FILE } from "../unit/heavy-slot.g
 // host/heavy-slot.ts and every file they import (importClosure), and the guards run against the import and the
 // subprocess of that copy.
 
-// Work 567c0b80: the guards run real command groups (limit, grace kill, perl alarm, three signals), about 4.3 s. Improvement
-// 514 added the seeded races over attempt() (two and three claimers, 200 orders each) and the guards of the dynamic total,
-// so the unmutated guards take about 7 s in a plain process (2026-12-22). The mutant limit stays ten times the control
-// (runControl's rule); a killed mutant usually stops at its first failing guard, long before the races at the end.
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts"), copy: [ENGINE_FILE, SCRIPT_FILE], timeoutMs: 120_000 };
+// The guards run real command groups, so the unmutated control takes several seconds. The base limit stays at 45 s; runControl
+// adapts it to the measured control time (improvement 514 todo 6), so a slower guard set needs no higher base.
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts"), copy: [ENGINE_FILE, SCRIPT_FILE], timeoutMs: 45_000 };
 
 // Bug 520 replaced the four race-only `force: true` removals with discard(), whose final removal has no force flag.
 const EQUIVALENT: Record<string, string> = {
