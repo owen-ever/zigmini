@@ -2256,6 +2256,49 @@
 - **담당:** 작업 eee21a09. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 파일:줄은 origin/dev `a385152b7` 기준입니다. 재현 절차와 결과는 `.omo/evidence/backup-voice-6f3f3efc/README.md`에 있습니다.
 
+### 684. 같은 맥에서 `test:all` 두 개가 겹치면 agent-terminal-handles·forced-takeover 계약 시험이 다른 실행의 같은 이름 프로세스를 세어 실패함
+
+- **발견:** 2026-12-22 KST. 작업 29415ff1(버그 668~676, 작업 정지 감시 수정)과 작업 eee21a09(버그 679, 음성 "설치됨" 판정 수정)의 최종 `test:all`이 16:08 KST에 약 30초 차이로 겹쳐 돌았습니다(무거운 명령 슬롯 test-1, test-2). 두 실행 모두 계약 시험에서 실패했습니다. 원인 확인은 main 명령 44~46(17:31~17:50 KST)과 작업 eee21a09의 단독 재실행입니다. 기록은 작업 f165c88f입니다. 코드와 시험은 고치지 않았습니다.
+- **증상(확인됨):**
+  - 작업 29415ff1의 `test:all`(커밋 a313c4958): 종료 1, 실패 3개. `test/contract/agent-terminal-handles.contract.test.ts`의 QA-T13-H restore(`:206`)와 QA-T13-F abort(`:218`), `test/contract/forced-takeover.contract.test.ts`의 "a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap"(`:133`)입니다. 그 밖의 실패는 없습니다.
+  - 작업 eee21a09의 `test:all`(커밋 33ad4bdb): 실패 1개. agent-terminal-handles의 QA-T13-F stale handle(`:167`)입니다. 기대 값은 `[1, 0, 1]`, 받은 값은 `[1, 0, 2]`입니다. 즉 `tick-t13x` 프로세스를 1개가 아니라 2개 셌습니다. 그 밖의 실패는 없습니다.
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 두 시험은 맥 전체의 프로세스 목록(`ps -axww -o pid=,command=`)에서 명령줄에 정해진 글자가 있는 프로세스를 셉니다.
+     - agent-terminal-handles는 `test/fixtures/agent-terminal-engine.ts:60-65`의 `processesNaming`을 씁니다. 이 함수는 자기 프로세스(`process.pid`)만 뺍니다. 세는 글자는 고정 문자열 `TICK = "tick-t13x"`(`agent-terminal-handles.contract.test.ts:23`, 감시 명령 `:24`)와 `sleep 30.5`, `sleep 31.25`, `sleep 32.75`입니다.
+     - forced-takeover는 같은 방식의 자기 함수(`forced-takeover.contract.test.ts:21-27`)를 씁니다. 이 함수는 `ps -axww` 줄만 뺍니다. 세는 글자는 `FT_LATE_BG`입니다. 이 글자는 시험 모델이 띄우는 배경 명령 `sleep 600; echo FT_LATE_BG`(`test/fixtures/forced-takeover-model.ts:112`)에 들어 있습니다.
+  2. 이 글자는 실행마다 같습니다. 그래서 같은 맥에서 같은 시험을 돌리는 다른 실행의 프로세스도 셉니다. 시험 주석(`agent-terminal-handles.contract.test.ts:22`, "Unique command tokens")과 함수 설명(`agent-terminal-engine.ts:59`)은 이 글자가 고유하다고 봅니다. 이 가정은 한 실행 안에서만 맞습니다.
+  3. 그래서 "1개 있음" 검사(`:167`, `:206`)는 다른 실행의 프로세스까지 세어 2개가 되고, "없음" 검사(`:218`, `:133`)는 다른 실행의 프로세스가 아직 돌아 빈 목록이 되지 않습니다. 받은 값이 기록에 남은 것은 `:167`(2개)뿐입니다.
+  - 재현(main 명령 44~46, 커밋 a313c4958, 무거운 명령 슬롯 test 종류, 확인 전후 남은 표식 프로세스 0개):
+    - 두 파일을 혼자 돌림: 9 통과, 0 실패.
+    - agent-terminal-handles를 두 실행 동시에 돌림: 두 실행 모두 실패(5개, 4개). 두 실행 모두 QA-T13-H handles, QA-T13-H monitors, QA-T13-F stale handle, QA-T13-F abort가 실패했고, 한 실행은 QA-T13-H restore도 실패했습니다.
+    - forced-takeover를 혼자 5번 돌림: 5번 모두 통과.
+    - forced-takeover 두 실행을 10·20·30초 어긋나게 시작함: 세 번 모두 먼저 시작한 실행이 `:133`에서 실패하고 나중 실행은 통과. 먼저 실행이 `:133`을 확인할 때 나중 실행의 `FT_LATE_BG`가 아직 돕니다.
+  - 단독 재실행(작업 eee21a09, 커밋 33ad4bdb, 17:38 KST, 다른 실행의 표식 프로세스 0개를 확인한 뒤): agent-terminal-handles 8 통과, 0 실패.
+- **같은 함수를 쓰는 곳(origin/dev `0fdc3adfa`, `git grep processesNaming`, 읽기만 함):**
+  - 고정 글자로 세는 곳은 위 두 파일뿐입니다.
+    - agent-terminal-handles: `:120`, `:122`(`sleep 30.5`), `:147`(`TICK`), `:153`(`sleep 31.25`), `:167`, `:206`, `:218`, `:221`, `:257`(`TICK`). forced-takeover: `:116`, `:133`(`FT_LATE_BG`).
+    - 실패를 본 줄(확인됨): `:133`, `:167`, `:206`, `:218`.
+    - 나머지 줄도 같은 방식이라 같은 위험이 있습니다(추정, 줄별로 재현하지 않음). 동시 재현에서 실패한 QA-T13-H handles와 monitors가 어느 줄에서 실패했는지는 기록에 없습니다.
+    - forced-takeover `:116`은 "1개 이상"을 봅니다. 그래서 다른 실행 때문에 실패하지는 않지만, 자기 배경 명령이 없어도 다른 실행의 것으로 통과할 수 있습니다(추정).
+  - 실행마다 다른 글자로 세어 이 문제가 없는 곳(확인됨, 코드 흐름): `test/contract/agent-process-children.contract.test.ts:184`, `:187`(`f.engineRoot`), `test/fixtures/agent-terminal-engine.ts:211`(`engineRoot`), `:317`(`temp`). 이 경로는 실행마다 `mkdtempSync`로 만든 임시 폴더 아래입니다(`agent-terminal-engine.ts:78`, `:93`).
+  - 두 파일은 시간 한도 시험 목록(`test/timing-sensitive.json`)에 없습니다. 그래서 `test:all`의 공유 묶음에서 다른 계약 시험과 함께 돕니다(33ad4bdb 기록 `:89`, `failed=shared`).
+- **영향 범위:**
+  - 운영 게이트웨이 동작에는 영향이 없습니다. 시험만 실패합니다.
+  - 무거운 명령 슬롯은 test 종류를 동시에 2개까지 허용합니다(`host/heavy-slot.ts:57` `KIND_CAPS` test 2, `:58` `TOTAL_CAP` 2). 그래서 같은 맥에서 최종 `test:all` 두 개가 겹치면 코드가 맞아도 두 실행이 이 시험에서 실패할 수 있습니다. 모든 설치의 개발 절차(dev 머지 전 `test:all`)에 해당합니다.
+  - 2026-12-22에는 원인 확인에 약 20분(main 명령 44~46)이 들었습니다.
+- **수정 후보(정하지 않음):**
+  1. 실행마다 다른 표식 이름을 씁니다. 예: `tick-t13x-<난수>`, `FT_LATE_BG-<난수>`. `sleep 30.5` 같은 시간 값 표식에도 실행마다 다른 글자가 필요합니다. forced-takeover는 시험 모델(`forced-takeover-model.ts:112`)에도 그 표식을 넘겨야 합니다.
+  2. 이 실행이 만든 자식 프로세스만 셉니다. 예: 시험 세계의 임시 폴더를 작업 폴더로 쓰는 프로세스, 또는 이 실행의 엔진·게이트웨이 프로세스의 자손만 봅니다. 버그 644 수정이 쓴 방식(`test/fixtures/owned-processes.py`, 작업 폴더와 자손으로 찾음)과 같은 방향입니다.
+- **관련 항목:**
+  - 버그 644(같은 맥의 `test:all` 겹침에서 fresh-install-check가 다른 실행의 `pgrep`를 잡음)와 같은 종류입니다. 시험 파일과 표식이 달라 따로 적습니다. 644 기록은 `forced-takeover.contract.test.ts:22-25`를 "실행마다 고유한 글자로 찾아 이 문제가 없는 곳"으로 분류했습니다. 그러나 표식 `FT_LATE_BG`는 실행마다 같으므로 이 분류는 맞지 않습니다(이번 재현으로 확인).
+  - 버그 633(forced-takeover 사례 2의 `not_continuable` 들쭉날쭉 실패)과는 다른 문제입니다. 633은 하위 작업 다시 연결(사례 2)이고, 이번 실패는 배경 작업 정지 확인(사례 3, `:133`)입니다.
+  - 버그 270(시간 한도 시험 분리)은 시간 때문에 실패하는 시험을 다룹니다. 이번 실패는 프로세스 이름 겹침이라 그 목록으로 해결되지 않습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 파일:줄은 origin/dev `0fdc3adfa` 기준입니다.
+  - `.omo/evidence/stall-watch-668-676-29415ff1/test-all-a313c4958.txt:1-3`(시작 시각, 동시 실행), `:58-66`(실패 3개와 실패 줄), `README.md:41-47`.
+  - 같은 폴더의 `qa-t13-forced-takeover-check.txt`(단독 9/0, 동시 두 실행 5개·4개 실패), `forced-takeover-offset-check.txt`(단독 5/5, 어긋난 시작 3번 모두 먼저 실행 `:133` 실패).
+  - `.omo/evidence/voice-installed-679-eee21a09/test-all-33ad4bdb.txt:1-3`(시각, 동시 실행), `:96-119`(`:167` 실패, 받은 값 2), `solo-agent-terminal-handles-33ad4bdb.txt`(단독 8/0).
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
