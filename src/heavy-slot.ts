@@ -686,7 +686,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				let backfill = false;
 				const held = !exclusive && exclusiveWaiting(dir, pid, alive);
 				shown = {
-					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot), total, reason: reason ?? "default", expectedStart: null,
+					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
 					prioritized: false,
 				};
 				try {
@@ -910,7 +910,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 			...(options.inputCheckMs === undefined ? {} : { intervalMs: options.inputCheckMs }),
 		});
 		try {
-			// The first input state is bounded (GIT_LIMIT_MS), and a stop ends the wait for it at once.
+			// The first input state is bounded (two git calls in a row, GIT_LIMIT_MS each), and a stop ends the wait for it at once.
 			await Promise.race([input.ready, stopped.promise]);
 			await options.gate?.();
 			if (first.signal !== null) return exitStatus(null, first.signal);

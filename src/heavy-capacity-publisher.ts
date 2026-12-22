@@ -15,7 +15,7 @@ import type { Store, WorkItem, WorkStatus } from "./store.ts";
  */
 
 function canStart(snapshot: HeavySnapshot, wait: HeavyWait, total: number, exclusive: number | null): boolean {
-	if (slotsInUse(snapshot) >= total) return false;
+	if (slotsInUse(snapshot, total) >= total) return false;
 	// An older copy's exclusive mutation waiter starts only on an empty Mac, so another holder blocks it at every total.
 	if (wait.pid === exclusive) return snapshot.holders.length === 0;
 	return snapshot.holders.filter((holder) => holder.kind === wait.kind).length < kindCap(wait.kind, total);

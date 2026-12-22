@@ -147,8 +147,8 @@ async function voiceItems(deps: DoctorDeps, ctx: LaunchdContext, voice: string |
  */
 export function heavySlotsItem(dir: string, now: number): DoctorItem | null {
 	if (!heavySlotsEnabled(dir)) return null;
-	const used = slotsInUse(readHeavySlots(dir, isAlive, now));
 	const capacity = readCapacity(dir, now);
+	const used = slotsInUse(readHeavySlots(dir, isAlive, now), capacity.total);
 	if (capacity.source === "default") return { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: `기본값 ${capacity.total} 사용 (사용 중 ${used}/${capacity.total})` };
 	const word = capacity.reason === null ? null : reasonWord(capacity.reason, "ko");
 	return { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: `${used}/${capacity.total}${word === null ? "" : ` (${word})`}` };
