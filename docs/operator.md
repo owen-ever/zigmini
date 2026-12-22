@@ -494,7 +494,7 @@ Housekeeping finds leftover work state and unused resources and shows them in on
 
 ### When it runs
 
-Housekeeping runs on events, never on a timer:
+Housekeeping scans run on events, never on a timer:
 
 1. The gateway starts.
 2. An update ends (the new or restored gateway announces the update result).
@@ -504,13 +504,15 @@ Housekeeping runs on events, never on a timer:
 
 Each run finds candidates without changing anything and then judges each one. GC never sends a chat notification; it only writes the audit file and the counts.
 
+One exception, off by default: the automatic update-file clean (improvement 683). When the operator turns on "Clean leftover update files automatically" in Cleanup, the gateway checks at start and once a minute, and once per period (1, 7 or 30 days, or a custom 1 to 365 days) cleans the `update-file` candidates with the same rules and the same Trash move as an operator pick. Its audit lines show the actor `auto`. It does not start while an update runs; it runs at the first check after the update ends. The first run is one period after the switch was turned on, later runs one period after the last run. The switch, the period, the time it was turned on and the last run are kept in `<data>/auto-clean.json` (`ZGW_AUTO_CLEAN_FILE` in tests), so a restart keeps the period. The web reads and changes it through `GET` and `PUT /api/housekeeping/auto-clean` (web port only).
+
 ### What it looks at
 
 | Collector | Role | What it lists | Who confirms | Undo |
 | --- | --- | --- | --- | --- |
 | `db-backup` | GC | DB backups beyond the newest 10 that are older than 30 days | Operator | Trash (checkout install: deleted, see below) |
 | `omo-version` | GC | Engine folders other than the current and the previous one | Operator | Trash |
-| `update-file` | GC | Update logs and request files older than 7 days; update packages in `<home>/update/`: every `target-*.tgz` and every `prev-*.tgz` but the newest, never the packages of an update that runs now (improvement 680) | Operator | Trash |
+| `update-file` | GC | Update logs and request files older than 7 days; update packages in `<home>/update/`: every `target-*.tgz` and every `prev-*.tgz` but the newest, never the packages of an update that runs now (improvement 680) | Operator; automatic once per period when turned on (improvement 683) | Trash |
 | `temp-dir` | GC | `zgw-*` and `zigmini-*` temp folders older than 7 days that no process uses | Operator | Trash |
 | `agent-trash` | GC | Archived agent folders older than 30 days | Operator | Trash |
 | `agent-file-trash` | GC | Agent knowledge files deleted more than 30 days ago (`agents/.file-trash/`) | Operator | Trash |
