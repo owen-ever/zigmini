@@ -1279,7 +1279,7 @@ const GAPS_C: readonly Guard<Modules>[] = [
 		const alive = (pid: number) => pid === 3151 || pid === 3152;
 		const stop = Promise.withResolvers<"SIGTERM">();
 		let t = 0;
-		// The exclusive waiter is first in line, so this waiter may claim only after its rank delay; a minute of polls covers it.
+		// The other command waits to run alone and has no wait marker, so this waiter is first in its own order; only the exclusive wait holds it back.
 		const sleep = async (ms: number) => {
 			t += ms;
 			if (t > 60_000) stop.resolve("SIGTERM");

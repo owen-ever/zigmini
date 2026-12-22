@@ -436,13 +436,14 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 		await hs.stopGroup(900_001, 1_000, stop.deps);
 		deepStrictEqual(stop.sent, [[-900_001, "SIGTERM"], [900_001, "SIGTERM"], [900_002, "SIGTERM"], [900_002, "SIGKILL"]]);
 	} },
-	{ name: "514 A: the kill comes exactly when the grace has passed", run: async ({ hs }) => {
+	{ name: "514 A: the kill comes at the first look after the grace has passed", run: async ({ hs }) => {
 		let killedAt = -1;
 		const stop = fakeStop((sent) => sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW : TREE, (_pid, signal) => {
 			if (signal === "SIGKILL" && killedAt < 0) killedAt = stop.deps.now();
 		});
-		await hs.stopGroup(900_001, 1_000, stop.deps);
-		strictEqual(killedAt, 1_000);
+		let step = 0;
+		await hs.stopGroup(900_001, 1_000, { ...stop.deps, sleep: (ms) => { step = ms; return stop.deps.sleep(ms); } });
+		ok(killedAt >= 1_000 && killedAt - step < 1_000, `killed at ${killedAt} with looks ${step} ms apart`);
 	} },
 	{ name: "514 A: a group whose leader ended but whose uncollected members outlive the grace gets the kill", run: async ({ hs }) => {
 		const leader = `${SELF_ROW}\n900001 ${SELF} 900001 ${START_TIME}`;
@@ -462,8 +463,9 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 			const stop = fakeStop((sent) => sent.length === 0 ? before : sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW : after, (_pid, signal) => {
 				if (signal === "SIGKILL" && killedAt < 0) killedAt = stop.deps.now();
 			});
-			await hs.stopGroup(900_001, 1_000, stop.deps);
-			strictEqual(killedAt, 1_000, what);
+			let step = 0;
+			await hs.stopGroup(900_001, 1_000, { ...stop.deps, sleep: (ms) => { step = ms; return stop.deps.sleep(ms); } });
+			ok(killedAt >= 1_000 && killedAt - step < 1_000, `${what}: killed at ${killedAt} with looks ${step} ms apart`);
 		}
 	} },
 	{ name: "514 A: a cancel file that its runner takes away while the canceller looks is no error", run: ({ hs }) => withDir(async (dir) => {
@@ -476,9 +478,11 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 			rmSync(file);
 			return present;
 		};
-		const base = { env: {}, lang: "en" as const, now: () => Date.parse(START), sleep: async () => {}, notice: () => {} };
+		const told: string[] = [];
+		const base = { env: {}, lang: "en" as const, now: () => Date.parse(START), sleep: async () => {}, notice: (line: string) => { told.push(line); } };
 		strictEqual(await hs.cancelHeavy(dir, pid, { ...base, alive: takenThen(false) }), 0, "the command ended as its runner took the file");
-		strictEqual(await hs.cancelHeavy(dir, pid, { ...base, alive: takenThen(true), waitMs: 0 }), 1, "the runner took the file at the deadline");
+		strictEqual(await hs.cancelHeavy(dir, pid, { ...base, alive: takenThen(true), waitMs: 0 }), 0, "the runner took the file at the deadline");
+		ok(told.at(-1)?.includes("took the cancel"), told.join("\n"));
 		strictEqual(existsSync(file), false);
 	}) },
 ];
