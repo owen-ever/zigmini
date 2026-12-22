@@ -66,7 +66,6 @@ test("bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every
 		ZGW_WEB_DIR: join(ROOT, "web"), ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
 		ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_AGENT_DIR: h.agentDir, ZGW_OMO_PERMISSION_PRESET: "full-access",
 		ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000",
-		ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"), ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ...testTrashEnv(join(root, "test-trash")),
 	};
 	let gateway: { proc: Proc; drained: Promise<void> } | null = null;

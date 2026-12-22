@@ -1,0 +1,338 @@
+{
+  "seed": 496161821,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+        return { windows: claudeWindowsFromUsage(payload), ...(extraUsage === undefined ? {} : { extraUsage }) };",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#extra-field-renamed#0#+    const enabled = record(record(payload)?.extra_usage)?.is_enabled;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    return typeof enabled === \"boolean\" ? { enabled } : undefined;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+                    ...(reading.extraUsage === undefined ? {} : { extraUsage: reading.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#poll-skips-since#0#+            return { ...withExtraUsageSince(reading, previous, now), updatedAt: now, nextAt: now + interval };",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    if (reading.extraUsage === undefined)",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#1#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#since-restarts-each-poll#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#since-kept-across-change#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+                    ...(previous.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#1#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#1#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#negation-removal#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#cache-drops-extra#0#+        const extraUsage = sanitizeExtraUsage(reading?.extraUsage);",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(extraUsage === undefined ? {} : { extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(previous?.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(report.extraUsage === undefined ? {} : { extraUsage: report.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#mirror-drops-newer-extra#0#+        return concurrentRecord(a, newer.windows, newer.plan, later(a.error, b.error), newer.reportedAt, newer.extraUsage);",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#mirror-drops-tied-extra#0#+    return concurrentRecord(a, [...windows.values()], later(a.plan, b.plan), later(a.error, b.error), a.reportedAt, later(a.extraUsage, b.extraUsage));",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+        ...(extraUsage === undefined ? {} : { extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#capacity-skips-extra#0#+    if (extraUsageOpenedSince(limits, since))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#boolean-flip#0#+        return true;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#boolean-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#relational-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#enabled-not-required#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#turn-by-attribution#0#+            markInputTurnOrigin(userMessage, inputTurnMark(options ?? {}), rechecksHeldAccount(options));",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#turn-by-attribution#0#+            markInputTurnOrigin(message, inputTurnMark(input), rechecksHeldAccount(input));"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(previous?.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 119,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the limit store keeps the poll's extra-usage state through a turn's headers and a failed poll: a turn's headers keep it",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#boolean-flip#0#+        return true;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 163,
+      "operator": "boolean-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the block stored before the charge lifts",
+      "verdict": "killed",
+      "ms": 336
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 59,
+      "operator": "logical-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 331
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#mirror-drops-tied-extra#0#+    return concurrentRecord(a, [...windows.values()], later(a.plan, b.plan), later(a.error, b.error), a.reportedAt, later(a.extraUsage, b.extraUsage));",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 142,
+      "operator": "mirror-drops-tied-extra",
+      "killedBy": "5179 bug 678: isolate stores that write at the same stamp keep the extra-usage state: the same report time combines both sides",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 177,
+      "operator": "logical-flip",
+      "killedBy": "5179 bug 678: only extra usage that opened after the block lifts it; the window rule stays: on at the block's own instant",
+      "verdict": "killed",
+      "ms": 337
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#1#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 59,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 346
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#turn-by-attribution#0#+            markInputTurnOrigin(message, inputTurnMark(input), rechecksHeldAccount(input));",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 202,
+      "operator": "turn-by-attribution",
+      "killedBy": "5179 bug 678: the operator's gateway message and a work's start or instruction open a person's turn, so the pool rechecks a held account once: queued {\"version\":1,\"inputId\":\"m1\",\"origin\":\"human\",\"receiptId\":\"zgw:main:m1\",\"textBlocks\":[\"다시 해 줘\"]}",
+      "verdict": "killed",
+      "ms": 342
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#enabled-not-required#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 177,
+      "operator": "enabled-not-required",
+      "killedBy": "5179 bug 678: only extra usage that opened after the block lifts it; the window rule stays: turned off after the block",
+      "verdict": "killed",
+      "ms": 336
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#boolean-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 177,
+      "operator": "boolean-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the block stored before the charge lifts",
+      "verdict": "killed",
+      "ms": 341
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(extraUsage === undefined ? {} : { extraUsage }),",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 108,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 330
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#poll-skips-since#0#+            return { ...withExtraUsageSince(reading, previous, now), updatedAt: now, nextAt: now + interval };",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 43,
+      "operator": "poll-skips-since",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 329
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 90,
+      "operator": "logical-flip",
+      "killedBy": "5179 bug 678: the shared usage cache keeps a well-formed extra-usage state and drops a malformed one: flag",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+                    ...(reading.extraUsage === undefined ? {} : { extraUsage: reading.extraUsage }),",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 34,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 332
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#extra-field-renamed#0#+    const enabled = record(record(payload)?.extra_usage)?.is_enabled;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 22,
+      "operator": "extra-field-renamed",
+      "killedBy": "5179 bug 678: a usage poll keeps extra_usage.is_enabled only when the body holds that boolean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 335
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#since-restarts-each-poll#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 59,
+      "operator": "since-restarts-each-poll",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 402
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#mirror-drops-newer-extra#0#+        return concurrentRecord(a, newer.windows, newer.plan, later(a.error, b.error), newer.reportedAt, newer.extraUsage);",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 136,
+      "operator": "mirror-drops-newer-extra",
+      "killedBy": "5179 bug 678: isolate stores that write at the same stamp keep the extra-usage state: the later report wins",
+      "verdict": "killed",
+      "ms": 332
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 177,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the block stored before the charge lifts",
+      "verdict": "killed",
+      "ms": 332
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    if (reading.extraUsage === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 56,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 370
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 59,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 369
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+                    ...(previous.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 77,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the poll after a failure keeps the charge time",
+      "verdict": "killed",
+      "ms": 346
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#relational-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 177,
+      "operator": "relational-flip",
+      "killedBy": "5179 bug 678: only extra usage that opened after the block lifts it; the window rule stays: on at the block's own instant",
+      "verdict": "killed",
+      "ms": 347
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    return typeof enabled === \"boolean\" ? { enabled } : undefined;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 23,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: a usage poll keeps extra_usage.is_enabled only when the body holds that boolean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 338
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#negation-removal#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 90,
+      "operator": "negation-removal",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 341
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+        ...(extraUsage === undefined ? {} : { extraUsage }),",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 154,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: isolate stores that write at the same stamp keep the extra-usage state: the same report time combines both sides",
+      "verdict": "killed",
+      "ms": 331
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#turn-by-attribution#0#+            markInputTurnOrigin(userMessage, inputTurnMark(options ?? {}), rechecksHeldAccount(options));",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 191,
+      "operator": "turn-by-attribution",
+      "killedBy": "5179 bug 678: the operator's gateway message and a work's start or instruction open a person's turn, so the pool rechecks a held account once: prompt {\"version\":1,\"inputId\":\"m1\",\"origin\":\"human\",\"receiptId\":\"zgw:main:m1\",\"textBlocks\":[\"다시 해 줘\"]}",
+      "verdict": "killed",
+      "ms": 337
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#capacity-skips-extra#0#+    if (extraUsageOpenedSince(limits, since))",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 162,
+      "operator": "capacity-skips-extra",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the block stored before the charge lifts",
+      "verdict": "killed",
+      "ms": 338
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#since-kept-across-change#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 59,
+      "operator": "since-kept-across-change",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the charge is the new state's time",
+      "verdict": "killed",
+      "ms": 335
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#cache-drops-extra#0#+        const extraUsage = sanitizeExtraUsage(reading?.extraUsage);",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 101,
+      "operator": "cache-drops-extra",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 90,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#1#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 90,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 335
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#1#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 90,
+      "operator": "logical-flip",
+      "killedBy": "5179 bug 678: the shared usage cache keeps a well-formed extra-usage state and drops a malformed one: date",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(report.extraUsage === undefined ? {} : { extraUsage: report.extraUsage }),",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 127,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 342
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+        return { windows: claudeWindowsFromUsage(payload), ...(extraUsage === undefined ? {} : { extraUsage }) };",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 9,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: a usage poll keeps extra_usage.is_enabled only when the body holds that boolean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 333
+    }
+  ],
+  "survivors": []
+}

@@ -51,7 +51,7 @@ beforeAll(async () => {
 			ZGW_DATA_DIR: join(root, "data"), ZGW_OMO_URL: h.url, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
 			ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_PERMISSION_PRESET: "read-only",
 			ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_MEDIA_HOST_DIR: "",
-			ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "", ZGW_NOTION_TOKEN_FILE: join(root, "no-notion-token"), ZGW_SCHEDULE_FILE: join(root, "schedule.json"),
+			ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
 		},
 	});
 	const monitor = waitForLine(gateway, /zigmini-gateway listening/, "partial block gateway", 30_000, (text) => { gatewayLog += text; });

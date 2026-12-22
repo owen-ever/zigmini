@@ -1,0 +1,231 @@
+{
+  "target": "improvement 683 automatic update-file clean (src/housekeeping/auto-clean.ts)",
+  "seed": 874257769,
+  "count": 20,
+  "candidates": 95,
+  "excluded": {},
+  "ms": 22682,
+  "results": [
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#if (typeof update === \"string\") return bad(update);",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 179,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (typeof update === \"string\") return bad(update);",
+      "after": "",
+      "killedBy": "the-api-reads-saves-only-valid-changes-and-answers-bad-ones-with-the-limits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#boolean-flip#0#running = true;",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 158,
+      "operator": "boolean-flip",
+      "before": "\t\t\trunning = true;",
+      "after": "\t\t\trunning = false;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10032
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#equality-flip#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (req.method !== \"PUT\") return null;",
+      "after": "\t\t\tif (req.method === \"PUT\") return null;",
+      "killedBy": "the-api-reads-saves-only-valid-changes-and-answers-bad-ones-with-the-limits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null || Array.isArray(value)) return AUTO_CLEAN_DEFAULT;",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) return AUTO_CLEAN_DEFAULT;",
+      "after": "",
+      "killedBy": "a-saved-setting-needs-a-boolean-switch-whole-days-1-to-365-and-a-start-when-on: null is not an object (evaluating 's.enabled')",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#equality-flip#0#if (next === null) return \"off\";",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 154,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (next === null) return \"off\";",
+      "after": "\t\t\tif (next !== null) return \"off\";",
+      "killedBy": "a-check-cleans-only-when-on-and-due-never-during-an-update-and-a-restart-keeps-the-period: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#logical-flip#0#if (!hasEnabled && !hasDays) return \"setting_required\";",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 99,
+      "operator": "logical-flip",
+      "before": "\tif (!hasEnabled && !hasDays) return \"setting_required\";",
+      "after": "\tif (!hasEnabled || !hasDays) return \"setting_required\";",
+      "killedBy": "updates-need-a-known-field-a-boolean-switch-or-whole-days-from-1-to-365: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#return typeof value === \"string\" && !Number.isNaN(Date.parse(value));",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 57,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof value === \"string\" && !Number.isNaN(Date.parse(value));",
+      "after": "",
+      "killedBy": "a-saved-setting-needs-a-boolean-switch-whole-days-1-to-365-and-a-start-when-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#negation-removal#0#if (hasDays && !Number.isInteger(b.days)) return \"days_not_integer\";",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 101,
+      "operator": "negation-removal",
+      "before": "\tif (hasDays && !Number.isInteger(b.days)) return \"days_not_integer\";",
+      "after": "\tif (hasDays && Number.isInteger(b.days)) return \"days_not_integer\";",
+      "killedBy": "updates-need-a-known-field-a-boolean-switch-or-whole-days-from-1-to-365: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#if (running) return \"busy\";",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (running) return \"busy\";",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10040
+    },
+    {
+      "id": "src/housekeeping/engine.ts#equality-flip#0#if (c.confirmation === \"operator_via_main\" && actor !== \"reconcile\") {",
+      "file": "src/housekeeping/engine.ts",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (c.confirmation === \"operator_via_main\" && actor !== \"reconcile\") {",
+      "after": "\t\t\t\t\tif (c.confirmation !== \"operator_via_main\" && actor !== \"reconcile\") {",
+      "killedBy": "an-automatic-run-trashes-only-leftover-update-files-with-auto-audit-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#equality-flip#0#nextRunAt: next === null ? null : new Date(next).toISOString(),",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\t\tnextRunAt: next === null ? null : new Date(next).toISOString(),",
+      "after": "\t\tnextRunAt: next !== null ? null : new Date(next).toISOString(),",
+      "killedBy": "a-missing-or-unreadable-setting-is-off-with-a-seven-day-period: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#if (s.enabled && since === null) return AUTO_CLEAN_DEFAULT;",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\tif (s.enabled && since === null) return AUTO_CLEAN_DEFAULT;",
+      "after": "",
+      "killedBy": "a-saved-setting-needs-a-boolean-switch-whole-days-1-to-365-and-a-start-when-on: {\"enabled\":true,\"days\":7,\"since\":null}",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#number-shift#0#export const AUTO_CLEAN_CHOICES: readonly number[] = [1, 7, 30];",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "export const AUTO_CLEAN_CHOICES: readonly number[] = [1, 7, 30];",
+      "after": "export const AUTO_CLEAN_CHOICES: readonly number[] = [2, 7, 30];",
+      "killedBy": "a-missing-or-unreadable-setting-is-off-with-a-seven-day-period: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/housekeeping/engine.ts#negation-removal#0#if (!ids.includes(item.candidate.id) && !names.includes(c.name)) continue;",
+      "file": "src/housekeeping/engine.ts",
+      "line": 118,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!ids.includes(item.candidate.id) && !names.includes(c.name)) continue;",
+      "after": "\t\t\t\t\tif (ids.includes(item.candidate.id) && !names.includes(c.name)) continue;",
+      "killedBy": "an-automatic-run-trashes-only-leftover-update-files-with-auto-audit-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#return \"ran\";",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 162,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn \"ran\";",
+      "after": "",
+      "killedBy": "a-check-cleans-only-when-on-and-due-never-during-an-update-and-a-restart-keeps-the-period: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#return Response.json(autoCleanView(saved));",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 182,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json(autoCleanView(saved));",
+      "after": "",
+      "killedBy": "the-api-reads-saves-only-valid-changes-and-answers-bad-ones-with-the-limits: undefined is not an object (evaluating 'res.status')",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#relational-flip#0#if (now < next) return \"not_due\";",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 156,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (now < next) return \"not_due\";",
+      "after": "\t\t\tif (now <= next) return \"not_due\";",
+      "killedBy": "a-check-cleans-only-when-on-and-due-never-during-an-update-and-a-restart-keeps-the-period: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#statement-deletion#0#if (deps.updateRunning()) return \"update_running\";",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 157,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (deps.updateRunning()) return \"update_running\";",
+      "after": "",
+      "killedBy": "a-check-cleans-only-when-on-and-due-never-during-an-update-and-a-restart-keeps-the-period: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/housekeeping/engine.ts#negation-removal#1#if (!ids.includes(item.candidate.id) && !names.includes(c.name)) continue;",
+      "file": "src/housekeeping/engine.ts",
+      "line": 118,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!ids.includes(item.candidate.id) && !names.includes(c.name)) continue;",
+      "after": "\t\t\t\t\tif (!ids.includes(item.candidate.id) && names.includes(c.name)) continue;",
+      "killedBy": "an-automatic-run-trashes-only-leftover-update-files-with-auto-audit-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/housekeeping/auto-clean.ts#negation-removal#0#if (typeof s.enabled !== \"boolean\" || !validDays(s.days)) return AUTO_CLEAN_DEFAULT;",
+      "file": "src/housekeeping/auto-clean.ts",
+      "line": 64,
+      "operator": "negation-removal",
+      "before": "\tif (typeof s.enabled !== \"boolean\" || !validDays(s.days)) return AUTO_CLEAN_DEFAULT;",
+      "after": "\tif (typeof s.enabled !== \"boolean\" || validDays(s.days)) return AUTO_CLEAN_DEFAULT;",
+      "killedBy": "a-saved-setting-needs-a-boolean-switch-whole-days-1-to-365-and-a-start-when-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,245 @@
+{
+  "port": 60116,
+  "root": "<root> = $TMPDIR/zgw-surface-680-*",
+  "pass": true,
+  "fail": [],
+  "steps": [
+    {
+      "name": "kind is npm",
+      "ok": true,
+      "detail": "npm"
+    },
+    {
+      "name": "finished update: update-file candidates",
+      "ok": true,
+      "detail": [
+        "prev-2.5.0-beta.tgz",
+        "prev-2.6.0-beta.tgz",
+        "target-2.6.0-beta.tgz",
+        "target-2.6.2-beta.tgz",
+        "update-old.log"
+      ]
+    },
+    {
+      "name": "finished update: rows as the web gets them",
+      "rows": [
+        {
+          "id": "update-file:<root>/gateway-home/update/prev-2.6.0-beta.tgz",
+          "collector": "update-file",
+          "target": "<root>/gateway-home/update/prev-2.6.0-beta.tgz",
+          "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+          "ageMs": 864002242,
+          "bytes": 4096,
+          "verdict": {
+            "kind": "act",
+            "why": "rule_holds",
+            "evidence": {
+              "rule": "update-file",
+              "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+              "ageMs": 864002248
+            }
+          },
+          "confirmation": "operator",
+          "reversibility": "trash"
+        },
+        {
+          "id": "update-file:<root>/gateway-home/update/update-old.log",
+          "collector": "update-file",
+          "target": "<root>/gateway-home/update/update-old.log",
+          "reason": "Update log or request file older than 7 days",
+          "ageMs": 691202242,
+          "bytes": 4096,
+          "verdict": {
+            "kind": "act",
+            "why": "rule_holds",
+            "evidence": {
+              "rule": "update-file",
+              "reason": "Update log or request file older than 7 days",
+              "ageMs": 691202248
+            }
+          },
+          "confirmation": "operator",
+          "reversibility": "trash"
+        },
+        {
+          "id": "update-file:<root>/gateway-home/update/target-2.6.2-beta.tgz",
+          "collector": "update-file",
+          "target": "<root>/gateway-home/update/target-2.6.2-beta.tgz",
+          "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+          "ageMs": 86402242,
+          "bytes": 4096,
+          "verdict": {
+            "kind": "act",
+            "why": "rule_holds",
+            "evidence": {
+              "rule": "update-file",
+              "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+              "ageMs": 86402248
+            }
+          },
+          "confirmation": "operator",
+          "reversibility": "trash"
+        },
+        {
+          "id": "update-file:<root>/gateway-home/update/target-2.6.0-beta.tgz",
+          "collector": "update-file",
+          "target": "<root>/gateway-home/update/target-2.6.0-beta.tgz",
+          "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+          "ageMs": 864002242,
+          "bytes": 4096,
+          "verdict": {
+            "kind": "act",
+            "why": "rule_holds",
+            "evidence": {
+              "rule": "update-file",
+              "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+              "ageMs": 864002248
+            }
+          },
+          "confirmation": "operator",
+          "reversibility": "trash"
+        },
+        {
+          "id": "update-file:<root>/gateway-home/update/prev-2.5.0-beta.tgz",
+          "collector": "update-file",
+          "target": "<root>/gateway-home/update/prev-2.5.0-beta.tgz",
+          "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+          "ageMs": 1728002242,
+          "bytes": 4096,
+          "verdict": {
+            "kind": "act",
+            "why": "rule_holds",
+            "evidence": {
+              "rule": "update-file",
+              "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+              "ageMs": 1728002249
+            }
+          },
+          "confirmation": "operator",
+          "reversibility": "trash"
+        }
+      ]
+    },
+    {
+      "name": "clean status 200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "clean answer",
+      "body": {
+        "cleaned": [
+          {
+            "id": "update-file:<root>/gateway-home/update/target-2.6.0-beta.tgz",
+            "collector": "update-file",
+            "target": "<root>/gateway-home/update/target-2.6.0-beta.tgz",
+            "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+            "ageMs": 864005570,
+            "bytes": 4096
+          },
+          {
+            "id": "update-file:<root>/gateway-home/update/prev-2.5.0-beta.tgz",
+            "collector": "update-file",
+            "target": "<root>/gateway-home/update/prev-2.5.0-beta.tgz",
+            "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+            "ageMs": 1728005570,
+            "bytes": 4096
+          }
+        ],
+        "failed": [],
+        "kept": [],
+        "missing": []
+      }
+    },
+    {
+      "name": "only the picked files are in the Trash",
+      "ok": true,
+      "detail": [
+        "prev-2.5.0-beta.tgz",
+        "target-2.6.0-beta.tgz"
+      ]
+    },
+    {
+      "name": "the rest stays in update/",
+      "ok": true,
+      "detail": [
+        "prev-2.6.0-beta.tgz",
+        "prev-2.6.1-beta.tgz",
+        "prev-engine",
+        "state.json",
+        "target-2.6.2-beta.tgz",
+        "update-old.log"
+      ]
+    },
+    {
+      "name": "running update: update-file candidates",
+      "ok": true,
+      "detail": [
+        "update-old.log"
+      ]
+    },
+    {
+      "name": "clean of a running update's package",
+      "status": 200,
+      "body": {
+        "cleaned": [],
+        "failed": [],
+        "kept": [],
+        "missing": [
+          "update-file:<root>/gateway-home/update/prev-2.6.0-beta.tgz"
+        ]
+      }
+    },
+    {
+      "name": "running update's package stays on disk",
+      "ok": true,
+      "detail": [
+        "prev-2.5.0-beta.tgz",
+        "target-2.6.0-beta.tgz"
+      ]
+    },
+    {
+      "name": "operator audit lines (update-file)",
+      "audit": [
+        {
+          "at": "2026-12-22T07:03:09.272Z",
+          "trigger": null,
+          "actor": "operator",
+          "collector": "update-file",
+          "id": "update-file:<root>/gateway-home/update/target-2.6.0-beta.tgz",
+          "target": "<root>/gateway-home/update/target-2.6.0-beta.tgz",
+          "verdict": "act",
+          "evidence": {
+            "rule": "update-file",
+            "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+            "ageMs": 864005591
+          },
+          "method": "trash",
+          "ok": true
+        },
+        {
+          "at": "2026-12-22T07:03:09.288Z",
+          "trigger": null,
+          "actor": "operator",
+          "collector": "update-file",
+          "id": "update-file:<root>/gateway-home/update/prev-2.5.0-beta.tgz",
+          "target": "<root>/gateway-home/update/prev-2.5.0-beta.tgz",
+          "verdict": "act",
+          "evidence": {
+            "rule": "update-file",
+            "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+            "ageMs": 1728005591
+          },
+          "method": "trash",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "gateway stopped",
+      "exitCode": 0,
+      "signal": null
+    }
+  ],
+  "gatewayLogTail": "zgw.native_lifecycle {\"v\":1,\"gatewayId\":\"002e5640-5141-4979-90c8-bfdac66f940c\",\"pid\":59557,\"connectionGeneration\":1,\"seq\":1,\"at\":1797922985440,\"event\":\"connecting\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}\nzigmini-gateway listening on http://127.0.0.1:60116 and device-login LAN http://127.0.0.1:60118 (omo ws://127.0.0.1:60119)\nzgw.native_lifecycle {\"v\":1,\"gatewayId\":\"002e5640-5141-4979-90c8-bfdac66f940c\",\"pid\":59557,\"connectionGeneration\":1,\"seq\":2,\"at\":1797922985478,\"event\":\"disconnected\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}\nzgw.native_lifecycle {\"v\":1,\"gatewayId\":\"002e5640-5141-4979-90c8-bfdac66f940c\",\"pid\":59557,\"connectionGeneration\":2,\"seq\":3,\"at\":1797922986479,\"event\":\"connecting\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}\nzgw.native_lifecycle {\"v\":1,\"gatewayId\":\"002e5640-5141-4979-90c8-bfdac66f940c\",\"pid\":59557,\"connectionGeneration\":2,\"seq\":4,\"at\":1797922986480,\"event\":\"disconnected\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}\nzgw.native_lifecycle {\"v\":1,\"gatewayId\":\"002e5640-5141-4979-90c8-bfdac66f940c\",\"pid\":59557,\"connectionGeneration\":3,\"seq\":5,\"at\":1797922988482,\"event\":\"connecting\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}\nzgw.native_lifecycle {\"v\":1,\"gatewayId\":\"002e5640-5141-4979-90c8-bfdac66f940c\",\"pid\":59557,\"connectionGeneration\":3,\"seq\":6,\"at\":1797922988483,\"event\":\"disconnected\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}\n"
+}

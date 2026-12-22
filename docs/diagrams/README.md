@@ -22,7 +22,6 @@
 | main에 미보고 업데이트 알림, `zgw_work_publish` 지시 | `src/hub.ts` (`unreportedWorkUpdates`) |
 | 작업 감시자의 상태 요청 | `src/work-watch.ts`, `docs/work-watcher-design.md` |
 | SQLite 저장 내용 | `src/store.ts` |
-| 노션 일정 DB, 1분 주기 폴링, 에이전트용 CLI | `src/schedule/notion.ts`, `src/schedule/reminders.ts`, `src/config.ts`, `host/schedule/cli.ts` |
 | STT(mlx-whisper :8787), TTS(mlx-audio :23245) | `start.sh`, `host/stt-server/server.py`, `host/tts-server/server.py` |
 | LaunchAgent `com.zigmini.gateway`, `com.zigmini.omo-check`(04:00) | `host/launchd/install.sh`, `host/omo-check/check.ts` |
 | 모델 공급자 `anthropic-subscription`, `chatgpt-subscription` | `~/.omo/agent/settings.json`, `~/.omo/agent/auth.json`의 공급자 이름만 확인 (저장소 밖) |
@@ -32,5 +31,6 @@
 
 - main 세션, 작업 세션, 하위 작업은 `OMO RPC 호스트` 노드 안에 묶었습니다. 순서는 `work-delegation`에 있습니다.
 - STT와 TTS는 노드 하나로 묶었습니다. `start.sh`가 띄우는 mlx-serve(:23244)는 뺐습니다. 운영 `compose.yaml`이 게이트웨이의 TTS 주소를 :23245로 정하기 때문입니다(`src/config.ts`의 기본값 :23244는 compose 밖 실행용).
+- 노션 일정 DB 노드, 그 연결선, 범례의 "에이전트 CLI"는 2026-12-22에 뺐습니다(개선 686). 이때 `architecture.png`는 HTML의 `<svg>`를 1280x600 PDF로 인쇄한 뒤 2560x1200 PNG로 바꿔 만들었습니다.
 - launchd, CI, 접근 규칙의 세부는 노드 대신 HTML의 카드에 적었습니다.
 - `redacted` 앞의 HTTPS 프록시(요청서에는 nginx proxy manager)는 이 저장소와 이 Mac의 컨테이너에서 확인되지 않아 별도 노드로 그리지 않았습니다. Android 노드의 주소로만 표시했습니다.

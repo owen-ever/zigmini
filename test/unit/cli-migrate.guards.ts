@@ -234,7 +234,6 @@ export function expectedUpdates(b: Box, path: string | null = SERVICE_PATH, lanH
 		ZGW_OMO_PORT: "18602",
 		ZGW_STT_PORT: "18603",
 		ZGW_TTS_PORT: "18604",
-		ZGW_NOTION_TOKEN_FILE: join(home, "secrets", "notion-token"),
 	};
 	if (path !== null) updates.PATH = path;
 	return updates;
@@ -290,10 +289,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(paths.data, "/u/.zigmini/data");
 		strictEqual(paths.sessions, "/u/.zigmini/sessions");
 		strictEqual(paths.omoTokenFile, "/u/.zigmini/secrets/omo-ws-token");
-		strictEqual(paths.notionTokenFile, "/u/.zigmini/secrets/notion-token");
 		strictEqual(paths.voiceSettingFile, "/u/.zigmini/data/voice-setting");
 		strictEqual(paths.bridgeSocket, "/u/.zigmini/run/omo-rpc.sock");
-		strictEqual(paths.scheduleFile, "/u/.zigmini/data/schedule.json");
 		strictEqual(paths.transcripts, "/u/.zigmini/data/transcripts");
 		strictEqual(paths.media, "/u/.zigmini/data/media");
 		strictEqual(paths.ports.web, 18600);

@@ -1,0 +1,109 @@
+[
+  {
+    "case": "old code, old Notion setup",
+    "health": [
+      200,
+      "disconnected"
+    ],
+    "setupPage": 200,
+    "notifyStatus": 200,
+    "phoneGot": [
+      "OLD NOTION PAST",
+      "Scheduled run missed: QA scheduled run",
+      "OLD NOTION SOON",
+      "QA NOTICE"
+    ],
+    "exitCode": 0,
+    "standInRequests": 60,
+    "outgoingHosts": [
+      "127.0.0.1"
+    ],
+    "logSaysNotion": 30,
+    "logShowsToken": false,
+    "plannedRows": [
+      {
+        "id": "routine:old-later@qa",
+        "fired": 0
+      },
+      {
+        "id": "routine:old-past@qa",
+        "fired": 1
+      },
+      {
+        "id": "routine:old-soon@qa",
+        "fired": 1
+      }
+    ],
+    "leftoverFilesUnchanged": true
+  },
+  {
+    "case": "new code, old Notion setup",
+    "health": [
+      200,
+      "disconnected"
+    ],
+    "setupPage": 200,
+    "notifyStatus": 200,
+    "phoneGot": [
+      "Scheduled run missed: QA scheduled run",
+      "QA NOTICE"
+    ],
+    "routes": {
+      "GET /api/settings/notion-token": 404,
+      "PUT /api/settings/notion-token": 404,
+      "POST /api/routines/x/test": 404,
+      "GET /api/settings/no-such-route": 404,
+      "PUT /api/settings/no-such-route": 404
+    },
+    "exitCode": 0,
+    "standInRequests": 0,
+    "outgoingHosts": [
+      "127.0.0.1"
+    ],
+    "logSaysNotion": 0,
+    "logShowsToken": false,
+    "plannedRows": [
+      {
+        "id": "routine:old-later@qa",
+        "fired": 0
+      },
+      {
+        "id": "routine:old-past@qa",
+        "fired": 0
+      },
+      {
+        "id": "routine:old-soon@qa",
+        "fired": 0
+      }
+    ],
+    "leftoverFilesUnchanged": true
+  },
+  {
+    "case": "new code, fresh home",
+    "health": [
+      200,
+      "disconnected"
+    ],
+    "setupPage": 200,
+    "notifyStatus": 200,
+    "phoneGot": [
+      "Scheduled run missed: QA scheduled run",
+      "QA NOTICE"
+    ],
+    "routes": {
+      "GET /api/settings/notion-token": 404,
+      "PUT /api/settings/notion-token": 404,
+      "POST /api/routines/x/test": 404,
+      "GET /api/settings/no-such-route": 404,
+      "PUT /api/settings/no-such-route": 404
+    },
+    "exitCode": 0,
+    "standInRequests": 0,
+    "outgoingHosts": [
+      "127.0.0.1"
+    ],
+    "logSaysNotion": 0,
+    "logShowsToken": false,
+    "notionFilesCreated": false
+  }
+]

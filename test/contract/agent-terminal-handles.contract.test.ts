@@ -4,7 +4,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
-import { processesNaming, startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { processesNaming, runId } from "../fixtures/process-markers.ts";
 import type { EngineBinding } from "../../src/agent/tool-delivery.ts";
 
 // Plan agent-isolation-review-20261114 todo 13, QA-T13-H/F/A on the registered path: the candidate engine runs as the production bridge runs
@@ -19,11 +20,16 @@ const GRANTS = [["bash", ["execute"]], ["bash_output", CONTROL], ["bash_input", 
 const NOT_OWNED = "agent_exec_handle_not_owned";
 // A restored watch comes back live; one the runaway guard had paused before the restart comes back muted (still restored, still paused).
 const LIVE = expect.stringMatching(/^(restored|muted)$/);
-// Unique command tokens: a process count by command line is exact for each.
-const TICK = "tick-t13x";
+// Command tokens with this run's id (bug 684): a process count by command line over the whole Mac is exact for each, also while
+// another run of this file on the same Mac starts the same commands with its own id. OTHER is that run's tokens.
+const tokens = (run: string) => ({ tick: `t13-tick-${run}`, live: `sleep 40.${run}`, stale: `sleep 41.${run}`, fresh: `sleep 42.${run}` });
+const OWN = tokens(runId());
+const OTHER = tokens(runId());
+const TICK = OWN.tick;
 const TICK_COMMAND = `while :; do echo ${TICK}; /bin/sleep 0.5; done`;
 const evidence: Record<string, unknown>[] = [];
 
+let otherRun: ReturnType<typeof Bun.spawn> | undefined;
 let w: TerminalWorld;
 let agentFile = "";
 let agent = "";
@@ -80,6 +86,9 @@ async function restart(between: () => void = () => {}, bindAfterOpen = true) {
 }
 
 beforeAll(async () => {
+	// Another run's process with all its tokens runs during the whole file; no count below may include it.
+	otherRun = Bun.spawn(["/bin/sh", "-c", "read line", ...Object.values(OTHER)], { stdin: "pipe", stdout: "ignore", stderr: "ignore" });
+	expect(Object.values(OTHER).map(processesNaming)).toEqual(Object.values(OTHER).map(() => [otherRun!.pid]));
 	w = await startTerminalWorld(AGENT, CONV);
 	w.store.createConversation(CONV, "agent", AGENT);
 	w.store.toolPermissions.startManaged(AGENT);
@@ -96,6 +105,8 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
+	otherRun?.kill("SIGKILL");
+	await otherRun?.exited;
 	const receipt = w ? await w.dispose() : { processesLeft: 0 };
 	console.log(`AGENT_ISOLATION_T13_EVIDENCE ${JSON.stringify({ engine: w ? engineDescription() : null, evidence })}`.replaceAll(homedir(), "~"));
 	if (w) {
@@ -115,11 +126,11 @@ test("QA-T13-H handles: the managed agent's own background shell takes its input
 	await done.promise;
 	const output = await exec("bash_output", { bash_id: id });
 	expect([output.isError, output.text]).toEqual([false, expect.stringContaining("got-t13-in")]);
-	const live = handleOf(await exec("bash", { command: "/bin/sleep 30.5", run_in_background: true }));
+	const live = handleOf(await exec("bash", { command: `/bin/${OWN.live}`, run_in_background: true }));
 	expect((await exec("bash_resize", { bash_id: live, cols: 100, rows: 30 })).text).toContain("100x30");
-	expect(processesNaming("sleep 30.5")).toHaveLength(1);
+	expect(processesNaming(OWN.live)).toHaveLength(1);
 	expect((await exec("kill_bash", { bash_id: live })).text).toContain(`Killed ${live}`);
-	expect(processesNaming("sleep 30.5")).toEqual([]);
+	expect(processesNaming(OWN.live)).toEqual([]);
 	evidence.push({ id: "QA-T13-H/tool-bash_input+bash_output+bash_resize+kill_bash", input: "echoed", resize: "100x30", killed: 1, left: 0 });
 }, 120_000);
 
@@ -149,8 +160,8 @@ test("QA-T13-H monitors: the agent's command, file and RPC watches deliver their
 }, 120_000);
 
 test("QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill", async () => {
-	const old = handleOf(await exec("bash", { command: "/bin/sleep 31.25", run_in_background: true }));
-	expect(processesNaming("sleep 31.25")).toHaveLength(1);
+	const old = handleOf(await exec("bash", { command: `/bin/${OWN.stale}`, run_in_background: true }));
+	expect(processesNaming(OWN.stale)).toHaveLength(1);
 	binding = (await w.bind(agent)).binding;
 	const refused = {
 		output: await exec("bash_output", { bash_id: old }),
@@ -161,10 +172,10 @@ test("QA-T13-F stale handle: after the Hub's next bind the earlier binding's han
 	};
 	for (const [name, result] of Object.entries(refused)) expect([name, result.isError, result.text]).toEqual([name, true, expect.stringContaining(NOT_OWNED)]);
 	// kill all of the new binding reaches only its own handles: the earlier shell and the earlier watches keep running untouched.
-	const fresh = handleOf(await exec("bash", { command: "/bin/sleep 32.75", run_in_background: true }));
+	const fresh = handleOf(await exec("bash", { command: `/bin/${OWN.fresh}`, run_in_background: true }));
 	expect((await exec("bash_output", { bash_id: fresh })).isError).toBe(false);
 	expect((await exec("kill_bash", { all: true })).text).toContain("Killed 1 session");
-	expect([processesNaming("sleep 31.25").length, processesNaming("sleep 32.75").length, processesNaming(TICK).length]).toEqual([1, 0, 1]);
+	expect([processesNaming(OWN.stale).length, processesNaming(OWN.fresh).length, processesNaming(TICK).length]).toEqual([1, 0, 1]);
 	evidence.push({ id: "QA-T13-F/stale-handle", refused: Object.keys(refused), killAll: { own: 1, other: 0 } });
 }, 120_000);
 

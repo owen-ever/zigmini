@@ -1,10 +1,10 @@
 /**
- * Local wall-clock math shared by the repeating reminders and the scheduled runs (improvement 477), so both
- * agree on what "09:00 every day" means in the gateway's time zone.
+ * Local wall-clock math for the scheduled runs (improvement 477): what "09:00 every day" means in the gateway's time
+ * zone. Phone notices use utcOffset for their local start time.
  */
 
 /** Local "HH:MM", 00:00 to 23:59. */
-export const ROUTINE_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const CLOCK_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,12 +30,6 @@ export function utcOffset(timeZone: string, at: number): string {
 /** The calendar day ("YYYY-MM-DD") `ms` falls on in the zone. */
 export function localDay(ms: number, timeZone: string): string {
 	return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(ms);
-}
-
-// Reminders keep this 12:00Z-offset method; it misplaces 00:00-00:59 on daylight saving days (bug 623).
-/** `hhmm` on `day` in the zone, using the offset in force at 12:00 UTC that day. */
-export function localTimeAt(day: string, hhmm: string, timeZone: string): number {
-	return Date.parse(`${day}T${hhmm}:00${utcOffset(timeZone, Date.parse(`${day}T12:00:00Z`))}`);
 }
 
 const wallFormats = new Map<string, Intl.DateTimeFormat>();
@@ -73,14 +67,14 @@ export function firstLocalInstant(day: string, hhmm: string, timeZone: string): 
 }
 
 /** Every local date that can hold an instant in [from, to), in order. */
-export function localDaysAround(from: number, to: number, timeZone: string): Set<string> {
+function localDaysAround(from: number, to: number, timeZone: string): Set<string> {
 	const days = new Set<string>();
 	for (let t = from - DAY_MS; t <= to + DAY_MS; t += DAY_MS / 2) days.add(localDay(t, timeZone));
 	return days;
 }
 
 /** 0 = Sunday. */
-export function weekday(day: string): number {
+function weekday(day: string): number {
 	return new Date(Date.parse(`${day}T12:00:00Z`)).getUTCDay();
 }
 
@@ -126,7 +120,7 @@ export function validateRule(input: unknown, now: number, timeZone: string): Rul
 	const invalid: RuleCheck = { ok: false, code: "invalid_rule" };
 	if (typeof input !== "object" || input === null || !("kind" in input) || !("time" in input)) return invalid;
 	const { kind, time } = input;
-	if (typeof time !== "string" || !ROUTINE_TIME.test(time)) return invalid;
+	if (typeof time !== "string" || !CLOCK_TIME.test(time)) return invalid;
 	switch (kind) {
 		case "daily":
 			return { ok: true, rule: { kind, time } };

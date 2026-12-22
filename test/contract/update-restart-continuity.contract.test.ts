@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, watch } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Subprocess } from "bun";
 import type { Envelope } from "../../src/protocol.ts";
@@ -20,6 +20,9 @@ import { freezeTree } from "../fixtures/freeze-tree.ts";
 const ROOT = new URL("../..", import.meta.url).pathname;
 
 type Proc = Subprocess<"ignore", "pipe", "pipe">;
+
+/** Improvement 686: an old install's Notion token and schedule file stay in config.env; the gateway no longer reads them. */
+const leftoverNotion = (root: string) => ({ token: join(root, "notion-token"), schedule: join(root, "schedule.json") });
 
 /** The caller's environment without gateway settings: a test run inside a running gateway must not reach its files. */
 function inherited(): Record<string, string | undefined> {
@@ -50,8 +53,8 @@ function gatewayEnv(root: string, h: { home: string; url: string; agentDir: stri
 		ZGW_OMO_PERMISSION_PRESET: "full-access",
 		ZGW_SESSION_SWEEP_MS: "600000",
 		ZGW_REMINDER_TICK_MS: "600000",
-		ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
-		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
+		ZGW_NOTION_TOKEN_FILE: leftoverNotion(root).token,
+		ZGW_SCHEDULE_FILE: leftoverNotion(root).schedule,
 		// The update check must not reach the public registry from a test.
 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
 		...testTrashEnv(join(root, "test-trash")),
@@ -243,6 +246,10 @@ test("an update's bridge and gateway restart keeps the conversation and finishes
 		return proc;
 	};
 	const clients: SocketClient[] = [];
+	const leftover = leftoverNotion(root);
+	const leftoverText = { token: "leftover-token-stand-in", schedule: `${JSON.stringify({ databaseId: "old-db", dataSourceId: "old-ds" })}\n` };
+	writeFileSync(leftover.token, leftoverText.token);
+	writeFileSync(leftover.schedule, leftoverText.schedule);
 	try {
 		let gateway = await launch(["bun", "src/main.ts"], gatewayEnv(root, h, port, lanPort), /zigmini-gateway listening on/, "gateway-1");
 		const before = await connectWeb(port);
@@ -303,6 +310,7 @@ test("an update's bridge and gateway restart keeps the conversation and finishes
 		}
 		const statusRequest = h.fakeModelRequests().some((r) => r.userMessages.some((m) => m.includes("ZGW_WORK_COMMAND ") && m.includes('"watcher":"status_request"')));
 		expect(statusRequest).toBe(true);
+		expect([readFileSync(leftover.token, "utf8"), readFileSync(leftover.schedule, "utf8")]).toEqual([leftoverText.token, leftoverText.schedule]);
 	} catch (error) {
 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-4000)}`);
 	} finally {

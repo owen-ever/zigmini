@@ -135,14 +135,13 @@ The setup page has these steps:
 4. **Engine**: press **Install**. setup creates the home folder `~/.zigmini` (and an empty `~/.zigmini/rules.md` if it doesn't exist, see "Agent rules"), then downloads the pinned engine (omo-ai), checks its hash, patches it and checks that it runs. The page shows Download, License, Check and Ready. The package decides the version (`src/engine/compat.json`; engine 5.1.79 at the time of writing). If it fails, **Try again**.
 5. **Start**: press **Start**. setup writes the service settings (`~/.zigmini/config.env`, permission preset `full-access`, voice off), registers the gateway and the bridge with launchd and starts them. It waits until the gateway is ready (up to 600 seconds); while it waits, the terminal shows the launchd state and the last log lines.
 
-When the gateway is ready, the browser moves on to the gateway's own setup page, http://127.0.0.1:8700/setup (**Set up zigmini**, four steps):
+When the gateway is ready, the browser moves on to the gateway's own setup page, http://127.0.0.1:8700/setup (**Set up zigmini**, three steps):
 
 1. "Model accounts": sign in to Claude or ChatGPT. Every other provider of the engine is under **Other providers**. A sign-in opens the provider's page; paste a code or an address when the page asks for one. API keys are checked before they're saved, and only their last four characters are shown again. A method marked **Terminal only (planned)** shows a device code that the gateway can't show yet.
-2. "Notion" (optional): paste a Notion integration token for calendar reminders, or leave it empty.
-3. Phone (optional): pick how the phone connects in "External access" (see "External access" below), then scan the app download and enrollment QR codes. If the app port was off, the gateway turns it on and restarts itself; this takes a few seconds.
-4. **Done**: **Start chatting** opens the chat.
+2. Phone (optional): pick how the phone connects in "External access" (see "External access" below), then scan the app download and enrollment QR codes. If the app port was off, the gateway turns it on and restarts itself; this takes a few seconds.
+3. **Done**: **Start chatting** opens the chat.
 
-**Skip for now** skips a step. Everything here can be changed later in "Settings". Until a model account is signed in, the chat header shows a **Sign in to a model account** button.
+**Skip for now** skips a step. Everything here can be changed later in "Settings". The agent can't answer until a model account is signed in. If you skipped the sign-in, press **Settings** at the top of the chat and sign in under "Model accounts".
 
 If setup already has your consent, the license and the pinned engine, it doesn't show the setup page again. It finishes the remaining steps and opens http://127.0.0.1:8700/setup. You can run `zigmini setup` again at any time; it keeps the steps that are already done. Only one `zigmini setup` runs at a time.
 
@@ -169,7 +168,6 @@ zigmini setup --non-interactive --accept-license --access lan
 | `--non-interactive` | Runs in the terminal without the setup page and asks only for the permission consent |
 | `--accept-license` | Agrees to the engine license |
 | `--agent-dir <path>` | A dedicated agent folder to use instead of the shared `~/.omo/agent` |
-| `--notion-token-file <path>` | The Notion token file |
 | `--access <tailscale\|lan\|domain>`, `--domain <https://address>` | The external access method |
 | `--engine-only` | Runs only the engine installation step (asks in the terminal) |
 | `--no-open` | Prints the setup page address without opening the browser |
@@ -203,7 +201,7 @@ zigmini pair         # phone registration QR code (valid for 10 minutes, single 
 
 One app can register more than one gateway. The app stores the address and the credentials of each gateway separately and receives the notifications of all gateways. When you tap a notification, the app switches to that gateway. You can see the registered devices in "Registered devices" in the web screen settings.
 
-Choose the app notification level in web settings or the app's work status screen (tap Zig in the header). "Inbox notifications only" is the default. "All reply notifications" also alerts for each completed agent reply, including replies from work sessions. Both screens change the same saved gateway setting. Other gateways keep their own values. Schedule reminders and explicit notifications are independent of this setting. Notifications remain vibration-only. This feature needs the updated gateway and app.
+Choose the app notification level in web settings or the app's work status screen (tap Zig in the header). "Inbox notifications only" is the default. "All reply notifications" also alerts for each completed agent reply, including replies from work sessions. Both screens change the same saved gateway setting. Other gateways keep their own values. Scheduled run notices and explicit notifications (`/api/notify`) are independent of this setting. Notifications remain vibration-only. This feature needs the updated gateway and app.
 
 ## App signing fingerprint
 

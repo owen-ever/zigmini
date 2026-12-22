@@ -1,0 +1,14 @@
+# After the fix: engine 5.1.79-zgw.23 with only claude-cli-auth.js patched (bundle chunk stock), contract cache key 1d360c9cdc474055
+# command: bun run heavy test --clean-env -- bun test test/contract/accounts-relogin.contract.test.ts
+# The 2.1.351 cases pass with the bundle chunk stock, so the engine reads the CLI output with the unbundled claude-cli-auth.js.
+(pass) 617: re-login of a Claude CLI account asks its name, then its sign-in method, and a cancel keeps the account as it was [24.58ms]
+(pass) 677: a copy-code re-login shows the address either Claude Code version prints and asks for the code [204.33ms]
+(pass) 677, 620: a browser re-login shows the opened address and still asks for a fallback code with either Claude Code version [521.54ms]
+(pass) 617: re-login of a name with no stored account still ends with the engine's not-found error [0.76ms]
+(pass) 618: a new Continue with ChatGPT login reaches its sign-in address with this installation's stable device ID [17.80ms]
+(pass) 618: re-login of a Continue with ChatGPT account reaches its sign-in address for that account's client [3.61ms]
+(pass) 618: a cancelled re-login of a legacy ChatGPT account ends as cancelled, not with the abort error [6.95ms]
+ 7 pass
+ 0 fail
+Ran 7 tests across 1 file. [4.87s]
+EXIT=0

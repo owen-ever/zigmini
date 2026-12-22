@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 1687962038,
+  "count": 8,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1933,
+  "results": [
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#logical-flip#0#return units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 14,
+      "operator": "logical-flip",
+      "before": "\treturn units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter((unit) => unit.verdict === \"stop\" || unit.pids.length > 0).map((unit) => ({",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "file": "src/voice/install.ts",
+      "line": 242,
+      "operator": "equality-flip",
+      "before": "\t\tif (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "after": "\t\tif (code === 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Installing the Python dependencies of the STT server failed (exit code 0)",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#equality-flip#0#return units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter((unit) => unit.verdict !== \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "killedBy": "cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return null;",
+      "file": "src/voice/install.ts",
+      "line": 258,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 255,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (state === \"done\") return say(MODEL_DONE, { model });",
+      "file": "src/voice/install.ts",
+      "line": 257,
+      "operator": "equality-flip",
+      "before": "\tif (state === \"done\") return say(MODEL_DONE, { model });",
+      "after": "\tif (state !== \"done\") return say(MODEL_DONE, { model });",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#return text === undefined ? code : say(text);",
+      "file": "src/formal-verification.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\treturn text === undefined ? code : say(text);",
+      "after": "\treturn text !== undefined ? code : say(text);",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#if (units === null) return [];",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\tif (units === null) return [];",
+      "after": "",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: null is not an object (evaluating '(await deps.rpcUnits()).filter')",
+      "verdict": "killed",
+      "ms": 218
+    }
+  ],
+  "survivors": []
+}

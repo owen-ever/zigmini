@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { localDay, localTimeAt, occurrences, type ScheduleRule, validateRule } from "../../src/schedule/run-time.ts";
+import { localDay, occurrences, type ScheduleRule, validateRule } from "../../src/schedule/run-time.ts";
 
-// Improvement 477: scheduled runs and the repeating reminders share one local-time rule. Every time here is fixed;
+// Improvement 477: the local-time rule of scheduled runs. Every time here is fixed;
 // `now` is always passed in, never read from the clock.
 const SEOUL = "Asia/Seoul";
 const NEW_YORK = "America/New_York";
@@ -15,11 +15,9 @@ function wall(t: number, timeZone: string): [string, string] {
 }
 
 describe("local time math", () => {
-	test("localDay is the calendar day in the zone; localTimeAt is that day's HH:MM in the zone", () => {
+	test("localDay is the calendar day in the zone", () => {
 		expect(localDay(Date.parse("2026-12-06T15:30:00Z"), SEOUL)).toBe("2026-12-07");
 		expect(localDay(Date.parse("2026-12-06T15:30:00Z"), NEW_YORK)).toBe("2026-12-06");
-		expect(new Date(localTimeAt("2026-12-07", "09:00", SEOUL)).toISOString()).toBe("2026-12-07T00:00:00.000Z");
-		expect(new Date(localTimeAt("2026-07-01", "09:00", NEW_YORK)).toISOString()).toBe("2026-07-01T13:00:00.000Z");
 	});
 });
 

@@ -7,13 +7,13 @@ import {
 	runGuardsInChild, runMutant, sampleMutants,
 } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS as ACCOUNTS_REGIONS } from "../unit/accounts-web.guards.ts";
-import { MUTATION_REGIONS as ROUTE_REGIONS } from "../unit/notion-token-route.guards.ts";
+import { MUTATION_REGIONS as ROUTE_REGIONS } from "../unit/setup-page-route.guards.ts";
 import { MUTATION_REGIONS as SETUP_REGIONS } from "../unit/onboarding-web.guards.ts";
 
 // Web onboarding todo 7. Local only (bun run test:mutation accounts-web, before a dev merge); not part of test:all or CI.
 // Each run draws one fresh seed (ZGW_MUTATION_SEED replays a run) and samples code mutants of the three changed sources:
-// the accounts section and header notice (web/accounts.js), the setup steps and the Notion field (web/onboarding.js),
-// and the Notion token route with the /setup page (src/main.ts). The guards of each source run against every sampled
+// the accounts section and header notice (web/accounts.js), the setup steps (web/onboarding.js), and the /setup page,
+// /api/notify and the phone notices of src/main.ts. The guards of each source run against every sampled
 // mutant; a survivor fails the run. A web mutant is materialized with the i18n runtime and the dictionary its guards
 // read; a route mutant is a copy of src that the guards start as a real gateway process.
 
@@ -62,7 +62,7 @@ const accountsSpec: GuardSpec = { module: join(import.meta.dir, "../unit/account
 const setupSpec: GuardSpec = { module: join(import.meta.dir, "../unit/onboarding-web.guards.ts") };
 // A route mutant starts a gateway process (about 2 s) before its guards run, so its limit is 90 s; the unmutated control must
 // then finish within 9 s (a tenth, test/fixtures/mutation.ts runControl).
-const routeSpec: GuardSpec = { module: join(import.meta.dir, "../unit/notion-token-route.guards.ts"), copy: ["src"], timeoutMs: 90_000 };
+const routeSpec: GuardSpec = { module: join(import.meta.dir, "../unit/setup-page-route.guards.ts"), copy: ["src"], timeoutMs: 90_000 };
 
 const BUNDLES: readonly Bundle[] = [
 	{ name: "accounts", regions: ACCOUNTS_REGIONS, operators: [RELATIONAL_FLIP, NUMBER_SHIFT], count: 30, spec: accountsSpec,
@@ -97,7 +97,7 @@ afterAll(() => {
 	const results = Object.values(record).flatMap((entry) => entry.results);
 	const survivors = results.filter((result) => result.killedBy === null).map((result) => result.id);
 	const file = join(dir, `web-onboarding-login-task-7-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ suite: "test/mutation/accounts-web.test.ts", target: "web onboarding todo 7: web/accounts.js, web/onboarding.js, Notion token route and /setup of src/main.ts",
+	writeFileSync(file, `${JSON.stringify({ suite: "test/mutation/accounts-web.test.ts", target: "web onboarding todo 7: web/accounts.js, web/onboarding.js, /setup, /api/notify and phone notices of src/main.ts",
 		seed, excluded: EQUIVALENT, survivors, bundles: record }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file.replace(ROOT, ".")}`);
 	console.log(`MUTATION_RESULT seed=${seed} mutants=${results.length} killed=${results.length - survivors.length} survived=${survivors.length}`);

@@ -1,0 +1,8 @@
+# Base ffa8be7a5 (improvement 680 tip, full tree) + the new tests of improvement 683 (test/unit/housekeeping-auto-clean.*, runtime-paths.guards.ts)
+# command: bun test test/unit/housekeeping-auto-clean.test.ts test/unit/runtime-paths.test.ts (clean env)
+error: Cannot find module '../../src/housekeeping/auto-clean.ts' from '~/Documents/zigmini-output/tmp/auto-clean-683-before/test/unit/housekeeping-auto-clean.test.ts'
+(fail) plan todo 2 guard: no-variables-give-the-new-layout-under-dot-zigmini [2.92ms]
+(fail) plan todo 2 guard: the-legacy-home-keeps-every-path-this-mac-uses-today [0.16ms]
+ 11 pass
+ 3 fail
+Ran 14 tests across 2 files. [208.00ms]

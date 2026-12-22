@@ -19,14 +19,15 @@ The sections of improvements 681, 682 and 687 below are the examples.
 
 ## OMO 5.1.79 revision 23: sub tasks run on Claude Opus 5.6 and Sonnet 5.6 (improvement 687, work 9f98efb3)
 
-Revision 23 is not deployed yet, and the patches that ship in one deployment share one revision, so three patches join it. They come last.
+Revision 23 is not deployed yet, and the patches that ship in one deployment share one revision, so three patches join it. They come last,
+after the patches of bugs 677 and 678; the manifest now lists 49 patches and 190 files.
 `omo-5.1.79-category-models.patch` changes four plugin bundles: `omo-ai/plugin/extensions/omo.js` and `omo-task.js`, which earlier
 patches already change, and `omo-memory-palace.js` and `omo-ai/plugin/runtime/category-coverage/index.js`, which are new in the manifest.
 `omo-5.1.79-table-model-missing.patch` follows it and changes `omo-task.js` again and six senpi files (below); three of them,
 `core/agent-session-runtime.js`, `modes/rpc/session-registry-types.js` and `modes/rpc/method-classes-schema-fields.js`, are new in the
 manifest. `omo-5.1.79-child-engine.patch` changes the launcher's `omo-ai/bin/lib/engine-environment.js`, also new in the manifest. Every
 `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all patches, re-derived from stock with the
-repository's own `applyPatch`. The isolation candidate fixture lists the three patches after `omo-5.1.79-sonnet-5-6.patch`.
+repository's own `applyPatch`. The isolation candidate fixture lists the three patches last, too.
 
 - Why: a sub task does not take its parent's model. The engine picks it from a built-in table that maps a category (or a reviewer or
   search agent) to models in order. The opus-5-6 and sonnet-5-6 patches registered the models and left the table alone, so every sub
@@ -106,15 +107,95 @@ The three `test/mutation/` files of the same names kill seeded mutants of the ad
 asked for, and reopens a task record without the mark. A local fake provider answers, also for the real Claude Code of the subscription
 lane; any request to another host is refused and fails the test.
 `test/unit/engine-compaction-original-package.guards.ts` pins the bytes of the three patches.
+## OMO 5.1.79 revision 23, third patch: bought Claude extra usage lifts a usage-limit block, and a gateway message gets the account pool's recheck (bug 678, work 3ce20281)
+
+Revision 23 (not yet deployed) also carries `omo-5.1.79-extra-usage-release.patch`, after `omo-5.1.79-cli-login-url.patch` (section
+below); no two of the unreleased patches up to this one touch a file in common
+(`omo-5.1.79-table-model-missing.patch` of improvement 687 comes later and also changes `core/agent-session.js`). It changes five files of `core/subscription-limits/` (`usage-endpoints.js`,
+`usage-poller.js`, `usage-cache.js`, `limit-store.js`, `usage-capacity.js`; all five are new in the manifest, which now lists 184
+files) and two marking statements of `core/agent-session.js`. Every `originalSha256` is the stock 5.1.79 file and every
+`patchedSha256` the file after all 46 patches, re-derived from stock with the repository's own `applyPatch` (the agent-session.js
+replay through revision 21 reproduces its revision 21 hash). The isolation candidate fixture lists the patch after
+`omo-5.1.79-cli-login-url.patch`. Revision 22 shipped in 2.7.0-beta without it.
+
+- Incident (2026-12-21 KST, the operator's other Mac): all three Claude accounts held usage-limit blocks for up to a day. The
+  operator bought extra usage and sent a message; the engine answered "All Claude accounts ... are currently blocked" and "No
+  request was sent: the account pool refused it locally". Evidence: `.omo/evidence/bug678-account-block-3ce20281/`.
+- Cause A (CONFIRMED by code flow and an engine-module reproduction): a confirmed usage limit blocks the account until its
+  reset (`anthropic-subscription/failover.js`). Only two things lift it earlier: a usage reading after the block in which every
+  window is under 100% (`affinity.js` `isLimitLiftedEarly`, `usage-capacity.js`), and one recheck per person's turn while no
+  reading came after the block (`limit-recheck.js`). The poller reads every 5 minutes but keeps only the windows; it drops the
+  body's `extra_usage` (`usage-endpoints.js` `claudeWindowsFromUsage`), whose `is_enabled` is false while extra usage cannot
+  cover sends (Claude Agent SDK `sdk.d.ts`). After the purchase the 5-hour window still read 100%, so neither path lifted the
+  block. Upstream's own remedy is the terminal command `/claude-account unblock` (`account-management.js`), which the gateway's
+  web and app cannot run.
+- Cause B (CONFIRMED the same way): the pool's recheck opens only on a person's turn, and the engine marks a turn as a person's
+  only for attribution `user` (`agent-session.js` `markInputTurnOrigin`, `turn-origin.js` `currentPersonTurn`). The gateway's
+  connection never declares `interactive_user`; the bug 354 patch let its original input recheck four session holds, not this
+  mark.
+- Fix A: a usage reading keeps `extraUsage: { enabled }` when the body holds the boolean `extra_usage.is_enabled`, and the poller
+  adds `since`, the time the account's extra usage took that state (kept while the state stays, through a failed poll, and in the
+  shared cache for other processes). `usageShowsCapacity` also answers yes when extra usage is on and took that state after
+  `since` (the block's or the session hold's time). A block stored while extra usage was already on stays, so an account that
+  extra usage could not cover does not get a request every poll. A body without the boolean keeps the old behavior.
+- Fix B: both marking statements (a prompt and a queued input) use the bug 354 helper `rechecksHeldAccount`, so the operator's
+  gateway message and a work's start or instruction open a person's turn for the pool. An automated input (a watcher status
+  request, a merge notice) has no original input and keeps the refusal; nothing repeats on its own.
+- Known limit: the first reading with the flag (after the update, or after a reading without it) starts `since` at that reading.
+  A block stored before it while extra usage was already on can get one request then; a refusal blocks again with a newer time
+  that no later reading lifts.
+- Tested with fake endpoint bodies, fake accounts and a fixed clock only, never with a real Claude account.
+
+Guards: `test/unit/engine-5179-extra-usage-release.guards.ts` runs the patched subscription-limits modules (usage read, poller
+with its cache file, limit store, isolate mirror, capacity rule) and the patched marking statements with the engine's own
+`turn-origin.js`, `limit-recheck.js` and account pool. `test/mutation/engine-5179-extra-usage-release.test.ts` kills seeded
+mutants of the added code lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and the new patch's
+bytes.
+
+## OMO 5.1.79 revision 23, second patch: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
+
+Revision 23 (`5.1.79-zgw.23`) also carries `omo-5.1.79-cli-login-url.patch`: the patches that ship in one deployment share one
+revision. It comes after `omo-5.1.79-sonnet-5-6.patch`; the 44 patches before it are unchanged. Revision 22 shipped in 2.7.0-beta,
+and the installer reuses an existing candidate folder of the same build id after only checking its hashes
+(`src/engine/install.ts` `buildPatched`), so this patch could not join revision 22. The patch changes the reader
+`MANUAL_URL_LINE` in `core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (one unified hunk); the manifest lists 179
+files (that file is new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 45 patches,
+re-derived from stock with the repository's own `applyPatch`. The isolation candidate fixture lists the patch after
+`omo-5.1.79-sonnet-5-6.patch`.
+
+The same reader also sits in `bundle/chunks/chunk-FRUDQUE5.js`, which stays stock, as the Opus 5.6 patch below leaves the bundles:
+the gateway launcher always runs the unbundled `dist/cli.js` (`package-paths.js` in `omo-5.1.79-provider-port.patch`), so the
+bundle chunk is never loaded, and that chunk also holds a ChatGPT catalog that `test/unit/engine-5179-terra.guards.ts` binds to the
+stock bytes. The contract run below proves the unbundled file is the one that reads the CLI output: with the chunk stock, the
+2.1.351 output reaches the address and the code question.
+
+- Incident (2026-12-22 09:37 KST): "sign in again" of a Claude account from the app stayed at "starting" with no address and no
+  code question; the Mac web's "Copy code login (headless)" did the same. Evidence: `.omo/evidence/bug-677-ea12a256/`.
+- Cause (CONFIRMED by an isolated reproduction and by running the CLI directly, work ea12a256): the engine sends the copy-code
+  address and the code question only after `MANUAL_URL_LINE` matches the CLI's output. The stock reader takes the address only on the
+  `If the browser didn't open, visit:` line. Claude Code 2.1.351 prints it on the next line; the engine's bundled 2.1.321 prints it
+  on the same line. The engine runs the `claude` on PATH when it is newer than the bundled one (`executable.js`), and this Mac's
+  bridge PATH has 2.1.351 first. The gateway always picks copy code for the app, so the app had no way through.
+- Fix: any whitespace, line breaks included, may stand between `visit:` and the address (`visit:\s*(https:\/\/\S+)\r?\n`). This is
+  the reader of npm `@code-yeongyu/senpi` 2026.12.19-12 (used by omo-ai 5.1.164). The address must still end its line, and only
+  Claude's own sign-in hosts are passed on (`isClaudeSignInUrl`, unchanged).
+
+Guards: `test/unit/engine-5179-cli-login-url.guards.ts` runs the patched `claude-cli-auth.js` against a fake CLI
+(`test/fixtures/fake-claude-cli.ts`) that prints the output of 2.1.321, of 2.1.351 and of 2.1.351 with CRLF line ends, and a full
+copy-code sign-in that pastes a code.
+`test/contract/accounts-relogin.contract.test.ts` runs the whole engine's RPC re-login with that fake CLI as
+`CLAUDE_CODE_EXECUTABLE`, through copy code and browser, to the address and the code question. `test/mutation/engine-5179-cli-login-url.test.ts`
+kills seeded mutants of the added reader line. `test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and
+the new patch's bytes.
 
 ## OMO 5.1.79 revision 23: Claude Sonnet 5.6 (improvement 682, work 25530134)
 
 Revision 23 builds `5.1.79-zgw.23` from the same pins. Revision 22 shipped in 2.7.0-beta, so this patch takes a new revision: an
 install that already has `5.1.79-zgw.22` reuses that folder after a hash check only (`src/engine/install.ts` `buildPatched`), and
 new bytes under the old number would stop its next update with `engine_hash_mismatch`. The 43 revision 22 patches are unchanged
-and come first; `omo-5.1.79-sonnet-5-6.patch` comes last. It changes three files that `omo-5.1.79-opus-5-6.patch` already
-changes, so the manifest still lists 178 files; only their three `patchedSha256` values move. Every `originalSha256` is the
-stock 5.1.79 file and every `patchedSha256` the file after all 44 patches, re-derived from stock with the repository's own
+and come first; `omo-5.1.79-sonnet-5-6.patch` follows them (the bug 677 patch above comes after it). It changes three files that `omo-5.1.79-opus-5-6.patch` already
+changes, so the manifest still lists 178 files without the bug 677 patch; only their three `patchedSha256` values move. Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after the 44 patches through this one, re-derived from stock with the repository's own
 `applyPatch` (the same replay reproduces the other 175 revision 22 hashes). The isolation candidate fixture lists the patch
 after `omo-5.1.79-opus-5-6.patch`.
 

@@ -77,6 +77,8 @@ const PINNED = {
 		"omo-5.1.79-fallback-restore.patch": "3a0d320345c06008782b254477a7df493fb2b9e0ef50c4b5be63c26ea63103fa",
 		"omo-5.1.79-opus-5-6.patch": "38bcf48b720ce71082de1205658c883a03dfa3f2be7c7a51a9242a6d7c3571c7",
 		"omo-5.1.79-sonnet-5-6.patch": "e19160d214c7774d10a966ee47f118fc422fb0dd89b86526ceb09849f785180a",
+		"omo-5.1.79-cli-login-url.patch": "3d3098b1dcef7f659a0e7c92650682322d662b93a8ab3546ddaf84b2291b4e5a",
+		"omo-5.1.79-extra-usage-release.patch": "b63298974d0a9e4cf2e984eff9ee8c0bd57e664e6a70bf17ea87a1d647643414",
 		"omo-5.1.79-category-models.patch": "711ff35a5d218d10cc3dc4ad3675f8a946fc414fd7af3f2d99b8abdf3dc5c0e2",
 		"omo-5.1.79-table-model-missing.patch": "d73b39369ba69947abcb86f1ca4cc6960bbc8c942490ac3a6b4a91ebcefa4bd3",
 		"omo-5.1.79-child-engine.patch": "ea5061abccfcd5959b44f3ab891dbd74e15a02bb95b9ed2b1d2757afd16dfe94",
@@ -140,6 +142,12 @@ const PINNED = {
 		// forced tool choice rule.
 		"@earendil-works/pi-ai/dist/providers/data/anthropic.json", "@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js", "@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
+		// Revision 23 (bug 677): the cli-login-url patch adds claude-cli-auth.js.
+		"@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
+		// Revision 23 (bug 678): the extra-usage-release patch adds five subscription-limits files.
+		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js", "@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
+		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js", "@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
+		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
 		// Revision 23 (improvement 687): the category-models patch adds the memory palace and the `omo doctor --models` runtime, the
 		// table-model-missing patch the three files that carry a session's fallback policy, the child-engine patch the launcher's environment.
 		"omo-ai/plugin/extensions/omo-memory-palace.js", "omo-ai/plugin/runtime/category-coverage/index.js",

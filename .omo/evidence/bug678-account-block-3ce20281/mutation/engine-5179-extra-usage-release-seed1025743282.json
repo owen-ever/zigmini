@@ -1,0 +1,68 @@
+{
+  "seed": 1025743282,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+        return { windows: claudeWindowsFromUsage(payload), ...(extraUsage === undefined ? {} : { extraUsage }) };",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#extra-field-renamed#0#+    const enabled = record(record(payload)?.extra_usage)?.is_enabled;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    return typeof enabled === \"boolean\" ? { enabled } : undefined;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+                    ...(reading.extraUsage === undefined ? {} : { extraUsage: reading.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#poll-skips-since#0#+            return { ...withExtraUsageSince(reading, previous, now), updatedAt: now, nextAt: now + interval };",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    if (reading.extraUsage === undefined)",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#1#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#since-restarts-each-poll#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#since-kept-across-change#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+                    ...(previous.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#1#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#1#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#negation-removal#0#+    if (typeof extra?.enabled !== \"boolean\" || since === undefined || !Number.isFinite(Date.parse(since)))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#cache-drops-extra#0#+        const extraUsage = sanitizeExtraUsage(reading?.extraUsage);",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(extraUsage === undefined ? {} : { extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(previous?.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+            ...(report.extraUsage === undefined ? {} : { extraUsage: report.extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#mirror-drops-newer-extra#0#+        return concurrentRecord(a, newer.windows, newer.plan, later(a.error, b.error), newer.reportedAt, newer.extraUsage);",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#mirror-drops-tied-extra#0#+    return concurrentRecord(a, [...windows.values()], later(a.plan, b.plan), later(a.error, b.error), a.reportedAt, later(a.extraUsage, b.extraUsage));",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+        ...(extraUsage === undefined ? {} : { extraUsage }),",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#capacity-skips-extra#0#+    if (extraUsageOpenedSince(limits, since))",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#boolean-flip#0#+        return true;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#logical-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#boolean-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#relational-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#enabled-not-required#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#turn-by-attribution#0#+            markInputTurnOrigin(userMessage, inputTurnMark(options ?? {}), rechecksHeldAccount(options));",
+    "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#turn-by-attribution#0#+            markInputTurnOrigin(message, inputTurnMark(input), rechecksHeldAccount(input));"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    return extra?.enabled === true && Date.parse(extra.since) > since;",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 177,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the block stored before the charge lifts",
+      "verdict": "killed",
+      "ms": 353
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#equality-flip#0#+    if (reading.extraUsage === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 56,
+      "operator": "equality-flip",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch#since-restarts-each-poll#0#+    const since = kept !== undefined && kept.enabled === reading.extraUsage.enabled ? kept.since : new Date(now).toISOString();",
+      "file": "host/omo-check/patches/omo-5.1.79-extra-usage-release.patch",
+      "line": 59,
+      "operator": "since-restarts-each-poll",
+      "killedBy": "5179 bug 678: the poller records when extra usage took its state and keeps that time through same-state and failed polls: the same state keeps its time",
+      "verdict": "killed",
+      "ms": 354
+    }
+  ],
+  "survivors": []
+}

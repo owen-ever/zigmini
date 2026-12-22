@@ -29,7 +29,7 @@ test("the settings have the Model accounts section after Update and before Devic
 	expect(html).toContain('<section class="settings-section accounts" id="accounts" aria-labelledby="accounts-title" tabindex="-1">');
 	expect(html).toContain('<div class="section-label"><span id="accounts-title" data-i18n="accounts.title">Model accounts</span></div>');
 	expect(html).toContain('<div class="accounts-body" id="accounts-body"></div>');
-	const order = ["update", "accounts", "notion-settings", "enroll"].map((id) => html.indexOf(`<section class="settings-section${id === "notion-settings" ? "" : ` ${id}`}" id="${id}"`));
+	const order = ["update", "accounts", "enroll"].map((id) => html.indexOf(`<section class="settings-section ${id}" id="${id}"`));
 	expect(order.every((at) => at > 0)).toBe(true);
 	expect([...order].sort((a, b) => a - b)).toEqual(order);
 	expect(app).toContain('from "./accounts.js"');
@@ -105,7 +105,7 @@ test("app.js: the sign-in line is an error line with the text and one button tha
 
 test("what the page hides with the hidden attribute has a rule that beats its display, at phone width too", () => {
 	// A class that sets display would otherwise keep a hidden element on screen (the user-agent [hidden] rule loses to it).
-	for (const rule of [".access-form[hidden] { display: none; }", ".setup-foot[hidden] { display: none; }", ".login-notice[hidden] { display: none; }", ".update-notice[hidden] { display: none; }"]) expect(css).toContain(rule);
+	for (const rule of [".setup-foot[hidden] { display: none; }", ".login-notice[hidden] { display: none; }", ".update-notice[hidden] { display: none; }"]) expect(css).toContain(rule);
 	// The sections of the setup steps keep the 44px touch target of the other settings sections at phone width.
-	expect(css).toMatch(/#accounts \.text-btn, #accounts \.update-run, #notion-settings \.text-btn, #enroll \.text-btn, #app-download \.text-btn, \.setup-foot \.text-btn, \.setup-foot \.update-run \{ min-height: 44px; \}/);
+	expect(css).toMatch(/#accounts \.text-btn, #accounts \.update-run, #enroll \.text-btn, #app-download \.text-btn, \.setup-foot \.text-btn, \.setup-foot \.update-run \{ min-height: 44px; \}/);
 });

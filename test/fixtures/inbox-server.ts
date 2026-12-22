@@ -474,7 +474,6 @@ export async function startInboxServer(options: {
 					...(options.approvalTimeoutMs === undefined ? {} : { ZGW_APPROVAL_TIMEOUT_MS: String(options.approvalTimeoutMs) }),
 					ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"),
 					ZGW_MEDIA_HOST_DIR: "", ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
-					ZGW_NOTION_TOKEN_FILE: join(root, "no-notion-token"), ZGW_SCHEDULE_FILE: join(root, "schedule.json"),
 					...testTrashEnv(join(root, "test-trash")),
 					...options.env,
 				},

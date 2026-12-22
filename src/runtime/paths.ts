@@ -40,18 +40,18 @@ export interface RuntimePaths {
 	readonly transcripts: string;
 	readonly media: string;
 	readonly backups: string;
-	readonly scheduleFile: string;
 	readonly voiceSettingFile: string;
 	readonly securityCheckFile: string;
 	readonly repoSecurityCheckFile: string;
 	/** Usage leak 12: the main goal switch (src/main-goal-setting.ts). */
 	readonly mainGoalFile: string;
+	/** Improvement 683: the switch and period of the automatic update-file clean (src/housekeeping/auto-clean.ts). */
+	readonly autoCleanFile: string;
 	readonly formalVerificationFile: string;
 	readonly formalToolsDir: string;
 	readonly logs: string;
 	readonly secrets: string;
 	readonly omoTokenFile: string;
-	readonly notionTokenFile: string;
 	readonly run: string;
 	readonly slot: RuntimeSlot;
 	readonly bridgeSocket: string;
@@ -114,17 +114,16 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 		transcripts: value(env, "ZGW_TRANSCRIPT_DIR") ?? join(data, "transcripts"),
 		media: value(env, "ZGW_MEDIA_DIR") ?? join(data, "media"),
 		backups: join(data, "backups"),
-		scheduleFile: value(env, "ZGW_SCHEDULE_FILE") ?? join(data, "schedule.json"),
 		voiceSettingFile: value(env, "ZGW_VOICE_SETTING_FILE") ?? join(data, "voice-setting"),
 		securityCheckFile: value(env, "ZGW_SECURITY_CHECK_FILE") ?? join(data, "security-check"),
 		repoSecurityCheckFile: value(env, "ZGW_REPO_SECURITY_CHECK_FILE") ?? join(data, "repo-security-check"),
 		mainGoalFile: value(env, "ZGW_MAIN_GOAL_FILE") ?? join(data, "main-goal"),
+		autoCleanFile: value(env, "ZGW_AUTO_CLEAN_FILE") ?? join(data, "auto-clean.json"),
 		formalVerificationFile: value(env, "ZGW_FORMAL_VERIFICATION_FILE") ?? join(data, "formal-verification.json"),
 		formalToolsDir: value(env, "ZGW_FORMAL_TOOLS_DIR") ?? join(home, "formal-tools"),
 		logs: join(home, "logs"),
 		secrets,
 		omoTokenFile: value(env, "ZGW_OMO_TOKEN_FILE") ?? join(secrets, "omo-ws-token"),
-		notionTokenFile: value(env, "ZGW_NOTION_TOKEN_FILE") ?? join(secrets, "notion-token"),
 		run,
 		slot,
 		bridgeSocket: value(env, "ZGW_OMO_SOCKET") ?? join(run, `omo-rpc${suffix}.sock`),

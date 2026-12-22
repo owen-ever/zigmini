@@ -104,7 +104,7 @@ test("HTML charset is parsed only from real metadata and not script or comments"
 test("inert HTML removes active subtrees and decodes entities without network or execution", async () => {
 	// Given: an actual listener and owned hostile fixture bytes.
 	let requests = 0;
-	const server = Bun.serve({ port: 0, fetch() { requests++; return new Response("forbidden"); } });
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch() { requests++; return new Response("forbidden"); } });
 	const original = await readFile(new URL("../fixtures/attachments/documents/hostile.html", import.meta.url));
 	const before = original.slice();
 	delete process.env.DOCUMENT_FIXTURE_EXECUTED;

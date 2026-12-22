@@ -1,0 +1,27 @@
+# Branch improve/auto-clean-update-files-4a569401 working tree with the change
+# command: bun test test/unit/housekeeping-auto-clean.test.ts test/unit/runtime-paths.test.ts (clean env)
+(pass) guard (unmutated): a-missing-or-unreadable-setting-is-off-with-a-seven-day-period [0.94ms]
+(pass) guard (unmutated): a-saved-setting-needs-a-boolean-switch-whole-days-1-to-365-and-a-start-when-on [0.10ms]
+(pass) guard (unmutated): updates-need-a-known-field-a-boolean-switch-or-whole-days-from-1-to-365 [0.08ms]
+(pass) guard (unmutated): turning-on-starts-the-period-now-turning-off-forgets-it-a-new-period-keeps-both-times [0.04ms]
+(pass) guard (unmutated): the-next-run-is-one-period-after-the-later-of-the-start-and-the-last-run [0.03ms]
+(pass) guard (unmutated): a-check-cleans-only-when-on-and-due-never-during-an-update-and-a-restart-keeps-the-period [1.16ms]
+(pass) guard (unmutated): a-run-still-going-makes-a-second-check-wait-and-a-failing-run-waits-a-period-too [1.00ms]
+(pass) guard (unmutated): the-api-reads-saves-only-valid-changes-and-answers-bad-ones-with-the-limits [0.83ms]
+(pass) guard (unmutated): an-automatic-run-trashes-only-leftover-update-files-with-auto-audit-lines [2.18ms]
+(pass) plan todo 2 guard: no-variables-give-the-new-layout-under-dot-zigmini [0.10ms]
+(pass) plan todo 2 guard: the-legacy-home-keeps-every-path-this-mac-uses-today [0.05ms]
+(pass) plan todo 2 guard: zigmini-home-beats-zgw-home-beats-the-user-home [0.05ms]
+(pass) plan todo 2 guard: the-layout-depends-only-on-gateway-data-in-the-chosen-home [0.04ms]
+(pass) plan todo 2 guard: explicit-variables-win-in-both-layouts [0.05ms]
+(pass) plan todo 2 guard: the-docker-environment-keeps-its-container-paths [0.02ms]
+(pass) plan todo 2 guard: empty-variables-count-as-unset [0.03ms]
+(pass) plan todo 2 guard: improvement-77-slot-b-gets-its-own-socket-pid-maintenance-file-and-the-next-bridge-port [0.05ms]
+(pass) plan todo 2 guard: install-kind-is-npm-only-inside-the-bun-global-folder [0.12ms]
+(pass) the compose and Dockerfile environment gives the container the same config values as before [162.03ms]
+(pass) a host gateway with no variables uses ~/.zigmini, keeps the LAN port off and the permission read-only [11.45ms]
+(pass) ZGW_HOME on a legacy home fixture gives the gateway the same paths as today [11.53ms]
+(pass) every production shell script exports the legacy home before it uses ZGW_HOME [0.40ms]
+ 22 pass
+ 0 fail
+Ran 22 tests across 2 files. [211.00ms]
