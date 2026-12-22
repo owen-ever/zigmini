@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -1184,6 +1184,20 @@ const GAPS_C: readonly Guard<Modules>[] = [
 			runner.kill("SIGKILL");
 		}
 	}) },
+	{ name: "514: an unknown kind given to the repository entry exits 2 with the usage and runs nothing", run: ({ script }) => withDir(async (dir) => {
+		const marker = join(dir, "ran");
+		const runner = Bun.spawn(["bun", script, "run", "bogus", "--", "sh", "-c", `touch "${marker}"`], {
+			env: { PATH: process.env.PATH, HOME: dir, ZIGMINI_HOME: dir, ZGW_HOME: dir, LANG: "en_US.UTF-8" }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		});
+		try {
+			const [code, err] = await within(Promise.all([runner.exited, new Response(runner.stderr).text()]), 15_000, "the refusal did not end");
+			strictEqual(code, 2, err);
+			ok(err.includes("Unknown kind: bogus") && err.includes("Usage:"), err);
+			strictEqual(existsSync(marker), false);
+		} finally {
+			runner.kill("SIGKILL");
+		}
+	}) },
 	{ name: "514: a mutation run in a git tree writes its changed-file count into its history line", run: ({ hs }) => withDir(async (dir) => {
 		const repo = join(dir, "repo");
 		mkdirSync(join(repo, "test", "mutation"), { recursive: true });
@@ -1238,6 +1252,28 @@ const GAPS_C: readonly Guard<Modules>[] = [
 		} finally {
 			slot.release();
 		}
+	}) },
+	{ name: "514: a waiter whose order record cannot be written says so and does not fail on the missing temp file", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		mkdirSync(slots);
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const notice = (line: string) => {
+			notices.push(line);
+			stop.resolve("SIGTERM");
+		};
+		chmodSync(slots, 0o500);
+		try {
+			const options = { pid: 61, alive: (pid: number) => pid === 61, now: () => at, sleep: async () => {}, random: () => 0.5, lang: "en" as const, stop: stop.promise, notice };
+			await within(hs.acquire(slots, "test", options, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() }).catch(() => null), 10_000, "the waiter did not end");
+		} finally {
+			chmodSync(slots, 0o700);
+		}
+		ok(notices[0]?.startsWith("HEAVY_ORDER_UNWRITABLE"), notices.join("\n"));
+	}) },
+	{ name: "514: a test/mutation that is a file means no mutation tests", run: ({ hs }) => withDir((dir) => {
+		strictEqual(hs.projectUsesMutation(project(dir, "file", ["test/mutation"])), false);
 	}) },
 	{ name: "514: reap removes wait markers, sidecars and cancel files of a dead pid whose number starts with 1", run: ({ hs }) => withDir((dir) => {
 		const names = [".wait-1.json", ".wait-1.order.json", ".wait-123.tmp", ".cancel-1", ".cancel-123"];

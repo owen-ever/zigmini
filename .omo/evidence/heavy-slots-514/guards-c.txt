@@ -8,7 +8,7 @@ feat/heavy-slots-514-final, 16 slices). Line numbers below: "run" is the line in
 Method. Red: the mutant text was put into src/heavy-slot.ts of this tree by hand, the new guards ran through
 `bun ~/Developer/zigmini-gateway-wt/heavy-slots-514-a094f6da/.omo/ulw-execute/heavy-slots-514/short-test.ts <worktree> test/unit/heavy-slot.test.ts -t <new guards>`,
 and the source was restored byte for byte in a finally (content compare; `git diff --stat -- src` empty at the end).
-Green: the whole file on the restored source: 142 pass, 0 fail, `SHORT_TEST exit=0 left=0`; test/unit/heavy-cancel.test.ts 4 pass.
+Green: the whole file on the restored source: 148 pass, 0 fail, `SHORT_TEST exit=0 left=0`; test/unit/heavy-cancel.test.ts 4 pass.
 The new guards sit in one group GAPS_C just before `export const GUARDS` of test/unit/heavy-slot.guards.ts, a part the half-rule
 branch does not change (its hunks in this file end at NESTED); GUARDS gains `...GAPS_C` at its end.
 
@@ -25,11 +25,25 @@ One line per survivor: run line -> here line, operator | closed by | red | green
 1058 -> 1083 equality-flip (`!left.group && left.pids.length !== 0` in stopGroup) | guard "514 A: a descendant in a group of its own that outlives the grace gets the kill after its old group has ended" in test/unit/heavy-cancel.guards.ts (fake ps table: after SIGTERM only the descendant 900002 is left; it must get SIGKILL). Placed after the last CANCEL_GUARDS entry, away from the half branch's hunks at lines 267-291 | red exit 1 | green
 549 -> 572 equality-flip (`holder.kind !== kind` in slotUsable) | guard "514: an Android waiter beside one running test command at a total of 2 claims at once" (with the flip the test holder counts against the Android cap of 1 and the waiter never tries) | red exit 1 | green
 630 -> 654 boolean-flip (`let restart = true`) | EQUIVALENT: acquire's first restart value is read by turn() only while freeSince is still null; both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way | no red possible | green
+1083 -> 1108 statement-deletion (`return 2;` after the parse error in main) | guard "514: an unknown kind given to the repository entry exits 2 with the usage and runs nothing" (`bun host/heavy-slot.ts run bogus -- ...`: exit 2, usage, the command did not run; killed in a finally) | red exit 1 | green
+1083 -> 1108 number-shift (`return 3;` in main) | same guard | red exit 1 | green
+836 -> 861 equality-flip (`kind !== "mutation" ? changedFiles(cwd) : null`) | guard "514: a mutation run in a git tree writes its changed-file count into its history line" | red exit 1 | green
+624 -> 648 boolean-flip (`force: false` on the sidecar's temp file in publish) | guard "514: a waiter whose order record cannot be written says so and does not fail on the missing temp file" (slot folder 0500: the temp file is never made; the HEAVY_ORDER_UNWRITABLE notice must come; the mode is restored in a finally) | red exit 1 | green
+1039 -> 1064 relational-flip (`deps.now() > until` in untilGone) | guard "514 A: the kill comes exactly when the grace has passed" in heavy-cancel.guards.ts (fake clock: SIGKILL at 1000 ms, not one poll later) | red exit 1 | green
+265 -> 277 equality-flip (`code !== "ENOTDIR"` in projectUsesMutation) | guard "514: a test/mutation that is a file means no mutation tests" | red exit 1 | green
+heavy-cancel.ts:133 boolean-flip (`force: false` for an unread cancel file at the deadline) | guard "514 A: a cancel file that its runner takes away while the canceller looks is no error" in heavy-cancel.guards.ts (the injected liveness check, which runs between the look at the file and its removal, takes the file away as a runner would) | red exit 1 | green
+heavy-cancel.ts:126 boolean-flip (`force: false` for the cancel file of an ended command) | same guard | red exit 1 | green
+1058 -> 1083 negation-removal (`left.group && left.pids.length === 0`) | guard "514 A: a group whose leader ended but whose uncollected members outlive the grace gets the kill" in heavy-cancel.guards.ts | red exit 1 | green
 
-Slices read: 1 to 5 (finished, MUTATION_RESULT present). The other slices follow below when they finish.
+Slices read: 1 to 7 finished, slice 8 up to its 8th mutant. The other slices follow below when they finish.
 EQUIVALENT entries re-checked after the review against a shared folder whose files may vanish, be stale or come from an older copy: the
 restart entry holds (locals only); the guards-a entries hold too (cli:24 depends only on the arguments, capacity:198/200 on any parsed
 JSON, publisher:86 on a private counter).
+
+Notes for the orchestrator
+--------------------------
+- The older EQUIVALENT entry "src/heavy-slot.ts#relational-flip#0#while (treeAlive(pgid, tree) && Date.now() < until) ..." matches no
+  code any more (untilGone now reads `deps.now() >= until`); left unchanged, the suite may list it as unused.
 
 Code that is not needed at run time (reported, src unchanged)
 -------------------------------------------------------------
