@@ -11,7 +11,7 @@ fixture and this version of the file come in the commit after that one.
 Still open:
 - the mutation suites test/mutation/heavy-slots-web.test.ts (new) and test/mutation/tour-web.test.ts (changed): the
   orchestrator runs them (worker rules).
-- test/fixtures/tour-web-qa.ts was changed in parts 2 and 3 and not run.
+- (closed) test/fixtures/tour-web-qa.ts was changed in parts 2 and 3; it ran and passed later, see part 4.
 
 Every command below ran with the worktree as the working directory and with only HOME, PATH, USER, LOGNAME, SHELL,
 TMPDIR and LANG=en_US.UTF-8 in its environment (bug 97). bun 1.4.2.
@@ -348,3 +348,10 @@ tour ring); none on a changed line.
   that refusal as a failed PUT.
 - Resource exhaustion and data loss: ruled out. One small GET per connect and one PUT per click; the tour step stores
   nothing and never presses the switch.
+
+== Part 4: the changed test/fixtures/tour-web-qa.ts (root, 2026-12-22 21:20 KST) ==
+Frozen copy at a65cb4e87, isolated gateway, Aside CLI repl, one test slot of the known-good launcher per run, --limit 10:
+  bun test/fixtures/tour-web-qa.ts <folder>            exit 0, TOUR_QA_RESULT pass=true, 4 walks (desktop, desktop light scheme, phone 390, missing target), 65 of 65 checks
+  bun test/fixtures/tour-web-qa.ts <folder> keyboard   exit 0, TOUR_QA_RESULT pass=true, 1 walk with the keyboard only, 21 of 21 checks
+Both ended with TOUR_QA_STOPPED. No process was left in the copy, and its work tree stayed clean. The captures stay outside the repository.
+The agents were locked, as in the product, so the step for a new agent was not walked in these runs.
