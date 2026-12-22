@@ -77,6 +77,9 @@ const until = async (name, expr, timeout = 20000) => { await page.evaluate("new 
 const visible = (selector, timeout) => until("visible " + selector, shown(selector), timeout);
 const hidden = (selector, timeout) => until("hidden " + selector, "!" + shown(selector), timeout);
 const step = (n) => until("step " + n + "/10", "document.querySelector('#zgw-tour .tour-count')?.textContent === '" + n + "/10'");
+const stepShown = () => page.evaluate("document.body.getAttribute('data-tour-step')");
+const stepAfter = (id) => until("the step after " + id, "document.body.getAttribute('data-tour-step') !== " + q(id));
+const agentsLocked = () => page.evaluate("fetch('/api/agents', { cache: 'no-store' }).then((res) => res.status === 423)");
 const rect = async (selector) => page.evaluate("(() => { const el = document.querySelector(" + q(selector) + "); if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()");
 const contains = (outer, inner) => Boolean(outer && inner) && outer.left <= inner.left + 1 && outer.top <= inner.top + 1 && outer.right >= inner.right - 1 && outer.bottom >= inner.bottom - 1;
 const ringAround = async (selector) => contains(await rect("#zgw-tour .tour-ring"), await rect(selector));
@@ -110,6 +113,9 @@ console.log("CHECKS " + checks.length);
 /**
  * The ten steps as the user walks them, with a capture of each; `tag` names the captures. The desktop walk leaves the
  * sidebar step with 다음 and saves a nickname at the profile step; the phone walk picks a row and keeps the old name.
+ * A gateway that keeps agents locked (improvement 592, the state the product ships) draws no + 에이전트 and the tour leaves
+ * that step out. So after the Agents click the walk reads the step the page shows, and checks step 7 only when the page
+ * shows it; the keyboard walk does the same.
  */
 const walk = (tag: string, phone: boolean) => `
 	check("tour starts by itself on the first visit", await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "1/10", { flagAtOpen, count: await text("#zgw-tour .tour-count") });
@@ -175,11 +181,14 @@ const walk = (tag: string, phone: boolean) => `
 		: `check("desktop: the inbox the click opened stays open beside the chat and the agents button is framed", (await page.evaluate("document.getElementById('toggle-inbox').getAttribute('aria-expanded')")) === "true" && await isShown("#inbox") && await ringAround("#toggle-agents"));`}
 	await shot("task-23-${tag}-6-agents");
 	await click("#toggle-agents");
-	await step(7);
-	check("step 7 opens the agents window and frames + 에이전트", await isShown("#agents") && await isShown("#pe-new") && await ringAround("#pe-new") && (await text("#pe-new")) === w.newAgent, { button: await text("#pe-new") });
-	check("the bubble stays inside the screen at step 7", await inView("#zgw-tour .tour-bubble"));
-	await shot("task-23-${tag}-7-agent-create");
-	await click("#pe-new");
+	await stepAfter("agents");
+	if ((await stepShown()) === "agentCreate") {
+		await step(7);
+		check("step 7 opens the agents window and frames + 에이전트", await isShown("#agents") && await isShown("#pe-new") && await ringAround("#pe-new") && (await text("#pe-new")) === w.newAgent, { button: await text("#pe-new") });
+		check("the bubble stays inside the screen at step 7", await inView("#zgw-tour .tour-bubble"));
+		await shot("task-23-${tag}-7-agent-create");
+		await click("#pe-new");
+	} else check("this gateway keeps agents locked (improvement 592: its agent API answers 423), so the page draws no + 에이전트 and the tour goes from 6/10 straight to the settings step", await agentsLocked() && !(await isShown("#pe-new")) && (await stepShown()) === "settings", { step: await stepShown(), count: await text("#zgw-tour .tour-count") });
 	await step(8);
 	check("step 8 closes the agents window and frames the settings button", !(await isShown("#agents")) && await ringAround("#toggle-settings"));
 	await shot("task-23-${tag}-8-settings");
@@ -325,12 +334,15 @@ const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
 	check("keyboard: Enter on the inbox button opens the inbox and goes on; the agents button has the focus", (await page.evaluate("document.getElementById('toggle-inbox').getAttribute('aria-expanded')")) === "true" && (await active()) === "toggle-agents", { active: await active() });
 	await shot("task-23-fix-5-agents-focus");
 	await pressKey("Enter");
-	await step(7);
-	check("keyboard: Enter on the agents button opens the window; + 에이전트 has the focus and the cycle is it and 건너뛰기", (await active()) === "pe-new" && JSON.stringify(await tabRing()) === JSON.stringify(["text-btn tour-skip", "pe-new"]), { active: await active() });
-	await shot("task-23-fix-6-agent-create-focus");
-	await pressKey("Enter");
+	await stepAfter("agents");
+	if ((await stepShown()) === "agentCreate") {
+		await step(7);
+		check("keyboard: Enter on the agents button opens the window; + 에이전트 has the focus and the cycle is it and 건너뛰기", (await active()) === "pe-new" && JSON.stringify(await tabRing()) === JSON.stringify(["text-btn tour-skip", "pe-new"]), { active: await active() });
+		await shot("task-23-fix-6-agent-create-focus");
+		await pressKey("Enter");
+	} else check("keyboard: this gateway keeps agents locked (improvement 592: its agent API answers 423), so the page draws no + 에이전트 and Enter on the agents button goes straight to the settings step", await agentsLocked() && !(await isShown("#pe-new")) && (await stepShown()) === "settings", { step: await stepShown() });
 	await step(8);
-	check("keyboard: Enter on + 에이전트 goes on; the settings button has the focus", !(await isShown("#agents")) && (await active()) === "toggle-settings", { active: await active() });
+	check("keyboard: the tour is at the settings step: the agents window is closed and the settings button has the focus", !(await isShown("#agents")) && (await active()) === "toggle-settings", { active: await active() });
 	await pressKey("Enter");
 	await step(9);
 	check("keyboard: Enter on the settings button opens the settings and goes on; 다음 has the focus, the real 헤비슬롯 section is inert and the cycle is 건너뛰기, the manual button and 다음", await isShown("#settings") && (await active()) === "text-btn tour-next" && (await page.evaluate("document.getElementById('heavy-slots-settings').hasAttribute('inert')")) && JSON.stringify(await tabRing()) === JSON.stringify(["text-btn tour-skip", "text-btn tour-link", "text-btn tour-next"]), { active: await active() });
