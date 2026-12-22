@@ -1,5 +1,5 @@
 {
-  "note": "One short real request per changed category on the Claude subscription, engine with all three patches. visual-engineering and artistry with Claude Fable excluded, since Fable comes first there. Only the access token was handed over, as CLAUDE_CODE_OAUTH_TOKEN.",
+  "note": "One short real request for 8 of the 10 changed categories and agents (not plan-consultant and plan-reviewer) on the Claude subscription, engine with all three patches. visual-engineering and artistry with Claude Fable excluded, since Fable comes first there. Only the access token was handed over, as CLAUDE_CODE_OAUTH_TOKEN.",
   "results": [
     {
       "case": "unspecified-high",

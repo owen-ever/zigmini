@@ -5097,7 +5097,7 @@
 - **재발 막기:** 우리 패치가 등록한 모델이 네 파일의 표나 하위 작업의 시작 확인 목록에 없으면 지킴 시험이 실패합니다. 일부러 넣지 않는 모델은 시험의 `LEFT_OUT` 목록에 이유와 함께 적습니다. 패치 README에 "Adding a model" 절차를 넣었습니다.
 - **사용량:** 엔진 등록부의 토큰 단가는 5.6과 5.5가 같습니다(Opus 입력 $4·출력 $20, Sonnet 입력 $2·출력 $10, 100만 토큰마다). 같은 일에 드는 토큰 수와 구독 한도가 줄어드는 속도는 재지 않았습니다.
 - **영향 범위:** 모든 설치. 5.6이 목록에 있는 설치에서는 종류별 하위 작업과 검토 에이전트가 5.6으로 뜹니다.
-- **실제 확인(확인됨, 2026-12-22 20:56~20:57 KST):** 구독 로그인으로 바뀐 종류마다 하위 작업을 하나씩 띄웠습니다. 8개 모두 5.6이 답했습니다(`visual-engineering`과 `artistry`는 첫 순서인 Fable을 뺀 경우). 이 요청은 두 번째 패치에서 결과를 바꾸지 않는 중복 검사 하나를 빼기 직전의 엔진으로 돌았습니다. 모델을 고르는 표는 같습니다.
+- **실제 확인(확인됨, 2026-12-22 20:56~20:57 KST):** 표가 바뀐 종류와 에이전트 10개 중 8개를 구독 로그인으로 하나씩 띄웠습니다. 8개 모두 5.6이 답했습니다(`visual-engineering`과 `artistry`는 첫 순서인 Fable을 뺀 경우). `plan-consultant`와 `plan-reviewer`는 실제 요청으로 확인하지 않았고, 표의 순서만 `omo doctor --models`와 지킴 시험으로 확인했습니다. 이 요청은 두 번째 패치에서 결과를 바꾸지 않는 중복 검사 하나를 빼기 직전의 엔진으로 돌았습니다. 모델을 고르는 표는 같습니다.
 - **담당 / 예정 버전 / 상태:** 작업 9f98efb3 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `host/omo-check/patches/README.md`의 "sub tasks run on Claude Opus 5.6 and Sonnet 5.6" 절, 지킴 시험 `test/unit/engine-5179-category-models.guards.ts`와 `engine-5179-table-model-missing.guards.ts`, `engine-5179-child-engine.guards.ts`, 같은 이름의 뮤테이션 감시(`test/mutation/`), 계약 시험 `test/contract/category-models.contract.test.ts`, 증거 `.omo/evidence/category-models-9f98efb3/`.
 

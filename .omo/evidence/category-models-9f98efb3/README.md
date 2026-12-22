@@ -46,10 +46,11 @@
 - 계약 시험과 재현은 가짜 제공자만 씁니다. 다른 서버로 가는 요청은 로컬 차단 서버가 거절하고 기록하며, 기록이 있으면 시험이 실패합니다. 마지막 계약 시험과 재현에서 0건입니다.
 - 이 차단을 넣기 전에 돌린 계약 시험 두 번은 가짜 구독 토큰을 실제 Claude 서버로 보냈고, 서버가 401로 거절했습니다. 진짜 로그인 정보와 유료 요청은 쓰지 않았습니다. 엔진이 `PATH`의 더 새 Claude Code를 고르고, 하위 작업 호스트가 `CLAUDE_CODE_EXECUTABLE`을 받지 않아서 생긴 일입니다. 지금 시험은 엔진 사본의 Claude Code를 가짜 제공자에 연결합니다.
 
-## 7. 구독 로그인으로 보낸 실제 요청 (20:56~20:57 KST, 종류마다 1번)
+## 7. 구독 로그인으로 보낸 실제 요청 (20:56~20:57 KST, 10개 중 8개에 1번씩)
 
 - 파일: `live-subscription-per-category.json`
 - `unspecified-high`, `writing`, 검토 에이전트 2개, `visual-engineering`, `artistry`는 `claude-opus-5-6`이, `unspecified-low`와 QA 에이전트는 `claude-sonnet-5-6`이 답했습니다. 오류 0건, 모두 구독 경로입니다. `visual-engineering`과 `artistry`는 Fable이 첫 순서라서 Fable을 빼고 확인했습니다.
+- 표가 바뀐 종류와 에이전트는 10개입니다. 나머지 2개(`plan-consultant`, `plan-reviewer`)는 실제 요청으로 확인하지 않았습니다. 표의 순서는 `doctor-after-*.txt`와 지킴 시험으로 확인했습니다.
 - 로그인은 개선 682의 방식대로 access token만 환경 변수로 넘겼습니다. 토큰이 남은 파일은 0개입니다.
 - 이 요청은 두 번째 패치의 중복 검사 하나를 빼기 직전의 엔진으로 돌았습니다(아래 8). 모델을 고르는 표는 같습니다.
 
