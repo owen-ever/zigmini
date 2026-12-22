@@ -1,0 +1,42 @@
+{
+  "case1_extra_usage_bought": {
+    "parsedWindowIds": [
+      "claude:5h",
+      "claude:7d"
+    ],
+    "parsedKeepsExtraUsage": false,
+    "usageShowsCapacity": false,
+    "isLimitLiftedEarly": false,
+    "unverifiedLimitBlock": false,
+    "gatewayTurn": {
+      "requests": 0,
+      "refusal": "AllAccountsBlockedError (pool refused locally)"
+    },
+    "personTurn": {
+      "requests": 0,
+      "refusal": "AllAccountsBlockedError (pool refused locally)"
+    }
+  },
+  "case2_window_shows_room": {
+    "isLimitLiftedEarly": true,
+    "gatewayTurn": {
+      "requests": 1,
+      "refusal": ""
+    },
+    "personTurn": {
+      "requests": 1,
+      "refusal": ""
+    }
+  },
+  "case3_no_newer_reading": {
+    "unverifiedLimitBlock": true,
+    "gatewayTurn": {
+      "requests": 0,
+      "refusal": "AllAccountsBlockedError (pool refused locally)"
+    },
+    "personTurn": {
+      "requests": 1,
+      "refusal": ""
+    }
+  }
+}

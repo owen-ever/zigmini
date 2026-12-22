@@ -341,6 +341,7 @@
 | 674 | [엔진이 30초 넘게 답하지 않을 때 작업 복구에서 생기는 문제 3건](#674-엔진이-30초-넘게-답하지-않을-때-작업-복구에서-생기는-문제-3건) | 미착수 | 미정 | 미배정 |
 | 675 | [완료 보고가 막힌 작업에서 마지막 git 보안검사 카드가 만료로 닫히면 계속 입력 대기로 남음](#675-완료-보고가-막힌-작업에서-마지막-git-보안검사-카드가-만료로-닫히면-계속-입력-대기로-남음) | 미착수 | 미정 | 미배정 |
 | 676 | [받지 못한 머지 예고 뒤에 막힌 결정 답이 하루 뒤에도 전달 중으로 남고 알림이 없음](#676-받지-못한-머지-예고-뒤에-막힌-결정-답이-하루-뒤에도-전달-중으로-남고-알림이-없음) | 미착수 | 미정 | 미배정 |
+| 678 | [Claude 추가 사용량을 충전해도 엔진 계정 풀이 막힌 계정을 초기화 시각까지 풀지 않고, 게이트웨이에서는 풀 방법이 없음](#678-claude-추가-사용량을-충전해도-엔진-계정-풀이-막힌-계정을-초기화-시각까지-풀지-않고-게이트웨이에서는-풀-방법이-없음) | 미착수(고칠 방향 결정 대기) | 미정 | 작업 3ce20281 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -2102,6 +2103,46 @@
 - **관련 항목:** 버그 648(받지 못한 머지 예고가 상태 요청을 막음, 출하됨)과 비슷하지만, 막힌 것이 상태 요청이 아니라 마지막 명령입니다. 개선 447(업데이트 뒤 끝나지 않은 작업을 게이트웨이가 점검하기)도 `pending` 명령에 다음 판정 시각이 없다고 적었습니다. 그 항목은 업데이트 뒤의 점검 기능이고, 이 버그는 업데이트 없이도 생깁니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 위 파일:줄(`v2.6.2-beta`, `971abffb7`). `~/Documents/zigmini-output/stall-watch-hunt-06eaa8a4/retest-2.6.2/`의 `hunt-table/report.md` "옛 코드에도 있는 문제" 3(시험 L), `hunt-table.log`(저장소에 넣지 않음).
+
+### 678. Claude 추가 사용량을 충전해도 엔진 계정 풀이 막힌 계정을 초기화 시각까지 풀지 않고, 게이트웨이에서는 풀 방법이 없음
+
+- **발견:** 2026-12-21 KST, 운영자 보고. 이 맥이 아니라 같은 게이트웨이 패키지를 쓰는 운영자의 다른 맥에서 생겼습니다. 그 맥에는 접속하지 않았습니다. 조사는 작업 3ce20281입니다.
+- **증상(운영자 보고):** Claude 한도를 거의 다 쓴 때에 운영자가 추가 사용량을 충전하고 다시 메시지를 보냈습니다. 채팅에 다음 오류가 나왔고, 요청은 Claude로 가지 않았습니다(계정 이름은 바꿔 적음).
+
+  ```text
+  Error: All Claude accounts for anthropic-subscription are currently blocked (rate limit or auth errors).
+  Soonest automatic retry: 2026-12-22T02:00:00.000Z.
+  <계정 1>: rate_limit until 2026-12-22T02:00:00.000Z
+  <계정 2>: rate_limit until 2026-12-23T00:44:55.464Z
+  <계정 3>: rate_limit until 2026-12-23T01:00:00.000Z
+  No request was sent: the account pool refused it locally. (retry-after-ms: 34872495)
+  ```
+
+  그 뒤에 운영자가 다시 로그인하자 "The anthropic-subscription account usage limit has been reached"가 나왔습니다. 운영자는 이것이 다른 계정으로 로그인해서 생긴 일이라고 확인했습니다. 이 부분은 조사하지 않습니다.
+- **원인 1(확인됨, 코드 흐름과 재현): 엔진은 추가 사용량을 보지 않고, 사용 창이 100%이면 막힘을 풀지 않습니다.**
+  1. 확인된 사용 한도("You've hit your limit")를 받으면 엔진은 계정을 `rate_limit`으로 막고, 한도 문구나 사용 창의 초기화 시각까지 막아 둡니다(`anthropic-subscription/failover.js:165`, `usage-limit-block.js`). 이 막힘은 계정 저장소에 남아 모든 세션이 봅니다.
+  2. 막힘을 초기화 전에 자동으로 푸는 길은 두 가지입니다.
+     - 막힘 뒤의 사용량 읽기에서 모든 사용 창이 100% 아래일 때 풉니다(`anthropic-subscription/affinity.js:60`, `:76-80`, `subscription-limits/usage-capacity.js:1-12`).
+     - 사람의 차례(person turn)에서 막힘 뒤의 사용량 읽기가 없으면 계정마다 한 번 다시 보내 봅니다(`anthropic-subscription/limit-recheck.js:33-55`, `failover.js:296-303`).
+  3. 엔진은 Claude 사용량을 5분마다 읽습니다(`subscription-limits/usage-poller.js:18`). 그런데 읽을 때 5시간 창과 주간 창만 저장하고, 응답의 `extra_usage`(추가 사용량이 보내기를 감당할 수 있는지)는 버립니다(`subscription-limits/usage-endpoints.js:75-106`). Claude SDK의 형식 설명은 `extra_usage.is_enabled`가 "추가 사용량이 보내기를 감당할 수 없는 동안 false"라고 적습니다(`@anthropic-ai/claude-agent-sdk/sdk.d.ts:6679`).
+  4. 그래서 충전한 뒤의 읽기도 5시간 창 100%로 남습니다. 첫째 길은 막히고, 막힘 뒤의 읽기가 있으므로 둘째 길도 막힙니다. 계정 풀은 초기화 시각까지 요청을 보내지 않습니다.
+  5. 엔진 설계는 이 경우를 손으로 풀게 합니다. `/claude-account unblock <계정>`이 "사용자가 잘못된 것을 아는 막힘(추가 사용량을 산 경우, 잘못 읽은 초기화)"을 풉니다(`anthropic-subscription/account-management.js:60-63`, `account-command.js:80`). 다시 로그인해도 막힘이 풀립니다(`claude-cli-login-slots.js:9-22`).
+- **원인 2(확인됨, 코드 흐름): 게이트웨이에서는 그 손 해제를 할 수 없습니다.**
+  1. 웹 「모델 계정」 화면은 막힌 계정에 "막힘" 표시만 하고, 막힘을 푸는 단추가 없습니다(`web/accounts.js:530-562`).
+  2. 게이트웨이 API에는 맥 전용 `POST /api/accounts/reset`(엔진 `account_reset`, 저장된 막힘을 지움)이 있지만 화면에서 쓰지 않습니다(`src/accounts/api.ts:169`). 앱 경로에는 이 API가 없습니다(`src/accounts/api.ts:179`).
+  3. `/claude-account unblock`은 엔진 터미널 명령이라 웹·앱 채팅에서 쓸 수 없습니다.
+- **원인 3(확인됨, 코드 흐름과 재현): 게이트웨이의 메시지는 계정 풀의 다시 보내기를 받지 못합니다.**
+  1. 계정 풀의 다시 보내기는 "사람의 차례"에만 열립니다. 엔진은 입력의 귀속이 `user`일 때만 사람의 차례로 표시합니다(`core/agent-session.js:5555`, `core/turn-origin.js:76-84`, `anthropic-subscription/index.js:67`).
+  2. 게이트웨이 연결은 `interactive_user`를 선언하지 않으므로 운영자의 메시지도 귀속이 `agent`입니다. 버그 354의 패치(`omo-5.1.79-account-hold-recheck.patch`)는 세션의 계정 보류 검사 네 곳만 고쳤고, 계정 풀의 이 표시는 고치지 않았습니다.
+  3. 그래서 사용량 읽기가 실패해 막힘 뒤의 읽기가 없을 때도, 터미널에서는 다음 메시지가 한 번 다시 보내 보지만 게이트웨이에서는 보내지 않습니다. 이번 사례는 원인 1만으로도 생깁니다. 원인 3은 같은 흐름에서 찾은 별도 틈입니다.
+- **재현(확인됨):** 엔진 `5.1.79-zgw.21`의 모듈을 가짜 계정, 가짜 사용량 응답, 고정 시계로 불렀습니다. 실제 계정과 네트워크는 쓰지 않았습니다.
+  - 충전 뒤 읽기(5시간 창 100%, `extra_usage.is_enabled` true): 읽은 창에 추가 사용량이 없고, 게이트웨이 차례와 사람의 차례 모두 요청 0번, 계정 풀 거절.
+  - 대조(5시간 창 40%): 막힘이 저절로 풀리고 두 차례 모두 요청 1번.
+  - 막힘 뒤 읽기 없음: 사람의 차례는 요청 1번, 게이트웨이 차례는 요청 0번.
+- **영향 범위:** Claude 구독 계정을 쓰는 모든 설치의 main과 작업 세션. 추가 사용량을 충전해도 초기화 시각(최대 48시간 상한)까지 Claude를 쓸 수 없습니다. 지금 운영자가 할 수 있는 일은 엔진 터미널의 `/claude-account unblock` 또는 다시 로그인뿐입니다.
+- **관련 항목:** 개선 640(계정이 모두 막혔을 때 채팅에 쉬운 안내 보이기, 같은 오류 글), 버그 420(두 계정이 모두 막힌 사례 조사), 버그 354(게이트웨이 입력의 계정 보류 다시 확인, 원인 3의 앞 작업), 버그 641(계정 막힘 뒤 예비 모델 되돌리기).
+- **담당:** 작업 3ce20281. **예정 버전:** 미정. **상태:** 미착수(고칠 방향 결정 대기).
+- **근거:** 위 파일:줄은 엔진 `5.1.79-zgw.21`의 senpi `dist/core`와 Claude SDK 형식 파일 기준, 게이트웨이 파일:줄은 origin/dev `3f19abde8` 기준입니다. 재현 스크립트와 결과: `.omo/evidence/bug678-account-block-3ce20281/repro-engine-pool.ts`, `repro-engine-pool.out.json`.
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
