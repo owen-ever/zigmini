@@ -58,9 +58,11 @@ export interface HeavyUse {
 	/**
 	 * Improvement 514 (the work-status feed contract of its plan): absent for a slot of an older copy of the
 	 * tool and from an older gateway; null when the gateway does not know the time. Held only: when the command is expected
-	 * to end. `inputChangedAt` (held) follows with todo 8.
+	 * to end.
 	 */
 	readonly expectedEndAt?: string | null;
+	/** Held only: when files in the folder of the running command first changed; null while they are as at its start. */
+	readonly inputChangedAt?: string | null;
 	/** Waiting only: the place in the queue, 1 next; when the command is expected to start; put first by the operator. */
 	readonly position?: number;
 	readonly expectedStartAt?: string | null;
@@ -134,9 +136,9 @@ function heavyOf(heavy: HeavyState | undefined, sessionId: (path: string) => str
 		if (!heavy) return undefined;
 		const { snapshot, queue } = heavy;
 		const owned = heavyOwned(snapshot, sessionPath, sessionId);
-		const holding = owned.holding.flatMap(({ pid, kind, slots, command, claimedAt }) => kind ? [{
+		const holding = owned.holding.flatMap(({ pid, kind, slots, command, claimedAt, inputChangedAt }) => kind ? [{
 			kind, slots, command, startedAt: claimedAt,
-			...(queue && claimedAt !== null ? { expectedEndAt: isoOf(queue.ends.get(pid) ?? null), basis: queue.endBases.get(pid) ?? null } : {}),
+			...(queue && claimedAt !== null ? { expectedEndAt: isoOf(queue.ends.get(pid) ?? null), basis: queue.endBases.get(pid) ?? null, inputChangedAt } : {}),
 		}] : []);
 		const waiting = owned.waiting.map(({ pid, kind, command, startedAt }) => {
 			const item = queued.get(pid);

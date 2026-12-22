@@ -499,7 +499,7 @@ test("improvement 514: the feed carries the heavy-slot total, queue positions, e
 	expect(frame.heavyCapacity).toEqual({ total: 2, used: 1, reason: "cpu_busy" });
 	const owned = {
 		holding: [{ kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 10 * MINUTE),
-			expectedEndAt: hiso(HEAVY_NOW + 20 * MINUTE), basis: { runs: 2 } }],
+			expectedEndAt: hiso(HEAVY_NOW + 20 * MINUTE), basis: { runs: 2 }, inputChangedAt: null }],
 		waiting: [{ kind: "test", command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 2 * MINUTE), position: 2, expectedStartAt: hiso(HEAVY_NOW + 20 * MINUTE),
 			basis: { runs: 2 }, prioritized: false, passedBy: 0 }],
 	};
@@ -509,6 +509,17 @@ test("improvement 514: the feed carries the heavy-slot total, queue positions, e
 		kind: "test", command: TEST_ALL, startedAt: hiso(HEAVY_NOW - MINUTE), position: 1, expectedStartAt: hiso(HEAVY_NOW), basis: null, prioritized: true, passedBy: 2,
 	}] });
 	expect(JSON.stringify(frame)).not.toContain('"pid"');
+});
+
+test("improvement 514: a card says since when the input of its running command changed, also with the switch off", () => {
+	const store = open();
+	const { work: created } = work(store, "slot owner");
+	const changed = hiso(HEAVY_NOW - 3 * MINUTE);
+	const snapshot: HeavySnapshot = { holders: [held(101, basename(created.sessionPath), 10, { inputChangedAt: changed })], waiting: [], ended: [] };
+	for (const enabled of [true, false]) {
+		const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot, { dir: slotFolder(enabled), now: () => HEAVY_NOW }).refresh();
+		expect(frame.items.find(({ id }) => id === created.id)?.heavy?.holding[0]?.inputChangedAt).toBe(changed);
+	}
 });
 
 test("improvement 514: an unknown time is an explicit null and a slot of an older copy carries none of the new fields", () => {
@@ -521,7 +532,7 @@ test("improvement 514: an unknown time is an explicit null and a slot of an olde
 	expect(frame).not.toHaveProperty("heavyCapacity");
 	expect(frame.items.find(({ id }) => id === created.id)?.heavy).toEqual({
 		holding: [
-			{ kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 10 * MINUTE), expectedEndAt: null, basis: null },
+			{ kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 10 * MINUTE), expectedEndAt: null, basis: null, inputChangedAt: null },
 			{ kind: "android", slots: ["android-1", "total-2"], command: TEST_ALL, startedAt: null },
 		],
 		waiting: [{ kind: "test", command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 2 * MINUTE), position: 1, expectedStartAt: null, basis: null, prioritized: false, passedBy: 0 }],

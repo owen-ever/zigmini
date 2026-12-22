@@ -61,3 +61,8 @@ CARD REFRESH (root, after the merge of todo 13)
 The feed was refreshed only when a slot was taken, released or waited for. A new total or reason, a new operator order and a passed expected end did not reach the cards until some other event. The capacity publisher now tells the feed after every sample, after a new order, while a sample hangs and when the switch goes off; the feed still sends only a real change.
 RED, two new guards against the old publisher: (fail) improvement 514 publisher: the cards are told after every sample, failed or not, after a new order and once when the switch goes off [2.02ms] | (fail) improvement 514 publisher: the cards are told that the file went stale while a sample hangs [1.47ms] |  22 pass |  2 fail | Ran 24 tests across 1 file. [115.00ms]
 GREEN, publisher, order, feed and queue tests:  65 pass |  0 fail | Ran 65 tests across 4 files. [1485.00ms]; tsc exit 0
+
+INPUT CHANGED (root, after the merge of todo 8)
+The feed carries inputChangedAt of a held use, and src/main.ts hands the holders to WorkRouter.notifyHeavyInputs whenever the slots change, so the owning work gets one notice per run.
+RED, feed tests before the change: (fail) improvement 514: the feed carries the heavy-slot total, queue positions, expected times and their basis [15.38ms] | (fail) improvement 514: a card says since when the input of its running command changed, also with the switch off [13.91ms] |  17 pass |  2 fail | Ran 19 tests across 1 file. [370.00ms]
+GREEN: test/unit/work-status.test.ts 19 pass, 0 fail; tsc exit 0. The call in main.ts is checked on the isolated gateway (todo 18).

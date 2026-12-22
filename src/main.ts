@@ -345,6 +345,7 @@ const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	workStatus.schedule();
 	watcher.schedule();
 	capacityPublisher.publishOrder();
+	work.notifyHeavyInputs(heavySlots.snapshot().holders);
 });
 // Improvement 514: this gateway publishes the shared heavy-slot total and the work order of waiting commands.
 const capacityPublisher = new HeavyCapacityPublisher({
