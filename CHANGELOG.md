@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix bug 688 (work a7a1f145, text and docs only): the last step of web setup, finished without a model account, now tells the user to sign in under Settings > Model accounts. The setup guide and the second Mac check (English and Korean) say the same, and the user manual no longer lists the removed sign-in notice. Why: a new user who skipped the sign-in was sent to a button at the top of the chat that 2.5.1-beta removed. Screens, buttons and behavior are unchanged.
 - Patch notes: recorded bug 688 (work b2fc395c): the last step of web setup, finished without a model account, and two guides still tell the user to press a button at the top of the chat that 2.5.1-beta removed. Found while the setup screens were checked for improvement 686. No behavior change.
 - Removed: the Notion integration (improvement 686, work b2fc395c). Why: the operator's instruction. **Notion calendar reminders and repeating reminders no longer arrive.** Nothing replaces them.
   - What is gone: the Notion client, the reminders read from Notion, the schedule command line tool (`host/schedule/cli.ts`), `/api/settings/notion-token` and `POST /api/routines/<id>/test`, the Notion section in web settings and the Notion step in web setup (setup now has three steps), the settings `ZGW_NOTION_TOKEN_FILE`, `ZGW_SCHEDULE_FILE`, `ZGW_REMIND_DEFAULT_MIN` and `ZGW_REMIND_ALLDAY_HOUR`, and the token mount in the Docker files.

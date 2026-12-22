@@ -141,7 +141,7 @@ When the gateway is ready, the browser moves on to the gateway's own setup page,
 2. Phone (optional): pick how the phone connects in "External access" (see "External access" below), then scan the app download and enrollment QR codes. If the app port was off, the gateway turns it on and restarts itself; this takes a few seconds.
 3. **Done**: **Start chatting** opens the chat.
 
-**Skip for now** skips a step. Everything here can be changed later in "Settings". Until a model account is signed in, the chat header shows a **Sign in to a model account** button.
+**Skip for now** skips a step. Everything here can be changed later in "Settings". The agent can't answer until a model account is signed in. If you skipped the sign-in, press **Settings** at the top of the chat and sign in under "Model accounts".
 
 If setup already has your consent, the license and the pinned engine, it doesn't show the setup page again. It finishes the remaining steps and opens http://127.0.0.1:8700/setup. You can run `zigmini setup` again at any time; it keeps the steps that are already done. Only one `zigmini setup` runs at a time.
 

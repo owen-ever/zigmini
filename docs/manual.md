@@ -46,7 +46,6 @@ model or saved model profiles; an installed gateway needs an update to receive i
 
 Notice lines can also show up in the header.
 
-- "모델 계정에 로그인하세요": you aren't logged in to a model account.
 - Schema notice: the agent engine's data format is newer than the gateway's.
 - New version notice: click it to open the update area in settings.
 - "세션 교체 중": a session switch is running. You can't send messages meanwhile.
