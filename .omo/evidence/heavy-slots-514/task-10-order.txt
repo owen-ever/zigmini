@@ -143,3 +143,9 @@ Contradictions / notes:
 SHORT_TEST exit=1 left=0
    GREEN, short-test.ts test/unit/heavy-slot.test.ts:  119 pass  0 fail SHORT_TEST exit=0 left=0
 2. src/heavy-input.ts: the comment of watchInput() is back above watchInput().
+
+MOVED OUT OF THE REAL SLOT FOLDER (recorded afterwards at the request of main, 2026-12-22)
+Name: ~/.zigmini/heavy-slots/.wait-21354.json, to the Trash, between 20:22:10 and 20:24:53 KST (exact time not recorded).
+Why: wait marker of the author's own queued launcher run, left when that run was stopped (bug 571 in the known-good launcher, fixed on this branch).
+Why it was the author's: its command was "bun test test/unit/heavy-slot.test.ts -t todo 16", its session was the author's own session file, its start time fits
+that run. ps found no process 21354 twice, once directly before the move. Not checked: the pid of that launcher run had not been written down.
