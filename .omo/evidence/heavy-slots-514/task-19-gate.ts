@@ -5,10 +5,11 @@
  * Runs inside ONE exclusive mutation slot of the known-good launcher, so the limit of the whole Mac holds. Everything it starts
  * takes its slot from the engine of this branch in an isolated runtime home whose capacity file says 4. The commands get the
  * clean environment without that home, so test:all reads the real security baseline by its default lookup.
- *   bun .omo/evidence/heavy-slots-514/task-19-gate.ts --out <folder> --beside <second worktree at the same commit> [--lanes 2] [--dry]
+ *   bun .omo/evidence/heavy-slots-514/task-19-gate.ts --out <folder> --beside <second worktree at the same commit> [--lanes 2] [--seed <n>] [--dry]
  * - test:all runs in the current worktree.
  * - --lanes N mutation runs at once work through every suite that the branch selects, in pieces, in the second worktree.
  *   0 when the overlap check of todo 6 failed: mutation then runs alone in slots of its own.
+ * - --seed replays the final mutation run of that seed, so the verdicts beside test:all must be those of the run alone.
  * - A unit split runs again and again in the second worktree, so that four commands are there, until test:all has ended.
  * --dry replaces the commands by short ones and checks only the slots. Exit 0 when every command passed and the slot folder
  * showed what was asked for.
@@ -21,12 +22,13 @@ import { type HeavySnapshot, isAlive, readHeavySlots } from "../../../src/heavy-
 const TOTAL = 4;
 const PIECE = 32;
 const { values } = parseArgs({
-	options: { out: { type: "string" }, beside: { type: "string" }, lanes: { type: "string", default: "2" }, dry: { type: "boolean", default: false } },
+	options: { out: { type: "string" }, beside: { type: "string" }, lanes: { type: "string", default: "2" }, seed: { type: "string" }, dry: { type: "boolean", default: false } },
 });
 if (!values.out || !values.beside) throw new Error("usage: task-19-gate.ts --out <folder> --beside <worktree> [--lanes 0|1|2] [--dry]");
 const { out, dry } = values as { out: string; dry: boolean };
 const main = process.cwd(), beside = realpathSync(values.beside), lanes = Number(values.lanes);
 if (![0, 1, 2].includes(lanes)) throw new Error("--lanes is 0, 1 or 2");
+if (values.seed !== undefined && !/^\d+$/.test(values.seed)) throw new Error("--seed is a number");
 if (!dry && process.env.ZGW_HEAVY_SLOT !== "mutation") throw new Error("run it inside an exclusive mutation slot of the known-good launcher");
 const commit = (dir: string) => Bun.spawnSync(["git", "-C", dir, "rev-parse", "HEAD"]).stdout.toString().trim();
 if (beside === realpathSync(main) || commit(main) !== commit(beside)) throw new Error("the second worktree must be another folder at the same commit");
@@ -93,7 +95,7 @@ function look(): void {
 }
 const LOOK_S = dry ? 0.25 : 5;
 
-const result: Record<string, unknown> = { task: "improvement 514 todo 19", commit: commit(main), dry, lanes, total: TOTAL, startedAt: new Date().toISOString() };
+const result: Record<string, unknown> = { task: "improvement 514 todo 19", commit: commit(main), dry, lanes, seed: values.seed ?? "fresh", total: TOTAL, startedAt: new Date().toISOString() };
 let ok = false;
 const stopAll = () => { for (const run of runs) if (run.exit === null && run.signal === null) run.proc.kill("SIGTERM"); };
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, stopAll);
@@ -107,7 +109,7 @@ try {
 		for (let next = queue.shift(); next; next = queue.shift()) {
 			const [i, names] = next;
 			await heavy(`mutation-${i + 1}`, "mutation", beside, dry ? ["sh", "-c", "sleep 1"]
-				: ["env", `ZGW_MUTATION_EVIDENCE_DIR=${join(out, "mutation")}`, "bun", "scripts/mutation-run.ts", ...names], 60).done;
+				: ["env", `ZGW_MUTATION_EVIDENCE_DIR=${join(out, "mutation")}`, ...(values.seed ? [`ZGW_MUTATION_SEED=${values.seed}`] : []), "bun", "scripts/mutation-run.ts", ...names], 60).done;
 		}
 	};
 	let testing = true;
