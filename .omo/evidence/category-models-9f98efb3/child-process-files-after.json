@@ -1,0 +1,26 @@
+{
+  "SENPI_BIN": "<engine>/@code-yeongyu/senpi/dist/cli.js",
+  "memory question, quick = anthropic/claude-haiku-5-5": {
+    "answer": "ANSWERED_BY:claude-haiku-5-5",
+    "process": [
+      "17116 node <engine>/@code-yeongyu/senpi/dist/cli.js -p --system-prompt …",
+      "17125 /opt/homebrew/bin/bun <engine>/@code-yeongyu/senpi/dist/cli.js -p --system-prompt …"
+    ]
+  },
+  "memory question, quick = anthropic/claude-sonnet-5-6": {
+    "answer": "ANSWERED_BY:claude-sonnet-5-6",
+    "process": [
+      "17511 node <engine>/@code-yeongyu/senpi/dist/cli.js -p --system-prompt …",
+      "17513 /opt/homebrew/bin/bun <engine>/@code-yeongyu/senpi/dist/cli.js -p --system-prompt …"
+    ]
+  },
+  "thread wake host": {
+    "process": [
+      "17615 /opt/homebrew/Cellar/bun/1.4.2/bin/bun <engine>/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket <temp>/h.sock --session-runtime in-process --extension <engine>/omo-ai/plugin --extension <engine>/omo-ai/plugin/extensions/omo-member.js",
+      "17625 /opt/homebrew/Cellar/bun/1.4.2/bin/bun <engine>/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix://<temp>/senpi-rpc-host-internal-d10f578b/host.sock --session-runtime in-process --extension <engine>/omo-ai/plugin --extension "
+    ],
+    "warnings": []
+  },
+  "outside": [],
+  "processesLeft": 0
+}

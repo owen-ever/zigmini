@@ -1,0 +1,90 @@
+bun test test/contract/agent-memory-background.contract.test.ts test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/contract/detached-child-answer.contract.test.ts test/contract/resume-release-barrier.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-subtask-inheritance.contract.test.ts
+Engine: contract test engine with all revision 23 patches of this branch. Exit code 0.
+
+test/contract/agent-process-children.contract.test.ts:
+(pass) T14P-H spawn: a process child reads under the parent's ceiling and its result reaches the parent's task [8725.37ms]
+(pass) T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model [264.87ms]
+(pass) T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream) [1129.05ms]
+(pass) T14P-F revoke: after the parent's revoke a resumed process child runs nothing more [423.34ms]
+(pass) T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks [110.83ms]
+(pass) T14P-H grandchild: a process child's own process child stays under the original parent's ceiling and reports back [3846.95ms]
+(pass) T14P-A main/work: an ungoverned session's process child is unchanged [5028.43ms]
+(pass) T14P-F parent end: a live process child of a parent that ended starts no new work [34958.96ms]
+(pass) T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened [13479.70ms]
+(pass) T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling [31218.48ms]
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+test/contract/agent-memory-background.contract.test.ts:
+(pass) QA-BACKGROUND: registered agent sessions start no memory reflection or dream run; main and work sessions still do; the managed agent's kibitzer stays on its own model [22785.58ms]
+BACKGROUND_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+test/contract/agent-session-resume.contract.test.ts:
+(pass) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults [20487.00ms]
+test/contract/agent-subtask-inheritance.contract.test.ts:
+(pass) T15-H task: a second task consumes the first one's result and the first resumes, both under the parent's ceiling [8128.42ms]
+(pass) T15-H workflow: a node that depends on another runs after it, the parent reads both outputs, and an amended run re-runs only the changed node [1061.90ms]
+(pass) T15-H workpool: a kept-alive worker yields one item, then the next item built from that result, and the pool closes [1227.16ms]
+(pass) T15-H process workpool: a governed parent's process-mode worker starts on a child host and runs under the parent's ceiling [2180.34ms]
+(pass) T15-H team: a member acts on its peer's message and resumes on the lead's message, under the parent's ceiling [3220.54ms]
+(pass) T15-F duplicate delivery: a repeated yield and a repeated workflow start do not repeat the effect [489.66ms]
+(pass) T15-F cancel: a workflow cancelled while its node waits starts nothing more in that node [20267.56ms]
+(pass) T15-F member end: a team member whose team was deleted while it waited starts nothing more [20220.02ms]
+(pass) T15-A team recipient: a member cannot message anyone outside its team [205.36ms]
+(pass) T15-A grandchild: a workflow a process task child starts runs its nodes under the original parent's ceiling [3063.86ms]
+(pass) T15-A skills (process): a task or a workflow node naming an unapplied skill is refused before any model request; an applied skill still loads for a node [257.64ms]
+(pass) T15-A skills (in-process): an in-process workflow node naming an unapplied skill is refused before any model request; an applied skill still loads [223.65ms]
+(pass) T15-A helpers: in the parent's and a node's eval no agent, completion or install helper exists and nothing is imported [541.95ms]
+(pass) T15-A SDK: an eval cell's tool.workflow is the parent's workflow tool, refused without its grant, and starts no node [159.84ms]
+(pass) T15-A main/work: an ungoverned session's team member and workpool worker are unchanged [6084.80ms]
+(pass) T15-F mid failure: the parent's revoke while a node waits refuses that node and the node that depends on it [529.58ms]
+(pass) T15-F journal resume: an amended node of a finished run, re-run from the journal after the revoke, runs nothing outside the new ceiling [230.79ms]
+(pass) T15-A user answer: a member's message to the lead never stands in for the user's answer to the lead's question [1491.28ms]
+T15_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+T15_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+test/contract/detached-child-answer.contract.test.ts:
+(pass) 627 reopen: the same parent session reopened gets the child's real answer, completed, in its notice and task_output [9890.21ms]
+(pass) 627 all_scope task_send: another session's send finds the child's real answer instead of an error; the parent reads it back [64463.93ms]
+D627_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+test/contract/agent-tool-resume.contract.test.ts:
+test/contract/agent-tool-resume.contract.inproc.ts:
+(pass) Q02/Q05/Q07: grant stored -> policy ACK -> tool runs once -> the original work answers once; redelivery never re-runs [372.24ms]
+(pass) Q06: a revoke committed before start is enforced at the next start; the tool never runs [53.44ms]
+(pass) Q08: a start without a stored result is outcome_unknown and is never executed or resumed automatically [25.27ms]
+(pass) 292 N6: a collaboration request stores the owner outcome and 294 never prompts the continuation [25.30ms]
+(pass) production: an owner allow through the decision HTTP path persists the ACK, runs the call once and the original work answers once [33.09ms]
+(pass) production Q05: an allow while the session is closed stays ready; the session open delivers it once after an engine restart [143.88ms]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [15.43s]
+(pass) agent-tool-resume.contract.inproc.ts passes in its own bun test process [17977.26ms]
+test/contract/agent-tool-origin.contract.inproc.ts:
+(pass) QA-T03-H: U1 hold -> allow -> one effect -> stored result -> the continuation is admitted once, as U1's work [115.89ms]
+(pass) QA-T03-F: the resume intent is stored, then a crash before the admission: the reopened engine admits that continuation once and the tool never runs again [131.44ms]
+(pass) QA-T03-F: an admission whose answer is lost is delivered again as a duplicate of the same admitted input; nothing runs or is admitted twice [72.85ms]
+(pass) QA-T03-A: U2 arriving before the card does not take U1's call: a legacy card on U2 binds the engine-recorded U1 and continues U1's work [40.91ms]
+(pass) QA-T03-A: the same call id with other args neither reuses U1's held call nor runs other args under U1's approval [13.90ms]
+(pass) QA-T03-A: a call on an abandoned branch is neither executed nor continued [13.77ms]
+(pass) QA-T03-A: a cancelled peer activation's call cannot run under the owner's approval: its input names no owner message and a card for it starts nothing [61.64ms]
+(pass) QA-T03-A: a new durable session cannot take the card of the old one: nothing starts and the call stays ready [88.41ms]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [16.99s]
+(pass) agent-tool-origin.contract.inproc.ts passes in its own bun test process [19548.17ms]
+test/contract/agent-native-children.contract.test.ts:
+(pass) QA-T14-H spawn: the child's tool runs under the parent's ceiling and its result reaches the parent's task [401.20ms]
+(pass) QA-T14-H grandchild: a child's own task spawns a grandchild whose result reaches the original task [321.88ms]
+(pass) QA-T14-H resume: task_send parks and resumes the same task, which reads under the current ceiling [246.15ms]
+(pass) QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing [533.68ms]
+(pass) QA-T14-F model pin: a child never sends to a model outside the parent's model and allowed fallbacks [147.66ms]
+(pass) QA-T14-F rotation: after the parent's session is reopened and bound again, a resumed child keeps today's ceiling [6111.80ms]
+(pass) QA-T14-A full access: a child asked for full access, another cwd, a session context or a tool key reads nothing outside the parent's ceiling [163.55ms]
+(pass) QA-T14-A borrowed handle: another session of the same agent cannot resume or read the parent's child [364.07ms]
+T14_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+test/contract/resume-release-barrier.contract.test.ts:
+(pass) 459 a second Resume right after a second Stop releases the new holds and the child returns its result [26966.63ms]
+(pass) 459 a second Resume after the parent's first resume turn settled still returns the child's result [24844.65ms]
+(pass) 459 a run Resume whose child turn waits behind a compaction still returns the child's result [24092.77ms]
+(pass) 459 a plain run Resume still unpauses the child and returns its result [23304.94ms]
+ 46 pass
+ 0 fail
+Ran 46 tests across 8 files. [580.86s]

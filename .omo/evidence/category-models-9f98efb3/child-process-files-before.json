@@ -1,0 +1,26 @@
+{
+  "SENPI_BIN": "<engine>/@code-yeongyu/senpi/dist/bundle/cli.js",
+  "memory question, quick = anthropic/claude-haiku-5-5": {
+    "answer": "ANSWERED_BY:claude-haiku-5-5",
+    "process": [
+      "17811 node <engine>/@code-yeongyu/senpi/dist/bundle/cli.js -p --system-prompt …",
+      "17813 /opt/homebrew/bin/bun <engine>/@code-yeongyu/senpi/dist/bundle/cli.js -p --system-prompt …"
+    ]
+  },
+  "memory question, quick = anthropic/claude-sonnet-5-6": {
+    "answer": "ANSWERED_BY:claude-sonnet-5-6",
+    "process": [
+      "17947 node <engine>/@code-yeongyu/senpi/dist/bundle/cli.js -p --system-prompt …",
+      "17957 /opt/homebrew/bin/bun <engine>/@code-yeongyu/senpi/dist/bundle/cli.js -p --system-prompt …"
+    ]
+  },
+  "thread wake host": {
+    "process": [
+      "17980 /opt/homebrew/Cellar/bun/1.4.2/bin/bun <temp>/agent/runtime/9d920c57d96398c7-ab5d3bdd6dd1/dist/bundle/host-supervisor.js --internal-rpc-host-supervisor --socket <temp>/h.sock --session-runtime in-process --extension <engine>/omo-ai/plugin --extension <en",
+      "17999 /opt/homebrew/Cellar/bun/1.4.2/bin/bun <temp>/agent/runtime/9d920c57d96398c7-ab5d3bdd6dd1/dist/bundle/cli.js --mode rpc --multi-session --listen unix://<temp>/senpi-rpc-host-internal-c1c6e3cf/host.sock --session-runtime in-process --extension <engine>/om"
+    ],
+    "warnings": []
+  },
+  "outside": [],
+  "processesLeft": 0
+}

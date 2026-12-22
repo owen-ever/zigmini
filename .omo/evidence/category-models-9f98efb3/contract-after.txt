@@ -1,0 +1,25 @@
+(pass) 687 API key install: unspecified-high runs on Claude Opus 5.6 and unspecified-low on Claude Sonnet 5.6 [14526.71ms]
+(pass) 687 a provider that does not list 5.6 keeps running on Claude Opus 5.5 [7115.08ms]
+(pass) 687 a category model the user wrote in omo.json is asked instead of 5.6 [4860.53ms]
+(pass) 687 no such model: a sub task on the table's Opus 5.6 is answered by 5.5, in its own process and in the parent's [9288.94ms]
+(pass) 687 no such model on the Claude subscription lane: Claude Code's model_not_found is answered by 5.5 too [10032.56ms]
+(pass) 687 no such model: a workpool worker, which the engine never starts again on another model, goes on with 5.5 too [5233.74ms]
+(pass) 687 no such model: a model named in the task call still ends with the error [1905.25ms]
+(pass) 687 a sub task recorded before the mark existed opens again and keeps the old rule [7832.23ms]
+C687_CONTRACT_CLEANUP {"processesLeft":0,"removed":true}
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [69.61s]
+
+What each child asked the fake provider for (model:HTTP status) and its transcript turns:
+{"target":"unspecified-high","asked":["claude-opus-5-6:200"],"turns":["anthropic/claude-opus-5-6:stop"]}
+{"target":"unspecified-low","asked":["claude-sonnet-5-6:200"],"turns":["anthropic/claude-sonnet-5-6:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["opencode/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["anthropic/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-6:404","claude-opus-5-5:200"],"turns":["anthropic/claude-opus-5-6:error","anthropic/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-6:404","claude-opus-5-5:200"],"turns":["anthropic/claude-opus-5-6:error","anthropic/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-6:404","claude-opus-5-6:404","claude-opus-5-5:200"],"turns":["anthropic-subscription/claude-opus-5-6:error","anthropic-subscription/claude-opus-5-5:stop"]}
+{"target":"workpool","asked":["claude-opus-5-6:404","claude-opus-5-5:200"]}
+{"target":{"subagent_type":"explore","model":"anthropic/claude-opus-5-6"},"asked":["claude-opus-5-6:404"],"turns":["anthropic/claude-opus-5-6:error"]}
+{"target":"unspecified-high","asked":["claude-opus-5-6:200"],"turns":["anthropic/claude-opus-5-6:stop"]}
+{"target":"old record"}
