@@ -3104,7 +3104,7 @@ test("work 3680071a: the work session's zgw_merge tool posts the merge operation
 	taskControl(api as never);
 	expect([...tools.keys()].sort()).toEqual(["zgw_merge", "zgw_work_report"]);
 	const posted: unknown[] = [];
-	const server = Bun.serve({ port: 0, fetch: async (req) => { posted.push(await req.json()); return Response.json({ granted: true }); } });
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async (req) => { posted.push(await req.json()); return Response.json({ granted: true }); } });
 	const dir = mkdtempSync(join(tmpdir(), "zgw-merge-tool-"));
 	const env = { url: process.env.ZGW_WORK_URL, home: process.env.ZIGMINI_HOME };
 	try {

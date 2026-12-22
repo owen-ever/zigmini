@@ -24,6 +24,7 @@ function wav(data: number[]): Uint8Array<ArrayBuffer> {
 
 const received: Record<string, unknown>[] = [];
 const server = Bun.serve({
+	hostname: "127.0.0.1",
 	port: 0,
 	async fetch(req) {
 		if (new URL(req.url).pathname !== "/v1/audio/speech") return new Response("nope", { status: 404 });
