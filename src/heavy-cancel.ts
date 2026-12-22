@@ -6,10 +6,14 @@
  * read, which means a copy from before 514 (it skips dot files): the canceller removes it and says so. reap() removes
  * cancel files of dead pids. The canceller never sends a signal.
  *
- * Owner: the caller's session file name is the command's `session`, or the command's `root` (bug 558: run by a sub-task)
- * is the caller's root or the caller's own session id. A caller without a session (the operator in a terminal) must name
- * a pid and may cancel any. Exit status: 0 every target took the cancel, 1 a target did not (older copy), 2 nothing to
- * cancel or no pid outside a session, 4 the caller does not own a target (then no file is written).
+ * Without a pid a session cancels only the commands of its own session file (review F2/F4): never a sibling sub-task's and,
+ * from a root session, never its sub-tasks'. With a pid the owner check below applies: the caller's session file name is
+ * the command's `session`, or the command's `root` (bug 558: run by a sub-task) is the caller's root or the caller's own
+ * session id. A caller without a session (the operator in a terminal) must name a pid and may cancel any. A target that
+ * ended before it read its file (its slot or wait marker of that request is gone; a reused pid does not matter) has
+ * already stopped: the file is removed and it counts as done. Exit status: 0 every target took the cancel or had ended, 1 a
+ * target did not (older copy), 2 nothing to cancel or no pid outside a session, 4 the caller does not own a target (then
+ * no file is written).
  */
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -30,6 +34,10 @@ const TEXT = {
 	taken: {
 		ko: "헤비슬롯 명령 {pid}이(가) 취소를 받았습니다. 명령 트리 전체를 멈춥니다.",
 		en: "Heavy slot command {pid} took the cancel and stops its whole command tree.",
+	},
+	ended: {
+		ko: "헤비슬롯 명령 {pid}은(는) 취소를 읽기 전에 이미 끝났습니다.",
+		en: "Heavy slot command {pid} had already ended before it read the cancel.",
 	},
 	oldCopy: {
 		ko: "헤비슬롯 명령 {pid}이(가) 취소를 처리하지 않았습니다(옛 복사본).",
@@ -58,6 +66,10 @@ export function takeCancel(dir: string, pid: number): boolean {
 
 interface Caller { readonly file: string | null; readonly id: string | null; readonly root: string | null }
 
+/**
+ * The owner check of an explicit pid. It differs from heavyOwned() (src/heavy-slots.ts), the card view, on purpose: that view
+ * gives a sub-task's commands to its root's card, so a sub-task asking it would not find its own commands.
+ */
 function owns(caller: Caller, target: Pick<HeavyWait, "session" | "root">): boolean {
 	if (caller.file === null) return true;
 	return target.session === caller.file || (target.root !== null && (target.root === caller.root || target.root === caller.id));
@@ -88,7 +100,7 @@ export async function cancelHeavy(dir: string, target: number | null, options: C
 		return 2;
 	}
 	const { holders, waiting } = readHeavySlots(dir, options.alive ?? isAlive);
-	const commands = [...holders, ...waiting].filter((command) => target === null ? owns(caller, command) : command.pid === target);
+	const commands = [...holders, ...waiting].filter((command) => target === null ? command.session === caller.file : command.pid === target);
 	if (commands.length === 0) {
 		notice(say(lang, "none"));
 		return 2;
@@ -100,15 +112,26 @@ export async function cancelHeavy(dir: string, target: number | null, options: C
 	const pids = [...new Set(commands.map(({ pid }) => pid))];
 	for (const pid of pids) writeFileSync(cancelFile(dir, pid), JSON.stringify({ at: new Date(now()).toISOString(), session: caller.file }));
 	const deadline = now() + (options.waitMs ?? CANCEL_WAIT_MS);
+	const requests = new Map(commands.map(({ pid, startedAt }) => [pid, startedAt]));
+	const present = (pid: number) => {
+		const now = readHeavySlots(dir, options.alive ?? isAlive);
+		return [...now.holders, ...now.waiting].some((command) => command.pid === pid && command.startedAt === requests.get(pid));
+	};
+	const ended = new Set<number>();
 	let unread = pids;
 	for (;;) {
 		unread = unread.filter((pid) => existsSync(cancelFile(dir, pid)));
+		for (const pid of unread.filter((pid) => !present(pid))) {
+			ended.add(pid);
+			rmSync(cancelFile(dir, pid), { force: true });
+		}
+		unread = unread.filter((pid) => !ended.has(pid));
 		if (unread.length === 0 || now() >= deadline) break;
 		await sleep(options.pollMs ?? CANCEL_POLL_MS);
 	}
 	for (const pid of pids) {
 		if (unread.includes(pid)) rmSync(cancelFile(dir, pid), { force: true });
-		notice(say(lang, unread.includes(pid) ? "oldCopy" : "taken", pid));
+		notice(say(lang, ended.has(pid) ? "ended" : unread.includes(pid) ? "oldCopy" : "taken", pid));
 	}
 	return unread.length > 0 ? 1 : 0;
 }

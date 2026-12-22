@@ -113,6 +113,11 @@ export function estimate(history: readonly DurationLine[], kind: string, key: st
 	return runs.length < MIN_HISTORY_RUNS ? null : { ms: median(runs), maxMs: runs.at(-1)!, basis: { runs: runs.length } };
 }
 
+/** The expected time of one command, waiting or running: by its change size, else by its past runs, else unknown. */
+export function commandEstimate(history: readonly DurationLine[], command: Pick<Waiter, "kind" | "key" | "files">): Estimate | null {
+	return estimateBySize(command.kind, command.files) ?? estimate(history, command.kind, command.key);
+}
+
 /** Operator decision, 2026-12-09: the time of a mutation run follows how much changed, not its earlier runs. */
 export function estimateBySize(kind: string, files: number | null): Estimate | null {
 	if (kind !== "mutation" || !files) return null;
@@ -143,7 +148,7 @@ export function rank(waiters: readonly Waiter[], history: readonly DurationLine[
 		const known = entry?.startedAt === waiter.startedAt ? entry : undefined;
 		return {
 			...waiter, createdAt: known?.createdAt ?? null, priority: known?.priority ?? null,
-			estimate: estimateBySize(waiter.kind, waiter.files) ?? estimate(history, waiter.kind, waiter.key),
+			estimate: commandEstimate(history, waiter),
 		};
 	});
 	const first = placed.filter((waiter) => waiter.priority !== null).sort((a, b) => compare(a.priority!, b.priority!) || compareBase(a, b));

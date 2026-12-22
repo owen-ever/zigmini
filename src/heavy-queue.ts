@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { type Capacity, kindCap, readCapacity } from "./heavy-capacity.ts";
 import {
-	type Basis, type DurationLine, type Estimate, estimate, estimateBySize, type Holder, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule,
+	type Basis, commandEstimate, type DurationLine, type Estimate, type Holder, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule,
 	waiterOf,
 } from "./heavy-schedule.ts";
 import { EXCLUSIVE_KINDS, type HeavyHolder, type HeavySnapshot, type HeavyWait, isKind } from "./heavy-slots.ts";
@@ -47,7 +47,7 @@ function holderOf(dir: string, { pid, kind, slots, command, claimedAt }: HeavyHo
 	const slot = kind === null ? undefined : slots.find((name) => name.startsWith(`${kind}-`));
 	if (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };
 	const { key, files } = waiterOf({ pid, kind, command, startedAt: null }, readRunOrder(join(dir, slot, SLOT_ORDER_FILE)));
-	return { pid, kind, claimedAt: claimed, estimate: estimateBySize(kind, files) ?? estimate(history, kind, key) };
+	return { pid, kind, claimedAt: claimed, estimate: commandEstimate(history, { kind, key, files }) };
 }
 
 /**

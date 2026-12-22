@@ -6,7 +6,8 @@ import type { Guard } from "../fixtures/mutation.ts";
 import { heavyQueue } from "../../src/heavy-queue.ts";
 import { appendDuration, commandKey, readDurations, readRunOrder, runOrderName, writeWorkOrder } from "../../src/heavy-schedule.ts";
 import { reasonWord } from "../../src/heavy-words.ts";
-import { HEAVY_LIMIT_MS, readHeavySlots, slotRun, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
+import { endRecordName, HEAVY_LIMIT_MS, readHeavySlots, slotInfo, slotRun, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
+import * as before514 from "../fixtures/heavy-slots-481993b38.ts";
 import { turn } from "../../src/heavy-turn.ts";
 import type { Modules } from "./heavy-slot.guards.ts";
 
@@ -110,6 +111,30 @@ async function withHangingGit(dir: string, body: () => Promise<void>): Promise<v
 			try { process.kill(pid, "SIGKILL"); } catch { /* already gone */ }
 		}
 	}
+}
+
+/** A git work tree with one committed file, t.txt. */
+function repository(dir: string): string {
+	const root = join(dir, "repo");
+	mkdirSync(root);
+	writeFileSync(join(root, "t.txt"), "1\n");
+	for (const args of [["init", "-q"], ["add", "t.txt"], ["commit", "-q", "-m", "fixture"]]) {
+		const result = Bun.spawnSync(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args]);
+		strictEqual(result.exitCode, 0, `git ${args[0]}: ${result.stderr.toString()}`);
+	}
+	return root;
+}
+
+function living(file: string): number[] {
+	const pids = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").map(Number) : [];
+	return pids.filter((pid) => {
+		try {
+			process.kill(pid, 0);
+			return true;
+		} catch {
+			return false;
+		}
+	});
 }
 
 async function within<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
@@ -393,8 +418,8 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		q.release(11);
 		q.release(12);
 		await q.until(() => q.claims.length === 1);
-		deepStrictEqual([q.claims, q.notices.filter(([, line]) => line.startsWith("HEAVY_ORDER_UNWRITABLE")).length, existsSync(join(q.dir, runOrderName(21)))],
-			[[21], 1, false]);
+		deepStrictEqual([q.claims, q.notices.filter(([, line]) => line.startsWith("HEAVY_ORDER_UNWRITABLE")).length, existsSync(join(q.dir, runOrderName(21))),
+			existsSync(join(q.dir, ".wait-21.order.tmp"))], [[21], 1, false, false]);
 	}) },
 	{ name: "514 B: a record that cannot be written at an overtake is told once and the waiter still gets its slot", run: ({ hs }) => withQueue(hs, async (q) => {
 		q.hold(11);
@@ -409,7 +434,103 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		}
 		q.release(32);
 		await q.until(() => q.claims.length === 1);
-		deepStrictEqual([q.claims, q.notices.filter(([, line]) => line.startsWith("HEAVY_ORDER_UNWRITABLE")).length], [[21], 1]);
+		deepStrictEqual([q.claims, q.notices.filter(([, line]) => line.startsWith("HEAVY_ORDER_UNWRITABLE")).length, existsSync(join(q.dir, ".wait-21.order.tmp"))],
+			[[21], 1, false]);
+	}) },
+	{ name: "514 F4: without --limit the parser gives no limit, so a run without a slot has none; a given --limit stays", run: ({ hs }) => {
+		const limitOf = (args: string[]) => { const parsed = hs.parseArgs(args); return "limitMs" in parsed ? parsed.limitMs : "error"; };
+		deepStrictEqual([limitOf(["run", "build", "--", "make"]), limitOf(["run", "build", "--limit", "5", "--", "make"])], [null, 300_000]);
+	} },
+	{ name: "514 F4: one exclusive run that holds every total slot counts as all of them in the wait line", run: ({ hs }) => withDir(async (dir) => {
+		const all = () => true;
+		writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total: 4, ceiling: 8, reason: "normal", at: iso(NOW), pid: 1 }));
+		for (const name of ["total-1", "total-2", "total-3", "total-4", "mutation-1"]) {
+			mkdirSync(join(dir, name));
+			writeFileSync(join(dir, name, "pid"), "71\n");
+		}
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const waiting = hs.acquire(dir, "test", { pid: 72, alive: all, now: () => NOW, notice: (line) => { notices.push(line); stop.resolve("SIGTERM"); }, stop: stop.promise,
+			sleep: () => new Promise<void>(() => {}) }, info(72, "test", NOW)).then(() => "claimed", (error: Error) => error.name);
+		strictEqual(await waiting, "HeavyStopped");
+		deepStrictEqual(notices.map((line) => /\d+\/\d+/.exec(line)?.[0]), ["4/4"]);
+	}) },
+	{ name: "514 F2: reap removes the record temp file of a dead waiter and keeps a live one's", run: ({ hs }) => withDir((dir) => {
+		for (const name of [".wait-41.order.tmp", ".wait-42.order.tmp"]) writeFileSync(join(dir, name), "{}");
+		hs.reap(dir, (pid) => pid === 42);
+		deepStrictEqual(readdirSync(dir), [".wait-42.order.tmp"]);
+	}) },
+	{ name: "514 F2: an end record that cannot be written is told once; the status, the history line and the release stay", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		mkdirSync(join(slots, endRecordName(iso(NOW), process.pid).replace(/\.json$/, ".tmp")), { recursive: true });
+		const notices: string[] = [];
+		const status = await within(hs.runHeavy("test", ["sh", "-c", "exit 4"], { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, now: () => NOW,
+			notice: (line) => notices.push(line) }), 10_000, "the run did not end");
+		deepStrictEqual([status, notices.filter((line) => line.startsWith("HEAVY_END_FAILED")).length, readDurations(slots).length,
+			readdirSync(slots).filter((name) => !name.startsWith("."))], [4, 1, 1, []]);
+	}) },
+	{ name: "514 F2: an input mark that cannot be written ends only the input check; the status, end record and slot stay right", run: ({ hs }) => withDir(async (dir) => {
+		const root = repository(dir);
+		const slots = join(dir, "slots");
+		const blocker = join(slots, "test-1", "input-changed.json.tmp");
+		const notices: string[] = [];
+		const status = await within(hs.runHeavy("test", ["sh", "-c", `mkdir -p "${blocker}"; echo y >> "${join(root, "t.txt")}"; sleep 0.5; exit 3`], {
+			env: { PATH: process.env.PATH }, dir: slots, cwd: root, inputCheckMs: 20, notice: (line) => notices.push(line),
+		}), 10_000, "the run did not end");
+		deepStrictEqual([status, notices.filter((line) => line.startsWith("HEAVY_INPUT_FAILED")).length, readHeavySlots(slots, () => false).ended.length,
+			readdirSync(slots).filter((name) => !name.startsWith("."))], [3, 1, 1, []]);
+	}) },
+	{ name: "514 F2: a cancel poll that fails is told once and goes on; the status, end record and slot stay right", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		mkdirSync(join(slots, `.cancel-${process.pid}`, "x"), { recursive: true });
+		const notices: string[] = [];
+		const status = await within(hs.runHeavy("test", ["sh", "-c", "sleep 0.3; exit 3"], {
+			env: { PATH: process.env.PATH }, dir: slots, cwd: dir, cancelPollMs: 20, notice: (line) => notices.push(line),
+		}), 10_000, "the run did not end");
+		deepStrictEqual([status, notices.filter((line) => line.startsWith("HEAVY_CANCEL_FAILED")).length, readHeavySlots(slots, () => false).ended.length,
+			readdirSync(slots).filter((name) => !name.startsWith("."))], [3, 1, 1, []]);
+	}) },
+	{ name: "514 F2: a git that never answers is killed at its limit, so no check leaves a git process behind, also after stop", run: ({ hs }) => withDir(async (dir) => withHangingGit(dir, async () => {
+		const pids = join(dir, "git-pids");
+		const watch = hs.watchInput(dir, join(dir, "marker"), { intervalMs: 600_000, gitLimitMs: 100 });
+		await within(watch.ready, 3_000, "the first state waited for the git");
+		const left = [living(pids).length];
+		for (let i = 0; i < 3; i++) {
+			await within(watch.check(), 3_000, "a check waited for the git");
+			left.push(living(pids).length);
+		}
+		watch.stop();
+		await watch.check();
+		left.push(living(pids).length);
+		ok(readFileSync(pids, "utf8").trim().split("\n").length >= 4, "the fake git was not called");
+		deepStrictEqual(left, [0, 0, 0, 0, 0]);
+	})) },
+	{ name: "514 F2: a gateway from before 514 reads the new engine's holder and waiter records the same way", run: ({ hs }) => withDir(async (dir) => {
+		const all = () => true;
+		writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total: 1, ceiling: 8, reason: "normal", at: new Date().toISOString(), pid: 1 }));
+		// The records as runHeavy builds them (slotInfo), so a change of their keys shows here.
+		const record = (pid: number) => slotInfo("test", ["job", String(pid)], {}, new Date());
+		const holder = await hs.acquire(dir, "test", { pid: 61, alive: all, notice: () => {}, key: "k1" }, record(61), 60_000);
+		writeFileSync(join(dir, "test-1", "input-changed.json"), JSON.stringify({ at: new Date().toISOString() }));
+		for (const name of [".durations.jsonl", ".work-order.json", ".cancel-63"]) writeFileSync(join(dir, name), "{}");
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const slept = Promise.withResolvers<void>();
+		const waiting = hs.acquire(dir, "test", { pid: 62, alive: all, notice: () => {}, key: "k2", stop: stop.promise,
+			sleep: () => { slept.resolve(); return new Promise<void>(() => {}); } }, record(62)).then(() => "claimed", (error: Error) => error.name);
+		await slept.promise;
+		try {
+			ok(existsSync(join(dir, "test-1", "order.json")) && existsSync(join(dir, "test-1", "run.json")) && existsSync(join(dir, runOrderName(62))), readdirSync(dir).join(","));
+			const old = before514.readHeavySlots(dir, all, Date.now());
+			const now = readHeavySlots(dir, all, Date.now());
+			const same = <T extends object>(older: T, newer: object) => Object.fromEntries(Object.keys(older).map((key) => [key, (newer as Record<string, unknown>)[key]]));
+			deepStrictEqual([old.holders.length, old.waiting.length, old.holders[0]?.command, old.waiting[0]?.command], [1, 1, "job 61", "job 62"]);
+			deepStrictEqual(old.holders[0], same(old.holders[0]!, now.holders[0]!));
+			deepStrictEqual(old.waiting[0], same(old.waiting[0]!, now.waiting[0]!));
+		} finally {
+			stop.resolve("SIGTERM");
+			strictEqual(await waiting, "HeavyStopped");
+			holder.release();
+		}
 	}) },
 	{ name: "514: texts name the command the caller used, and the English refusal reads right", run: ({ hs }) => {
 		const repo = hs.parseArgs(["go"], "en");
