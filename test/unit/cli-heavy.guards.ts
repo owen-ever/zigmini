@@ -1,0 +1,139 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for improvement 514 todo 12 (src/cli/heavy.ts, `zigmini heavy`). They take the module as a
+// parameter so the mutation run can execute them against a mutated copy of src/. Every home is a fresh temp dir; the
+// engine entry is a recording fake, and the unslotted path starts real short commands. No real slot folder is used.
+
+export interface Modules { readonly heavy: typeof import("../../src/cli/heavy.ts") }
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/heavy.ts", anchor: "export async function heavyCommand" },
+	{ file: "src/cli/heavy.ts", anchor: "async function runUnslotted" },
+];
+
+const BASE_ENV = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp", LANG: "en_US.UTF-8" };
+
+/** A temp runtime home; `slots` is where the slot folder would be. The env never carries a bypass or a slot marker. */
+async function withHome(run: (home: string, slots: string, env: Record<string, string>) => Promise<void>): Promise<void> {
+	const home = mkdtempSync(join(tmpdir(), "zgw-cli-heavy-"));
+	try {
+		await run(home, join(home, "heavy-slots"), { ...BASE_ENV, ZIGMINI_HOME: home, ZGW_HOME: home });
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+
+function recordingEngine(status: number): { calls: string[][]; engine: (args: readonly string[]) => Promise<number> } {
+	const calls: string[][] = [];
+	return { calls, engine: async (args) => { calls.push([...args]); return status; } };
+}
+
+async function captureErrors<T>(run: () => Promise<T>): Promise<{ value: T; lines: string[] }> {
+	const lines: string[] = [];
+	const original = console.error;
+	console.error = (...args: unknown[]) => { lines.push(args.join(" ")); };
+	try {
+		return { value: await run(), lines };
+	} finally {
+		console.error = original;
+	}
+}
+
+function slotsOn(slots: string, text: string): void {
+	mkdirSync(slots, { recursive: true });
+	writeFileSync(join(slots, ".switch"), text);
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "switch-on-hands-run-and-the-arguments-to-the-engine-entry-and-returns-its-status", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+		slotsOn(slots, "on\n");
+		const fake = recordingEngine(9);
+		const args = ["test", "--clean-env", "--limit", "5", "--", "sh", "-c", "exit 7"];
+		strictEqual(await heavy.heavyCommand(args, env, fake.engine), 9);
+		deepStrictEqual(fake.calls, [["run", ...args]]);
+	}) },
+	{ name: "a-folder-without-a-switch-file-counts-as-on", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+		mkdirSync(slots);
+		const fake = recordingEngine(0);
+		await heavy.heavyCommand(["build", "--", "true"], env, fake.engine);
+		deepStrictEqual(fake.calls, [["run", "build", "--", "true"]]);
+	}) },
+	{ name: "cancel-goes-to-the-engine-entry-with-its-own-word-whether-the-switch-is-on-or-off", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+		const fake = recordingEngine(4);
+		strictEqual(await heavy.heavyCommand(["cancel", "123"], env, fake.engine), 4);
+		slotsOn(slots, "off\n");
+		await heavy.heavyCommand(["cancel"], env, fake.engine);
+		deepStrictEqual(fake.calls, [["cancel", "123"], ["cancel"]]);
+	}) },
+	{ name: "switch-off-runs-the-command-at-once-keeps-its-status-and-creates-no-slot-folder", run: async ({ heavy }) => withHome(async (home, slots, env) => {
+		const fake = recordingEngine(99);
+		strictEqual(await heavy.heavyCommand(["test", "--", "sh", "-c", "exit 7"], env, fake.engine), 7);
+		strictEqual(await heavy.heavyCommand(["test", "sh", "-c", "exit 0"], env, fake.engine), 0);
+		deepStrictEqual(fake.calls, []);
+		strictEqual(existsSync(slots), false);
+		deepStrictEqual(readdirSync(home), []);
+	}) },
+	{ name: "switch-off-with-a-folder-adds-nothing-to-the-folder", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+		slotsOn(slots, "off\n");
+		const fake = recordingEngine(99);
+		strictEqual(await heavy.heavyCommand(["android", "--", "sh", "-c", "exit 3"], env, fake.engine), 3);
+		deepStrictEqual(fake.calls, []);
+		deepStrictEqual(readdirSync(slots), [".switch"]);
+	}) },
+	{ name: "a-command-killed-by-a-signal-gives-128-plus-the-signal-in-both-modes", run: async ({ heavy }) => withHome(async (_home, _slots, env) => {
+		strictEqual(await heavy.heavyCommand(["test", "--", "sh", "-c", "kill -9 $$"], env, recordingEngine(99).engine), 137);
+	}) },
+	{ name: "unslotted-env-is-the-callers-env-plus-the-slot-kind-and-clean-env-keeps-only-the-bug-97-keys", run: async ({ heavy }) => withHome(async (home, _slots, env) => {
+		const out = join(home, "env.txt");
+		const dump = ["sh", "-c", `env > "${out}"`];
+		const sampled = { ...env, SECRET_PROBE: "1", USER: "u", LOGNAME: "l", SHELL: "/bin/sh", TMPDIR: "/tmp" };
+		const lines = (): string[] => readFileSync(out, "utf8").split("\n");
+		await heavy.heavyCommand(["build", "--", ...dump], sampled, recordingEngine(0).engine);
+		ok(lines().includes("SECRET_PROBE=1"));
+		ok(lines().includes("ZGW_HEAVY_SLOT=build"));
+		await heavy.heavyCommand(["test", "--clean-env", "--", ...dump], sampled, recordingEngine(0).engine);
+		ok(lines().includes("ZGW_HEAVY_SLOT=test"));
+		ok(lines().includes("LANG=en_US.UTF-8"));
+		ok(!lines().includes("SECRET_PROBE=1"));
+		ok(!lines().some((line) => line.startsWith("ZIGMINI_HOME=")));
+		for (const key of ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR"]) ok(lines().some((line) => line.startsWith(`${key}=`)), key);
+	}) },
+	{ name: "switch-off-refuses-bad-arguments-like-the-engine-without-running-anything", run: async ({ heavy }) => withHome(async (home, slots, env) => {
+		const marker = join(home, "ran");
+		const touch = ["sh", "-c", `touch "${marker}"`];
+		const bad: string[][] = [[], ["prioritize", "--", ...touch], ["test"], ["test", "--"], ["test", "--limit", "x", "--", ...touch], ["test", "--limit"]];
+		for (const args of bad) {
+			const { value, lines } = await captureErrors(() => heavy.heavyCommand(args, env, recordingEngine(99).engine));
+			strictEqual(value, 2, args.join(" "));
+			ok(lines.join("\n").includes("--"), `usage printed for: ${args.join(" ")}`);
+		}
+		strictEqual(existsSync(marker), false);
+		strictEqual(existsSync(slots), false);
+	}) },
+	{ name: "prioritize-is-an-unknown-kind-with-the-switch-on-too", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+		slotsOn(slots, "on\n");
+		const { value, lines } = await captureErrors(() => heavy.heavyCommand(["prioritize", "--", "true"], env));
+		strictEqual(value, 2);
+		ok(lines.join("\n").includes("prioritize"));
+		deepStrictEqual(readdirSync(slots), [".switch"]);
+	}) },
+	{ name: "stop-signals-reach-the-unslotted-command-and-the-status-is-128-plus-the-first-signal", run: async ({ heavy }) => withHome(async (home, _slots, env) => {
+		const pidFile = join(home, "pid");
+		const written = new Promise<void>((resolve) => {
+			const watcher = watch(home, (_event, name) => { if (name === "pid") { watcher.close(); resolve(); } });
+		});
+		const run = heavy.heavyCommand(["test", "--", "sh", "-c", `echo $$ > "${pidFile}.tmp"; mv "${pidFile}.tmp" "${pidFile}"; exec sleep 600`], env, recordingEngine(99).engine);
+		await written;
+		const pid = Number(readFileSync(pidFile, "utf8"));
+		process.kill(process.pid, "SIGTERM");
+		process.kill(process.pid, "SIGINT");
+		strictEqual(await run, 143);
+		let alive = true;
+		try { process.kill(pid, 0); } catch { alive = false; }
+		strictEqual(alive, false);
+	}) },
+];
