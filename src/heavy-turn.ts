@@ -173,9 +173,5 @@ export function historyLine(run: FinishedRun): DurationLine | null {
 			};
 			return run.files === null ? line : { ...line, files: run.files };
 		}
-		default: {
-			const unknown: never = ending;
-			return unknown;
-		}
 	}
 }

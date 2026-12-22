@@ -141,6 +141,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			expect([text, times(q.heavyQueue(dir, snapshot, NOW)).ends]).toEqual([text, [[5, NOW + 20 * MIN, { runs: 2 }]]]);
 		}
 	}) },
+	{ name: "guards B: a holder without a readable kind slot has no estimate and the queue view still reads", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		history(s, dir, 30);
+		const untold = holder(5, 10, { kind: null, slots: ["total-1"] });
+		const noKindSlot = holder(6, 10, { slots: ["total-2"] });
+		expect(times(q.heavyQueue(dir, { holders: [untold, noKindSlot], waiting: [], ended: [] }, NOW)).ends).toEqual([[5, null, null], [6, null, null]]);
+	}) },
+	{ name: "guards B: only the operator's entry of the same request with a priority marks a waiter as put first", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		const waits = [wait(21, 5), wait(22, 4), wait(23, 3), wait(24, 2)];
+		const at = (item: HeavyWait) => Date.parse(item.startedAt!);
+		s.writeWorkOrder(dir, new Map([[21, { startedAt: at(waits[0]!), createdAt: null, priority: 0 }], [22, { startedAt: at(waits[1]!), createdAt: null, priority: null }],
+			[23, { startedAt: at(waits[2]!) + 1, createdAt: null, priority: 0 }]]));
+		const view = q.heavyQueue(dir, { holders: [], waiting: waits, ended: [] }, NOW);
+		expect(view.waiting.map((item) => [item.wait.pid, item.prioritized]).sort(([a], [b]) => Number(a) - Number(b))).toEqual([[21, true], [22, false], [23, false], [24, false]]);
+	}) },
 	{ name: "while mutation is exclusive, a mutation waiter waits for an empty pool and holds back the test behind it", run: ({ queue: q, schedule: s }) => inDir((dir) => {
 		// Follows the engine's EXCLUSIVE_KINDS (src/heavy-slot.ts); the empty list is a guard of schedule() in heavy-schedule.guards.ts.
 		history(s, dir, 30);

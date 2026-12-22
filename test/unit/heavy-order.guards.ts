@@ -13,6 +13,9 @@ import type * as StoreModule from "../../src/store.ts";
 import { writeVoiceSetting } from "../../src/voice-setting.ts";
 import type * as WorkModule from "../../src/work.ts";
 import type * as BridgeModule from "../../host/omo-bridge/task-control.ts";
+import type * as CapacityModule from "../../src/heavy-capacity.ts";
+import type * as ScheduleModule from "../../src/heavy-schedule.ts";
+import { GUARDS as QUEUE_GUARDS } from "./heavy-queue.guards.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Improvement 514 todo 22: main moves a work's heavy commands to the front when the operator asks in chat. Real Store,
@@ -25,6 +28,8 @@ export interface Modules {
 	readonly queue: typeof QueueModule;
 	readonly publisher: typeof PublisherModule;
 	readonly bridge: typeof BridgeModule;
+	readonly schedule: typeof ScheduleModule;
+	readonly capacity: typeof CapacityModule;
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -61,7 +66,7 @@ type Identity = { role: string; conv?: string; workId?: string };
 export type Rig = Awaited<ReturnType<typeof open>>;
 
 /** A gateway in miniature: the store in `home`, the slot folder `home/heavy-slots` with the switch on and a published total. */
-export async function open(m: Modules, home: string) {
+export async function open(m: Modules, home: string, withOrder = true) {
 	const dir = join(home, "heavy-slots");
 	mkdirSync(dir, { recursive: true });
 	writeVoiceSetting(heavySwitchFile(dir), true);
@@ -95,7 +100,7 @@ export async function open(m: Modules, home: string) {
 	});
 	order = new m.order.HeavyOrder({ store, dir, snapshot: () => r.snapshot, publish: () => publisher.publishOrder(), now: () => r.clock, log: (line) => r.logs.push(line) });
 	await publisher.tick();
-	const router = new m.work.WorkRouter(store, omo as never, { sessionDir: "/sessions", permissionPreset: "read-only", onPublished() {}, onError() {}, heavyOrder: order });
+	const router = new m.work.WorkRouter(store, omo as never, { sessionDir: "/sessions", permissionPreset: "read-only", onPublished() {}, onError() {}, ...(withOrder ? { heavyOrder: order } : {}) });
 	await router.onStatus("ready");
 	let calls = 0;
 	let works = 0;
@@ -135,9 +140,9 @@ export async function open(m: Modules, home: string) {
 	});
 }
 
-export async function inHome(m: Modules, body: (r: Rig) => Promise<void>): Promise<void> {
+export async function inHome(m: Modules, body: (r: Rig) => Promise<void>, withOrder = true): Promise<void> {
 	const home = mkdtempSync(join(tmpdir(), "zgw-heavy-order-"));
-	const r = await open(m, home);
+	const r = await open(m, home, withOrder);
 	try {
 		await body(r);
 	} finally {
@@ -154,7 +159,18 @@ function twoWaiting(r: Rig) {
 	return { a, b };
 }
 
-export const GUARDS: readonly Guard<Modules>[] = [
+const OWN: readonly Guard<Modules>[] = [
+	{ name: "guards B: a work id with spaces around it adjusts that work", run: (m) => inHome(m, async (r) => {
+		const { b } = twoWaiting(r);
+		r.userTurn();
+		expect((await r.call({ action: "front", work_id: ` ${b.id} ` })).status).toBe(200);
+		expect(JSON.parse(r.stored()!).map((entry: { work: string }) => entry.work)).toEqual([b.id]);
+	}) },
+	{ name: "guards B: a gateway without the order service answers 503 heavy_order_unavailable", run: (m) => inHome(m, async (r) => {
+		const work = r.work("작업");
+		r.userTurn();
+		expect(await r.call({ action: "front", work_id: work.id })).toEqual({ status: 503, body: { error: "heavy_order_unavailable" } });
+	}, false) },
 	{ name: "an operator turn stores the entry, publishes the priority and answers with the queue", run: (m) => inHome(m, async (r) => {
 		const { a, b } = twoWaiting(r);
 		const { message } = r.userTurn();
@@ -302,8 +318,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
+// The suite also mutates src/heavy-queue.ts: the queue view's own guards run here too (they read the same modules).
+export const GUARDS: readonly Guard<Modules>[] = [...OWN, ...QUEUE_GUARDS];
+
 /** Imports the modules the guards test from a mutant tree (runMutant runs it in the child process). */
 export const load = async (src: string, root: string): Promise<Modules> => ({
+	schedule: await import(join(src, "heavy-schedule.ts")),
+	capacity: await import(join(src, "heavy-capacity.ts")),
 	work: await import(join(src, "work.ts")),
 	store: await import(join(src, "store.ts")),
 	order: await import(join(src, "heavy-order.ts")),

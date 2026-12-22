@@ -8,7 +8,10 @@ import { MUTATION_REGIONS } from "../unit/heavy-turn.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-turn.guards.ts") };
 
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/heavy-turn.ts#relational-flip#0#const freeSince = facts.restart === true || facts.freeSince === null || facts.freeSince > facts.now ? facts.now : facts.freeSince;":
+		"`>` to `>=` differs only at freeSince === now, where both branches give the same value (facts.now === facts.freeSince).",
+};
 /** Shifts decimals and numbers with separators too, which the shared NUMBER_SHIFT skips. */
 const THRESHOLD_SHIFT: MutationOperator = {
 	name: "number-shift", pattern: /(?<![\w.])\d+(?:_\d+)*(?:\.\d+)?(?![\w.])/g, replace: (value) => String(Number(value.replaceAll("_", "")) + 1),

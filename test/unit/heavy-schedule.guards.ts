@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ScheduleModule from "../../src/heavy-schedule.ts";
@@ -48,6 +48,31 @@ function inDir(body: (dir: string) => void): void {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "guards B: two requests of the same time and work age go by pid", run: ({ schedule: s }) => {
+		expect(pids(s, [waiter(9, 5, null), waiter(3, 5, null)])).toEqual([3, 9]);
+	} },
+	{ name: "guards B: the work order keeps every positive pid, also one that starts with 1, and drops 0 and leading zeros", run: ({ schedule: s }) => inDir((dir) => {
+		const entry = { startedAt: new Date(NOW).toISOString(), createdAt: null, priority: 0 };
+		writeFileSync(join(dir, s.WORK_ORDER_FILE), JSON.stringify({ v: 1, waiters: { 0: entry, "012": entry, 12: entry, 1: entry } }));
+		expect([...s.readWorkOrder(dir).keys()].sort((a, b) => a - b)).toEqual([1, 12]);
+	}) },
+	{ name: "guards B: a script name in a temp folder counts only with an extension of one to four letters", run: ({ schedule: s }) => {
+		const key = (path: string) => s.commandKey(`bun ${path}`);
+		expect([key("/tmp/a/b.c") === key("/tmp/q/b.c"), key("/tmp/a/b.c") === key("/tmp/a/d.c"), key("/tmp/a/b.jsonl") === key("/tmp/a/c.jsonl")])
+			.toEqual([true, false, true]);
+	} },
+	{ name: "guards B: a history file of exactly the size limit stays; one byte more keeps the last lines", run: ({ schedule: s }) => inDir((dir) => {
+		const file = join(dir, s.DURATIONS_FILE);
+		const lines = Array.from({ length: 599 }, (_, i) => `${String(i).padEnd(436, "x")}\n`);
+		const exact = lines.join("") + `${"y".repeat(s.HISTORY_MAX_BYTES - 599 * 437 - 1)}\n`;
+		expect(Buffer.byteLength(exact)).toBe(s.HISTORY_MAX_BYTES);
+		writeFileSync(file, exact);
+		s.compactDurations(dir);
+		const kept = readFileSync(file, "utf8");
+		writeFileSync(file, `z${exact}`);
+		s.compactDurations(dir);
+		expect([kept === exact, readFileSync(file, "utf8").trimEnd().split("\n").length]).toEqual([true, s.HISTORY_KEEP]);
+	}) },
 	{ name: "the order constants keep their decided values", run: ({ schedule: s }) => {
 		expect([s.SHORT_RATIO, s.MAX_OVERTAKES, s.MAX_OVERTAKE_WAIT_MS, s.TIE_WINDOW_MS, s.MS_PER_CHANGED_FILE, s.HISTORY_RUNS, s.MIN_HISTORY_RUNS,
 			s.HISTORY_MAX_BYTES, s.HISTORY_KEEP]).toEqual([0.25, 4, 3_600_000, 1_000, 26_000, 5, 2, 262_144, 500]);

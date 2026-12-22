@@ -15,7 +15,12 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 ];
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/work.ts#relational-flip#0#return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];":
+		"`completed` is the seq of a turn.completed event (or 0) and `input.seq` the seq of a main.input event; events.seq is one AUTOINCREMENT key over all events (src/store.ts), so they are never equal and `>` and `>=` agree.",
+	"src/work.ts#operator-origin-swap#0#.filter((input): input is Extract<MainInput, { origin: \"user\" }> => input.origin === \"user\").at(-1);":
+		"The swap changes only the type predicate's annotation, which TypeScript erases; the runtime test `input.origin === \"user\"` is unchanged.",
+};
 
 test("improvement 514 heavy order guards kill a seeded sample of code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

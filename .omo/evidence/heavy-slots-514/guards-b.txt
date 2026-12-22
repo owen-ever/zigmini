@@ -1,0 +1,53 @@
+Improvement 514, guard gaps B (work e41deb71): survivors of the full mutation run (survivors-all-b.txt, which replaced the sample)
+in the suites heavy-order (14 of 81), heavy-queue (3 of 23), heavy-schedule (6 of 168), heavy-turn (4 of 64).
+Branch feat/heavy-slots-514-guards-b from 6624704d6 (without the half rule); the run was on the tree with the half rule, so its
+line numbers are up to 10 higher; the lines below are this tree's. Red: the mutant put into src by hand, the unit test of the
+survivor's own suite through short-test.ts; then src restored (git diff --stat -- src empty at the end). Green: the same files
+on the restored source. No mutation suite was run (the orchestrator runs them).
+
+heavy-order (the suite now runs heavy-queue's guards too: test/unit/heavy-order.guards.ts GUARDS = own + heavy-queue GUARDS;
+its load() also gives `schedule` and `capacity`; the suite file changed only in EQUIVALENT):
+- src/heavy-queue.ts:80 relational-flip <= -> <; guard "an expected end that passes gives one new view, which then stays (heavy-queue guard, run by the heavy-order suite since this commit)"; red: 26 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-queue.ts:80 equality-flip end !== null -> ===; guard "an expected end that passes gives one new view, which then stays (heavy-queue guard, run by the heavy-order suite since this commit)"; red: 26 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-queue.ts:80 statement-deletion; guard "a view of an unchanged slot folder keeps its times while the clock moves (heavy-queue guard, run by the heavy-order suite since this commit)"; red: 25 pass 3 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-queue.ts:80 logical-flip && -> ||; guard "a view of an unchanged slot folder keeps its times while the clock moves (heavy-queue guard, run by the heavy-order suite since this commit)"; red: 25 pass 3 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-queue.ts:85 equality-flip (endBases); guard "a view of an unchanged slot folder keeps its times ... and four more (heavy-queue guard, run by the heavy-order suite since this commit)"; red: 22 pass 5 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-queue.ts:87 logical-flip and equality-flip (final tree only, the half rule): not in this tree. In the final tree the
+  guard "514 E review: a waiting mutation run without its own record is an older copy's and goes alone; with the record it is this
+  engine's" of heavy-queue.guards catches both (&&: 52 no longer alone; !== null: 52 alone with its record); after this commit the
+  heavy-order suite runs that guard too. Not proven here (the code is not in this tree).
+- src/heavy-order.ts:41 trim-removed; guard "guards B: a work id with spaces around it adjusts that work"; red: 27 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/work.ts:663 number-shift 503 -> 504; guard "guards B: a gateway without the order service answers 503 heavy_order_unavailable"; red: 26 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/work.ts:663 statement-deletion; guard "guards B: a gateway without the order service answers 503 heavy_order_unavailable"; red: 26 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-order, mutant in src); green: 28 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-order.ts:45 statement-deletion; EQUIVALENT: isEntry's only caller parse() catches every throw and returns []; without the line null throws at the destructuring and gives [] too, a primitive fails the checks below. The line can go (reported, not removed).
+- src/heavy-order.ts:45 logical-flip || -> &&; EQUIVALENT: same reason: null passes to the destructuring, throws and parse() gives [] as before; a primitive still fails the type checks.
+- src/work.ts:579 relational-flip > -> >=; EQUIVALENT: events.seq is one AUTOINCREMENT key over all events, so the seq of a main.input never equals that of a turn.completed (or 0).
+- src/work.ts:666 operator-origin-swap (type annotation); EQUIVALENT: only the erased type predicate changes; the runtime test is the same.
+heavy-queue:
+- src/heavy-queue.ts:90 equality-flip priority !== null -> ===; guard "guards B: only the operator's entry of the same request with a priority marks a waiter as put first"; red: 9 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-queue, mutant in src); green: 10 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-queue.ts:49 logical-flip; guard "guards B: a holder without a readable kind slot has no estimate and the queue view still reads"; red: 9 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-queue, mutant in src); green: 10 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-queue.ts:49 statement-deletion; guard "guards B: a holder without a readable kind slot has no estimate and the queue view still reads"; red: 9 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-queue, mutant in src); green: 10 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+heavy-schedule:
+- src/heavy-schedule.ts:135 logical-flip (tie by pid); guard "guards B: two requests of the same time and work age go by pid"; red: 35 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-schedule, mutant in src); green: 36 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-schedule.ts:313 number-shift [1-9] -> [2-9]; guard "guards B: the work order keeps every positive pid, also one that starts with 1, and drops 0 and leading zeros"; red: 35 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-schedule, mutant in src); green: 36 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-schedule.ts:101 number-shift {1,4} -> {1,5}; guard "guards B: a script name in a temp folder counts only with an extension of one to four letters"; red: 35 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-schedule, mutant in src); green: 36 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-schedule.ts:101 number-shift {1,4} -> {2,4}; guard "guards B: a script name in a temp folder counts only with an extension of one to four letters"; red: 35 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-schedule, mutant in src); green: 36 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-schedule.ts:264 relational-flip <= -> <; guard "guards B: a history file of exactly the size limit stays; one byte more keeps the last lines"; red: 35 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-schedule, mutant in src); green: 36 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-schedule.ts:264 number-shift ?? 0 -> ?? 1; EQUIVALENT: applies only when the history file is missing; 0 and 1 are both <= HISTORY_MAX_BYTES (256 KiB), so both return before any read.
+heavy-turn:
+- src/heavy-turn.ts:83 number-shift return 0 -> 1; guard "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms"; red: 21 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-turn, mutant in src); green: 22 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-turn.ts:99 number-shift window > 0 -> > 1; guard "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms"; red: 21 pass 1 fail SHORT_TEST exit=1 left=0 (suite heavy-turn, mutant in src); green: 22 pass 0 fail SHORT_TEST exit=0 left=0 after restoring.
+- src/heavy-turn.ts:50 relational-flip > -> >=; EQUIVALENT: differs only at freeSince === now, where both branches give the same value.
+- src/heavy-turn.ts:178 statement-deletion `return unknown;`: OPEN, not closed. It is the default branch of a switch over a
+  RunEnding union (`const unknown: never = ending`); only an input cast past its type reaches it, so it is not strictly
+  equivalent, and a guard would pin a nonsense input. Reported to main to decide (remove the return or throw there).
+
+GREEN: heavy-order 28 pass 0 fail SHORT_TEST exit=0 left=0; heavy-queue 10 pass 0 fail SHORT_TEST exit=0 left=0; heavy-schedule 36 pass 0 fail SHORT_TEST exit=0 left=0; heavy-turn 22 pass 0 fail SHORT_TEST exit=0 left=0.
+bunx tsc --noEmit: EXIT=0. mutation-run.ts --list (evidence dir in <TMPDIR>): MUTATION_ANCHORS checked=3587 missing=0 unchecked=48
+Moves: hs514-guards-b-* (id listing script and anchor-list evidence of the sample pass) was moved to the Trash before the first
+commit; hs514-guards-b2-* (id listing script and anchor-list evidence of the full pass, created by this work) moved to the Trash at 2026-12-22 23:17:57 KST (TRASHED).
+
+DECIDED BY THE ROOT (main, command_seq 29: remove code that is not needed)
+- src/heavy-order.ts isEntry(): the object check is gone, with its two EQUIVALENT entries. parse(), the only caller, catches the throw for null and returns [], as before.
+- src/heavy-turn.ts historyLine(): the default branch is gone. Every ending returns in its own case; with one case taken out bunx tsc fails (TS2366: Function lacks ending return statement and return type does not include 'undefined'.), so a new ending cannot be forgotten.
+The four other EQUIVALENT entries were checked against the code and stay. Tests:  96 pass |  0 fail | SHORT_TEST exit=0 left=0. src changed, so F3 runs again on the final tree.
