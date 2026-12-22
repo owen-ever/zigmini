@@ -1,0 +1,22 @@
+Trial merges before origin/dev holds the earlier works (root, 2026-12-22 KST, command_seq 15)
+
+Ours 8c38aaa48. The bundle and the 687 branch were only read, not changed. The trial merge was made in a temporary worktree and never committed.
+
+BUNDLE feat/remove-notion-b2fc395c at bece2b07c (677, 678, 680, 683, 684, 685, 686, 688)
+Files changed on both sides: 11 (docs/manual and docs/operator in two languages, src/cli/messages.ts, src/main.ts, src/store.ts, web/app.js, web/i18n/main.js,
+web/index.html, web/style.css). Text conflicts: none.
+Both changes are alive in the merged tree: the settings hold the sections main goal, heavy slots, scheduled runs and cleanup with the automatic cleanup switch;
+the Notion section is gone; no duplicate element id and no duplicate dictionary key (551 keys); no line that this branch added names Notion.
+bunx tsc --noEmit: exit 0.
+Unit tests, 182 of 466 files (changed by either side, or reading one of the 11 files): groups 13, not zero 0, pass 3573, fail 0.
+Mutation anchors: exit 0, MUTATION_ANCHORS checked=3565 missing=0 unchecked=48.
+One process outlived its test file: "sleep 60" of test/unit/gc.test.ts:98, in origin/dev since 9ff052045. Alone the file leaves one each time, test/unit/heavy-cancel.test.ts none.
+
+687 feat/category-models-9f98efb3 at 07c797298: no file changed on both sides, no conflict.
+The bundle and 687 conflict with each other in six files (CHANGELOG.md, docs/patch-notes-next.md, the engine patch README and manifest, two test files). None is ours.
+
+SINCE the release notes of this branch are written (b3e9b22ad): CHANGELOG.md conflicts with the bundle, with 687 and with origin/dev, because all add lines at the
+top of "## Unreleased". docs/patch-notes-next.md merges without a conflict.
+HOW TO SOLVE IT: keep every line of both sides, the lines of origin/dev first, then the five lines of work e41deb71. Then check that each entry is there once, that the
+numbers 689 to 691 are still free, and run the documentation tests.
+AFTER THE MERGE: run task-6-codemod.ts again for mutation suites that the other works added, then bun scripts/mutation-run.ts --list.
