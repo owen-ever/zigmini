@@ -38,3 +38,10 @@ Design: `docs/work-watcher-design.md` (`19918f8be`, wording in `ae96b3d33`). Mut
 - Mutation run before the merge, selection seed 1223417319: 105 files, 104 passed. One survivor in the bug 113 file
   (`decision-reconcile`, seed 139392871) on the bug 671 line; a new guard in `test/unit/decision-reconcile.guards.ts` kills it
   (same seed 16/16, new seed 718668830 16/16). Details: `mutation.md`, raw records: `mutation/`.
+- `test:all` at a313c4958 (c76674105 + the guard fix + origin/dev f44e3bd5e, Sonnet 5.6): exit 1, 8198 pass, 3 fail, all of them
+  assertions that count processes on the whole Mac by a fixed name (`processesNaming`): agent-terminal-handles QA-T13-H restore
+  (:206), QA-T13-F abort (:218), forced-takeover :133. Work 679's `test:all` ran the same contract files 34 s later
+  (`test-all-a313c4958.txt`). Checks at a313c4958 (main commands 44 to 46): both files pass alone; two runs at once bring the
+  agent-terminal-handles failures back (`qa-t13-forced-takeover-check.txt`); forced-takeover passes 5 of 5 alone and fails at :133 in
+  the first of two runs started 10, 20 and 30 s apart (`forced-takeover-offset-check.txt`). Main accepted these failures as
+  interference between runs; the test isolation defect is recorded and fixed in a separate work.
