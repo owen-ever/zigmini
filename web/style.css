@@ -732,7 +732,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .ws-node-when { fill: var(--muted); font-size: 9.5px; }
 .ws-node-model { fill: #cfd3ff; font: 9px ui-monospace, monospace; }
 .ws-node-model-none { fill: var(--muted); font-style: italic; }
-/* Improvement 371: a card's heavy command slot mark (bun run heavy), a small tag in the card's hue: filled while its session
+/* Improvement 371: a card's heavy slot mark (bun run heavy), a small tag in the card's hue: filled while its session
    holds a slot, a dashed outline while it only waits for one (dashed as the "+N" tag and the empty slots are). The main
    session's mark hangs under the hub in the hub ring's tint and takes focus to show the detail. */
 .ws-heavy-main { --hue: #a3acff; outline: none; }

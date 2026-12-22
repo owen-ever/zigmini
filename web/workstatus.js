@@ -265,7 +265,7 @@ function estimateText(key, at, basis) {
 	if (at === null) return t("workstatus.heavy.noEstimate");
 	const time = t(key, { time: clockTime(at) });
 	if (!basis) return time;
-	return `${time} ${"runs" in basis ? t("workstatus.heavy.basis.runs", { count: basis.runs }) : t("workstatus.heavy.basis.files", { count: basis.files })}`;
+	return `${time} ${"runs" in basis ? t("workstatus.heavy.basis.runs", { count: basis.runs }) : t(basis.files === 1 ? "workstatus.heavy.basis.file" : "workstatus.heavy.basis.files", { count: basis.files })}`;
 }
 
 /**
