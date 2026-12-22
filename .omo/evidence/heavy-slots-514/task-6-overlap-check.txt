@@ -1,0 +1,31 @@
+Overlap check of todo 6, step 6 (operator decision 2026-12-06: the half rule only when the check passes): PASSED
+2026-12-23 08:06 to 08:14 KST, tree 001582e24, script task-6-overlap.ts, one exclusive mutation slot of the known-good launcher per command. Base: task-6-load-baseline.txt
+(load1 5.645, CPU share 0.04495, the heavier of two real test:all runs). Attempt 1 of 08:02 does not count, its load1 was too low; see there.
+
+1. TWELVE OVERLAPPED RUNS, FRESH SEEDS: 12 passed, no failure marker, 56 mutants, all killed.
+   Beside them: median load1 6.39, median CPU share 0.0744, 13 samples, load1 5.72 to 7.22. Load failures: 0.
+  round 1 engine-5179-restart-contract.test.ts   seed 1875105124  exit 0   12690 ms  mutants 10, all killed
+  round 1 engine-5179-settle-order.test.ts       seed 1356737721  exit 0    3723 ms  mutants 2, all killed
+  round 1 engine-5148-compaction.test.ts         seed 1942233480  exit 0    1351 ms  mutants 2, all killed
+  round 2 engine-5179-restart-contract.test.ts   seed 1008595764  exit 0   10711 ms  mutants 10, all killed
+  round 2 engine-5179-settle-order.test.ts       seed 2100699553  exit 0    3836 ms  mutants 2, all killed
+  round 2 engine-5148-compaction.test.ts         seed 506084968   exit 0    1469 ms  mutants 2, all killed
+  round 3 engine-5179-restart-contract.test.ts   seed 41942032    exit 0   10843 ms  mutants 10, all killed
+  round 3 engine-5179-settle-order.test.ts       seed 527665662   exit 0    3823 ms  mutants 2, all killed
+  round 3 engine-5148-compaction.test.ts         seed 1366825310  exit 0    1366 ms  mutants 2, all killed
+  round 4 engine-5179-restart-contract.test.ts   seed 828268541   exit 0   11013 ms  mutants 10, all killed
+  round 4 engine-5179-settle-order.test.ts       seed 268598072   exit 0    4245 ms  mutants 2, all killed
+  round 4 engine-5148-compaction.test.ts         seed 1563846742  exit 0    1566 ms  mutants 2, all killed
+
+2. SAME SEED 226272665, ALONE AND OVERLAPPED: 14 mutants, 0 different verdicts.
+   Beside the overlapped runs: median load1 6.51, median CPU share 0.0652, 3 samples. Load failures: 0.
+ alone
+  round 1 engine-5179-restart-contract.test.ts   seed 226272665   exit 0    9239 ms  mutants 10, all killed
+  round 1 engine-5179-settle-order.test.ts       seed 226272665   exit 0    3248 ms  mutants 2, all killed
+  round 1 engine-5148-compaction.test.ts         seed 226272665   exit 0    1228 ms  mutants 2, all killed
+ overlapped
+  round 1 engine-5179-restart-contract.test.ts   seed 226272665   exit 0   11649 ms  mutants 10, all killed
+  round 1 engine-5179-settle-order.test.ts       seed 226272665   exit 0    4088 ms  mutants 2, all killed
+  round 1 engine-5148-compaction.test.ts         seed 226272665   exit 0    1391 ms  mutants 2, all killed
+
+DECISION: a mutation run uses at most half of the total. The texts say so (mutation-rule-texts.ts half). The final gate runs mutation beside test:all once more.
