@@ -8,7 +8,10 @@ import { MUTATION_REGIONS } from "../unit/heavy-schedule.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-schedule.guards.ts") };
 
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/heavy-schedule.ts#number-shift#0#if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= HISTORY_MAX_BYTES) return;":
+		"`?? 0` to `?? 1` applies only when the history file is missing; 0 and 1 are both <= HISTORY_MAX_BYTES (256 KiB), so both return before any read.",
+};
 /** Shifts decimals and numbers with separators too, which the shared NUMBER_SHIFT skips. */
 const THRESHOLD_SHIFT: MutationOperator = {
 	name: "number-shift", pattern: /(?<![\w.])\d+(?:_\d+)*(?:\.\d+)?(?![\w.])/g, replace: (value) => String(Number(value.replaceAll("_", "")) + 1),

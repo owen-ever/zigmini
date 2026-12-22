@@ -15,7 +15,16 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 ];
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/heavy-order.ts#logical-flip#0#if (!value || typeof value !== \"object\") return false;":
+		"isEntry's only caller is parse(), which catches every throw and returns []: for null the mutant throws at the destructuring and parse() gives [], as the original's false does; for a primitive both reach the type checks below, which are false.",
+	"src/heavy-order.ts#statement-deletion#0#if (!value || typeof value !== \"object\") return false;":
+		"Without the line, null or undefined throws at the destructuring, which parse() (the only caller) catches and turns into [], the same result as the original's false; a primitive destructures to undefined fields and fails the checks below.",
+	"src/work.ts#relational-flip#0#return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];":
+		"`completed` is the seq of a turn.completed event (or 0) and `input.seq` the seq of a main.input event; events.seq is one AUTOINCREMENT key over all events (src/store.ts), so they are never equal and `>` and `>=` agree.",
+	"src/work.ts#operator-origin-swap#0#.filter((input): input is Extract<MainInput, { origin: \"user\" }> => input.origin === \"user\").at(-1);":
+		"The swap changes only the type predicate's annotation, which TypeScript erases; the runtime test `input.origin === \"user\"` is unchanged.",
+};
 
 test("improvement 514 heavy order guards kill a seeded sample of code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

@@ -38,6 +38,11 @@ const DIFF = (base: string) => `diff --name-only --no-renames -z ${base} -- :/`;
 const UNTRACKED = "ls-files --others --exclude-standard -z -- :/";
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms", run: ({ turn: t }) => {
+		const unknown = { claimedAt: NOW, estimate: null };
+		const endsIn1ms = { claimedAt: NOW - 60 * MIN + 1, estimate: known(60) };
+		expect([t.mayBackfill(known(0), [unknown], NOW), t.mayBackfill(known(0), [endsIn1ms], NOW)]).toEqual([false, true]);
+	} },
 	{ name: "the queue constants keep their decided values", run: ({ turn: t }) => {
 		expect([t.RANK_DELAY_MS, t.BACKFILL_MARGIN]).toEqual([1_000, 1.25]);
 	} },
