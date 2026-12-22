@@ -1,0 +1,36 @@
+Improvement 514, guard gaps C: the guards of the slot engine (test/mutation/heavy-slot.test.ts)
+=================================================================================================
+
+Branch feat/heavy-slots-514-guards-a, on top of abd08f269 (refactor of readCapacity by the orchestrator).
+Survivors: ~/Documents/zigmini-output/tmp/hs514-overlap/sweep-2/slice-*.log (all 421 mutants of the half-rule tree
+feat/heavy-slots-514-final, 16 slices). Line numbers below: "run" is the line in the sweep's tree, "here" in this tree (432 candidates).
+
+Method. Red: the mutant text was put into src/heavy-slot.ts of this tree by hand, the new guards ran through
+`bun ~/Developer/zigmini-gateway-wt/heavy-slots-514-a094f6da/.omo/ulw-execute/heavy-slots-514/short-test.ts <worktree> test/unit/heavy-slot.test.ts -t <new guards>`,
+and the source was restored byte for byte in a finally (content compare; `git diff --stat -- src` empty at the end).
+Green: the whole file on the restored source: 139 pass, 0 fail, `SHORT_TEST exit=0 left=0`.
+The new guards sit in one group GAPS_C just before `export const GUARDS` of test/unit/heavy-slot.guards.ts, a part the half-rule
+branch does not change (its hunks in this file end at NESTED); GUARDS gains `...GAPS_C` at its end.
+
+One line per survivor: run line -> here line, operator | closed by | red | green
+--------------------------------------------------------------------------------
+665 -> 689 logical-flip (`indexOf(pid) + 1 && order.length + 1`) | guard "514: with unreadable order files the wait line shows the place in request order and no operator priority" (.durations.jsonl is a folder, so heavyQueue throws; the wait line must say position 2 of 2 waiters) | red exit 1 | green
+666 -> 690 boolean-flip (`prioritized: true`) | same guard (the line must not say "operator priority") | red exit 1 | green
+665 -> 689 number-shift occurrence 1 (`|| order.length + 2`) | EQUIVALENT: the waiter is always in `order` (the first pass appends itself to the view, later passes read its own live marker), so `indexOf(pid) + 1` is at least 1 and the value after `||` is never used | no red possible | green
+1085 -> 1110 statement-deletion (`if ("cancel" in parsed) return cancelHeavy(...)` in main) | guard "514: the cancel word of the repository entry goes to the cancel command, not to a run" (`bun host/heavy-slot.ts cancel 123` in an empty temp home: exit 2 and "there is no matching heavy command"; the process is killed in a finally) | red exit 1 | green
+912 -> 937 equality-flip (`files !== null ? null : await files`) | guard "514: a mutation run in a git tree writes its changed-file count into its history line" (temp repository, first commit by plumbing commands, one untracked file: the line has files 1) | red exit 1 | green
+973 -> 998 boolean-flip (`detached: false`) | guard "514: the command runs in a process group of its own" (the command's pgid equals its pid) | red exit 1 | green
+358 -> 370 number-shift (`cancel-([2-9]\d*)`) | guard "514: reap removes wait markers, sidecars and cancel files of a dead pid whose number starts with 1" | red exit 1 | green
+700 -> 724 boolean-flip (`waiting = true` in acquire's finally) | guard "514: a changed-file count that arrives after the wait ended writes no order record" (a claim at once, then the count arrives: no .wait-<pid>.order.json is left) | red exit 1 | green
+
+Slices read: 1, 2, 3, 4 (finished, MUTATION_RESULT present). The other slices follow below when they finish.
+
+Code that is not needed at run time (reported, src unchanged)
+-------------------------------------------------------------
+- src/heavy-slot.ts:689 `|| order.length + 1` in acquire's fallback place: never used (see the EQUIVALENT entry).
+
+Other checks
+------------
+- bunx tsc --noEmit: exit 0.
+- bun scripts/mutation-run.ts --list: MUTATION_ANCHORS checked=3587 missing=0 (unchecked=48 are other suites).
+- No mutation suite was run here.

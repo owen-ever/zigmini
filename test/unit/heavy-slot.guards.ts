@@ -1128,7 +1128,90 @@ const NESTED: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS, ...ORDER_GUARDS];
+/** Improvement 514, guard gaps C: behavior the mutation sweep of the slot engine showed without a guard. */
+const GAPS_C: readonly Guard<Modules>[] = [
+	{ name: "514: with unreadable order files the wait line shows the place in request order and no operator priority", run: ({ hs }) => withDir(async (dir) => {
+		mkdirSync(join(dir, ".durations.jsonl"));
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		const live = new Set([11, 12, 31, 41]);
+		const alive = (pid: number) => live.has(pid);
+		const asked = (ms: number): SlotInfo => ({ ...INFO, kind: "test", startedAt: new Date(at - ms).toISOString() });
+		ok([11, 12].every((pid) => hs.tryAcquire(dir, "test", pid, alive, asked(120_000))));
+		writeFileSync(join(dir, ".wait-31.json"), JSON.stringify(asked(60_000)));
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const notice = (line: string) => {
+			notices.push(line);
+			if (!line.startsWith("HEAVY_ORDER_UNREADABLE")) stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 41, alive, now: () => at, sleep: () => new Promise<void>(() => {}), random: () => 0.5, lang: "en", stop: stop.promise, notice },
+			asked(0)), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		ok(notices[0]?.startsWith("HEAVY_ORDER_UNREADABLE"), notices.join("\n"));
+		deepStrictEqual(notices.slice(1), [hs.waitLine({ kind: "test", position: 2, used: 2, total: DEFAULT_TOTAL, reason: "default", expectedStart: null, prioritized: false }, "en")]);
+	}) },
+	{ name: "514: the cancel word of the repository entry goes to the cancel command, not to a run", run: ({ script }) => withDir(async (dir) => {
+		const runner = Bun.spawn(["bun", script, "cancel", "123"], {
+			env: { PATH: process.env.PATH, HOME: dir, ZIGMINI_HOME: dir, ZGW_HOME: dir, LANG: "en_US.UTF-8" }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		});
+		try {
+			const [code, err] = await within(Promise.all([runner.exited, new Response(runner.stderr).text()]), 15_000, "the cancel did not end");
+			strictEqual(code, 2, err);
+			ok(err.includes("there is no matching heavy command"), err);
+		} finally {
+			runner.kill("SIGKILL");
+		}
+	}) },
+	{ name: "514: a mutation run in a git tree writes its changed-file count into its history line", run: ({ hs }) => withDir(async (dir) => {
+		const repo = join(dir, "repo");
+		mkdirSync(join(repo, "test", "mutation"), { recursive: true });
+		writeFileSync(join(repo, "test", "mutation", "a.test.ts"), "test(\"a\", () => {});\n");
+		const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
+		const git = (...args: string[]) => {
+			const result = Bun.spawnSync(["git", "-C", repo, ...args], { env: { ...process.env, ...ident }, stdin: "ignore", timeout: 10_000 });
+			strictEqual(result.exitCode, 0, `git ${args[0]}: ${result.stderr.toString()}`);
+			return result.stdout.toString().trim();
+		};
+		// Plumbing commands make the first commit, so no commit hook of the machine runs.
+		git("init", "-q");
+		git("add", "-A");
+		git("update-ref", "HEAD", git("commit-tree", git("write-tree"), "-m", "seed"));
+		writeFileSync(join(repo, "changed.txt"), "new\n");
+		const slots = join(dir, "slots");
+		strictEqual(await within(hs.runHeavy("mutation", ["sh", "-c", "exit 0"], { env: { PATH: process.env.PATH }, dir: slots, cwd: repo, notice: () => {} }), 20_000, "mutation run"), 0);
+		const lines = readFileSync(join(slots, ".durations.jsonl"), "utf8").trim().split("\n").map((text) => JSON.parse(text) as { kind: string; files?: number });
+		deepStrictEqual(lines.map((line) => [line.kind, line.files]), [["mutation", 1]]);
+	}) },
+	{ name: "514: the command runs in a process group of its own", run: ({ hs }) => withDir(async (dir) => {
+		const out = join(dir, "group.txt");
+		const command = ["sh", "-c", `echo "$$ $(ps -o pgid= -p $$)" > "${out}"`];
+		strictEqual(await within(hs.runHeavy("test", command, { env: { PATH: process.env.PATH }, dir: join(dir, "slots"), cwd: dir, notice: () => {} }), 10_000, "group run"), 0);
+		const [pid, group] = readFileSync(out, "utf8").trim().split(/\s+/);
+		ok(pid, "the command wrote no pid");
+		strictEqual(group, pid);
+	}) },
+	{ name: "514: a changed-file count that arrives after the wait ended writes no order record", run: ({ hs }) => withDir(async (dir) => {
+		const files = Promise.withResolvers<number | null>();
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		const options = { pid: 51, alive: (pid: number) => pid === 51, now: () => at, sleep: () => Promise.resolve(), random: () => 0.5, notice: () => {}, files: files.promise };
+		const slot = await within(hs.acquire(dir, "test", options, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() }), 10_000, "the claim");
+		try {
+			files.resolve(3);
+			await files.promise;
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			deepStrictEqual(readdirSync(dir).filter((name) => name.startsWith(".wait-")), []);
+		} finally {
+			slot.release();
+		}
+	}) },
+	{ name: "514: reap removes wait markers, sidecars and cancel files of a dead pid whose number starts with 1", run: ({ hs }) => withDir((dir) => {
+		const names = [".wait-1.json", ".wait-1.order.json", ".wait-123.tmp", ".cancel-1", ".cancel-123"];
+		for (const name of names) writeFileSync(join(dir, name), "{}");
+		hs.reap(dir, () => false);
+		deepStrictEqual(readdirSync(dir).filter((name) => names.includes(name)), []);
+	}) },
+];
+
+export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS, ...ORDER_GUARDS, ...GAPS_C];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

@@ -22,6 +22,9 @@ const EQUIVALENT: Record<string, string> = {
 	// Improvement 514 todo 8: the loop now waits for the collected descendants too; the reason is unchanged.
 	"src/heavy-slot.ts#relational-flip#0#while (treeAlive(pgid, tree) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);":
 		"untilGone's wall-clock bound: `<=` instead of `<` differs only when Date.now() equals the bound to the millisecond, and then adds one more 50 ms poll of a tree that is still alive; the signals sent and the result do not change",
+	// Improvement 514, guard gaps C.
+	"src/heavy-slot.ts#number-shift#1#kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? \"default\", expectedStart: null,":
+		"acquire's fallback place: the waiter is always in `order` (the first pass appends itself to the view, later passes read its own live marker), so `order.indexOf(pid) + 1` is at least 1 and the value after `||` is never used",
 };
 
 test("improvement 40 guard tests kill a seeded sample of code mutants of heavy-slot.ts", async () => {
