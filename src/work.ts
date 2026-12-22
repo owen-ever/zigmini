@@ -1517,7 +1517,9 @@ export class WorkRouter {
 				const latest = commands.at(-1);
 				if (attached.has(work.id) || ["running", "waiting", "waiting_input", "unknown"].includes(work.status) ||
 					(latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
-					this.store.observeWork(work.id, "unknown", "omo_disconnected");
+					// Bug 671: a work that waits for an answer still does: its questions are the gateway's, not the connection's. Marked cut off, it
+					// lost the wait as soon as the operator answered, and the watcher asked it for its state before the answer reached it.
+					if (work.status !== "waiting_input" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, "unknown", "omo_disconnected");
 					affected.push(work.id);
 				}
 			}

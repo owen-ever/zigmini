@@ -81,6 +81,42 @@ function waitOnce(w: World, work: Work, source: "lifecycle" | "children"): void 
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	guard("bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it", async (w) => {
+		const work = await w.connected();
+		w.clock(1);
+		const card = w.ask(work).id;
+		w.event(work, "agent_start");
+		w.report(work, "question");
+		w.line(work, "assistant");
+		w.lifecycle(work, "waiting_human");
+		w.event(work, "agent_settled");
+		await w.settled();
+		w.clock(5);
+		await w.reconnect({ gateway: true });
+		w.every(5, 99);
+		w.clock(100);
+		w.answer(card);
+		w.every(100, 130);
+		deepStrictEqual([w.state(work), w.requests], ["waiting_input/decision_pending", []]);
+		w.clock(131);
+		w.deliver(card);
+		w.every(131, 140);
+		deepStrictEqual(w.requests, []);
+		w.at(141);
+		strictEqual(w.requests.length, 1);
+	}),
+	guard("bug 671 pair: a work that runs on while its optional question is open is cut off by a disconnect, so it is asked at once", async (w) => {
+		const work = await w.connected();
+		w.clock(1);
+		w.ask(work);
+		w.event(work, "agent_start");
+		await w.settled();
+		strictEqual(w.store.getWork(work.id)!.status, "running");
+		w.clock(5);
+		await w.reconnect({ gateway: true });
+		const stored = w.store.getWork(work.id)!;
+		deepStrictEqual([stored.status, stored.statusReason], ["unknown", "omo_disconnected"]);
+	}),
 	guard("bug 675: a git guard card that a recheck closes as expired ends the work's wait for input, so its stop is judged", (w) => {
 		const work = w.work();
 		const card = w.store.createDecision({ ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.path,
@@ -110,4 +146,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 const WATCH = "src/work-watch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "if (!live) this.endInputWait(decision.workId", lines: 1 },
+	{ file: "src/work.ts", anchor: "if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions", lines: 1 },
 ];
