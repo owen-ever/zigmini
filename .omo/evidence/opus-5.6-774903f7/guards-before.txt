@@ -1,0 +1,10 @@
+# Before the fix: the same four patch sections with every change taken out (stock engine 5.1.79 files)
+# runner: scratch copy of the patch tree, guards test/unit/engine-5179-opus-5-6.guards.ts, stock files from the revision 21 contract engine cache
+# run at 2026-12-22T01:42:24.209Z
+FAIL 5179 opus-5-6: the Anthropic catalog lists Claude Opus 5.6 with the documented limits, prices and thinking levels :: opus56_catalog_missing:claude-opus-5-6
+FAIL 5179 opus-5-6: the Opus 5.6 entry is the stock Opus 5.5 entry with its own id and name, and Opus 5.5 is unchanged :: opus56_catalog_missing:claude-opus-5-6
+FAIL 5179 opus-5-6: Claude Opus 5.6 gets the Opus 5.5 prompt preset on every Claude lane and spelling :: anthropic-subscription/claude-opus-5-6 | + actual - expected | + 'claude-opus-5' | - 'claude-opus-5-5' |                 ^
+FAIL 5179 opus-5-6: Claude Opus 5.6 falls back like Opus 5.5 (Fable 5.2 at medium, then Kimi K3.1 Pro at max) :: Expected values to be strictly deep-equal: | + actual - expected | + undefined | - [ | -   'claude-fable-5-2:medium', | -   'kimi-k3.1-pro:max' | - ]
+FAIL 5179 opus-5-6: the Anthropic API lane never forces a tool choice on Claude Opus 5.6 :: claude-opus-5-6 | true !== false
+FAIL 5179 opus-5-6 patch binds its four files to the manifest :: @earendil-works/pi-ai/dist/providers/data/anthropic.json | + actual - expected | + '4e1e3185a5e9c8766d7e3939c26f854e76a7fa95313efeda5c81c31f89a52de8' | - '8ffa7805b571494bc407eb95418f955b76f3daa21a5d5f0f3ce7094927c5c76f'
+RESULT mode=before guards=6 failed=6

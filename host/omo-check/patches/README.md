@@ -1,14 +1,14 @@
 # Gateway OMO patches
 
-## OMO 5.1.79 revision 22: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
+## OMO 5.1.79 revision 22, second patch: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
 
-Revision 22 builds `5.1.79-zgw.22` from the same pins. The 42 revision 21 patches are unchanged and come first;
-`omo-5.1.79-cli-login-url.patch` comes last. It changes the reader `MANUAL_URL_LINE` in
-`core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (a unified hunk) and the same reader in
-`bundle/chunks/chunk-FRUDQUE5.js` (a `@@ replace @@` block); the manifest lists 176 files (both are new). Every `originalSha256` is
-the stock 5.1.79 file and every `patchedSha256` the file after all 43 patches. The gateway launcher runs the unbundled graph, so
-`claude-cli-auth.js` is the copy that runs; the bundle chunk is patched so the package's two copies of the reader agree. The isolation
-candidate fixture lists the patch after `omo-5.1.79-fallback-restore.patch`.
+Revision 22 (`5.1.79-zgw.22`) also carries `omo-5.1.79-cli-login-url.patch`: the patches that ship in one deployment share one
+revision (operator decision, 2026-12-22). It comes after `omo-5.1.79-opus-5-6.patch`; the 43 patches before it are unchanged. It
+changes the reader `MANUAL_URL_LINE` in `core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (a unified hunk) and
+the same reader in `bundle/chunks/chunk-FRUDQUE5.js` (a `@@ replace @@` block); the manifest lists 180 files (both are new). Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 44 patches. The gateway launcher runs the
+unbundled graph, so `claude-cli-auth.js` is the copy that runs; the bundle chunk is patched only so that the package's two copies of
+the reader agree. The isolation candidate fixture lists the patch after `omo-5.1.79-opus-5-6.patch`.
 
 - Incident (2026-12-22 09:37 KST): "sign in again" of a Claude account from the app stayed at "starting" with no address and no
   code question; the Mac web's "Copy code login (headless)" did the same. Evidence: `.omo/evidence/bug-677-ea12a256/`.
@@ -28,6 +28,45 @@ copy-code sign-in that pastes a code; it also runs the patched bundle chunk's re
 `CLAUDE_CODE_EXECUTABLE`, through copy code and browser, to the address and the code question. `test/mutation/engine-5179-cli-login-url.test.ts`
 kills seeded mutants of the two added reader lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and
 the new patch's bytes.
+
+## OMO 5.1.79 revision 22: Claude Opus 5.6 (improvement 681, work 774903f7)
+
+Revision 22 builds `5.1.79-zgw.22` from the same pins. The 42 revision 21 patches are unchanged and come first;
+`omo-5.1.79-opus-5-6.patch` follows them (the bug 677 patch above comes after it). It changes four files that no other patch
+touches, so the manifest lists 178 files without the bug 677 patch (all four are new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 43 patches,
+re-derived from stock with the repository's own `applyPatch` (the same replay reproduces all 174 revision 21 hashes). The
+isolation candidate fixture lists the patch after `omo-5.1.79-fallback-restore.patch`.
+
+- Why: Anthropic released Claude Opus 5.6 (`claude-opus-5-6`) on 2026-12-21. Engine 5.1.79 has no catalog entry for it, so the
+  gateway's model list never offers it. The latest npm omo-ai (5.1.164) and senpi (2026.12.21-13) do not have it either
+  (investigation 785fed38).
+- Catalog: pi-ai `providers/data/anthropic.json` gets `chat:claude-opus-5-6`, the stock Opus 5.5 entry with id
+  `claude-opus-5-6` and name `Claude Opus 5.6` (a `@@ replace @@` block, so the one-line JSON is not repeated). Anthropic's
+  model page gives Opus 5.6 the limits and prices of 5.5: 1M context, 128K output, adaptive thinking low to max, $4 input and
+  $20 output per MTok, $5 cache write (5 minutes), $0.20 cache read, text and image input. The Claude subscription lane copies
+  the Anthropic catalog (`anthropic-subscription/index.js` `anthropicSubscriptionModels`), so the model is offered there too.
+  GUESS: `compat.allowedFallbackModels` (a server-side fallback to `claude-opus-5`, used only on the Anthropic API key lane)
+  is copied from 5.5 without a check.
+- Prompt: senpi `prompt-preset/matchers.js` adds `opus-5-6` and `opus-5.6` to the Opus 5.5 markers, so Opus 5.6 gets the
+  `claude-opus-5-5` preset. Before, the generic `opus-5` match gave it the Opus 5 preset (CONFIRMED by the guard below on the
+  stock matcher). Anthropic's migration guide says Opus 5.5 prompts and settings carry over to 5.6.
+- Fallback: senpi `retry-fallback/settings.js` gives `claude-opus-5-6` the Opus 5.5 chain (Claude Fable 5.2 at medium, then
+  Kimi K3.1 Pro at max). Before, Opus 5.6 had no default chain.
+- Forced tool choice: pi-ai `utils/prompt-cache-ttl.js` adds Opus 5.6 to the models that reject `tool_choice` `any` or `tool`
+  (the Anthropic API key lane only; on the subscription lane Claude Code builds the request).
+- Claude Code stays as it is. On 2026-12-22 a live request to `claude-opus-5-6` through the engine's bundled Claude Code
+  2.1.321 and through Claude Code 2.1.351 (first on PATH) both returned the answer (`subtype: success`); both print only the
+  client warning `[claude-code:unrecognized_model]`. So no Claude Code floor is recorded (`executable-model-support.js` takes a
+  floor only from an observed 400) and the Claude Agent SDK pin stays 0.3.321. Evidence: `.omo/evidence/opus-5.6-774903f7/`.
+- The bundles under `senpi/dist/bundle` stay unchanged: the gateway launcher always runs the unbundled `dist/cli.js`
+  (`package-paths.js` in `omo-5.1.79-provider-port.patch`), so the bundled catalogs are never loaded.
+- Also unchanged: the default model (`model-resolver.js`, Opus 5.5), the recommended models, the category models and the
+  disabled-thinking family list of `anthropic-messages.js` (the catalog entry already carries `supportsDisabledThinking: false`).
+
+Guards: `test/unit/engine-5179-opus-5-6.guards.ts` runs the engine's own catalog flattener, `resolvePresetName`,
+`resolveRetryFallbackSettings` and `getAnthropicCompat` on the patched files; all five behavior guards fail on the stock files.
+`test/mutation/engine-5179-opus-5-6.test.ts` kills seeded mutants of the four added code lines.
+`test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and the new patch's bytes.
 
 ## OMO 5.1.79 revision 21: a fallback keeps the session's thinking level, and a sign-in brings the original model back (bug 641, work e7b395a3)
 
