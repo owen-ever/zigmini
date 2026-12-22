@@ -7,7 +7,7 @@ Live run (orchestrator, after todo 10 part 2 is merged), from the worktree root:
 Dry run (no gateway, no slot engine):
   bun .omo/evidence/heavy-slots-514/task-18-heavy.ts --dry-run
 
-Status: written and dry-run. THE LIVE RUN IS STILL OPEN.
+Status: passed live on dbe4a2223 (live run 2 at the end of this file). F3 repeats it on the final tree.
 
 Build
 -----
@@ -133,3 +133,29 @@ GREEN 133 pass | 0 fail | SHORT_TEST exit=0 left=0
       111 pass | 0 fail | SHORT_TEST exit=0 left=0
 5 was an error of the script: it asked for the command text of a gate it had already released. The notice check behind it has not run yet.
 The next live run repeats all steps.
+
+LIVE RUN 2 (root, 2026-12-22 21:0x KST, frozen dbe4a2223, one test slot): 17 of 17 steps passed, exit 0
+ok   3. low disk without a gateway: blocked start, a lower total, a stale file falls back to 2
+ok   7b. CLI rules: no consent, unknown kind, mutation without tests, nested mutation and build
+ok   0. isolated gateway, switch on, seeded history
+ok   1. real total honored; the waiter's card, wait line and feed agree
+ok   2a. a 4-minute command starts before an earlier 60-minute one
+ok   2b. a 30-minute command does not pass an earlier 60-minute one
+ok   2c. five short commands pass a long one at most four times
+ok   4a. stop gate: running command, owner cancel
+ok   4c. stop gate: running command, SIGTERM
+ok   4d. stop gate: waiting command, owner cancel
+ok   4e. stop gate: waiting command, SIGTERM
+ok   4b. a cancel from another session is refused with 4 and changes nothing
+ok   5. changed input: card flag, one notice, also after a restart; the total survives the restart
+ok   7a. zigmini doctor shows the 헤비슬롯 line
+ok   8. an engine from before 514 beside the new one: started commands never exceed the published total
+ok   6. switch off through the API: runs at once, no slot entry, own status, --limit still stops it
+ok   9. cleanup receipt
+Claim order of 2c: s4c-1, s4c-2, s4c-3, s4c-4, l60c, s4c-5
+Notices of the changed input before and after the restart: {"atRestart":1,"afterRestart":1}
+Stop gate of main, bound 25 s:
+  4a. stop gate: running command, owner cancel: {"ms":530,"boundMs":25000,"exit":143,"cancelExit":0,"markers":[],"endSignal":"SIGTERM"}
+  4c. stop gate: running command, SIGTERM: {"ms":91,"boundMs":25000,"exit":143,"cancelExit":null,"markers":[],"endSignal":"SIGTERM"}
+  4d. stop gate: waiting command, owner cancel: {"ms":439,"boundMs":25000,"exit":143,"cancelExit":0,"markers":[],"endSignal":null}
+  4e. stop gate: waiting command, SIGTERM: {"ms":2,"boundMs":25000,"exit":143,"cancelExit":null,"markers":[],"endSignal":null}
