@@ -85,6 +85,8 @@ export class HeavyCapacityPublisher {
 	/** null until the first tick, so leftover files of a switch turned off while the gateway was down go too. */
 	private enabled: boolean | null = null;
 	private inFlight: { readonly promise: Promise<void>; readonly since: number } | null = null;
+	/** Counts started samples; a sample whose number is no longer current was given up and changes nothing. */
+	private generation = 0;
 	private logged: string | null = null;
 	private orderKey: string | null = null;
 	private readonly failing = new Set<string>();
@@ -110,7 +112,10 @@ export class HeavyCapacityPublisher {
 		return this.stopTimer ? this.tick() : Promise.resolve();
 	}
 
-	/** One sample and publish; a tick while one runs joins it, so slow samples never overlap. */
+	/**
+	 * One sample and publish; a tick while one runs joins it, so slow samples never overlap. A sample without an answer for
+	 * STALE_MS is given up and a new one starts, so a hung probe never stops publishing until a restart.
+	 */
 	tick(): Promise<void> {
 		if (!heavySlotsEnabled(this.deps.dir)) {
 			this.turnOff();
@@ -118,10 +123,13 @@ export class HeavyCapacityPublisher {
 		}
 		this.enabled = true;
 		if (this.inFlight) {
-			if (this.deps.now() - this.inFlight.since > STALE_MS) this.fail("capacity", new Error("the sample has not answered"));
-			return this.inFlight.promise;
+			if (this.deps.now() - this.inFlight.since <= STALE_MS) return this.inFlight.promise;
+			this.fail("capacity", new Error("the sample has not answered"));
 		}
-		const promise = this.publish().finally(() => { this.inFlight = null; });
+		const generation = ++this.generation;
+		const promise = this.publish(generation).finally(() => {
+			if (generation === this.generation) this.inFlight = null;
+		});
 		this.inFlight = { promise, since: this.deps.now() };
 		return promise;
 	}
@@ -143,11 +151,11 @@ export class HeavyCapacityPublisher {
 		}
 	}
 
-	private async publish(): Promise<void> {
+	private async publish(generation: number): Promise<void> {
 		const { dir } = this.deps;
 		try {
 			const sample = await this.deps.sample();
-			if (!heavySlotsEnabled(dir)) return;
+			if (generation !== this.generation || !heavySlotsEnabled(dir)) return;
 			const now = this.deps.now();
 			const from = this.state ?? resumeState(readCapacity(dir, now)) ?? initialState(sample);
 			const next = step(from, sample, demand(this.deps.snapshot(), from.total, slotOwner(join(dir, EXCLUSIVE_WAIT))));
@@ -161,7 +169,7 @@ export class HeavyCapacityPublisher {
 				this.deps.log(`heavy slots: total ${file.total} of ${file.ceiling} (${file.reason})`);
 			}
 		} catch (error) {
-			this.fail("capacity", error);
+			if (generation === this.generation) this.fail("capacity", error);
 			return;
 		}
 		try {

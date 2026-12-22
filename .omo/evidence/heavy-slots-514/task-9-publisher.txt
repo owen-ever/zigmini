@@ -188,3 +188,20 @@ DRY_EXIT=0
 - test/unit/heavy-capacity-publisher.guards.ts is 345 non-blank lines (over the 250 ceiling): a table of 18 guard cases and their
   rig. Splitting the rig into test/fixtures/ needs a file outside this todo's allowed list.
 - Used slots count total-N names per holder; todo 7's engine (not in this base) may name slots differently.
+
+== Review fix: a sample that never answers is given up (after f40031efc) ==
+After STALE_MS without an answer the tick logs once, gives the sample up and starts a new one at once (no second timer).
+A late answer of the given-up sample writes nothing and leaves the state unchanged (generation check).
+Red (guards changed first, code unchanged): $ bun test test/unit/heavy-capacity-publisher.test.ts
+- Expected  - 1
++ Received  + 1
+(fail) improvement 514 publisher: a sample that has not answered for STALE_MS is reported once; the file goes stale and switch-off still works [0.93ms]
+(fail) improvement 514 publisher: a sample given up after STALE_MS is replaced at once and its late answer changes nothing [5000.00ms]
+ 20 pass
+ 2 fail
+EXIT=1
+Green: $ bun test test/unit/heavy-capacity-publisher.test.ts
+ 22 pass
+ 0 fail
+EXIT=0
+$ bunx tsc --noEmit: exit 0

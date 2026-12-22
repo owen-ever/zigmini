@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as PublisherModule from "../../src/heavy-capacity-publisher.ts";
@@ -217,10 +217,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.clock += 1;
 		void r.publisher.tick();
 		void r.publisher.tick();
-		expect([calls, atLimit, r.logs.length, readCapacity(r.dir, r.clock).source]).toEqual([2, 1, 2, "default"]);
+		expect([calls, atLimit, r.logs.length, readCapacity(r.dir, r.clock).source]).toEqual([3, 1, 2, "default"]);
 		switchOff(r.dir);
 		await r.publisher.tick();
 		expect(existsSync(join(r.dir, ".capacity.json"))).toBe(false);
+	}) },
+	{ name: "a sample given up after STALE_MS is replaced at once and its late answer changes nothing", run: ({ publisher: m }) => inHome(async (home) => {
+		let late: (sample: CapacitySample) => void = () => {};
+		let calls = 0;
+		const r = rig(m, home, { sample: () => ++calls === 2 ? new Promise<CapacitySample>((resolve) => { late = resolve; }) : Promise.resolve(hostSample()) });
+		switchOn(r.dir);
+		await r.publisher.tick();
+		r.clock += SAMPLE_MS;
+		const given = r.publisher.tick();
+		r.clock += STALE_MS + 1;
+		await r.publisher.tick();
+		const fresh = readCapacity(r.dir, r.clock);
+		const text = () => readFileSync(join(r.dir, ".capacity.json"), "utf8");
+		const before = text();
+		late(hostSample({ diskFreeBytes: 14 * G }));
+		await given;
+		const after = text();
+		expect([calls, fresh.source, fresh.total, after === before, r.logs.length, (await tickAfter(r)).total]).toEqual([3, "published", 2, true, 2, 2]);
 	}) },
 	{ name: "a sample that ends after the switch went off writes nothing", run: ({ publisher: m }) => inHome(async (home) => {
 		let answer: (sample: CapacitySample) => void = () => {};
