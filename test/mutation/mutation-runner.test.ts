@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { removeTemp } from "../fixtures/mutation-safe.ts";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
-import { CHILD_REGIONS, CONTROL_REGIONS, COPY, LOCK_REGIONS, RUN_REGIONS, SUPERVISOR_REGIONS, TREE_REGIONS } from "../unit/mutation-runner.guards.ts";
+import { CHILD_REGIONS, CONTROL_REGIONS, COPY, RUN_REGIONS, SLOT_REGIONS, SUPERVISOR_REGIONS, TIMING_REGIONS, TREE_REGIONS } from "../unit/mutation-runner.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Bug 121: mutates the mutation runners themselves (test/fixtures/mutation.ts, scripts/mutation-run.ts); each mutant tree
@@ -23,12 +23,6 @@ afterAll(() => removeTemp(SANDBOX));
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"scripts/mutation-run.ts#boolean-flip#1#rmSync(LOCK, { recursive: true, force: true });":
-		"the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
-	"scripts/mutation-run.ts#boolean-flip#1#if (lockOwner() === process.pid) rmSync(LOCK, { recursive: true, force: true });":
-		"the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
-	"scripts/mutation-run.ts#boolean-flip#0#ownsLock = false;":
-		"the flag only stops a second release; the second release reads the pid file, which no longer names this process once the lock was removed, so it removes nothing",
 	"scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);":
 		"changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
 	"scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;":
@@ -37,12 +31,6 @@ const EQUIVALENT: Record<string, string> = {
 		"changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
 	"scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);":
 		"changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
-	"scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && (await ancestors()).has(owner)) {":
-		"owner 0 (no pid file) is never in the ancestor set: the ancestor walk stops at a parent pid of 0",
-	"scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && !alive(owner)) {":
-		"owner 0 reaches alive(0), and kill(0, 0) signals this process group, so 0 always counts as alive and is never reclaimed",
-	"scripts/mutation-run.ts#number-shift#0#if (owner > 0 && !alive(owner)) {":
-		"owner 1 never reaches this line: pid 1 is an ancestor of every process, so the line before reuses the lock",
 };
 
 async function sweep(name: string, regions: readonly MutationRegion[], spec: GuardSpec, defaultCount = 4): Promise<void> {
@@ -83,8 +71,11 @@ test("bug 133 verdict guards kill a seeded sample of mutants of the child superv
 test("bug 121 control guards kill a seeded sample of mutants of the control check and limit", () =>
 	sweep("control", CONTROL_REGIONS, { module: GUARDS_MODULE, guards: ["CONTROL_GUARDS"], copy: COPY, timeoutMs: 15_000 }), 100_000);
 
-test("bug 121 script guards kill a seeded sample of mutants of the run script's shared lock", () =>
-	sweep("script-lock", LOCK_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 160_000 }, 2), 300_000);
+test("improvement 514 script guards kill a seeded sample of mutants of the run script's mutation slot run", () =>
+	sweep("script-slot", SLOT_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 160_000 }, 2), 300_000);
+
+test("improvement 514 timing guards kill a seeded sample of mutants of the calibrated limit and suite budget", () =>
+	sweep("timing", TIMING_REGIONS, { module: GUARDS_MODULE, guards: ["TIMING_GUARDS"], copy: COPY, timeoutMs: 45_000 }), 300_000);
 
 test("bug 121 script guards kill a seeded sample of mutants of the run script's file and run limits", () =>
 	sweep("script-run", RUN_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 160_000 }, 2), 300_000);

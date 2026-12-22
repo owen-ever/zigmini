@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-timing.test.ts:
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control [0.34ms]
+MUTATION_CONTROL ms=2700 limit=27000 base=10000
+(pass) improvement 514 mutation timing guard: three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget [0.10ms]
+MUTATION_CONTROL ms=4000 limit=40000 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-four-times-the-base-still-fails-slow [0.05ms]
+MUTATION_CONTROL ms=999 limit=10000 base=10000
+MUTATION_CONTROL ms=1000 limit=10000 base=10000
+(pass) improvement 514 mutation timing guard: fast-control-keeps-the-base-limit-and-budget [0.07ms]
+MUTATION_CONTROL ms=200 limit=2000 base=2000
+MUTATION_CONTROL ms=3000 limit=30000 base=10000
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: fixed-env-limit-does-not-adapt [0.12ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: mutant-ending-between-the-base-and-the-calibrated-limit-keeps-its-real-verdict [1123.67ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: spinning-mutant-is-still-killed-at-the-calibrated-limit [2510.51ms]
+
+ 7 pass
+ 0 fail
+Ran 7 tests across 1 file. [3.69s]
