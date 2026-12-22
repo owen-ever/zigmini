@@ -377,6 +377,15 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 }
 
 /**
+ * Improvement 514: the total slots in use, as the wait line, the work cards, `zigmini doctor` and the capacity publisher
+ * show and count them. An exclusive run counts every total slot it holds (an older copy's its two); a holder seen between
+ * its claims, without a total slot yet, counts as one.
+ */
+export function slotsInUse(snapshot: Pick<HeavySnapshot, "holders">): number {
+	return snapshot.holders.reduce((sum, holder) => sum + Math.max(1, holder.slots.filter((slot) => slot.startsWith("total-")).length), 0);
+}
+
+/**
  * Work 567c0b80: when a holder's run is stopped, in ms: its recorded deadline, else its start plus the default limit of its
  * kind (a holder started by an older copy of the tool), else null.
  */

@@ -22,7 +22,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"function byStart", "export function readHeavySlots", "export class HeavySlotWatch", "export function readSessionHeader",
 	"function sessionName", "export function slotRun", "function readRun", "function isoTime", "function isLimit", "export function endRecordName",
 	"export function readEndRecord", "export function holderDeadline", "export function heavyOwned", "function readInputChanged",
-	"function exclusiveKind",
+	"function exclusiveKind", "export function slotsInUse",
 ].map((anchor) => ({ file: FILE, anchor }));
 
 const endName = (startedAt: string, pid: number) => `.end-${Date.parse(startedAt)}-${pid}.json`;
@@ -267,6 +267,16 @@ export const GUARDS: readonly Guard<Module>[] = [
 		held(dir, "test-1", 62, INFO);
 		held(dir, "total-5", 63);
 		deepStrictEqual(readHeavySlots(dir, () => true).holders.map(({ pid, kind }) => [pid, kind]).sort(), [[61, "mutation"], [62, "test"], [63, null]]);
+	}) },
+	{ name: "514 F4: slots in use count every total slot: an exclusive run of four is 4, an older one 2, a holder between its claims 1", run: (m) => withDir((dir) => {
+		for (const name of ["total-1", "total-2", "total-3", "total-4", "mutation-1"]) held(dir, name, 71);
+		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true)), 4);
+		for (const name of ["total-1", "total-2", "total-3", "total-4", "mutation-1"]) rmSync(join(dir, name), { recursive: true });
+		for (const name of ["total-1", "total-2", "mutation-1"]) held(dir, name, 72);
+		held(dir, "test-2", 73, INFO);
+		held(dir, "total-3", 74);
+		held(dir, "test-3", 74, INFO);
+		strictEqual(m.slotsInUse(m.readHeavySlots(dir, () => true)), 4);
 	}) },
 ];
 

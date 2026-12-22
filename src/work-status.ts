@@ -1,6 +1,6 @@
 import { type HeavyQueue, heavyQueue } from "./heavy-queue.ts";
 import type { Basis } from "./heavy-schedule.ts";
-import { heavyOwned, readSessionHeader, type HeavySnapshot } from "./heavy-slots.ts";
+import { heavyOwned, readSessionHeader, slotsInUse, type HeavySnapshot } from "./heavy-slots.ts";
 import { heavySlotsEnabled } from "./heavy-switch.ts";
 import type { ConversationActivity } from "./protocol.ts";
 import type { Store, WorkItem, WorkModel } from "./store.ts";
@@ -357,7 +357,7 @@ export class WorkStatusFeed {
 		}
 		this.queue = heavyQueue(dir, snapshot, now(), this.queue);
 		const { total, reason } = this.queue.capacity;
-		return enabled ? { total, used: snapshot.holders.length, reason: reason ?? "default" } : undefined;
+		return enabled ? { total, used: slotsInUse(snapshot), reason: reason ?? "default" } : undefined;
 	}
 
 	private sessionId(path: string): string | null {

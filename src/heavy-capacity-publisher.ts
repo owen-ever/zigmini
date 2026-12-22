@@ -2,7 +2,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { CAPACITY_FILE, type CapacitySample, type CapacityState, capacityFile, initialState, kindCap, readCapacity, resumeState, SAMPLE_MS, STALE_MS, step, writeCapacity } from "./heavy-capacity.ts";
 import { compactDurations, WORK_ORDER_FILE, type WorkEntry, type WorkOrder, writeWorkOrder } from "./heavy-schedule.ts";
-import { EXCLUSIVE_WAIT, heavyOwned, type HeavySnapshot, type HeavyWait, readSessionHeader, slotOwner } from "./heavy-slots.ts";
+import { EXCLUSIVE_WAIT, heavyOwned, type HeavySnapshot, type HeavyWait, readSessionHeader, slotOwner, slotsInUse } from "./heavy-slots.ts";
 import { heavySlotsEnabled } from "./heavy-switch.ts";
 import type { Store, WorkItem, WorkStatus } from "./store.ts";
 
@@ -14,13 +14,8 @@ import type { Store, WorkItem, WorkStatus } from "./store.ts";
  * nothing, so readers fall back to the fixed total after STALE_MS. Turning the switch off removes both files at once.
  */
 
-/** Total slots the holders take: an older copy's mutation run holds total-1 and total-2 alone. */
-function used(snapshot: HeavySnapshot): number {
-	return snapshot.holders.reduce((sum, holder) => sum + Math.max(1, holder.slots.filter((slot) => slot.startsWith("total-")).length), 0);
-}
-
 function canStart(snapshot: HeavySnapshot, wait: HeavyWait, total: number, exclusive: number | null): boolean {
-	if (used(snapshot) >= total) return false;
+	if (slotsInUse(snapshot) >= total) return false;
 	// An older copy's exclusive mutation waiter starts only on an empty Mac, so another holder blocks it at every total.
 	if (wait.pid === exclusive) return snapshot.holders.length === 0;
 	return snapshot.holders.filter((holder) => holder.kind === wait.kind).length < kindCap(wait.kind, total);

@@ -20,8 +20,10 @@ export interface Modules {
 
 const FILE = "src/heavy-capacity-publisher.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["function used", "function canStart", "export function demand", "export function workOrder", "export function openWorks", "export class HeavyCapacityPublisher"]
+	...["function canStart", "export function demand", "export function workOrder", "export function openWorks", "export class HeavyCapacityPublisher"]
 		.map((anchor) => ({ file: FILE, anchor })),
+	// Review F4: the count of slots in use moved to the slot reader, which the wait line, the cards and doctor share.
+	{ file: "src/heavy-slots.ts", anchor: "export function slotsInUse" },
 ];
 
 const G = 1024 ** 3;

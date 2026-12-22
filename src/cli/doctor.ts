@@ -8,7 +8,7 @@ import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { readCapacity } from "../heavy-capacity.ts";
-import { heavySlotsDir, isAlive, readHeavySlots } from "../heavy-slots.ts";
+import { heavySlotsDir, isAlive, readHeavySlots, slotsInUse } from "../heavy-slots.ts";
 import { heavySlotsEnabled } from "../heavy-switch.ts";
 import { reasonWord } from "../heavy-words.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
@@ -147,7 +147,7 @@ async function voiceItems(deps: DoctorDeps, ctx: LaunchdContext, voice: string |
  */
 export function heavySlotsItem(dir: string, now: number): DoctorItem | null {
 	if (!heavySlotsEnabled(dir)) return null;
-	const used = readHeavySlots(dir, isAlive, now).holders.length;
+	const used = slotsInUse(readHeavySlots(dir, isAlive, now));
 	const capacity = readCapacity(dir, now);
 	if (capacity.source === "default") return { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: `기본값 ${capacity.total} 사용 (사용 중 ${used}/${capacity.total})` };
 	const word = capacity.reason === null ? null : reasonWord(capacity.reason, "ko");

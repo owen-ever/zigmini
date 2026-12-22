@@ -201,6 +201,72 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(readdirSync(dir), []);
 		strictEqual(hs.takeCancel(dir, 51), false);
 	}) },
+	{ name: "514 F2: a bare cancel of a sub-task stops only its own commands, never a sibling's", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "heavy-slots");
+		hold(hs, slots, 3501, info("s1.jsonl", { root: "R" }));
+		waiter(slots, 3502, info("s2.jsonl", { root: "R" }));
+		const seen: string[][] = [];
+		const status = await hs.cancelHeavy(slots, null, { env: { PI_SESSION_FILE: header(dir, "s1.jsonl", "s1", "R") }, lang: "en", alive: ALIVE, notice: () => {},
+			sleep: runnerTakes(slots, seen) });
+		deepStrictEqual([status, seen], [0, [[".cancel-3501"]]]);
+	}) },
+	{ name: "514 F4: a bare cancel of a root session stops only its own session's commands; its sub-tasks' only by pid", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "heavy-slots");
+		hold(hs, slots, 3511, info("main.jsonl"));
+		waiter(slots, 3512, info("c1.jsonl", { root: "R" }));
+		waiter(slots, 3513, info("c2.jsonl", { root: "R" }));
+		waiter(slots, 3514, info("c3.jsonl", { root: "R2" }));
+		const seen: string[][] = [];
+		const env = { PI_SESSION_FILE: header(dir, "main.jsonl", "R") };
+		const status = await hs.cancelHeavy(slots, null, { env, lang: "en", alive: ALIVE, notice: () => {}, sleep: runnerTakes(slots, seen) });
+		const byPid = await hs.cancelHeavy(slots, 3512, { env, lang: "en", alive: ALIVE, notice: () => {}, sleep: runnerTakes(slots, seen) });
+		deepStrictEqual([status, byPid, seen], [0, 0, [[".cancel-3511"], [".cancel-3512"]]]);
+	}) },
+	{ name: "514 F2: a sub-task that names a sibling's pid may still cancel it (the owner check of an explicit pid is unchanged)", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "heavy-slots");
+		waiter(slots, 3522, info("s2.jsonl", { root: "R" }));
+		const seen: string[][] = [];
+		const status = await hs.cancelHeavy(slots, 3522, { env: { PI_SESSION_FILE: header(dir, "s1.jsonl", "s1", "R") }, lang: "en", alive: ALIVE, notice: () => {},
+			sleep: runnerTakes(slots, seen) });
+		deepStrictEqual([status, seen], [0, [[".cancel-3522"]]]);
+	}) },
+	{ name: "514 F2: a runner that ended before it read the cancel is reported as ended with status 0, also when its pid lives on", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "heavy-slots");
+		hold(hs, slots, 3531, info("a.jsonl"));
+		const notices: string[] = [];
+		const status = await hs.cancelHeavy(slots, 3531, { env: { PI_SESSION_FILE: header(dir, "a.jsonl", "a") }, lang: "en", alive: ALIVE, notice: (line) => notices.push(line),
+			sleep: async () => { for (const name of ["total-1", "test-1"]) rmSync(join(slots, name), { recursive: true }); } });
+		deepStrictEqual([status, cancels(slots), notices], [0, [], ["Heavy slot command 3531 had already ended before it read the cancel."]]);
+	}) },
+	{ name: "514 F2: every cancel text reads right in Korean and in English", run: ({ hs }) => withDir(async (dir) => {
+		const expected = {
+			ko: ["헤비슬롯 취소: 세션 밖에서는 pid가 필요합니다: cancel <pid>", "헤비슬롯 취소: 취소할 명령이 없습니다.", "헤비슬롯 명령의 주인이 아닙니다.",
+				"헤비슬롯 명령 3801이(가) 취소를 받았습니다. 명령 트리 전체를 멈춥니다.", "헤비슬롯 명령 3802이(가) 취소를 처리하지 않았습니다(옛 복사본).",
+				"헤비슬롯 명령 3803은(는) 취소를 읽기 전에 이미 끝났습니다.", "HEAVY_CANCELLED: 주인이 헤비슬롯 명령을 취소해 명령 트리 전체를 멈춥니다."],
+			en: ["Heavy slot cancel: outside a session a pid is needed: cancel <pid>", "Heavy slot cancel: there is no matching heavy command.", "You do not own this heavy slot command.",
+				"Heavy slot command 3801 took the cancel and stops its whole command tree.", "Heavy slot command 3802 did not take the cancel (an older copy of the tool).",
+				"Heavy slot command 3803 had already ended before it read the cancel.", "HEAVY_CANCELLED: the owner cancelled this heavy slot command; its whole command tree stops."],
+		} as const;
+		for (const lang of ["ko", "en"] as const) {
+			const slots = join(dir, lang);
+			const notices: string[] = [];
+			const notice = (line: string) => { notices.push(line); };
+			const own = { PI_SESSION_FILE: header(dir, "a.jsonl", "a") };
+			hold(hs, slots, 3801, info("a.jsonl"));
+			for (const pid of [3802, 3803]) waiter(slots, pid, info("a.jsonl"));
+			const never = async () => { throw new Error("waited"); };
+			await hs.cancelHeavy(slots, null, { env: {}, lang, alive: ALIVE, notice, sleep: never });
+			await hs.cancelHeavy(slots, null, { env: { PI_SESSION_FILE: header(dir, "z.jsonl", "z") }, lang, alive: ALIVE, notice, sleep: never });
+			await hs.cancelHeavy(slots, 3801, { env: { PI_SESSION_FILE: header(dir, "b.jsonl", "b") }, lang, alive: ALIVE, notice, sleep: never });
+			await hs.cancelHeavy(slots, 3801, { env: own, lang, alive: ALIVE, notice, sleep: runnerTakes(slots, []) });
+			await hs.cancelHeavy(slots, 3802, { env: own, lang, alive: ALIVE, notice, now: () => 0, waitMs: 0, sleep: never });
+			await hs.cancelHeavy(slots, 3803, { env: own, lang, alive: ALIVE, notice, sleep: async () => { rmSync(join(slots, ".wait-3803.json")); } });
+			const run = join(dir, `${lang}-run`);
+			await hs.runHeavy("test", ["sh", "-c", "exec sleep 30"], { env: { PATH: process.env.PATH }, dir: run, pid: process.pid, lang, cancelPollMs: 20, graceMs: 100,
+				notice: (line) => { if (line.startsWith("HEAVY_CANCELLED")) notices.push(line); }, gate: async () => { writeFileSync(join(run, `.cancel-${process.pid}`), "{}"); } });
+			deepStrictEqual(notices, expected[lang]);
+		}
+	}) },
 	{ name: "bug 571: a stop while waiting ends acquire and removes the wait marker, its sidecar and exclusive-wait", run: ({ hs }) => withDir(async (dir) => {
 		ok(hs.tryAcquire(dir, "test", 3501, ALIVE));
 		const stop = Promise.withResolvers<"SIGTERM">();

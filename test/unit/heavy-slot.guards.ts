@@ -43,7 +43,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["function isReason", "export function reasonWord"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
 	// Improvement 514 todo 8: the cancel command and the input-change check, guarded by CANCEL_GUARDS.
 	...["export function takeCancel", "function owns", "export async function cancelHeavy"].map((anchor) => ({ file: CANCEL_FILE, anchor })),
-	...["export async function inputState", "function boundedState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),
+	...["export async function inputState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),
 ];
 
 const ALIVE = () => true;
@@ -299,12 +299,13 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.isBypassed({ CI: "false", ZGW_HEAVY_SLOTS: "on" }), false);
 	} },
 	{ name: "parses-run-kind-and-command", run: ({ hs }) => {
-		const limit = { limitMs: HEAVY_LIMIT_MS.test };
+		// Review F4: without --limit the parser gives null; a slot run then takes its kind's default, a run without a slot none.
+		const limit = { limitMs: null };
 		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"], clean: false, ...limit });
-		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"], clean: false, limitMs: HEAVY_LIMIT_MS["omo-check"] });
+		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"], clean: false, limitMs: null });
 		// Bug 558: the clean environment option comes before the command, with or without `--`.
 		deepStrictEqual(hs.parseArgs(["run", "test", "--clean-env", "--", "bun", "--clean-env"]), { kind: "test", command: ["bun", "--clean-env"], clean: true, ...limit });
-		deepStrictEqual(hs.parseArgs(["run", "mutation", "--clean-env", "bun"]), { kind: "mutation", command: ["bun"], clean: true, limitMs: HEAVY_LIMIT_MS.mutation });
+		deepStrictEqual(hs.parseArgs(["run", "mutation", "--clean-env", "bun"]), { kind: "mutation", command: ["bun"], clean: true, limitMs: null });
 		for (const args of [["run", "total", "--", "x"], ["run", "test", "--"], ["run", "test"], ["go", "test", "--", "x"], [], ["run", "test", "--clean-env"],
 			["run", "test", "--clean-env", "--"]]) {
 			ok("error" in hs.parseArgs(args), JSON.stringify(args));
@@ -963,7 +964,7 @@ const DYNAMIC: readonly Guard<Modules>[] = [
 		deepStrictEqual(names(once(hs, dir, { pid: 3083, kind: "build", exclusive: false }, 4)), ["total-1", "build-1"]);
 		strictEqual(names(once(hs, dir, { pid: 3084, kind: "build", exclusive: false }, 4)), "busy");
 		strictEqual(HEAVY_LIMIT_MS.build, 3_600_000);
-		deepStrictEqual(hs.parseArgs(["run", "build", "--", "make"]), { kind: "build", command: ["make"], clean: false, limitMs: 3_600_000 });
+		deepStrictEqual(hs.parseArgs(["run", "build", "--", "make"]), { kind: "build", command: ["make"], clean: false, limitMs: null });
 	}) },
 	{ name: "514: a collision waits a jittered delay and a busy slot waits one poll", run: ({ hs }) => withDir(async (dir) => {
 		strictEqual(hs.retryDelay("busy", 500, () => 0.9), 500);

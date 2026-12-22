@@ -22,5 +22,5 @@ export async function heavyCommand(args: readonly string[], env: Env = process.e
 		return 2;
 	}
 	if ("cancel" in parsed) return engine(engineArgs);
-	return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, limitMs: parsed.limitMs });
+	return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });
 }
