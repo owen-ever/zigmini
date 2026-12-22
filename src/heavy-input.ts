@@ -21,6 +21,9 @@ export async function inputState(cwd: string, limitMs = GIT_LIMIT_MS): Promise<s
 	// Both calls are awaited to their end, so a check never returns while one of its git processes still runs.
 	const [head, shot] = await Promise.allSettled([git(cwd, ["rev-parse", "-q", "--verify", "HEAD"], limitMs), take(cwd, IGNORED, limitMs)]);
 	if (shot.status === "rejected") return null;
+	// `rev-parse -q --verify HEAD` ends with 1 in a repository without a commit; any other failure (a git killed at its limit)
+	// is no state, or an unread commit id would look like a changed input.
+	if (head.status === "rejected" && !String(head.reason).includes("tree_check_git_failed:1:")) return null;
 	const commit = head.status === "fulfilled" ? head.value.trim() : "";
 	return JSON.stringify([commit, [...shot.value].sort(([a], [b]) => a.localeCompare(b))]);
 }

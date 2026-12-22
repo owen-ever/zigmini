@@ -87,3 +87,10 @@ Temp folders of this work (all under <TMPDIR>, created by this work, moved to th
   mutation-list
 Moves:
   hs514-f2-vMwkjw/ moved to the Trash at 2026-12-22 20:51:14 KST (reason: scratch folder of this work's red runs, created by it; holds the HEAD export, the sixth-key copy and red logs): TRASHED
+
+ADDED BY THE ROOT when reading the fixes: a commit id that git did not give in time was taken as "no commit", so an unchanged work tree got the input-changed mark.
+RED (fail) heavy slot: 514 F2: a commit id that could not be read in time is no changed input; a repository without a commit has a state [1831.28ms] | 132 pass | 1 fail | SHORT_TEST exit=1 left=0
+GREEN in the merged tree
+1 files: 133 pass | 0 fail | SHORT_TEST exit=0 left=0
+12 files: 187 pass | 0 fail | SHORT_TEST exit=0 left=0
+8 files: 135 pass | 0 fail | SHORT_TEST exit=0 left=0

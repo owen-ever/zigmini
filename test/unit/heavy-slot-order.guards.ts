@@ -505,6 +505,36 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		ok(readFileSync(pids, "utf8").trim().split("\n").length >= 4, "the fake git was not called");
 		deepStrictEqual(left, [0, 0, 0, 0, 0]);
 	})) },
+	{ name: "514 F2: a commit id that could not be read in time is no changed input; a repository without a commit has a state", run: ({ hs }) => withDir(async (dir) => {
+		const root = repository(dir);
+		const bin = join(dir, "slow-bin"), hang = join(dir, "hang"), marker = join(dir, "marker"), real = Bun.which("git")!;
+		mkdirSync(bin);
+		// Only the read of the commit id hangs, and only while the file exists; every other call is the real git.
+		writeFileSync(join(bin, "git"), `#!/bin/sh\nif [ -e "${hang}" ]; then for arg in "$@"; do [ "$arg" = "--verify" ] && exec sleep 30; done; fi\nexec "${real}" "$@"\n`);
+		chmodSync(join(bin, "git"), 0o755);
+		const path = process.env.PATH;
+		process.env.PATH = `${bin}:${path}`;
+		try {
+			const watch = hs.watchInput(root, marker, { intervalMs: 600_000, gitLimitMs: 1_500 });
+			await watch.ready;
+			writeFileSync(hang, "");
+			await watch.check();
+			const whileHanging = existsSync(marker);
+			rmSync(hang);
+			await watch.check();
+			const unchanged = existsSync(marker);
+			writeFileSync(join(root, "t.txt"), "2\n");
+			await watch.check();
+			deepStrictEqual([whileHanging, unchanged, existsSync(marker)], [false, false, true]);
+			watch.stop();
+		} finally {
+			process.env.PATH = path;
+		}
+		const fresh = join(dir, "fresh");
+		mkdirSync(fresh);
+		Bun.spawnSync(["git", "init", "-q", fresh]);
+		ok(await hs.inputState(fresh) !== null, "a repository without a commit has no state");
+	}) },
 	{ name: "514 F2: a gateway from before 514 reads the new engine's holder and waiter records the same way", run: ({ hs }) => withDir(async (dir) => {
 		const all = () => true;
 		writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total: 1, ceiling: 8, reason: "normal", at: new Date().toISOString(), pid: 1 }));
