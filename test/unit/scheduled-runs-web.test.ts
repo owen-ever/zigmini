@@ -13,7 +13,7 @@ import { copyNotice } from "../../web/workid.js";
 import { FakeDocument, type ToolGrantModule } from "./agent-tool-web.guards.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
-import { actions, type Answer, answer, choose, field, filledAddForm, GUARDS, LIMITS, LIST, listing, one, PATH, press, record, rig as pageRig, row, schedule, submit, TZ, VALID } from "./scheduled-runs-web.guards.ts";
+import { actions, type Answer, answer, choose, field, filledAddForm, GUARDS, LIMITS, LIST, listing, one, PATH, press, record, rig as pageRig, row, schedule, submit, TZ, unmountRigs, VALID } from "./scheduled-runs-web.guards.ts";
 
 // Improvement 477 todo 9: the "Scheduled runs" settings section (web/schedules.js). The rules are pure functions; the
 // section is drawn into a fake document and talks to a scripted gateway: each `METHOD path` has a queue of answers, the
@@ -26,6 +26,7 @@ const { t } = i18n;
 const LANGS = ["en", "ko"] as const;
 const rig = (script: Record<string, Answer[]>, titles?: Readonly<Record<string, string>>) => pageRig(web, script, titles);
 
+afterEach(unmountRigs);
 afterEach(() => i18n.setLanguage("en", null));
 
 /** True when `text` is `template` with every {placeholder} filled. */
@@ -548,6 +549,18 @@ test("the recent button opens the last runs with their words, and a run that mad
 	await press(one(row(r.body, "s2"), '[data-action="recent"]'));
 	expect(one(row(r.body, "s2"), '[data-part="recent"]').children.map((item) => item.textContent)).toEqual([t("schedules.recent.none")]);
 	expect(r.sent()).toEqual([]);
+});
+
+test("a view that was taken off no longer redraws when the page language changes", async () => {
+	const r = rig({ [LIST]: [answer(listing([schedule()]))] });
+	await r.panel.start();
+	const other = i18n.getLanguage() === "ko" ? "en" : "ko";
+	const drawn = one(r.body, '[data-action="add"]');
+	i18n.setLanguage(other);
+	const redrawn = one(r.body, '[data-action="add"]');
+	r.panel.unmount();
+	i18n.setLanguage(other === "ko" ? "en" : "ko");
+	expect([redrawn === drawn, one(r.body, '[data-action="add"]') === redrawn]).toEqual([false, true]);
 });
 
 test("at the gateway's limit the add button is off and a line says why", async () => {

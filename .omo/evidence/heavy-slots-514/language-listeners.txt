@@ -1,0 +1,9 @@
+Found while integrating improvement 514 (2026-12-22 KST), older than this work.
+
+SYMPTOM. test/unit/agent-tool-web.test.ts "every new key exists in both languages with natural polite Korean and natural English" takes 14 ms alone and 3.6 to 5.3 s (limit 5 s) in one process with the other web tests, before and after this branch's changes.
+CAUSE, measured with a preload that timed every page language listener: the scheduled runs view of the test with the most schedules (scheduled-runs-web.test.ts, 50 rows) stayed subscribed after its test. Every later language switch, about 1330 of them, drew it again: 4.0 to 4.5 s of about 8.3 to 9.0 s for all listeners.
+FIX. mountScheduledRuns() returns unmount(), and the tests take off every view they drew. No time limit changed.
+RED on the old web/schedules.js: (fail) a view that was taken off no longer redraws when the page language changes [10.00ms] |  0 pass |  1 fail | Ran 1 test across 1 file. [90.00ms]
+GREEN, 45 files in one process:  980 pass |  0 fail | Ran 980 tests across 45 files. [7.00s]
+(pass) every new key exists in both languages with natural polite Korean and natural English [497.06ms]
+tsc exit 0
