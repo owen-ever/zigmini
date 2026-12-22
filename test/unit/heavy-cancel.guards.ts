@@ -428,6 +428,12 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 		const stop = fakeStop(() => TREE, () => { throw Object.assign(new Error("signal denied"), { code: "EPERM" }); });
 		await rejects(hs.stopGroup(900_001, 1_000, stop.deps), /signal denied/);
 	} },
+	{ name: "514 A: a descendant in a group of its own that outlives the grace gets the kill after its old group has ended", run: async ({ hs }) => {
+		const stop = fakeStop((sent) => sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW
+			: sent.length === 0 ? TREE : `${SELF_ROW}\n900002 1 900002 ${START_TIME}`);
+		await hs.stopGroup(900_001, 1_000, stop.deps);
+		deepStrictEqual(stop.sent, [[-900_001, "SIGTERM"], [900_001, "SIGTERM"], [900_002, "SIGTERM"], [900_002, "SIGKILL"]]);
+	} },
 ];
 
 const SELF = 4_242;

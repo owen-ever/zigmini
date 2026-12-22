@@ -1149,6 +1149,29 @@ const GAPS_C: readonly Guard<Modules>[] = [
 		ok(notices[0]?.startsWith("HEAVY_ORDER_UNREADABLE"), notices.join("\n"));
 		deepStrictEqual(notices.slice(1), [hs.waitLine({ kind: "test", position: 2, used: 2, total: DEFAULT_TOTAL, reason: "default", expectedStart: null, prioritized: false }, "en")]);
 	}) },
+	{ name: "514: a waiter whose own marker was removed from outside shows its place after the waiters it still sees", run: ({ hs }) => withDir(async (dir) => {
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		let t = at;
+		const live = new Set([11, 12, 31, 41]);
+		const alive = (pid: number) => live.has(pid);
+		const asked = (ms: number): SlotInfo => ({ ...INFO, kind: "test", startedAt: new Date(at - ms).toISOString() });
+		ok([11, 12].every((pid) => hs.tryAcquire(dir, "test", pid, alive, asked(120_000))));
+		writeFileSync(join(dir, ".wait-31.json"), JSON.stringify(asked(60_000)));
+		const lines: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const sleep = async () => {
+			rmSync(join(dir, ".wait-41.json"), { force: true });
+			t += hs.NOTICE_MS;
+		};
+		const notice = (line: string) => {
+			lines.push(line);
+			if (lines.length === 2) stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 41, alive, now: () => t, sleep, random: () => 0.5, lang: "en", stop: stop.promise, notice }, asked(0)),
+			10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		const line = hs.waitLine({ kind: "test", position: 2, used: 2, total: DEFAULT_TOTAL, reason: "default", expectedStart: null, prioritized: false }, "en");
+		deepStrictEqual(lines, [line, line]);
+	}) },
 	{ name: "514: the cancel word of the repository entry goes to the cancel command, not to a run", run: ({ script }) => withDir(async (dir) => {
 		const runner = Bun.spawn(["bun", script, "cancel", "123"], {
 			env: { PATH: process.env.PATH, HOME: dir, ZIGMINI_HOME: dir, ZGW_HOME: dir, LANG: "en_US.UTF-8" }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
@@ -1171,10 +1194,9 @@ const GAPS_C: readonly Guard<Modules>[] = [
 			strictEqual(result.exitCode, 0, `git ${args[0]}: ${result.stderr.toString()}`);
 			return result.stdout.toString().trim();
 		};
-		// Plumbing commands make the first commit, so no commit hook of the machine runs.
 		git("init", "-q");
 		git("add", "-A");
-		git("update-ref", "HEAD", git("commit-tree", git("write-tree"), "-m", "seed"));
+		git("commit", "-q", "-m", "seed");
 		writeFileSync(join(repo, "changed.txt"), "new\n");
 		const slots = join(dir, "slots");
 		strictEqual(await within(hs.runHeavy("mutation", ["sh", "-c", "exit 0"], { env: { PATH: process.env.PATH }, dir: slots, cwd: repo, notice: () => {} }), 20_000, "mutation run"), 0);
@@ -1199,6 +1221,20 @@ const GAPS_C: readonly Guard<Modules>[] = [
 			await files.promise;
 			await new Promise<void>((resolve) => setImmediate(resolve));
 			deepStrictEqual(readdirSync(dir).filter((name) => name.startsWith(".wait-")), []);
+		} finally {
+			slot.release();
+		}
+	}) },
+	{ name: "514: an Android waiter beside one running test command at a total of 2 claims at once", run: ({ hs }) => withDir(async (dir) => {
+		const live = new Set([11, 21]);
+		const alive = (pid: number) => live.has(pid);
+		ok(hs.tryAcquire(dir, "test", 11, alive, { ...INFO, kind: "test" }));
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const options = { pid: 21, alive, now: () => t, sleep: async (ms: number) => { t += ms; }, random: () => 0.5, notice: () => stop.resolve("SIGTERM"), stop: stop.promise };
+		const slot = await within(hs.acquire(dir, "android", options, { ...INFO, kind: "android", startedAt: new Date(t).toISOString() }), 10_000, "the Android claim");
+		try {
+			deepStrictEqual([...slot.names].sort(), ["android-1", "total-2"]);
 		} finally {
 			slot.release();
 		}
