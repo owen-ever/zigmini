@@ -1702,6 +1702,17 @@ export class Store {
 		return grant;
 	}
 
+	/**
+	 * A continuation runs its request again. While an owner answer is still queued for the request, the request keeps waiting for the
+	 * owner instead: a turn that ends before that answer is delivered (the asking one, a child's reply, an earlier answer) neither ends
+	 * the request nor submits its result (bug 454).
+	 */
+	private resumeAgentRequest(request: AgentRequest): void {
+		const answerQueued = this.agentActivations(request.id).some(row => row.direction === "owner_answer" && row.state === "queued");
+		const state = answerQueued ? "waiting_owner" : "running";
+		if (request.state !== state) this.writeAgentRequest({ ...request, state, revision: request.revision + 1 }, request.revision);
+	}
+
 	claimAgentActivation(input: { readonly activationId: string; readonly expectedRevision: number; readonly requestRevision: number }, binding: CollaborationBinding, gate: CollaborationGate): AgentActivation {
 		return this.db.transaction(() => {
 			const activation = this.getAgentActivation(input.activationId);
@@ -1734,7 +1745,7 @@ export class Store {
 			if (this.db.query("SELECT id FROM agent_activations WHERE target_conv=? AND id<>? AND state IN ('attempted','acknowledged','consumed','unknown') AND quiesced=0").get(binding.convId, activation.id)) throw new CollaborationStoreError("conversation_busy");
 			const next = this.writeAgentActivation({ ...activation, binding, state: "attempted", revision: activation.revision + 1 }, activation.revision);
 			if (activation.direction === "request" || (activation.direction === "owner_answer" && request.state === "waiting_owner")) {
-				this.writeAgentRequest({ ...request, state: "running", revision: request.revision + 1 }, request.revision);
+				this.resumeAgentRequest(request);
 			}
 			return next;
 		}).immediate();
@@ -1757,7 +1768,7 @@ export class Store {
 				const resumed = execution;
 				if (resumed && ["unresolved_delivery", "waiting_peer", "waiting_owner"].includes(resumed.state) &&
 					!this.agentRequestBlocked(resumed.id) && current) {
-					this.writeAgentRequest({ ...resumed, state: "running", revision: resumed.revision + 1 }, resumed.revision);
+					this.resumeAgentRequest(resumed);
 				}
 			}
 			if (input.state === "unknown") {
