@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -1128,7 +1128,328 @@ const NESTED: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS, ...ORDER_GUARDS];
+/** Improvement 514, guard gaps C: behavior the mutation sweep of the slot engine showed without a guard. */
+const GAPS_C: readonly Guard<Modules>[] = [
+	{ name: "514: with unreadable order files the wait line shows the place in request order and no operator priority", run: ({ hs }) => withDir(async (dir) => {
+		mkdirSync(join(dir, ".durations.jsonl"));
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		const live = new Set([11, 12, 31, 41]);
+		const alive = (pid: number) => live.has(pid);
+		const asked = (ms: number): SlotInfo => ({ ...INFO, kind: "test", startedAt: new Date(at - ms).toISOString() });
+		ok([11, 12].every((pid) => hs.tryAcquire(dir, "test", pid, alive, asked(120_000))));
+		writeFileSync(join(dir, ".wait-31.json"), JSON.stringify(asked(60_000)));
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const notice = (line: string) => {
+			notices.push(line);
+			if (!line.startsWith("HEAVY_ORDER_UNREADABLE")) stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 41, alive, now: () => at, sleep: () => new Promise<void>(() => {}), random: () => 0.5, lang: "en", stop: stop.promise, notice },
+			asked(0)), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		ok(notices[0]?.startsWith("HEAVY_ORDER_UNREADABLE"), notices.join("\n"));
+		deepStrictEqual(notices.slice(1), [hs.waitLine({ kind: "test", position: 2, used: 2, total: DEFAULT_TOTAL, reason: "default", expectedStart: null, prioritized: false }, "en")]);
+	}) },
+	{ name: "514: a waiter whose own marker was removed from outside shows its place after the waiters it still sees", run: ({ hs }) => withDir(async (dir) => {
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		let t = at;
+		const live = new Set([11, 12, 31, 41]);
+		const alive = (pid: number) => live.has(pid);
+		const asked = (ms: number): SlotInfo => ({ ...INFO, kind: "test", startedAt: new Date(at - ms).toISOString() });
+		ok([11, 12].every((pid) => hs.tryAcquire(dir, "test", pid, alive, asked(120_000))));
+		writeFileSync(join(dir, ".wait-31.json"), JSON.stringify(asked(60_000)));
+		const lines: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const sleep = async () => {
+			rmSync(join(dir, ".wait-41.json"), { force: true });
+			t += hs.NOTICE_MS;
+		};
+		const notice = (line: string) => {
+			lines.push(line);
+			if (lines.length === 2) stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 41, alive, now: () => t, sleep, random: () => 0.5, lang: "en", stop: stop.promise, notice }, asked(0)),
+			10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		const line = hs.waitLine({ kind: "test", position: 2, used: 2, total: DEFAULT_TOTAL, reason: "default", expectedStart: null, prioritized: false }, "en");
+		deepStrictEqual(lines, [line, line]);
+	}) },
+	{ name: "514: the cancel word of the repository entry goes to the cancel command, not to a run", run: ({ script }) => withDir(async (dir) => {
+		const runner = Bun.spawn(["bun", script, "cancel", "123"], {
+			env: { PATH: process.env.PATH, HOME: dir, ZIGMINI_HOME: dir, ZGW_HOME: dir, LANG: "en_US.UTF-8" }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		});
+		try {
+			const [code, err] = await within(Promise.all([runner.exited, new Response(runner.stderr).text()]), 15_000, "the cancel did not end");
+			strictEqual(code, 2, err);
+			ok(err.includes("there is no matching heavy command"), err);
+		} finally {
+			runner.kill("SIGKILL");
+		}
+	}) },
+	{ name: "514: an unknown kind given to the repository entry exits 2 with the usage and runs nothing", run: ({ script }) => withDir(async (dir) => {
+		const marker = join(dir, "ran");
+		const runner = Bun.spawn(["bun", script, "run", "bogus", "--", "sh", "-c", `touch "${marker}"`], {
+			env: { PATH: process.env.PATH, HOME: dir, ZIGMINI_HOME: dir, ZGW_HOME: dir, LANG: "en_US.UTF-8" }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		});
+		try {
+			const [code, err] = await within(Promise.all([runner.exited, new Response(runner.stderr).text()]), 15_000, "the refusal did not end");
+			strictEqual(code, 2, err);
+			ok(err.includes("Unknown kind: bogus") && err.includes("Usage:"), err);
+			strictEqual(existsSync(marker), false);
+		} finally {
+			runner.kill("SIGKILL");
+		}
+	}) },
+	{ name: "514: a mutation run in a git tree writes its changed-file count into its history line", run: ({ hs }) => withDir(async (dir) => {
+		const repo = join(dir, "repo");
+		mkdirSync(join(repo, "test", "mutation"), { recursive: true });
+		writeFileSync(join(repo, "test", "mutation", "a.test.ts"), "test(\"a\", () => {});\n");
+		const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
+		const git = (...args: string[]) => {
+			const result = Bun.spawnSync(["git", "-C", repo, ...args], { env: { ...process.env, ...ident }, stdin: "ignore", timeout: 10_000 });
+			strictEqual(result.exitCode, 0, `git ${args[0]}: ${result.stderr.toString()}`);
+			return result.stdout.toString().trim();
+		};
+		git("init", "-q");
+		git("add", "-A");
+		git("commit", "-q", "-m", "seed");
+		writeFileSync(join(repo, "changed.txt"), "new\n");
+		const slots = join(dir, "slots");
+		strictEqual(await within(hs.runHeavy("mutation", ["sh", "-c", "exit 0"], { env: { PATH: process.env.PATH }, dir: slots, cwd: repo, notice: () => {} }), 20_000, "mutation run"), 0);
+		const lines = readFileSync(join(slots, ".durations.jsonl"), "utf8").trim().split("\n").map((text) => JSON.parse(text) as { kind: string; files?: number });
+		deepStrictEqual(lines.map((line) => [line.kind, line.files]), [["mutation", 1]]);
+	}) },
+	{ name: "514: the command runs in a process group of its own", run: ({ hs }) => withDir(async (dir) => {
+		const out = join(dir, "group.txt");
+		const command = ["sh", "-c", `echo "$$ $(ps -o pgid= -p $$)" > "${out}"`];
+		strictEqual(await within(hs.runHeavy("test", command, { env: { PATH: process.env.PATH }, dir: join(dir, "slots"), cwd: dir, notice: () => {} }), 10_000, "group run"), 0);
+		const [pid, group] = readFileSync(out, "utf8").trim().split(/\s+/);
+		ok(pid, "the command wrote no pid");
+		strictEqual(group, pid);
+	}) },
+	{ name: "514: a changed-file count that arrives after the wait ended writes no order record", run: ({ hs }) => withDir(async (dir) => {
+		const files = Promise.withResolvers<number | null>();
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		const options = { pid: 51, alive: (pid: number) => pid === 51, now: () => at, sleep: () => Promise.resolve(), random: () => 0.5, notice: () => {}, files: files.promise };
+		const slot = await within(hs.acquire(dir, "test", options, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() }), 10_000, "the claim");
+		try {
+			files.resolve(3);
+			await files.promise;
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			deepStrictEqual(readdirSync(dir).filter((name) => name.startsWith(".wait-")), []);
+		} finally {
+			slot.release();
+		}
+	}) },
+	{ name: "514: an Android waiter beside one running test command at a total of 2 claims at once", run: ({ hs }) => withDir(async (dir) => {
+		const live = new Set([11, 21]);
+		const alive = (pid: number) => live.has(pid);
+		ok(hs.tryAcquire(dir, "test", 11, alive, { ...INFO, kind: "test" }));
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const options = { pid: 21, alive, now: () => t, sleep: async (ms: number) => { t += ms; }, random: () => 0.5, notice: () => stop.resolve("SIGTERM"), stop: stop.promise };
+		const slot = await within(hs.acquire(dir, "android", options, { ...INFO, kind: "android", startedAt: new Date(t).toISOString() }), 10_000, "the Android claim");
+		try {
+			deepStrictEqual([...slot.names].sort(), ["android-1", "total-2"]);
+		} finally {
+			slot.release();
+		}
+	}) },
+	{ name: "514: a waiter whose order record cannot be written says so and does not fail on the missing temp file", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		mkdirSync(slots);
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const notice = (line: string) => {
+			notices.push(line);
+			stop.resolve("SIGTERM");
+		};
+		chmodSync(slots, 0o500);
+		try {
+			const options = { pid: 61, alive: (pid: number) => pid === 61, now: () => at, sleep: async () => {}, random: () => 0.5, lang: "en" as const, stop: stop.promise, notice };
+			await within(hs.acquire(slots, "test", options, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() }).catch(() => null), 10_000, "the waiter did not end");
+		} finally {
+			chmodSync(slots, 0o700);
+		}
+		ok(notices[0]?.startsWith("HEAVY_ORDER_UNWRITABLE"), notices.join("\n"));
+	}) },
+	{ name: "514: a wait that moves from a normal total to a blocked disk says that the disk is why it waits", run: ({ hs }) => withDir(async (dir) => {
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		capacity(dir, 2, t);
+		ok([3121, 3122].every((pid) => hs.tryAcquire(dir, "test", pid, ALIVE, { ...INFO, kind: "test" })));
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const sleep = async () => {
+			t += hs.NOTICE_MS;
+			capacity(dir, 0, t);
+		};
+		const notice = (line: string) => {
+			notices.push(line);
+			if (notices.length === 2) stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 3123, alive: ALIVE, now: () => t, sleep, random: () => 0.5, lang: "en", stop: stop.promise, notice },
+			{ ...INFO, kind: "test", startedAt: new Date(t).toISOString() }), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		ok(notices[0]?.startsWith("Heavy slot wait: test, position 1"), notices.join("\n"));
+		ok(notices[1]?.includes("free disk space is too low"), notices.join("\n"));
+	}) },
+	{ name: "514: at a total of 0 a slot of a dead command kept by a live reap guard does not count as running", run: ({ hs }) => withDir(async (dir) => {
+		capacity(dir, 0, 0);
+		held(dir, "total-1", 3131);
+		held(dir, ".reap-total-1", 3132);
+		const alive = (pid: number) => pid === 3132 || pid === 3133;
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const options = { pid: 3133, alive, now: () => 0, sleep: async () => {}, random: () => 0.5, lang: "en" as const, stop: stop.promise, notice: () => stop.resolve("SIGTERM") };
+		await rejects(within(hs.acquire(dir, "test", options), 10_000, "the run did not end"), /HEAVY_DISK_BLOCKED/);
+	}) },
+	{ name: "514: a waiter writes its order record again only when its count of overtakes changes", run: ({ hs }) => withDir(async (dir) => {
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		ok([3141, 3142].every((pid) => hs.tryAcquire(dir, "test", pid, ALIVE, { ...INFO, kind: "test" })));
+		const sidecar = join(dir, ".wait-3143.order.json");
+		const seen: boolean[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const sleep = async () => {
+			t += 500;
+			if (seen.length === 0 && existsSync(sidecar)) {
+				rmSync(sidecar);
+				seen.push(true);
+				return;
+			}
+			seen.push(existsSync(sidecar));
+			stop.resolve("SIGTERM");
+		};
+		await rejects(within(hs.acquire(dir, "test", { pid: 3143, alive: ALIVE, now: () => t, sleep, random: () => 0.5, notice: () => {}, stop: stop.promise },
+			{ ...INFO, kind: "test", startedAt: new Date(t).toISOString() }), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		deepStrictEqual(seen, [true, false], "the record removed from outside was written again without a new overtake");
+	}) },
+	{ name: "514: with unreadable order files a waiter does not start beside another command's exclusive wait", run: ({ hs }) => withDir(async (dir) => {
+		mkdirSync(join(dir, ".durations.jsonl"));
+		held(dir, hs.EXCLUSIVE_WAIT, 3151);
+		const alive = (pid: number) => pid === 3151 || pid === 3152;
+		const stop = Promise.withResolvers<"SIGTERM">();
+		let t = 0;
+		// The exclusive waiter is first in line, so this waiter may claim only after its rank delay; a minute of polls covers it.
+		const sleep = async (ms: number) => {
+			t += ms;
+			if (t > 60_000) stop.resolve("SIGTERM");
+		};
+		const options = { pid: 3152, alive, now: () => t, sleep, random: () => 0.5, lang: "en" as const, stop: stop.promise, notice: () => {} };
+		await rejects(within(hs.acquire(dir, "test", options, { ...INFO, kind: "test" }), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")).sort(), [hs.EXCLUSIVE_WAIT]);
+	}) },
+	{ name: "514: unreadable order files are told once, not on every poll", run: ({ hs }) => withDir(async (dir) => {
+		mkdirSync(join(dir, ".durations.jsonl"));
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		ok([3171, 3172].every((pid) => hs.tryAcquire(dir, "test", pid, ALIVE, { ...INFO, kind: "test" })));
+		const notices: string[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const notice = (line: string) => {
+			notices.push(line);
+			if (notices.filter((text) => !text.startsWith("HEAVY_ORDER_UNREADABLE")).length === 2) stop.resolve("SIGTERM");
+		};
+		const sleep = async () => { t += hs.NOTICE_MS; };
+		await rejects(within(hs.acquire(dir, "test", { pid: 3173, alive: ALIVE, now: () => t, sleep, random: () => 0.5, lang: "en", stop: stop.promise, notice },
+			{ ...INFO, kind: "test", startedAt: new Date(t).toISOString() }), 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		strictEqual(notices.filter((text) => text.startsWith("HEAVY_ORDER_UNREADABLE")).length, 1, notices.join("\n"));
+	}) },
+	{ name: "514: after one failed write a waiter writes no order record any more", run: ({ hs }) => withDir(async (dir) => {
+		const pid = 3161;
+		const at = Date.parse("2026-12-22T00:00:00.000Z");
+		ok([3162, 3163].every((holder) => hs.tryAcquire(dir, "test", holder, ALIVE, { ...INFO, kind: "test" })));
+		// The temp path of the record is a folder, so the first write fails; the failure path removes that folder.
+		mkdirSync(join(dir, `.wait-${pid}.order.tmp`, "x"), { recursive: true });
+		const files = Promise.withResolvers<number | null>();
+		const waited = Promise.withResolvers<void>();
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const notices: string[] = [];
+		const notice = (line: string) => {
+			notices.push(line);
+			if (line.startsWith("Heavy slot wait")) waited.resolve();
+		};
+		const run = hs.acquire(dir, "test", { pid, alive: ALIVE, now: () => at, sleep: () => new Promise<void>(() => {}), random: () => 0.5, lang: "en",
+			stop: stop.promise, notice, files: files.promise }, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() });
+		let written = true;
+		try {
+			await within(waited.promise, 10_000, "no wait line");
+			files.resolve(3);
+			await files.promise;
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			written = existsSync(join(dir, `.wait-${pid}.order.json`));
+		} finally {
+			stop.resolve("SIGTERM");
+			await rejects(within(run, 10_000, "the waiter did not stop"), /stopped by SIGTERM/);
+		}
+		strictEqual(written, false, "the record was written again after its write had failed");
+		strictEqual(notices.filter((text) => text.startsWith("HEAVY_ORDER_UNWRITABLE")).length, 1, notices.join("\n"));
+	}) },
+	{ name: "514: a second waiter collects no free time while its kind is full, so it does not pass the first one when the kind frees", run: ({ hs }) => withDir(async (dir) => {
+		let t = Date.parse("2026-12-22T00:00:00.000Z");
+		capacity(dir, 3, t);
+		const live = new Set([11, 21, 22]);
+		const alive = (pid: number) => live.has(pid);
+		const holder = hs.tryAcquire(dir, "android", 11, alive, { ...INFO, kind: "android" });
+		ok(holder);
+		const sleepers = new Map<number, () => void>();
+		const claims: number[] = [];
+		const held: { release(): void }[] = [];
+		const stop = Promise.withResolvers<"SIGTERM">();
+		const wait = (pid: number, asked: number) => hs.acquire(dir, "android", { pid, alive, now: () => t, random: () => 0.5, notice: () => {}, stop: stop.promise,
+			sleep: () => new Promise<void>((resolve) => { sleepers.set(pid, resolve); }) }, { ...INFO, kind: "android", startedAt: new Date(asked).toISOString() })
+			.then((slot) => { claims.push(pid); held.push(slot); }, () => {});
+		// The second in line is woken first on every tick, so only its rank delay keeps it behind the first.
+		const tick = async () => {
+			t += 500;
+			for (const pid of [22, 21]) {
+				const wake = sleepers.get(pid);
+				sleepers.delete(pid);
+				wake?.();
+				await new Promise<void>((resolve) => setImmediate(resolve));
+			}
+		};
+		const runs = [wait(21, t - 2_000), wait(22, t - 1_000)];
+		try {
+			for (let i = 0; i < 10; i++) await tick();
+			deepStrictEqual(claims, [], "a waiter claimed while the Android slot was held");
+			holder.release();
+			live.delete(11);
+			for (let i = 0; i < 6 && claims.length === 0; i++) await tick();
+			deepStrictEqual(claims, [21]);
+		} finally {
+			stop.resolve("SIGTERM");
+			for (const wake of sleepers.values()) wake();
+			await within(Promise.all(runs), 10_000, "the waiters did not end");
+			for (const slot of held) slot.release();
+		}
+	}) },
+	{ name: "514: an unexpected error while waiting fails the run instead of returning no status", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		mkdirSync(slots);
+		const marker = join(dir, "ran");
+		chmodSync(slots, 0o500);
+		try {
+			await rejects(within(hs.runHeavy("test", ["sh", "-c", `touch "${marker}"`], { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, notice: () => {}, sleep: async () => {} }),
+				10_000, "the run did not end"), (error: unknown) => (error as NodeJS.ErrnoException).code === "EACCES");
+		} finally {
+			chmodSync(slots, 0o700);
+		}
+		strictEqual(existsSync(marker), false);
+	}) },
+	{ name: "514: a cancel with a bad pid names the bad value before the usage", run: ({ hs }) => {
+		for (const args of [["cancel", "abc"], ["run", "cancel", "12", "13"]]) {
+			const parsed = hs.parseArgs(args, "en");
+			ok("error" in parsed && parsed.error.startsWith("cancel takes one pid") && parsed.error.includes("Usage:"), JSON.stringify(parsed));
+		}
+	} },
+	{ name: "514: a test/mutation that is a file means no mutation tests", run: ({ hs }) => withDir((dir) => {
+		strictEqual(hs.projectUsesMutation(project(dir, "file", ["test/mutation"])), false);
+	}) },
+	{ name: "514: reap removes wait markers, sidecars and cancel files of a dead pid whose number starts with 1", run: ({ hs }) => withDir((dir) => {
+		const names = [".wait-1.json", ".wait-1.order.json", ".wait-123.tmp", ".cancel-1", ".cancel-123"];
+		for (const name of names) writeFileSync(join(dir, name), "{}");
+		hs.reap(dir, () => false);
+		deepStrictEqual(readdirSync(dir).filter((name) => names.includes(name)), []);
+	}) },
+];
+
+export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS, ...ORDER_GUARDS, ...GAPS_C];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

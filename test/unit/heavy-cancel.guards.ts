@@ -428,6 +428,57 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 		const stop = fakeStop(() => TREE, () => { throw Object.assign(new Error("signal denied"), { code: "EPERM" }); });
 		await rejects(hs.stopGroup(900_001, 1_000, stop.deps), /signal denied/);
 	} },
+	{ name: "514 A: a descendant in a group of its own that outlives the grace gets the kill after its old group has ended", run: async ({ hs }) => {
+		const stop = fakeStop((sent) => sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW
+			: sent.length === 0 ? TREE : `${SELF_ROW}\n900002 1 900002 ${START_TIME}`);
+		await hs.stopGroup(900_001, 1_000, stop.deps);
+		deepStrictEqual(stop.sent, [[-900_001, "SIGTERM"], [900_001, "SIGTERM"], [900_002, "SIGTERM"], [900_002, "SIGKILL"]]);
+	} },
+	{ name: "514 A: the kill comes exactly when the grace has passed", run: async ({ hs }) => {
+		let killedAt = -1;
+		const stop = fakeStop((sent) => sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW : TREE, (_pid, signal) => {
+			if (signal === "SIGKILL" && killedAt < 0) killedAt = stop.deps.now();
+		});
+		await hs.stopGroup(900_001, 1_000, stop.deps);
+		strictEqual(killedAt, 1_000);
+	} },
+	{ name: "514 A: a group whose leader ended but whose uncollected members outlive the grace gets the kill", run: async ({ hs }) => {
+		const leader = `${SELF_ROW}\n900001 ${SELF} 900001 ${START_TIME}`;
+		const stop = fakeStop((sent) => sent.length === 0 ? leader
+			: sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW : `${SELF_ROW}\n900003 1 900001 ${START_TIME}`);
+		await hs.stopGroup(900_001, 1_000, stop.deps);
+		ok(stop.sent.some(([pid, signal]) => pid === -900_001 && signal === "SIGKILL"), JSON.stringify(stop.sent));
+	} },
+	{ name: "514 A: the kill waits the whole grace also when only the group or only a collected descendant is left", run: async ({ hs }) => {
+		const leader = `${SELF_ROW}\n900001 ${SELF} 900001 ${START_TIME}`;
+		const left = {
+			group: [leader, `${SELF_ROW}\n900003 1 900001 ${START_TIME}`],
+			descendant: [TREE, `${SELF_ROW}\n900002 1 900002 ${START_TIME}`],
+		} as const;
+		for (const [what, [before, after]] of Object.entries(left)) {
+			let killedAt = -1;
+			const stop = fakeStop((sent) => sent.length === 0 ? before : sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW : after, (_pid, signal) => {
+				if (signal === "SIGKILL" && killedAt < 0) killedAt = stop.deps.now();
+			});
+			await hs.stopGroup(900_001, 1_000, stop.deps);
+			strictEqual(killedAt, 1_000, what);
+		}
+	} },
+	{ name: "514 A: a cancel file that its runner takes away while the canceller looks is no error", run: ({ hs }) => withDir(async (dir) => {
+		const pid = 900_123;
+		const file = join(dir, `.cancel-${pid}`);
+		writeFileSync(join(dir, `.wait-${pid}.json`), JSON.stringify({ v: 1, kind: "test", command: "bun test", startedAt: START, session: null }));
+		// The liveness check runs between the canceller's look at the file and its removal; here the runner takes the file there.
+		const takenThen = (present: boolean) => (checked: number) => {
+			if (checked !== pid || !existsSync(file)) return true;
+			rmSync(file);
+			return present;
+		};
+		const base = { env: {}, lang: "en" as const, now: () => Date.parse(START), sleep: async () => {}, notice: () => {} };
+		strictEqual(await hs.cancelHeavy(dir, pid, { ...base, alive: takenThen(false) }), 0, "the command ended as its runner took the file");
+		strictEqual(await hs.cancelHeavy(dir, pid, { ...base, alive: takenThen(true), waitMs: 0 }), 1, "the runner took the file at the deadline");
+		strictEqual(existsSync(file), false);
+	}) },
 ];
 
 const SELF = 4_242;
