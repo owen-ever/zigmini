@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 22,
+	revision: 23,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -137,7 +137,7 @@ const PINNED = {
 		// forced tool choice rule.
 		"@earendil-works/pi-ai/dist/providers/data/anthropic.json", "@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js", "@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
-		// Revision 22 (bug 677): the cli-login-url patch adds claude-cli-auth.js and the bundle chunk with the same reader.
+		// Revision 23 (bug 677): the cli-login-url patch adds claude-cli-auth.js and the bundle chunk with the same reader.
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
 		"@code-yeongyu/senpi/dist/bundle/chunks/chunk-FRUDQUE5.js",
 	],

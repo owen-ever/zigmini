@@ -1,14 +1,16 @@
 # Gateway OMO patches
 
-## OMO 5.1.79 revision 22, second patch: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
+## OMO 5.1.79 revision 23: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
 
-Revision 22 (`5.1.79-zgw.22`) also carries `omo-5.1.79-cli-login-url.patch`: the patches that ship in one deployment share one
-revision (operator decision, 2026-12-22). It comes after `omo-5.1.79-opus-5-6.patch`; the 43 patches before it are unchanged. It
-changes the reader `MANUAL_URL_LINE` in `core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (a unified hunk) and
-the same reader in `bundle/chunks/chunk-FRUDQUE5.js` (a `@@ replace @@` block); the manifest lists 180 files (both are new). Every
-`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 44 patches. The gateway launcher runs the
-unbundled graph, so `claude-cli-auth.js` is the copy that runs; the bundle chunk is patched only so that the package's two copies of
-the reader agree. The isolation candidate fixture lists the patch after `omo-5.1.79-opus-5-6.patch`.
+Revision 23 builds `5.1.79-zgw.23` from the same pins. The 43 revision 22 patches are unchanged and come first;
+`omo-5.1.79-cli-login-url.patch` comes last. Revision 22 shipped in 2.7.0-beta, and the installer reuses an existing candidate
+folder of the same build id after only checking its hashes (`src/engine/install.ts` `buildPatched`), so a patch that ships later
+needs a new revision. The patch changes the reader `MANUAL_URL_LINE` in
+`core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (a unified hunk) and the same reader in
+`bundle/chunks/chunk-FRUDQUE5.js` (a `@@ replace @@` block); the manifest lists 180 files (both are new). Every `originalSha256` is
+the stock 5.1.79 file and every `patchedSha256` the file after all 44 patches. The gateway launcher runs the unbundled graph, so
+`claude-cli-auth.js` is the copy that runs; the bundle chunk is patched only so that the package's two copies of the reader agree.
+The isolation candidate fixture lists the patch after `omo-5.1.79-opus-5-6.patch`.
 
 - Incident (2026-12-22 09:37 KST): "sign in again" of a Claude account from the app stayed at "starting" with no address and no
   code question; the Mac web's "Copy code login (headless)" did the same. Evidence: `.omo/evidence/bug-677-ea12a256/`.
@@ -26,14 +28,14 @@ Guards: `test/unit/engine-5179-cli-login-url.guards.ts` runs the patched `claude
 copy-code sign-in that pastes a code; it also runs the patched bundle chunk's reader on the same outputs.
 `test/contract/accounts-relogin.contract.test.ts` runs the whole engine's RPC re-login with that fake CLI as
 `CLAUDE_CODE_EXECUTABLE`, through copy code and browser, to the address and the code question. `test/mutation/engine-5179-cli-login-url.test.ts`
-kills seeded mutants of the two added reader lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and
+kills seeded mutants of the two added reader lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and
 the new patch's bytes.
 
 ## OMO 5.1.79 revision 22: Claude Opus 5.6 (improvement 681, work 774903f7)
 
 Revision 22 builds `5.1.79-zgw.22` from the same pins. The 42 revision 21 patches are unchanged and come first;
-`omo-5.1.79-opus-5-6.patch` follows them (the bug 677 patch above comes after it). It changes four files that no other patch
-touches, so the manifest lists 178 files without the bug 677 patch (all four are new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 43 patches,
+`omo-5.1.79-opus-5-6.patch` comes last. It changes four files that no earlier patch touches, so the manifest lists 178 files
+(all four are new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 43 patches,
 re-derived from stock with the repository's own `applyPatch` (the same replay reproduces all 174 revision 21 hashes). The
 isolation candidate fixture lists the patch after `omo-5.1.79-fallback-restore.patch`.
 
