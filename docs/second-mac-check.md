@@ -185,7 +185,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
 
 1. Check the result of section 5 step 13.
    - If "Model accounts" showed **Signed in**, go to step 5.
-2. Open http://127.0.0.1:8700 on the MacBook. Press **Sign in to a model account** at the top of the chat. "Model accounts" in the settings opens.
+2. Open http://127.0.0.1:8700 on the MacBook. Press **Settings** at the top of the chat. Scroll down to "Model accounts".
 3. Press **Sign in** on your provider and sign in as the page tells you.
 4. When it shows **Signed in**, go to step 5. You don't need to restart anything.
 5. Choose the phone steps.

@@ -1,4 +1,4 @@
-// The strings of the "Model accounts" settings section, the header notice and the setup steps of /setup (web onboarding
+// The strings of the "Model accounts" settings section and the setup steps of /setup (web onboarding
 // todo 7; web/accounts.js, web/onboarding.js and the parts of web/index.html and web/app.js that name
 // these keys). One row per key, [key, English, Korean], so the two languages can never drift apart.
 // The engine's own sign-in prompts are shown as the engine writes them (English); the accounts.helper.* rows explain them
@@ -116,8 +116,8 @@ const STRINGS = [
 	["setup.intro.done", "Setup is finished.", "설정을 마쳤습니다."],
 	["setup.done.title", "Done", "완료"],
 	["setup.done.ready", "zigmini is ready. Press Start chatting.", "zigmini를 쓸 준비가 됐습니다. 대화 시작을 누르세요."],
-	["setup.done.skipped", "No model account is signed in yet, so zigmini cannot answer. The button at the top of the chat opens Model accounts.",
-		"아직 로그인한 모델 계정이 없어서 zigmini가 답하지 못합니다. 대화 화면 위쪽의 버튼을 누르면 모델 계정이 열립니다."],
+	["setup.done.skipped", "No model account is signed in yet, so zigmini cannot answer. Sign in to one in Settings > Model accounts.",
+		"아직 로그인한 모델 계정이 없어서 zigmini가 답하지 못합니다. 설정 > 모델 계정에서 로그인하세요."],
 	["setup.done.note", "Everything here can be changed later in Settings.", "여기서 정한 것은 모두 나중에 설정에서 바꿀 수 있습니다."],
 ];
 
