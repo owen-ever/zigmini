@@ -7,3 +7,9 @@ Reviewers: two sessions of omo-native-gate-reviewer, Claude Opus 5.5, read only.
 - Suspected and kept: a git that leaves a child with its output open could hold the input check after the kill.
 
 The last fix, red then green: (fail) heavy slots: 514 F4: slots in use count every total slot: an exclusive run of four is 4, an older one 2, a holder between its claims 1 [3.77ms] | 16 pass | 1 fail | SHORT_TEST exit=1 left=0 / 133 pass | 0 fail | SHORT_TEST exit=0 left=0 / 306 pass | 0 fail | SHORT_TEST exit=0 left=0
+
+## Third look, code after the first approvals (main, command_seq 21)
+
+- Engine, 7e5c5b061 and dbe4a2223: APPROVE. One minor point: runs that never competed with a waiter also count as overtakes; kept, the rule is now in the code.
+- Gateway, web and documents, 1e3208d18 to 90568a2f8: APPROVE. One stale comment in src/cli/heavy.ts, fixed. A tick with the switch off sends no frame unless something changed.
+- Branch feat/heavy-slots-514-half, d6814fbed: APPROVE, with display and naming points that are fixed on that branch before the overlap check.

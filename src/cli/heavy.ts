@@ -8,7 +8,7 @@ import { resolveLanguage } from "./messages.ts";
  * `zigmini heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>` and `zigmini heavy cancel ...` (improvement 514
  * todo 12). The arguments go to the slot engine's own command entry (`run` is put in front of the kind), so there is one
  * argument parser, and its texts name `zigmini heavy`. With the 헤비슬롯 switch off the command runs at once through the
- * engine's run without a slot (runUnslotted): no slot folder, but the time limit and the stop signals of a slot run.
+ * engine's run without a slot (runUnslotted): no slot folder, a time limit only when `--limit` is given, and the stop signals of a slot run.
  */
 export async function heavyCommand(args: readonly string[], env: Env = process.env,
 	engine: (args: readonly string[]) => Promise<number> = (engineArgs) => main(engineArgs, "cli")): Promise<number> {

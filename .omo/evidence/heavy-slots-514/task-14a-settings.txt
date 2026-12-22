@@ -1,14 +1,17 @@
 Improvement 514, todo 14 (settings switch part) and todo 20 (tour step)
-Branch feat/heavy-slots-514-t14, base 45aeed3b3, worktree ~/Developer/zigmini-gateway-wt/hs514-t14-e41deb71
+Branch feat/heavy-slots-514-t14, base 45aeed3b3, worktree ~/Developer/zigmini-gateway-wt/hs514-t14-e41deb71.
+Before part 3 the branch was fast-forwarded to feat/heavy-slots-514 (f32838a23), which holds the manual section.
 
 == Status ==
 Part 1, the settings switch: done, commit 19ec16b4e.
-Part 2, the tour step: done, in the commit that brings this version of the file.
-NOT run here (worker rules: the orchestrator runs heavy commands and mutation suites). Still open:
-- the browser check on an isolated gateway: .omo/evidence/heavy-slots-514/task-14a-heavy.ts, slot kind test. Nobody has
-  looked at the section, the tooltip or the tour step in a browser yet; every statement about the look below comes from
-  the code and the stylesheet, not from a capture.
-- the mutation suites test/mutation/heavy-slots-web.test.ts (new) and test/mutation/tour-web.test.ts (changed).
+Part 2, the tour step: done, commit 95b7d9403.
+Part 3, the live check in a browser: done on 2026-12-22, 12 of 12 steps and 131 of 131 checks in the last run. It found
+one defect of part 2 (the height of the manual button), fixed in commit abda6d518. The changed script, the changed
+fixture and this version of the file come in the commit after that one.
+Still open:
+- the mutation suites test/mutation/heavy-slots-web.test.ts (new) and test/mutation/tour-web.test.ts (changed): the
+  orchestrator runs them (worker rules).
+- test/fixtures/tour-web-qa.ts was changed in parts 2 and 3 and not run.
 
 Every command below ran with the worktree as the working directory and with only HOME, PATH, USER, LOGNAME, SHELL,
 TMPDIR and LANG=en_US.UTF-8 in its environment (bug 97). bun 1.4.2.
@@ -96,6 +99,7 @@ reads main-goal, heavy-slots, scheduled-runs, gc and its other assertions are un
   tour-hint could not be reused because the guards and the browser fixture read `.tour-hint` as the one hint line. The
   rules use no colour and no new token: 13 px, the bubble's text colour, the 4 and 8 px steps the tour already uses. The
   button is the existing text-btn, so it has the bubble's focus ring and the 44 px height on the phone from existing rules.
+  (Part 3 moved the 13 px and the line height from the block to its paragraphs; see there.)
 - web/tour.d.ts: opens is "agents" | "settings" (it lacked "settings" since the scheduled runs step), text, link, the new
   exports. web/i18n/tour.d.ts needed no change.
 - Settings note of the tour: "eight steps" / "8단계" is now "ten steps" / "10단계" (web/index.html, web/i18n/main.js). It
@@ -124,7 +128,7 @@ $ bun test ./test/unit/tour-web.test.ts ./test/unit/agent-lock-web.test.ts ./tes
 Ran 86 tests across 3 files. [1410.00ms]
 $ bunx tsc --noEmit   (exit 0, no output)
 
-== Final run on the finished tree ==
+== Run of the related unit files on the tree of part 2 (95b7d9403) ==
 The 56 files of test/unit that name web/app.js, web/index.html, web/style.css, web/tour*, web/tooltip*, web/onboarding*
 or web/i18n*. None starts a gateway or an engine.
 $ bun test <those 56 files>   (exit 0)
@@ -134,6 +138,7 @@ $ bun test <those 56 files>   (exit 0)
 Ran 1231 tests across 56 files. [10.12s]
 $ bunx tsc --noEmit   (exit 0, no output)
 ~/.zigmini top-level entries before and after this run: 25 and 25, none new.
+After the page fix of part 3 only the 18 files that read web/style.css ran again (see part 3), not all 56.
 
 == Does each guard fail for a reason? (scratch check, not the mutation suites) ==
 Each mutant that enumerateMutants gives for the regions below was applied alone and the guards ran against it. No seed,
@@ -146,41 +151,139 @@ by a timeout.
 First try in part 1: the mutant "sw.busy = true -> false" was caught only because a guard waited forever on a second
 request. That guard now asserts the request count before it waits.
 New guard entries: 11 in test/unit/heavy-slots-web.guards.ts and 4 in test/unit/tour-web.guards.ts. New test( cases in
-test/unit: 4 in heavy-slots-web.test.ts (one runs the guards) and 2 in tour-web.test.ts. Ratio 15 / (15 + 6) = 0.71.
+test/unit: 4 in heavy-slots-web.test.ts (one runs the guards), 2 in tour-web.test.ts in part 2 and 1 more there in part 3
+(the stylesheet case; a stylesheet has no mutation region). Ratio 15 / (15 + 7) = 0.68.
 
-== Browser check script (heavy, kind test, not run here) ==
+== Browser check script (heavy, kind test) ==
   env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run test --clean-env --limit 30 -- \
     bun .omo/evidence/heavy-slots-514/task-14a-heavy.ts [output-folder]
-It starts the isolated gateway of test/fixtures/inbox-server.ts and drives the page through the Aside CLI REPL only, one
-own tab per step, closed in the step's finally. Twelve steps:
+It starts the isolated gateway of test/fixtures/inbox-server.ts as the product starts (agents locked) and drives the page
+through the Aside CLI REPL only, one own tab per step, closed in the step's finally. Twelve steps:
 - look-<ko|en>-<dark|light>-<desktop|phone> (8): the section, its texts from the dictionary, the switch against the API,
-  the drawing compared with the main-goal switch, the tooltip (capture settings-...png), then the tour walked to step
-  9/10 with its sentence, lines, manual button, bubble position and the capture tour-...png. Sizes 1440x900 and 390x844.
-- switch-ko-dark-desktop: click (API on), a PUT from outside the switch (the switch follows the event), a refused PUT
-  (switch unchanged, failure line), Space on and off. Afterwards the script reads the switch file in the isolated home.
-- manual-<ko|en>-dark-desktop: the manual button ends the tour and opens the manual of that language.
-- hidden-target-ko-dark-desktop: the section hidden, the tour goes from 8/10 to 10/10.
+  the drawing compared with the main-goal switch, the tooltip (capture settings-...png), then the tour walked to the
+  헤비슬롯 step with the steps the page showed, its sentence, lines, manual button, the boxes of ring, shield, bubble and
+  buttons, and the capture tour-...png. Sizes 1440x900 and 390x844.
+- switch-ko-dark-desktop: a mouse click (API on), a PUT from outside the switch (the switch follows the event), a refused
+  PUT (switch unchanged, failure line), Space on and off. Afterwards the script reads the switch file in the isolated home.
+- manual-<ko|en>-dark-desktop: the manual button ends the tour and opens the manual of that language at the section.
+- hidden-target-ko-dark-desktop: the section hidden, the tour goes from the settings step to the last step.
 Output folder: outside the repository (refused otherwise), default a new folder under the temp directory; captures, a
 full JSON report and a text report. stdout is one JSON line; exit 0 only when every step passed, every opened tab was
 closed, the gateway stopped and its temp home is gone.
-Dry run, done here: $ bun .omo/evidence/heavy-slots-514/task-14a-heavy.ts --dry-run   (exit 0)
-  {"task":"heavy-slots-514 todo 14a and 20 web QA","dryRun":true,"pass":true,"steps":[14 step programs],"problems":[],
-   "manualSectionInThisTree":{"en":false,"ko":false}}
-The dry run builds and parses every step program, checks that a failed check, a step without checks, a step error, a bad
-exit and a tab left open are each read as a failed step, and that an output folder inside the repository is refused. It
-starts no gateway, engine or browser. The script also type-checks with the project's compiler options (exit 0).
-One part was run outside a browser: the page-side fetch wrapper of the switch step was evaluated over the real
-setupSwitch with a fake fetch. Its counter fired after the handler had ended in all three cases (answer, refusal, dead
-connection): "real PUT", "mark 1 busy=false", "failure line", "mark 2 busy=false", "real PUT", "failure line",
-"mark 3 busy=false".
-The manual steps depend on the tree: this tree's docs/manual.md and docs/manual.ko.md have no heading with the anchor
-heavy-slots or 헤비슬롯 (the documents are todo 17). The script reads the two files; without the heading it expects the
-manual to open at its top and lists that under "open" in its result. With the heading it expects the section at the top
-of the manual body.
-test/fixtures/tour-web-qa.ts (the existing tour fixture) was updated for ten steps and not run. Its five step programs
-were built and parsed outside a browser: each parses and walks steps 2 to 10.
+Dry run: $ bun .omo/evidence/heavy-slots-514/task-14a-heavy.ts --dry-run   (exit 0)
+  {"task":"heavy-slots-514 todo 14a and 20 web QA","dryRun":true,"pass":true,"steps":[14 step programs],
+   "tour":[the ten step ids of web/tour.js],"problems":[],"manualSectionInThisTree":{"en":true,"ko":true}}
+The dry run builds and parses every step program, compares the script's list of tour steps with web/tour.js, checks that
+a failed check, a step without checks, a step error, a bad exit and a tab left open are each read as a failed step, and
+that an output folder inside the repository is refused. It starts no gateway, engine or browser. The script also
+type-checks with the project's compiler options (exit 0).
+Two parts were run outside a browser. The page-side fetch wrapper of the switch step was evaluated over the real
+setupSwitch with a fake fetch: its counter fired after the handler had ended in all three cases (answer, refusal, dead
+connection). The generated walk of the tour was run over a fake page: on a locked gateway it goes from "agents 6/10" to
+"settings 8/10" and equals what the script expects; on an open gateway it also presses + 에이전트; a hidden section, a
+tour that ends early, a step the script does not know and a tour that never arrives are each told apart.
+The manual steps depend on the tree: the script reads docs/manual.md and docs/manual.ko.md. With a heading whose anchor
+is heavy-slots or 헤비슬롯 it expects that heading at the top of the manual body; without it, the manual at its top and a
+line under "open" in its result. This tree has both headings.
 
-== Accessibility, from the code and the tokens (no browser evidence yet) ==
+== Part 3: the live check in a browser (2026-12-22) ==
+The orchestrator ran the script of part 2 first: 12 of 12 steps failed. Both causes were assumptions of the script, not
+defects of the page.
+1. "timeout waiting for step 7/10" (11 steps). Confirmed by the code and then in the page. The isolated gateway starts
+   as the product does, with registered agents locked (src/agent/lock.ts: AGENT_FEATURE_LOCKED = true, improvement 592;
+   only startInboxServer({ agentsOpen: true }) opens it, test/fixtures/inbox-server.ts:216). While locked the agents
+   dialog draws its locked panel (web/app.js:6202 and 6448) and never the list with the + 에이전트 button (#pe-new,
+   web/app.js:6515). The tour leaves out a step whose element is missing (web/tour.js, show()), so after 6/10 the page
+   shows 8/10. The script waited for a fixed "7/10". In the page, in every step of run 2 that walks the tour:
+   "input 1/10, sidebar 2/10, profile 3/10, newSession 4/10, inbox 5/10, agents 6/10, settings 8/10, heavySlots 9/10",
+   with the agent API answering 423 and the lock's mark on the Agents button.
+2. "Checkbox click did not change checked state" (the switch step). Confirmed from that run's report and then in the
+   page. The error came at the click whose PUT the step refuses on purpose (line 77 of the generated step; the REPL
+   counts one line less). Before it, in the same run, these checks had passed: "a click turns the switch on, and the
+   gateway's API says on" and "a PUT made outside the switch reaches the page as an event, and the switch follows
+   without a click". Aside's locator click on a role=switch fails when the switch keeps its state, and keeping it is
+   what the page must do after a refused PUT. The switch was never wrong: no product defect.
+
+What changed in the script:
+- It walks the tour by the step the page shows (the mark on the body and the count in the bubble) and acts on that step.
+  It checks the steps it saw against the tour's order and against what the gateway says about the agent lock.
+- The switch gets a plain mouse click at its centre. A click listener says whether the click reached the switch, the
+  wrapped fetch says when the switch has handled the PUT, and then the step reads the page and the API.
+- The boxes of a tour step are read in one go once the ring frames the target, and a capture counts only when no box
+  moved while it was taken (three tries at most; every step needed one).
+test/fixtures/tour-web-qa.ts had the first problem too, since the lock (5c5171e08, 2026-12-09): its walk and its keyboard
+walk waited for 7/10 and for #pe-new on a locked gateway. Fixed the same way: after the Agents click they read the step
+the page shows, and check step 7 only when the page shows it. NOT run (the brief says so). Its five step programs were
+built and parsed outside a browser, and `bunx tsc --noEmit` exits 0.
+
+Run 1 (the two fixes of the script), started 20:38 KST; it waited about 17 minutes for a slot behind mutation runs:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run test --clean-env --limit 30 -- \
+    bun .omo/evidence/heavy-slots-514/task-14a-heavy.ts ~/Documents/zigmini-output/tmp/hs514-qa1/settings-2
+  exit 1: 8 of 12 steps, 127 of 131 checks, 12 tabs opened and 12 closed, gateway stopped, temp home removed.
+  The switch step (7 checks), both manual steps and the hidden-section step passed. Each of the four desktop look steps
+  failed one check, "the manual button is as tall as the tour's other buttons, and 44 px on the phone":
+  {"link":27.5,"skip":25} in Korean, {"link":27.5,"skip":24} in English.
+That was a defect of part 2, not of the script. `button { font: inherit }` (web/style.css:42) gives a button its parent's
+line height, and the block of the step's extra lines set line-height 1.5 on the block: 13 px x 1.5 + 8 px = 27.5 px.
+Part 2 had claimed "the height of 다음 and 건너뛰기" from the code alone.
+The fix, commit abda6d518: the type of the lines is set on the lines (.tour-more p), not on their block.
+  red, unit:   $ bun ~/Developer/zigmini-gateway-wt/heavy-slots-514-a094f6da/.omo/ulw-execute/heavy-slots-514/short-test.ts <worktree> test/unit/tour-web.test.ts
+               (exit 1)  45 pass, 1 fail, SHORT_TEST exit=1 left=0
+               (fail) the stylesheet sets the type of a step's extra lines on the lines, not on their block: a button takes its parent's line height, so the manual button stays as tall as 다음 and 건너뛰기
+  red, live:   run 1 above
+  green, unit: $ bun <the same short-test.ts> <worktree> <the 18 test/unit files that read web/style.css>
+               (exit 0)  493 pass, 0 fail, 6243 expect() calls, SHORT_TEST exit=0 left=0
+               $ bunx tsc --noEmit   (exit 0, no output)
+Run 2 (the page fix), the same command, started 21:01 KST, no wait:
+  exit 0: 12 of 12 steps, 131 of 131 checks, 12 tabs opened and 12 closed, gateway stopped, temp home removed.
+  {"task":"heavy-slots-514 todo 14a and 20 web QA","pass":true,"engine":"Aside CLI repl (browser order 1)",
+   "out":"~/Documents/zigmini-output/tmp/hs514-qa1/settings-2","failure":null,"steps":[12 steps, each "ok":true and "failed":[]],
+   "host":[1 check, pass],"tabs":{"opened":12,"closed":12},"cleanup":{"gatewayStopped":true,"tempHomeRemoved":true},"open":[]}
+What run 2 measured:
+- Every look step, 14 checks: the page at 1440x900 or 390x844 with the asked scheme and language, visible; the section
+  between the main conversation and the scheduled runs; title and label from the dictionary; the switch showing the API's
+  state; switch, label and title drawn like the main-goal ones (36x20 px, radius 10 px, 13 px label, 12 px bold title);
+  the icon's name and tip; the tooltip shown by a hover at the first try, inside the screen and clear of the switch; no
+  sideways scroll; the tour's steps as in cause 1; the ring around the whole section, the shield over it, 다음 focused,
+  nothing moved during the capture (1 try); sentence, two lines, button text and anchor; the bubble inside the screen
+  and clear of the section; the button's height; no sideways scroll with the tour open.
+- Buttons: {"link":25,"skip":25} in Korean and {"link":24,"skip":24} in English on the desktop, {"link":44,"skip":44}
+  on the phone.
+- Desktop: section 438 x 87 px at the bottom of the settings, ring 450 x 99 px, bubble 360 x 291.5 px (Korean) or
+  360 x 310.5 px (English) above the ring, about 12 px away. Phone: section 390 px wide down to the bottom edge of the screen
+  (844), bubble 360 x 329.5 px (Korean) or 360 x 350.5 px (English) above it.
+- Switch step, 7 checks: off at the start; a plain mouse click turns it on once the gateway has answered (page and API);
+  a PUT from outside moves it without a click; a mouse click whose PUT is refused leaves it off, changes nothing on the
+  gateway and prints "헤비슬롯 자동 조절 설정을 바꾸지 못했습니다: qa_refused"; Space turns it on and off again. After the
+  step the switch file in the gateway's isolated home says off.
+- Manual steps, 5 checks each: the button ends the tour, writes the done flag and opens the manual of the page language
+  with its title focused; the heading "헤비슬롯" or "Heavy slots" stands 0 px from the top of the manual body (scrolled to
+  15590 of 29983 px, and to 18134 of 34879 px); closing the manual returns the focus to the Manual button of the settings.
+- Hidden section, 2 checks: "... agents 6/10, settings 8/10, scheduledRuns 10/10", the scheduled runs section framed, no
+  block of extra lines.
+Disk free and fseventsd memory (RSS): 149.2 GiB and 19.3 MB before run 1, 148.5 GiB and 19.7 MB after it; 147.9 GiB and
+16.3 MB before run 2, 148.0 GiB and 14.9 MB after it.
+
+What the captures of run 2 show (looked at one by one: the eight tour captures, two settings captures, the Korean
+manual capture and the hidden-section capture):
+- Tour step, Korean and English, 1440x900: the page is dimmed and the open settings dialog with it; the 헤비슬롯 section
+  (title, "헤비슬롯 자동 조절" or "Heavy slot auto-sizing", the i icon, the switch off) stands at the bottom of the dialog
+  in the accent ring. The bubble stands right above the ring and does not touch it: the explanation in bold (5 lines in
+  Korean, 6 in English), the two lines in regular weight, the manual button, the muted hint, then "9/10", 다음 or Next in
+  the accent colour and 건너뛰기 or Skip. The manual button is as high as the two foot buttons.
+- Tour step, 390x844: the settings fill the screen, the bubble is almost as wide as the screen and stands above the
+  framed section; the three buttons are tall (44 px). The section reaches the bottom edge of the screen, so the lower
+  edge of the ring lies on that edge.
+- Light scheme: the same picture as dark in every pair. The page has one dark theme and draws it under
+  prefers-color-scheme: light too (the check reads light = true in those steps).
+- Settings with the tooltip: the row looks like the main conversation row above it, without a summary line; the tooltip
+  opens under the icon in four lines, over the start of the scheduled runs section and not over the switch.
+- Manual: the dialog's body starts with the heading 헤비슬롯 and the section's text.
+- Hidden section: the bubble says the scheduled runs sentence with "10/10"; the ring frames that section.
+The captures are not in the repository and must not be committed: the settings show the security baseline list of the
+gateway, which holds this Mac's account name and a temp home path.
+
+== Accessibility (tokens from the code; sizes, focus and keys from the live run) ==
 Contrast, computed from the token values (WCAG relative luminance):
 - 10.21 switch label, tour sentence and lines: --text on --bg-side
 -  4.92 section title, tour hint: --muted on --bg-side (12 px bold, upper case)
@@ -190,11 +293,13 @@ Contrast, computed from the token values (WCAG relative luminance):
    icon. The white thumb (8.04 on the off track, 3.18 on the on track) and the icon's "i" (4.92) carry the control.
    Not changed here: the new switch must look like the existing ones.
 Focus: the switch and the info icon use the existing 2 px #a3acff ring; the manual button uses the bubble's existing ring.
-Target size: the switch (36x20) and the icon (18x18) are the existing components, with their 44 px hit areas on the
-phone; the manual button is a text-btn (the height of 다음 and 건너뛰기, 44 px on the phone). The script measures the button.
-Keyboard: the switch is a native button (Space in the script); the tour cycle is 다음, 건너뛰기, the manual button, and
-Enter or Space on the button is not swallowed (guards). Esc still skips.
-Reflow at 320 px and text spacing: not checked. The script checks sideways scroll at 390 px only.
+Measured: 다음 has the focus when the step opens. No capture shows a focus ring.
+Target size, measured: the manual button is 24 px (English) or 25 px (Korean) high on the desktop, as 다음 and 건너뛰기,
+and 44 px on the phone. The switch (36x20) and the icon (18x18) are the existing components.
+Keyboard: Space on the focused switch turns it on and off (measured). The tour cycle is 다음, 건너뛰기, the manual button,
+and Enter or Space on the button is not swallowed (guards). Esc ends the tour (the script uses it).
+Reflow: no sideways scroll at 390 px with the settings open and with the tour open (measured). 320 px and text spacing:
+not checked.
 State-stable controls: the switch changes background and thumb position only (existing rules); not measured.
 Surfaces: no new colour, shadow, blur or gradient. The draft-guard lint of the frontend skill reports five findings in
 web/style.css, all on lines this task did not change (two diagram stripes, the approval and security card stripes, the
@@ -204,32 +309,39 @@ tour ring); none on a changed line.
 - Touch: the page tooltip opens on hover and on keyboard focus only (web/tooltip.js ignores touch and needs
   :focus-visible). On a touch-only browser the info icon of this switch shows nothing, and this switch has no summary
   line, so there the explanation is in the tour step and the manual only. The existing info icons have the same limit but
-  also a summary line. web/tooltip.js is not among the files of this task.
-- The tour bubble of this step is tall (about 320 to 370 px by line count). In a viewport lower than about 480 px, or
-  when the section stands in the middle of a phone screen, it fits neither below nor above and the tour's existing
-  fallback puts it over the section. In the normal flow the section is scrolled in from below and the bubble stands
-  above it; the script checks this at both sizes.
+  also a summary line. web/tooltip.js is not among the files of this task. The live run hovers with a mouse.
+- The tour bubble of this step is tall (measured 291.5 to 350.5 px). In a viewport lower than about 480 px, or when the
+  section stands in the middle of a phone screen, it fits neither below nor above and the tour's existing fallback puts
+  it over the section. In the normal flow the section is scrolled in from below and the bubble stands above it; the run
+  measured this at both sizes.
+- On a gateway with agents locked the count in the bubble goes from 6/10 to 8/10: the count is a step's place in the
+  whole tour, and a left-out step keeps its number. That is how the tour counted before this task.
+- The live run used the locked gateway only. The walk on a gateway with agents open was run over a fake page, not in a
+  browser.
 - The manual heading must be exactly "Heavy slots" / "헤비슬롯" (no section number), or its anchor differs and the manual
-  opens at its top.
-- The comment at the top of web/tooltip.js lists the kept info icons without this one; docs/manual.md:549 and
-  docs/manual.ko.md:546 describe the tour without the two settings steps; web/DESIGN.md has no section for this. None of
-  these files is among the files of this task.
+  opens at its top. The headings of this tree are right, and the run opened the manual there.
+- The comment at the top of web/tooltip.js lists the kept info icons without this one; the tour paragraphs of the manual
+  (docs/manual.md:567, docs/manual.ko.md:564) describe the tour without the two settings steps; web/DESIGN.md speaks of
+  heavy slots on the work cards only. None of these files is among the files of this task.
 - Two step fields were added, not one: `link` as asked, and `text`, because a step's sentence was fixed to
   tour.step.<id> and this step shows another dictionary's key plus two lines.
-- Files outside the list of the brief, each for the reason given above: test/unit/scheduled-runs-web.test.ts (section
-  order pin) and test/fixtures/tour-dom.ts (fake page).
+- Files outside the list of the first brief, each for the reason given above: test/unit/scheduled-runs-web.test.ts
+  (section order pin) and test/fixtures/tour-dom.ts (fake page).
 
 == Adversarial classes ==
 - Stale state (another window changes the switch): probed. The event guard runs the real onServerEvent of app.js; the
-  late-answer guard covers a read and a click whose answers arrive after newer events. In the browser script a PUT from
-  outside the switch must move it.
+  late-answer guard covers a read and a click whose answers arrive after newer events. Live: a PUT from outside the
+  switch moved it without a click.
 - Malformed input (API error): probed. Refusals 400, 403, 500, 502, a refusal that names a state, unreadable JSON, a body
   without a boolean and a dead connection leave the switch as it was; each refused click prints the failure line once.
   A manual without the named section, an empty anchor and a heading of punctuation only open the manual at its top.
+  Live: a refused PUT (500) left the switch and the gateway off and printed the line.
 - Misleading success output: probed. The switch never shows its own guess. The script fails a step that has no checks, a
-  failed check, a step error, a bad exit or an open tab, and names the manual section it could not check under "open".
+  failed check, a step error, a bad exit or an open tab, and names a manual section it could not check under "open".
+  Live: run 1 failed on a 2.5 px difference that the code review of part 2 had passed.
 - Concurrency (double click): probed, the second click sends nothing; the guard asserts before it waits.
-- Hidden or missing target: probed, the step is skipped like any other (guard and script).
+- Hidden or missing target: probed, the step is left out like any other (guard, and live for the hidden section and for
+  the + 에이전트 step of a locked gateway).
 - Injection: ruled out. The tour and the manual lookup set text with textContent and compare strings; the anchor is an
   attribute value read back, never HTML or a selector; the PUT body is JSON.stringify of one boolean.
 - Authorization: ruled out here. The gateway refuses an untrusted PUT (todo 5, src/heavy-switch.ts) and the page shows

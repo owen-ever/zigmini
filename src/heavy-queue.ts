@@ -67,6 +67,8 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	const order = readWorkOrder(dir);
 	// A waiter counts in its own record only the holders it sees at a poll. A run that starts and ends between two polls is in
 	// the end records, so the overtakes are also counted here from the folder: everyone who ranks gets the same number at once.
+	// Every run that asked later counts, also one of a kind that never competed with the waiter: the files do not tell, and the
+	// error only makes the waiter reach its limit sooner, never wait longer.
 	const runs = [...snapshot.holders, ...snapshot.ended];
 	const waiters = snapshot.waiting.map((wait) => {
 		const waiter = waiterOf(wait, readRunOrder(join(dir, runOrderName(wait.pid))));
