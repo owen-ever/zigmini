@@ -27,8 +27,8 @@ function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The time (ms) of a session line that is activity; null for any other line and for a part of a line. */
-function activityAt(line: string): number | null {
+/** A whole session line as its entry and time (ms); null for a part of a line and for a line without a time. */
+function timedEntry(line: string): { readonly entry: Record<string, unknown>; readonly at: number } | null {
 	let entry: unknown;
 	try {
 		entry = JSON.parse(line);
@@ -36,18 +36,37 @@ function activityAt(line: string): number | null {
 		return null;
 	}
 	if (!record(entry) || typeof entry.timestamp !== "string") return null;
+	const at = Date.parse(entry.timestamp);
+	return Number.isFinite(at) ? { entry, at } : null;
+}
+
+/** The time (ms) of a session line that is activity; null for any other line and for a part of a line. */
+function activityAt(line: string): number | null {
+	const timed = timedEntry(line);
+	if (!timed) return null;
+	const { entry, at } = timed;
 	const active = entry.type === "message" || (entry.type === "custom" && (ACTIVITY_ENTRIES.has(entry.customType) ||
 		(entry.customType === ADMISSION_ENTRY && record(entry.data) && ADMISSION_RECEIVED.has(entry.data.state))));
-	const at = Date.parse(entry.timestamp);
-	return active && Number.isFinite(at) ? at : null;
+	return active ? at : null;
+}
+
+/**
+ * Bugs 669, 670: the time (ms) of a session line that is a model reply, a step of the work's own run that outlives a reconnect and a
+ * gateway restart. An aborted reply is not one: the engine writes it when it cuts a run, also the stuck run a broken card is about.
+ */
+export function modelReplyAt(line: string): number | null {
+	const timed = timedEntry(line);
+	if (!timed) return null;
+	const { entry, at } = timed;
+	return entry.type === "message" && record(entry.message) && entry.message.role === "assistant" && entry.message.stopReason !== "aborted" ? at : null;
 }
 
 /** The last activity was at most 594 KB before the end in those 199 sessions, 20 KB in the median one. */
 const FIRST_READ_BYTES = 64 * 1024;
 const NEWLINE = 10;
 
-/** The newest activity between two offsets, read from the end back, and the offset after the last whole line. */
-function newestActivity(read: typeof readSync, fd: number, floor: number, size: number): { readonly at: number | null; readonly end: number } {
+/** The newest line that counts ([lineAt]) between two offsets, read from the end back, and the offset after the last whole line. */
+function newestActivity(read: typeof readSync, fd: number, floor: number, size: number, lineAt: (line: string) => number | null): { readonly at: number | null; readonly end: number } {
 	let end: number | null = null;
 	let rest: Buffer = Buffer.alloc(0);
 	for (let start = size, bytes = FIRST_READ_BYTES; start > floor; bytes *= 2) {
@@ -60,7 +79,7 @@ function newestActivity(read: typeof readSync, fd: number, floor: number, size: 
 			const newline = rest.lastIndexOf(NEWLINE);
 			if (newline === -1 && start > floor) break;
 			if (newline !== -1) end ??= start + newline + 1;
-			const at = activityAt(rest.toString("utf8", newline + 1));
+			const at = lineAt(rest.toString("utf8", newline + 1));
 			if (at !== null) return { at, end: end ?? floor };
 			if (newline === -1) break;
 			rest = rest.subarray(0, newline);
@@ -80,9 +99,15 @@ interface FileRead { readonly ino: number; readonly size: number; readonly mtime
 export class SessionActivityReader {
 	private readonly files = new Map<string, FileRead>();
 
-	constructor(private readonly limitBytes: number = TAIL_READ_BYTES, private readonly read: typeof readSync = readSync) {}
+	constructor(private readonly limitBytes: number = TAIL_READ_BYTES, private readonly read: typeof readSync = readSync,
+		private readonly lineAt: (line: string) => number | null = activityAt) {}
 
-	/** When the session last had activity (ms); null when the file cannot be read or shows none. */
+	/** Bugs 669, 670: a reader of the newest model reply (modelReplyAt) instead of the newest activity. */
+	static modelReplies(): SessionActivityReader {
+		return new SessionActivityReader(TAIL_READ_BYTES, readSync, modelReplyAt);
+	}
+
+	/** When the session last had a line this reader counts (ms), activity by default; null when the file cannot be read or shows none. */
 	lastActivityAt(path: string): number | null {
 		try {
 			const known = this.files.get(path);
@@ -92,7 +117,7 @@ export class SessionActivityReader {
 			try {
 				const { ino, size, mtimeMs } = fstatSync(fd);
 				const grown = known && known.ino === ino && size > known.size ? known : null;
-				const newest = newestActivity(this.read, fd, Math.max(grown?.end ?? 0, size - this.limitBytes), size);
+				const newest = newestActivity(this.read, fd, Math.max(grown?.end ?? 0, size - this.limitBytes), size, this.lineAt);
 				const at = newest.at ?? grown?.at ?? null;
 				this.files.set(path, { ino, size, mtimeMs, end: newest.end, at });
 				return at;

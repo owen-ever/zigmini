@@ -1,0 +1,189 @@
+{
+  "target": "bugs 655 and 674 work recovery after a reconnect (src/work.ts, src/work-recovery.ts)",
+  "seed": 46936299,
+  "candidates": 65,
+  "excluded": {
+    "src/work.ts#relational-flip#0#if (attempt < (this.appliedAttempts.get(workId) ?? 0)) return false;": "every attempt has its own number and asks once, so the two sides are never equal",
+    "src/work.ts#statement-deletion#0#this.rechecks.delete(workId);": "the map then keeps the handle of a timer that already ran; its only readers pass it to clearTimeout, which ignores it"
+  },
+  "ms": 12292,
+  "results": [
+    {
+      "id": "src/work.ts#boolean-flip#0#return true;",
+      "file": "src/work.ts",
+      "line": 1048,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: Error: stale_open_session; Error: stale_open_session",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.schedule(workId);",
+      "file": "src/work.ts",
+      "line": 1239,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.schedule(workId);",
+      "after": "",
+      "killedBy": "a hard refusal is not sent again, and the work is judged by it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 777
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!this.ready || generation !== this.generation) return;#copy2",
+      "file": "src/work.ts",
+      "line": 1564,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\t\tif (!this.ready && generation !== this.generation) return;",
+      "killedBy": "a recovery whose connection was replaced touches nothing of the new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 898
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "file": "src/work.ts",
+      "line": 1560,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tfor (const command of this.store.listWorkCommands(work.id)) if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "after": "\t\t\t\tfor (const command of this.store.listWorkCommands(work.id)) if (command.delivery !== \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "killedBy": "a command that was being sent when the gateway went away is unknown, and a delivered one stays delivered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 896
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.refuse(workId, error);",
+      "file": "src/work.ts",
+      "line": 1238,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refuse(workId, error);",
+      "after": "",
+      "killedBy": "get_state of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 765
+    },
+    {
+      "id": "src/work.ts#negation-removal#2#if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "file": "src/work.ts",
+      "line": 1300,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "after": "\t\tif (!entries || !this.current(workId, binding) || this.applies(workId, attempt)) return;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.ready || generation !== this.generation) return;#copy2",
+      "file": "src/work.ts",
+      "line": 1564,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.ready || generation !== this.generation) return;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#const opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: false };",
+      "file": "src/work.ts",
+      "line": 990,
+      "operator": "boolean-flip",
+      "before": "\t\tconst opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: false };",
+      "after": "\t\tconst opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: true };",
+      "killedBy": "a command that waits for the unanswered open goes out with the open sent again, whatever the first one says: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 955
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "file": "src/work.ts",
+      "line": 1300,
+      "operator": "logical-flip",
+      "before": "\t\tif (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "after": "\t\tif (!entries && !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "killedBy": "a state read answered after its session closed changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 930
+    },
+    {
+      "id": "src/work.ts#negation-removal#1#if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "file": "src/work.ts",
+      "line": 1300,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "after": "\t\tif (!entries || this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "file": "src/work.ts",
+      "line": 1251,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "after": "\t\t\tif (work && TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "killedBy": "get_state of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too: stall alerts at minute 80.0 (an hour after the engine recovered), work 1 read first, errors: Error: omo_unanswered: work 193587fc-ca45-40c2-91be-6fd5f66de61d",
+      "verdict": "killed",
+      "ms": 513
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (prior && !prior.missed) return prior.promise;",
+      "file": "src/work.ts",
+      "line": 982,
+      "operator": "statement-deletion",
+      "before": "\t\tif (prior && !prior.missed) return prior.promise;",
+      "after": "",
+      "killedBy": "a command that waits for the unanswered open goes out with the open sent again, whatever the first one says: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 953
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "file": "src/work.ts",
+      "line": 1226,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "after": "\t\t\t\t\t\tif (generation === this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "killedBy": "a hard refusal of the read 40 seconds after it was sent is reconcile evidence, and the read is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1026
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.ready || generation !== this.generation) return;#copy3",
+      "file": "src/work.ts",
+      "line": 1209,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\tif (this.ready || generation !== this.generation) return;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.appliedAttempts.set(workId, attempt);",
+      "file": "src/work.ts",
+      "line": 1047,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.appliedAttempts.set(workId, attempt);",
+      "after": "",
+      "killedBy": "a state read answered after a newer one was applied changes nothing; in order both are applied: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 946
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "file": "src/work.ts",
+      "line": 1226,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "after": "\t\t\t\t\t\tif (generation !== this.generation && (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "killedBy": "a refusal that comes after a newer read of the work was applied changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1055
+    }
+  ],
+  "survivors": []
+}

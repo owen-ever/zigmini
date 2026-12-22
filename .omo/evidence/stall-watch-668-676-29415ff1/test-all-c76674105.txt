@@ -1,0 +1,59 @@
+# env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env --limit 150 -- bun run test:all
+# tested commit c76674105 (branch fix/stall-watch-668-676-29415ff1-r2 = origin/dev cb891beec + 21 commits of work 29415ff1), started 2026-12-22 14:23:57 KST, engine 5.1.79-zgw.22
+TREE_CHECK before rows=0
+ 7361 pass
+ 0 fail
+TEST_SPLIT shared files=444 exit=0
+ 8 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 10 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+ 4 pass
+ 0 fail
+ 22 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 613 pass
+ 1 skip
+ 0 fail
+TEST_SPLIT shared files=155 exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TREE_CHECK result clean
+TESTALL_EXIT 0
+# totals: pass 8195, fail 0

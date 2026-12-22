@@ -1,0 +1,188 @@
+{
+  "target": "bug 645 last session activity (src/engine/session-activity.ts)",
+  "seed": 2127747543,
+  "candidates": 43,
+  "excluded": {
+    "src/engine/session-activity.ts#statement-deletion#0#return null;": "after a failed JSON.parse entry stays undefined, and the record() check on the next line returns null for it"
+  },
+  "ms": 1637,
+  "results": [
+    {
+      "id": "src/engine/session-activity.ts#relational-flip#0#if (newline === -1 && start > floor) break;",
+      "file": "src/engine/session-activity.ts",
+      "line": 80,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (newline === -1 && start > floor) break;",
+      "after": "\t\t\tif (newline === -1 && start >= floor) break;",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"custom\",\"customType\":\"session-lifecycle\",\"data\":{\"state\":\"waiting_human\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/session-activity.ts#statement-deletion#0#return Number.isFinite(at) ? { entry, at } : null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\treturn Number.isFinite(at) ? { entry, at } : null;",
+      "after": "",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/session-activity.ts#equality-flip#0#if (newline !== -1) end ??= start + newline + 1;",
+      "file": "src/engine/session-activity.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (newline !== -1) end ??= start + newline + 1;",
+      "after": "\t\t\tif (newline === -1) end ??= start + newline + 1;",
+      "killedBy": "a judgement reads a large file only near its end, a grown one only its new lines, and an unchanged one not at all: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/engine/session-activity.ts#equality-flip#0#if (newline === -1) break;",
+      "file": "src/engine/session-activity.ts",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (newline === -1) break;",
+      "after": "\t\t\tif (newline !== -1) break;",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/session-activity.ts#logical-flip#0#const grown = known && known.ino === ino && size > known.size ? known : null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 119,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tconst grown = known && known.ino === ino && size > known.size ? known : null;",
+      "after": "\t\t\t\tconst grown = known || known.ino === ino && size > known.size ? known : null;",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/session-activity.ts#statement-deletion#0#return at;",
+      "file": "src/engine/session-activity.ts",
+      "line": 123,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn at;",
+      "after": "",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/session-activity.ts#equality-flip#0#if (at !== null) return { at, end: end ?? floor };",
+      "file": "src/engine/session-activity.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (at !== null) return { at, end: end ?? floor };",
+      "after": "\t\t\tif (at === null) return { at, end: end ?? floor };",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/session-activity.ts#logical-flip#0#if (!record(entry) || typeof entry.timestamp !== \"string\") return null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 38,
+      "operator": "logical-flip",
+      "before": "\tif (!record(entry) || typeof entry.timestamp !== \"string\") return null;",
+      "after": "\tif (!record(entry) && typeof entry.timestamp !== \"string\") return null;",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: null",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/session-activity.ts#equality-flip#1#const active = entry.type === \"message\" || (entry.type === \"custom\" && (ACTIVITY_ENTRIES.has(entry.customType) ||",
+      "file": "src/engine/session-activity.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tconst active = entry.type === \"message\" || (entry.type === \"custom\" && (ACTIVITY_ENTRIES.has(entry.customType) ||",
+      "after": "\tconst active = entry.type === \"message\" || (entry.type !== \"custom\" && (ACTIVITY_ENTRIES.has(entry.customType) ||",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"custom\",\"customType\":\"zgw.work_report\",\"data\":{},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/session-activity.ts#statement-deletion#0#return { at: null, end: end ?? floor };",
+      "file": "src/engine/session-activity.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\treturn { at: null, end: end ?? floor };",
+      "after": "",
+      "killedBy": "a judgement reads a large file only near its end, a grown one only its new lines, and an unchanged one not at all: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/engine/session-activity.ts#statement-deletion#0#if (at !== null) return { at, end: end ?? floor };",
+      "file": "src/engine/session-activity.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (at !== null) return { at, end: end ?? floor };",
+      "after": "",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/session-activity.ts#return-change#0#if (!timed) return null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 46,
+      "operator": "return-change",
+      "before": "\tif (!timed) return null;",
+      "after": "\tif (!timed) return \"context_changed\";",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/session-activity.ts#equality-flip#0#const active = entry.type === \"message\" || (entry.type === \"custom\" && (ACTIVITY_ENTRIES.has(entry.customType) ||",
+      "file": "src/engine/session-activity.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tconst active = entry.type === \"message\" || (entry.type === \"custom\" && (ACTIVITY_ENTRIES.has(entry.customType) ||",
+      "after": "\tconst active = entry.type !== \"message\" || (entry.type === \"custom\" && (ACTIVITY_ENTRIES.has(entry.customType) ||",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/session-activity.ts#statement-deletion#0#if (!record(entry) || typeof entry.timestamp !== \"string\") return null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (!record(entry) || typeof entry.timestamp !== \"string\") return null;",
+      "after": "",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: null",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/engine/session-activity.ts#return-change#0#return null;#copy2",
+      "file": "src/engine/session-activity.ts",
+      "line": 128,
+      "operator": "return-change",
+      "before": "\t\t\treturn null;",
+      "after": "\t\t\treturn \"context_changed\";",
+      "killedBy": "a rewritten, replaced or shortened file is read again, and a missing one has no activity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/engine/session-activity.ts#statement-deletion#0#return active ? at : null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn active ? at : null;",
+      "after": "",
+      "killedBy": "turn lines, work reports, engine run starts and arrived commands are activity; every other line, known or new, is not: {\"type\":\"message\",\"message\":{\"role\":\"toolResult\",\"content\":\"\"},\"id\":\"e\",\"parentId\":null,\"timestamp\":\"2026-12-21T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}
