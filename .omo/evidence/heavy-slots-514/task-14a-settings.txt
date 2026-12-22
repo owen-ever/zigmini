@@ -1,0 +1,103 @@
+Improvement 514, todo 14 (settings switch part) and todo 20 (tour step)
+Branch feat/heavy-slots-514-t14, base 45aeed3b3, worktree ~/Developer/zigmini-gateway-wt/hs514-t14-e41deb71
+
+== Status ==
+Part 1, the settings switch: code, unit tests, guards and type check are done (below).
+Part 2, the tour step: in the next commit of this branch; this file gets its part then.
+NOT run here (worker rules: the orchestrator runs heavy commands and mutation suites):
+- the browser check on an isolated gateway (the script comes with part 2),
+- the mutation suite test/mutation/heavy-slots-web.test.ts.
+
+Every command below ran with the worktree as the working directory and with only HOME, PATH, USER, LOGNAME, SHELL,
+TMPDIR and LANG=en_US.UTF-8 in its environment (bug 97). bun 1.4.2.
+
+== Part 1: what changed ==
+- web/index.html: section #heavy-slots-settings right after #main-goal-settings. It holds the section title, the label
+  "Heavy slot auto-sizing" / "헤비슬롯 자동 조절", the static info icon (.info-tip, data-tip-keep) whose tip is the key
+  settings.heavySlots.explain, and the switch #toggle-heavy-slots (role=switch, aria-checked="false" at load). No summary
+  line: the explanation exists once, as the icon's tip.
+- web/app.js: `heavySlots = setupSwitch({ path: "/api/settings/heavy-slots", ..., enabled: false })`, read on every
+  connect, the case "heavy-slots.updated", and the redraw on a language change. setupSwitch gets a start value (the two
+  older switches keep "on") and drops an answer that was on the wire while a newer state arrived.
+- web/i18n/main.js: settings.heavySlots.section, .title and .explain in English and Korean.
+- No stylesheet change: the section uses settings-section, section-label, switch-row, switch-label, info-tip and switch.
+
+Found in setupSwitch and fixed there (it also covers the main-goal and output-check switches): a GET answer that the
+gateway computed before another window changed the switch could arrive after that window's event and put the old state
+back. An answer is now applied only when no newer state arrived while it was on the wire. Guard: "an answer that was on
+the wire while a newer state arrived is dropped, for a read and for a click".
+
+== Part 1: red (web code unchanged, new tests only) ==
+$ bun test --timeout 20000 ./test/unit/heavy-slots-web.test.ts ./test/unit/tooltip-web.test.ts   (exit 1)
+test/unit/heavy-slots-web.test.ts:
+(fail) heavy-slots-web guard: the 헤비슬롯 switch starts off while a switch without a start value starts on, and nothing is sent before the first read
+(fail) heavy-slots-web guard: the first read sets the switch from GET /api/settings/heavy-slots, and an answer that is no state changes nothing
+(fail) heavy-slots-web guard: a click sends PUT with the opposite state and the switch shows what the gateway answers, never its own guess
+(fail) heavy-slots-web guard: a failed PUT leaves the switch as it was and says why in the UI language
+(pass) heavy-slots-web guard: a second click while a PUT is on the wire sends nothing, and the switch takes a click again after an answer or a failure
+(fail) heavy-slots-web guard: a change from another window arrives as heavy-slots.updated and is shown; an event without a state changes nothing
+(fail) heavy-slots-web guard: an answer that was on the wire while a newer state arrived is dropped, for a read and for a click
+(fail) the settings dialog holds the 헤비슬롯 section right after the main conversation section: a switch that starts off, its label and the info icon with the explanation
+(fail) app.js builds the switch off, reads it on every connect, follows its event and redraws it with the language
+test/unit/tooltip-web.test.ts:
+(fail) only 새 세션, the voice buttons, 확인함, 이벤트 and the settings info icons are marked to keep a tooltip, each with its text
+ 14 pass
+ 9 fail
+Ran 23 tests across 2 files. [65.00ms]
+The one guard that passes on the old code checks the click lock that setupSwitch already had; the new code must keep it.
+First failure, as printed:
+  AssertionError: Expected values to be strictly deep-equal:  actual: [ "true", true, false ]  expected: [ "false", false, false ]
+  at run (~/Developer/zigmini-gateway-wt/hs514-t14-e41deb71/test/unit/heavy-slots-web.guards.ts:105:3)
+
+== Part 1: green (after the change) ==
+$ bun test ./test/unit/scheduled-runs-web.test.ts ./test/unit/heavy-slots-web.test.ts ./test/unit/tooltip-web.test.ts   (exit 0)
+ 71 pass
+ 0 fail
+Ran 71 tests across 3 files. [263.00ms]
+$ bunx tsc --noEmit   (exit 0, no output)
+
+== Part 1: every unit test file that reads the web files of this task ==
+The 56 files of test/unit that name web/app.js, web/index.html, web/style.css, web/tour*, web/tooltip*, web/onboarding*
+or web/i18n*. None starts a gateway or an engine.
+$ bun test <those 56 files>   (exit 1)
+ 1219 pass
+ 1 fail
+Ran 1220 tests across 56 files. [6.28s]
+(fail) the settings hold the Scheduled runs section right after Main conversation and right before Cleanup, drawn by web/schedules.js
+Cause: test/unit/scheduled-runs-web.test.ts pinned Scheduled runs directly after the main-goal section, and the brief puts
+the new section between them. The pin now reads main-goal, heavy-slots, scheduled-runs, gc; its other assertions are
+unchanged. After that the file passes (the green run above). The other 55 files were not run again: their inputs did not
+change.
+~/.zigmini top-level entries before and after this run: 25 and 25, none new.
+
+== Part 1: does each guard fail for a reason? (scratch check, not the mutation suite) ==
+The 12 mutants that enumerateMutants gives for the region "function setupSwitch(" were applied one at a time to the text
+of web/app.js, and the guards ran in this process against that text. No seed, no child processes, about 11 ms. Each
+mutant made a guard fail by an assertion, none by a timeout:
+- enabled = true -> false (default start value): killed by "the 헤비슬롯 switch starts off while a switch without a start value starts on"
+- busy: false -> true: killed by "a click sends PUT with the opposite state"
+- typeof body?.enabled === -> !==: killed by "the first read sets the switch from GET"
+- seen === sw.seen -> !== (read): killed by "the first read sets the switch from GET"
+- sw.busy = true -> false: killed by "a second click while a PUT is on the wire sends nothing"
+- enabled: !sw.enabled -> sw.enabled: killed by "a click sends PUT with the opposite state"
+- if (!res.ok) throw -> if (res.ok) throw: killed by "a click sends PUT with the opposite state"
+- if (!res.ok) throw deleted: killed by "a failed PUT leaves the switch as it was and says why"
+- seen === sw.seen -> !== (click): killed by "a click sends PUT with the opposite state"
+- systemLine(..., true) -> false: killed by "a failed PUT leaves the switch as it was and says why"
+- sw.busy = false -> true: killed by "a click sends PUT with the opposite state"
+- return sw deleted: killed by "the first read sets the switch from GET"
+First try: the mutant "sw.busy = true -> false" was caught only because the guard waited forever on a second request. The
+guard now asserts the request count before it waits.
+
+== Part 1: adversarial classes ==
+- Stale state (another window changes the switch): probed. The event guard runs the real onServerEvent of app.js; the
+  late-answer guard covers a read and a click whose answers arrive after newer events.
+- Malformed input (API error): probed. Refusals 400, 403, 500, 502, a refusal that names a state, unreadable JSON, a body
+  without a boolean and a dead connection leave the switch as it was; each refused click prints the failure line once.
+- Misleading success output: probed. The switch never shows its own guess: it changes only on a 2xx answer or an event
+  that carries a boolean, and a 200 without a state changes and reports nothing.
+- Concurrency (double click): probed, the second click sends nothing.
+- Injection: ruled out, the page sets no HTML from this setting and the PUT body is JSON.stringify of one boolean.
+- Authorization: ruled out here, the gateway refuses an untrusted PUT (todo 5, src/heavy-switch.ts) and the page shows that
+  refusal as a failed PUT.
+- Resource exhaustion and data loss: ruled out, one small GET per connect and one PUT per click; nothing is stored in the page.

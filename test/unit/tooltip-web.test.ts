@@ -20,8 +20,8 @@ test("app.js installs the page tooltip once at start", () => {
 });
 
 const KEPT = ["rotate-session", "toggle-voice", "voice-install", "toggle-clap", "toggle-wake", "toggle-tts", "mic", "toggle-inbox", "toggle-dev"];
-/** The settings info icons: each keeps the full description of its switch as the tip (improvement af188563). */
-const KEPT_INFO_TIPS = ["settings.security.message.detail", "settings.security.repo.detail"];
+/** The settings info icons: each keeps the full description of its switch as the tip (improvement af188563; 헤비슬롯: improvement 514). */
+const KEPT_INFO_TIPS = ["settings.security.message.detail", "settings.security.repo.detail", "settings.heavySlots.explain"];
 
 test("only 새 세션, the voice buttons, 확인함, 이벤트 and the settings info icons are marked to keep a tooltip, each with its text", () => {
 	const html = read("web/index.html");
