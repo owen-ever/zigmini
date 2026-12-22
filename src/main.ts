@@ -359,7 +359,7 @@ const heavyOrder = new HeavyOrder({
 });
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
-}), () => heavySlots.snapshot());
+}), () => heavySlots.snapshot(), { dir: heavySlotsDir(process.env), now: Date.now });
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();

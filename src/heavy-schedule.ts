@@ -180,8 +180,13 @@ export interface Schedule {
 	}[];
 }
 
-/** Plays the ranked waiters forward against `total` slots and the kind caps. */
-export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], total: number, cap: (kind: string) => number, now: number): Schedule {
+/**
+ * Plays the ranked waiters forward against `total` slots and the kind caps. A run of an `exclusive` kind (the engine's
+ * EXCLUSIVE_KINDS) starts only when no command runs and then runs alone; while one waits, no other command starts, as its
+ * exclusive-wait folder stops them in the engine. With no exclusive kinds every kind runs under its cap.
+ */
+export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], total: number, cap: (kind: string) => number, now: number, exclusive: ReadonlySet<string>): Schedule {
+	const alone = (kind: string | null) => kind !== null && exclusive.has(kind);
 	const ends = new Map(holders.map(({ pid, claimedAt, estimate: expected }) => {
 		const end = claimedAt === null || !expected ? null : claimedAt + expected.ms;
 		return [pid, end !== null && end > now ? end : null] as const;
@@ -191,7 +196,10 @@ export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], 
 	const starts = new Map<number, { readonly at: number; readonly basis: Basis | null }>();
 	for (let time = now, basis: Basis | null = null; ;) {
 		for (const waiter of remaining) {
-			if (running.length >= total || running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind)) continue;
+			if (running.length >= total || running.some((run) => alone(run.kind))) continue;
+			const fits = alone(waiter.kind) ? running.length === 0
+				: running.filter((run) => run.kind === waiter.kind).length < cap(waiter.kind) && !remaining.some((other) => alone(other.kind) && !starts.has(other.pid));
+			if (!fits) continue;
 			starts.set(waiter.pid, { at: time, basis });
 			running.push({ kind: waiter.kind, end: waiter.estimate && time + waiter.estimate.ms, basis: waiter.estimate?.basis ?? null });
 		}

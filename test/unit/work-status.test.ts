@@ -1,8 +1,13 @@
-import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import * as fs from "node:fs";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { HeavySnapshot } from "../../src/heavy-slots.ts";
+import type { HeavyHolder, HeavySnapshot, HeavyWait } from "../../src/heavy-slots.ts";
+import { type CapacityReason, writeCapacity } from "../../src/heavy-capacity.ts";
+import { appendDuration, commandKey, DURATIONS_FILE, runOrderName, writeRunOrder, writeWorkOrder } from "../../src/heavy-schedule.ts";
+import { heavySwitchFile } from "../../src/heavy-switch.ts";
+import { writeVoiceSetting } from "../../src/voice-setting.ts";
 import { DialogGate } from "../../src/approvals.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
@@ -443,4 +448,146 @@ test("a real Hub reports its main session as unknown until activity recovery com
 	expect(hub.finishActivityRecovery(recovery)).toBe(true);
 
 	expect(projectWorkStatus(store, hub, judge(store)).find((item) => item.id === "main")).toMatchObject({ kind: "session", state: "idle" });
+});
+
+// Improvement 514 todo 13: the heavy-slot fields of the feed, from a fixture slot folder and a given clock.
+const HEAVY_NOW = Date.parse("2026-12-22T09:00:00.000Z");
+const MINUTE = 60_000;
+const TEST_ALL = "bun run test:all";
+const hiso = (time: number) => new Date(time).toISOString();
+
+/** A slot folder with the switch on or off, or without a switch file (null). */
+function slotFolder(on: boolean | null = true): string {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-work-status-slots-"));
+	dirs.push(dir);
+	if (on !== null) writeVoiceSetting(heavySwitchFile(dir), on);
+	return dir;
+}
+
+function runsOf(dir: string, minutes: number): void {
+	for (const day of [1, 2]) appendDuration(dir, { v: 1, kind: "test", key: commandKey(TEST_ALL)!, ms: minutes * MINUTE, waitMs: 0, exit: 0, at: hiso(HEAVY_NOW - day * 86_400_000) });
+}
+
+function capacity(dir: string, total: number, reason: CapacityReason, at: number): void {
+	writeCapacity(dir, { v: 1, rules: 1, total, ceiling: 4, reason, at: hiso(at), pid: 1,
+		sample: { cores: 14, cpuPercent: 50, pressure: 1, availableGiB: 10, swapGiB: 0, diskGiB: 100 } });
+}
+
+/** A test run of TEST_ALL by `session` that took its slot `ago` minutes before HEAVY_NOW. */
+function held(pid: number, session: string, ago: number, change: Partial<HeavyHolder> = {}): HeavyHolder {
+	const at = hiso(HEAVY_NOW - ago * MINUTE);
+	return { pid, kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: at, session, root: null, claimedAt: at, deadline: null, ...change };
+}
+
+/** A test run of TEST_ALL by `session` that asked for a slot `ago` minutes before HEAVY_NOW. */
+function queued(pid: number, session: string, ago: number): HeavyWait {
+	return { pid, kind: "test", command: TEST_ALL, startedAt: hiso(HEAVY_NOW - ago * MINUTE), session, root: null };
+}
+
+test("improvement 514: the feed carries the heavy-slot total, queue positions, expected times and their basis", () => {
+	const store = open();
+	store.setThread("main", "/secret/sessions/main.jsonl");
+	const { work: created } = work(store, "slot owner");
+	const session = basename(created.sessionPath);
+	const dir = slotFolder();
+	runsOf(dir, 30);
+	capacity(dir, 2, "cpu_busy", HEAVY_NOW);
+	writeWorkOrder(dir, new Map([[103, { startedAt: HEAVY_NOW - MINUTE, createdAt: null, priority: 0 }]]));
+	writeRunOrder(join(dir, runOrderName(103)), { v: 1, key: commandKey(TEST_ALL), files: null, passedBy: 2 });
+	const snapshot: HeavySnapshot = { holders: [held(101, session, 10)], waiting: [queued(102, session, 2), queued(103, "main.jsonl", 1)], ended: [] };
+	const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot, { dir, now: () => HEAVY_NOW }).refresh();
+	expect(frame.heavyCapacity).toEqual({ total: 2, used: 1, reason: "cpu_busy" });
+	const owned = {
+		holding: [{ kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 10 * MINUTE),
+			expectedEndAt: hiso(HEAVY_NOW + 20 * MINUTE), basis: { runs: 2 } }],
+		waiting: [{ kind: "test", command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 2 * MINUTE), position: 2, expectedStartAt: hiso(HEAVY_NOW + 20 * MINUTE),
+			basis: { runs: 2 }, prioritized: false, passedBy: 0 }],
+	};
+	expect(frame.items.find(({ id }) => id === created.id)?.heavy).toEqual(owned);
+	expect(frame.slots.find((item) => item?.id === created.id)?.heavy).toEqual(owned);
+	expect(frame.items.find(({ kind }) => kind === "session")?.heavy).toEqual({ holding: [], waiting: [{
+		kind: "test", command: TEST_ALL, startedAt: hiso(HEAVY_NOW - MINUTE), position: 1, expectedStartAt: hiso(HEAVY_NOW), basis: null, prioritized: true, passedBy: 2,
+	}] });
+	expect(JSON.stringify(frame)).not.toContain('"pid"');
+});
+
+test("improvement 514: an unknown time is an explicit null and a slot of an older copy carries none of the new fields", () => {
+	const store = open();
+	const { work: created } = work(store, "slot owner");
+	const session = basename(created.sessionPath);
+	const old = held(104, session, 5, { kind: "android", slots: ["android-1", "total-2"], claimedAt: null });
+	const snapshot: HeavySnapshot = { holders: [held(101, session, 10), old], waiting: [queued(102, session, 2)], ended: [] };
+	const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot, { dir: slotFolder(false), now: () => HEAVY_NOW }).refresh();
+	expect(frame).not.toHaveProperty("heavyCapacity");
+	expect(frame.items.find(({ id }) => id === created.id)?.heavy).toEqual({
+		holding: [
+			{ kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 10 * MINUTE), expectedEndAt: null, basis: null },
+			{ kind: "android", slots: ["android-1", "total-2"], command: TEST_ALL, startedAt: null },
+		],
+		waiting: [{ kind: "test", command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 2 * MINUTE), position: 1, expectedStartAt: null, basis: null, prioritized: false, passedBy: 0 }],
+	});
+});
+
+test("improvement 514: heavyCapacity is absent with the switch off and says default without a fresh capacity file", () => {
+	const store = open();
+	const frameOf = (dir: string, now = HEAVY_NOW) => new WorkStatusFeed(store, { activity: idle }, judge(store), () => {},
+		() => ({ holders: [], waiting: [], ended: [] }), { dir, now: () => now }).refresh();
+	expect(frameOf(slotFolder(false))).not.toHaveProperty("heavyCapacity");
+	expect(frameOf(join(slotFolder(null), "missing"))).not.toHaveProperty("heavyCapacity");
+	const on = slotFolder(null);
+	expect(frameOf(on).heavyCapacity).toEqual({ total: 2, used: 0, reason: "default" });
+	capacity(on, 3, "normal", HEAVY_NOW);
+	expect(frameOf(on).heavyCapacity).toEqual({ total: 3, used: 0, reason: "normal" });
+	expect(frameOf(on, HEAVY_NOW + 2 * MINUTE).heavyCapacity).toEqual({ total: 2, used: 0, reason: "default" });
+});
+
+test("improvement 514: rev stays while the clock moves with no slot change, also on a refresh for another reason; a passed end changes it once", () => {
+	const store = open();
+	const created = work(store, "slot owner");
+	const session = basename(created.work.sessionPath);
+	const dir = slotFolder();
+	runsOf(dir, 30);
+	const snapshot: HeavySnapshot = { holders: [held(101, session, 10)], waiting: [queued(102, session, 2)], ended: [] };
+	let now = HEAVY_NOW;
+	const published: WorkStatusData[] = [];
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), (data) => published.push(data), () => snapshot, { dir, now: () => now });
+	const heavyOf = (data: WorkStatusData) => data.items.find(({ id }) => id === created.work.id)?.heavy;
+	const first = feed.refresh();
+	expect(heavyOf(first)?.waiting[0]?.expectedStartAt).toBe(hiso(HEAVY_NOW));
+	now += 10 * MINUTE;
+	expect(feed.refresh().rev).toBe(first.rev);
+	report(store, created, "progress");
+	const other = feed.refresh();
+	expect([other.rev, heavyOf(other)]).toEqual([first.rev + 1, heavyOf(first)]);
+	now = HEAVY_NOW + 20 * MINUTE;
+	const passed = feed.refresh();
+	expect([passed.rev, heavyOf(passed)?.holding[0]?.expectedEndAt, heavyOf(passed)?.waiting[0]?.expectedStartAt]).toEqual([other.rev + 1, null, hiso(now)]);
+	now += 10 * MINUTE;
+	expect(feed.refresh().rev).toBe(passed.rev);
+	expect(published).toHaveLength(3);
+});
+
+test("improvement 514: one refresh reads the history file once, however many cards show heavy use", () => {
+	const store = open();
+	store.setThread("main", "/secret/sessions/main.jsonl");
+	const first = work(store, "first");
+	const second = work(store, "second");
+	const dir = slotFolder();
+	runsOf(dir, 30);
+	const snapshot: HeavySnapshot = {
+		holders: [held(101, basename(first.work.sessionPath), 10)],
+		waiting: [queued(102, basename(second.work.sessionPath), 2), queued(103, "main.jsonl", 1)],
+		ended: [],
+	};
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot, { dir, now: () => HEAVY_NOW });
+	const reads = spyOn(fs, "readFileSync");
+	try {
+		const historyReads = () => reads.mock.calls.filter(([path]) => String(path).endsWith(DURATIONS_FILE)).length;
+		expect(feed.refresh().items.filter((item) => item.heavy).length).toBe(3);
+		expect(historyReads()).toBe(1);
+		feed.refresh();
+		expect(historyReads()).toBe(2);
+	} finally {
+		reads.mockRestore();
+	}
 });

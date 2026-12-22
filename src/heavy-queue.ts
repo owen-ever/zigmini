@@ -1,12 +1,19 @@
 import { join } from "node:path";
-import { kindCap, readCapacity } from "./heavy-capacity.ts";
-import { type Basis, commandKey, estimate, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule, waiterOf } from "./heavy-schedule.ts";
-import { type HeavySnapshot, type HeavyWait, isKind } from "./heavy-slots.ts";
+import { type Capacity, kindCap, readCapacity } from "./heavy-capacity.ts";
+import {
+	type Basis, type DurationLine, estimate, estimateBySize, type Holder, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule, waiterOf,
+} from "./heavy-schedule.ts";
+import { EXCLUSIVE_KINDS } from "./heavy-slot.ts";
+import { type HeavyHolder, type HeavySnapshot, type HeavyWait, isKind } from "./heavy-slots.ts";
 
 /**
  * Improvement 514: the waiting heavy commands in the order in which they get a free slot, read from the slot folder the
  * same way every waiter reads it. Main's order tool (todo 22) and the work cards (todo 13) show this one view.
  */
+
+/** A run's own record in its kind slot folder (RunOrder), written by the engine beside info.json and run.json. */
+export const SLOT_ORDER_FILE = "order.json";
+
 export interface QueuedWait {
 	readonly wait: HeavyWait;
 	readonly position: number;
@@ -20,24 +27,48 @@ export interface QueuedWait {
 
 export interface HeavyQueue {
 	readonly total: number;
+	readonly capacity: Capacity;
 	/** When each running command is expected to end, by pid; null when not known. */
 	readonly ends: ReadonlyMap<number, number | null>;
+	/** What each expected end rests on, by pid; null beside an unknown end. */
+	readonly endBases: ReadonlyMap<number, Basis | null>;
 	readonly waiting: readonly QueuedWait[];
+	/** The inputs the times were computed from. */
+	readonly key: string;
 }
 
-export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number): HeavyQueue {
-	const { total } = readCapacity(dir, now);
+/** A running command; its own record names the command better than the display text, which may be cut. */
+function holderOf(dir: string, { pid, kind, slots, command, claimedAt }: HeavyHolder, history: readonly DurationLine[]): Holder {
+	const claimed = claimedAt === null ? null : Date.parse(claimedAt);
+	const slot = kind === null ? undefined : slots.find((name) => name.startsWith(`${kind}-`));
+	if (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };
+	const { key, files } = waiterOf({ pid, kind, command, startedAt: null }, readRunOrder(join(dir, slot, SLOT_ORDER_FILE)));
+	return { pid, kind, claimedAt: claimed, estimate: estimateBySize(kind, files) ?? estimate(history, kind, key) };
+}
+
+/**
+ * `previous`: the view the caller published last. Times computed at the clock would move with it on every call (a start
+ * that is possible now is `now`, and the starts behind it follow), so a feed that publishes only on change would publish
+ * for ever. The view of the same inputs is therefore kept, with the clock of the call that first saw them, until an
+ * expected end passes: then the times are computed once more at that call's clock. The inputs are the total, the running
+ * commands with their estimates and the ranked waiters (rank order, request times, estimates, overtakes), so a reused pid
+ * or a rank that changes when a waiter's overtake time runs out counts as a change. A call made for another reason gets
+ * the same view. The capacity reason is not an input: a new reason shows at once and moves no time.
+ */
+export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, previous?: HeavyQueue): HeavyQueue {
+	const capacity = readCapacity(dir, now);
+	const { total } = capacity;
 	const history = readDurations(dir);
 	const order = readWorkOrder(dir);
-	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
 	const ranked = rank(snapshot.waiting.map((wait) => waiterOf(wait, readRunOrder(join(dir, runOrderName(wait.pid))))), history, now, order);
-	const holders = snapshot.holders.map(({ pid, kind, command, claimedAt }) => ({
-		pid, kind, claimedAt: claimedAt === null ? null : Date.parse(claimedAt),
-		estimate: kind === null || command === null ? null : estimate(history, kind, commandKey(command)),
-	}));
-	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now);
+	const holders = snapshot.holders.map((holder) => holderOf(dir, holder, history));
+	const key = JSON.stringify([total, holders, ranked, [...order]]);
+	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };
+	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
+	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now, EXCLUSIVE_KINDS);
 	return {
-		total, ends: planned.ends,
+		total, capacity, ends: planned.ends, key,
+		endBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),
 		waiting: planned.waiters.map(({ pid, position, expectedStart, basis }, index) => {
 			const { startedAt, passedBy } = ranked[index]!;
 			const entry = order.get(pid);
