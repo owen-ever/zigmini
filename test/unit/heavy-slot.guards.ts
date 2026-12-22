@@ -6,6 +6,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { DEFAULT_TOTAL, kindCap } from "../../src/heavy-capacity.ts";
 import { END_KEEP_MS, HEAVY_LIMIT_MS, readHeavySlots, type HeavyEnd, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
 import { CANCEL_GUARDS } from "./heavy-cancel.guards.ts";
+import { ORDER_GUARDS } from "./heavy-slot-order.guards.ts";
 
 // Mutation guard tests for improvement 40 (src/heavy-slot.ts, run through its repository entry host/heavy-slot.ts). They
 // take the module and the script path as parameters so the mutation run can execute them against a mutated copy. Every
@@ -20,24 +21,29 @@ export const INPUT_FILE = "src/heavy-input.ts";
 export interface Modules { readonly hs: typeof import("../../host/heavy-slot.ts"); readonly script: string }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export const NOTICE_MS", "export const LEFTOVER_MS", "export const EXCLUSIVE_KINDS", "export const KILL_GRACE_MS", "export const STOP_SIGNALS",
-		"const MUTATION_TEST_FILE"]
+	...["export const NOTICE_MS", "export const LEFTOVER_MS", "export const KILL_GRACE_MS", "export const STOP_SIGNALS", "const MUTATION_TEST_FILE"]
 		.map((anchor) => ({ file: ENGINE_FILE, anchor, lines: 1 })),
+	// Improvement 514 todo 10: the list moved beside the slot reader, so the queue view and the engine read one list.
+	{ file: "src/heavy-slots.ts", anchor: "export const EXCLUSIVE_KINDS", lines: 1 },
 	...[
 		"export function isBypassed", "export function isExclusive", "export function needsSlot", "export function slotDir",
 		"function slotNames", "export function claim", "function discard", "function isLeftover", "export function reap",
 		"export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
 		"export function exitStatus", "export async function runHeavy", "export function nestedExclusive", "export function nestedLine",
-		"function limitOf", "export function limitLine", "function signalGroup", "function groupAlive", "async function stopGroup",
+		"function limitOf", "export function limitLine", "function collect(", "function ownTargets", "function signalOwn", "async function stopGroup",
 		"async function supervise", "function writeEnd", "function isOldEnd", "async function untilGone",
 		"export function projectUsesMutation", "function text(", "function liveOwners", "function ownersOf", "function exclusiveHolder", "function blocked",
 		"function overLimit", "function slotOf", "export function* attempt", "function runToEnd", "export function retryDelay", "function diskBlocked",
 		"export async function main",
+		// Improvement 514 todo 10: the waiting order, backfill, history and the run without a slot (ORDER_GUARDS).
+		"function exclusiveWaiting", "function slotUsable", "function endingOf", "export async function runUnslotted", "function clockTime",
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
+	// Improvement 514 todo 16: the reason words of the wait line and doctor.
+	...["function isReason", "export function reasonWord"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
 	// Improvement 514 todo 8: the cancel command and the input-change check, guarded by CANCEL_GUARDS.
 	...["export function takeCancel", "function owns", "export async function cancelHeavy"].map((anchor) => ({ file: CANCEL_FILE, anchor })),
-	...["export async function inputState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),
+	...["export async function inputState", "function boundedState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),
 ];
 
 const ALIVE = () => true;
@@ -393,7 +399,8 @@ const PURE: readonly Guard<Modules>[] = [
 			notice: (line) => notices.push([t, line]),
 		});
 		strictEqual(hs.NOTICE_MS, 10_000);
-		const line = "슬롯 대기: test (사용 중: 501, 502)";
+		// Improvement 514 todo 16: position, use, reason and expected start instead of the holder pids.
+		const line = "헤비슬롯 대기: test 1번째 (사용 중 2/2, 기본값, 예상 없음)";
 		deepStrictEqual(notices, [[0, line], [10_000, line], [20_000, line]]);
 		deepStrictEqual(slot.names, ["total-1", "test-1"]);
 		strictEqual(t, 25_000);
@@ -548,7 +555,8 @@ const PROCESS: readonly Guard<Modules>[] = [
 		}), 10_000, "runHeavy did not finish");
 		strictEqual(code, 7);
 		deepStrictEqual(readFileSync(out, "utf8").trim().split("\n"), ["test-1", "total-1", "slot=test"]);
-		deepStrictEqual(readdirSync(slots), endFiles(slots), "the run left a slot");
+		// Improvement 514 todo 10: a finished run also adds its line to the duration history.
+		deepStrictEqual(readdirSync(slots).filter((name) => name !== ".durations.jsonl"), endFiles(slots), "the run left a slot");
 		deepStrictEqual(endsOf(slots).map(({ exitCode }) => exitCode), [7]);
 	}) },
 	{ name: "runHeavy records the invocation environment and injected start time before spawning", run: ({ hs }) => withDir(async (dir) => {
@@ -687,7 +695,7 @@ const PROCESS: readonly Guard<Modules>[] = [
 		strictEqual(run.limitMs, 60_000);
 		ok(Date.parse(run.deadline) >= before + 60_000 && Date.parse(run.deadline) <= after + 60_000, run.deadline);
 		const [file, ...others] = endFiles(slots);
-		deepStrictEqual(readdirSync(slots), [file], "the slot or a temp file stayed");
+		deepStrictEqual(readdirSync(slots).filter((name) => name !== ".durations.jsonl"), [file], "the slot or a temp file stayed");
 		deepStrictEqual(others, []);
 		const [end] = endsOf(slots);
 		ok(end, "no readable end record");
@@ -717,30 +725,6 @@ const PROCESS: readonly Guard<Modules>[] = [
 	{ name: "stopping-a-group-that-already-ended-is-quick-and-not-an-error", run: ({ hs }) => withDir(async () => {
 		await within(hs.stopGroup(deadPid(), 5_000), 2_000, "stopping an ended group waited for the grace or the kill wait");
 	}) },
-	{ name: "a-stop-signal-that-cannot-be-sent-is-an-error-not-a-stopped-group", run: async ({ hs }) => {
-		const kill = process.kill;
-		const pid = deadPid();
-		process.kill = (() => { throw Object.assign(new Error("signal denied"), { code: "EPERM" }); }) as typeof process.kill;
-		try {
-			await rejects(within(hs.stopGroup(pid, 10), 2_000, "a denied signal was swallowed"), /signal denied/);
-		} finally {
-			process.kill = kill;
-		}
-	} },
-	{ name: "a-group-this-user-may-not-signal-counts-as-alive-so-it-still-gets-the-kill", run: async ({ hs }) => {
-		const kill = process.kill;
-		const sent: unknown[] = [];
-		process.kill = ((_pid: number, signal: unknown) => {
-			if (signal !== 0) { sent.push(signal); return true; }
-			throw Object.assign(new Error("probe"), { code: sent.includes("SIGKILL") ? "ESRCH" : "EPERM" });
-		}) as typeof process.kill;
-		try {
-			await within(hs.stopGroup(4_001, 10), 5_000, "the group was not stopped");
-		} finally {
-			process.kill = kill;
-		}
-		deepStrictEqual(sent, ["SIGTERM", "SIGKILL"]);
-	} },
 	{ name: "a-command-that-cannot-start-leaves-an-end-record-that-is-no-timeout-and-no-slot", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");
 		await rejects(hs.runHeavy("test", [join(dir, "no-such-command")], { env: { PATH: process.env.PATH }, dir: slots }));
@@ -996,7 +980,9 @@ const DYNAMIC: readonly Guard<Modules>[] = [
 				if (slept.length > 3) throw new Error("acquire did not take the freed slot");
 			},
 		});
-		deepStrictEqual(slept, [250], "a collision slept a full poll instead of a jittered one");
+		// Improvement 514 todo 10: the waiter reads the queue first and sees the total full, so it makes no claim that could only
+		// collide and waits one poll; a collision now comes only from claimers that race, and retryDelay above parts them.
+		deepStrictEqual(slept, [500], "a waiter that saw the total full did not wait one poll");
 		deepStrictEqual(slot.names, ["total-1", "test-1"]);
 	}) },
 ];
@@ -1141,7 +1127,7 @@ const NESTED: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS];
+export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS, ...ORDER_GUARDS];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

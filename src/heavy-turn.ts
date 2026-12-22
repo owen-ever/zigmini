@@ -11,6 +11,8 @@ import type { HeavyHolder } from "./heavy-slots.ts";
 export const RANK_DELAY_MS = 1_000;
 /** A backfill run must fit the window with a quarter to spare, because its longest past run is only a past run. */
 export const BACKFILL_MARGIN = 1.25;
+/** A git call of a waiting or running heavy command that has not answered by then counts as failed (improvement 514 A). */
+export const GIT_LIMIT_MS = 10_000;
 
 export interface TurnFacts {
 	/** The pids of the live waiters in rank order, this waiter included. */
@@ -20,6 +22,11 @@ export interface TurnFacts {
 	readonly usable: boolean;
 	/** From the previous poll's Turn; null at the first poll. */
 	readonly freeSince: number | null;
+	/**
+	 * The last claim stepped back (a collision): the count starts again, so claimers that collided part by their rank delays
+	 * instead of claiming together again.
+	 */
+	readonly restart?: boolean;
 	readonly now: number;
 }
 
@@ -40,7 +47,7 @@ export function turn(facts: TurnFacts): Turn {
 	const found = facts.order.indexOf(facts.pid);
 	const position = found < 0 ? facts.order.length : found;
 	if (!facts.usable) return { position, freeSince: null, claim: false };
-	const freeSince = facts.freeSince === null || facts.freeSince > facts.now ? facts.now : facts.freeSince;
+	const freeSince = facts.restart === true || facts.freeSince === null || facts.freeSince > facts.now ? facts.now : facts.freeSince;
 	return { position, freeSince, claim: facts.now - freeSince >= position * RANK_DELAY_MS };
 }
 
@@ -93,8 +100,9 @@ export function mayBackfill(estimate: Estimate | null, holders: readonly Pick<Ho
 
 export type GitRunner = (cwd: string, args: readonly string[]) => Promise<{ readonly code: number; readonly stdout: string }>;
 
+/** git in `cwd`; a call still running after GIT_LIMIT_MS is killed. */
 export const runGit: GitRunner = async (cwd, args) => {
-	const child = Bun.spawn(["git", ...args], { cwd, stdin: "ignore", stdout: "pipe", stderr: "ignore" });
+	const child = Bun.spawn(["git", ...args], { cwd, stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: GIT_LIMIT_MS, killSignal: "SIGKILL" });
 	const [code, stdout] = await Promise.all([child.exited, new Response(child.stdout).text()]);
 	return { code, stdout };
 };
@@ -105,12 +113,19 @@ const BASE_REFS = ["origin/dev", "origin/HEAD"] as const;
  * The change size of a mutation run (task-4-values.md): files that differ from the merge base with origin/dev (else
  * origin/HEAD, else HEAD), committed and uncommitted, plus untracked files, each once. A rename counts as both paths,
  * as in scripts/mutation-select.ts, whose runs set MS_PER_CHANGED_FILE. Null outside a git tree or when git fails.
- * No call takes a git lock, so a waiter never blocks the work in its own tree.
+ * No call takes a git lock, so a waiter never blocks the work in its own tree, and a call that has not answered in
+ * `limitMs` or could not start counts as failed, so the size never holds a command.
  */
-export async function changedFiles(cwd: string, run: GitRunner = runGit): Promise<number | null> {
+export async function changedFiles(cwd: string, run: GitRunner = runGit, limitMs = GIT_LIMIT_MS): Promise<number | null> {
 	const git = async (...args: string[]) => {
-		const result = await run(cwd, ["--no-optional-locks", ...args]);
-		return result.code === 0 ? result.stdout : null;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), limitMs); });
+		try {
+			const result = await Promise.race([run(cwd, ["--no-optional-locks", ...args]).catch(() => null), late]);
+			return result !== null && result.code === 0 ? result.stdout : null;
+		} finally {
+			clearTimeout(timer);
+		}
 	};
 	if ((await git("rev-parse", "--is-inside-work-tree"))?.trim() !== "true") return null;
 	let base = "HEAD";

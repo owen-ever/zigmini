@@ -74,9 +74,20 @@
  * the mutation cap would not count it. A `mutation` request of a project without mutation tests (projectUsesMutation)
  * runs as `test`; that is decided first, so such a request inside a test slot is a nested test, not a refusal.
  *
+ * Improvement 514 todo 10 (item B): the waiting order. At each poll a waiter reads the queue as the cards do (heavyQueue:
+ * the operator's order, request order, significantly shorter first with the overtake limit) and asks turn()
+ * (src/heavy-turn.ts) whether it may claim: a waiter of rank r claims only after it has seen a slot it can use free for r
+ * seconds, so better-ranked waiters that cannot use it never block the queue. A newcomer ranks itself before its first
+ * claim. Each 514+ waiter publishes `.wait-<pid>.order.json` (key, changed files of a mutation run, overtakes) beside its
+ * unchanged wait marker, counts every new holder that asked after it once, and on the claim writes that record as
+ * order.json into its slots. While another command waits to run alone, a command may still start when it is expected to
+ * end before the running ones (backfill). The order never overrides the total, a kind cap, a blocked disk or the rules
+ * gate; unreadable order files mean request order. A finished run adds one line to the duration history.
+ *
  * Usage, refusal, limit and notice lines come in Korean and English; resolveLanguage (as the zigmini CLI uses) picks
- * one from the `language` file of the runtime home that holds the slot folder, else the locale. The wait line is still
- * Korean only (improvement 514 todo 16).
+ * one from the `language` file of the runtime home that holds the slot folder, else the locale. They name the command the
+ * caller used: `bun run heavy` from the repository entry, `zigmini heavy` from the CLI. The wait line (todo 16) shows the
+ * waiter's position, the slots in use, the capacity reason and the expected start from the queue view the cards read.
  *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
@@ -87,18 +98,22 @@ import { resolveLanguage, type Language } from "./cli/messages.ts";
 import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 import { DEFAULT_TOTAL, HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
 import { watchInput } from "./heavy-input.ts";
-import { childTree, processTable, send } from "./runtime/process-tree.ts";
+import { heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
+import { appendDuration, commandKey, runOrderName, type RunOrder, writeRunOrder } from "./heavy-schedule.ts";
+import { changedFiles, historyLine, mayBackfill, overtakes, type RunEnding, turn } from "./heavy-turn.ts";
+import { reasonWord } from "./heavy-words.ts";
+import { childTree, processRows, processTable, send, type SignalDeps } from "./runtime/process-tree.ts";
 import {
-	END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord, SLOT_INFO_FILE, SLOT_RUN_FILE,
-	slotInfo, slotOwner as ownerOf, slotRun, type HeavyEndRecord, type Kind, type SlotInfo, type SlotRun,
+	commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_KINDS, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord,
+	readHeavySlots, SLOT_INFO_FILE, SLOT_RUN_FILE, slotInfo, slotOwner as ownerOf, slotRun, type HeavyEndRecord, type HeavySnapshot, type HeavyWait, type Kind,
+	type SlotInfo, type SlotRun,
 } from "./heavy-slots.ts";
 
-export { EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
+export { EXCLUSIVE_KINDS, EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
 export { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 export { inputState, watchInput } from "./heavy-input.ts";
 export const NOTICE_MS = 10_000;
 export const LEFTOVER_MS = 10_000;
-export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 /** Work 567c0b80: how long a stopped command group gets between SIGTERM and SIGKILL. */
 export const KILL_GRACE_MS = 10_000;
 /** Work 567c0b80: the signals that stop a slot run, record its end and release its slot. */
@@ -118,12 +133,14 @@ const CLEAN_KEYS = ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR"] as con
  */
 const MUTATION_TEST_FILE = [/\.(test|spec)\.[cm]?[jt]sx?$/, /^test_.*\.py$|_test\.py$/, /_test\.go$/, /(Test|Spec)\.(kt|java|scala)$/, /\.rs$/];
 
+/** How the caller started the engine; the texts name that command. */
+export type Entry = "repo" | "cli";
+const RUN_COMMAND: Readonly<Record<Entry, string>> = { repo: "bun run heavy", cli: "zigmini heavy" };
+
 const TEXT = {
 	usage: {
-		ko: `사용법: bun host/heavy-slot.ts run <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] -- <명령...>\n`
-			+ "       bun host/heavy-slot.ts cancel [<pid>]",
-		en: `Usage: bun host/heavy-slot.ts run <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] -- <command...>\n`
-			+ "       bun host/heavy-slot.ts cancel [<pid>]",
+		ko: `사용법: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] -- <명령...>\n       {run} cancel [<pid>]`,
+		en: `Usage: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] -- <command...>\n       {run} cancel [<pid>]`,
 	},
 	badPid: { ko: "cancel 뒤에는 pid(1 이상의 정수) 하나만 줍니다: {value}", en: "cancel takes one pid (a whole number above 0): {value}" },
 	cancelled: {
@@ -143,15 +160,27 @@ const TEXT = {
 	},
 	nestedExclusive: {
 		ko: "{outer} 슬롯 안에서는 {kind} 슬롯을 기다리지 않고 멈춥니다(버그 608). {kind}는 total 자리를 모두 잡아야 하는데, 바깥 {outer} 실행이 한 자리를 쥐고 이 명령이 끝나기를 기다립니다. "
-			+ "바깥 슬롯 없이 다시 실행하세요: bun run heavy {kind} -- {command}",
-		en: "Inside an {outer} slot a {kind} run stops instead of waiting (bug 608). {kind} needs every total slot, and the outer {outer} run holds one of them "
-			+ "until this command ends. Run it again outside that slot: bun run heavy {kind} -- {command}",
+			+ "바깥 슬롯 없이 다시 실행하세요: {run} {kind} -- {command}",
+		en: "Inside the {outer} slot a {kind} run stops instead of waiting (bug 608). {kind} needs every total slot, and the outer {outer} run holds one of them "
+			+ "until this command ends. Run it again outside that slot: {run} {kind} -- {command}",
 	},
 	nestedCapped: {
 		ko: "{outer} 슬롯 안에서는 {kind} 명령을 거절합니다(버그 608). 바깥 {outer} 헤비슬롯 안에서 돌면 {kind} 상한이 이 명령을 세지 못합니다. "
-			+ "바깥 슬롯 없이 다시 실행하세요: bun run heavy {kind} -- {command}",
-		en: "Inside an {outer} slot a {kind} run is refused (bug 608): inside the outer {outer} heavy slot the {kind} cap would not count it. "
-			+ "Run it again outside that slot: bun run heavy {kind} -- {command}",
+			+ "바깥 슬롯 없이 다시 실행하세요: {run} {kind} -- {command}",
+		en: "Inside the {outer} slot a {kind} run is refused (bug 608): inside the outer {outer} heavy slot the {kind} cap would not count it. "
+			+ "Run it again outside that slot: {run} {kind} -- {command}",
+	},
+	historyFailed: {
+		ko: "HEAVY_HISTORY_FAILED: 헤비슬롯 실행 시간 기록을 남기지 못했습니다(실행 결과는 그대로입니다): {error}",
+		en: "HEAVY_HISTORY_FAILED: the heavy slot run time could not be recorded (the run's status is unchanged): {error}",
+	},
+	orderUnwritable: {
+		ko: "HEAVY_ORDER_UNWRITABLE: 헤비슬롯 대기 기록을 쓰지 못해, 다른 대기자는 이 명령을 대기 표시만으로 줄 세웁니다(요청 순서). 기다림은 계속합니다: {error}",
+		en: "HEAVY_ORDER_UNWRITABLE: the heavy slot wait record could not be written, so other waiters rank this command by its wait marker alone (request order). The wait goes on: {error}",
+	},
+	orderUnreadable: {
+		ko: "HEAVY_ORDER_UNREADABLE: 헤비슬롯 순서 파일을 읽지 못해 요청 순서로 기다립니다: {error}",
+		en: "HEAVY_ORDER_UNREADABLE: the heavy slot order files could not be read, so this command waits in request order: {error}",
 	},
 	noMutation: {
 		ko: "이 프로젝트에는 test/mutation 시험이 없어 test 종류로 실행합니다.",
@@ -169,6 +198,11 @@ const TEXT = {
 		ko: "헤비슬롯 대기: 디스크 여유가 부족해 새 명령을 막았습니다. 돌고 있는 무거운 명령이 끝나기를 기다립니다.",
 		en: "Heavy slot wait: free disk space is too low for a new command. Waiting for the running heavy commands to end.",
 	},
+	wait: { ko: "헤비슬롯 대기: {kind} {position}번째 ({parts})", en: "Heavy slot wait: {kind}, position {position} ({parts})" },
+	inUse: { ko: "사용 중 {used}/{total}", en: "in use {used}/{total}" },
+	expectedStart: { ko: "예상 시작 {time}", en: "expected start {time}" },
+	noEstimate: { ko: "예상 없음", en: "no estimate" },
+	prioritized: { ko: "운영자 지정", en: "operator priority" },
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 
 function text(lang: Language, key: keyof typeof TEXT, values: Readonly<Record<string, string | number>> = {}): string {
@@ -212,8 +246,8 @@ export function nestedExclusive(env: Env, kind: Kind): Kind | null {
 	return !isBypassed(env) && kind === "mutation" && isKind(outer) && outer !== kind ? outer : null;
 }
 
-export function nestedLine(outer: Kind, kind: Kind, command: readonly string[], lang: Language = "ko"): string {
-	return text(lang, isExclusive(kind) ? "nestedExclusive" : "nestedCapped", { outer, kind, command: command.join(" ") });
+export function nestedLine(outer: Kind, kind: Kind, command: readonly string[], lang: Language = "ko", entry: Entry = "repo"): string {
+	return text(lang, isExclusive(kind) ? "nestedExclusive" : "nestedCapped", { outer, kind, command: command.join(" "), run: RUN_COMMAND[entry] });
 }
 
 /**
@@ -248,7 +282,8 @@ function slotNames(prefix: string, count: number): string[] {
 	return Array.from({ length: count }, (_, i) => `${prefix}-${i + 1}`);
 }
 
-export function claim(dir: string, name: string, pid: number, info?: SlotInfo, run?: SlotRun): boolean {
+/** `order` (improvement 514 B) goes in with the other records, so the slot is never visible without it. */
+export function claim(dir: string, name: string, pid: number, info?: SlotInfo, run?: SlotRun, order?: RunOrder): boolean {
 	const temp = join(dir, `.claim-${name}-${pid}`);
 	rmSync(temp, { recursive: true, force: true });
 	mkdirSync(temp);
@@ -256,6 +291,7 @@ export function claim(dir: string, name: string, pid: number, info?: SlotInfo, r
 		writeFileSync(join(temp, "pid"), `${pid}\n`);
 		if (info) writeFileSync(join(temp, SLOT_INFO_FILE), JSON.stringify(info));
 		if (run) writeFileSync(join(temp, SLOT_RUN_FILE), JSON.stringify(run));
+		if (order) writeFileSync(join(temp, SLOT_ORDER_FILE), JSON.stringify(order));
 		try {
 			renameSync(temp, join(dir, name));
 			return true;
@@ -387,10 +423,15 @@ function exclusiveHolder(owners: ReadonlyMap<string, number>, pid: number): bool
 	return first !== undefined && first !== pid && owners.get("total-2") === first;
 }
 
-/** A live EXCLUSIVE_WAIT of another pid or another pid's exclusive run keeps new starts out. */
-function blocked(dir: string, pid: number, alive: (pid: number) => boolean): boolean {
+/** True while another live pid holds EXCLUSIVE_WAIT: a command waits to run alone. */
+function exclusiveWaiting(dir: string, pid: number, alive: (pid: number) => boolean): boolean {
 	const waiter = ownerOf(join(dir, EXCLUSIVE_WAIT));
-	return (waiter !== null && waiter !== pid && alive(waiter)) || exclusiveHolder(liveOwners(dir, alive), pid);
+	return waiter !== null && waiter !== pid && alive(waiter);
+}
+
+/** A live EXCLUSIVE_WAIT of another pid (unless the claim backfills) or another pid's exclusive run keeps new starts out. */
+function blocked(dir: string, { pid, alive, backfill }: Pick<ClaimRequest, "pid" | "alive" | "backfill">): boolean {
+	return (backfill !== true && exclusiveWaiting(dir, pid, alive)) || exclusiveHolder(liveOwners(dir, alive), pid);
 }
 
 export interface ClaimRequest {
@@ -401,6 +442,9 @@ export interface ClaimRequest {
 	readonly exclusive: boolean;
 	readonly info?: SlotInfo;
 	readonly run?: SlotRun;
+	readonly order?: RunOrder;
+	/** Improvement 514 B: the run is expected to end before the running ones, so another pid's EXCLUSIVE_WAIT does not stop it. */
+	readonly backfill?: boolean;
 }
 
 /** True when keeping the claims of `request` would break I1, or an exclusive run would not be alone. */
@@ -438,11 +482,11 @@ export type Attempt = Slot | "busy" | "collided";
  * its end. Every slot it takes gets `info` and `run` in the same claim.
  */
 export function* attempt(dir: string, request: ClaimRequest): Generator<string, Attempt> {
-	const { kind, pid, alive, total, exclusive, info, run } = request;
+	const { kind, pid, alive, total, exclusive, info, run, order } = request;
 	mkdirSync(dir, { recursive: true });
 	reap(dir, alive);
 	yield "reap";
-	if (total < 1 || blocked(dir, pid, alive)) return "busy";
+	if (total < 1 || blocked(dir, request)) return "busy";
 	const claimed: string[] = [];
 	function* giveUp(outcome: "busy" | "collided"): Generator<string, Attempt> {
 		for (const name of claimed) {
@@ -452,14 +496,14 @@ export function* attempt(dir: string, request: ClaimRequest): Generator<string, 
 		return outcome;
 	}
 	for (const name of slotNames("total", exclusive ? Math.max(total, DEFAULT_TOTAL) : total)) {
-		if (claim(dir, name, pid, info, run)) {
+		if (claim(dir, name, pid, info, run, order)) {
 			claimed.push(name);
 			yield `claim ${name}`;
 			if (!exclusive) break;
 		} else if (exclusive) return yield* giveUp("busy");
 	}
 	if (claimed.length === 0) return "busy";
-	const own = slotNames(kind, exclusive ? 1 : kindCap(kind, total)).find((name) => claim(dir, name, pid, info, run));
+	const own = slotNames(kind, exclusive ? 1 : kindCap(kind, total)).find((name) => claim(dir, name, pid, info, run, order));
 	if (own === undefined) return yield* giveUp("busy");
 	claimed.push(own);
 	yield `claim ${own}`;
@@ -498,10 +542,50 @@ export interface WaitOptions {
 	readonly lang?: Language;
 	/** Bug 571: settles with the signal that stops the wait; acquire then throws HeavyStopped. */
 	readonly stop?: Promise<StopSignal>;
+	/** Improvement 514 B: the estimate key of the whole command; by default the key of the display text, which may be cut. */
+	readonly key?: string | null;
+	/** Improvement 514 B: the changed files of a mutation run, published in the waiter's record when known. */
+	readonly files?: Promise<number | null>;
 }
 
-export function waitLine(kind: Kind, pids: readonly number[]): string {
-	return `슬롯 대기: ${kind} (사용 중: ${pids.join(", ")})`;
+/** True when the counts of the running commands leave a slot this command could use (the claim recounts it). */
+function slotUsable(snapshot: HeavySnapshot, { kind, pid, total, exclusive }: Pick<ClaimRequest, "kind" | "pid" | "total" | "exclusive">): boolean {
+	const others = snapshot.holders.filter((holder) => holder.pid !== pid);
+	if (exclusive) return others.length === 0;
+	const totals = others.filter((holder) => holder.slots.some((name) => name.startsWith("total-"))).length;
+	return totals < total && others.filter((holder) => holder.kind === kind).length < kindCap(kind, total)
+		&& !others.some((holder) => holder.slots.includes("total-1") && holder.slots.includes("total-2"));
+}
+
+/** What the wait line shows (improvement 514 todo 16), taken from the queue view the cards read (heavyQueue). */
+export interface WaitView {
+	readonly kind: string;
+	/** 1 is next. */
+	readonly position: number;
+	/** Commands that hold a slot. */
+	readonly used: number;
+	readonly total: number;
+	/** The capacity reason word of the feed contract; `default` without a fresh capacity file. */
+	readonly reason: string;
+	readonly expectedStart: number | null;
+	readonly prioritized: boolean;
+}
+
+/** HH:MM in local time. */
+function clockTime(ms: number): string {
+	const time = new Date(ms);
+	return `${String(time.getHours()).padStart(2, "0")}:${String(time.getMinutes()).padStart(2, "0")}`;
+}
+
+export function waitLine(view: WaitView, lang: Language = "ko"): string {
+	const word = reasonWord(view.reason, lang);
+	const parts = [
+		text(lang, "inUse", { used: view.used, total: view.total }),
+		...(word === null ? [] : [word]),
+		view.expectedStart === null ? text(lang, "noEstimate") : text(lang, "expectedStart", { time: clockTime(view.expectedStart) }),
+		...(view.prioritized ? [text(lang, "prioritized")] : []),
+	];
+	return text(lang, "wait", { kind: view.kind, position: view.position, parts: parts.join(", ") });
 }
 
 /** I4: with a total of 0 a run waits while another run holds a total slot; with none it is refused. */
@@ -529,39 +613,103 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const temp = join(dir, `.wait-${pid}.tmp`);
 	const stopped: { signal: StopSignal | null } = { signal: null };
 	void options.stop?.then((signal) => { stopped.signal = signal; });
+	const record = info ?? slotInfo(kind, [], process.env, new Date(now()));
+	const self: HeavyWait = { pid, kind, command: record.command, startedAt: record.startedAt, session: record.session, root: record.root ?? null };
+	const requestedAt = Date.parse(record.startedAt);
+	const own = { key: options.key === undefined ? commandKey(record.command) : options.key, files: null as number | null, passedBy: 0 };
+	const sidecar = join(dir, runOrderName(pid));
+	let waiting = true;
+	let recorded = true;
+	// A record that cannot be written (folder gone, disk full) is removed and not written again: the others then rank this
+	// command as an older copy, by its wait marker. It never ends the wait.
+	const publish = () => {
+		if (!waiting || !recorded) return;
+		try {
+			writeRunOrder(sidecar, { v: 1, ...own });
+		} catch (error) {
+			recorded = false;
+			rmSync(sidecar, { force: true });
+			notice(text(lang, "orderUnwritable", { error: String(error) }));
+		}
+	};
+	let seen: ReadonlySet<string> = new Set();
+	let freeSince: number | null = null;
+	let restart = false;
+	let unreadable = false;
 	let marked = false;
 	let told: number | null = null;
+	let shown: WaitView | null = null;
 	try {
+		mkdirSync(dir, { recursive: true });
+		publish();
+		void options.files?.then((files) => {
+			own.files = files;
+			publish();
+		});
 		for (;;) {
 			if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);
-			if (exclusive) {
-				mkdirSync(dir, { recursive: true });
-				claim(dir, EXCLUSIVE_WAIT, pid);
-			}
+			if (exclusive) claim(dir, EXCLUSIVE_WAIT, pid);
 			const at = now();
-			const { rules, total } = readCapacity(dir, at);
+			const { rules, total, reason } = readCapacity(dir, at);
 			if (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, "rulesNewer"));
 			const run = limitMs === undefined ? undefined : slotRun(limitMs, new Date(at));
-			const outcome = total === 0 ? diskBlocked(dir, pid, alive, lang) : runToEnd(attempt(dir, { kind, pid, alive, total, exclusive, info, run }));
+			let outcome: Attempt = "busy";
+			if (total === 0) outcome = diskBlocked(dir, pid, alive, lang);
+			else {
+				const snapshot = readHeavySlots(dir, alive, at);
+				const counted = overtakes(requestedAt, seen, snapshot.holders);
+				seen = counted.seen;
+				if (counted.count > 0) {
+					own.passedBy += counted.count;
+					publish();
+				}
+				// A newcomer ranks itself before its marker exists; the snapshot lists waiters in request order.
+				const view = marked ? snapshot : { ...snapshot, waiting: [...snapshot.waiting.filter((wait) => wait.pid !== pid), self] };
+				let order = view.waiting.map((wait) => wait.pid);
+				let backfill = false;
+				const held = !exclusive && exclusiveWaiting(dir, pid, alive);
+				shown = {
+					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: snapshot.holders.length, total, reason: reason ?? "default", expectedStart: null,
+					prioritized: false,
+				};
+				try {
+					const queue = heavyQueue(dir, view, at);
+					order = queue.waiting.map((entry) => entry.wait.pid);
+					const mine = queue.waiting.find((entry) => entry.wait.pid === pid);
+					backfill = held && mayBackfill(mine?.estimate ?? null, queue.holders, at);
+					if (mine) shown = { ...shown, position: mine.position, expectedStart: mine.expectedStart, prioritized: mine.prioritized };
+				} catch (error) {
+					if (!unreadable) notice(text(lang, "orderUnreadable", { error: String(error) }));
+					unreadable = true;
+				}
+				const usable = slotUsable(snapshot, { kind, pid, total, exclusive }) && (!held || backfill);
+				const decision = turn({ order, pid, usable, freeSince, restart, now: at });
+				freeSince = decision.freeSince;
+				if (decision.claim) {
+					outcome = runToEnd(attempt(dir, { kind, pid, alive, total, exclusive, info, run, order: { v: 1, ...own }, backfill }));
+				}
+				restart = outcome === "collided";
+			}
 			if (typeof outcome === "object") return outcome;
 			if (!marked) {
 				marked = true;
-				writeFileSync(temp, JSON.stringify(info ?? slotInfo(kind, [], process.env, new Date(at))));
+				writeFileSync(temp, JSON.stringify(record));
 				renameSync(temp, marker);
 			}
 			if (told === null || at - told >= NOTICE_MS) {
-				notice(total === 0 ? text(lang, "diskWait") : waitLine(kind, holders(dir)));
+				notice(total === 0 || shown === null ? text(lang, "diskWait") : waitLine(shown, lang));
 				told = at;
 			}
 			const delay = sleep(retryDelay(outcome, options.pollMs ?? POLL_MS, random));
 			await (options.stop ? Promise.race([delay, options.stop]) : delay);
 		}
 	} finally {
+		waiting = false;
 		if (marked) {
 			rmSync(temp, { force: true });
 			rmSync(marker, { force: true });
 		}
-		rmSync(join(dir, `.wait-${pid}.order.json`), { force: true });
+		rmSync(sidecar, { force: true });
 		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) discard(dir, EXCLUSIVE_WAIT, pid);
 	}
 }
@@ -581,8 +729,8 @@ function limitOf(value: string | undefined): number | null {
  * `run <kind> [--clean-env] [--limit <minutes>] [--] <command...>`, options in any order; `bun run heavy` may drop the `--`.
  * `cancel [<pid>]` or `cancel --pid <pid>`, also after `run` (package.json fixes `bun run heavy` to `run`).
  */
-export function parseArgs(args: readonly string[], lang: Language = "ko"): Parsed {
-	const usage = text(lang, "usage");
+export function parseArgs(args: readonly string[], lang: Language = "ko", entry: Entry = "repo"): Parsed {
+	const usage = text(lang, "usage", { run: RUN_COMMAND[entry] });
 	const cancel = args[0] === "cancel" ? args.slice(1) : args[0] === "run" && args[1] === "cancel" ? args.slice(2) : null;
 	if (cancel !== null) {
 		if (cancel.length === 0) return { cancel: null };
@@ -642,6 +790,8 @@ export interface RunOptions extends WaitOptions {
 	readonly cancelPollMs?: number;
 	/** How often the running command's input is checked; INPUT_CHECK_MS by default. */
 	readonly inputCheckMs?: number;
+	/** The command the caller used, named in the texts; the repository entry by default. */
+	readonly entry?: Entry;
 }
 
 function processSignals(stop: (signal: StopSignal) => void): () => void {
@@ -678,20 +828,26 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
 	const outer = nestedExclusive(env, kind);
 	if (outer !== null) {
-		notice(nestedLine(outer, kind, command, lang));
+		notice(nestedLine(outer, kind, command, lang, options.entry));
 		return 2;
 	}
+	if (env.ZGW_HEAVY_SLOTS === "off") return runUnslotted(kind, command, { ...options, env, lang, notice });
 	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
 	const now = options.now ?? Date.now;
 	const limitMs = options.limitMs ?? HEAVY_LIMIT_MS[kind];
 	const info = slotInfo(kind, command, env, new Date(now()));
 	const pid = options.pid ?? process.pid;
+	const cwd = options.cwd ?? process.cwd();
+	// The key of the whole command: the display text in the wait marker may be cut, and a cut text has no key.
+	const key = commandKey(commandText(command, env));
+	const files = kind === "mutation" ? changedFiles(cwd) : null;
 	// Bug 571: the first stop is kept and ends the wait (acquire), the time before the start (checked after the gate) or the
 	// running command (supervise binds `running`). Nothing between the claim and the spawn awaits after that check, so no
 	// stop is dropped.
 	const stopped = Promise.withResolvers<StopSignal>();
 	const first: { signal: StopSignal | null } = { signal: null };
 	let running: ((signal: StopSignal) => void) | null = null;
+	let cancelled = false;
 	const stop = (signal: StopSignal) => {
 		if (first.signal === null) {
 			first.signal = signal;
@@ -703,36 +859,53 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	const cancelTimer = setInterval(() => {
 		if (!takeCancel(dir, pid)) return;
 		notice(text(lang, "cancelled"));
+		cancelled ||= first.signal === null;
 		stop("SIGTERM");
 	}, options.cancelPollMs ?? POLL_MS);
 	cancelTimer.unref();
 	try {
 		let slot: Slot;
 		try {
-			slot = await acquire(dir, kind, { ...options, lang, stop: stopped.promise }, info, limitMs);
+			slot = await acquire(dir, kind, { ...options, lang, stop: stopped.promise, key, ...(files ? { files } : {}) }, info, limitMs);
 		} catch (error) {
 			if (error instanceof HeavyStopped) return exitStatus(null, error.signal);
 			if (!(error instanceof HeavyRefusal)) throw error;
 			notice(error.message);
 			return error.status;
 		}
+		const claimedAt = now();
 		const kindSlot = slot.names.find((name) => name.startsWith(`${kind}-`)) ?? kind;
-		const input = watchInput(options.cwd ?? process.cwd(), join(dir, kindSlot, INPUT_CHANGED_FILE),
+		const input = watchInput(cwd, join(dir, kindSlot, INPUT_CHANGED_FILE),
 			{ now, ...(options.inputCheckMs === undefined ? {} : { intervalMs: options.inputCheckMs }) });
 		try {
-			await input.ready;
+			// The first input state is bounded (GIT_LIMIT_MS), and a stop ends the wait for it at once.
+			await Promise.race([input.ready, stopped.promise]);
 			await options.gate?.();
 			if (first.signal !== null) return exitStatus(null, first.signal);
 			// A command that could not start ended without an exit code.
 			let ended: Omit<Outcome, "status"> = { exitCode: null, signal: null, timedOut: false };
+			let finished: Outcome | null = null;
 			try {
 				const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs, lang)),
 					(bound) => { running = bound; });
 				ended = outcome;
+				finished = outcome;
 				return outcome.status;
 			} finally {
 				const { exitCode, signal, timedOut } = ended;
-				writeEnd(dir, pid, { ...info, endedAt: new Date(now()).toISOString(), exitCode, signal, timedOut, limitMs });
+				const endedAt = now();
+				writeEnd(dir, pid, { ...info, endedAt: new Date(endedAt).toISOString(), exitCode, signal, timedOut, limitMs });
+				if (finished !== null) {
+					const line = historyLine({
+						kind, key, requestedAt: Date.parse(info.startedAt), claimedAt, endedAt, files: files === null ? null : await files,
+						ending: endingOf(finished, first.signal, cancelled),
+					});
+					try {
+						if (line !== null) appendDuration(dir, line);
+					} catch (error) {
+						notice(text(lang, "historyFailed", { error: String(error) }));
+					}
+				}
 			}
 		} finally {
 			input.stop();
@@ -740,6 +913,40 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 		}
 	} finally {
 		clearInterval(cancelTimer);
+		unlisten();
+	}
+}
+
+/** How a slot run ended for its history line: a stop from outside (cancel, signal, limit) says nothing about its time. */
+function endingOf(outcome: Outcome, stop: StopSignal | null, cancelled: boolean): RunEnding {
+	if (stop !== null) return { how: cancelled ? "cancelled" : "signal" };
+	return outcome.timedOut ? { how: "limit" } : { how: "exited", exit: outcome.status };
+}
+
+/**
+ * Runs `command` without a slot (ZGW_HEAVY_SLOTS=off, or the 헤비슬롯 switch off for `zigmini heavy`), at once and with no
+ * slot folder, but like a slot run with its time limit and stop signals, and with ZGW_HEAVY_SLOT=<kind>. It writes no end
+ * record and no history line, since no slot is held.
+ */
+export async function runUnslotted(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
+	const env = options.env ?? process.env;
+	const lang = options.lang ?? resolveLanguage(dirname(options.dir ?? slotDir(env)), env);
+	const notice = options.notice ?? ((line: string) => console.error(line));
+	const limitMs = options.limitMs ?? HEAVY_LIMIT_MS[kind];
+	let running: ((signal: StopSignal) => void) | null = null;
+	let first: StopSignal | null = null;
+	const unlisten = (options.signals ?? processSignals)((signal) => {
+		first ??= signal;
+		running?.(signal);
+	});
+	try {
+		const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
+		const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs, lang)), (bound) => {
+			running = bound;
+			if (first !== null) bound(first);
+		});
+		return outcome.status;
+	} finally {
 		unlisten();
 	}
 }
@@ -773,57 +980,72 @@ async function supervise(command: readonly string[], env: Env, limitMs: number, 
 	return { status: exitStatus(child.exitCode, child.signalCode), exitCode: child.exitCode, signal: child.signalCode, timedOut: false };
 }
 
-/** Sends `signal` to every process of group `pgid`; a group that is already gone is fine. */
-function signalGroup(pgid: number, signal: NodeJS.Signals): void {
-	try {
-		process.kill(-pgid, signal);
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+export interface StopDeps extends SignalDeps {
+	readonly now: () => number;
+	readonly sleep: (ms: number) => Promise<void>;
+}
+
+const REAL_STOP: StopDeps = {
+	ps: processTable, kill: (pid, signal) => process.kill(pid, signal), self: process.pid, now: Date.now, sleep: (ms) => Bun.sleep(ms),
+};
+
+/** The pids a stop collected, each with its start time: a pid whose start time changed belongs to a stranger now. */
+type Collected = Map<number, string>;
+
+/** Adds the descendants of the command `pgid` (a direct child of this process), in any process group; none once it is gone. */
+function collect(table: string, pgid: number, self: number, collected: Collected): void {
+	const rows = processRows(table);
+	for (const pid of childTree(table, pgid, self)) if (!collected.has(pid)) collected.set(pid, rows.get(pid)!.start);
+}
+
+/**
+ * What of the stop's targets is still the command's own: the collected pids whose start time is unchanged, and the group
+ * while its leader is the collected command or, with the leader gone, while members are left (a group id is never given to
+ * a new process while the group has members).
+ */
+function ownTargets(table: string, pgid: number, collected: Collected): { readonly group: boolean; readonly pids: readonly number[] } {
+	const rows = processRows(table);
+	const leader = rows.get(pgid);
+	return {
+		group: leader ? collected.get(pgid) === leader.start : [...rows.values()].some((row) => row.pgid === pgid),
+		pids: [...collected].filter(([pid, start]) => rows.get(pid)?.start === start).map(([pid]) => pid),
+	};
+}
+
+function signalOwn(deps: StopDeps, pgid: number, own: ReturnType<typeof ownTargets>, signal: NodeJS.Signals): void {
+	if (own.group) send(deps, -pgid, signal);
+	for (const pid of own.pids) send(deps, pid, signal);
+}
+
+/** Waits (bounded) until nothing of the stop's targets is left, and returns the last table read. */
+async function untilGone(deps: StopDeps, pgid: number, collected: Collected, ms: number): Promise<string> {
+	const until = deps.now() + ms;
+	for (;;) {
+		const table = await deps.ps();
+		const own = ownTargets(table, pgid, collected);
+		if ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;
+		await deps.sleep(GROUP_POLL_MS);
 	}
-}
-
-function groupAlive(pgid: number): boolean {
-	try {
-		process.kill(-pgid, 0);
-		return true;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "EPERM";
-	}
-}
-
-/** The descendants of the command `pgid` (a direct child of this process), in any process group; empty once it is gone. */
-async function descendants(pgid: number): Promise<Set<number>> {
-	return childTree(await processTable(), pgid, process.pid);
-}
-
-function treeAlive(pgid: number, tree: ReadonlySet<number>): boolean {
-	return groupAlive(pgid) || [...tree].some(isAlive);
-}
-
-function signalTree(pgid: number, tree: ReadonlySet<number>, signal: NodeJS.Signals): void {
-	signalGroup(pgid, signal);
-	for (const pid of tree) send(process, pid, signal);
-}
-
-async function untilGone(pgid: number, tree: ReadonlySet<number>, ms: number): Promise<void> {
-	const until = Date.now() + ms;
-	while (treeAlive(pgid, tree) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);
 }
 
 /**
  * SIGTERM to the group and to every descendant collected before it (improvement 514 todo 8: also one that moved to a group
  * of its own), SIGKILL after `graceMs` to whatever is left of them and of the descendants collected again, then waits
- * (bounded) until they are gone. Only the tree of this process's own child is signalled. A group that has already ended
- * (the command exited as the stop came) is not an error.
+ * (bounded) until they are gone. Only the tree of this process's own child is signalled, and each pid only while its start
+ * time is the one collected: a pid that ended and was reused during the grace belongs to a stranger (improvement 514 A). A
+ * group that has already ended (the command exited as the stop came) is not an error.
  */
-export async function stopGroup(pgid: number, graceMs: number): Promise<void> {
-	const tree = await descendants(pgid);
-	signalTree(pgid, tree, "SIGTERM");
-	await untilGone(pgid, tree, graceMs);
-	if (!treeAlive(pgid, tree)) return;
-	for (const pid of await descendants(pgid)) tree.add(pid);
-	signalTree(pgid, tree, "SIGKILL");
-	await untilGone(pgid, tree, KILL_GRACE_MS);
+export async function stopGroup(pgid: number, graceMs: number, deps: StopDeps = REAL_STOP): Promise<void> {
+	const collected: Collected = new Map();
+	const first = await deps.ps();
+	collect(first, pgid, deps.self, collected);
+	signalOwn(deps, pgid, ownTargets(first, pgid, collected), "SIGTERM");
+	const table = await untilGone(deps, pgid, collected, graceMs);
+	const left = ownTargets(table, pgid, collected);
+	if (!left.group && left.pids.length === 0) return;
+	collect(table, pgid, deps.self, collected);
+	signalOwn(deps, pgid, ownTargets(table, pgid, collected), "SIGKILL");
+	await untilGone(deps, pgid, collected, KILL_GRACE_MS);
 }
 
 /** Publishes the end record in one rename, so a reader never sees half of it; reap() removes a temp file of a dead writer. */
@@ -840,13 +1062,13 @@ async function spawnAndWait(command: readonly string[], env: Env): Promise<numbe
 	return exitStatus(child.exitCode, child.signalCode);
 }
 
-export async function main(args: readonly string[]): Promise<number> {
+export async function main(args: readonly string[], entry: Entry = "repo"): Promise<number> {
 	const lang = resolveLanguage(dirname(slotDir(process.env)), process.env);
-	const parsed = parseArgs(args, lang);
+	const parsed = parseArgs(args, lang, entry);
 	if ("error" in parsed) {
 		console.error(parsed.error);
 		return 2;
 	}
 	if ("cancel" in parsed) return cancelHeavy(slotDir(process.env), parsed.cancel, { lang });
-	return runHeavy(parsed.kind, parsed.command, { clean: parsed.clean, limitMs: parsed.limitMs, lang });
+	return runHeavy(parsed.kind, parsed.command, { clean: parsed.clean, limitMs: parsed.limitMs, lang, entry });
 }

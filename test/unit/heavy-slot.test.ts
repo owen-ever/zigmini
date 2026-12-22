@@ -52,7 +52,8 @@ test("CLI: with two test slots held, a third run waits, names the holders, and s
 		const b = start("b");
 		await b.out.waitFor("started-b");
 		const c = start("c");
-		await c.err.waitFor(`슬롯 대기: test (사용 중: ${[a.proc.pid, b.proc.pid].sort((x, y) => x - y).join(", ")})`);
+		// Improvement 514 todo 16: the wait line follows the caller's language (no LANG here: English) and shows the position.
+		await c.err.waitFor("Heavy slot wait: test, position 1 (in use 2/2, default, no estimate)");
 		expect(c.out.text()).toBe("");
 		writeFileSync(a.fifo, "go\n");
 		expect(await a.proc.exited).toBe(5);
@@ -81,7 +82,7 @@ test("514: CLI usage is English with an English locale, and the saved language o
 		const usage = (env: Record<string, string>) => Bun.spawnSync(["bun", SCRIPT, "run", "gpu", "--", "true"], { env: { PATH: process.env.PATH, ZGW_HOME: dir, ...env } });
 		const en = usage({ LANG: "en_US.UTF-8" });
 		expect(en.exitCode).toBe(2);
-		expect(en.stderr.toString()).toStartWith("Unknown kind: gpu\nUsage: bun host/heavy-slot.ts run <android|test|mutation|omo-check|build>");
+		expect(en.stderr.toString()).toStartWith("Unknown kind: gpu\nUsage: bun run heavy <android|test|mutation|omo-check|build>");
 		writeFileSync(join(dir, "language"), "ko\n");
 		expect(usage({ LANG: "en_US.UTF-8" }).stderr.toString()).toStartWith("알 수 없는 종류: gpu\n사용법: ");
 	} finally {

@@ -337,6 +337,53 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 		});
 		strictEqual(status, 3);
 		ok(typeof JSON.parse(readFileSync(out, "utf8")).at === "string");
-		deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-")), []);
+		deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-") && name !== ".durations.jsonl"), []);
 	}) },
+	{ name: "514 A: stopGroup does not signal a collected pid that a stranger took over before the kill", run: async ({ hs }) => {
+		const stop = fakeStop((sent) => sent.length === 0 ? TREE : `${SELF_ROW}\n900002 77 900002 ${LATER}`);
+		await hs.stopGroup(900_001, 1_000, stop.deps);
+		deepStrictEqual(stop.sent, [[-900_001, "SIGTERM"], [900_001, "SIGTERM"], [900_002, "SIGTERM"]]);
+	} },
+	{ name: "514 A: processes that keep their pid and start time through the grace get the kill", run: async ({ hs }) => {
+		const stop = fakeStop((sent) => sent.some(([, signal]) => signal === "SIGKILL") ? SELF_ROW : TREE);
+		await hs.stopGroup(900_001, 1_000, stop.deps);
+		const own = [-900_001, 900_001, 900_002];
+		deepStrictEqual(stop.sent, [...own.map((pid) => [pid, "SIGTERM"]), ...own.map((pid) => [pid, "SIGKILL"])]);
+	} },
+	{ name: "514 A: a group whose leader has exited is still signalled while its members live, a leader with another start time is not", run: async ({ hs }) => {
+		const orphans = fakeStop((sent) => sent.length === 0 ? `${SELF_ROW}\n900003 1 900001 ${START_TIME}` : SELF_ROW);
+		await hs.stopGroup(900_001, 1_000, orphans.deps);
+		deepStrictEqual(orphans.sent, [[-900_001, "SIGTERM"]]);
+		const stranger = fakeStop(() => `${SELF_ROW}\n900001 77 900001 ${LATER}`);
+		await hs.stopGroup(900_001, 1_000, stranger.deps);
+		deepStrictEqual(stranger.sent, []);
+	} },
+	{ name: "514 A: a signal this user may not send is an error, not a stopped group", run: async ({ hs }) => {
+		const stop = fakeStop(() => TREE, () => { throw Object.assign(new Error("signal denied"), { code: "EPERM" }); });
+		await rejects(hs.stopGroup(900_001, 1_000, stop.deps), /signal denied/);
+	} },
 ];
+
+const SELF = 4_242;
+const START_TIME = "Tue Dec 22 19:00:00 2026";
+const LATER = "Tue Dec 22 19:00:09 2026";
+const SELF_ROW = `${SELF} 1 ${SELF} ${START_TIME}`;
+/** `ps -o pid=,ppid=,pgid=,lstart=`: the command 900001 (its own group) and a descendant that moved to a group of its own. */
+const TREE = `${SELF_ROW}\n900001 ${SELF} 900001 ${START_TIME}\n900002 900001 900002 ${START_TIME}`;
+
+/** A process table that follows the signals sent so far, a clock that sleep moves, and the signals sent. */
+function fakeStop(table: (sent: readonly [number, NodeJS.Signals][]) => string, kill: (pid: number, signal: NodeJS.Signals) => void = () => {}) {
+	const sent: [number, NodeJS.Signals][] = [];
+	let t = 0;
+	return {
+		sent,
+		deps: {
+			ps: async () => table(sent),
+			kill: (pid: number, signal: NodeJS.Signals) => {
+				kill(pid, signal);
+				sent.push([pid, signal]);
+			},
+			self: SELF, now: () => t, sleep: async (ms: number) => { t += ms; },
+		},
+	};
+}

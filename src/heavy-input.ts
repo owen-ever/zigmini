@@ -3,9 +3,12 @@
  * tree of its folder changed (HEAD and the `git status` snapshot of src/runtime/tree-state.ts, without `.omo/`). At the
  * first difference it writes `input-changed.json` `{ at }` into its kind slot once and stops checking; the gateway shows
  * that on the card and tells the owning work. Nothing is stopped. Only polling with a timer (no file watcher: fseventsd),
- * only the runner runs git, on its own folder, and a failing git call is skipped: it never ends or fails the run.
+ * only the runner runs git, on its own folder, and a failing git call is skipped: it never ends or fails the run. A state
+ * that has not been read in GIT_LIMIT_MS counts as failed, so a git that never answers does not hold the start of the
+ * command; that git process itself is left to end (the git of src/runtime/tree-state.ts has no limit of its own).
  */
 import { renameSync, writeFileSync } from "node:fs";
+import { GIT_LIMIT_MS } from "./heavy-turn.ts";
 import { git, take } from "./runtime/tree-state.ts";
 
 export const INPUT_CHECK_MS = 30_000;
@@ -30,9 +33,23 @@ export interface InputWatch {
 	stop(): void;
 }
 
+/** The input state of `cwd`, or null when it was not read within `limitMs`. */
+function boundedState(cwd: string, limitMs: number): Promise<string | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), limitMs); });
+	return Promise.race([inputState(cwd), late]).finally(() => clearTimeout(timer));
+}
+
+export interface WatchOptions {
+	readonly intervalMs?: number;
+	readonly now?: () => number;
+	readonly gitLimitMs?: number;
+}
+
 /** Watches the input of `cwd` and writes `marker` once at its first change. Outside git it never writes. */
-export function watchInput(cwd: string, marker: string, options: { readonly intervalMs?: number; readonly now?: () => number } = {}): InputWatch {
+export function watchInput(cwd: string, marker: string, options: WatchOptions = {}): InputWatch {
 	const now = options.now ?? Date.now;
+	const limitMs = options.gitLimitMs ?? GIT_LIMIT_MS;
 	let base: string | null = null;
 	let active = true;
 	let running: Promise<void> | null = null;
@@ -42,11 +59,11 @@ export function watchInput(cwd: string, marker: string, options: { readonly inte
 		active = false;
 		clearInterval(timer);
 	};
-	const ready = inputState(cwd).then((state) => { base = state; });
+	const ready = boundedState(cwd, limitMs).then((state) => { base = state; });
 	function check(): Promise<void> {
 		running ??= ready.then(async () => {
 			if (!active) return;
-			const state = await inputState(cwd);
+			const state = await boundedState(cwd, limitMs);
 			if (!active || state === null) return;
 			if (base === null) {
 				base = state;

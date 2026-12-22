@@ -13,6 +13,7 @@ export interface Modules {
 const FILE = "src/heavy-turn.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export const RANK_DELAY_MS", lines: 2 },
+	{ file: FILE, anchor: "export const GIT_LIMIT_MS", lines: 1 },
 	...["turn", "overtakes", "mayBackfill", "changedFiles", "historyLine"].map((name) => ({ file: FILE, anchor: `export ${name === "changedFiles" ? "async " : ""}function ${name}(` })),
 	{ file: FILE, anchor: "function backfillWindow(" },
 ];
@@ -57,6 +58,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a waiter missing from the order goes last; a clock that went back restarts the count", run: ({ turn: t }) => {
 		expect(t.turn({ order: [1, 2], pid: 9, usable: true, freeSince: NOW - 2_000, now: NOW })).toEqual({ position: 2, freeSince: NOW - 2_000, claim: true });
 		expect(t.turn({ order: [1, 9], pid: 9, usable: true, freeSince: NOW + 60_000, now: NOW })).toEqual({ position: 1, freeSince: NOW, claim: false });
+	} },
+	{ name: "a claim that stepped back restarts the count: the first in line claims at once, the second waits its second", run: ({ turn: t }) => {
+		const after = (pid: number, restart: boolean) => t.turn({ order: [1, 2], pid, usable: true, freeSince: NOW - 5_000, restart, now: NOW });
+		expect([after(1, true), after(2, true), after(2, false).claim]).toEqual([
+			{ position: 0, freeSince: NOW, claim: true }, { position: 1, freeSince: NOW, claim: false }, true,
+		]);
+	} },
+	{ name: "changed files: a git call that does not answer in time counts as failed", run: async ({ turn: t }) => {
+		const silent: GitRunner = () => new Promise(() => {});
+		const started = performance.now();
+		expect(await t.changedFiles("/repo", silent, 50)).toBeNull();
+		expect(performance.now() - started).toBeLessThan(2_000);
+		expect(t.GIT_LIMIT_MS).toBe(10_000);
 	} },
 	{ name: "each new holder that asked after me counts once; earlier and unknown requests do not", run: ({ turn: t }) => {
 		const first = t.overtakes(NOW, new Set(), [
