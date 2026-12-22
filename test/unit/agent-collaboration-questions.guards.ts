@@ -67,6 +67,43 @@ function execute(w: World, requestId: string, conv: string) {
 	return binding;
 }
 
+/** A question of the running execution, released into the inbox as every conversation question is. */
+function askReleased(w: World) {
+	const decision = ask(w);
+	expect(w.store.linkCurrentAgentDecision("target", decision.id)).toBe(true);
+	expect(w.service.releaseMainWait(decision.id)).toBe(true);
+	return decision;
+}
+
+/** The target's session takes its next queued collaboration input. */
+function takeNext(w: World) {
+	const next = w.store.nextAgentInput("target");
+	if (!next) throw new TypeError("fixture_input_missing");
+	const binding = { ...w.target, inputId: next.activation.inputId, activationId: next.activation.id };
+	w.store.consumeMainInput(w.store.admitAgentInput({ activationId: next.activation.id, activationRevision: next.activation.revision,
+		requestRevision: next.request.revision, previousBinding: w.store.agentBinding("target"), wireMessage: "literal", nativeIdentity: true }, binding, w.gate), w.entry(binding));
+	return { activation: next.activation, binding };
+}
+
+/** The target's native run ended: its execution settles and is finalized, as the Hub does it. */
+function endTurn(w: World, activationId: string) {
+	const activation = w.store.getAgentActivation(activationId);
+	if (!activation?.binding) throw new TypeError("fixture_activation_missing");
+	w.store.settleAgentActivation({ activationId, expectedRevision: activation.revision, settlementId: `settle:${activationId}`, ownedInFlight: 0, reconciled: true }, activation.binding);
+	const finished = w.store.finalizeAgentActivation(activationId, () => w.gate);
+	w.store.appendEvent("target", "turn.completed", {});
+	return finished;
+}
+
+function submitResult(w: World, requestId: string, binding: ReturnType<typeof takeNext>["binding"]): void {
+	w.store.prepareAgentResult({ requestId, expectedRevision: w.store.getAgentRequest(requestId)!.revision, files: [] }, binding);
+	w.store.recordAgentResultIntent({ requestId, expectedRevision: w.store.getAgentRequest(requestId)!.revision, toolCallId: `result:${binding.inputId}`,
+		outcome: "completed", text: "DONE", artifacts: [] }, binding);
+}
+
+const activationStates = (w: World, requestId: string, direction: "owner_answer" | "reply") =>
+	w.store.agentActivations(requestId).filter(a => a.direction === direction).map(a => a.state);
+
 function using(m: QuestionModules, body: (w: World) => void): void {
 	const w = world(m);
 	try { body(w); } finally { w.service.stop(); w.close(); }
@@ -181,6 +218,99 @@ export const QUESTION_GUARDS: readonly { readonly name: string; readonly run: (m
 			expect(w.store.agentDecisionDependents(decision.id)).toEqual(["target", "q"]);
 			// ...and the answer wakes each of them once, the asking conversation first.
 			expect(w.woken).toEqual(["q", "target"]);
+		}),
+	},
+	{
+		name: "bug 454: an answer that arrives before the asking turn's late consumption evidence is delivered once, and the result reaches the requester once",
+		run: (m) => using(m, (w) => {
+			// Given: the asking turn runs, and the gateway has no consumption evidence of its input yet.
+			const asked = w.enqueue("asks"), input = w.admit(asked), decision = askReleased(w);
+			// When: the owner submits one answer twice, then the evidence arrives and the turn ends.
+			const submission = { expectedRevision: w.store.getDecision(decision.id)!.revision, submissionId: crypto.randomUUID(),
+				mode: "resume", response: { answers: { detail: { selected: ["A"] } } } };
+			w.service.answer(decision.id, submission);
+			expect(w.service.answer(decision.id, submission).status).toBe("submitted");
+			w.store.consumeMainInput(input, w.entry(asked.binding));
+			expect(w.store.getAgentRequest(asked.request.id)?.state).toBe("waiting_owner");
+			expect(endTurn(w, asked.activation.id)).toEqual({ result: null, missing: false });
+			expect(activationStates(w, asked.request.id, "reply")).toEqual([]);
+			// Then: the answer's one continuation runs the request again and its result is the requester's one reply.
+			const resumed = takeNext(w);
+			expect([resumed.activation.direction, w.store.getAgentRequest(asked.request.id)?.state]).toEqual(["owner_answer", "running"]);
+			expect(w.store.getDecision(decision.id)?.status).toBe("delivered");
+			submitResult(w, asked.request.id, resumed.binding);
+			expect(endTurn(w, resumed.activation.id).result?.text).toBe("DONE");
+			expect(w.store.getAgentRequest(asked.request.id)?.state).toBe("completed");
+			expect(activationStates(w, asked.request.id, "owner_answer")).toEqual(["consumed"]);
+			expect(activationStates(w, asked.request.id, "reply")).toEqual(["queued"]);
+		}),
+	},
+	{
+		name: "bug 454: the asking turn cannot submit a result over an answer it has not received",
+		run: (m) => using(m, (w) => {
+			const asked = w.enqueue("asks"), input = w.admit(asked), decision = askReleased(w);
+			answer(w, decision.id);
+			w.store.consumeMainInput(input, w.entry(asked.binding));
+			expect(() => submitResult(w, asked.request.id, asked.binding)).toThrow("result_conflict");
+			endTurn(w, asked.activation.id);
+			expect(w.store.nextAgentInput("target")?.activation.direction).toBe("owner_answer");
+		}),
+	},
+	{
+		name: "bug 454: two answered questions both reach the request, although the first answer's turn ends without a result",
+		run: (m) => using(m, (w) => {
+			const asked = running(w, "asks"), first = askReleased(w), second = askReleased(w);
+			endTurn(w, asked.activation.id);
+			answer(w, first.id);
+			answer(w, second.id);
+			expect(endTurn(w, takeNext(w).activation.id)).toEqual({ result: null, missing: false });
+			const last = takeNext(w);
+			expect(w.store.getAgentRequest(asked.request.id)?.state).toBe("running");
+			expect([first, second].map(d => w.store.getDecision(d.id)?.status)).toEqual(["delivered", "delivered"]);
+			// The last answer's turn has nothing left to wait for: ending it without a result ends the request.
+			expect(endTurn(w, last.activation.id)).toEqual({ result: null, missing: true });
+			expect(w.store.getAgentRequest(asked.request.id)?.state).toBe("interrupted");
+		}),
+	},
+	{
+		name: "bug 454: a child's reply that runs before the queued answer does not end the asking request",
+		run: (m) => using(m, (w) => {
+			peer(w, "p");
+			const asked = running(w, "tree");
+			const child = w.store.acceptAgentRequest({ toolCallId: "tree:p", targetAgentId: "p-agent", kind: "question", text: "First", files: [] }, asked.binding, w.gate).requestId;
+			const decision = askReleased(w);
+			endTurn(w, asked.activation.id);
+			w.store.refuseHeldAgentRequest(child, "fixture_child_ended");
+			answer(w, decision.id);
+			const reply = takeNext(w);
+			expect(reply.activation.direction).toBe("reply");
+			expect(endTurn(w, reply.activation.id)).toEqual({ result: null, missing: false });
+			expect(takeNext(w).activation.direction).toBe("owner_answer");
+			expect(w.store.getDecision(decision.id)?.status).toBe("delivered");
+		}),
+	},
+	{
+		name: "bug 454: a request with no answer to wait for still ends as interrupted, and its requester is told once",
+		run: (m) => using(m, (w) => {
+			// Given: one request whose question the owner deleted during the asking turn, and one that asked nothing.
+			const asked = w.enqueue("asks"), input = w.admit(asked), decision = askReleased(w);
+			w.store.dismissDecision(decision.id, w.store.getDecision(decision.id)!.revision);
+			w.store.consumeMainInput(input, w.entry(asked.binding));
+			expect(endTurn(w, asked.activation.id)).toEqual({ result: null, missing: true });
+			expect(w.store.getAgentRequest(asked.request.id)?.state).toBe("interrupted");
+			expect(activationStates(w, asked.request.id, "reply")).toEqual(["queued"]);
+		}),
+	},
+	{
+		name: "bug 454: a cancel while the answer waits ends the request as cancelled and never delivers the answer",
+		run: (m) => using(m, (w) => {
+			const asked = w.enqueue("asks"), input = w.admit(asked), decision = askReleased(w);
+			answer(w, decision.id);
+			w.store.cancelAgentRequestAsOwner({ requestId: asked.request.id, expectedRevision: w.store.getAgentRequest(asked.request.id)!.revision, reason: "owner_cancelled" });
+			w.store.consumeMainInput(input, w.entry(asked.binding));
+			expect(endTurn(w, asked.activation.id)).toEqual({ result: null, missing: false });
+			expect(w.store.getAgentRequest(asked.request.id)?.state).toBe("cancelled");
+			expect(w.store.nextAgentInput("target")).toBeNull();
 		}),
 	},
 	{

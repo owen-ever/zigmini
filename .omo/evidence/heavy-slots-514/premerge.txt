@@ -30,3 +30,11 @@ documents, 8 files: 97 pass | 0 fail | SHORT_TEST exit=0 left=0
 engine, 1 files: 133 pass | 0 fail | SHORT_TEST exit=0 left=0
 heavy, 12 files: 188 pass | 0 fail | SHORT_TEST exit=0 left=0
 near, 5 files: 123 pass | 0 fail | SHORT_TEST exit=0 left=0
+
+687 AGAIN at a3af6665a (root, 2026-12-22 21:3x KST): it adds bug 454 (5f44a8ae4). Conflict: none, solved the same way. tsc exit 0. MUTATION_ANCHORS checked=3587 missing=0 unchecked=48
+Tests of the store, works, notices, decisions and collaboration on the merged tree:
+3 files: 39 pass | 0 fail | SHORT_TEST exit=0 left=0
+14 files: 193 pass | 0 fail | SHORT_TEST exit=0 left=0
+14 files: 199 pass | 0 fail | SHORT_TEST exit=0 left=0
+14 files: 321 pass | 0 fail | SHORT_TEST exit=0 left=0
+10 files: 310 pass | 0 fail | SHORT_TEST exit=0 left=0
