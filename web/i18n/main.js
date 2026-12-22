@@ -508,6 +508,11 @@ const STRINGS = [
 	["settings.mainGoal.title", "Automatic continuation (goal)", "자동 계속(goal)"],
 	["settings.mainGoal.summary", "When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.",
 		"켜면 메인이 목표(goal)를 정하고 입력 없이 이어서 일할 수 있습니다. 끄면 메인은 목표를 정하거나 바꾸지 못하고, 긴 일은 작업으로 넘깁니다. 작업은 어느 쪽이든 목표를 씁니다."],
+	["settings.heavySlots.section", "Heavy slots", "헤비슬롯"],
+	["settings.heavySlots.title", "Heavy slot auto-sizing", "헤비슬롯 자동 조절"],
+	// The one explanation of 헤비슬롯: the settings info icon shows it as its tip and the tour's 헤비슬롯 step as its sentence (web/tour.js).
+	["settings.heavySlots.explain", "Heavy slots limit how many heavy commands, such as full test runs, builds and mutation tests, run at the same time. When on, zigmini measures CPU, memory and disk and raises or lowers the number of heavy slots. When off, agents' heavy commands start right away without waiting.",
+		"헤비슬롯은 전체 시험, 빌드, 뮤테이션 시험 같은 무거운 명령이 동시에 도는 수를 제한하는 자리입니다. 켜면 지그미니가 CPU, 메모리, 디스크를 재서 헤비슬롯 수를 늘리고 줄입니다. 끄면 에이전트의 무거운 명령이 기다리지 않고 바로 실행됩니다."],
 	["settings.gc.title", "Cleanup", "정리"],
 	["settings.gc.selectAll", "Select all", "전체 선택"],
 	["settings.gc.list.label", "Cleanup candidates", "정리 후보"],
@@ -520,7 +525,7 @@ const STRINGS = [
 
 	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
 	["settings.tour.title", "Guided tour", "안내 투어"],
-	["settings.tour.note", "Walks through the main parts of the app again in eight steps.", "앱의 주요 기능을 8단계로 다시 안내합니다."],
+	["settings.tour.note", "Walks through the main parts of the app again in ten steps.", "앱의 주요 기능을 10단계로 다시 안내합니다."],
 	["settings.tour.replay", "Show the tour again", "안내 투어 다시 보기"],
 
 	// Manual dialog (the texts of web/manual.js are in web/i18n/manual.js)

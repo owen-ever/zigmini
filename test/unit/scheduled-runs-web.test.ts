@@ -677,12 +677,12 @@ test("a language change writes an open form again in the new language with what 
 	expect([one(again, '[data-part="form-error"]').textContent, one(again, '[data-action="save"]').disabled, r.sent().length]).toEqual([web.errorText(400, { error: "once_in_past" }, LIMITS), false, 1]);
 });
 
-test("the settings hold the Scheduled runs section right after Main conversation and right before Cleanup, drawn by web/schedules.js", () => {
+test("the settings hold the Scheduled runs section after Main conversation and the 헤비슬롯 switch and right before Cleanup, drawn by web/schedules.js", () => {
 	const html = read("web/index.html");
 	expect(html).toContain('<section class="settings-section" id="scheduled-runs-settings" aria-labelledby="scheduled-runs-title">');
 	expect(html).toContain('<div class="section-label"><span id="scheduled-runs-title" data-i18n="schedules.title">Scheduled runs</span></div>');
 	expect(html).toContain('<div class="schedules-body" id="scheduled-runs-body"></div>');
-	expect(html).toMatch(/id="main-goal-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="scheduled-runs-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section gc" id="gc"/);
+	expect(html).toMatch(/id="main-goal-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="heavy-slots-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="scheduled-runs-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section gc" id="gc"/);
 	expect([strings.en["schedules.title"], strings.ko["schedules.title"]]).toEqual(["Scheduled runs", "예약 실행"]);
 });
 

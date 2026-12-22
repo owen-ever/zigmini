@@ -1,6 +1,9 @@
 // The texts of web/tour.js (plan agent-ux todo 23, the first-run tour): one sentence per step, the bubble's hint lines,
 // its buttons and the dialog name. The settings section that replays the tour is static in index.html, so its keys live
 // in web/i18n/main.js. `{name}` is the agent's (gateway main's) display name; `{n}` and `{total}` are the step numbers.
+// The 헤비슬롯 step (improvement 514) has no sentence here: it shows `settings.heavySlots.explain` of web/i18n/main.js, the
+// text of the settings info icon, so that explanation exists once. This file holds only the step's two lines and the
+// label of the manual button. `tour.step.heavySlots.half` states the half rule alone, so that rule changes in one place.
 export default {
 	en: {
 		"tour.label": "App tour",
@@ -21,6 +24,9 @@ export default {
 		"tour.step.agentCreate": "+ Agent makes a new agent from a name and knowledge files.",
 		"tour.step.settings": "Settings holds the language, updates and device enrollment, and shows this tour again.",
 		"tour.step.scheduledRuns": "Scheduled runs start a work on their own at the times you set. You add, test and switch them here.",
+		"tour.step.heavySlots.mutation": "Only projects with test files in test/mutation/ run their mutation tests as mutation.",
+		"tour.step.heavySlots.half": "Mutation uses at most half of the heavy slots.",
+		"tour.link.manual": "Read more in the manual",
 	},
 	ko: {
 		"tour.label": "앱 안내 투어",
@@ -41,5 +47,8 @@ export default {
 		"tour.step.agentCreate": "+ 에이전트를 누르면 이름과 지식 파일로 새 에이전트를 만듭니다.",
 		"tour.step.settings": "설정에서 언어·업데이트·기기 등록을 다루고, 이 투어도 다시 볼 수 있습니다.",
 		"tour.step.scheduledRuns": "예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다.",
+		"tour.step.heavySlots.mutation": "test/mutation/에 시험 파일이 있는 프로젝트만 뮤테이션 시험을 mutation으로 실행합니다.",
+		"tour.step.heavySlots.half": "mutation은 헤비슬롯의 절반까지만 씁니다.",
+		"tour.link.manual": "매뉴얼에서 자세히 보기",
 	},
 };
