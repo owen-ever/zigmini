@@ -132,3 +132,8 @@ guards and those of this rule are both there; only the guard of the exclusive ru
 1 files:  137 pass |  0 fail | SHORT_TEST exit=0 left=0
 12 files:  212 pass |  0 fail | SHORT_TEST exit=0 left=0
 7 files:  168 pass |  0 fail | SHORT_TEST exit=0 left=0
+
+MERGED AGAIN with the stronger guards C (feat/heavy-slots-514-next 64acd865e). Conflict: none. tsc exit 0.
+slot engine, 1 files:  162 pass |  0 fail | SHORT_TEST exit=0 left=0
+other heavy, 12 files:  212 pass |  0 fail | SHORT_TEST exit=0 left=0
+near, 6 files:  117 pass |  0 fail | SHORT_TEST exit=0 left=0

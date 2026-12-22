@@ -98,7 +98,7 @@ import { HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
 import { watchInput } from "./heavy-input.ts";
 import { heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
 import { appendDuration, commandKey, runOrderName, type RunOrder, writeRunOrder } from "./heavy-schedule.ts";
-import { changedFiles, historyLine, mayBackfill, overtakes, type RunEnding, turn } from "./heavy-turn.ts";
+import { changedFiles, historyLine, mayBackfill, overtakes, turn } from "./heavy-turn.ts";
 import { reasonWord } from "./heavy-words.ts";
 import { childTree, processRows, processTable, send, type SignalDeps } from "./runtime/process-tree.ts";
 import {
@@ -840,7 +840,6 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	const stopped = Promise.withResolvers<StopSignal>();
 	const first: { signal: StopSignal | null } = { signal: null };
 	let running: ((signal: StopSignal) => void) | null = null;
-	let cancelled = false;
 	const stop = (signal: StopSignal) => {
 		if (first.signal === null) {
 			first.signal = signal;
@@ -864,7 +863,6 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 		}
 		if (!taken) return;
 		notice(text(lang, "cancelled"));
-		cancelled ||= first.signal === null;
 		stop("SIGTERM");
 	}, options.cancelPollMs ?? POLL_MS);
 	cancelTimer.unref();
@@ -910,7 +908,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 				if (finished !== null) {
 					const line = historyLine({
 						kind, key, requestedAt: Date.parse(info.startedAt), claimedAt, endedAt, files: files === null ? null : await files,
-						ending: endingOf(finished, first.signal, cancelled),
+						exit: first.signal !== null || finished.timedOut ? null : finished.status,
 					});
 					try {
 						if (line !== null) appendDuration(dir, line);
@@ -927,12 +925,6 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 		clearInterval(cancelTimer);
 		unlisten();
 	}
-}
-
-/** How a slot run ended for its history line: a stop from outside (cancel, signal, limit) says nothing about its time. */
-function endingOf(outcome: Outcome, stop: StopSignal | null, cancelled: boolean): RunEnding {
-	if (stop !== null) return { how: cancelled ? "cancelled" : "signal" };
-	return outcome.timedOut ? { how: "limit" } : { how: "exited", exit: outcome.status };
 }
 
 /**

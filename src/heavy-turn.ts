@@ -143,11 +143,6 @@ export async function changedFiles(cwd: string, run: GitRunner = runGit, limitMs
 	return new Set(`${tracked}${untracked}`.split("\0").filter(Boolean)).size;
 }
 
-/** How a run ended. `exited` includes a command that died by its own signal (exit status 128 + n). */
-export type RunEnding =
-	| { readonly how: "exited"; readonly exit: number }
-	| { readonly how: "cancelled" | "signal" | "limit" };
-
 export interface FinishedRun {
 	readonly kind: string;
 	readonly key: string | null;
@@ -155,24 +150,16 @@ export interface FinishedRun {
 	readonly claimedAt: number;
 	readonly endedAt: number;
 	readonly files: number | null;
-	readonly ending: RunEnding;
+	/** The exit status, 128 + n when the command died by its own signal; null for a run stopped from outside: cancel, signal or time limit. */
+	readonly exit: number | null;
 }
 
 /** The history line of a finished run; null for a run stopped from outside (its time says nothing) or without a key. */
 export function historyLine(run: FinishedRun): DurationLine | null {
-	const { ending } = run;
-	switch (ending.how) {
-		case "cancelled":
-		case "signal":
-		case "limit":
-			return null;
-		case "exited": {
-			if (run.key === null) return null;
-			const line: DurationLine = {
-				v: 1, kind: run.kind, key: run.key, ms: Math.max(0, Math.round(run.endedAt - run.claimedAt)),
-				waitMs: Math.max(0, Math.round(run.claimedAt - run.requestedAt)), exit: ending.exit, at: new Date(run.endedAt).toISOString(),
-			};
-			return run.files === null ? line : { ...line, files: run.files };
-		}
-	}
+	if (run.exit === null || run.key === null) return null;
+	const line: DurationLine = {
+		v: 1, kind: run.kind, key: run.key, ms: Math.max(0, Math.round(run.endedAt - run.claimedAt)),
+		waitMs: Math.max(0, Math.round(run.claimedAt - run.requestedAt)), exit: run.exit, at: new Date(run.endedAt).toISOString(),
+	};
+	return run.files === null ? line : { ...line, files: run.files };
 }

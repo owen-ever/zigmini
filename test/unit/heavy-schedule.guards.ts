@@ -56,9 +56,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(join(dir, s.WORK_ORDER_FILE), JSON.stringify({ v: 1, waiters: { 0: entry, "012": entry, 12: entry, 1: entry } }));
 		expect([...s.readWorkOrder(dir).keys()].sort((a, b) => a - b)).toEqual([1, 12]);
 	}) },
-	{ name: "guards B: a script name in a temp folder counts only with an extension of one to four letters", run: ({ schedule: s }) => {
+	{ name: "guards B: a script name in a temp folder tells commands apart, the random part of a mktemp name does not", run: ({ schedule: s }) => {
 		const key = (path: string) => s.commandKey(`bun ${path}`);
-		expect([key("/tmp/a/b.c") === key("/tmp/q/b.c"), key("/tmp/a/b.c") === key("/tmp/a/d.c"), key("/tmp/a/b.jsonl") === key("/tmp/a/c.jsonl")])
+		expect([key("/tmp/a/b.c") === key("/tmp/q/b.c"), key("/tmp/a/b.c") === key("/tmp/a/d.c"), key("/tmp/run.qwxyz") === key("/tmp/run.abcde")])
 			.toEqual([true, false, true]);
 	} },
 	{ name: "guards B: a history file of exactly the size limit stays; one byte more keeps the last lines", run: ({ schedule: s }) => inDir((dir) => {

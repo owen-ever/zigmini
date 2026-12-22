@@ -51,3 +51,13 @@ DECIDED BY THE ROOT (main, command_seq 29: remove code that is not needed)
 - src/heavy-order.ts isEntry(): the object check is gone, with its two EQUIVALENT entries. parse(), the only caller, catches the throw for null and returns [], as before.
 - src/heavy-turn.ts historyLine(): the default branch is gone. Every ending returns in its own case; with one case taken out bunx tsc fails (TS2366: Function lacks ending return statement and return type does not include 'undefined'.), so a new ending cannot be forgotten.
 The four other EQUIVALENT entries were checked against the code and stay. Tests:  96 pass |  0 fail | SHORT_TEST exit=0 left=0. src changed, so F3 runs again on the final tree.
+
+REMOVED BY THE ROOT, found by slice 11 of the slot-engine suite (runHeavy's cancelled flag)
+A cancelled, signalled or timed-out run was told apart (RunEnding, endingOf(), the flag), but every reader treated the three the same. FinishedRun now has
+exit: number | null, null for a run stopped from outside. The history line, the end record, the notices and the exit status are as before.
+Tests:  133 pass |  0 fail | SHORT_TEST exit=0 left=0 ||  62 pass |  0 fail | SHORT_TEST exit=0 left=0
+Mutants of the new expression, put in by hand:
+exit: first.signal === null || finished.timedOut ? null : finished.status, => caught
+exit: first.signal !== null && finished.timedOut ? null : finished.status, => caught
+exit: finished.timedOut ? null : finished.status, => caught
+exit: first.signal !== null ? null : finished.status, => caught
