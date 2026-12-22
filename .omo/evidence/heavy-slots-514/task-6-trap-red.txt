@@ -1,0 +1,31 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-runner.test.ts:
+24 | 	const saved = process.env.ZGW_HEAVY_SLOT;
+25 | 	process.env.ZGW_HEAVY_SLOT = "test";
+26 | 	try {
+27 | 		await within(async (t) => {
+28 | 			const run = await runScript(modules, t, { ZGW_MUTATION_DIR: suites(t.root, ["pass"]) });
+29 | 			strictEqual(run.code, 0, run.out);
+        ^
+AssertionError: test 슬롯 안에서는 mutation 슬롯을 기다리지 않고 멈춥니다(버그 608). mutation는 total 자리를 모두 잡아야 하는데, 바깥 test 실행이 한 자리를 쥐고 이 명령이 끝나기를 기다립니다. 바깥 슬롯 없이 다시 실행하세요: bun run heavy mutation -- /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/scripts/mutation-run.ts --all
+
+
+2 !== 0
+
+ generatedMessage: false,
+     actual: 2,
+   expected: 0,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.test.ts:29:4
+      at within (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:169:16)
+      at ~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.test.ts:27:9
+(fail) improvement 514 runner guards inside a test slot run in a temp slot folder and leave the real one alone [99.51ms]
+
+ 0 pass
+ 22 filtered out
+ 1 fail
+Ran 1 test across 1 file. [139.00ms]

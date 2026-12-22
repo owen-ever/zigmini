@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { ENGINE_MUTATION_REGIONS } from "../unit/agent-isolation-t09.guards.ts";
 import { MUTATION_REGIONS as LANE_REGIONS } from "../unit/agent-model-lanes.guards.ts";
 
@@ -43,7 +43,7 @@ test("agent isolation todo 9 engine guards kill a seeded sample of code mutants 
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > BUDGET_MS) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, BUDGET_MS)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

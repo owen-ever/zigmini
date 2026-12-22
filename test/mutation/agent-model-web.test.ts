@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { COMMAND21_REGIONS, GUARDS, MUTATION_REGIONS } from "../unit/agent-model-web.guards.ts";
 
 // Local-only actual app-source mutations. The existing supervisor owns every mutant process and temp tree.
@@ -48,7 +48,7 @@ test("designated-model header guards kill a fresh bounded sample of actual app s
 	const results: MutantResult[] = [];
 	// When each source mutation runs against the same real-app guards.
 	for (const mutant of sample) {
-		if (performance.now() - started >= 120_000) throw new TypeError("header_mutation_budget_exceeded");
+		if (overBudget(started, 120_000)) throw new TypeError("header_mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
@@ -99,7 +99,7 @@ test("command21 header guards kill a fresh bounded sample of conversation-scope 
 	const results: MutantResult[] = [];
 	// When each source mutation runs against the real-app header guards.
 	for (const mutant of sample) {
-		if (performance.now() - started >= 120_000) throw new TypeError("command21_header_budget_exceeded");
+		if (overBudget(started, 120_000)) throw new TypeError("command21_header_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/engine-phantom-attach.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/engine-phantom-attach.guards.ts"), copy: ["src", "host/omo-check/patches", "test/fixtures/engine/phantom-attach"] };
@@ -19,7 +19,7 @@ test("engine phantom attach guards kill a fresh seeded sample of patch mutants",
 	const results = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

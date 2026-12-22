@@ -13,7 +13,9 @@ import { bunPath, ERROR_PREFIX, killGroup, killTree, reapTree, removeTemp, runLe
  * Bug 121: the guards of each mutant run in a child bun process (test/fixtures/mutation-child.ts) in its own process
  * group with a SIGKILL limit, so a mutant that spins synchronously cannot stall the run. A mutant with no verdict
  * within the limit counts as killed with verdict "timeout". The unmutated control must pass within a tenth of the limit
- * (runControl), so a slow machine or slow guards cannot turn ordinary runs into timeout kills.
+ * (runControl), so a slow machine or slow guards cannot turn ordinary runs into timeout kills. Improvement 514 E: the
+ * limit is calibrated to the measured control (up to four times the base), so load from other work stretches the limit
+ * with the control instead of failing the run.
  *
  * Bug 133: every child runs under a supervisor (supervised) that ends the child's tree and removes its temp dirs when
  * the child exits or when the parent dies (the supervisor's stdin pipe from the parent closes), and the guards' TMPDIR
@@ -210,11 +212,45 @@ export function sampleMutants<T = Mutant>(candidates: readonly T[], seed: number
 export const MUTANT_TIMEOUT_MS = 10_000;
 const CHILD = join(import.meta.dir, "mutation-child.ts");
 
-/** The per-mutant limit: ZGW_MUTATION_MUTANT_MS, else the suite's timeoutMs, else MUTANT_TIMEOUT_MS. */
+/**
+ * Improvement 514 E (bug 461): the limits runControl calibrated, by limitKey of the spec, and the factor the last calibration
+ * stretched its base by, which overBudget applies to a suite budget.
+ */
+const calibrated = new Map<string, number>();
+let budgetScale = 1;
+
+/**
+ * What decides how fast a spec's guards run. A suite may pass a copy of its spec (`{ ...SPEC }`) to runGuardsInChild, so
+ * the calibration follows the content, not the object; another guard set or base limit is calibrated on its own.
+ */
+function limitKey(spec: GuardSpec): string {
+	return JSON.stringify([spec.module, spec.guards ?? null, spec.only ?? null, spec.timeoutMs ?? null, spec.childProcess ?? null]);
+}
+
+/** The per-mutant limit: ZGW_MUTATION_MUTANT_MS, else the limit runControl calibrated, else the suite's timeoutMs, else MUTANT_TIMEOUT_MS. */
 export function mutantLimitMs(spec: GuardSpec): number {
 	const env = Number(process.env.ZGW_MUTATION_MUTANT_MS);
 	if (env > 0) return env;
-	return spec.timeoutMs ?? MUTANT_TIMEOUT_MS;
+	return calibrated.get(limitKey(spec)) ?? spec.timeoutMs ?? MUTANT_TIMEOUT_MS;
+}
+
+/**
+ * Improvement 514 E: how far a calibrated limit may grow over its base. 4 x leaves room over the worst slowdown recorded
+ * beside other heavy commands (2.07 x, CHANGELOG bug 461) and keeps a mutant that never ends bounded.
+ */
+const CALIBRATION_CAP = 4;
+
+/** The limit for a measured control: ten times the control, at least the base and at most CALIBRATION_CAP times it. */
+export function calibratedLimitMs(controlMs: number, baseMs: number): number {
+	return Math.max(baseMs, Math.min(10 * controlMs, CALIBRATION_CAP * baseMs));
+}
+
+/**
+ * Improvement 514 E: whether a suite's mutant loop is past `budgetMs`, stretched by the factor of the last calibration, so
+ * the load that stretched the control and the mutant limit does not end the suite early. ZGW_MUTATION_MUTANT_MS keeps 1.
+ */
+export function overBudget(started: number, budgetMs: number): boolean {
+	return performance.now() - started > budgetMs * budgetScale;
 }
 
 // Bug 136: killTree and killGroup live in mutation-safe.ts, outside every mutation region.
@@ -376,21 +412,31 @@ async function removeMutantTree(spec: GuardSpec, dir: string): Promise<void> {
 	removeTemp(dir);
 }
 
-/**
- * Runs the unmutated tree (the given mutant with its line unchanged). It must survive within a tenth of the limit;
- * otherwise the run fails, because a timeout verdict is only trustworthy when ordinary runs finish far inside the limit.
- */
 /** True when the unmutated control took more than a tenth of the per-mutant limit. */
 export function controlTooSlow(ms: number, limitMs: number): boolean {
 	return ms > limitMs / 10;
 }
 
+/**
+ * Runs the unmutated tree (the given mutant with its line unchanged) under the base limit and calibrates the spec's mutant
+ * limit to it (improvement 514 E, bug 461): other work on the Mac stretches the wall time of the control and of every mutant
+ * alike, so the limit stays ten times the measured control (calibratedLimitMs). A timeout verdict is only trustworthy when
+ * ordinary runs finish far inside the limit, so a control over a tenth of the largest limit (CALIBRATION_CAP x base) still
+ * fails the run. ZGW_MUTATION_MUTANT_MS is a fixed limit: the control must pass within a tenth of it and nothing adapts.
+ */
 export async function runControl(mutant: Mutant, spec: GuardSpec,
 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
-	const limitMs = mutantLimitMs(spec);
+	const key = limitKey(spec);
+	calibrated.delete(key);
+	const fixed = Number(process.env.ZGW_MUTATION_MUTANT_MS) > 0;
+	const baseMs = mutantLimitMs(spec);
 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
-	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
-	console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs}`);
+	const largestMs = fixed ? baseMs : CALIBRATION_CAP * baseMs;
+	if (controlTooSlow(control.ms!, largestMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${largestMs} ms largest mutant limit (base ${baseMs} ms)`);
+	const limitMs = fixed ? baseMs : calibratedLimitMs(control.ms!, baseMs);
+	if (!fixed) calibrated.set(key, limitMs);
+	budgetScale = limitMs / baseMs;
+	console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs} base=${baseMs}`);
 	return control;
 }

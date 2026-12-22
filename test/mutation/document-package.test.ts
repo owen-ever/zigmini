@@ -3,7 +3,7 @@ import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { selfTestProblems } from "../../scripts/package-shape.ts";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT, SHAPE_FILE } from "../unit/document-package.guards.ts";
 
 // Local only (bun run test:mutation document-package); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -48,7 +48,7 @@ test("guard tests kill a seeded sample of code mutants of the document package g
 	await runControl(sample[0]!, SPEC, runScriptMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 130_000) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${SEED})`);
+		if (overBudget(started, 130_000)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${SEED})`);
 		const result = await runScriptMutant(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

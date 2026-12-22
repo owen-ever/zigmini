@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { OPERATORS, SERVER_GUARDS, SERVER_REGIONS, WEB_GUARDS, WEB_REGIONS } from "../unit/owner-guard.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -20,7 +20,7 @@ async function suite(bundle: string, regions: readonly MutationRegion[], spec: G
 	const control = await runControl(sample[0]!, spec);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started >= 280_000) throw new TypeError(`${bundle}_mutation_budget_exceeded`);
+		if (overBudget(started, 280_000)) throw new TypeError(`${bundle}_mutation_budget_exceeded`);
 		const result = await runMutant(mutant, spec);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, after: result.after.trim(), killedBy: result.killedBy })}`);

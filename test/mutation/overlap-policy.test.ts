@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/overlap-policy.guards.ts"), guards: ["POLICY_GUARDS", "RESOURCE_GUARDS"] };
 
@@ -33,7 +33,7 @@ test("overlap policy and resource parser guards kill seeded source mutants", asy
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

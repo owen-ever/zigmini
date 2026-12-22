@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 
 // Web onboarding todo 5: one sentinel per branch of the auth_rpc install probe (src/engine/install.ts). The auth-rpc guards of
 // the packaging suite must kill every sampled mutant of the provider list check, the login cancel and the final proof.
@@ -35,7 +35,7 @@ for (const [branch, owns] of Object.entries(BRANCHES)) {
 		await runControl(sample[0]!, SPEC);
 		const results: MutantResult[] = [];
 		for (const mutant of sample) {
-			if (performance.now() - started > 240_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+			if (overBudget(started, 240_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 			const result = await runMutant(mutant, SPEC);
 			results.push(result);
 			console.log(`MUTANT ${JSON.stringify(result)}`);

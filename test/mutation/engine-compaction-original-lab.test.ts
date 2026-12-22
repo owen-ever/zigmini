@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MANIFEST } from "../fixtures/engine/compaction-original/lab.ts";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, type MutationRegion } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, type MutationRegion, overBudget } from "../fixtures/mutation.ts";
 import { LAB, ROOTS_REGIONS, WRITE_REGIONS } from "../unit/engine-compaction-original-lab.guards.ts";
 
 // Bug 418: the lab engine guards. Local only (bun run test:mutation, before a dev merge); ZGW_MUTATION_SEED replays a run.
@@ -24,7 +24,7 @@ async function run(slug: string, regions: readonly MutationRegion[]): Promise<vo
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded seed=${seed} completed=${results.length}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded seed=${seed} completed=${results.length}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { ROOT, SCRIPT_FILE } from "../unit/private-strings.guards.ts";
 
 // Each regression executes a different normal guard on a real changed source copy.
@@ -51,7 +51,7 @@ test("private Git scope guards kill every fresh-seed source regression", async (
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error("scope_mutation_budget_exceeded");
+		if (overBudget(started, 120_000)) throw new Error("scope_mutation_budget_exceeded");
 		// The existing child stops at its first failed guard. Selecting exactly one proves this guard actually runs.
 		const guard = mutant.id.split("#")[0]!;
 		const spec: GuardSpec = { module: join(ROOT, "test/unit/private-git-scope.guards.ts"), only: guard, timeoutMs: 5_000 };

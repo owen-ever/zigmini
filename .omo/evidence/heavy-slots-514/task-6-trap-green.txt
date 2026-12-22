@@ -1,0 +1,9 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-runner.test.ts:
+(pass) improvement 514 runner guards inside a test slot run in a temp slot folder and leave the real one alone [930.43ms]
+
+ 1 pass
+ 22 filtered out
+ 0 fail
+Ran 1 test across 1 file. [995.00ms]

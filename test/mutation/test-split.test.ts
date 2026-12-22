@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { enumerateMutants, type GuardSpec, importClosure, type Mutant, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, importClosure, type Mutant, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/test-split.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/test-split.guards.ts") };
@@ -38,7 +38,7 @@ test("bug 270 guard tests kill a seeded sample of code mutants of test-split.ts"
 	await runControl(sample[0]!, SPEC, runScriptMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await runScriptMutant(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

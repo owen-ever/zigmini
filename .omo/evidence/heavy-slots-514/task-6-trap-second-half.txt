@@ -1,0 +1,11 @@
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-5db751fcaff557e1/omo/5.1.79-zgw.23/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+../../../../../private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/hs514-t6-scratch-1797933327109/suites/00-pass.test.ts:
+MUTATION_SEED seed=1 sample=0
+(pass) ok [0.02ms]
+
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [21.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=0

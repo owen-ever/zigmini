@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/work-watch-interrupt.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-watch-interrupt.guards.ts") };
@@ -23,7 +23,7 @@ test("bug 108 guards kill a fresh seeded sample of interrupted-work watcher muta
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 60_000) throw new Error(`mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 60_000)) throw new Error(`mutation_budget_exceeded seed=${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

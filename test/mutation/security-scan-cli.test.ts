@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants,
-	type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+	type GuardSpec, type MutantResult,
+	overBudget,
+} from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT } from "../unit/security-scan-cli.guards.ts";
 
 const SPEC: GuardSpec = {
@@ -67,7 +69,7 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 	const control = await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 240_000) throw new Error("scan_cli_mutation_budget_exceeded");
+		if (overBudget(started, 240_000)) throw new Error("scan_cli_mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, runControl, runMutant, sampleMutants, type GuardSpec } from "../fixtures/mutation.ts";
+import { enumerateMutants, NUMBER_SHIFT, runControl, runMutant, sampleMutants, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
 import { FIXTURE, MANIFEST, PATCH } from "../unit/engine-5151-terra.guards.ts";
 
 const SPEC: GuardSpec = {
@@ -27,7 +27,7 @@ test("Terra catalog behavior kills seeded metadata mutations in every runtime co
 	const results = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
