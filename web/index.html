@@ -181,20 +181,10 @@
         </div>
         <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
       </section>
-      <!-- Web onboarding todo 7: web/accounts.js draws the section; web/onboarding.js binds the Notion field and the setup steps of /setup. -->
+      <!-- Web onboarding todo 7: web/accounts.js draws the section; web/onboarding.js binds the setup steps of /setup. -->
       <section class="settings-section accounts" id="accounts" aria-labelledby="accounts-title" tabindex="-1">
         <div class="section-label"><span id="accounts-title" data-i18n="accounts.title">Model accounts</span></div>
         <div class="accounts-body" id="accounts-body"></div>
-      </section>
-      <section class="settings-section" id="notion-settings" aria-labelledby="notion-title">
-        <div class="section-label"><span id="notion-title" data-i18n="notion.title">Notion</span></div>
-        <p class="update-note" data-i18n="notion.note">Reminders from your Notion calendar. Paste the token of a Notion integration. It is stored on this Mac and is never shown again.</p>
-        <p class="update-line" id="notion-status" role="status" aria-live="polite"></p>
-        <form class="access-form" id="notion-form" aria-labelledby="notion-title">
-          <input class="access-input" id="notion-token" type="password" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:notion.label;aria-label:notion.label">
-          <button type="submit" class="text-btn" id="notion-save" data-i18n="common.save">Save</button>
-        </form>
-        <p class="enroll-message" id="notion-message" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
         <div class="section-label"><span id="enroll-title" data-i18n="settings.enroll.title">Device enrollment</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>

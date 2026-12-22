@@ -2,7 +2,7 @@ English | [한국어](second-mac-check.ko.md)
 
 # zigmini installation trial on another MacBook (npm plan Todo 33)
 
-This trial installs a zigmini trial package on another MacBook before the npm publication and runs it once. The commands, prompts and output texts in this document are the same as in the code of `src/cli/*.ts`, `src/consent/consent.ts`, `bin/zigmini` and `package.json`. This guide describes the trial package `0.0.0-qa.second-mac.1` (2026-10-16). Newer versions print more lines during setup (for example `이 설치의 규칙 파일: ...` (rules file of this installation) after the home folder line, and `Notion 일정: ...` (Notion schedule)); for a current installation, follow the [setup guide](setup.md). The program prints its prompts and outputs in Korean, so this document quotes them in Korean exactly as printed and gives the meaning in English.
+This trial installs a zigmini trial package on another MacBook before the npm publication and runs it once. The commands, prompts and output texts in this document are the same as in the code of `src/cli/*.ts`, `src/consent/consent.ts`, `bin/zigmini` and `package.json`. This guide describes the trial package `0.0.0-qa.second-mac.1` (2026-10-16). Newer versions print more lines during setup (for example `이 설치의 규칙 파일: ...` (rules file of this installation) after the home folder line); for a current installation, follow the [setup guide](setup.md). The program prints its prompts and outputs in Korean, so this document quotes them in Korean exactly as printed and gives the meaning in English.
 
 ## 1. Trial target and scope
 
@@ -175,12 +175,11 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
     - If macOS asks whether to allow incoming network connections for bun, click "Allow". The phone needs it to connect to the app port 8701.
     - If the terminal says that this Mac uses the old runtime layout and names `zigmini migrate`, stop the trial. Don't run `zigmini migrate`. Write the whole output in the comment of section 8.
     - If the page says ``The gateway did not start. Check the terminal and `zigmini status`.``, run `zigmini status`, note its output and go to section 7.
-12. When the gateway is ready, the browser opens http://127.0.0.1:8700/setup (**Set up zigmini**, step 1 of 4: "Model accounts"). The terminal prints `Setup complete.` and `Web: http://127.0.0.1:8700`.
+12. When the gateway is ready, the browser opens http://127.0.0.1:8700/setup (**Set up zigmini**, step 1 of 3: "Model accounts"). The terminal prints `Setup complete.` and `Web: http://127.0.0.1:8700`.
 13. In "Model accounts", press **Sign in** on Claude or ChatGPT (whichever account you have) and follow the provider's page. When the section asks for a code or an address, paste it and press **Submit**. When it shows **Signed in**, press **Next**.
     - If you can't sign in now, press **Skip for now** and note it in the comment of section 8.
-14. On the Notion step, leave the field empty and press **Next**.
-15. On the phone step, pick home Wi-Fi in "External access" and save it. If the app port was off, the gateway restarts itself; wait until the QR codes appear. Press **Next**.
-16. On **Done**, press **Start chatting**. The app download and phone registration QR codes stay in "Settings", under "Download the app" and "Device enrollment". They're valid for 10 minutes, and the registration code works only once.
+14. On the phone step, pick home Wi-Fi in "External access" and save it. If the app port was off, the gateway restarts itself; wait until the QR codes appear. Press **Next**.
+15. On **Done**, press **Start chatting**. The app download and phone registration QR codes stay in "Settings", under "Download the app" and "Device enrollment". They're valid for 10 minutes, and the registration code works only once.
 
 ## 6. Log in and chat once
 

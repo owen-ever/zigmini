@@ -212,13 +212,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "setup arguments parse the documented options and reject the rest with a reason", run: ({ setup }) => {
 		deepStrictEqual(setup.parseSetupArgs([]), { nonInteractive: false, acceptLicense: false, engineOnly: false });
-		deepStrictEqual(setup.parseSetupArgs(["--non-interactive", "--accept-license", "--access", "lan", "--agent-dir", "/a", "--notion-token-file", "/n"]),
-			{ nonInteractive: true, acceptLicense: true, engineOnly: false, access: "lan", agentDir: "/a", notionTokenFile: "/n" });
+		deepStrictEqual(setup.parseSetupArgs(["--non-interactive", "--accept-license", "--access", "lan", "--agent-dir", "/a"]),
+			{ nonInteractive: true, acceptLicense: true, engineOnly: false, access: "lan", agentDir: "/a" });
 		deepStrictEqual(setup.parseSetupArgs(["--access", "domain", "--domain", "https://x.example", "--engine-only"]),
 			{ nonInteractive: false, acceptLicense: false, engineOnly: true, access: "domain", domain: "https://x.example" });
 		ok(String(setup.parseSetupArgs(["--bogus", "x"])).includes("--bogus"));
 		for (const argv of [["--bogus"], ["--bogus", "x"], ["--access"], ["--access", "wifi"], ["--agent-dir", "--accept-license"], ["--agent-dir", ""],
-			["--agent-dir", "/a\nZGW_OMO_PERMISSION_PRESET=read-only"], ["--notion-token-file", "/n\r"], ["--agent-dir", "/a\0b"],
+			["--agent-dir", "/a\nZGW_OMO_PERMISSION_PRESET=read-only"], ["--agent-dir", "/a\rb"], ["--agent-dir", "/a\0b"],
 			["--domain", "https://x.example"], ["--access", "lan", "--domain", "https://x"], ["--access", "domain"], ["setup"],
 			["--access", "domain", "--domain", "http://x.example"], ["--lang", "fr"], ["--lang", "EN"]]) {
 			strictEqual(typeof setup.parseSetupArgs(argv), "string", argv.join(" "));
@@ -328,7 +328,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(box.out.join("").includes("음성: 켜짐"));
 		});
 	} },
-	{ name: "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code", run: async ({ setup }) => {
+	{ name: "a declined or failed engine install, a bad config.env and a failed start all stop with a non-zero code", run: async ({ setup }) => {
 		await withSandbox({}, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, acceptLicense: false }, box.deps), 1);
 			strictEqual(box.calls.start, 0);
@@ -338,10 +338,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withSandbox({ engineError: "engine_hash_mismatch:x" }, async (box) => {
 			strictEqual(await setup.runSetup(BASE, box.deps), 1);
 			ok(box.err.join("").includes("engine_hash_mismatch:x"));
-			strictEqual(box.calls.start, 0);
-		});
-		await withSandbox({}, async (box) => {
-			strictEqual(await setup.runSetup({ ...BASE, notionTokenFile: join(box.root, "absent") }, box.deps), 1);
 			strictEqual(box.calls.start, 0);
 		});
 		await withSandbox({}, async (box) => {
@@ -412,12 +408,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		}
 	} },
-	{ name: "the browser setup asks nothing in the terminal and takes the Notion token only from --notion-token-file", run: async ({ setup }) => {
-		for (const withToken of [false, true]) await withSandbox({ answers: ["Y", "secret-token"] }, async (box) => {
-			const file = join(box.root, "notion");
-			writeFileSync(file, " secret-token \n");
+	{ name: "the browser setup asks nothing in the terminal", run: async ({ setup }) => {
+		await withSandbox({ answers: ["Y"] }, async (box) => {
 			const opened = Promise.withResolvers<string>();
-			const run = setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: true, noOpen: true, ...(withToken ? { notionTokenFile: file } : {}) },
+			const run = setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: true, noOpen: true },
 				{ ...box.deps, onboarding: (spec) => { const page = startOnboarding(spec); if (!("busy" in page)) opened.resolve(page.url); return page; } });
 			const url = new URL(await opened.promise);
 			const exchanged = await fetch(url, { redirect: "manual" });
@@ -431,25 +425,51 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await run, 0);
 			deepStrictEqual(box.calls.prompts, []);
 			strictEqual(box.calls.engine[0]!.asked, false);
-			strictEqual(existsSync(box.deps.paths.notionTokenFile), withToken);
-			if (withToken) {
-				strictEqual(readFileSync(box.deps.paths.notionTokenFile, "utf8"), "secret-token");
-				strictEqual(mode(box.deps.paths.notionTokenFile), 0o600);
-			}
-			ok(box.out.join("").includes(withToken ? "켜짐(토큰 있음)" : "꺼짐(토큰 없음)"));
-			ok(!box.out.join("").includes("secret-token"));
 		});
 	} },
-	{ name: "a notion token file is trimmed into secrets with 0600 and non-interactive setup never prompts", run: async ({ setup }) => {
-		await withSandbox({}, async (box) => {
-			const file = join(box.root, "notion");
-			writeFileSync(file, "  ntn_value\n");
-			strictEqual(await setup.runSetup({ ...BASE, notionTokenFile: file }, box.deps), 0);
-			strictEqual(readFileSync(box.deps.paths.notionTokenFile, "utf8"), "ntn_value");
-			strictEqual(mode(box.deps.paths.notionTokenFile), 0o600);
-			ok(box.out.join("").includes("켜짐(토큰 있음)"));
-			deepStrictEqual(box.calls.prompts, []);
-		});
+	{ name: "the removed --notion-token-file option stops setup with exit code 2 and its reason before anything is written or started", run: async ({ setup }) => {
+		const cases = [["--notion-token-file"], ["--notion-token-file", "/n"], ["--non-interactive", "--accept-license", "--access", "lan", "--notion-token-file", "/n", "--agent-dir", "/a"]];
+		for (const lang of ["en", "ko"] as const) {
+			for (const argv of cases) {
+				strictEqual(setup.parseSetupArgs(argv, lang), message(lang, "notionRemoved"), argv.join(" "));
+				await withSandbox({}, async (box) => {
+					const written: string[] = [];
+					const write = process.stderr.write;
+					process.stderr.write = ((text: string) => { written.push(text); return true; }) as typeof process.stderr.write;
+					let code: number;
+					try {
+						code = await setup.setupCommand(["--lang", lang, ...argv], () => box.deps, "usage\n");
+					} finally {
+						process.stderr.write = write;
+					}
+					strictEqual(code, setup.EXIT_USAGE);
+					ok(written.join("").startsWith(`${message(lang, "notionRemoved")}\n`), written.join(""));
+					strictEqual(existsSync(box.home), false);
+					deepStrictEqual([box.calls.engine.length, box.calls.start, box.calls.prompts.length, box.calls.opened.length], [0, 0, 0, 0]);
+				});
+			}
+		}
+	} },
+	{ name: "a home with a leftover notion-token file and old Notion and schedule lines in config.env sets up without reading, changing or printing them", run: async ({ setup }) => {
+		for (const lang of ["en", "ko"] as const) {
+			await withSandbox({}, async (box) => {
+				const file = join(box.deps.paths.secrets, "notion-token");
+				const stale = "old-stand-in-not-a-token";
+				mkdirSync(box.deps.paths.secrets, { recursive: true });
+				writeFileSync(file, stale, { mode: 0o600 });
+				const lines = [`ZGW_NOTION_TOKEN_FILE=${file}`, `ZGW_SCHEDULE_FILE=${join(box.home, "data", "schedule.json")}`];
+				writeFileSync(join(box.home, "config.env"), `${lines.join("\n")}\n`);
+				strictEqual(await setup.runSetup({ ...BASE, lang }, box.deps), 0, box.err.join(""));
+				strictEqual(readFileSync(file, "utf8"), stale);
+				strictEqual(mode(file), 0o600);
+				const config = readFileSync(join(box.home, "config.env"), "utf8").split("\n");
+				for (const line of lines) ok(config.includes(line), line);
+				const printed = box.out.join("") + box.err.join("");
+				ok(!printed.includes(stale) && !/notion/i.test(printed), printed);
+				deepStrictEqual(box.calls.prompts, []);
+				strictEqual(box.calls.start, 1);
+			});
+		}
 	} },
 	{ name: "with no provider setup points to the gateway /setup page for the agent folder and prints no account count or terminal login", run: async ({ setup }) => {
 		await withSandbox({ auth: "{}" }, async (box) => {
@@ -572,7 +592,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "function ensureDir(" },
 	{ file: "src/cli/setup.ts", anchor: "function writeSecret(" },
 	{ file: "src/cli/setup.ts", anchor: "async function engineStep(" },
-	{ file: "src/cli/setup.ts", anchor: "async function notionStep(" },
 	{ file: "src/cli/setup.ts", anchor: "export async function runSetup(" },
 	{ file: "src/cli/setup.ts", anchor: "async function finishSetup(" },
 	{ file: "src/cli/setup.ts", anchor: "function prepareHome(" },

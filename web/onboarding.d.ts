@@ -1,10 +1,7 @@
-import type { Reply, Send } from "./accounts.js";
-
 export const SETUP_PATH: string;
-export const NOTION_TOKEN_PATH: string;
 
 export interface SetupStep {
-	readonly id: "accounts" | "notion" | "phone" | "done";
+	readonly id: "accounts" | "phone" | "done";
 	/** The ids of the settings sections of web/index.html the step shows. */
 	readonly sections: readonly string[];
 }
@@ -69,29 +66,3 @@ export interface SetupController {
 	closed(): void;
 }
 export function mountSetup<E extends SetupElement<E>>(deps: SetupDeps<E>): SetupController;
-
-export interface NotionView {
-	readonly line: string;
-	readonly form: boolean;
-	readonly error: boolean;
-}
-export function notionView(reply: Reply): NotionView;
-
-/** The DOM members the Notion field uses; an HTMLElement fits. */
-export interface NotionElement {
-	textContent: string | null;
-	hidden: boolean;
-	disabled: boolean;
-	value: string;
-	readonly classList: { toggle(name: string, force?: boolean): boolean };
-}
-export interface NotionDeps {
-	readonly status: NotionElement;
-	readonly form: NotionElement;
-	readonly input: NotionElement;
-	readonly save: NotionElement;
-	readonly message: NotionElement;
-	/** Sends with the page's owner proof. */
-	readonly request: Send;
-}
-export function mountNotion(deps: NotionDeps): { start(): Promise<void> };

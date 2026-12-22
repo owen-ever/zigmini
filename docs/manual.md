@@ -403,10 +403,6 @@ zigmini answers with the model accounts you sign in to here. The accounts are st
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
 
-#### Notion
-
-Paste the token of a Notion integration to get reminders from your Notion calendar. The token is stored on this Mac and isn't shown again; the field only says whether a token is set. It can be set only in the web page on the Mac itself.
-
 #### Device registration (기기 등록)
 
 - A phone registration QR shows. Each QR works once, for 10 minutes.
@@ -700,7 +696,7 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 - "모든 답장 알림" (All reply notifications) includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
 - If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.
-- Schedule reminders and explicit notifications are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
+- Scheduled run notices and explicit notifications (`/api/notify`) are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
 - Reply notification taps open chat on the sending gateway. Replayed delivery of the same reply does not alert again.
 - Notifications vibrate with no sound.
 - Tapping a notification switches to the gateway that sent it.

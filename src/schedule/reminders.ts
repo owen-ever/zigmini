@@ -1,11 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
-import { NotionRoutines, NotionSchedule, type ScheduleEvent } from "./notion.ts";
 import type { Store } from "../store.ts";
-import { localDaysAround, localTimeAt, ROUTINE_TIME, utcOffset, weekday } from "./run-time.ts";
+import { utcOffset } from "./run-time.ts";
 
-export { utcOffset };
-
-/** What the phone gets in a `reminder` envelope (the app's contract). */
+/**
+ * What the phone gets in a `reminder` envelope (the app's contract). Installed apps read every field, and a newer app
+ * still shows the calendar reminders an older gateway sends, so the shape stays as it is.
+ */
 export interface ReminderPayload {
 	id: string;
 	title: string;
@@ -16,200 +15,43 @@ export interface ReminderPayload {
 	note: string;
 }
 
-export interface PlannedReminder {
-	id: string;
-	fireAt: number;
-	data: ReminderPayload;
-}
-
-export interface ReminderOptions {
-	defaultMinutes: number;
-	timeZone: string;
-	/** Local hour an all-day event is announced on its day. */
-	allDayHour: number;
-}
-
-/** Where the host CLI stores the database it created: `<dataDir>/schedule.json`. */
-export interface ScheduleConfig {
-	databaseId: string;
-	dataSourceId: string;
-	url?: string | null;
-	/** Only for end-to-end checks against a stand-in server; normally absent (api.notion.com). */
-	apiBase?: string | null;
-	/** The repeating-reminders database, created by `cli.ts routine-setup`. */
-	routines?: { databaseId: string; dataSourceId: string; url?: string | null };
-}
-
-const LOOKBACK_MS = 60 * 60 * 1000;
-const LOOKAHEAD_MS = 48 * 60 * 60 * 1000;
-/** A reminder that came due longer ago than this (gateway was down) is skipped instead of shown late. */
-const LATE_GRACE_MS = 30 * 60 * 1000;
+/** A sent notice no phone acked is offered again on an app's hello for this long. */
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
-
-/** Reminder id changes when the event's time or lead changes, so a moved event gets a fresh reminder. */
-export function planReminders(events: ScheduleEvent[], opts: ReminderOptions): PlannedReminder[] {
-	const planned: PlannedReminder[] = [];
-	for (const e of events) {
-		const minutes = e.remindMinutes ?? opts.defaultMinutes;
-		if (minutes < 0) continue;
-		let fireAt: number;
-		if (e.allDay) {
-			const hour = String(opts.allDayHour).padStart(2, "0");
-			fireAt = localTimeAt(e.start.slice(0, 10), `${hour}:00`, opts.timeZone);
-		} else {
-			fireAt = Date.parse(e.start) - minutes * 60_000;
-		}
-		if (!Number.isFinite(fireAt)) continue;
-		planned.push({
-			id: `${e.id}@${new Date(fireAt).toISOString()}`,
-			fireAt,
-			data: { id: "", title: e.title, start: e.start, end: e.end, allDay: e.allDay, minutesBefore: e.allDay ? 0 : minutes, note: e.note },
-		});
-	}
-	for (const p of planned) p.data.id = p.id;
-	return planned;
-}
-
-/** A reminder that repeats at the same local time, e.g. the nightly study nudge. Kept in the Notion "지그미니 반복 알림" database. */
-export interface Routine {
-	id: string;
-	/** Local "HH:MM" in the gateway's time zone. */
-	time: string;
-	title: string;
-	note?: string;
-	/** Weekdays it runs on, 0 = Sunday; every day when absent. */
-	days?: number[];
-}
-
-function routinePayload(r: Routine, id: string, fireAt: number, timeZone: string): ReminderPayload {
-	const offset = utcOffset(timeZone, fireAt);
-	const local = new Date(fireAt + offsetMinutes(offset) * 60_000).toISOString().slice(0, 19);
-	return { id, title: r.title, start: `${local}${offset}`, end: null, allDay: false, minutesBefore: 0, note: r.note ?? "" };
-}
 
 function offsetMinutes(offset: string): number {
 	const m = /^([+-])(\d{2}):(\d{2})$/.exec(offset);
 	return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
 }
 
-/** Every occurrence of the routines with a fire time in [from, to); the id carries the occurrence time. */
-export function planRoutines(routines: Routine[], from: number, to: number, timeZone: string): PlannedReminder[] {
-	const planned: PlannedReminder[] = [];
-	const days = localDaysAround(from, to, timeZone);
-	for (const r of routines) {
-		if (!ROUTINE_TIME.test(r.time)) continue;
-		for (const day of days) {
-			const fireAt = localTimeAt(day, r.time, timeZone);
-			if (fireAt < from || fireAt >= to) continue;
-			if (r.days && !r.days.includes(weekday(day))) continue;
-			const id = `routine:${r.id}@${new Date(fireAt).toISOString()}`;
-			planned.push({ id, fireAt, data: routinePayload(r, id, fireAt, timeZone) });
-		}
-	}
-	return planned.sort((a, b) => a.fireAt - b.fireAt);
-}
-
-export type RoutineSource = () => Promise<Routine[]> | Routine[];
-
-function readNotionConfig(tokenFile: string, configFile: string): { token: string; cfg: ScheduleConfig } | null {
-	if (!existsSync(tokenFile) || !existsSync(configFile)) return null;
-	const token = readFileSync(tokenFile, "utf8").trim();
-	return token ? { token, cfg: JSON.parse(readFileSync(configFile, "utf8")) as ScheduleConfig } : null;
-}
-
-/** Active routines from Notion, read on every call (so edits in Notion apply within a minute); none until set up. */
-export function notionRoutineSource(tokenFile: string, configFile: string): RoutineSource {
-	return async () => {
-		const found = readNotionConfig(tokenFile, configFile);
-		const ds = found?.cfg.routines?.dataSourceId;
-		return found && ds ? new NotionRoutines(found.token, ds, found.cfg.apiBase ?? undefined).list() : [];
-	};
-}
-
-export type ScheduleSource = () => Pick<NotionSchedule, "list"> | null;
-
-/** Reads the token and the created database on every call, so running the setup CLI needs no gateway restart. */
-export function fileScheduleSource(tokenFile: string, configFile: string): ScheduleSource {
-	return () => {
-		const found = readNotionConfig(tokenFile, configFile);
-		return found?.cfg.dataSourceId ? new NotionSchedule(found.token, found.cfg.dataSourceId, found.cfg.apiBase ?? undefined) : null;
-	};
+/** `at` as local time with its offset in the zone, e.g. "2026-09-28T04:00:00+09:00". */
+function localStart(at: number, timeZone: string): string {
+	const offset = utcOffset(timeZone, at);
+	return `${new Date(at + offsetMinutes(offset) * 60_000).toISOString().slice(0, 19)}${offset}`;
 }
 
 /**
- * Polls the schedule, keeps the planned reminders in the store, and pushes the ones that come due.
- * Every fired reminder stays "unacked" until a phone confirms it, and is re-sent when an app connects.
+ * One-off phone notices (POST /api/notify, scheduled runs, the engine schema notice, the omo check). Each is pushed at
+ * once and stays "unacked" until a phone confirms it; an app that connects meanwhile gets it again. Muting at night is
+ * the app's job.
  */
-export class ReminderLoop {
-	lastError: string | null = null;
-
+export class PhoneReminders {
 	constructor(
 		private readonly store: Store,
-		private readonly source: ScheduleSource,
 		private readonly push: (reminder: ReminderPayload) => void,
-		private readonly opts: ReminderOptions,
-		private readonly routines: RoutineSource = () => [],
+		private readonly timeZone: string,
 	) {}
 
-	async tick(now: number): Promise<void> {
-		const from = now - LOOKBACK_MS;
-		const to = now + LOOKAHEAD_MS;
-		const errors: string[] = [];
-		let events: PlannedReminder[] | null = [];
-		try {
-			const schedule = this.source();
-			// All-day events start at local midnight; widen the query by a day so today's are included.
-			if (schedule) events = planReminders(await schedule.list(new Date(from - 24 * 60 * 60 * 1000), new Date(to)), this.opts);
-		} catch (error) {
-			events = null;
-			errors.push(`schedule: ${error instanceof Error ? error.message : String(error)}`);
-		}
-		let routines: PlannedReminder[] | null;
-		try {
-			routines = planRoutines(await this.routines(), from, to, this.opts.timeZone);
-		} catch (error) {
-			routines = null;
-			errors.push(`routines: ${error instanceof Error ? error.message : String(error)}`);
-		}
-		const planned = [...(events ?? []), ...(routines ?? [])].filter((p) => p.fireAt >= from && p.fireAt < to);
-		// A source that failed this round must not have its pending reminders dropped: then only add, never prune.
-		if (events && routines) this.store.syncReminders(planned, from, to);
-		else this.store.upsertReminders(planned);
-		this.lastError = errors.length ? errors.join("; ") : null;
-		if (this.lastError) console.error(`reminders: ${this.lastError}`);
-		for (const due of this.store.dueReminders(now)) {
-			if (now - due.fireAt > LATE_GRACE_MS) {
-				this.store.markReminderFired(due.id, now, true);
-				continue;
-			}
-			this.store.markReminderFired(due.id, now);
-			this.push(due.data as ReminderPayload);
-		}
+	// Improvement 477: a caller that sends several notices in one tick passes a key, so their ids (notice:<key>) never collide.
+	notify(title: string, note: string, now: number, key: string = new Date(now).toISOString()): { sent: ReminderPayload } {
+		const id = `notice:${key}`;
+		const sent: ReminderPayload = { id, title, start: localStart(now, this.timeZone), end: null, allDay: false, minutesBefore: 0, note };
+		this.store.recordSentReminder(id, now, sent);
+		this.push(sent);
+		return { sent };
 	}
 
 	pending(now: number): ReminderPayload[] {
 		return this.store.unackedReminders(now - RESEND_WINDOW_MS).map((r) => r.data as ReminderPayload);
-	}
-
-	/** Sends one occurrence of a routine right now (to see how it looks on the phone); null if there is no such routine. */
-	async testRoutine(routineId: string, now: number): Promise<ReminderPayload | null> {
-		const routine = (await this.routines()).find((r) => r.id === routineId);
-		if (!routine) return null;
-		return this.sendNow(`test:${routine.id}@${new Date(now).toISOString()}`, routine.title, routine.note ?? "", now);
-	}
-
-	/** A one-off phone notification (e.g. the nightly omo check), sent now and re-offered until a phone acks it. Muting at night is the app's job. */
-	// Improvement 477: a caller that sends several notices in one tick passes a key, so their ids (notice:<key>) never collide.
-	notify(title: string, note: string, now: number, key: string = new Date(now).toISOString()): { sent: ReminderPayload } {
-		return { sent: this.sendNow(`notice:${key}`, title, note, now) };
-	}
-
-	private sendNow(id: string, title: string, note: string, now: number): ReminderPayload {
-		const data = routinePayload({ id, time: "00:00", title, note }, id, now, this.opts.timeZone);
-		this.store.upsertReminders([{ id, fireAt: now, data }]);
-		this.store.markReminderFired(id, now);
-		this.push(data);
-		return data;
 	}
 
 	ack(id: string, now: number): boolean {

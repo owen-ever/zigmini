@@ -1,5 +1,5 @@
-// The strings of the "Model accounts" settings section, the header notice, the setup steps of /setup and the Notion token
-// field (web onboarding todo 7; web/accounts.js, web/onboarding.js and the parts of web/index.html and web/app.js that name
+// The strings of the "Model accounts" settings section, the header notice and the setup steps of /setup (web onboarding
+// todo 7; web/accounts.js, web/onboarding.js and the parts of web/index.html and web/app.js that name
 // these keys). One row per key, [key, English, Korean], so the two languages can never drift apart.
 // The engine's own sign-in prompts are shown as the engine writes them (English); the accounts.helper.* rows explain them
 // for the two primary providers only.
@@ -111,7 +111,6 @@ const STRINGS = [
 	["setup.finish", "Start chatting", "대화 시작"],
 	["setup.intro.accounts", "First, sign in to a model account. zigmini answers with it. You can add or change accounts later in Settings.",
 		"먼저 모델 계정에 로그인하세요. zigmini는 그 계정으로 답합니다. 계정은 나중에 설정에서 더하거나 바꿀 수 있습니다."],
-	["setup.intro.notion", "Optional: connect a Notion calendar to get reminders. Leave this empty if you do not use one.", "선택 사항입니다. 일정 알림을 받으려면 Notion 일정을 연결하세요. 쓰지 않으면 비워 두세요."],
 	["setup.intro.phone", "Optional: use zigmini from your phone. Choose how the phone connects, install the app with the download QR code, then scan the enrollment QR code in the app.",
 		"선택 사항입니다. 폰에서 zigmini를 쓰려면 폰이 접속할 방법을 고르고, 내려받기 QR로 앱을 설치한 뒤, 앱에서 등록 QR을 찍으세요."],
 	["setup.intro.done", "Setup is finished.", "설정을 마쳤습니다."],
@@ -120,19 +119,6 @@ const STRINGS = [
 	["setup.done.skipped", "No model account is signed in yet, so zigmini cannot answer. The button at the top of the chat opens Model accounts.",
 		"아직 로그인한 모델 계정이 없어서 zigmini가 답하지 못합니다. 대화 화면 위쪽의 버튼을 누르면 모델 계정이 열립니다."],
 	["setup.done.note", "Everything here can be changed later in Settings.", "여기서 정한 것은 모두 나중에 설정에서 바꿀 수 있습니다."],
-	// The Notion token field
-	["notion.title", "Notion", "Notion"],
-	["notion.note", "Reminders from your Notion calendar. Paste the token of a Notion integration. It is stored on this Mac and is never shown again.",
-		"Notion 일정의 알림을 받습니다. Notion 통합의 토큰을 붙여 넣으세요. 토큰은 이 맥에 저장되고 다시 보여 주지 않습니다."],
-	["notion.label", "Notion token", "Notion 토큰"],
-	["notion.set", "A token is set. Enter a new one to replace it.", "토큰이 설정되어 있습니다. 바꾸려면 새 토큰을 입력하세요."],
-	["notion.unset", "No token is set.", "설정된 토큰이 없습니다."],
-	["notion.macOnly", "The Notion token can only be set in the gateway web page on the Mac itself.", "Notion 토큰은 맥 자체의 게이트웨이 웹 화면에서만 설정할 수 있습니다."],
-	["notion.saved", "Saved.", "저장했습니다."],
-	["notion.empty", "Enter a token first.", "먼저 토큰을 입력하세요."],
-	["notion.invalid", "This token cannot be used: it is empty or has a space in it.", "쓸 수 없는 토큰입니다. 비어 있거나 공백이 들어 있습니다."],
-	["notion.network", "Could not reach the gateway.", "게이트웨이에 연결하지 못했습니다."],
-	["notion.http", "The gateway refused the request (HTTP {status}).", "게이트웨이가 요청을 거절했습니다 (HTTP {status})."],
 ];
 
 const en = {};

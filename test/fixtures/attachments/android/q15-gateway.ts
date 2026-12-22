@@ -25,8 +25,7 @@ const gateway = Bun.spawn(["bun", "src/main.ts"], {
 		ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(lanPort), ZGW_DATA_DIR: join(home, "data"), ZGW_TRANSCRIPT_DIR: join(home, "transcripts"),
 		ZGW_MEDIA_DIR: join(home, "media"), ZGW_WEB_DIR: join(ROOT, "web"), ZGW_OMO_URL: h.url, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
 		ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_AGENT_DIR: h.agentDir, ZGW_OMO_PERMISSION_PRESET: "full-access",
-		ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZGW_TRASH_BIN: trashBin, ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
-		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"), ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9" },
+		ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZGW_TRASH_BIN: trashBin, ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9" },
 });
 const log: string[] = [];
 const watched = waitForLine(gateway, /zigmini-gateway listening on/, "gateway", 120_000, text => log.push(text));

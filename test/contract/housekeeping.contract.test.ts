@@ -79,8 +79,6 @@ function gatewayEnv(root: string, h: { home: string; url: string; agentDir: stri
 		ZGW_SESSION_SWEEP_MS: "600000",
 		ZGW_REMINDER_TICK_MS: "600000",
 		ZGW_TRASH_BIN: fakeTrash(root),
-		ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
-		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
 	};
 }
@@ -629,8 +627,6 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 			ZGW_SESSION_SWEEP_MS: "600000",
 			ZGW_REMINDER_TICK_MS: "600000",
 			ZGW_TRASH_BIN: fakeTrash(root),
-			ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
-			ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
 			ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
 		};
 		const proc = Bun.spawn(["bun", join(generation, "src", "main.ts")], { cwd: generation, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
@@ -726,7 +722,7 @@ test("collaboration leftovers: candidates and kept items with why, only the sele
 			ZGW_MEDIA_DIR: join(home, "media"), ZGW_WEB_DIR: join(ROOT, "web"), ZGW_OMO_URL: `ws://127.0.0.1:${freePort()}`,
 			ZGW_OMO_TOKEN_FILE: join(home, "secrets", "omo-ws-token"), ZGW_OMO_CWD: join(root, "work"), ZGW_OMO_SESSION_DIR: join(root, "sessions"),
 			ZGW_OMO_AGENT_DIR: join(root, "agent"), ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZGW_TRASH_BIN: fakeTrash(root),
-			ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"), ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"), ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
+			ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
 		};
 		const proc = Bun.spawn(["bun", join(ROOT, "src", "main.ts")], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
 		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => logs.push(text));

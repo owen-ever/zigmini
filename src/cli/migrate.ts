@@ -33,8 +33,8 @@ export const RETRYABLE_OUTCOMES: readonly RunOutcome[] = ["not_idle", "refused"]
 export const RUNNING_MESSAGE = "옛 게이트웨이가 실행 중입니다. 먼저 사용자 허가를 받고 ./stop.sh 로 멈추세요";
 export const CONSENT_MESSAGE = "유효한 권한 동의 기록이 없습니다. 먼저 `zigmini consent`를 실행하세요";
 /** Variables of the old shell that name old locations; the target home ignores them. */
-export const LEGACY_PATH_VARIABLES = ["ZGW_HOME", "ZGW_DATA_DIR", "ZGW_TRANSCRIPT_DIR", "ZGW_MEDIA_DIR", "ZGW_SCHEDULE_FILE",
-	"ZGW_VOICE_SETTING_FILE", "ZGW_OMO_TOKEN_FILE", "ZGW_NOTION_TOKEN_FILE", "ZGW_OMO_SOCKET", "ZGW_OMO_SESSION_DIR"] as const;
+export const LEGACY_PATH_VARIABLES = ["ZGW_HOME", "ZGW_DATA_DIR", "ZGW_TRANSCRIPT_DIR", "ZGW_MEDIA_DIR",
+	"ZGW_VOICE_SETTING_FILE", "ZGW_OMO_TOKEN_FILE", "ZGW_OMO_SOCKET", "ZGW_OMO_SESSION_DIR"] as const;
 
 export interface MigrateOptions {
 	readonly from: string;
@@ -208,7 +208,6 @@ export function configUpdates(compose: Readonly<Record<string, string>>, options
 		ZGW_OMO_PORT: String(ports.bridge),
 		ZGW_STT_PORT: String(ports.stt),
 		ZGW_TTS_PORT: String(ports.tts),
-		ZGW_NOTION_TOKEN_FILE: deps.paths.notionTokenFile,
 	});
 	const path = deps.legacyServicePath(join(deps.userHome, "Library", "LaunchAgents", `${LEGACY_LABEL}.plist`));
 	// Bug 98: the old plist PATH can hold personal folders; it goes through setup's launchd PATH rule.

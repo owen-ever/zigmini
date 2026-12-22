@@ -50,7 +50,7 @@ import {
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
-import { mountNotion, mountSetup } from "./onboarding.js";
+import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
@@ -5448,10 +5448,10 @@ accessEls.form.onsubmit = async (ev) => {
 	}
 };
 
-// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section, the Notion field and the setup steps of
+// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section and the setup steps of
 // /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
 // the section's summary line says when an account must sign in again. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
-// binds them to the page. The accounts and Notion routes are Mac-only on the server (src/owner-guard.ts), so each request
+// binds them to the page. The accounts routes are Mac-only on the server (src/owner-guard.ts), so each request
 // carries this page's owner proof; the status every caller may read goes through the plain fetch.
 const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
 const accountsPanel = mountAccounts({
@@ -5459,7 +5459,6 @@ const accountsPanel = mountAccounts({
 	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
 	onStatus: (status) => setup.status(status),
 });
-const notionToken = mountNotion({ status: $("notion-status"), form: $("notion-form"), input: $("notion-token"), save: $("notion-save"), message: $("notion-message"), request: accountsRequest });
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
@@ -5690,7 +5689,6 @@ function openSettings() {
 	showAccessMessage("", false);
 	void loadAccess();
 	void accountsPanel.start();
-	void notionToken.start();
 	void scheduledRuns.start();
 	void appDownload.start();
 	gcEls.message.textContent = "";
