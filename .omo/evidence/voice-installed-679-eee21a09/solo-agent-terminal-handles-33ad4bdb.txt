@@ -1,0 +1,16 @@
+# main command 35/37: agent-terminal-handles.contract.test.ts alone on 33ad4bdb (test slot, 17:38 KST),
+# after ps -axww showed 0 test or marker processes of other runs (tick-t13x, sleep 31.25/32.75, FT_LATE_BG)
+# command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun test test/contract/agent-terminal-handles.contract.test.ts
+
+(pass) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill [923.77ms]
+(pass) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events [4178.02ms]
+(pass) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill [702.00ms]
+(pass) QA-T13-A targets: RPC all, another session, a task id and a watch outside the agent's paths are refused before anything is watched [2363.79ms]
+(pass) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [5652.24ms]
+(pass) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [7939.62ms]
+(pass) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart [4017.12ms]
+(pass) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started [2040.64ms]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [38.74s]
+DONE exit=0

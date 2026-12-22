@@ -24,7 +24,7 @@ import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
 import { applyVoiceAgents } from "./voice/agents.ts";
-import { readUvLock, systemInstallDeps, VoiceInstaller, voiceInstallProgress, voiceLayout } from "./voice/install.ts";
+import { readUvLock, systemInstallDeps, VoiceInstaller, voiceInstalled, voiceInstallProgress, voiceLayout } from "./voice/install.ts";
 import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
@@ -187,7 +187,7 @@ const tts = createTtsProvider(config.ttsProvider, {
 // Docker run keeps the host voice scripts and the setting-only rule.
 const npmInstall = installKind() === "npm";
 const voiceFiles = voiceLayout(runtimePaths().voice);
-const voiceSetting = new VoiceSetting(config.voiceSettingFile, npmInstall ? voiceFiles.installed : null);
+const voiceSetting = new VoiceSetting(config.voiceSettingFile, npmInstall ? () => voiceInstalled(voiceFiles) : null);
 async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
 	if (!npmInstall) return [];
 	const errors = await applyVoiceAgents(systemDeps(), systemContext(), voiceFiles, enabled);
