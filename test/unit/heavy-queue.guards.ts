@@ -126,8 +126,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			expect([text, times(q.heavyQueue(dir, snapshot, NOW)).ends]).toEqual([text, [[5, NOW + 20 * MIN, { runs: 2 }]]]);
 		}
 	}) },
-	{ name: "while mutation is exclusive, a mutation waiter waits for an empty pool and holds back the test behind it", run: ({ queue: q, schedule: s }) => inDir((dir) => {
-		// Follows the engine's EXCLUSIVE_KINDS (src/heavy-slot.ts); the empty list is a guard of schedule() in heavy-schedule.guards.ts.
+	{ name: "an older copy's exclusive waiter waits for an empty pool and holds back the test behind it", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		// Improvement 514 E: only a copy from before 514 E still waits to run alone; its exclusive-wait folder names the waiter.
+		mkdirSync(join(dir, "exclusive-wait"));
+		writeFileSync(join(dir, "exclusive-wait", "pid"), "31\n");
 		history(s, dir, 30);
 		s.writeRunOrder(join(dir, s.runOrderName(31)), { v: 1, key: "km", files: 3, passedBy: 0 });
 		const snapshot: HeavySnapshot = { holders: [holder(5, 10)], waiting: [wait(31, 6, { kind: "mutation", command: "bun run test:mutation" }), wait(32, 4)], ended: [] };

@@ -121,7 +121,7 @@ test("514 A: a real cancel by the owner ends the whole tree; a cancel from anoth
 	}
 }, 60_000);
 
-test("bug 571: SIGTERM to a waiting runner leaves no wait marker, exclusive-wait or end record; after a cancel the queued command starts", async () => {
+test("bug 571: SIGTERM to a waiting runner leaves no wait marker or end record; after a cancel the queued command starts", async () => {
 	const h = home();
 	try {
 		const first = start(h, ["run", "test", "--", "sh", "-c", 'echo "started $$"; exec sleep 60']);
@@ -129,7 +129,8 @@ test("bug 571: SIGTERM to a waiting runner leaves no wait marker, exclusive-wait
 		h.extra.push(Number((await first.out.waitFor(/started (\d+)/))[1]), Number((await second.out.waitFor(/started (\d+)/))[1]));
 		const mutation = start(h, ["run", "mutation", "--", "true"]);
 		await mutation.err.waitFor(/wait|대기/i);
-		expect(existsSync(join(h.slots, `.wait-${mutation.proc.pid}.json`)) && existsSync(join(h.slots, "exclusive-wait"))).toBe(true);
+		// Improvement 514 E: the mutation run waits for the full total of 2 and takes no exclusive-wait.
+		expect([existsSync(join(h.slots, `.wait-${mutation.proc.pid}.json`)), existsSync(join(h.slots, "exclusive-wait"))]).toEqual([true, false]);
 		mutation.proc.kill("SIGTERM");
 		expect(await mutation.proc.exited).toBe(143);
 		expect(readdirSync(h.slots).filter((name) => name.startsWith(".wait-") || name === "exclusive-wait" || name.startsWith(".end-"))).toEqual([]);

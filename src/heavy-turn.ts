@@ -87,7 +87,8 @@ function backfillWindow(holders: readonly Pick<Holder, "claimedAt" | "estimate">
 }
 
 /**
- * While an exclusive waiter exists, a non-exclusive waiter may start only when it is expected to end before the current
+ * Since improvement 514 E only a copy from before 514 E has an exclusive waiter (its exclusive-wait folder); this engine
+ * never waits to run alone. While such a waiter exists, another waiter may start only when it is expected to end before the current
  * holders do. The exclusive waiter cannot starve: it needs every slot free, which happens when the holders end, at the
  * end of the window W. A backfill run is expected to end inside W, so the window never grows past W; W only shrinks
  * as time passes, and at 0 nothing fits. An unknown holder or waiter never backfills, and an overrun only delays the

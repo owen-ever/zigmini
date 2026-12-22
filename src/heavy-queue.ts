@@ -4,7 +4,7 @@ import {
 	type Basis, commandEstimate, type DurationLine, type Estimate, type Holder, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule,
 	waiterOf,
 } from "./heavy-schedule.ts";
-import { EXCLUSIVE_KINDS, type HeavyHolder, type HeavySnapshot, type HeavyWait, isKind } from "./heavy-slots.ts";
+import { EXCLUSIVE_WAIT, type HeavyHolder, type HeavySnapshot, type HeavyWait, holdsAlone, isKind, slotOwner } from "./heavy-slots.ts";
 
 /**
  * Improvement 514: the waiting heavy commands in the order in which they get a free slot, read from the slot folder the
@@ -69,7 +69,11 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	const key = JSON.stringify([total, holders, ranked, [...order]]);
 	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };
 	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
-	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now, EXCLUSIVE_KINDS);
+	// Only a copy from before 514 E runs alone: its exclusive run (total-1 with total-2) and its waiter in exclusive-wait.
+	const waiter = slotOwner(join(dir, EXCLUSIVE_WAIT));
+	const alone = new Set([...snapshot.holders.filter(({ slots }) => holdsAlone(slots)).map(({ pid }) => pid),
+		...snapshot.waiting.filter(({ pid }) => pid === waiter).map(({ pid }) => pid)]);
+	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now, alone);
 	return {
 		total, capacity, ends: planned.ends, key, holders,
 		endBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),
