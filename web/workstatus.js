@@ -90,20 +90,65 @@ export function modelExtra(item) {
 	return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** Improvement 371: one use of a heavy command slot (`bun run heavy <kind>`) as the gateway reports it; null when malformed. */
-function parseHeavyUse(value) {
+/** Improvement 514: a time of the gateway's feed as it was sent, or null when it is not a time. */
+function feedTime(value) {
+	return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : null;
+}
+
+/**
+ * Improvement 514: what an expected time rests on: the number of past runs (a median needs one) or of changed files. Anything
+ * else is no basis.
+ */
+function parseBasis(value) {
+	if (!record(value)) return null;
+	if (Number.isInteger(value.runs) && value.runs >= 1) return { runs: value.runs };
+	return Number.isInteger(value.files) && value.files >= 0 ? { files: value.files } : null;
+}
+
+/**
+ * Improvement 514: the expected time of a use, under [name]. A gateway that does not send it, or sends another type, adds
+ * nothing (an older gateway); null says the gateway does not know the time; a basis stays only beside a time it knows.
+ */
+function parseEstimate(value, name) {
+	if (value[name] === null) return { [name]: null };
+	const at = feedTime(value[name]);
+	if (at === null) return {};
+	const basis = parseBasis(value.basis);
+	return basis ? { [name]: at, basis } : { [name]: at };
+}
+
+/** Improvement 514: what the gateway adds to a held use: its expected end and, once the command's input changed, when. */
+function heldExtras(value) {
+	const inputChangedAt = feedTime(value.inputChangedAt);
+	return inputChangedAt === null ? parseEstimate(value, "expectedEndAt") : { ...parseEstimate(value, "expectedEndAt"), inputChangedAt };
+}
+
+/** Improvement 514: what the gateway adds to a wait: its place in the queue (1 is next), its expected start and the operator's order. */
+function waitExtras(value) {
+	return {
+		...(Number.isInteger(value.position) && value.position >= 1 ? { position: value.position } : {}),
+		...parseEstimate(value, "expectedStartAt"),
+		...(value.prioritized === true ? { prioritized: true } : {}),
+	};
+}
+
+/**
+ * Improvement 371: one use of a heavy slot (`bun run heavy <kind>`) as the gateway reports it, with what [extras] reads for the
+ * list it is on (improvement 514); null when malformed.
+ */
+function parseHeavyUse(value, extras) {
 	if (!record(value) || typeof value.kind !== "string" || !value.kind) return null;
 	const text = (field) => (typeof field === "string" && field ? field : null);
 	const slots = Array.isArray(value.slots) ? value.slots.filter((slot) => typeof slot === "string" && slot) : [];
-	return { kind: value.kind, ...(slots.length > 0 ? { slots } : {}), command: text(value.command), startedAt: text(value.startedAt) };
+	return { kind: value.kind, ...(slots.length > 0 ? { slots } : {}), command: text(value.command), startedAt: text(value.startedAt), ...extras(value) };
 }
 
-/** Improvement 371: the heavy command slots a session holds and waits for; malformed uses are dropped, and none at all is null. */
+/** Improvement 371: the heavy slots a session holds and waits for; malformed uses are dropped, and none at all is null. */
 function parseHeavy(value) {
 	if (!record(value)) return null;
-	const uses = (list) => (Array.isArray(list) ? list.map(parseHeavyUse).filter((use) => use !== null) : []);
-	const holding = uses(value.holding);
-	const waiting = uses(value.waiting);
+	const uses = (list, extras) => (Array.isArray(list) ? list.map((use) => parseHeavyUse(use, extras)).filter((use) => use !== null) : []);
+	const holding = uses(value.holding, heldExtras);
+	const waiting = uses(value.waiting, waitExtras);
 	return holding.length + waiting.length > 0 ? { holding, waiting } : null;
 }
 
@@ -129,6 +174,16 @@ function parseItem(value) {
 }
 
 /**
+ * Improvement 514: how many heavy slots the gateway allows now, how many are in use and why the limit is what it is. The
+ * gateway sends it only while it sizes the slots itself; a malformed one is as if it had not been sent.
+ */
+function parseCapacity(value) {
+	if (!record(value) || typeof value.reason !== "string") return null;
+	const count = (field) => Number.isInteger(field) && field >= 0;
+	return count(value.total) && count(value.used) ? { total: value.total, used: value.used, reason: value.reason } : null;
+}
+
+/**
  * Protocol boundary: a malformed list is rejected, a malformed entry is dropped (a malformed slot is empty), unknown
  * keys stay compatible. A gateway without slots gets its first works in list order.
  */
@@ -139,7 +194,8 @@ export function parseWorkStatus(value) {
 	const works = Array.isArray(value.slots) ? source : source.filter((item) => item.kind === "work");
 	const slots = Array.from({ length: SLOT_COUNT }, (_, i) => (works[i]?.kind === "work" ? works[i] : null));
 	const queued = Number.isInteger(value.queued) && value.queued > 0 ? value.queued : 0;
-	return { rev: value.rev, items, slots, queued };
+	const heavyCapacity = parseCapacity(value.heavyCapacity);
+	return heavyCapacity ? { rev: value.rev, items, slots, queued, heavyCapacity } : { rev: value.rev, items, slots, queued };
 }
 
 export function createWorkStatus() {
@@ -194,17 +250,49 @@ export function relativeTime(iso, now) {
 	return t("workstatus.time.days", { count: Math.floor(seconds / 86400) });
 }
 
+/** Improvement 514: a feed time as the clock time of the viewer's zone, HH:MM. */
+function clockTime(iso) {
+	const at = new Date(iso);
+	return [at.getHours(), at.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+}
+
+/**
+ * Improvement 514: the expected end or start of a use, worded by [key]: the clock time with what it rests on, "no estimate"
+ * when the gateway does not know it, and null when the gateway says nothing about it (an older gateway).
+ */
+function estimateText(key, at, basis) {
+	if (at === undefined) return null;
+	if (at === null) return t("workstatus.heavy.noEstimate");
+	const time = t(key, { time: clockTime(at) });
+	if (!basis) return time;
+	return `${time} ${"runs" in basis ? t("workstatus.heavy.basis.runs", { count: basis.runs }) : t("workstatus.heavy.basis.files", { count: basis.files })}`;
+}
+
 /**
  * Improvement 371: one line for each heavy slot use in a card's detail, held slots first: the slots held (the kind without
- * them) or the kind waited for, then the command and when it started. What the gateway does not know is left out.
+ * them) or the kind waited for, then the command and when it started. Improvement 514: then what the gateway's feed adds. A
+ * held use gets its expected end and a changed input; a wait gets its place in the queue at the head of the line, its
+ * expected start and the operator's order. What the gateway does not know is left out.
  */
 export function heavyLines(heavy, now) {
 	if (!heavy) return [];
-	const line = (key, use, what) => t(key, { detail: [what, use.command, use.startedAt && relativeTime(use.startedAt, now)].filter(Boolean).join(" · ") });
+	const detail = (what, use, added) => [what, use.command, use.startedAt && relativeTime(use.startedAt, now), ...added].filter(Boolean).join(" · ");
 	return [
-		...heavy.holding.map((use) => line("workstatus.heavy.holding", use, use.slots?.join(", ") ?? use.kind)),
-		...heavy.waiting.map((use) => line("workstatus.heavy.waiting", use, use.kind)),
+		...heavy.holding.map((use) => t("workstatus.heavy.holding", { detail: detail(use.slots?.join(", ") ?? use.kind, use,
+			[estimateText("workstatus.heavy.end", use.expectedEndAt, use.basis), use.inputChangedAt && t("workstatus.heavy.inputChanged")]) })),
+		...heavy.waiting.map((use) => t(use.position ? "workstatus.heavy.waiting.position" : "workstatus.heavy.waiting", { position: use.position, detail: detail(use.kind, use,
+			[estimateText("workstatus.heavy.start", use.expectedStartAt, use.basis), use.prioritized && t("workstatus.heavy.prioritized")]) })),
 	];
+}
+
+/**
+ * Improvement 514: the capacity line of a detail: the heavy slots in use of the slots the gateway allows now, then why the limit
+ * is what it is. A reason this page has no text for (a newer gateway's) is left out.
+ */
+function capacityLine(capacity) {
+	const counts = t("workstatus.heavy.capacity", { used: capacity.used, total: capacity.total });
+	const reason = `workstatus.heavy.reason.${capacity.reason}`;
+	return Object.hasOwn(strings.en, reason) ? `${counts} · ${t(reason)}` : counts;
 }
 
 /**
@@ -216,8 +304,11 @@ export function heavyLines(heavy, now) {
 export function workStatusView(status, conversationTitles, now) {
 	const base = { publisher: null, slots: Array(SLOT_COUNT).fill(null), queued: 0, running: 0, caption: null };
 	if (!status.current) return { ...base, mode: "unavailable" };
-	const { items, slots, queued } = status.current;
+	const { items, slots, queued, heavyCapacity } = status.current;
 	if (items.length === 0 && slots.every((slot) => slot === null)) return { ...base, mode: "empty" };
+	const publisher = items.find((item) => item.kind === "session" && item.id === "main") ?? items.find((item) => item.kind === "session") ?? null;
+	// Improvement 514: the capacity line ends the detail of a row that holds or waits for a heavy slot, and of the main session.
+	const capacity = heavyCapacity ? [capacityLine(heavyCapacity)] : [];
 	const row = (item) => ({
 		key: `${item.kind}:${item.id}`,
 		id: item.id,
@@ -236,7 +327,7 @@ export function workStatusView(status, conversationTitles, now) {
 		modelText: item.kind === "work" ? modelLabel(item.model ?? null) : null,
 		modelExtra: item.kind === "work" ? modelExtra(item) : null,
 		heavy: item.heavy ?? null,
-		heavyLines: heavyLines(item.heavy, now),
+		heavyLines: [...heavyLines(item.heavy, now), ...(item.heavy || item === publisher ? capacity : [])],
 	});
 	const reports = new Map();
 	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
@@ -244,7 +335,6 @@ export function workStatusView(status, conversationTitles, now) {
 		const key = `work:${item.id}`;
 		if (item.kind === "work" && !reports.has(key)) reports.set(key, { key, reported: item.reported, slot: null });
 	}
-	const publisher = items.find((item) => item.kind === "session" && item.id === "main") ?? items.find((item) => item.kind === "session") ?? null;
 	const others = [...items.filter((item) => item !== publisher), ...slots.filter((slot) => slot !== null)];
 	const all = publisher ? [publisher, ...others] : others;
 	const latest = (others.length > 0 ? others : all).reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
@@ -493,7 +583,7 @@ function shotNodes(shot) {
 
 /**
  * Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region, with the
- * watcher's reason line, for a work its full model line, and a line for each heavy slot use under it.
+ * watcher's reason line, for a work its full model line, and its heavy lines (one for each use, then the capacity) under it.
  */
 function showTip(tip, region, g, node) {
 	if (!tip || !region) return;
@@ -593,7 +683,7 @@ function heavyMarkNode(mark, main) {
 	return g;
 }
 
-/** A row's heavy slot uses as the end of its spoken description; nothing without a use. */
+/** A row's heavy lines (its uses, then the capacity) as the end of its spoken description; nothing without a line. */
 function heavyText(row) {
 	return row.heavyLines.map((line) => `, ${line}`).join("");
 }

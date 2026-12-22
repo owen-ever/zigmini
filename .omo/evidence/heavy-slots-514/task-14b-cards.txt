@@ -1,0 +1,207 @@
+Improvement 514, todo 14, card lines part (14b): web work cards and their details.
+Branch feat/heavy-slots-514-t14b, base 2d3543a30. The settings switch and the tour of todo 14 are another executor's part.
+
+== Status ==
+Done: unit tests (red first, then green), type check, the mutation guards as normal tests against the unchanged source,
+the dry run of the heavy script.
+Open 1: the browser check has NOT run. Script: .omo/evidence/heavy-slots-514/task-14b-heavy.ts (slot kind: test). Until it
+runs, nothing here says how the lines look on the real page (wrapping, light and dark, phone width).
+Open 2: the mutation suite test/mutation/work-heavy-web.test.ts has NOT run (the orchestrator runs the suites after the merge).
+
+== What the page shows now ==
+The card face is unchanged: no new line, button or panel. The detail of a card changes. The detail is the tooltip, the spoken
+label of the card or of the main session's tag, and the list that assistive technology reads; all three take the same lines.
+- A held use: `헤비슬롯 사용 중: <slots, or the kind> · <command> · <time since it began> · 예상 끝 HH:MM (지난 N회 중간값) · 입력이 바뀜`.
+- A wait: `헤비슬롯 대기 N번째: <kind> · <command> · <time since the wait began> · 예상 시작 HH:MM (바뀐 파일 N개 기준) · 운영자 지정`.
+- English: `Using a heavy slot: ...`, `Waiting for a heavy slot, position N: ...`, `expected end`, `expected start`, `no estimate`,
+  `(median of the last N runs)`, `(from N changed files)`, `input changed`, `operator priority`.
+- A field the gateway does not send, or sends with another type: nothing new, and the old parts stay as they were (no empty
+  separator). A wait without a position reads `헤비슬롯 대기 중: <kind>`.
+- A time the gateway sends as null: `예상 없음` / `no estimate`, without a basis. A basis shows only beside a known time.
+- HH:MM is the clock time of the viewer's zone, two digits each, no date.
+- One capacity line `헤비슬롯 <used>/<total> · <reason>` ends the detail of every row that holds or waits and of the main
+  session. A reason word without a text here shows the counts alone.
+- Stall watch (src/work-watch.ts): the four texts that name the slot say `heavy slot` / `헤비슬롯`: the card note of a wait,
+  the card note and the alert line of a blocked wait, and the stall note. `heavy command` / `무거운 명령` for the command stays.
+
+== Screen brief (web/DESIGN.md is not one of my files, so the brief is here) ==
+Primary action: none. The detail only shows; the operator's order adjustment is shown, never made here.
+Priorities: 1) what the command does now (holds or waits, and its place), 2) when it should end or start and on what basis,
+3) the capacity and its reason.
+Left out on purpose: a queue panel, a "first" button, a progress bar, the time of the input change, the overtake count
+(`passedBy`), a capacity tag on the hub, a mark by colour alone.
+Layout: unchanged. No new element, class, colour or style rule; the lines reuse `ws-tip-note ws-tip-heavy`.
+
+== How I read the contract (question candidates for main) ==
+1. A held line keeps the slot names when the gateway sends them, as before (web/DESIGN.md section 5: "slots or kind"). I read
+   `<kind>` in the text table as the head of the existing detail, because the same table also leaves out the command and the time.
+2. "The details of the main card": the capacity line is part of the main session's lines. They show in the tooltip and the
+   spoken name of its tag when the main session has a use, and always in the list for assistive technology. Without a use the
+   hub has no tag (DESIGN.md: "Without a use nothing new is drawn"; with WebGL the SVG hub is hidden), so a sighted user then
+   sees the capacity on the cards that hold or wait. A hub detail without a use needs a new element, web/style.css and DESIGN.md.
+3. `heavyCapacity` counts only with `total` and `used` as integers of 0 or more and `reason` as a string. Otherwise it is absent.
+4. A basis counts with `runs` of 1 or more, or `files` of 0 or more. The English text keeps the contract's plural for N = 1.
+5. `passedBy` has no text in the contract: it is not shown and not kept.
+6. `inputChangedAt` that is null or not a time shows nothing.
+
+== Red (new tests on the unchanged code) ==
+Environment of every command below: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 (bug 97), in the worktree.
+$ bun test ./test/unit/work-status-web.test.ts   (exit 1)
+bun test v1.4.2 (744846f84)
+✗ guard (unmutated) heavy slot mark: the-feed-contract-fields-parse-on-their-own-list-and-a-wrong-type-is-absent
+    AssertionError: Expected values to be strictly deep-equal:
+✗ guard (unmutated) heavy slot mark: every-row-of-the-contract-text-table-reads-as-written-in-korean-and-english
+    AssertionError: ko: a held slot
+✗ guard (unmutated) heavy slot mark: a-feed-time-reads-as-the-local-clock-time-with-two-digits-and-no-date
+    AssertionError: 00:07
+✗ guard (unmutated) heavy slot mark: the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session
+    AssertionError: ko normal
+✗ guard (unmutated) heavy slot mark: the-detail-the-spoken-label-and-the-list-carry-the-same-lines-and-end-with-the-capacity
+    AssertionError: the main session's detail is its use, then the capacity
+✗ a feed time reads as the clock time of the viewer's zone, not as UTC (fixed zone Asia/Kolkata)
+    - "Using a heavy slot: test · expected end 14:05",
+    - "Waiting for a heavy slot, position 1: build · expected start 00:15",
+    + "Heavy command slot in use: test",
+    + "Waiting for a heavy command slot: build",
+ 22 pass
+ 6 fail
+Ran 28 tests across 1 file.
+(The 28 tests held one more new test, a key check of this dictionary. test/unit/ui-language.test.ts already checks every
+dictionary that way, so I removed it as a duplicate. The file has 27 tests now.)
+
+$ bun test ./test/unit/work-watch.test.ts   (exit 1)
+✗ the stall watch calls the slot a work waits for a heavy slot (헤비슬롯) in the card note, the stall note and the alert
+    error: ko      expected [1, 1, 2], received [0, 0, 0]
+    (the two reasons were already right: heavy_waiting, stall_slot_blocked)
+ 33 pass
+ 1 fail
+Ran 34 tests across 1 file.
+
+== Green (final tree) ==
+$ bun test ./test/unit/work-status-web.test.ts ./test/unit/work-watch.test.ts ./test/unit/heavy-start.test.ts ./test/unit/work-failed-card.test.ts ./test/unit/work-model-web.test.ts ./test/unit/work-state-line-web.test.ts   (exit 0)
+✓ guard (unmutated) heavy slot mark: the-feed-contract-fields-parse-on-their-own-list-and-a-wrong-type-is-absent
+✓ guard (unmutated) heavy slot mark: every-row-of-the-contract-text-table-reads-as-written-in-korean-and-english
+✓ guard (unmutated) heavy slot mark: a-feed-time-reads-as-the-local-clock-time-with-two-digits-and-no-date
+✓ guard (unmutated) heavy slot mark: the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session
+✓ guard (unmutated) heavy slot mark: the-detail-the-spoken-label-and-the-list-carry-the-same-lines-and-end-with-the-capacity
+✓ a feed time reads as the clock time of the viewer's zone, not as UTC (fixed zone Asia/Kolkata)
+✓ the stall watch calls the slot a work waits for a heavy slot (헤비슬롯) in the card note, the stall note and the alert
+ 79 pass
+ 0 fail
+Ran 79 tests across 6 files.
+
+$ bun test ./test/unit/heavy-start.test.ts ./test/unit/work-failed-card.test.ts ./test/unit/work-model-web.test.ts ./test/unit/work-state-line-web.test.ts ./test/unit/work-watch-retest.test.ts ./test/unit/work-watch-stall.test.ts ./test/unit/work-watch-verdict.test.ts ./test/unit/ui-language.test.ts   (exit 0)
+ 90 pass
+ 0 fail
+Ran 90 tests across 8 files.
+(Run after the code and the texts were in. The last three watch files and the dictionary file read nothing I changed after it.)
+
+$ bunx tsc --noEmit   (exit 0, no output; run again on the final tree)
+
+== New tests ==
+7 new cases: 5 mutation guards (test/unit/work-heavy-web.guards.ts) and 2 plain tests (the zone child in
+test/unit/work-status-web.test.ts, the stall watch term in test/unit/work-watch.test.ts). Guards: 5 of 7 = 71 percent.
+What the guards cover, in Korean and English where text is read:
+- every row of the text table (13 rows: held, held build, wait with and without a position, end and start with each basis,
+  unknown end and start, a start that is possible now, changed input, operator priority, a held use and a wait with every part);
+- each field on its own list, each wrong type per field, a field on the other list, a basis without a known time, `passedBy`;
+- the capacity line: nine reason words, five unknown words (two are names of properties every object has), a limit under the
+  use, a limit of 0, 16 absent or malformed capacities, and the line coming and going with the gateway's frames;
+- the tooltip on pointer and on focus, the spoken label and the list item carry the same lines; the main session's tag too; a
+  card and a main session without a use draw nothing new;
+- clock times: 00:07, 09:05, 12:00, 14:05, 23:59 and 00:30 of the next day.
+Time: the guards make their times from the local clock they want to read, so they give the same result in any zone. bun test
+runs in UTC, where a UTC clock would also pass; the zone child runs the page module with TZ=Asia/Kolkata (UTC+05:30) for that.
+I did not set TZ in the shared test process: bun test has no TZ value but runs in UTC, and deleting TZ after a change leaves
+the process in the system zone (probed: 8:35, then 14:5 in Kolkata, then 17:35 after the delete).
+
+== Mutation regions (listed, not run) ==
+test/unit/work-heavy-web.guards.ts MUTATION_REGIONS has 22 regions now, 12 of them new (feedTime, parseBasis, parseEstimate,
+heldExtras, waitExtras, parseCapacity and its use, clockTime, estimateText, capacityLine and the two lines of the view). The
+anchor of parseHeavyUse follows its new signature. Every anchor is found: enumerateMutants lists 106 candidates
+(22 + 1 draw regions, with the two numeric operators). I read the candidates of the new code against the guards. One had the
+same result as the code (deleting a last `return null;` of parseBasis: no value and null both mean "no basis"), so I rewrote
+that function without the statement; EQUIVALENT stays empty. No mutant was run.
+
+== Heavy script (for the orchestrator, kind test) ==
+env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run test --clean-env --limit 20 -- bun .omo/evidence/heavy-slots-514/task-14b-heavy.ts [output-folder]
+It starts the isolated inbox gateway of the fixtures (temp home, own ports, test engine, fake model), opens the real page in
+its own Aside tab (`aside repl`) and hands the page's own message handler one `work.status` frame with a stubbed feed. The
+page then draws it by its own path, so the server feed of todo 13 is not needed. 8 steps: Korean and English, 1440x900 and
+390x844, light and dark. Each step opens five details (holding, waiting with operator priority, no estimate, older gateway
+shape, main session), saves a PNG of each (40 files) and fails when a line differs from the line the page module gives for the
+same feed, is cut, overlaps another line or its own card, or leaves the region or the screen. It also checks the list for
+assistive technology, the viewport, the colour scheme, the page language, the restored viewport against a fresh tab, the
+unchanged active tab, and that every tab it opened is closed. Output: a new folder under TMPDIR, or the folder given; a folder
+inside the repository is refused. One JSON line; exit 1 on a failed step.
+Limits: only Aside is wired. If Aside fails, the script fails; no other browser is used instead. The detail is opened by a
+`pointerenter` event sent to the card, not by a moved pointer (the unit guards cover both triggers). A REPL that the 180 s
+limit kills before it prints its tab id leaves a tab the script cannot name; it then reports the failed step.
+
+$ bun .omo/evidence/heavy-slots-514/task-14b-heavy.ts --dry-run   (exit 0; no gateway, engine or browser)
+{"task":"improvement-514-todo-14b-heavy","dry":true,"ok":true,"failure":null, ... 15 steps, all ok}
+ok   ko, en: the stub feed passes the page's parser with its capacity
+ok   ko, en: each target has a line for each use and the capacity line, and the card without a use has none
+ok   the judge accepts a whole detail
+ok   the judge refuses a detail that did not open / other words / a cut line / overlapping lines / a detail outside the
+     region or the screen / a detail over its own card / a spoken label without the lines
+ok   20 programs (8 steps, the recovery and the page functions) parse
+ok   the page still hands frames to ws.onmessage, reports presence on pageshow and applies work.status frames
+ok   the output folder is outside the repository
+Type check of the script (tsconfig.json covers src, test and host only):
+$ bunx tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax .omo/evidence/heavy-slots-514/task-14b-heavy.ts   (exit 0)
+
+Lines of a sample feed, as the module words them (zone Asia/Seoul):
+ko  헤비슬롯 사용 중: test-1, total-1 · bun run test:all · 2시간 전 · 예상 끝 20:10 (지난 5회 중간값) · 입력이 바뀜
+ko  헤비슬롯 대기 2번째: mutation · bun run test:mutation · 1시간 전 · 예상 시작 20:25 (바뀐 파일 12개 기준) · 운영자 지정
+ko  헤비슬롯 사용 중: build-1, total-2 · bun run build · 2시간 전 · 예상 없음
+ko  헤비슬롯 4/4 · 메모리 압박
+en  Using a heavy slot: test-1, total-1 · bun run test:all · 2 hr ago · expected end 20:10 (median of the last 5 runs) · input changed
+en  Waiting for a heavy slot, position 2: mutation · bun run test:mutation · 1 hr ago · expected start 20:25 (from 12 changed files) · operator priority
+en  Heavy slots 4/4 · memory pressure
+
+== Accessibility (WCAG 2.2 AA) ==
+Contrast 1.4.3:           not probed. The lines reuse the existing muted detail style; no colour was added. Open: the captures.
+Focus 2.4.7:              unchanged. No new control; the cards and the main session's tag keep their focus rules.
+Target size 2.5.8:        N/A, no new target.
+Keyboard 2.1.1:           PASS by unit guard: focus opens the same lines as the pointer. Without a use the main session has no
+                          tag to focus (see reading 2).
+Reflow, text spacing:     open: the heavy script checks 390 px wide for a sideways scroll and cut lines. 320 px and the
+                          text-spacing settings are not probed.
+Dragging, sign-in, help:  N/A.
+State-stable controls:    N/A, no control.
+System and surfaces:      PASS: the diff has no style rule, class or colour (web/style.css is unchanged).
+Lighthouse was not run: it is a browser run, and this change adds text nodes to an existing tooltip and loads nothing new.
+
+== Adversarial classes ==
+Malformed input (feed fields): probed. Each field with wrong types, fields on the other list, a basis without a time, 16
+  malformed capacities, reason words that are property names of every object.
+Stale state (older gateway): probed. A feed without the new fields gives the old parts with the new words and no capacity
+  line; the capacity line goes when a frame without it comes.
+Misleading success output: probed. The judge of the browser script is run on a cut line, overlapping lines, other words and a
+  detail that did not open; a step without captures or with a tab left open fails; the zone child exists because UTC hides a
+  UTC clock.
+Races: ruled out. The new code is pure functions of one feed object; the page's 30 s redraw is the one timing in the browser
+  script, and a capture that it crossed is taken again once.
+Injection through feed text: ruled out. The lines reach the page as text content and as an attribute value, as before; no HTML
+  is built from them.
+Resource leak: ruled out for the change (no timer, listener or file). The browser script closes its tabs and its gateway in
+  `finally` and fails on a tab left open.
+Permission or security boundary: ruled out. Display only: no request, storage or control was added.
+Dirty worktree: `git status` before the commit listed only the files of this change.
+
+== Isolation and cleanup ==
+I ran no heavy command, started no gateway or engine and opened no browser tab.
+~/.zigmini before and after one run of the final test command, file names only, `data` and `heavy-slots` left out:
+FILES_BEFORE=338933 FILES_AFTER=338933 NEW_FILES=0.
+One scratch folder under TMPDIR for the time zone probe was removed in the same command (SCRATCH_REMOVED).
+
+== Outside my files (not changed) ==
+- web/DESIGN.md section 5 and a comment in web/style.css still describe the detail line as "slots or kind · command · relative
+  start" and say "heavy command slot".
+- test/unit/heavy-start.guards.ts builds the web line it expects from the slots, the command and the start only. When the
+  feed of todo 13 sends `expectedEndAt` (also as null) for that run, the web line gets the estimate part and those guards
+  need it in the expected line.
+- android/core/src/main/kotlin/dev/zigmini/core/strings/WorkStatusUiStrings.kt lines 34 and 35 still say the old words (todo 15).
+- web/workstatus.js had 771 lines before this change. The coding rules of this session ask for a split above 250 lines; a new
+  web file is outside the files of this brief.

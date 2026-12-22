@@ -312,15 +312,15 @@ const NOTE_UNCARDED: Text = { en: "The work waits for an answer, but no card is 
 const NOTE_SESSION_ACTIVE: Text = { en: "The engine still runs the work (a background wait)", ko: "엔진에서 작업이 계속됩니다(백그라운드 기다림)" };
 const NOTE_HEAVY: Readonly<Record<SlotFact["state"], Text>> = {
 	running: { en: "Heavy command running ({kind})", ko: "무거운 명령 실행 중({kind})" },
-	waiting: { en: "Waiting for a heavy command slot ({kind})", ko: "무거운 명령 슬롯을 기다리는 중({kind})" },
+	waiting: { en: "Waiting for a heavy slot ({kind})", ko: "헤비슬롯을 기다리는 중({kind})" },
 	ended: { en: "The heavy command ended ({kind}); waiting for the work to continue", ko: "무거운 명령이 끝났습니다({kind}). 작업이 이어 가기를 기다립니다" },
 	overdue: { en: "The heavy command ({kind}) ran past its time limit", ko: "무거운 명령({kind})이 시간 상한을 넘겼습니다" },
-	blocked: { en: "The slot the work waits for is held past its time limit ({kind})", ko: "작업이 기다리는 슬롯을 다른 명령이 상한을 넘겨 잡고 있습니다({kind})" },
+	blocked: { en: "The heavy slot the work waits for is held past its time limit ({kind})", ko: "작업이 기다리는 헤비슬롯을 다른 명령이 상한을 넘겨 잡고 있습니다({kind})" },
 };
 const STALL_NOTES: Readonly<Record<StallReason, Text>> = {
 	stall_slot_ended: { en: "The heavy command ended, but the work did not continue ({duration} without a record)", ko: "무거운 명령이 끝났는데 작업이 이어지지 않았습니다({duration} 동안 기록 없음)" },
 	stall_slot_overdue: { en: "The heavy command ran past its time limit ({duration} without a record)", ko: "무거운 명령이 시간 상한을 넘겼습니다({duration} 동안 기록 없음)" },
-	stall_slot_blocked: { en: "The slot it waits for is held past its time limit ({duration} without a record)", ko: "기다리는 슬롯이 시간 상한을 넘겨 잡혀 있습니다({duration} 동안 기록 없음)" },
+	stall_slot_blocked: { en: "The heavy slot it waits for is held past its time limit ({duration} without a record)", ko: "기다리는 헤비슬롯이 시간 상한을 넘겨 잡혀 있습니다({duration} 동안 기록 없음)" },
 	stall_unconfirmed: { en: "Stopped without a report, and an unconfirmed command holds back the status request ({duration} without a record)", ko: "보고 없이 멈췄는데, 수신을 확인하지 못한 명령이 있어 상태를 물을 수 없습니다({duration} 동안 기록 없음)" },
 	stall_outside_slot: { en: "No session record for {duration} outside a heavy command", ko: "무거운 명령 없이 {duration} 동안 세션 기록이 없습니다" },
 	stall_stopped: { en: "Stopped after a progress report; no session record for {duration}", ko: "진행 보고 뒤 멈췄고 {duration} 동안 세션 기록이 없습니다" },
@@ -328,7 +328,7 @@ const STALL_NOTES: Readonly<Record<StallReason, Text>> = {
 const STALL_WHY: Readonly<Record<StallReason, Text>> = {
 	stall_slot_ended: { en: "The heavy command ({kind}) ended at {ended} (exit {exit}), but the work did not continue.", ko: "무거운 명령({kind})이 {ended}에 끝났는데(종료 {exit}) 작업이 이어지지 않았습니다." },
 	stall_slot_overdue: { en: "The heavy command ({kind}) still runs past its time limit ({deadline}).", ko: "무거운 명령({kind})이 시간 상한({deadline})을 넘겨 아직 실행 중입니다." },
-	stall_slot_blocked: { en: "The work waits for a slot that another command ({kind}) holds past its time limit ({deadline}).", ko: "작업이 기다리는 슬롯을 다른 명령({kind})이 시간 상한({deadline})을 넘겨 잡고 있습니다." },
+	stall_slot_blocked: { en: "The work waits for a heavy slot that another command ({kind}) holds past its time limit ({deadline}).", ko: "작업이 기다리는 헤비슬롯을 다른 명령({kind})이 시간 상한({deadline})을 넘겨 잡고 있습니다." },
 	stall_unconfirmed: { en: "The work stopped without a report. It cannot be asked for its state: command {command} was not confirmed as received ({error}).", ko: "작업이 보고 없이 멈췄습니다. 명령 {command}의 수신을 확인하지 못해({error}) 작업에 상태를 물을 수 없습니다." },
 	stall_outside_slot: { en: "The engine says the work goes on, but no heavy command explains the quiet for {limit}.", ko: "엔진은 작업이 계속된다고 하지만, {limit} 동안 무거운 명령 없이 기록이 없습니다." },
 	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },

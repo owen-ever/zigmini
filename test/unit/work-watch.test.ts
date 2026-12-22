@@ -2,6 +2,7 @@ import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { HeavyHolder, HeavyWait } from "../../src/heavy-slots.ts";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
 import { setServerLanguage } from "../../src/server-text.ts";
@@ -146,6 +147,33 @@ test("the broken alert summary is made in the Korean UI language and the machine
 	expect(alert?.summary).toBe("작업 감시자 판정: 고장 (상태 보고 요청에 응답이 없습니다). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. " +
 		`게이트웨이가 운영자 확인함에 조치 카드(결정 ${String(card)})를 열었습니다. 운영자에게 따로 묻지 말고, 답이 ZGW_DECISION_COMMAND로 오면 그 답대로 처리하세요.`);
 	expect(alert?.details).toMatchObject({ verdict: "broken", reason: "status_request_unanswered" });
+});
+
+test("the stall watch calls the slot a work waits for a heavy slot (헤비슬롯) in the card note, the stall note and the alert", () => {
+	cleanups.push(() => setServerLanguage(() => "en"));
+	const t = setup();
+	const id = t.start();
+	const work = t.store.getWork(id);
+	if (!work) throw new Error("work missing");
+	const T0 = Date.now();
+	const at = (ms: number) => new Date(ms).toISOString();
+	const waiting: HeavyWait = { pid: 13, kind: "test", command: "bun run test:all", startedAt: at(T0), session: "waiter.jsonl", root: null };
+	const holder: HeavyHolder = { pid: 12, kind: "android", slots: ["android-1", "total-1"], command: "./android/build.sh test", startedAt: at(T0), claimedAt: at(T0),
+		session: "holder.jsonl", root: null, deadline: at(T0 + 60 * MIN) };
+	const judged = (now: number) => judge({
+		work, commands: t.store.listWorkCommands(id), updates: [], openDecisions: 0, ready: true, now,
+		live: { ...newLive(T0), streaming: false, stoppedAt: T0 + 1000, runStartedAt: T0, runObserved: true, lifecycle: { quiet: false, at: T0, state: "waiting_background" } },
+		stall: { recordAt: T0 + 2000, mine: { holding: [], waiting: [waiting], ended: [] }, holders: [holder] },
+	});
+	for (const [lang, term] of [["ko", "헤비슬롯"], ["en", "heavy slot"]] as const) {
+		setServerLanguage(() => lang);
+		const wait = judged(T0 + 40 * MIN);
+		const blocked = judged(T0 + 60 * MIN + DEFAULT_WATCH.slotGraceMs);
+		expect([wait.reason, blocked.reason]).toEqual(["heavy_waiting", "stall_slot_blocked"]);
+		const named = (text: string | undefined) => (text ?? "").toLowerCase().split(term).length - 1;
+		// The card note of the wait, the stall note, and in the alert both the reason and the state of the slot.
+		expect([named(wait.note), named(blocked.note), named(blocked.alert)], lang).toEqual([1, 1, 2]);
+	}
 });
 
 test("an unanswered status request is broken, alerts main once without changing the work, and a new run reverts it", () => {
