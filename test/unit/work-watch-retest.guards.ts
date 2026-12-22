@@ -120,6 +120,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(50, 60);
 		deepStrictEqual(w.alerts(work), [[50, "status_request_unanswered"]]);
 	}),
+	guard("bug 669: main received 'keep waiting' after the work ran again and stopped; the unanswered status request is a new breakage", (w) => {
+		const work = w.work();
+		const card = ranAfterKeepWaiting(w, work, false);
+		w.clock(125);
+		w.deliver(card);
+		w.every(125, 160);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [140, "status_request_unanswered"]], ["delivered", "pending"], 1]);
+	}),
+	guard("bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage", async (w) => {
+		const work = await w.connected();
+		ranAfterKeepWaiting(w, work, true);
+		w.clock(125);
+		await w.reconnect({ gateway: true });
+		w.every(125, 160);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [135, "status_request_unanswered"]], ["delivered", "pending"], 1]);
+	}),
+	guard("bug 669 pair: main received 'keep waiting' at once, the same run and stop alerts the same", (w) => {
+		const work = w.work();
+		ranAfterKeepWaiting(w, work, true);
+		w.every(125, 160);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[80, "no_activity"], [140, "status_request_unanswered"]], ["delivered", "pending"], 1]);
+	}),
+	guard("bug 670: a work that replied while the gateway was away closes its broken card as recovered", async (w) => {
+		const work = await brokenThenAway(w, (each) => w.line(each, "assistant", { stopReason: "stop" }));
+		deepStrictEqual([w.state(work), w.cards(work), w.alerts(work)], ["waiting/reported_waiting", ["work_broken_recovered"], [[5, "model_error"]]]);
+	}),
+	guard("bug 670 pair: an aborted reply written while the gateway was away is no recovery: it can be the cut of the run that broke", async (w) => {
+		const work = await brokenThenAway(w, (each) => w.line(each, "assistant", { stopReason: "aborted", errorMessage: "aborted" }));
+		w.every(30, 60);
+		deepStrictEqual(w.cards(work), ["pending"]);
+	}),
+	guard("bug 670 pair: a command written while the gateway was away is no recovery either", async (w) => {
+		const work = await brokenThenAway(w, (each) => w.line(each, "user"));
+		w.every(30, 60);
+		deepStrictEqual([w.state(work), w.cards(work)], ["broken/model_error", ["pending"]]);
+	}),
 	guard("bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it", async (w) => {
 		const work = await w.connected();
 		w.clock(1);
@@ -185,6 +221,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 const WATCH = "src/work-watch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));", lines: 1 },
+	{ file: WATCH, anchor: "const replies = entries.filter(", lines: 6 },
 	{ file: "src/store.ts", anchor: "if (!live) this.endInputWait(decision.workId", lines: 1 },
 	{ file: "src/work.ts", anchor: "if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions", lines: 1 },
 ];

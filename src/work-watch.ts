@@ -99,7 +99,10 @@ export interface Verdict {
 export interface Live {
 	observedSince: number;
 	lastActivityAt: number;
-	/** Bug 663: when this connection last saw a step of the work's own run (RUN_STEPS); null when it saw none. */
+	/**
+	 * Bug 663: when this connection last saw a step of the work's own run (RUN_STEPS); null when it saw none. Bugs 669, 670: also the newest
+	 * model reply a reconciliation read in the session record, which keeps a step from before a reconnect or from while the gateway was away.
+	 */
 	lastStepAt: number | null;
 	/** null until an event or a reconciliation tells; nothing is judged while it is null. */
 	streaming: boolean | null;
@@ -888,9 +891,15 @@ export class WorkWatcher {
 	entriesRead(workId: string, entries: readonly unknown[]): void {
 		if (!this.observing) return;
 		const live = this.live(workId);
+		const replies = entries.filter((entry): entry is { message: Record<string, unknown>; timestamp?: unknown } =>
+			record(entry) && entry.type === "message" && record(entry.message) && entry.message.role === "assistant");
+		// Bugs 669, 670: a model reply in the record is a step of the work's run, as its message events are, and it outlives a reconnect. An
+		// aborted one is not: the engine writes it when it cuts a run, also the stuck run a card is about.
+		const steppedAt = Date.parse(String(replies.filter((entry) => entry.message.stopReason !== "aborted").at(-1)?.timestamp));
+		if (steppedAt > (live.lastStepAt ?? -Infinity)) live.lastStepAt = steppedAt;
 		const error = live.lastError;
-		const reply = entries.filter((entry) => record(entry) && entry.type === "message" && record(entry.message) && entry.message.role === "assistant").at(-1);
-		if (error === null || !record(reply) || !record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;
+		const reply = replies.at(-1);
+		if (error === null || !reply || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;
 		this.endError(workId, live);
 	}
 
@@ -1219,9 +1228,13 @@ export class WorkWatcher {
 		return card && this.covers(work, card) ? asked.seq : judged.seq;
 	}
 
-	/** Bug 597: an unanswered card covers its breakage; an answered or deleted one covers it until the work shows life again. */
+	/**
+	 * Bug 597: an unanswered card covers its breakage; an answered or deleted one covers it until the work shows life again. Bug 669: "again"
+	 * counts from the operator's answer (its operation), not from main's receipt of it, which can come after the work ran and stopped again.
+	 */
 	private covers(work: WorkItem, card: Decision): boolean {
-		return unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED && !this.alive(work, Date.parse(card.updatedAt)));
+		return unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED &&
+			!this.alive(work, Date.parse(this.store.latestDecisionOperation(card.id)?.ts ?? card.updatedAt)));
 	}
 
 	private alert(work: WorkItem, verdict: Verdict): void {
