@@ -1769,7 +1769,8 @@
   - 실행마다 같은 글자로 찾아 같은 위험이 있음(추정, 재현 안 함): `test/contract/scheduled-runs.contract.test.ts:239`의 `pgrep -f zgw-sched-`는 실행마다 같은 글자로 모든 일정 스크립트를 찾습니다. 이 명령은 `/bin/sh -c`로 돕니다(`:194-195`). `:202`와 `:239`를 감싼 셸의 명령줄에도 `zgw-sched-`가 들어 있습니다. 그래서 동시에 도는 다른 실행의 셸이나 일정 스크립트가 잡히면 `anySchedulerScript`가 비지 않아(`:241`) 실패할 수 있습니다. 이 시험은 신호를 보내지 않고 검사만 합니다.
   - 고정 포트(추정, 이번 실패와는 무관): 같은 정리 시험은 고정 포트 18640~18645(`scripts/fresh-install-check.ts:46`, `:271`)도 `busyPorts`로 봅니다(`:506-508`, `:524`). 같은 맥에서 실제 새 설치 확인(`bun scripts/fresh-install-check.ts`, 릴리스 게이트)이 돌고 있으면 포트가 남은 것으로 보고 실패할 수 있습니다.
   - 첫 줄만 쓰는 검색(확인 안 함): `test/fixtures/attachments/documents/resource-supervision.ts:16`은 `pgrep -f <helper 실행 파일 경로>`의 첫 줄을 자기 helper로 씁니다. 실행 파일 경로가 실행끼리 같으면 다른 실행의 helper를 잡을 수 있습니다. 경로가 실행마다 다른지는 확인하지 않았습니다.
-  - 실행마다 고유한 글자(임시 폴더, 난수 표시)로 찾아 이 문제가 없는 곳: `test/unit/android-build-lock.guards.ts:243-246`(임시 폴더), `test/contract/daemon-compile-cache.contract.test.ts:36`, `test/unit/mutation-safe.test.ts:92`·`:113`, `test/unit/mutation-runner.guards.ts:125-150`, `test/e2e/web-onboarding.ts:385`, `test/contract/agent-tool-registry.contract.test.ts:181` 등 임시 폴더로 거르는 `ps` 검사, `test/contract/forced-takeover.contract.test.ts:22-25`.
+  - 실행마다 고유한 글자(임시 폴더, 난수 표시)로 찾아 이 문제가 없는 곳: `test/unit/android-build-lock.guards.ts:243-246`(임시 폴더), `test/contract/daemon-compile-cache.contract.test.ts:36`, `test/unit/mutation-safe.test.ts:92`·`:113`, `test/unit/mutation-runner.guards.ts:125-150`, `test/e2e/web-onboarding.ts:385`, `test/contract/agent-tool-registry.contract.test.ts:181` 등 임시 폴더로 거르는 `ps` 검사.
+  - 바로잡음(2026-12-22, 작업 dc85c7d6): 처음 기록은 `test/contract/forced-takeover.contract.test.ts:22-25`도 바로 위 "이 문제가 없는 곳"에 넣었습니다. 이 분류는 틀렸습니다. 그 검사는 실행마다 같은 표식 `FT_LATE_BG`로 맥 전체를 찾으므로, 다른 실행의 프로세스를 셉니다(버그 684, 재현으로 확인). 버그 684 수정에서 실행 번호를 붙인 표식으로 바꿨습니다.
 - **영향:** 겹친 두 작업이 모두 `test:all`(약 80분)을 한 번 더 돌렸습니다. 무거운 명령 슬롯은 test 종류를 동시에 2개까지 허용하므로(`host/heavy-slot.ts:57-58`, `KIND_CAPS` test 2, `TOTAL_CAP` 2) 같은 일이 다시 생길 수 있습니다.
 - **고칠 방향 후보:**
   1. 시험이 실행마다 고유한 번호와 폴더를 씁니다. 예: `isRunId`를 통과하는 난수 14자리, 그리고 `layout`의 두 번째 인자로 임시 `qaRoot`를 줌. 위험: 다른 실행의 `pgrep`는 검색어가 달라 잡히지 않지만, 고정 포트 검사(위)는 그대로 남습니다. 시험만 고치므로 `--cleanup`의 검색 방식(2)은 그대로입니다.
@@ -2246,7 +2247,17 @@
   - 버그 644(같은 맥의 `test:all` 겹침에서 fresh-install-check가 다른 실행의 `pgrep`를 잡음)와 같은 종류입니다. 시험 파일과 표식이 달라 따로 적습니다. 644 기록은 `forced-takeover.contract.test.ts:22-25`를 "실행마다 고유한 글자로 찾아 이 문제가 없는 곳"으로 분류했습니다. 그러나 표식 `FT_LATE_BG`는 실행마다 같으므로 이 분류는 맞지 않습니다(이번 재현으로 확인).
   - 버그 633(forced-takeover 사례 2의 `not_continuable` 들쭉날쭉 실패)과는 다른 문제입니다. 633은 하위 작업 다시 연결(사례 2)이고, 이번 실패는 배경 작업 정지 확인(사례 3, `:133`)입니다.
   - 버그 270(시간 한도 시험 분리)은 시간 때문에 실패하는 시험을 다룹니다. 이번 실패는 프로세스 이름 겹침이라 그 목록으로 해결되지 않습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 dc85c7d6, 운영자 결정 2026-12-22 "지금 고치기", 후보 1):** 시험 코드만 고쳤습니다. 제품 코드(`src/`)는 바꾸지 않았습니다.
+  1. 표식마다 실행 번호를 붙입니다. 번호는 실행마다 새로 뽑는 9자리 난수입니다(`runId`, 새 파일 `test/fixtures/process-markers.ts`). agent-terminal-handles는 `t13-tick-<번호>`, `sleep 40.<번호>`, `sleep 41.<번호>`, `sleep 42.<번호>`를 씁니다. forced-takeover는 `FT_BG_LATE_<번호>`를 씁니다. 시험이 `FT_BG <표식>`으로 표식을 넘기면, 시험 모델이 그 표식으로 배경 명령을 띄웁니다.
+  2. 세는 범위는 전처럼 맥 전체입니다. 그래서 시험이 띄운 프로세스가 실행 트리 밖에 남아도 누수로 잡습니다. 후보 2(`owned-processes.py`)는 작업 폴더가 시험 폴더 안인 프로세스와 그 자손만 봅니다. 이 방식으로 세면 그 밖에 남은 프로세스를 놓칠 수 있어 쓰지 않았습니다.
+  3. `processesNaming`은 `test/fixtures/process-markers.ts`로 옮겼고, forced-takeover에 따로 있던 같은 함수는 지웠습니다.
+  4. 두 시험은 다른 실행의 표식을 가진 프로세스를 함께 띄웁니다. 표식이 다시 실행마다 같아지면, 겹친 실행이 없어도 시험이 바로 실패합니다.
+  5. 새 표식에는 옛 표식 글자가 들어 있지 않습니다. 그래서 옛 코드로 도는 다른 작업의 `test:all`과 겹쳐도 서로 세지 않습니다.
+  - 고치기 전(확인됨, origin/dev `481993b3`): agent-terminal-handles 두 실행 동시는 두 실행 모두 4개씩 실패했습니다. 실패한 줄은 `:120`, `:147`, `:153`과 `:206` 또는 `:221`이고, 모두 1개여야 할 프로세스를 2개로 셌습니다. forced-takeover 20초 어긋난 두 실행은 먼저 시작한 실행이 `:133`에서 실패했습니다.
+  - 고친 뒤(확인됨): 두 파일 단독 통과, agent-terminal-handles 두 실행 동시 통과, forced-takeover 20초 어긋난 두 실행 통과.
+  - 누수 감지(확인됨): 시험 사본에 결함을 하나씩 넣은 4건이 모두 해당 검사 줄에서 실패했습니다. 결함은 셸을 끄지 않음, 트리 밖 프로세스가 남음(두 파일 각각), 배경 명령에 이 실행의 표식이 없음입니다. 마지막 경우는 다른 실행의 프로세스가 돌고 있어도 "1개 이상" 검사가 실패합니다. 전에는 이 검사가 다른 실행 때문에 통과할 수 있었습니다.
+- **담당:** 작업 dc85c7d6. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
+- **수정 근거:** `.omo/evidence/ps-marker-684-dc85c7d6/README.md`.
 - **근거:** 파일:줄은 origin/dev `0fdc3adfa` 기준입니다.
   - `.omo/evidence/stall-watch-668-676-29415ff1/test-all-a313c4958.txt:1-3`(시작 시각, 동시 실행), `:58-66`(실패 3개와 실패 줄), `README.md:41-47`.
   - 같은 폴더의 `qa-t13-forced-takeover-check.txt`(단독 9/0, 동시 두 실행 5개·4개 실패), `forced-takeover-offset-check.txt`(단독 5/5, 어긋난 시작 3번 모두 먼저 실행 `:133` 실패).
