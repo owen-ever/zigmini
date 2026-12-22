@@ -48,3 +48,17 @@ bunx tsc --noEmit: exit 0
 REAL CALL on this Mac:
 {"logicalCores":14,"cpu":{"idleMs":39711981270,"totalMs":48372263560},"memBytes":25769803776,"pressureLevel":1,"availableBytes":7718977536,"swapUsedBytes":714279485.44,"diskFreeBytes":167296618496}
 CPU use over 3 s 14%
+
+FULL HOUR (added when the measurement ended)
+samples: 240, 2026-12-22T10:06:10.356Z to 2026-12-22T11:06:02.693Z (every 15 s, all with waiting commands: false, waiting 0 to 11)
+min / median / p90 / max
+  load1 4.7 / 13.4 / 24.1 / 29.3
+  CPU use % 13 / 55 / 69 / 84
+  available GiB 4.4 / 7.0 / 8.1 / 9.9
+  swap GiB 0.7 / 1.1 / 1.4 / 1.5
+  one full test run: cores 0.0 / 0.8 / 1.9 / 8.0, memory MiB 126 / 1243 / 2799 / 6573
+samples with a load over 0.9 x cores: 136, of these with a CPU use over 90%: 0
+total by the load average (before): 1(cpu_busy) x2, 1(normal) x11, 1(cpu_busy) x11, 1(memory_pressure) x1, 1(cpu_busy) x48, 1(normal) x6, 1(memory_pressure) x2, 1(normal) x2, 1(cpu_busy) x30, 1(normal) x11, 1(cpu_busy) x10, 1(memory_pressure) x1, 1(cpu_busy) x1, 1(memory_pressure) x1, 1(cpu_busy) x2, 1(normal) x10, 1(memory_pressure) x1, 1(normal) x4, 1(cpu_busy) x3, 1(memory_pressure) x5, 1(cpu_busy) x1, 1(normal) x2, 1(memory_pressure) x4, 1(normal) x23, 1(cpu_busy) x16, 1(normal) x24, 1(cpu_busy) x3, 1(normal) x4, 1(cpu_busy) x1
+total by the CPU use (after): 2(normal) x4, 3(normal) x4, 4(normal) x16, 3(memory_pressure) x1, 3(normal) x4, 4(normal) x50, 3(memory_pressure) x1, 2(memory_pressure) x1, 2(normal) x18, 3(normal) x16, 4(normal) x19, 3(memory_pressure) x1, 3(normal) x1, 2(memory_pressure) x1, 2(normal) x4, 3(normal) x8, 2(memory_pressure) x1, 2(normal) x7, 1(memory_pressure) x5, 1(normal) x3, 1(memory_pressure) x4, 1(normal) x15, 2(normal) x4, 3(normal) x4, 4(normal) x48
+
+The replay is open loop: the samples come from a Mac that ran at most two heavy commands, so they do not show the load of three or four. The new policy went to one slot only for memory pressure, never for the CPU.
