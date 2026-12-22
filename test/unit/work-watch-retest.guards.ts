@@ -192,6 +192,57 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const stored = w.store.getWork(work.id)!;
 		deepStrictEqual([stored.status, stored.statusReason], ["unknown", "omo_disconnected"]);
 	}),
+	guard("bug 673: an engine wait that starts and ends again and again with no record wakes main ten minutes after the first end", (w) => {
+		const works = (["lifecycle", "children"] as const).map((source) => ({ source, work: w.work(`work-${source}`) }));
+		for (const { work } of works) w.turn(work, "waiting_human", { report: "progress" });
+		w.every(1, 60, (minute) => {
+			if (minute % 9 === 0) for (const { source, work } of works) waitOnce(w, work, source);
+		});
+		for (const { work } of works) deepStrictEqual(w.alerts(work), [[19, "stall_stopped"]]);
+	}),
+	guard("bug 673 pair: a work that left a record after the first wait gets its ten minutes again from the next end", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_human", { report: "progress" });
+		w.every(1, 34, (minute) => {
+			if (minute === 9 || minute === 25) waitOnce(w, work, "lifecycle");
+			if (minute === 15) w.line(work, "assistant");
+		});
+		deepStrictEqual(w.alerts(work), []);
+		w.every(35, 60);
+		deepStrictEqual(w.alerts(work), [[35, "stall_stopped"]]);
+	}),
+	guard("bug 673 pair: a record at the very minute a wait ends counts as the work waking, so the next end gives its ten minutes again", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_background", { report: "progress", background: TERMINAL });
+		w.every(1, 21, (minute) => {
+			if (minute === 5) { w.line(work, "assistant"); w.lifecycle(work, "waiting_human"); }
+			if (minute === 12) waitOnce(w, work, "lifecycle");
+		});
+		deepStrictEqual(w.alerts(work), []);
+		w.every(22, 40);
+		deepStrictEqual(w.alerts(work), [[22, "stall_stopped"]]);
+	}),
+	guard("bug 673: heavy commands of a sub-task do not hold off the breakdown of its parent's quiet run", (w) => {
+		const work = w.work();
+		w.event(work, "agent_start");
+		w.every(1, 60, (minute) => {
+			if (minute % 40 === 1) w.hold(100 + minute, "test", { session: "child.jsonl", root: work.sid });
+			if (minute % 40 === 30) w.end(100 + minute - 29);
+		});
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[30, "no_activity"]], ["pending"]]);
+	}),
+	guard("bug 673 pair: a parent inside a tool call may wait for its sub-task, so the sub-task's heavy command still explains the quiet", (w) => {
+		const work = w.work();
+		w.event(work, "agent_start");
+		w.event(work, "tool_execution_start", { toolCallId: "t", toolName: "task" });
+		w.every(1, 100, (minute) => {
+			if (minute === 1) w.hold(101, "test", { session: "child.jsonl", root: work.sid });
+			if (minute === 30) w.end(101);
+		});
+		deepStrictEqual([w.state(work), w.alerts(work)], ["unresponsive/no_activity", []]);
+		w.every(101, 110);
+		deepStrictEqual(w.alerts(work), [[110, "no_activity"]]);
+	}),
 	guard("bug 675: a git guard card that a recheck closes as expired ends the work's wait for input, so its stop is judged", (w) => {
 		const work = w.work();
 		const card = w.store.createDecision({ ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.path,
@@ -220,8 +271,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 const WATCH = "src/work-watch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: WATCH, anchor: "const inTool = tools.length > 0", lines: 1 },
+	{ file: WATCH, anchor: "const heavy = inTool ? input.stall", lines: 1 },
 	{ file: WATCH, anchor: "const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));", lines: 1 },
 	{ file: WATCH, anchor: "const replies = entries.filter(", lines: 6 },
+	{ file: WATCH, anchor: "private waitEnded(workId: string" },
 	{ file: "src/store.ts", anchor: "if (!live) this.endInputWait(decision.workId", lines: 1 },
 	{ file: "src/work.ts", anchor: "if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions", lines: 1 },
 ];

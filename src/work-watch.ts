@@ -134,7 +134,10 @@ export interface Live {
 	 * observed it; null while unread.
 	 */
 	lifecycle: { readonly quiet: boolean; readonly at: number; readonly state?: string } | null;
-	/** Bugs 646, 651: when this connection saw the engine's wait (engineActive) end; the work gets its time to wake from then. */
+	/**
+	 * Bugs 646, 651: when this connection saw the engine's wait (engineActive) end; the work gets its time to wake from then. Bug 673: the
+	 * first end since the work's last record, so waits that start and end again with no record in between give that time only once.
+	 */
 	waitEndedAt: number | null;
 }
 
@@ -440,8 +443,8 @@ function heavyEnd(stall: StallFacts | undefined): number {
  * the engine writes by itself (bug 645), so one quiet period keeps one start (and one wake key); without it, the last engine event
  * this connection observed or its start.
  */
-function lastRecord(live: Live, stall: StallFacts | undefined): number {
-	return stall?.recordAt ?? Math.max(live.lastActivityAt, live.observedSince);
+function lastRecord(live: Live, recordAt: number | null | undefined): number {
+	return recordAt ?? Math.max(live.lastActivityAt, live.observedSince);
 }
 
 /** Work 567c0b80: what the work's heavy slot runs say about its quiet session. */
@@ -488,7 +491,7 @@ type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_block
 function stallJudge(input: JudgeInput, config: WatchConfig, owes: "lifecycle" | "progress" | "none"):
 	{ readonly verdict: Verdict } | { readonly held: SlotFact | null; readonly next: number } {
 	const { live, now } = input;
-	const record = lastRecord(live, input.stall);
+	const record = lastRecord(live, input.stall?.recordAt);
 	const slot = slotFact(input.stall, record, now, config.slotGraceMs);
 	const quietAt = record + config.stallMs;
 	const waited = waitEnd(input);
@@ -598,14 +601,18 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		if (children > 0 && runStart !== null && live.stoppedAt !== null && now < runStart + config.childHoldMs) {
 			return childWait(runStart + config.childHoldMs);
 		}
-		// Bug 647: the end of a heavy run is activity of the tool call that ran it, and its end event can come after this judgement.
-		const quietFrom = Math.max(live.lastActivityAt, live.observedSince, heavyEnd(input.stall));
 		const tools = [...live.openTools.values()];
 		// A run already under way when observation began may have a tool call open that no event announced.
-		const allowed = tools.length > 0 || !live.runObserved ? config.toolQuietMs : config.unresponsiveMs;
+		const inTool = tools.length > 0 || !live.runObserved;
+		const allowed = inTool ? config.toolQuietMs : config.unresponsiveMs;
+		// Bug 673: a heavy run explains the quiet only while the work is inside a tool call, which runs one or waits for a sub-task that does.
+		// A quiet model call waits for no heavy run, so the runs of its sub-tasks must not hold off its breakdown.
+		const heavy = inTool ? input.stall : undefined;
+		// Bug 647: the end of a heavy run is activity of the tool call that ran it, and its end event can come after this judgement.
+		const quietFrom = Math.max(live.lastActivityAt, live.observedSince, heavyEnd(heavy));
 		// Work 567c0b80: a heavy slot run of the work, or its wait for a slot, explains a quiet tool call until the run's deadline. Bug 647:
 		// also once the deadline passed, so the work is unresponsive from there and broken only brokenAfterMs later.
-		const slot = slotFact(input.stall, lastRecord(live, input.stall), now, config.slotGraceMs);
+		const slot = slotFact(heavy, lastRecord(live, input.stall?.recordAt), now, config.slotGraceMs);
 		const unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== "ended" ? slot.until : -Infinity);
 		const brokenAt = unresponsiveAt + config.brokenAfterMs;
 		const evidence = { signal: "no_activity", last_activity_at: iso(quietFrom), open_tools: tools.map((tool) => tool.name), observed_since: iso(live.observedSince) };
@@ -719,7 +726,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	const unconfirmed = commands.find((candidate) => UNSETTLED.has(candidate.delivery));
 	if (unconfirmed) {
 		const wakeAt = Math.max(requestAt, Date.parse(unconfirmed.createdAt) + config.reportResponseMs);
-		if (now >= wakeAt) return stallVerdict(input, config, "stall_unconfirmed", lastRecord(live, input.stall), null, unconfirmed);
+		if (now >= wakeAt) return stallVerdict(input, config, "stall_unconfirmed", lastRecord(live, input.stall?.recordAt), null, unconfirmed);
 		return { state: "unknown", reason: "stopped", since: requestFrom, next: wakeAt };
 	}
 	if (now >= requestAt) {
@@ -845,7 +852,7 @@ export class WorkWatcher {
 		const previousFailures = live.compactionFailures;
 		const previousError = live.lastError;
 		this.pendingCompaction = null;
-		const changed = this.apply(live, event, now);
+		const changed = this.apply(workId, live, event, now);
 		this.keepError(workId, live, previousError);
 		const described = this.pendingCompaction ? this.emitCompaction(workId, event, this.pendingCompaction) : null;
 		if (previousFailures !== live.compactionFailures) {
@@ -923,7 +930,7 @@ export class WorkWatcher {
 	}
 
 	/** Folds one event into the live signals; true when it can change a verdict by itself. */
-	private apply(live: Live, event: OmoEvent, now: number): boolean {
+	private apply(workId: string, live: Live, event: OmoEvent, now: number): boolean {
 		switch (event.type) {
 			case "agent_start":
 				live.streaming = true;
@@ -984,23 +991,23 @@ export class WorkWatcher {
 				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : say(ERROR_LABELS.retry_exhausted), at: now };
 				return true;
 			case "session_lifecycle":
-				return this.setLifecycle(live, event.lifecycle, now);
+				return this.setLifecycle(workId, live, event.lifecycle, now);
 			case "extension_event":
 				if (event.name !== "omo.task.updated" || !record(event.data) || !Array.isArray(event.data.tasks)) return false;
-				return this.setChildren(live, event.data.tasks, now);
+				return this.setChildren(workId, live, event.data.tasks, now);
 			default:
 				return false;
 		}
 	}
 
 	/** Counts the running sub-tasks of a task list and keeps their models; true when the count or a model changed. */
-	private setChildren(live: Live, tasks: readonly unknown[], now: number): boolean {
+	private setChildren(workId: string, live: Live, tasks: readonly unknown[], now: number): boolean {
 		const wasActive = engineActive(live);
 		const active = tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
 		const models = runningChildModels(tasks);
 		const before = live.children;
 		live.children = { active, models, at: now };
-		if (wasActive && !engineActive(live)) live.waitEndedAt = now;
+		if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now);
 		return before?.active !== active || JSON.stringify(before.models) !== JSON.stringify(models);
 	}
 
@@ -1008,21 +1015,30 @@ export class WorkWatcher {
 	 * Agent isolation todo 18: keeps a readable lifecycle snapshot as the latest; true when it is quiet, the only evidence that can close a
 	 * cancel, or when its state changed, which can change the stall rules (work 567c0b80).
 	 */
-	private setLifecycle(live: Live, lifecycle: unknown, now: number): boolean {
+	private setLifecycle(workId: string, live: Live, lifecycle: unknown, now: number): boolean {
 		const quiet = ownedQuiet(lifecycle);
 		if (quiet === null) return false;
 		const before = live.lifecycle?.state;
 		const wasActive = engineActive(live);
 		const { state } = lifecycle as { readonly state: string };
 		live.lifecycle = { quiet, at: now, state };
-		if (wasActive && !engineActive(live)) live.waitEndedAt = now;
+		if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now);
 		return quiet || before !== state;
+	}
+
+	/**
+	 * Bugs 646, 651: the engine's wait ended, so the work gets its time to wake from now. Bug 673: once per quiet period. An end with no record
+	 * of the work since the kept one keeps that one, or waits that start and end again and again with nothing recorded hold main off for good.
+	 */
+	private waitEnded(workId: string, live: Live, now: number): void {
+		const work = this.store.getWork(workId);
+		if (live.waitEndedAt === null || live.waitEndedAt <= lastRecord(live, work ? this.recordAt(work) : null)) live.waitEndedAt = now;
 	}
 
 	/** Agent isolation todo 18: the lifecycle a state read returned (the work router reads one after each Stop receipt and at reconcile). */
 	lifecycle(workId: string, lifecycle: unknown): void {
 		if (!this.observing) return;
-		if (this.setLifecycle(this.live(workId), lifecycle, this.clock())) this.schedule();
+		if (this.setLifecycle(workId, this.live(workId), lifecycle, this.clock())) this.schedule();
 	}
 
 	/**
@@ -1044,7 +1060,7 @@ export class WorkWatcher {
 	/** OMO's child-task list answered at a bind (bug 282, F3 F-1): sets the count like `omo.task.updated`, not activity. */
 	childTasks(workId: string, tasks: readonly unknown[]): void {
 		if (!this.observing) return;
-		if (this.setChildren(this.live(workId), tasks, this.clock())) this.schedule();
+		if (this.setChildren(workId, this.live(workId), tasks, this.clock())) this.schedule();
 	}
 
 	/** Bug 453: a state read listed these waiting requests without a gateway card (empty: none). */
@@ -1116,10 +1132,15 @@ export class WorkWatcher {
 	private stallFacts(work: WorkItem): StallFacts {
 		const snapshot = this.hooks.heavySlots?.() ?? { holders: [], waiting: [], ended: [] };
 		return {
-			recordAt: this.hooks.sessionActivityAt ? this.hooks.sessionActivityAt(work.sessionPath) : this.activity.lastActivityAt(work.sessionPath),
+			recordAt: this.recordAt(work),
 			mine: heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id),
 			holders: snapshot.holders,
 		};
+	}
+
+	/** Bug 645: the last activity in the work session file (ms), null when unknown. */
+	private recordAt(work: WorkItem): number | null {
+		return this.hooks.sessionActivityAt ? this.hooks.sessionActivityAt(work.sessionPath) : this.activity.lastActivityAt(work.sessionPath);
 	}
 
 	/** Coalesces triggers in one tick into one evaluation. */
