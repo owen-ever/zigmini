@@ -21,7 +21,7 @@
 | 계약 시험 `accounts-relogin` 브라우저, 2.1.321 출력 | 주소와 예비 코드 질문 나옴 | 나옴 |
 | 같은 시험, 2.1.351 출력 | 주소만 나오고 예비 코드 질문 없음(실패) | 나옴 |
 
-- 파일: `contract-before-rev21.txt`(5 통과, 2 실패), `contract-after-rev22.txt`(7 통과), `unit-after-rev22.txt`(단위 59 통과).
+- 파일: `contract-before-rev21.txt`(5 통과, 2 실패), `contract-after-rev22.txt`(7 통과), `contract-after-rev23.txt`(번들을 원본으로 둔 판, 7 통과), `unit-after-rev22.txt`(단위 59 통과), `unit-after-rev23.txt`(번들을 원본으로 둔 판, 단위 63 통과).
 - 계약 시험은 가짜 Claude Code CLI(`test/fixtures/fake-claude-cli.ts`)를 `CLAUDE_CODE_EXECUTABLE`로 씁니다. 실제 CLI, 브라우저, Claude 서버에는 닿지 않습니다.
 
 ## 실제 Claude Code 2.1.351 격리 확인
@@ -29,7 +29,7 @@
 - 방법: 계약 하네스와 실제 게이트웨이(`bun src/main.ts`)를 격리 홈과 빈 포트로 띄웠습니다. 브리지에는 운영 브리지와 같은 PATH를 줬습니다. 그래서 엔진은 이 맥의 `~/.local/bin/claude`(2.1.351)를 썼습니다. 앱 기기를 등록하고 앱처럼 1초마다 로그인 상태를 읽었습니다. 각 경로는 주소와 코드 질문까지 보거나 45초까지 기다린 뒤 취소했습니다. 코드는 넣지 않았고 브라우저는 열지 않았습니다.
 - 확인 스크립트는 저장소 밖 임시 파일이라 커밋하지 않았습니다. 결과 파일만 남깁니다.
 - 고치기 전: `real-cli-2.1.351-rev21.json`(엔진 `5.1.79-zgw.21`).
-- 고친 뒤: `real-cli-2.1.351-rev22.json`. 이 실행은 2.7.0-beta 배포 전이라 판 번호가 22였습니다. 패치 44개의 내용은 지금 revision 23과 같습니다(manifest의 판 번호와 엔진 폴더 이름만 다름).
+- 고친 뒤: `real-cli-2.1.351-rev22.json`. 이 실행은 2.7.0-beta 배포 전이라 판 번호가 22였습니다. 지금 revision 23과 다른 점은 두 가지입니다. 그 판에는 Sonnet 5.6 패치가 없었고, 이 패치가 번들 chunk도 고쳤습니다. `claude-cli-auth.js`의 규칙은 같습니다. 지금 revision 23으로 한 실제 CLI 확인은 `real-account-login.md`에 있습니다(앱이 쓰는 복사 코드 경로).
 
 | 경로 | 고치기 전 | 고친 뒤 |
 | --- | --- | --- |
@@ -44,6 +44,20 @@
 
 - 실제 Claude 계정으로 로그인을 끝까지 했습니다: `real-account-login.md`. 1번째 시도는 실패했고 2번째 시도는 12.6초에 끝났습니다. 그 계정의 짧은 요청도 답이 왔습니다.
 - 전체 시험: `test-all-1f424d1f8.txt`(종료 0, 실패 0).
+
+## 뮤테이션 (dev 머지 전, 새 무작위 시드)
+
+2026-12-22 20:26 KST, 커밋 `ac41d08f4`에서 `bun run test:mutation`을 단독 슬롯으로 돌렸습니다. 종료 0이고, 살아남은 변이는 0개입니다. 바뀐 파일을 감시하는 시험 4개만 골라 돌렸습니다(`mutation/2026-12-22T112657.475Z-mutation-select.json`).
+
+| 시험 | 시드 | 잡은 변이 / 만든 변이 |
+| --- | --- | --- |
+| `engine-5179-cli-login-url`(이 작업이 더함) | 1158280898 | 3 / 3 |
+| `accounts-api` | 426781523 | 133 / 133 |
+| `required-question-resume` | 1910616488 | 15 / 15 |
+| `attachment-engine` | 2834219210 | 통과(결과는 시험 로그에만 있음) |
+
+- 이 작업이 더한 시험은 10개입니다(단위 5, 계약 2, 뮤테이션 3). 뮤테이션 감시 시험의 비율은 30%입니다.
+- 같은 시드로 다시 돌리기: `ZGW_MUTATION_SEED=1158280898 bun test test/mutation/engine-5179-cli-login-url.test.ts`.
 
 ## 정리
 
