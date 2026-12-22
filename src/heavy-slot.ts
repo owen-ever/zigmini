@@ -60,18 +60,16 @@
  *   total slot, and exits 5 (HEAVY_DISK_BLOCKED) when none does, since waiting frees no disk. A capacity file of newer
  *   rules than HEAVY_RULES exits 3 (HEAVY_RULES_NEWER). Neither runs the command or leaves a claim.
  *
- * A mutation run is exclusive while `mutation` is in EXCLUSIVE_KINDS (bug 461: its unmutated control is timed by the
- * wall clock, and another test run on the Mac stretched it past the limit). It claims total-1 up to the larger of the
- * total and 2 (copies from before 514 only know total-1 and total-2) and mutation-1, and keeps only when no other live
- * owner holds any `total-*` name. While it waits it holds EXCLUSIVE_WAIT, which stops new commands from starting, so a
- * stream of test runs cannot keep it out. A live EXCLUSIVE_WAIT of another pid, or another live pid holding both total-1
- * and total-2 (how every exclusive run, old or new, holds its slots), blocks new starts under any total; the recount
- * checks it again. Emptying EXCLUSIVE_KINDS makes mutation a normal kind capped at mutationCap(total), half the total.
+ * Improvement 514 E (bug 461): a mutation run is a normal kind capped at mutationCap(total), half the total rounded
+ * down and at least one; it runs beside other commands, since its unmutated control is no longer timed by the wall clock
+ * of a quiet Mac. This engine never runs a command alone. Copies from before 514 E still do: their exclusive mutation run
+ * holds total-1 and total-2 (holdsAlone), and their waiter holds EXCLUSIVE_WAIT. A live EXCLUSIVE_WAIT of another pid
+ * (unless the claim backfills) or a live pid holding both total-1 and total-2 blocks new starts under any total; the
+ * recount checks the second again.
  *
  * Nested commands (IS-18): a command started inside any slot runs inside it without a new claim. The one exception is a
  * mutation command inside a slot of another kind (bug 608): it is refused at once with exit 2 and the command to run
- * instead. While mutation is exclusive it would wait for ever for the total slot its own caller holds; once it is not,
- * the mutation cap would not count it. A `mutation` request of a project without mutation tests (projectUsesMutation)
+ * instead: inside the outer slot the mutation cap would not count it. A `mutation` request of a project without mutation tests (projectUsesMutation)
  * runs as `test`; that is decided first, so such a request inside a test slot is a nested test, not a refusal.
  *
  * Improvement 514 todo 10 (item B): the waiting order. At each poll a waiter reads the queue as the cards do (heavyQueue:
@@ -80,8 +78,8 @@
  * seconds, so better-ranked waiters that cannot use it never block the queue. A newcomer ranks itself before its first
  * claim. Each 514+ waiter publishes `.wait-<pid>.order.json` (key, changed files of a mutation run, overtakes) beside its
  * unchanged wait marker, counts every new holder that asked after it once, and on the claim writes that record as
- * order.json into its slots. While another command waits to run alone, a command may still start when it is expected to
- * end before the running ones (backfill). The order never overrides the total, a kind cap, a blocked disk or the rules
+ * order.json into its slots. While an older copy's command waits to run alone (its EXCLUSIVE_WAIT), a command may still
+ * start when it is expected to end before the running ones (backfill); beside this engine's own waiters backfill never applies. The order never overrides the total, a kind cap, a blocked disk or the rules
  * gate; unreadable order files mean request order. A finished run adds one line to the duration history.
  *
  * Usage, refusal, limit and notice lines come in Korean and English; resolveLanguage (as the zigmini CLI uses) picks
@@ -96,7 +94,7 @@ import { constants } from "node:os";
 import { dirname, join } from "node:path";
 import { resolveLanguage, type Language } from "./cli/messages.ts";
 import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
-import { DEFAULT_TOTAL, HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
+import { HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
 import { watchInput } from "./heavy-input.ts";
 import { heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
 import { appendDuration, commandKey, runOrderName, type RunOrder, writeRunOrder } from "./heavy-schedule.ts";
@@ -104,12 +102,12 @@ import { changedFiles, historyLine, mayBackfill, overtakes, type RunEnding, turn
 import { reasonWord } from "./heavy-words.ts";
 import { childTree, processRows, processTable, send, type SignalDeps } from "./runtime/process-tree.ts";
 import {
-	commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_KINDS, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord,
+	commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord,
 	readHeavySlots, SLOT_INFO_FILE, SLOT_RUN_FILE, slotInfo, slotOwner as ownerOf, slotRun, slotsInUse, type HeavyEndRecord, type HeavySnapshot, type HeavyWait,
 	type Kind, type SlotInfo, type SlotRun,
 } from "./heavy-slots.ts";
 
-export { EXCLUSIVE_KINDS, EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
+export { EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
 export { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 export { inputState, watchInput } from "./heavy-input.ts";
 export const NOTICE_MS = 10_000;
@@ -157,12 +155,6 @@ const TEXT = {
 	limit: {
 		ko: `시간 한도 초과: {kind} 실행이 한도 {minutes}분을 넘어 멈췄습니다(더 길게 필요하면 ${LIMIT_OPTION} <분>).`,
 		en: `Time limit reached: the {kind} run passed its limit of {minutes} min and was stopped (pass ${LIMIT_OPTION} <minutes> if it needs longer).`,
-	},
-	nestedExclusive: {
-		ko: "{outer} 슬롯 안에서는 {kind} 슬롯을 기다리지 않고 멈춥니다(버그 608). {kind}는 total 자리를 모두 잡아야 하는데, 바깥 {outer} 실행이 한 자리를 쥐고 이 명령이 끝나기를 기다립니다. "
-			+ "바깥 슬롯 없이 다시 실행하세요: {run} {kind} -- {command}",
-		en: "Inside the {outer} slot a {kind} run stops instead of waiting (bug 608). {kind} needs every total slot, and the outer {outer} run holds one of them "
-			+ "until this command ends. Run it again outside that slot: {run} {kind} -- {command}",
 	},
 	nestedCapped: {
 		ko: "{outer} 슬롯 안에서는 {kind} 명령을 거절합니다(버그 608). 바깥 {outer} 헤비슬롯 안에서 돌면 {kind} 상한이 이 명령을 세지 못합니다. "
@@ -243,23 +235,19 @@ export function isBypassed(env: Env): boolean {
 	return env.ZGW_HEAVY_SLOTS === "off" || env.CI === "true";
 }
 
-export function isExclusive(kind: string): boolean {
-	return isKind(kind) && EXCLUSIVE_KINDS.has(kind);
-}
-
 /** IS-18: a command takes a slot unless slots are bypassed or it runs inside a slot of any kind. */
 export function needsSlot(env: Env, _kind: Kind): boolean {
 	return !isBypassed(env) && !isKind(env.ZGW_HEAVY_SLOT ?? "");
 }
 
 /** Bug 608: the kind of the slot the caller is inside when a mutation command would run inside another kind's slot; null otherwise. */
-export function nestedExclusive(env: Env, kind: Kind): Kind | null {
+export function nestedRefused(env: Env, kind: Kind): Kind | null {
 	const outer = env.ZGW_HEAVY_SLOT ?? "";
 	return !isBypassed(env) && kind === "mutation" && isKind(outer) && outer !== kind ? outer : null;
 }
 
 export function nestedLine(outer: Kind, kind: Kind, command: readonly string[], lang: Language = "ko", entry: Entry = "repo"): string {
-	return text(lang, isExclusive(kind) ? "nestedExclusive" : "nestedCapped", { outer, kind, command: command.join(" "), run: RUN_COMMAND[entry] });
+	return text(lang, "nestedCapped", { outer, kind, command: command.join(" "), run: RUN_COMMAND[entry] });
 }
 
 /**
@@ -429,17 +417,13 @@ function ownersOf(owners: ReadonlyMap<string, number>, prefix: string): Set<numb
 	return new Set([...owners].filter(([name]) => pattern.test(name)).map(([, pid]) => pid));
 }
 
-/** How every exclusive run, of this code or an older copy, holds its slots: one pid owns total-1 and total-2. */
-function holdsAlone(names: readonly string[]): boolean {
-	return names.includes("total-1") && names.includes("total-2");
-}
-
+/** Another live pid runs an older copy's exclusive mutation run (holdsAlone). */
 function exclusiveHolder(owners: ReadonlyMap<string, number>, pid: number): boolean {
 	const first = owners.get("total-1");
 	return first !== undefined && first !== pid && holdsAlone([...owners].filter(([, owner]) => owner === first).map(([name]) => name));
 }
 
-/** True while another live pid holds EXCLUSIVE_WAIT: a command waits to run alone. */
+/** True while another live pid holds EXCLUSIVE_WAIT: an older copy's command waits to run alone. */
 function exclusiveWaiting(dir: string, pid: number, alive: (pid: number) => boolean): boolean {
 	const waiter = ownerOf(join(dir, EXCLUSIVE_WAIT));
 	return waiter !== null && waiter !== pid && alive(waiter);
@@ -455,7 +439,6 @@ export interface ClaimRequest {
 	readonly pid: number;
 	readonly alive: (pid: number) => boolean;
 	readonly total: number;
-	readonly exclusive: boolean;
 	readonly info?: SlotInfo;
 	readonly run?: SlotRun;
 	readonly order?: RunOrder;
@@ -463,12 +446,11 @@ export interface ClaimRequest {
 	readonly backfill?: boolean;
 }
 
-/** True when keeping the claims of `request` would break I1, or an exclusive run would not be alone. */
-function overLimit(dir: string, { kind, pid, alive, total, exclusive }: ClaimRequest): boolean {
+/** True when keeping the claims of `request` would break I1, or an older copy's exclusive run holds slots. */
+function overLimit(dir: string, { kind, pid, alive, total }: ClaimRequest): boolean {
 	const owners = liveOwners(dir, alive);
 	const totals = ownersOf(owners, "total");
 	const kinds = ownersOf(owners, kind);
-	if (exclusive) return [...totals, ...kinds].some((owner) => owner !== pid);
 	return totals.size > total || kinds.size > kindCap(kind, total) || exclusiveHolder(owners, pid);
 }
 
@@ -498,7 +480,7 @@ export type Attempt = Slot | "busy" | "collided";
  * its end. Every slot it takes gets `info` and `run` in the same claim.
  */
 export function* attempt(dir: string, request: ClaimRequest): Generator<string, Attempt> {
-	const { kind, pid, alive, total, exclusive, info, run, order } = request;
+	const { kind, pid, alive, total, info, run, order } = request;
 	mkdirSync(dir, { recursive: true });
 	reap(dir, alive);
 	yield "reap";
@@ -511,15 +493,11 @@ export function* attempt(dir: string, request: ClaimRequest): Generator<string, 
 		}
 		return outcome;
 	}
-	for (const name of slotNames("total", exclusive ? Math.max(total, DEFAULT_TOTAL) : total)) {
-		if (claim(dir, name, pid, info, run, order)) {
-			claimed.push(name);
-			yield `claim ${name}`;
-			if (!exclusive) break;
-		} else if (exclusive) return yield* giveUp("busy");
-	}
-	if (claimed.length === 0) return "busy";
-	const own = slotNames(kind, exclusive ? 1 : kindCap(kind, total)).find((name) => claim(dir, name, pid, info, run, order));
+	const first = slotNames("total", total).find((name) => claim(dir, name, pid, info, run, order));
+	if (first === undefined) return "busy";
+	claimed.push(first);
+	yield `claim ${first}`;
+	const own = slotNames(kind, kindCap(kind, total)).find((name) => claim(dir, name, pid, info, run, order));
 	if (own === undefined) return yield* giveUp("busy");
 	claimed.push(own);
 	yield `claim ${own}`;
@@ -543,7 +521,7 @@ export function retryDelay(outcome: "busy" | "collided", pollMs: number, random:
 
 export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, alive: (pid: number) => boolean = isAlive, info?: SlotInfo, run?: SlotRun): Slot | null {
 	const total = readCapacity(dir, Date.now()).total;
-	const outcome = runToEnd(attempt(dir, { kind, pid, alive, total, exclusive: isExclusive(kind), info, run }));
+	const outcome = runToEnd(attempt(dir, { kind, pid, alive, total, info, run }));
 	return typeof outcome === "object" ? outcome : null;
 }
 
@@ -565,9 +543,8 @@ export interface WaitOptions {
 }
 
 /** True when the counts of the running commands leave a slot this command could use (the claim recounts it). */
-function slotUsable(snapshot: HeavySnapshot, { kind, pid, total, exclusive }: Pick<ClaimRequest, "kind" | "pid" | "total" | "exclusive">): boolean {
+function slotUsable(snapshot: HeavySnapshot, { kind, pid, total }: Pick<ClaimRequest, "kind" | "pid" | "total">): boolean {
 	const others = snapshot.holders.filter((holder) => holder.pid !== pid);
-	if (exclusive) return others.length === 0;
 	const totals = others.filter((holder) => holder.slots.some((name) => name.startsWith("total-"))).length;
 	return totals < total && others.filter((holder) => holder.kind === kind).length < kindCap(kind, total)
 		&& !others.some((holder) => holdsAlone(holder.slots));
@@ -624,7 +601,6 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const notice = options.notice ?? ((line: string) => console.error(line));
 	const random = options.random ?? Math.random;
 	const lang = options.lang ?? "ko";
-	const exclusive = isExclusive(kind);
 	const marker = join(dir, `.wait-${pid}.json`);
 	const temp = join(dir, `.wait-${pid}.tmp`);
 	const stopped: { signal: StopSignal | null } = { signal: null };
@@ -665,7 +641,6 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 		});
 		for (;;) {
 			if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);
-			if (exclusive) claim(dir, EXCLUSIVE_WAIT, pid);
 			const at = now();
 			const { rules, total, reason } = readCapacity(dir, at);
 			if (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, "rulesNewer"));
@@ -684,7 +659,8 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				const view = marked ? snapshot : { ...snapshot, waiting: [...snapshot.waiting.filter((wait) => wait.pid !== pid), self] };
 				let order = view.waiting.map((wait) => wait.pid);
 				let backfill = false;
-				const held = !exclusive && exclusiveWaiting(dir, pid, alive);
+				// Backfill applies only beside an older copy's exclusive waiter; this engine never waits to run alone.
+				const held = exclusiveWaiting(dir, pid, alive);
 				shown = {
 					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
 					prioritized: false,
@@ -699,11 +675,11 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 					if (!unreadable) notice(text(lang, "orderUnreadable", { error: String(error) }));
 					unreadable = true;
 				}
-				const usable = slotUsable(snapshot, { kind, pid, total, exclusive }) && (!held || backfill);
+				const usable = slotUsable(snapshot, { kind, pid, total }) && (!held || backfill);
 				const decision = turn({ order, pid, usable, freeSince, restart, now: at });
 				freeSince = decision.freeSince;
 				if (decision.claim) {
-					outcome = runToEnd(attempt(dir, { kind, pid, alive, total, exclusive, info, run, order: { v: 1, ...own }, backfill }));
+					outcome = runToEnd(attempt(dir, { kind, pid, alive, total, info, run, order: { v: 1, ...own }, backfill }));
 				}
 				restart = outcome === "collided";
 			}
@@ -727,7 +703,6 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 			rmSync(marker, { force: true });
 		}
 		rmSync(sidecar, { force: true });
-		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) discard(dir, EXCLUSIVE_WAIT, pid);
 	}
 }
 
@@ -844,7 +819,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	if (asTest) notice(text(lang, "noMutation"));
 	const kind: Kind = asTest ? "test" : requested;
 	const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
-	const outer = nestedExclusive(env, kind);
+	const outer = nestedRefused(env, kind);
 	if (outer !== null) {
 		notice(nestedLine(outer, kind, command, lang, options.entry));
 		return 2;

@@ -267,8 +267,10 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(notices, expected[lang]);
 		}
 	}) },
-	{ name: "bug 571: a stop while waiting ends acquire and removes the wait marker, its sidecar and exclusive-wait", run: ({ hs }) => withDir(async (dir) => {
+	{ name: "bug 571: a stop while waiting ends acquire and removes the wait marker and its sidecar", run: ({ hs }) => withDir(async (dir) => {
 		ok(hs.tryAcquire(dir, "test", 3501, ALIVE));
+		// Improvement 514 E: a mutation run waits for a full total (here 1), never for an empty Mac, and takes no exclusive-wait.
+		writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total: 1, ceiling: 8, reason: "normal", at: new Date(0).toISOString(), pid: 1 }));
 		const stop = Promise.withResolvers<"SIGTERM">();
 		let sleeps = 0;
 		const waited = hs.acquire(dir, "mutation", {
@@ -276,14 +278,14 @@ export const CANCEL_GUARDS: readonly Guard<Modules>[] = [
 			sleep: async () => {
 				sleeps++;
 				if (sleeps > 1) throw new Error("bug 571: the stopped waiter kept waiting");
-				ok(existsSync(join(dir, ".wait-3502.json")) && existsSync(join(dir, "exclusive-wait")));
+				ok(existsSync(join(dir, ".wait-3502.json")) && !existsSync(join(dir, "exclusive-wait")));
 				writeFileSync(join(dir, ".wait-3502.order.json"), "{}");
 				stop.resolve("SIGTERM");
 				await new Promise<void>(() => {});
 			},
 		}, info("a.jsonl", { kind: "mutation" }));
 		await rejects(waited, (error: unknown) => error instanceof hs.HeavyStopped && error.signal === "SIGTERM");
-		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "total-1"]);
+		deepStrictEqual(readdirSync(dir).sort(), [".capacity.json", "test-1", "total-1"]);
 	}) },
 	{ name: "bug 571: runHeavy stopped while it waits returns 128 + the signal, runs nothing and leaves no marker or end record", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");

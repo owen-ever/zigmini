@@ -186,27 +186,27 @@ export interface Schedule {
 }
 
 /**
- * Plays the ranked waiters forward against `total` slots and the kind caps. A run of an `exclusive` kind (the engine's
- * EXCLUSIVE_KINDS) starts only when no command runs and then runs alone; while one waits, no other command starts, as its
- * exclusive-wait folder stops them in the engine. With no exclusive kinds every kind runs under its cap.
+ * Plays the ranked waiters forward against `total` slots and the kind caps; every kind runs under its cap (improvement
+ * 514 E). `alone` names the pids of a copy from before 514 E that run alone: its exclusive mutation run, which no other
+ * command may join, and its exclusive waiter, which starts only when no command runs and keeps the others out while it
+ * waits, as its exclusive-wait folder does in the engine.
  */
-export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], total: number, cap: (kind: string) => number, now: number, exclusive: ReadonlySet<string>): Schedule {
-	const alone = (kind: string | null) => kind !== null && exclusive.has(kind);
+export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], total: number, cap: (kind: string) => number, now: number, alone: ReadonlySet<number>): Schedule {
 	const ends = new Map(holders.map(({ pid, claimedAt, estimate: expected }) => {
 		const end = claimedAt === null || !expected ? null : claimedAt + expected.ms;
 		return [pid, end !== null && end > now ? end : null] as const;
 	}));
-	let running = holders.map(({ pid, kind, estimate: expected }) => ({ kind, end: ends.get(pid) ?? null, basis: expected?.basis ?? null }));
+	let running = holders.map(({ pid, kind, estimate: expected }) => ({ pid, kind, end: ends.get(pid) ?? null, basis: expected?.basis ?? null }));
 	let remaining = [...ranked];
 	const starts = new Map<number, { readonly at: number; readonly basis: Basis | null }>();
 	for (let time = now, basis: Basis | null = null; ;) {
 		for (const waiter of remaining) {
-			if (running.length >= total || running.some((run) => alone(run.kind))) continue;
-			const fits = alone(waiter.kind) ? running.length === 0
-				: running.filter((run) => run.kind === waiter.kind).length < cap(waiter.kind) && !remaining.some((other) => alone(other.kind) && !starts.has(other.pid));
+			if (running.length >= total || running.some((run) => alone.has(run.pid))) continue;
+			const fits = alone.has(waiter.pid) ? running.length === 0
+				: running.filter((run) => run.kind === waiter.kind).length < cap(waiter.kind) && !remaining.some((other) => alone.has(other.pid) && !starts.has(other.pid));
 			if (!fits) continue;
 			starts.set(waiter.pid, { at: time, basis });
-			running.push({ kind: waiter.kind, end: waiter.estimate && time + waiter.estimate.ms, basis: waiter.estimate?.basis ?? null });
+			running.push({ pid: waiter.pid, kind: waiter.kind, end: waiter.estimate && time + waiter.estimate.ms, basis: waiter.estimate?.basis ?? null });
 		}
 		remaining = remaining.filter((waiter) => !starts.has(waiter.pid));
 		const next = running.filter((run) => run.end !== null).sort((a, b) => a.end! - b.end!)[0];
