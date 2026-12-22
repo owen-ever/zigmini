@@ -2346,8 +2346,8 @@
   - 운영 게이트웨이 동작에는 영향이 없습니다. 제품 코드(`src`, `host`, `scripts`)에 주소 없는 `port: 0`은 없습니다. `src/cli/onboarding-server.ts:286`, `src/engine/install.ts:321`, `scripts/release-publish.ts:151`, `host/omo-bridge/bridge.ts:472`는 `127.0.0.1`을 씁니다. `src/main.ts:1398`, `:1401`은 설정한 주소와 포트를 씁니다.
   - 주소 없이 `port: 0`을 쓰는 시험: 4곳(`port: 0` 호출 156곳 중). 모두 `test/unit`입니다.
     - `schedule.test.ts:17`: 확인됨(재현 b).
-    - `tts.test.ts:26`, `work.test.ts:3107`: `127.0.0.1`로 불러 같은 위험이 있습니다(추정, 재현하지 않음).
-    - `document-prepare.test.ts:107`: 요청이 오지 않는 것만 봅니다(`:120`). 포트가 겹치면 실패하지 않고, 잘못 나간 요청을 놓쳐 통과할 수 있습니다(추정, 재현하지 않음).
+    - `tts.test.ts:26`, `work.test.ts:3107`: 확인됨(작업 379e4a82의 재현). 포트가 겹치면 각각 2개와 1개가 실패합니다.
+    - `document-prepare.test.ts:107`: 요청이 오지 않는 것만 봅니다(`:120`). 포트가 겹치면 실패하지 않고, 잘못 나간 요청을 놓쳐 통과합니다(확인됨, 작업 379e4a82의 재현).
   - 빈 포트를 골라 닫고 다시 쓰는 곳: 17곳. `harness.ts:137`만 재현했고 나머지는 추정입니다. 모두 `127.0.0.1`에서 고르므로 이번 실패와는 다른 위험(`EADDRINUSE`)입니다.
     - `port: 0`으로 고름(13곳): `test/contract/`의 `harness.ts:137`, `question-notifications.harness.ts:34`, `agent-lock.contract.test.ts:20`, `bridge-continuity.contract.test.ts:29`, `maintenance-guard.contract.test.ts:22`, `accounts-api.contract.test.ts:102`, `accounts-attention-gateway.contract.test.ts:81`, `accounts-partial-block.contract.test.ts:43`, 그리고 `test/e2e/web-onboarding.ts:28`, `test/runtime/session-continuity-protection.test.ts:22`, `test/unit/app-download.test.ts:23`, `test/unit/enroll.test.ts:19`, `test/unit/notion-token-route.guards.ts:44`.
     - 정한 범위나 난수로 고름(4곳): `test/contract/gateway-host.contract.test.ts:21`(18661~18690), `security-baseline.contract.test.ts:28`과 `security-import.contract.test.ts:11`(둘 다 18640~18660), `test/unit/voice-host.guards.ts:42`(30000~60000 난수).
@@ -2356,10 +2356,11 @@
   1. 위 4곳 가운데 3곳(`tts.test.ts`, `work.test.ts`, `document-prepare.test.ts`)의 시험 서버에 `hostname: "127.0.0.1"`을 넣었습니다. 나머지 `schedule.test.ts`는 개선 686(노션 연동 제거, 작업 b2fc395c)으로 파일이 없어졌습니다. 주소를 정하면 다른 프로세스가 같은 포트를 열지 못하고, 운영체제도 이미 쓰는 포트를 주지 않습니다(재현 c).
   2. 다시 생기지 않게 기존 규칙 시험 `test/unit/no-real-trash.test.ts`에 규칙을 넣었습니다. 이 시험은 저장소의 모든 시험 코드를 읽습니다. `port: 0` 서버에 `hostname`이 없으면 그 파일 이름을 내고 실패합니다.
   3. 뮤테이션 감시 시험 `test/mutation/test-server-address.test.ts`를 넣었습니다. 시험 서버 149곳 가운데 무작위로 고른 곳에서 주소를 지우거나 이름을 바꾸고, 규칙이 그 파일을 잡는지 봅니다.
+- **검증(작업 379e4a82, 2026-12-22 KST):** 재현 b를 4곳에 했습니다. 고치기 전에는 `schedule` 5개, `tts` 2개, `work` 1개가 실패했고, `document-prepare`는 잘못 나간 요청 4건을 놓치고 통과했습니다. 고친 뒤에는 앞의 3곳이 모두 통과했고, `document-prepare`는 그 요청 4건을 잡았습니다. 규칙은 고치기 전 코드에서 이 4곳만 잡고, 고친 뒤에는 0곳입니다. 증거: `.omo/evidence/port0-address-685-379e4a82/reproduction.md`.
 - **규칙의 한계:** 규칙은 서버 옵션의 첫 안쪽 중괄호 앞까지만 읽습니다. `port: 0`을 함수 뒤에 쓰거나 옵션을 변수로 넘기면 보지 못합니다. 지금 저장소의 149곳은 모두 규칙이 읽는 자리에 있습니다.
 - **고치지 않은 것:** 빈 포트를 골라 닫고 다시 쓰는 17곳은 다른 위험(`EADDRINUSE`)이라 이번 범위가 아닙니다. 서버를 `port: 0`으로 바로 띄우고 실제 포트를 읽는 방법이 있습니다. 게이트웨이와 브리지가 이 방식을 지원하는지는 확인하지 않았습니다.
 - **관련 항목:** 버그 684(`test:all` 두 개가 겹치면 정해진 이름의 프로세스를 함께 세어 계약 시험이 실패함)와 원인이 다릅니다. 684는 프로세스 이름, 이 버그는 포트 번호가 겹칩니다. 그래서 684의 수정(작업 dc85c7d6)으로는 해결되지 않습니다. 버그 644(정리 시험이 다른 실행의 `pgrep`를 잡음)도 프로세스 이름 문제입니다.
-- **담당:** 작업 379e4a82. **예정 버전:** 다음 배포. **상태:** 수정 중(검증 대기).
+- **담당:** 작업 379e4a82. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 파일:줄은 origin/dev `481993b38` 기준입니다. `schedule.test.ts`와 `notion.ts`는 실패한 커밋 99f2837c4와 같습니다. 실패 기록은 작업 3ce20281의 `test-all-3.log:7186-7277`, `:9320`(`shared=447 alone=5 failed=shared`)이고, 두 실행의 시각은 그 기록과 작업 cbb15527의 `test-all-1f424d1f8.log`, 무거운 명령 슬롯의 끝 기록입니다. 두 기록은 작업의 임시 폴더에 있어 저장소에는 없습니다.
 
 ### 688. 계정 없이 끝낸 온보딩의 마지막 안내와 설치 문서가 없어진 대화 화면 위쪽 버튼을 누르라고 함
