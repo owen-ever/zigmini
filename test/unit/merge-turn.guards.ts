@@ -11,7 +11,7 @@ export interface Modules {
 }
 
 export const MUTATION_REGIONS = [
-	{ file: "src/merge/notice.ts", anchor: "export function isMergeNotice" },
+	{ file: "src/merge/notice.ts", anchor: "export function isGatewayNotice" },
 	...["export function outranks", "export function claimDecision", "export function mergeOrder", "function fileList", "export function noticeText",
 		"export function noticePayload", "private prune", "private wake", "private upcoming", "private others", "private async group", "announce(workId", "claim(workId",
 		"release(workId", "withdraw(workId", "workEnded()", "status()"].map((anchor) => ({ file: "src/merge/queue.ts", anchor })),
@@ -351,10 +351,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			target: "dev", files, docsOnly: false, mergedSha: null, key: "k" };
 		const payload = m.queue.noticePayload(notice, (path) => path.replace("/r", "~"));
 		strictEqual(payload.notice, "merge");
-		ok(m.notice.isMergeNotice(payload));
-		ok(!m.notice.isMergeNotice({ instructions: "x" }));
-		ok(!m.notice.isMergeNotice(null));
-		ok(!m.notice.isMergeNotice(["merge"]));
+		ok(m.notice.isGatewayNotice(payload));
+		ok(!m.notice.isGatewayNotice({ instructions: "x" }));
+		ok(!m.notice.isGatewayNotice(null));
+		ok(!m.notice.isGatewayNotice(["merge"]));
 		const text = String(payload.instructions);
 		ok(text.startsWith("Gateway merge notice (informational, no report needed)."));
 		ok(text.includes("(A1234567)") && text.includes("~/.git") && text.includes("feat/a"));
