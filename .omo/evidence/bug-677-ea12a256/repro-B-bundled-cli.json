@@ -1,0 +1,334 @@
+{
+  "variant": "B-bundled-cli",
+  "pathHasLocalBin": false,
+  "appListing": {
+    "status": 200,
+    "phoneSignIn": true,
+    "accounts": [
+      {
+        "name": "default",
+        "pinned": false,
+        "source": "login",
+        "signIn": "signed_in",
+        "store": "claude-cli",
+        "blocked": false
+      },
+      {
+        "name": "hurax",
+        "pinned": false,
+        "source": "login",
+        "blockedReason": "auth_error",
+        "signIn": "signed_in",
+        "store": "claude-cli",
+        "blocked": true
+      }
+    ]
+  },
+  "appStart": {
+    "atMs": 1277,
+    "status": 200,
+    "view": {
+      "phase": "starting",
+      "url": null,
+      "method": null,
+      "prompt": null,
+      "error": null
+    }
+  },
+  "appWatch": {
+    "seen": [
+      {
+        "atMs": 0,
+        "status": 200,
+        "view": {
+          "phase": "starting",
+          "url": null,
+          "method": null,
+          "prompt": null,
+          "error": null
+        }
+      },
+      {
+        "atMs": 1400,
+        "status": 200,
+        "view": {
+          "phase": "starting",
+          "url": null,
+          "method": "copy_code",
+          "prompt": null,
+          "error": null
+        }
+      },
+      {
+        "atMs": 2402,
+        "status": 200,
+        "view": {
+          "phase": "prompt",
+          "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+          "method": "copy_code",
+          "prompt": {
+            "method": "input",
+            "title": "Paste the code Anthropic shows after you sign in:",
+            "options": null,
+            "placeholder": "https://claude.com/cai/oauth/authorize?<query redacted>"
+          },
+          "error": null
+        }
+      }
+    ],
+    "watchedMs": 2402,
+    "stopped": true
+  },
+  "appClaudeChildren": [
+    "<DARWIN_USER_CACHE_DIR>/zgw-contract-engine/5.1.79-9898bd135e04acab.gen-ke4Jzj/omo/5.1.79-zgw.21/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude auth login --claudeai"
+  ],
+  "appCancel": {
+    "status": 200,
+    "view": {
+      "phase": "failed",
+      "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+      "method": "copy_code",
+      "prompt": null,
+      "error": "cancelled"
+    },
+    "after": [
+      {
+        "atMs": 0,
+        "status": 200,
+        "view": {
+          "phase": "failed",
+          "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+          "method": "copy_code",
+          "prompt": null,
+          "error": "cancelled"
+        }
+      }
+    ]
+  },
+  "macCopyCode": {
+    "choice": "Copy code login (headless)",
+    "start": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": null,
+        "prompt": null,
+        "error": null
+      }
+    },
+    "toSelect": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": null,
+            "prompt": null,
+            "error": null
+          }
+        },
+        {
+          "atMs": 1003,
+          "status": 200,
+          "view": {
+            "phase": "prompt",
+            "url": null,
+            "method": null,
+            "prompt": {
+              "method": "select",
+              "title": "Select Anthropic login method:",
+              "options": [
+                "Browser login (default)",
+                "Copy code login (headless)"
+              ],
+              "placeholder": null
+            },
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 1003
+    },
+    "answer": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": "copy_code",
+        "prompt": null,
+        "error": null
+      }
+    },
+    "afterChoice": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": "copy_code",
+            "prompt": null,
+            "error": null
+          }
+        },
+        {
+          "atMs": 1002,
+          "status": 200,
+          "view": {
+            "phase": "prompt",
+            "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+            "method": "copy_code",
+            "prompt": {
+              "method": "input",
+              "title": "Paste the code Anthropic shows after you sign in:",
+              "options": null,
+              "placeholder": "https://claude.com/cai/oauth/authorize?<query redacted>"
+            },
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 1002,
+      "stopped": true
+    },
+    "claudeChildren": [
+      "<DARWIN_USER_CACHE_DIR>/zgw-contract-engine/5.1.79-9898bd135e04acab.gen-ke4Jzj/omo/5.1.79-zgw.21/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude auth login --claudeai"
+    ],
+    "cancel": {
+      "status": 200,
+      "after": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "failed",
+            "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+            "method": "copy_code",
+            "prompt": null,
+            "error": "cancelled"
+          }
+        }
+      ]
+    }
+  },
+  "macBrowser": {
+    "choice": "Browser login (default)",
+    "start": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": null,
+        "prompt": null,
+        "error": null
+      }
+    },
+    "toSelect": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": null,
+            "prompt": null,
+            "error": null
+          }
+        },
+        {
+          "atMs": 1003,
+          "status": 200,
+          "view": {
+            "phase": "prompt",
+            "url": null,
+            "method": null,
+            "prompt": {
+              "method": "select",
+              "title": "Select Anthropic login method:",
+              "options": [
+                "Browser login (default)",
+                "Copy code login (headless)"
+              ],
+              "placeholder": null
+            },
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 1003
+    },
+    "answer": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": "browser",
+        "prompt": null,
+        "error": null
+      }
+    },
+    "afterChoice": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": "browser",
+            "prompt": null,
+            "error": null
+          }
+        },
+        {
+          "atMs": 1003,
+          "status": 200,
+          "view": {
+            "phase": "prompt",
+            "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+            "method": "browser",
+            "prompt": {
+              "method": "input",
+              "title": "Paste the code Anthropic shows after you sign in:",
+              "options": null,
+              "placeholder": "https://claude.com/cai/oauth/authorize?<query redacted>"
+            },
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 1003,
+      "stopped": true
+    },
+    "claudeChildren": [
+      "<DARWIN_USER_CACHE_DIR>/zgw-contract-engine/5.1.79-9898bd135e04acab.gen-ke4Jzj/omo/5.1.79-zgw.21/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude auth login --claudeai"
+    ],
+    "cancel": {
+      "status": 200,
+      "after": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "failed",
+            "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+            "method": "browser",
+            "prompt": null,
+            "error": "cancelled"
+          }
+        }
+      ]
+    }
+  },
+  "claudeChildrenAtEnd": [],
+  "gatewayAccountsLog": [
+    "accounts_change {\"surface\":\"device\",\"device\":\"ee63bf69e8218869\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}"
+  ]
+}

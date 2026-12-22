@@ -1,0 +1,297 @@
+{
+  "variant": "A-production-path",
+  "pathHasLocalBin": true,
+  "appListing": {
+    "status": 200,
+    "phoneSignIn": true,
+    "accounts": [
+      {
+        "name": "default",
+        "pinned": false,
+        "source": "login",
+        "signIn": "signed_in",
+        "store": "claude-cli",
+        "blocked": false
+      },
+      {
+        "name": "hurax",
+        "pinned": false,
+        "source": "login",
+        "blockedReason": "auth_error",
+        "signIn": "signed_in",
+        "store": "claude-cli",
+        "blocked": true
+      }
+    ]
+  },
+  "appStart": {
+    "atMs": 1284,
+    "status": 200,
+    "view": {
+      "phase": "starting",
+      "url": null,
+      "method": null,
+      "prompt": null,
+      "error": null
+    }
+  },
+  "appWatch": {
+    "seen": [
+      {
+        "atMs": 0,
+        "status": 200,
+        "view": {
+          "phase": "starting",
+          "url": null,
+          "method": null,
+          "prompt": null,
+          "error": null
+        }
+      },
+      {
+        "atMs": 1039,
+        "status": 200,
+        "view": {
+          "phase": "starting",
+          "url": null,
+          "method": "copy_code",
+          "prompt": null,
+          "error": null
+        }
+      }
+    ],
+    "watchedMs": 45101,
+    "stopped": false
+  },
+  "appClaudeChildren": [
+    "~/.local/bin/claude auth login --claudeai"
+  ],
+  "appCancel": {
+    "status": 200,
+    "view": {
+      "phase": "starting",
+      "url": null,
+      "method": "copy_code",
+      "prompt": null,
+      "error": null
+    },
+    "after": [
+      {
+        "atMs": 1,
+        "status": 200,
+        "view": {
+          "phase": "failed",
+          "url": null,
+          "method": "copy_code",
+          "prompt": null,
+          "error": "cancelled"
+        }
+      }
+    ]
+  },
+  "macCopyCode": {
+    "choice": "Copy code login (headless)",
+    "start": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": null,
+        "prompt": null,
+        "error": null
+      }
+    },
+    "toSelect": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": null,
+            "prompt": null,
+            "error": null
+          }
+        },
+        {
+          "atMs": 1002,
+          "status": 200,
+          "view": {
+            "phase": "prompt",
+            "url": null,
+            "method": null,
+            "prompt": {
+              "method": "select",
+              "title": "Select Anthropic login method:",
+              "options": [
+                "Browser login (default)",
+                "Copy code login (headless)"
+              ],
+              "placeholder": null
+            },
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 1002
+    },
+    "answer": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": "copy_code",
+        "prompt": null,
+        "error": null
+      }
+    },
+    "afterChoice": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": "copy_code",
+            "prompt": null,
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 45060,
+      "stopped": false
+    },
+    "claudeChildren": [
+      "~/.local/bin/claude auth login --claudeai"
+    ],
+    "cancel": {
+      "status": 200,
+      "after": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "failed",
+            "url": null,
+            "method": "copy_code",
+            "prompt": null,
+            "error": "cancelled"
+          }
+        }
+      ]
+    }
+  },
+  "macBrowser": {
+    "choice": "Browser login (default)",
+    "start": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": null,
+        "prompt": null,
+        "error": null
+      }
+    },
+    "toSelect": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": null,
+            "prompt": null,
+            "error": null
+          }
+        },
+        {
+          "atMs": 1002,
+          "status": 200,
+          "view": {
+            "phase": "prompt",
+            "url": null,
+            "method": null,
+            "prompt": {
+              "method": "select",
+              "title": "Select Anthropic login method:",
+              "options": [
+                "Browser login (default)",
+                "Copy code login (headless)"
+              ],
+              "placeholder": null
+            },
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 1002
+    },
+    "answer": {
+      "status": 200,
+      "view": {
+        "phase": "starting",
+        "url": null,
+        "method": "browser",
+        "prompt": null,
+        "error": null
+      }
+    },
+    "afterChoice": {
+      "seen": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "starting",
+            "url": null,
+            "method": "browser",
+            "prompt": null,
+            "error": null
+          }
+        },
+        {
+          "atMs": 1002,
+          "status": 200,
+          "view": {
+            "phase": "url",
+            "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+            "method": "browser",
+            "prompt": null,
+            "error": null
+          }
+        }
+      ],
+      "watchedMs": 1002,
+      "stopped": true
+    },
+    "claudeChildren": [
+      "~/.local/bin/claude auth login --claudeai"
+    ],
+    "cancel": {
+      "status": 200,
+      "after": [
+        {
+          "atMs": 0,
+          "status": 200,
+          "view": {
+            "phase": "failed",
+            "url": "https://claude.com/cai/oauth/authorize?<query redacted>",
+            "method": "browser",
+            "prompt": null,
+            "error": "cancelled"
+          }
+        }
+      ]
+    }
+  },
+  "claudeChildrenAtEnd": [],
+  "gatewayAccountsLog": [
+    "accounts_change {\"surface\":\"device\",\"device\":\"ca30a28e41da6c6a\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}"
+  ]
+}
