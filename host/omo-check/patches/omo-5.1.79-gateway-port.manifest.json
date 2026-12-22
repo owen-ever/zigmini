@@ -53,7 +53,8 @@
     "omo-5.1.79-detached-child-answer.patch",
     "omo-5.1.79-fallback-restore.patch",
     "omo-5.1.79-opus-5-6.patch",
-    "omo-5.1.79-sonnet-5-6.patch"
+    "omo-5.1.79-sonnet-5-6.patch",
+    "omo-5.1.79-cli-login-url.patch"
   ],
   "files": [
     {
@@ -945,6 +946,11 @@
       "path": "node_modules/@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
       "originalSha256": "d2325412ea2ce3500b382191a6735c5e0e04592645fc75fe798c4773eb89f408",
       "patchedSha256": "d745804114e1a6ae793e1cb46a7683f2e5852585a8e529b98a41f7cf731d7598"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
+      "originalSha256": "ed717d8bba2fb2667e90120cce1b03ce23fbc0b43ee152bf0cf1dfe680a78179",
+      "patchedSha256": "a7c2fb33fe1caa3e722e48d62676db2befb72cb76a98e1a1ae4bbc15a87a76d0"
     }
   ]
 }
