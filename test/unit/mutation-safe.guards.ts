@@ -1,17 +1,20 @@
 import { deepStrictEqual, ok, throws } from "node:assert/strict";
 import { join } from "node:path";
-import type * as SafeModule from "../fixtures/mutation-safe.ts";
+import type * as SafeModule from "../../src/runtime/process-tree.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Bug 136 guards for the signal targets in test/fixtures/mutation-safe.ts. They call only the pure target functions and
-// killTree with a fake process table and a fake signal function, so a mutant can never signal a real process.
+// Bug 136 guards for the signal targets, which improvement 514 todo 8 moved from test/fixtures/mutation-safe.ts to
+// src/runtime/process-tree.ts so the heavy-slot runner stops its command tree with them. They call only the pure target
+// functions and killTree with a fake process table and a fake signal function, so a mutant can never signal a real process.
 
+const FILE = "src/runtime/process-tree.ts";
 export const REGIONS: readonly MutationRegion[] = [
-	{ file: "test/fixtures/mutation-safe.ts", anchor: "function protectedPids" },
-	{ file: "test/fixtures/mutation-safe.ts", anchor: "export function treeTargets" },
-	{ file: "test/fixtures/mutation-safe.ts", anchor: "export function groupTarget" },
+	{ file: FILE, anchor: "function protectedPids" },
+	{ file: FILE, anchor: "export function treeTargets" },
+	{ file: FILE, anchor: "export function groupTarget" },
+	{ file: FILE, anchor: "export function childTree" },
 ];
-export const COPY = ["test/fixtures/mutation-safe.ts"] as const;
+export const COPY = [FILE] as const;
 
 // 1 launchd; 10 login shell; 20 self; 500 gateway (outside); 900 child of self; 901, 903 its tree; 902 orphan in group 900.
 const SELF = 20;
@@ -19,7 +22,7 @@ const TABLE = ["1 0 1", "10 1 10", "20 10 10", "500 1 500", "501 500 500", "900 
 const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
 
 export const load = async (_src: string, root: string): Promise<typeof SafeModule> =>
-	await import(join(root, "test/fixtures/mutation-safe.ts")) as typeof SafeModule;
+	await import(join(root, FILE)) as typeof SafeModule;
 
 export const GUARDS: readonly Guard<typeof SafeModule>[] = [
 	{ name: "tree of a direct child", run: (m) => deepStrictEqual(sorted(m.treeTargets(TABLE, 900, SELF)), [900, 901, 903]) },
@@ -42,6 +45,14 @@ export const GUARDS: readonly Guard<typeof SafeModule>[] = [
 		run: (m) => {
 			for (const pid of [0, 1, 10, SELF]) throws(() => m.groupTarget(TABLE, pid, SELF), /mutation_kill_refused/, `group ${pid}`);
 			throws(() => m.groupTarget(["1 0 1", "10 1 900", "20 10 20", "900 20 900"].join("\n"), 900, SELF), /mutation_kill_refused/, "group holding an ancestor");
+		},
+	},
+	{
+		name: "514: childTree is the tree of a direct child, empty for a gone pid or one that is not a child, and refuses a protected root",
+		run: (m) => {
+			deepStrictEqual(sorted(m.childTree(TABLE, 900, SELF)), [900, 901, 903]);
+			for (const pid of [4242, 501, 902]) deepStrictEqual(sorted(m.childTree(TABLE, pid, SELF)), [], `pid ${pid}`);
+			for (const pid of [1, 10, SELF]) throws(() => m.childTree(TABLE, pid, SELF), /mutation_kill_refused/, `pid ${pid}`);
 		},
 	},
 	{

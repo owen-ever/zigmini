@@ -6,30 +6,12 @@
  * untracked got new content. Ignored files do not count. Each changed path is printed on its own TREE_CHECK line.
  * Exit code: the command's own code when it failed, 1 when it passed but changed the checkout, 0 otherwise.
  */
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
+import { take, type Snapshot } from "../src/runtime/tree-state.ts";
 
-export interface StatusRow { readonly code: string; readonly path: string }
-/** path -> "<status letters> <content digest>" */
-export type Snapshot = ReadonlyMap<string, string>;
-
-/** Parses `git status --porcelain=v1 -z --no-renames` output: NUL-separated "XY path" rows. */
-export function parseStatus(output: string): StatusRow[] {
-	const rows: StatusRow[] = [];
-	for (const entry of output.split("\0")) {
-		if (entry === "") continue;
-		if (entry.length < 4 || entry[2] !== " ") throw new Error(`tree_check_status_invalid:${entry}`);
-		rows.push({ code: entry.slice(0, 2), path: entry.slice(3) });
-	}
-	return rows;
-}
-
-/** Each row with a digest of the file's current content, so a new change to an already changed file still counts. */
-export function snapshot(rows: readonly StatusRow[], digest: (path: string) => string): Snapshot {
-	return new Map(rows.map((row) => [row.path, `${row.code} ${digest(row.path)}`]));
-}
+// Improvement 514 todo 8: the snapshot itself is in src/runtime/tree-state.ts, which the heavy-slot runner uses too.
+export { digest, parseStatus, snapshot, take, type Snapshot, type StatusRow } from "../src/runtime/tree-state.ts";
 
 export function changedPaths(before: Snapshot, after: Snapshot): string[] {
 	return [...new Set([...before.keys(), ...after.keys()])].filter((path) => before.get(path) !== after.get(path)).sort();
@@ -47,24 +29,6 @@ export function report(before: Snapshot, after: Snapshot): string[] {
 export function exitCode(command: number, changed: readonly string[]): number {
 	if (command !== 0) return command;
 	return changed.length === 0 ? 0 : 1;
-}
-
-/** sha256 of the file; a deleted path or a directory row (a nested repository) has a fixed marker instead. */
-export function digest(root: string, path: string): string {
-	try {
-		return createHash("sha256").update(readFileSync(join(root, path))).digest("hex");
-	} catch (error) {
-		const code = (error as NodeJS.ErrnoException).code;
-		if (code === "ENOENT" || code === "EISDIR") return code.toLowerCase();
-		throw error;
-	}
-}
-
-export async function take(root: string): Promise<Snapshot> {
-	const git = Bun.spawn(["git", "-C", root, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"], { stdout: "pipe", stderr: "pipe" });
-	const [code, out, err] = await Promise.all([git.exited, new Response(git.stdout).text(), new Response(git.stderr).text()]);
-	if (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);
-	return snapshot(parseStatus(out), (path) => digest(root, path));
 }
 
 let current: Subprocess | null = null;

@@ -11,7 +11,7 @@ const INFO = { v: 1, kind: "test", command: "bun test", startedAt: START, sessio
 const fields = { command: INFO.command, startedAt: START, session: INFO.session, root: null };
 const legacy = { command: null, startedAt: null, session: null, root: null };
 /** A holder whose kind slot has no run record (one started by an older copy of the tool). */
-const noRun = { claimedAt: null, deadline: null };
+const noRun = { claimedAt: null, deadline: null, inputChangedAt: null };
 const NOW = Date.parse("2026-12-03T01:00:00.000Z");
 const RUN = { v: 1, limitMs: 5_400_000, deadline: "2026-12-03T01:30:00.000Z" };
 const END = { ...INFO, endedAt: "2026-12-03T00:40:00.000Z", exitCode: 0, signal: null, timedOut: false, limitMs: 5_400_000 };
@@ -21,7 +21,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"function commandStart", "export function slotInfo", "function infoOf", "function readInfo", "export function slotOwner",
 	"function byStart", "export function readHeavySlots", "export class HeavySlotWatch", "export function readSessionHeader",
 	"function sessionName", "export function slotRun", "function readRun", "function isoTime", "function isLimit", "export function endRecordName",
-	"export function readEndRecord", "export function holderDeadline", "export function heavyOwned",
+	"export function readEndRecord", "export function holderDeadline", "export function heavyOwned", "function readInputChanged",
+	"function exclusiveKind",
 ].map((anchor) => ({ file: FILE, anchor }));
 
 const endName = (startedAt: string, pid: number) => `.end-${Date.parse(startedAt)}-${pid}.json`;
@@ -185,7 +186,7 @@ export const GUARDS: readonly Guard<Module>[] = [
 			{ ...RUN, deadline: "2026-12-03" }, { ...RUN, deadline: 7 }, { ...RUN, extra: true }, { v: 1, limitMs: 5 }, "{"];
 		for (const [i, run] of invalid.entries()) held(dir, `omo-check-${i + 1}`, 30 + i, { ...INFO, kind: "omo-check" }, run);
 		const runs = Object.fromEntries(readHeavySlots(dir, () => true).holders.map(({ pid, startedAt, claimedAt, deadline }) => [pid, { startedAt, claimedAt, deadline }]));
-		const unknown = { startedAt: START, ...noRun };
+		const unknown = { startedAt: START, claimedAt: null, deadline: null };
 		deepStrictEqual(runs, { 11: unknown, 12: { startedAt: START, claimedAt: "2026-12-03T00:30:00.000Z", deadline: RUN.deadline },
 			...Object.fromEntries(invalid.map((_, i) => [30 + i, unknown])) });
 	}) },
@@ -244,6 +245,28 @@ export const GUARDS: readonly Guard<Module>[] = [
 			[{ pid: 41, kind: "build", slots: ["build-1", "total-1"], command: INFO.command }]);
 		strictEqual(isKind("build"), true);
 		strictEqual(HEAVY_LIMIT_MS.build, 3_600_000);
+	}) },
+	// Improvement 514 todo 8/9: the runner marks its kind slot when the input of its folder changed.
+	{ name: "514 A: a holder carries the time from input-changed.json of its kind slot; a missing or malformed marker gives null", run: ({ readHeavySlots }) => withDir((dir) => {
+		const at = "2026-12-03T00:20:00.000Z";
+		const markers: unknown[] = [{ at }, { at: "2026-12-03" }, { at, extra: 1 }, "oops", undefined];
+		for (const [i, marker] of markers.entries()) {
+			held(dir, `test-${i + 1}`, 50 + i, INFO);
+			held(dir, `total-${i + 1}`, 50 + i);
+			if (marker !== undefined) writeFileSync(join(dir, `test-${i + 1}`, "input-changed.json"), typeof marker === "string" ? marker : JSON.stringify(marker));
+		}
+		writeFileSync(join(dir, "total-5", "input-changed.json"), JSON.stringify({ at }));
+		deepStrictEqual(readHeavySlots(dir, () => true).holders.map(({ pid, inputChangedAt }) => [pid, inputChangedAt]),
+			[[50, at], [51, null], [52, null], [53, null], [54, null]]);
+	}) },
+	{ name: "514: a pid holding total-1 and total-2 without a kind slot is an old exclusive mutation holder", run: ({ readHeavySlots }) => withDir((dir) => {
+		held(dir, "total-1", 61);
+		held(dir, "total-2", 61);
+		held(dir, "total-3", 62);
+		held(dir, "total-4", 62);
+		held(dir, "test-1", 62, INFO);
+		held(dir, "total-5", 63);
+		deepStrictEqual(readHeavySlots(dir, () => true).holders.map(({ pid, kind }) => [pid, kind]).sort(), [[61, "mutation"], [62, "test"], [63, null]]);
 	}) },
 ];
 

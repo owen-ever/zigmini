@@ -19,8 +19,9 @@ const EQUIVALENT: Record<string, string> = {
 	"src/heavy-slot.ts#statement-deletion#0#return false;#copy2":
 		"isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
 	// Work 567c0b80.
-	"src/heavy-slot.ts#relational-flip#0#while (groupAlive(pgid) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);":
-		"untilGone's wall-clock bound: `<=` instead of `<` differs only when Date.now() equals the bound to the millisecond, and then adds one more 50 ms poll of a group that is still alive; the signals sent and the result do not change",
+	// Improvement 514 todo 8: the loop now waits for the collected descendants too; the reason is unchanged.
+	"src/heavy-slot.ts#relational-flip#0#while (treeAlive(pgid, tree) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);":
+		"untilGone's wall-clock bound: `<=` instead of `<` differs only when Date.now() equals the bound to the millisecond, and then adds one more 50 ms poll of a tree that is still alive; the signals sent and the result do not change",
 };
 
 test("improvement 40 guard tests kill a seeded sample of code mutants of heavy-slot.ts", async () => {

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants, overBudget } from "../fixtures/mutation.ts";
-import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/tree-check.guards.ts";
+import { MUTATION_REGIONS, ROOT, SCRIPT_FILE, STATE_FILE } from "../unit/tree-check.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/tree-check.guards.ts") };
 const EQUIVALENT: Record<string, string> = {};
@@ -11,11 +11,16 @@ const EQUIVALENT: Record<string, string> = {};
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));
 	try {
-		const lines = readFileSync(join(ROOT, SCRIPT_FILE), "utf8").split("\n");
-		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
-		lines[mutant.line - 1] = mutant.after;
-		mkdirSync(join(dir, "scripts"));
-		writeFileSync(join(dir, SCRIPT_FILE), lines.join("\n"));
+		// Improvement 514: the script imports the snapshot from src/runtime/tree-state.ts; the mutant goes into one of the two.
+		for (const file of [SCRIPT_FILE, STATE_FILE]) {
+			const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
+			if (file === mutant.file) {
+				if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
+				lines[mutant.line - 1] = mutant.after;
+			}
+			mkdirSync(join(dir, file, ".."), { recursive: true });
+			writeFileSync(join(dir, file), lines.join("\n"));
+		}
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

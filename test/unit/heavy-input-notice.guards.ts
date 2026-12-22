@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OmoClient } from "../../src/omo/client.ts";
-import type { HeavyInputHolder } from "../../src/work.ts";
+import type { HeavyHolder } from "../../src/heavy-slots.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 
 // Mutation guards for improvement 514 todo 11: the gateway tells the owning work once when the input of its running heavy
@@ -36,7 +36,7 @@ const offline: Pick<OmoClient, "command" | "send" | "currentStatus"> = {
 
 const STARTED = "2026-12-22T09:00:00.000Z";
 
-function holder(over: Partial<HeavyInputHolder> = {}): HeavyInputHolder {
+function holder(over: Partial<HeavyHolder> = {}): HeavyHolder {
 	return { pid: 4242, kind: "test", slots: ["test-1", "total-1"], command: "bun run test:all", startedAt: STARTED, session: "work.jsonl", root: null,
 		claimedAt: "2026-12-22T09:00:01.000Z", deadline: null, inputChangedAt: "2026-12-22T09:05:00.000Z", ...over };
 }

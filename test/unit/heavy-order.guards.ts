@@ -279,7 +279,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		try {
 			const command = "bun run test:all";
 			for (const at of [1, 2]) appendDuration(dir, { v: 1, kind: "test", key: commandKey(command)!, ms: 30 * 60_000, waitMs: 0, exit: 0, at: iso(NOW - at * 86_400_000) });
-			const running: HeavyHolder = { pid: 5, kind: "test", slots: ["test-1", "total-1"], command, startedAt: iso(NOW - 600_000), session: null, root: null, claimedAt: iso(NOW - 600_000), deadline: null };
+			const running: HeavyHolder = { pid: 5, kind: "test", slots: ["test-1", "total-1"], command, startedAt: iso(NOW - 600_000), session: null, root: null, claimedAt: iso(NOW - 600_000), inputChangedAt: null, deadline: null };
 			const untold: HeavyHolder = { ...running, pid: 6, kind: "android", slots: ["android-1", "total-2"], command: null };
 			const first = waiter(21, "x.jsonl", { command });
 			const second = waiter(22, "y.jsonl", { command });

@@ -279,8 +279,6 @@ function homePath(path: string): string {
 	const home = homedir();
 	return home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path;
 }
-/** Improvement 514: a slot holder as the slot reader returns it, with the time its runner saw its input change. */
-export type HeavyInputHolder = HeavyHolder & { readonly inputChangedAt: string | null };
 /**
  * The heavy input notice of one run. The display command is text another process wrote, so control and line-break
  * characters become spaces and it is quoted: it stays one value inside one line. Only values fixed for the run go in, so a
@@ -872,7 +870,7 @@ export class WorkRouter {
 	 * heavy command changed. A sub-task's command belongs to its root work (heavyOwned); main's commands and commands of no
 	 * work get nothing. The request key makes a later snapshot, also after a gateway restart, add nothing.
 	 */
-	notifyHeavyInputs(holders: readonly HeavyInputHolder[]): void {
+	notifyHeavyInputs(holders: readonly HeavyHolder[]): void {
 		const changed = holders.filter((holder) => holder.inputChangedAt !== null);
 		if (changed.length === 0) return;
 		const snapshot = { holders: changed, waiting: [], ended: [] };

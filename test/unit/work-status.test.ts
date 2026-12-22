@@ -193,8 +193,8 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	const claimedAt = "2026-12-03T00:10:00.000Z";
 	let snapshot: HeavySnapshot = {
 		holders: [
-			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session, root: null, claimedAt, deadline: "2026-12-03T01:30:00.000Z" },
-			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl", root: null, claimedAt: null, deadline: null },
+			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session, root: null, claimedAt, deadline: "2026-12-03T01:30:00.000Z", inputChangedAt: null },
+			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl", root: null, claimedAt: null, deadline: null, inputChangedAt: null },
 		],
 		// Work 567c0b80: an ended run of the session is for the work watcher; the card shows only holding and waiting.
 		ended: [{ pid: 49792, kind: "android", command: "ended command", startedAt, session, root: null, endedAt: startedAt, exitCode: 0, signal: null,
@@ -249,7 +249,7 @@ test("bug 558: a sub-task's heavy use shows on the card of the work or main sess
 	const child = "2026-12-05T12-42-24.752Z_f1739909.jsonl";
 	const snapshot: HeavySnapshot = {
 		holders: [
-			{ pid: 1, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt, session: child, root: "work-id", claimedAt, deadline: "2026-12-06T11:10:00.000Z" },
+			{ pid: 1, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt, session: child, root: "work-id", claimedAt, deadline: "2026-12-06T11:10:00.000Z", inputChangedAt: null },
 		],
 		ended: [],
 		waiting: [
@@ -476,7 +476,7 @@ function capacity(dir: string, total: number, reason: CapacityReason, at: number
 /** A test run of TEST_ALL by `session` that took its slot `ago` minutes before HEAVY_NOW. */
 function held(pid: number, session: string, ago: number, change: Partial<HeavyHolder> = {}): HeavyHolder {
 	const at = hiso(HEAVY_NOW - ago * MINUTE);
-	return { pid, kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: at, session, root: null, claimedAt: at, deadline: null, ...change };
+	return { pid, kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: at, session, root: null, claimedAt: at, inputChangedAt: null, deadline: null, ...change };
 }
 
 /** A test run of TEST_ALL by `session` that asked for a slot `ago` minutes before HEAVY_NOW. */

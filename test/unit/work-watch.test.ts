@@ -159,7 +159,7 @@ test("the stall watch calls the slot a work waits for a heavy slot (헤비슬롯
 	const at = (ms: number) => new Date(ms).toISOString();
 	const waiting: HeavyWait = { pid: 13, kind: "test", command: "bun run test:all", startedAt: at(T0), session: "waiter.jsonl", root: null };
 	const holder: HeavyHolder = { pid: 12, kind: "android", slots: ["android-1", "total-1"], command: "./android/build.sh test", startedAt: at(T0), claimedAt: at(T0),
-		session: "holder.jsonl", root: null, deadline: at(T0 + 60 * MIN) };
+		session: "holder.jsonl", root: null, inputChangedAt: null, deadline: at(T0 + 60 * MIN) };
 	const judged = (now: number) => judge({
 		work, commands: t.store.listWorkCommands(id), updates: [], openDecisions: 0, ready: true, now,
 		live: { ...newLive(T0), streaming: false, stoppedAt: T0 + 1000, runStartedAt: T0, runObserved: true, lifecycle: { quiet: false, at: T0, state: "waiting_background" } },

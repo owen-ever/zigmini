@@ -32,7 +32,7 @@ export const COMMAND = "bun run test:all";
 /** A test run of COMMAND that took its slot `ago` minutes before NOW. */
 export function holder(pid: number, ago: number, change: Partial<HeavyHolder> = {}): HeavyHolder {
 	return { pid, kind: "test", slots: ["test-1", "total-1"], command: COMMAND, startedAt: iso(NOW - ago * MIN), session: null, root: null,
-		claimedAt: iso(NOW - ago * MIN), deadline: null, ...change };
+		claimedAt: iso(NOW - ago * MIN), inputChangedAt: null, deadline: null, ...change };
 }
 
 /** A test run of COMMAND that asked for a slot `ago` minutes before NOW. */

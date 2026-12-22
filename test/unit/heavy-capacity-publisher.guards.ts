@@ -53,7 +53,7 @@ export function wait(pid: number, kind: HeavyWait["kind"] = "test", extra: Parti
 }
 
 export function holder(pid: number, kind: HeavyWait["kind"] = "test", slots: readonly string[] = [`${kind}-1`, "total-1"], extra: Partial<HeavyHolder> = {}): HeavyHolder {
-	return { pid, kind, slots, command: "bun test", startedAt: iso(NOW - pid * 1000), session: null, root: null, claimedAt: iso(NOW), deadline: null, ...extra };
+	return { pid, kind, slots, command: "bun test", startedAt: iso(NOW - pid * 1000), session: null, root: null, claimedAt: iso(NOW), deadline: null, inputChangedAt: null, ...extra };
 }
 
 export const snap = (holders: readonly HeavyHolder[] = [], waiting: readonly HeavyWait[] = []): HeavySnapshot => ({ holders, waiting, ended: [] });

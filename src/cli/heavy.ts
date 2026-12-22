@@ -19,6 +19,7 @@ export async function heavyCommand(args: readonly string[], env: Env = process.e
 		console.error(parsed.error);
 		return 2;
 	}
+	if ("cancel" in parsed) return engine(engineArgs);
 	return runUnslotted(parsed.kind, parsed.command, parsed.clean ? cleanEnv(env) : env);
 }
 

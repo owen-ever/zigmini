@@ -17,6 +17,15 @@
  * reads the deadline and the end records to judge a quiet work from slot facts. A run without a slot (ZGW_HEAVY_SLOTS=off,
  * CI=true, a nested call) has no limit and no end record; its outer run has them.
  *
+ * Improvement 514 todo 8 (item A, bug 571): one stop path. A stop signal, the limit and an owner's cancel (src/heavy-cancel.ts:
+ * `cancel [<pid>]` writes `.cancel-<pid>`, which the runner takes every POLL_MS) all end the same way. While the run waits,
+ * the stop ends the acquire loop, whose finally removes the wait marker, its sidecar and exclusive-wait; the run exits
+ * 128 + the signal (a cancel: 143) without an end record, since it held no slot. A stop after the claim and before the
+ * start releases the slot the same way; no stop is dropped in between. Once the command runs, stopGroup stops its process
+ * group and every descendant collected before the first signal (also one that moved to a group of its own), and the end
+ * record names the signal; a cancel ends as a SIGTERM does and prints HEAVY_CANCELLED. While the command runs, the runner
+ * marks its kind slot with input-changed.json when the git work tree of its folder changed (src/heavy-input.ts).
+ *
  * --clean-env (bug 558) runs the command in the minimal environment of bug 97 (cleanEnv), after the slot has recorded
  * the caller's session. Wrapping the whole call in `env -i` instead removes PI_SESSION_FILE before the slot can read it,
  * so the slot shows on no card; putting `env -i` after `--` removes ZGW_HEAVY_SLOT, so a nested caller waits for its own
@@ -75,13 +84,18 @@ import { mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } f
 import { constants } from "node:os";
 import { dirname, join } from "node:path";
 import { resolveLanguage, type Language } from "./cli/messages.ts";
+import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 import { DEFAULT_TOTAL, HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
+import { watchInput } from "./heavy-input.ts";
+import { childTree, processTable, send } from "./runtime/process-tree.ts";
 import {
-	END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, isAlive, isKind, KINDS, readEndRecord, SLOT_INFO_FILE, SLOT_RUN_FILE,
+	END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord, SLOT_INFO_FILE, SLOT_RUN_FILE,
 	slotInfo, slotOwner as ownerOf, slotRun, type HeavyEndRecord, type Kind, type SlotInfo, type SlotRun,
 } from "./heavy-slots.ts";
 
 export { EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
+export { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
+export { inputState, watchInput } from "./heavy-input.ts";
 export const NOTICE_MS = 10_000;
 export const LEFTOVER_MS = 10_000;
 export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
@@ -89,7 +103,7 @@ export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 export const KILL_GRACE_MS = 10_000;
 /** Work 567c0b80: the signals that stop a slot run, record its end and release its slot. */
 export const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP", "SIGALRM"] as const;
-type StopSignal = typeof STOP_SIGNALS[number];
+export type StopSignal = typeof STOP_SIGNALS[number];
 const POLL_MS = 500;
 const GROUP_POLL_MS = 50;
 /** setTimeout fires at once for a longer delay, so a longer --limit is refused. */
@@ -106,8 +120,15 @@ const MUTATION_TEST_FILE = [/\.(test|spec)\.[cm]?[jt]sx?$/, /^test_.*\.py$|_test
 
 const TEXT = {
 	usage: {
-		ko: `사용법: bun host/heavy-slot.ts run <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] -- <명령...>`,
-		en: `Usage: bun host/heavy-slot.ts run <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] -- <command...>`,
+		ko: `사용법: bun host/heavy-slot.ts run <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] -- <명령...>\n`
+			+ "       bun host/heavy-slot.ts cancel [<pid>]",
+		en: `Usage: bun host/heavy-slot.ts run <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] -- <command...>\n`
+			+ "       bun host/heavy-slot.ts cancel [<pid>]",
+	},
+	badPid: { ko: "cancel 뒤에는 pid(1 이상의 정수) 하나만 줍니다: {value}", en: "cancel takes one pid (a whole number above 0): {value}" },
+	cancelled: {
+		ko: "HEAVY_CANCELLED: 주인이 헤비슬롯 명령을 취소해 명령 트리 전체를 멈춥니다.",
+		en: "HEAVY_CANCELLED: the owner cancelled this heavy slot command; its whole command tree stops.",
 	},
 	unknownKind: { ko: "알 수 없는 종류: {kind}", en: "Unknown kind: {kind}" },
 	none: { ko: "(없음)", en: "(none)" },
@@ -155,6 +176,14 @@ function text(lang: Language, key: keyof typeof TEXT, values: Readonly<Record<st
 }
 
 export type Env = Record<string, string | undefined>;
+
+/** Bug 571: a stop signal or a cancel ended the wait for a slot; the run exits 128 + the signal. */
+export class HeavyStopped extends Error {
+	constructor(readonly signal: StopSignal) {
+		super(`heavy slot wait stopped by ${signal}`);
+		this.name = "HeavyStopped";
+	}
+}
 
 /** A refusal before the command starts: 3 for newer slot rules, 5 for a blocked disk with nothing running. */
 export class HeavyRefusal extends Error {
@@ -289,9 +318,10 @@ export function reap(dir: string, alive: (pid: number) => boolean = isAlive, now
 		return reaped;
 	}
 	for (const name of names) {
-		const wait = /^\.wait-([1-9]\d*)\.(?:json|tmp)$/.exec(name);
+		// Wait markers, their sidecars (todo 10) and cancel files (todo 8) belong to the pid in their name.
+		const wait = /^\.(?:wait-([1-9]\d*)\.(?:json|tmp|order\.json)|cancel-([1-9]\d*))$/.exec(name);
 		if (wait) {
-			const pid = Number(wait[1]);
+			const pid = Number(wait[1] ?? wait[2]);
 			if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });
 			continue;
 		}
@@ -466,6 +496,8 @@ export interface WaitOptions {
 	readonly notice?: (line: string) => void;
 	readonly random?: () => number;
 	readonly lang?: Language;
+	/** Bug 571: settles with the signal that stops the wait; acquire then throws HeavyStopped. */
+	readonly stop?: Promise<StopSignal>;
 }
 
 export function waitLine(kind: Kind, pids: readonly number[]): string {
@@ -495,10 +527,13 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const exclusive = isExclusive(kind);
 	const marker = join(dir, `.wait-${pid}.json`);
 	const temp = join(dir, `.wait-${pid}.tmp`);
+	const stopped: { signal: StopSignal | null } = { signal: null };
+	void options.stop?.then((signal) => { stopped.signal = signal; });
 	let marked = false;
 	let told: number | null = null;
 	try {
 		for (;;) {
+			if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);
 			if (exclusive) {
 				mkdirSync(dir, { recursive: true });
 				claim(dir, EXCLUSIVE_WAIT, pid);
@@ -518,20 +553,22 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				notice(total === 0 ? text(lang, "diskWait") : waitLine(kind, holders(dir)));
 				told = at;
 			}
-			await sleep(retryDelay(outcome, options.pollMs ?? POLL_MS, random));
+			const delay = sleep(retryDelay(outcome, options.pollMs ?? POLL_MS, random));
+			await (options.stop ? Promise.race([delay, options.stop]) : delay);
 		}
 	} finally {
 		if (marked) {
 			rmSync(temp, { force: true });
 			rmSync(marker, { force: true });
 		}
+		rmSync(join(dir, `.wait-${pid}.order.json`), { force: true });
 		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) discard(dir, EXCLUSIVE_WAIT, pid);
 	}
 }
 
 export type Parsed = {
 	readonly kind: Kind; readonly command: readonly string[]; readonly clean: boolean; readonly limitMs: number;
-} | { readonly error: string };
+} | { readonly cancel: number | null } | { readonly error: string };
 
 /** A --limit value: positive decimal minutes as ms, or null. */
 function limitOf(value: string | undefined): number | null {
@@ -540,9 +577,20 @@ function limitOf(value: string | undefined): number | null {
 	return ms > 0 && ms <= MAX_LIMIT_MS ? ms : null;
 }
 
-/** `run <kind> [--clean-env] [--limit <minutes>] [--] <command...>`, options in any order; `bun run heavy` may drop the `--`. */
+/**
+ * `run <kind> [--clean-env] [--limit <minutes>] [--] <command...>`, options in any order; `bun run heavy` may drop the `--`.
+ * `cancel [<pid>]` or `cancel --pid <pid>`, also after `run` (package.json fixes `bun run heavy` to `run`).
+ */
 export function parseArgs(args: readonly string[], lang: Language = "ko"): Parsed {
 	const usage = text(lang, "usage");
+	const cancel = args[0] === "cancel" ? args.slice(1) : args[0] === "run" && args[1] === "cancel" ? args.slice(2) : null;
+	if (cancel !== null) {
+		if (cancel.length === 0) return { cancel: null };
+		const [value, ...more] = cancel[0] === "--pid" ? cancel.slice(1) : cancel;
+		const pid = Number(value);
+		if (more.length === 0 && /^[1-9]\d*$/.test(value ?? "") && Number.isSafeInteger(pid)) return { cancel: pid };
+		return { error: `${text(lang, "badPid", { value: cancel.join(" ") })}\n${usage}` };
+	}
 	if (args[0] !== "run") return { error: usage };
 	const kind = args[1] ?? "";
 	if (!isKind(kind)) return { error: `${text(lang, "unknownKind", { kind: kind || text(lang, "none") })}\n${usage}` };
@@ -586,6 +634,22 @@ export interface RunOptions extends WaitOptions {
 	readonly limitMs?: number;
 	/** How long a stopped command group gets between SIGTERM and SIGKILL; KILL_GRACE_MS by default. */
 	readonly graceMs?: number;
+	/** How the run hears stop signals: the process signals in STOP_SIGNALS by default. Returns the function that stops listening. */
+	readonly signals?: (stop: (signal: StopSignal) => void) => () => void;
+	/** Bug 571: runs after the claim and before the start (a test puts a stop there). */
+	readonly gate?: () => Promise<void>;
+	/** How often the run looks for its cancel file; POLL_MS by default. */
+	readonly cancelPollMs?: number;
+	/** How often the running command's input is checked; INPUT_CHECK_MS by default. */
+	readonly inputCheckMs?: number;
+}
+
+function processSignals(stop: (signal: StopSignal) => void): () => void {
+	const handlers = STOP_SIGNALS.map((signal) => [signal, () => stop(signal)] as const);
+	for (const [signal, handler] of handlers) process.on(signal, handler);
+	return () => {
+		for (const [signal, handler] of handlers) process.off(signal, handler);
+	};
 }
 
 /** How a slot run ended: the exit status of this tool and the end-record fields (see HeavyEndRecord). */
@@ -599,8 +663,9 @@ interface Outcome {
 /**
  * Runs `command` inside a slot of `requested` and returns its exit status. The slot reads the caller's env; the child
  * sees it (or its clean subset) with ZGW_HEAVY_SLOT=<kind>. A slot run is stopped at its limit (status 124) or by a stop
- * signal (128 + its number) and always leaves an end record before it releases the slot. Refusals return 2 (bug 608), 3
- * (newer rules) or 5 (blocked disk) without running the command.
+ * signal or a cancel (128 + its number; a cancel is SIGTERM) and always leaves an end record before it releases the slot.
+ * A stop before the start returns 128 + the signal without running the command or writing an end record. Refusals return
+ * 2 (bug 608), 3 (newer rules) or 5 (blocked disk) without running the command.
  */
 export async function runHeavy(requested: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
 	const env = options.env ?? process.env;
@@ -620,37 +685,62 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	const now = options.now ?? Date.now;
 	const limitMs = options.limitMs ?? HEAVY_LIMIT_MS[kind];
 	const info = slotInfo(kind, command, env, new Date(now()));
-	// Before the command starts a stop signal ends this process at once, as the default action did: no slot is held yet,
-	// and reap() removes the wait marker of the dead PID. Once the command runs, supervise() takes the signal over.
-	let onStop: (signal: StopSignal) => void = (signal) => process.exit(exitStatus(null, signal));
-	const handlers = STOP_SIGNALS.map((signal) => [signal, () => onStop(signal)] as const);
-	for (const [signal, handler] of handlers) process.on(signal, handler);
+	const pid = options.pid ?? process.pid;
+	// Bug 571: the first stop is kept and ends the wait (acquire), the time before the start (checked after the gate) or the
+	// running command (supervise binds `running`). Nothing between the claim and the spawn awaits after that check, so no
+	// stop is dropped.
+	const stopped = Promise.withResolvers<StopSignal>();
+	const first: { signal: StopSignal | null } = { signal: null };
+	let running: ((signal: StopSignal) => void) | null = null;
+	const stop = (signal: StopSignal) => {
+		if (first.signal === null) {
+			first.signal = signal;
+			stopped.resolve(signal);
+		}
+		running?.(signal);
+	};
+	const unlisten = (options.signals ?? processSignals)(stop);
+	const cancelTimer = setInterval(() => {
+		if (!takeCancel(dir, pid)) return;
+		notice(text(lang, "cancelled"));
+		stop("SIGTERM");
+	}, options.cancelPollMs ?? POLL_MS);
+	cancelTimer.unref();
 	try {
 		let slot: Slot;
 		try {
-			slot = await acquire(dir, kind, { ...options, lang }, info, limitMs);
+			slot = await acquire(dir, kind, { ...options, lang, stop: stopped.promise }, info, limitMs);
 		} catch (error) {
+			if (error instanceof HeavyStopped) return exitStatus(null, error.signal);
 			if (!(error instanceof HeavyRefusal)) throw error;
 			notice(error.message);
 			return error.status;
 		}
-		// A command that could not start ended without an exit code.
-		let ended: Omit<Outcome, "status"> = { exitCode: null, signal: null, timedOut: false };
+		const kindSlot = slot.names.find((name) => name.startsWith(`${kind}-`)) ?? kind;
+		const input = watchInput(options.cwd ?? process.cwd(), join(dir, kindSlot, INPUT_CHANGED_FILE),
+			{ now, ...(options.inputCheckMs === undefined ? {} : { intervalMs: options.inputCheckMs }) });
 		try {
-			const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs, lang)),
-				(stop) => { onStop = stop; });
-			ended = outcome;
-			return outcome.status;
-		} finally {
+			await input.ready;
+			await options.gate?.();
+			if (first.signal !== null) return exitStatus(null, first.signal);
+			// A command that could not start ended without an exit code.
+			let ended: Omit<Outcome, "status"> = { exitCode: null, signal: null, timedOut: false };
 			try {
-				const { exitCode, signal, timedOut } = ended;
-				writeEnd(dir, options.pid ?? process.pid, { ...info, endedAt: new Date(now()).toISOString(), exitCode, signal, timedOut, limitMs });
+				const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs, lang)),
+					(bound) => { running = bound; });
+				ended = outcome;
+				return outcome.status;
 			} finally {
-				slot.release();
+				const { exitCode, signal, timedOut } = ended;
+				writeEnd(dir, pid, { ...info, endedAt: new Date(now()).toISOString(), exitCode, signal, timedOut, limitMs });
 			}
+		} finally {
+			input.stop();
+			slot.release();
 		}
 	} finally {
-		for (const [signal, handler] of handlers) process.off(signal, handler);
+		clearInterval(cancelTimer);
+		unlisten();
 	}
 }
 
@@ -701,21 +791,39 @@ function groupAlive(pgid: number): boolean {
 	}
 }
 
-async function untilGone(pgid: number, ms: number): Promise<void> {
+/** The descendants of the command `pgid` (a direct child of this process), in any process group; empty once it is gone. */
+async function descendants(pgid: number): Promise<Set<number>> {
+	return childTree(await processTable(), pgid, process.pid);
+}
+
+function treeAlive(pgid: number, tree: ReadonlySet<number>): boolean {
+	return groupAlive(pgid) || [...tree].some(isAlive);
+}
+
+function signalTree(pgid: number, tree: ReadonlySet<number>, signal: NodeJS.Signals): void {
+	signalGroup(pgid, signal);
+	for (const pid of tree) send(process, pid, signal);
+}
+
+async function untilGone(pgid: number, tree: ReadonlySet<number>, ms: number): Promise<void> {
 	const until = Date.now() + ms;
-	while (groupAlive(pgid) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);
+	while (treeAlive(pgid, tree) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);
 }
 
 /**
- * SIGTERM to the group, SIGKILL after `graceMs` if any member is left, then waits (bounded) until the group is gone. A
- * group that has already ended (the command exited as the stop came) is not an error.
+ * SIGTERM to the group and to every descendant collected before it (improvement 514 todo 8: also one that moved to a group
+ * of its own), SIGKILL after `graceMs` to whatever is left of them and of the descendants collected again, then waits
+ * (bounded) until they are gone. Only the tree of this process's own child is signalled. A group that has already ended
+ * (the command exited as the stop came) is not an error.
  */
 export async function stopGroup(pgid: number, graceMs: number): Promise<void> {
-	signalGroup(pgid, "SIGTERM");
-	await untilGone(pgid, graceMs);
-	if (!groupAlive(pgid)) return;
-	signalGroup(pgid, "SIGKILL");
-	await untilGone(pgid, KILL_GRACE_MS);
+	const tree = await descendants(pgid);
+	signalTree(pgid, tree, "SIGTERM");
+	await untilGone(pgid, tree, graceMs);
+	if (!treeAlive(pgid, tree)) return;
+	for (const pid of await descendants(pgid)) tree.add(pid);
+	signalTree(pgid, tree, "SIGKILL");
+	await untilGone(pgid, tree, KILL_GRACE_MS);
 }
 
 /** Publishes the end record in one rename, so a reader never sees half of it; reap() removes a temp file of a dead writer. */
@@ -739,5 +847,6 @@ export async function main(args: readonly string[]): Promise<number> {
 		console.error(parsed.error);
 		return 2;
 	}
+	if ("cancel" in parsed) return cancelHeavy(slotDir(process.env), parsed.cancel, { lang });
 	return runHeavy(parsed.kind, parsed.command, { clean: parsed.clean, limitMs: parsed.limitMs, lang });
 }
