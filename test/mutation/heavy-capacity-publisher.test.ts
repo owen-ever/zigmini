@@ -8,7 +8,10 @@ import { MUTATION_REGIONS } from "../unit/heavy-capacity-publisher.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-capacity-publisher.guards.ts") };
 
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/heavy-capacity-publisher.ts#number-shift#0#private generation = 0;":
+		"generation is only compared with values taken from itself after ++ (tick keeps a copy, publish and finally compare it with the field), never read from outside or logged, so its start value cannot be observed.",
+};
 
 test("improvement 514 capacity publisher guards kill a seeded sample of code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

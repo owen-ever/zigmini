@@ -8,7 +8,18 @@ import { MUTATION_REGIONS } from "../unit/heavy-capacity.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-capacity.guards.ts") };
 
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/heavy-capacity.ts#statement-deletion#0#return FALLBACK;":
+		"Without the return, value stays undefined and the next line returns FALLBACK for !value, so a missing or unparsable file reads as the same fallback.",
+	"src/heavy-capacity.ts#logical-flip#2#if (!value || typeof value !== \"object\" || !(\"v\" in value && \"rules\" in value && \"total\" in value && \"reason\" in value && \"at\" in value)) return FALLBACK;":
+		"Inside the key-presence group: every key it checks is checked again right after (v !== 1, typeof rules, typeof total, typeof reason, typeof at), so a JSON object missing any key returns FALLBACK either way; JSON.parse objects carry no inherited v, rules, total, reason or at.",
+	"src/heavy-capacity.ts#logical-flip#3#if (!value || typeof value !== \"object\" || !(\"v\" in value && \"rules\" in value && \"total\" in value && \"reason\" in value && \"at\" in value)) return FALLBACK;":
+		"Inside the key-presence group: every key it checks is checked again right after (v !== 1, typeof rules, typeof total, typeof reason, typeof at), so a JSON object missing any key returns FALLBACK either way; JSON.parse objects carry no inherited v, rules, total, reason or at.",
+	"src/heavy-capacity.ts#logical-flip#4#if (!value || typeof value !== \"object\" || !(\"v\" in value && \"rules\" in value && \"total\" in value && \"reason\" in value && \"at\" in value)) return FALLBACK;":
+		"Inside the key-presence group: every key it checks is checked again right after (v !== 1, typeof rules, typeof total, typeof reason, typeof at), so a JSON object missing any key returns FALLBACK either way; JSON.parse objects carry no inherited v, rules, total, reason or at.",
+	"src/heavy-capacity.ts#logical-flip#5#if (!value || typeof value !== \"object\" || !(\"v\" in value && \"rules\" in value && \"total\" in value && \"reason\" in value && \"at\" in value)) return FALLBACK;":
+		"Inside the key-presence group: every key it checks is checked again right after (v !== 1, typeof rules, typeof total, typeof reason, typeof at), so a JSON object missing any key returns FALLBACK either way; JSON.parse objects carry no inherited v, rules, total, reason or at.",
+};
 /** Shifts decimals and numbers with separators too, which the shared NUMBER_SHIFT skips. */
 const THRESHOLD_SHIFT: MutationOperator = {
 	name: "number-shift", pattern: /(?<![\w.])\d+(?:_\d+)*(?:\.\d+)?(?![\w.])/g, replace: (value) => String(Number(value.replaceAll("_", "")) + 1),

@@ -8,7 +8,10 @@ import { MUTATION_REGIONS } from "../unit/cli-heavy.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/cli-heavy.guards.ts") };
 
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/cli/heavy.ts#statement-deletion#0#if (\"cancel\" in parsed) return engine(engineArgs);":
+		"Unreachable: heavyCommand returns through the engine for args[0] === \"cancel\" before parsing, and parseArgs([\"run\", ...args]) yields { cancel } only for args[0] === \"cancel\" (or \"run\" \"cancel\" at index 0 and 1 of its own input, which here are \"run\" and args[0]), so no input reaches this line; it narrows the type for runUnslotted.",
+};
 
 test("improvement 514 zigmini heavy guards kill a seeded sample of code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

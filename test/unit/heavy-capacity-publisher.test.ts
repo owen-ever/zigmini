@@ -4,10 +4,11 @@ import { join } from "node:path";
 import * as publisher from "../../src/heavy-capacity-publisher.ts";
 import { SAMPLE_MS } from "../../src/heavy-capacity.ts";
 import { DURATIONS_FILE, HISTORY_KEEP } from "../../src/heavy-schedule.ts";
+import * as slots from "../../src/heavy-slots.ts";
 import { GUARDS, inHome, NOW, rig, switchOn } from "./heavy-capacity-publisher.guards.ts";
 
 // The guards also run against materialized source mutants (test/mutation/heavy-capacity-publisher.test.ts).
-for (const guard of GUARDS) test(`improvement 514 publisher: ${guard.name}`, () => guard.run({ publisher }));
+for (const guard of GUARDS) test(`improvement 514 publisher: ${guard.name}`, () => guard.run({ publisher, slots }));
 
 test("a capacity file that cannot be written is logged once and the gateway keeps running", () => inHome(async (home) => {
 	const r = rig(publisher, home);

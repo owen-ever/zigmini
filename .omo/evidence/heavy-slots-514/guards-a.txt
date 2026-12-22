@@ -1,0 +1,59 @@
+Improvement 514, guard gaps A: the guards of `zigmini heavy`, the capacity policy and the publisher
+==================================================================================================
+
+Branch feat/heavy-slots-514-guards-a (from 6624704d6). Survivors: ~/Documents/zigmini-output/tmp/hs514-overlap/survivors-all-a.txt
+(all mutants: heavy-capacity 7 of 112, heavy-capacity-publisher 3 of 68) and the 11 cli-heavy candidates, which could not
+run before `load` existed and were checked by hand here.
+
+Method. Red: the mutant line was written into src by hand, the guards of its unit test file ran through
+`bun ~/Developer/zigmini-gateway-wt/heavy-slots-514-a094f6da/.omo/ulw-execute/heavy-slots-514/short-test.ts <worktree> <file> -t <guards>`
+(cli-heavy: `-t unmutated`, capacity: `-t "improvement 514 capacity"`, publisher: `-t "improvement 514 publisher"`), and the
+source was restored byte for byte in a finally (checked by content compare; `git diff --stat -- src` empty at the end).
+Green: the same three files on the restored, unchanged source: heavy-capacity 23 pass, heavy-capacity-publisher 26 pass,
+cli-heavy 22 pass, each `SHORT_TEST exit=0 left=0`.
+
+One line per survivor: file:line operator | closed by | red | green
+--------------------------------------------------------------------
+src/heavy-capacity.ts:202 logical-flip (`typeof rules !== "number" && !Number.isInteger(rules)`) | guard "a missing, stale, future, unknown or malformed file falls back to two slots" now also writes { rules: 1.5 } | red: that guard fails, exit 1 | green
+src/heavy-capacity.ts:169 number-shift (`busy * 101`) | guard "a written file reads back as published, with rounded figures and no temp file" now also checks busy 0.75 -> cpuPercent 75 (0.4567 rounds the same at 100 and 101) | red: that guard fails, exit 1 | green
+src/heavy-capacity.ts:198 statement-deletion (`return FALLBACK;` in the catch) | EQUIVALENT: value stays undefined and line 200 returns FALLBACK for !value | no red possible | green
+src/heavy-capacity.ts:200 logical-flip occurrence 2 (`"v" in value || "rules" in value`) | EQUIVALENT: every key of the `in` group is checked again on lines 202-204 (v !== 1, typeof rules/total/reason/at), and JSON.parse objects inherit none of these keys | no red possible | green
+src/heavy-capacity.ts:200 logical-flip occurrence 3 (`"rules" in value || "total" in value`) | EQUIVALENT, same reason | no red possible | green
+src/heavy-capacity.ts:200 logical-flip occurrence 4 (`"total" in value || "reason" in value`) | EQUIVALENT, same reason | no red possible | green
+src/heavy-capacity.ts:200 logical-flip occurrence 5 (`"reason" in value || "at" in value`) | EQUIVALENT, same reason | no red possible | green
+src/heavy-capacity-publisher.ts:21 relational-flip (`<= kindCap`) | guard "demand: a waiter that one more slot would start, by holders and kind caps": new case, a test and a mutation holder at total 3 with a mutation waiter (kind full at 3, free at 4) -> demand true | red: that guard fails, exit 1 | green
+src/heavy-slots.ts:386 number-shift (`Math.max(2, total)`; line 387 in the run's tree) | new guard "slots in use count each holder once, and an older copy's two total slots as at most the total" (the used count of cards, wait line and doctor; the publisher compares it only at totals where the two agree). The guards module now also loads src/heavy-slots.ts from the given tree | red: that guard fails, exit 1 | green
+src/heavy-capacity-publisher.ts:86 number-shift (`generation = 1`) | EQUIVALENT: only compared with values taken from itself after ++ (tick keeps a copy, publish and finally compare it with the field); never read from outside or logged | no red possible | green
+
+cli-heavy (11 candidates, none could run before: `mutation_guards_load_missing`)
+-------------------------------------------------------------------------------
+`load(src, root)` added to test/unit/cli-heavy.guards.ts (imports `${src}/cli/heavy.ts`); the unit test runs the guards with the
+module from the same load, and a new unit test proves that load imports the module of the tree it is given (the worktree src
+gives the same module object as a static import; a temp tree whose cli/heavy.ts exports a marker gives the marker).
+src/cli/heavy.ts:15 equality-flip | existing guards (time limit, stop signals) | red exit 1 | green
+src/cli/heavy.ts:15 number-shift (`args[1] === "cancel"`) | new guard "switch-off-a-command-named-cancel-after-the-kind-runs-as-the-command" | red exit 1 | green
+src/cli/heavy.ts:17 equality-flip | existing guards (time limit, stop signals) | red exit 1 | green
+src/cli/heavy.ts:17 logical-flip | existing guard "a-folder-without-a-switch-file-counts-as-on" | red exit 1 | green
+src/cli/heavy.ts:17 number-shift (`args[1] === "cancel"`) | new guard "switch-off-a-command-named-cancel-after-the-kind-runs-as-the-command" (by reading: the existing cancel guards give the same engine call under this mutant) | red exit 1 | green
+src/cli/heavy.ts:17 statement-deletion | existing guard "a-folder-without-a-switch-file-counts-as-on" | red exit 1 | green
+src/cli/heavy.ts:22 number-shift (`return 3`) | existing guard "switch-off-refuses-bad-arguments-like-the-engine-without-running-anything" | red exit 1 | green
+src/cli/heavy.ts:22 statement-deletion | same guard | red exit 1 | green
+src/cli/heavy.ts:24 statement-deletion (`if ("cancel" in parsed) return engine(engineArgs);`) | EQUIVALENT: unreachable; args[0] === "cancel" returns through the engine before parsing, and parseArgs(["run", ...args]) gives { cancel } only when args[0] is "cancel" | stays green with the mutant (exit 0), as expected | green
+src/cli/heavy.ts:25 equality-flip (`limitMs !== null ? {} : ...`) | existing guard "switch-off-keeps-the-time-limit-of-the-command" (143 instead of 124) | red exit 1 | green
+src/cli/heavy.ts:25 statement-deletion | existing guards (time limit, stop signals) | red exit 1 | green
+
+Code that is not needed at run time (reported to the orchestrator, src unchanged)
+---------------------------------------------------------------------------------
+- src/heavy-capacity.ts:198 `return FALLBACK;` in the catch: line 200 returns FALLBACK for an undefined value anyway. It keeps the
+  intent readable; removing it changes no result.
+- src/heavy-capacity.ts:200 the `"v" in value && ... && "at" in value` group: lines 202-204 check every key again. TypeScript
+  needs the group to narrow `value` for the destructuring, so it cannot go without another way to type the parse.
+- src/cli/heavy.ts:24 `if ("cancel" in parsed) return engine(engineArgs);`: unreachable (see above); TypeScript needs it to
+  narrow `parsed` for runUnslotted.
+
+Other checks
+------------
+- bunx tsc --noEmit: exit 0.
+- bun scripts/mutation-run.ts --list: MUTATION_ANCHORS checked=3587 missing=0 (unchecked=48 are other suites, as before);
+  cli-heavy, heavy-capacity and heavy-capacity-publisher are selected; the publisher suite now also targets src/heavy-slots.ts.
+- Mutation suites were not run here (orchestrator, exclusive slot).
