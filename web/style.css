@@ -1083,7 +1083,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 
 /* Plan agent-ux todo 23: the first-run tour (web/tour.js). Four shade panels dim the page and leave a hole over the
    step's element, so only that element takes clicks; the ring frames the hole and the bubble below or above it carries
-   the sentence, the hint, n/8, 다음 and 건너뛰기. The phone, whose sidebar is never shown, gets the sidebar as a
+   the sentence, the hint, the step count, 다음 and 건너뛰기. The phone, whose sidebar is never shown, gets the sidebar as a
    drawer for the sidebar and profile steps only, with its foot (the user's name) shown only for the profile step. Above every dialog (z-index 30), below the page tooltip (10000). */
 .tour { position: fixed; inset: 0; z-index: 9500; pointer-events: none; }
 .tour[hidden] { display: none; }
@@ -1094,6 +1094,12 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-bubble { position: fixed; width: min(360px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-side); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); pointer-events: auto; outline: none; }
 .tour-text { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .tour-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+/* Improvement 514: a step with more than its sentence (the 헤비슬롯 step) sets its lines and its manual button under the
+   sentence, in the page text colour and regular weight so they read apart from the sentence above and the hint below. */
+.tour-more { display: grid; justify-items: start; gap: 4px; margin-top: 8px; font-size: 13px; line-height: 1.5; }
+.tour-more[hidden] { display: none; }
+.tour-more p { margin: 0; }
+.tour-link { margin-top: 4px; }
 .tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .tour-count { margin-right: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tour-next { background: var(--accent); color: #fff; }

@@ -5781,7 +5781,17 @@ function showManualStatus(text, error = false) {
 	manualEls.status.hidden = text === "";
 }
 
-async function loadManual(lang) {
+/**
+ * The heading of the drawn manual that [anchor] names, or null. The anchor of a heading is its text as a link to it
+ * writes it: lower case, punctuation dropped, a hyphen for each space ("Heavy slots" is "heavy-slots").
+ */
+function manualSection(anchor) {
+	if (!anchor) return null;
+	const anchorOf = (heading) => heading.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+	return [...manualEls.body.querySelectorAll("h1, h2, h3, h4, h5, h6")].find((heading) => anchorOf(heading) === anchor) ?? null;
+}
+
+async function loadManual(lang, anchor = "") {
 	const load = ++manualView.load;
 	manualView.lang = lang;
 	manualEls.lang.textContent = t(`language.name.${otherLang(lang)}`);
@@ -5804,16 +5814,37 @@ async function loadManual(lang) {
 	}
 	showManualStatus("");
 	renderMarkdown(manualEls.body, text);
-	manualEls.body.scrollTop = 0;
+	const section = manualSection(anchor);
+	if (section) section.scrollIntoView({ block: "start" });
+	else manualEls.body.scrollTop = 0;
 }
 
-function openManual() {
-	if (manualView.open) return;
+function showManual() {
 	manualView.open = true;
 	manualEls.el.hidden = false;
 	manualEls.open.setAttribute("aria-expanded", "true");
 	manualEls.title.focus();
+}
+
+function openManual() {
+	if (manualView.open) return;
+	showManual();
 	void loadManual(getLanguage());
+}
+
+/** The manual at the section [anchor] names: opened there, or moved there when it is already open. */
+function openManualAt(anchor) {
+	if (!manualView.open) showManual();
+	void loadManual(getLanguage(), anchor);
+}
+
+/**
+ * A click on a manual link outside the manual: an element that names a section in `data-manual-anchor`. The first-run
+ * tour's 헤비슬롯 step draws one (web/tour.js) and ends itself on that click, before this listener hears it.
+ */
+function openManualLink(ev) {
+	const link = ev.target instanceof Element ? ev.target.closest("[data-manual-anchor]") : null;
+	if (link) openManualAt(link.getAttribute("data-manual-anchor"));
 }
 
 function closeManual() {
@@ -5828,6 +5859,7 @@ function closeManual() {
 manualEls.open.onclick = openManual;
 manualEls.close.onclick = closeManual;
 manualEls.lang.onclick = () => void loadManual(otherLang(manualView.lang));
+document.addEventListener("click", openManualLink);
 manualEls.body.addEventListener("click", (ev) => {
 	const link = ev.target instanceof Element ? ev.target.closest("a") : null;
 	const lang = manualLinkLang(link?.getAttribute("href"));

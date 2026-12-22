@@ -6,9 +6,10 @@ import mainStrings from "../../web/i18n/main.js";
 import { GUARDS } from "./heavy-slots-web.guards.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
 
-// Improvement 514, todo 14: the 헤비슬롯 auto-sizing switch of the settings dialog. The behaviour is guarded in
-// heavy-slots-web.guards.ts (setupSwitch of web/app.js); this file checks the page it is bound to: the section of
-// index.html and the lines of app.js that read, follow and redraw the switch.
+// Improvement 514, todos 14 and 20: the 헤비슬롯 auto-sizing switch of the settings dialog and the manual that a manual
+// link opens at its section. The behaviour is guarded in heavy-slots-web.guards.ts (web/app.js); this file checks the
+// page it is bound to: the section of index.html and the lines of app.js that read, follow and redraw the switch and
+// that hear a manual link.
 
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -50,4 +51,12 @@ test("app.js builds the switch off, reads it on every connect, follows its event
 	// The other switches keep the start value they had: on.
 	expect(app).toContain('const mainGoal = setupSwitch({ path: "/api/settings/main-goal", button: $("toggle-main-goal"), nameKey: "settings.mainGoal.title" });');
 	expect(app).toContain('const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), nameKey: "settings.security.repo.title" });');
+});
+
+test("app.js hears a manual link anywhere on the page with one document listener, and looks the section up after the manual is drawn", () => {
+	expect(app.match(/document\.addEventListener\("click", openManualLink\);/g)).toHaveLength(1);
+	expect(appFunction(app, "loadManual")).toMatch(/renderMarkdown\(manualEls\.body, text\);\n\tconst section = manualSection\(anchor\);/);
+	// The Manual button keeps its handler: the click event it passes is no section.
+	expect(app).toContain("manualEls.open.onclick = openManual;");
+	expect(appFunction(app, "openManual")).not.toContain("anchor");
 });
