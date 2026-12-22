@@ -94,7 +94,7 @@ const TEMP_PATH = /(?<=^|[\s=:'"])(?:\/private)?\/(?:tmp|var\/folders)\/\S*/g;
 
 /**
  * The same command gets the same key in every run: the alarm wrapper and temp folders are left out, a script name inside a
- * temp folder is kept. A text that was cut for display (it ends with "…") has no key, because two commands may share its start.
+ * temp folder is kept. An ending of more than four letters is no script name: it may be the random part of a mktemp name. A text that was cut for display (it ends with "…") has no key, because two commands may share its start.
  */
 export function commandKey(text: string): string | null {
 	if (text.endsWith("…")) return null;

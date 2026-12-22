@@ -13,3 +13,10 @@ The last fix, red then green: (fail) heavy slots: 514 F4: slots in use count eve
 - Engine, 7e5c5b061 and dbe4a2223: APPROVE. One minor point: runs that never competed with a waiter also count as overtakes; kept, the rule is now in the code.
 - Gateway, web and documents, 1e3208d18 to 90568a2f8: APPROVE. One stale comment in src/cli/heavy.ts, fixed. A tick with the switch off sends no frame unless something changed.
 - Branch feat/heavy-slots-514-half, d6814fbed: APPROVE, with display and naming points that are fixed on that branch before the overlap check.
+
+## Fourth look, code and guards after the first mutation run (main, command_seq 29)
+
+- Engine reviewer (claude-opus-5-5) on 8deb5179c: APPROVE. The three removed checks give the same result for every input; no older assertion is weaker; the six EQUIVALENT reasons hold; no guard was lost in the merge.
+- Its one open point, checked by the root: the inputs of mainTurn() are rows of the events table (getEvent, eventsAfter), so input.seq and the seq of turn.completed are the same key.
+- Minor, solved: the guard on the ending of a temp file name used an accidental example. It now shows the reason of the limit, the random part of a mktemp name, and still catches both mutants ({1,5} and {2,4}).
+- The guards of the slot engine (guards-c.txt) get their own look.
