@@ -1,0 +1,12 @@
+bun test --timeout 300000 agent-collaboration-gaps-engine.contract.test.ts agent-collaboration-flow.contract.test.ts -t "Q-06|Q-07|Q-13" with the fix, 2026-12-22 KST
+(pass) Q-07 a child request under an open owner question stays blocked while an independent request runs, until the owner answers [18182.54ms]
+GAPS_EVIDENCE Q-06-early-answer {"restart":false,"requestId":"f3d74b53-f7e9-496d-8c97-72f77ca1ea55","state":"completed","decision":"48f2578d-3200-47dc-a748-6220f3640a6f"}
+(pass) Q-06 an owner's answer given while the asking turn still runs reaches the peer once, and the requester gets its result once [12003.77ms]
+GAPS_EVIDENCE Q-06-early-answer {"restart":true,"requestId":"9f9171dc-5293-4489-800c-ec3dd11118e1","state":"completed","decision":"4bcd6223-964f-4930-8f48-ae8b45e8ac85"}
+(pass) Q-06 an owner's answer given while the asking turn still runs reaches the peer once, and the requester gets its result once, across a gateway restart [13029.31ms]
+(pass) Q-07 a child request under a security-held artifact read stays blocked while an independent request runs [22555.17ms]
+(pass) Q-13 a definition reload between the applied-SHA handshake and bind dispatches nothing and records version_conflict; the applied SHA is kept afterwards [15240.37ms]
+(pass) Q-13 a cold restore that reapplies a different definition never continues the waiting request and records version_conflict [14079.60ms]
+(pass) Q-06 a peer's required owner question holds only its request; the owner's inbox answer resumes it once and the result reaches the requester [13763.48ms]
+ 7 pass
+ 0 fail
