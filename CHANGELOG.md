@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Fix (bug 677, work cbb15527): "Sign in again" and "Add account" for a Claude account in the Android app, and "Copy code login (headless)" on the Mac web, no longer stay at "starting" when the Mac's Claude Code CLI is 2.1.351 or newer. Why: Claude Code 2.1.351 prints the copy-code sign-in address on the line after "If the browser didn't open, visit:", and engine `5.1.79-zgw.21` read the address only on that same line, so it sent neither the address nor the code question. The new engine patch `omo-5.1.79-cli-login-url.patch` (engine patch list revision 23, `5.1.79-zgw.23`, on top of the revision 22 that 2.7.0-beta shipped) reads the address on either line, as senpi 2026.12.19-12 does. User difference: the app and the web show the address and the code field again, and "Browser login (default)" shows its spare code field again (bug 620). Compatibility: the gateway update builds and links the new engine; no setting changes; the older same-line output still works.
+- Release evidence: 2.7.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.22`, setup page 11/0 and 2.6.2-beta to 2.7.0-beta update 10/0) and the pre-publish live request to `claude-opus-5-6` through engine `5.1.79-zgw.22` (`live-opus-5-6.md`: answered by `claude-opus-5-6` with the Opus 5.5 preset; work cf5bd439). Docs only; no behavior change.
 
 ## 2.7.0-beta - 2026-12-22
 
