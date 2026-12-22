@@ -29,7 +29,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
 		"export function exitStatus", "export async function runHeavy", "export function nestedExclusive", "export function nestedLine",
-		"function limitOf", "export function limitLine", "function signalGroup", "function groupAlive", "async function stopGroup",
+		"function limitOf", "export function limitLine", "function collect(", "function ownTargets", "function signalOwn", "async function stopGroup",
 		"async function supervise", "function writeEnd", "function isOldEnd", "async function untilGone",
 		"export function projectUsesMutation", "function text(", "function liveOwners", "function ownersOf", "function exclusiveHolder", "function blocked",
 		"function overLimit", "function slotOf", "export function* attempt", "function runToEnd", "export function retryDelay", "function diskBlocked",
@@ -717,30 +717,6 @@ const PROCESS: readonly Guard<Modules>[] = [
 	{ name: "stopping-a-group-that-already-ended-is-quick-and-not-an-error", run: ({ hs }) => withDir(async () => {
 		await within(hs.stopGroup(deadPid(), 5_000), 2_000, "stopping an ended group waited for the grace or the kill wait");
 	}) },
-	{ name: "a-stop-signal-that-cannot-be-sent-is-an-error-not-a-stopped-group", run: async ({ hs }) => {
-		const kill = process.kill;
-		const pid = deadPid();
-		process.kill = (() => { throw Object.assign(new Error("signal denied"), { code: "EPERM" }); }) as typeof process.kill;
-		try {
-			await rejects(within(hs.stopGroup(pid, 10), 2_000, "a denied signal was swallowed"), /signal denied/);
-		} finally {
-			process.kill = kill;
-		}
-	} },
-	{ name: "a-group-this-user-may-not-signal-counts-as-alive-so-it-still-gets-the-kill", run: async ({ hs }) => {
-		const kill = process.kill;
-		const sent: unknown[] = [];
-		process.kill = ((_pid: number, signal: unknown) => {
-			if (signal !== 0) { sent.push(signal); return true; }
-			throw Object.assign(new Error("probe"), { code: sent.includes("SIGKILL") ? "ESRCH" : "EPERM" });
-		}) as typeof process.kill;
-		try {
-			await within(hs.stopGroup(4_001, 10), 5_000, "the group was not stopped");
-		} finally {
-			process.kill = kill;
-		}
-		deepStrictEqual(sent, ["SIGTERM", "SIGKILL"]);
-	} },
 	{ name: "a-command-that-cannot-start-leaves-an-end-record-that-is-no-timeout-and-no-slot", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");
 		await rejects(hs.runHeavy("test", [join(dir, "no-such-command")], { env: { PATH: process.env.PATH }, dir: slots }));

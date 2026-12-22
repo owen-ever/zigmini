@@ -87,7 +87,7 @@ import { resolveLanguage, type Language } from "./cli/messages.ts";
 import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 import { DEFAULT_TOTAL, HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
 import { watchInput } from "./heavy-input.ts";
-import { childTree, processTable, send } from "./runtime/process-tree.ts";
+import { childTree, processRows, processTable, send, type SignalDeps } from "./runtime/process-tree.ts";
 import {
 	END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord, SLOT_INFO_FILE, SLOT_RUN_FILE,
 	slotInfo, slotOwner as ownerOf, slotRun, type HeavyEndRecord, type Kind, type SlotInfo, type SlotRun,
@@ -773,57 +773,72 @@ async function supervise(command: readonly string[], env: Env, limitMs: number, 
 	return { status: exitStatus(child.exitCode, child.signalCode), exitCode: child.exitCode, signal: child.signalCode, timedOut: false };
 }
 
-/** Sends `signal` to every process of group `pgid`; a group that is already gone is fine. */
-function signalGroup(pgid: number, signal: NodeJS.Signals): void {
-	try {
-		process.kill(-pgid, signal);
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+export interface StopDeps extends SignalDeps {
+	readonly now: () => number;
+	readonly sleep: (ms: number) => Promise<void>;
+}
+
+const REAL_STOP: StopDeps = {
+	ps: processTable, kill: (pid, signal) => process.kill(pid, signal), self: process.pid, now: Date.now, sleep: (ms) => Bun.sleep(ms),
+};
+
+/** The pids a stop collected, each with its start time: a pid whose start time changed belongs to a stranger now. */
+type Collected = Map<number, string>;
+
+/** Adds the descendants of the command `pgid` (a direct child of this process), in any process group; none once it is gone. */
+function collect(table: string, pgid: number, self: number, collected: Collected): void {
+	const rows = processRows(table);
+	for (const pid of childTree(table, pgid, self)) if (!collected.has(pid)) collected.set(pid, rows.get(pid)!.start);
+}
+
+/**
+ * What of the stop's targets is still the command's own: the collected pids whose start time is unchanged, and the group
+ * while its leader is the collected command or, with the leader gone, while members are left (a group id is never given to
+ * a new process while the group has members).
+ */
+function ownTargets(table: string, pgid: number, collected: Collected): { readonly group: boolean; readonly pids: readonly number[] } {
+	const rows = processRows(table);
+	const leader = rows.get(pgid);
+	return {
+		group: leader ? collected.get(pgid) === leader.start : [...rows.values()].some((row) => row.pgid === pgid),
+		pids: [...collected].filter(([pid, start]) => rows.get(pid)?.start === start).map(([pid]) => pid),
+	};
+}
+
+function signalOwn(deps: StopDeps, pgid: number, own: ReturnType<typeof ownTargets>, signal: NodeJS.Signals): void {
+	if (own.group) send(deps, -pgid, signal);
+	for (const pid of own.pids) send(deps, pid, signal);
+}
+
+/** Waits (bounded) until nothing of the stop's targets is left, and returns the last table read. */
+async function untilGone(deps: StopDeps, pgid: number, collected: Collected, ms: number): Promise<string> {
+	const until = deps.now() + ms;
+	for (;;) {
+		const table = await deps.ps();
+		const own = ownTargets(table, pgid, collected);
+		if ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;
+		await deps.sleep(GROUP_POLL_MS);
 	}
-}
-
-function groupAlive(pgid: number): boolean {
-	try {
-		process.kill(-pgid, 0);
-		return true;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "EPERM";
-	}
-}
-
-/** The descendants of the command `pgid` (a direct child of this process), in any process group; empty once it is gone. */
-async function descendants(pgid: number): Promise<Set<number>> {
-	return childTree(await processTable(), pgid, process.pid);
-}
-
-function treeAlive(pgid: number, tree: ReadonlySet<number>): boolean {
-	return groupAlive(pgid) || [...tree].some(isAlive);
-}
-
-function signalTree(pgid: number, tree: ReadonlySet<number>, signal: NodeJS.Signals): void {
-	signalGroup(pgid, signal);
-	for (const pid of tree) send(process, pid, signal);
-}
-
-async function untilGone(pgid: number, tree: ReadonlySet<number>, ms: number): Promise<void> {
-	const until = Date.now() + ms;
-	while (treeAlive(pgid, tree) && Date.now() < until) await Bun.sleep(GROUP_POLL_MS);
 }
 
 /**
  * SIGTERM to the group and to every descendant collected before it (improvement 514 todo 8: also one that moved to a group
  * of its own), SIGKILL after `graceMs` to whatever is left of them and of the descendants collected again, then waits
- * (bounded) until they are gone. Only the tree of this process's own child is signalled. A group that has already ended
- * (the command exited as the stop came) is not an error.
+ * (bounded) until they are gone. Only the tree of this process's own child is signalled, and each pid only while its start
+ * time is the one collected: a pid that ended and was reused during the grace belongs to a stranger (improvement 514 A). A
+ * group that has already ended (the command exited as the stop came) is not an error.
  */
-export async function stopGroup(pgid: number, graceMs: number): Promise<void> {
-	const tree = await descendants(pgid);
-	signalTree(pgid, tree, "SIGTERM");
-	await untilGone(pgid, tree, graceMs);
-	if (!treeAlive(pgid, tree)) return;
-	for (const pid of await descendants(pgid)) tree.add(pid);
-	signalTree(pgid, tree, "SIGKILL");
-	await untilGone(pgid, tree, KILL_GRACE_MS);
+export async function stopGroup(pgid: number, graceMs: number, deps: StopDeps = REAL_STOP): Promise<void> {
+	const collected: Collected = new Map();
+	const first = await deps.ps();
+	collect(first, pgid, deps.self, collected);
+	signalOwn(deps, pgid, ownTargets(first, pgid, collected), "SIGTERM");
+	const table = await untilGone(deps, pgid, collected, graceMs);
+	const left = ownTargets(table, pgid, collected);
+	if (!left.group && left.pids.length === 0) return;
+	collect(table, pgid, deps.self, collected);
+	signalOwn(deps, pgid, ownTargets(table, pgid, collected), "SIGKILL");
+	await untilGone(deps, pgid, collected, KILL_GRACE_MS);
 }
 
 /** Publishes the end record in one rename, so a reader never sees half of it; reap() removes a temp file of a dead writer. */

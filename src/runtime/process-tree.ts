@@ -10,9 +10,9 @@ export interface SignalDeps {
 	readonly self: number;
 }
 
-const PS = ["/bin/ps", "-A", "-o", "pid=,ppid=,pgid="];
+const PS = ["/bin/ps", "-A", "-o", "pid=,ppid=,pgid=,lstart="];
 
-/** The `ps -o pid=,ppid=,pgid=` table of every process. */
+/** The `ps -o pid=,ppid=,pgid=,lstart=` table of every process; the start time tells a reused pid from the process it had. */
 export function processTable(): Promise<string> {
 	return Bun.$`${PS}`.quiet().text();
 }
@@ -23,18 +23,19 @@ const REAL: SignalDeps = {
 	self: process.pid,
 };
 
-interface Row { readonly ppid: number; readonly pgid: number }
+export interface ProcessRow { readonly ppid: number; readonly pgid: number; readonly start: string }
 
-function parse(table: string): Map<number, Row> {
-	const rows = new Map<number, Row>();
+/** The rows of a process table by pid; `start` is the lstart column, empty in a table without it. */
+export function processRows(table: string): Map<number, ProcessRow> {
+	const rows = new Map<number, ProcessRow>();
 	for (const line of table.split("\n")) {
-		const [pid, ppid, pgid] = line.trim().split(/\s+/).map(Number);
-		if (Number.isInteger(pid) && Number.isInteger(ppid) && Number.isInteger(pgid)) rows.set(pid!, { ppid: ppid!, pgid: pgid! });
+		const match = /^(\d+)\s+(\d+)\s+(\d+)\s*(.*)$/.exec(line.trim());
+		if (match) rows.set(Number(match[1]), { ppid: Number(match[2]), pgid: Number(match[3]), start: match[4]! });
 	}
 	return rows;
 }
 
-function protectedPids(rows: Map<number, Row>, self: number): Set<number> {
+function protectedPids(rows: Map<number, ProcessRow>, self: number): Set<number> {
 	const kept = new Set([0, 1, self]);
 	for (let pid = rows.get(self)?.ppid; pid !== undefined && !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);
 	return kept;
@@ -46,7 +47,7 @@ function refuse(what: string, pid: number): never {
 
 /** The pids to signal for the tree of `root` in a `ps -o pid=,ppid=,pgid=` table; empty when root is gone. */
 export function treeTargets(table: string, root: number, self: number): Set<number> {
-	const rows = parse(table);
+	const rows = processRows(table);
 	const kept = protectedPids(rows, self);
 	if (kept.has(root)) refuse("protected_root", root);
 	const row = rows.get(root);
@@ -70,13 +71,13 @@ export function treeTargets(table: string, root: number, self: number): Set<numb
  * its pid to an unrelated process, which is never a target. A protected root is still refused.
  */
 export function childTree(table: string, root: number, self: number): Set<number> {
-	const rows = parse(table);
+	const rows = processRows(table);
 	return rows.get(root)?.ppid === self || protectedPids(rows, self).has(root) ? treeTargets(table, root, self) : new Set();
 }
 
 /** The group to signal for `pid`: null when no process is in group `pid`; refused when it holds a protected process. */
 export function groupTarget(table: string, pid: number, self: number): number | null {
-	const rows = parse(table);
+	const rows = processRows(table);
 	const kept = protectedPids(rows, self);
 	if (kept.has(pid) || rows.get(self)?.pgid === pid) refuse("protected_group", pid);
 	const members = [...rows].filter(([, row]) => row.pgid === pid).map(([member]) => member);
