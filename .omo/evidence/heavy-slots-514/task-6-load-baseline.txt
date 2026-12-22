@@ -1,0 +1,11 @@
+Load of two real test:all runs, the base for the overlap check of todo 6 (improvement 514 E, step 6)
+Measured by the root on 2026-12-22, read only: one sample every 15 s of the runs that held a test slot. load1 is that of the whole Mac. The CPU share is the sum of %cpu
+of the process tree of the run / (CPUs x 100), the formula of task-6-overlap.ts sample(). No extra test:all was started for this.
+
+run                  samples  time (KST)             median load1  median CPU share  mean CPU share
+bundle, 4f9077787     318     21:03:22 to 22:22:42    5.645        0.0450            0.0659
+687, a3af6665a        321     21:32:39 to 22:52:45    4.490        0.0401            0.0581
+Both ended with exit 0 (83 and 80 minutes). They ran beside each other from 21:32 to 22:22.
+
+Rule for the overlap check: medianLoad1 and medianCpuShare of its result.json must each be at least the higher value here: load1 5.645 and CPU share
+0.0450. A lower load does not count as verified, also when every run passed.
