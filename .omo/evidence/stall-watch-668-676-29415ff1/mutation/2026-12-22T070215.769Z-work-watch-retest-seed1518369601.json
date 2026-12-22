@@ -1,0 +1,188 @@
+{
+  "target": "bugs 668 to 676 work watcher retest (src/work-watch.ts, src/store.ts, src/work.ts)",
+  "seed": 1518369601,
+  "candidates": 35,
+  "excluded": {
+    "src/work-watch.ts#relational-flip#0#const blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");": "The command itself is pending or sending here, never unknown, so also looking at its own seq finds no other blocker."
+  },
+  "ms": 6594,
+  "results": [
+    {
+      "id": "src/store.ts#negation-removal#0#if (!live) this.endInputWait(decision.workId, \"decision_closed\", now);",
+      "file": "src/store.ts",
+      "line": 4781,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!live) this.endInputWait(decision.workId, \"decision_closed\", now);",
+      "after": "\t\t\t\tif (live) this.endInputWait(decision.workId, \"decision_closed\", now);",
+      "killedBy": "bug 675: a git guard card that a recheck closes as expired ends the work's wait for input, so its stop is judged: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 471
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#const blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");",
+      "file": "src/work-watch.ts",
+      "line": 710,
+      "operator": "literal-swap",
+      "before": "\t\tconst blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");",
+      "after": "\t\tconst blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"live\");",
+      "killedBy": "bug 676: a command that waits behind a notice whose receipt is unknown wakes main once, ten minutes after it was made: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 455
+    },
+    {
+      "id": "src/engine/session-activity.ts#logical-flip#0#return entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 61,
+      "operator": "logical-flip",
+      "before": "\treturn entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "after": "\treturn entry.type === \"message\" || record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "killedBy": "bug 670 pair: an aborted reply written while the gateway was away is no recovery: it can be the cut of the run that broke: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 280
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "file": "src/work.ts",
+      "line": 1543,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "after": "\t\t\t\t\tif (work.status === \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "killedBy": "bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 318
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return { state: \"running\", reason: \"command_sending\", since: base, next: wakeAt };",
+      "file": "src/work-watch.ts",
+      "line": 713,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { state: \"running\", reason: \"command_sending\", since: base, next: wakeAt };",
+      "after": "",
+      "killedBy": "bug 676 pair: a command behind a confirmed notice only waits to be sent: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 475
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (live.waitEndedAt === null || live.waitEndedAt <= lastRecord(live, work ? this.recordAt(work) : null)) live.waitEndedAt = now;",
+      "file": "src/work-watch.ts",
+      "line": 1059,
+      "operator": "logical-flip",
+      "before": "\t\tif (live.waitEndedAt === null || live.waitEndedAt <= lastRecord(live, work ? this.recordAt(work) : null)) live.waitEndedAt = now;",
+      "after": "\t\tif (live.waitEndedAt === null && live.waitEndedAt <= lastRecord(live, work ? this.recordAt(work) : null)) live.waitEndedAt = now;",
+      "killedBy": "bug 673 pair: a work that left a record after the first wait gets its ten minutes again from the next end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 375
+    },
+    {
+      "id": "src/engine/session-activity.ts#negation-removal#0#if (!timed) return null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 59,
+      "operator": "negation-removal",
+      "before": "\tif (!timed) return null;",
+      "after": "\tif (timed) return null;",
+      "killedBy": "bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if ((this.replies.lastActivityAt(work.sessionPath) ?? -Infinity) > since) return true;",
+      "file": "src/work-watch.ts",
+      "line": 1335,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((this.replies.lastActivityAt(work.sessionPath) ?? -Infinity) > since) return true;",
+      "after": "",
+      "killedBy": "bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 271
+    },
+    {
+      "id": "src/engine/session-activity.ts#logical-flip#1#return entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 61,
+      "operator": "logical-flip",
+      "before": "\treturn entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "after": "\treturn entry.type === \"message\" && record(entry.message) || entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "killedBy": "bug 670 pair: an aborted reply written while the gateway was away is no recovery: it can be the cut of the run that broke: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 307
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "file": "src/work.ts",
+      "line": 1543,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "after": "\t\t\t\t\tif (work.status !== \"waiting_input\" && this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "killedBy": "bug 671 pair: a work that runs on while its optional question is open is cut off by a disconnect, so it is asked at once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 341
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return command.delivery === \"unknown\" ? made : Math.max(made, live.observedSince);",
+      "file": "src/work-watch.ts",
+      "line": 454,
+      "operator": "statement-deletion",
+      "before": "\treturn command.delivery === \"unknown\" ? made : Math.max(made, live.observedSince);",
+      "after": "",
+      "killedBy": "bug 672 pair: a notice whose receipt is unknown since before a long break is told right after the engine comes back: minute 14: stopped asks to be judged again at a time that has passed",
+      "verdict": "killed",
+      "ms": 371
+    },
+    {
+      "id": "src/engine/session-activity.ts#equality-flip#1#return entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\treturn entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "after": "\treturn entry.type === \"message\" && record(entry.message) && entry.message.role !== \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "killedBy": "bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/engine/session-activity.ts#equality-flip#0#return entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "file": "src/engine/session-activity.ts",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\treturn entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "after": "\treturn entry.type !== \"message\" && record(entry.message) && entry.message.role === \"assistant\" && entry.message.stopReason !== \"aborted\" ? at : null;",
+      "killedBy": "bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const inTool = tools.length > 0 || !live.runObserved;",
+      "file": "src/work-watch.ts",
+      "line": 627,
+      "operator": "logical-flip",
+      "before": "\t\tconst inTool = tools.length > 0 || !live.runObserved;",
+      "after": "\t\tconst inTool = tools.length > 0 && !live.runObserved;",
+      "killedBy": "bug 669: main received 'keep waiting' after the work ran again and stopped; the unanswered status request is a new breakage: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");",
+      "file": "src/work-watch.ts",
+      "line": 710,
+      "operator": "equality-flip",
+      "before": "\t\tconst blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");",
+      "after": "\t\tconst blocker = command.kind !== \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");",
+      "killedBy": "bug 676: a command that waits behind a notice whose receipt is unknown wakes main once, ten minutes after it was made: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 463
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "file": "src/work.ts",
+      "line": 1543,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "after": "\t\t\t\t\tif (work.status !== \"waiting_input\" || this.store.unresolvedWorkDecisions(work.id) !== 0) this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "killedBy": "bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 316
+    }
+  ],
+  "survivors": []
+}

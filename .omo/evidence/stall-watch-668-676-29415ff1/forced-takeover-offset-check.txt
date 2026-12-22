@@ -1,0 +1,25 @@
+# forced-takeover :133 check (main command 46), commit a313c4958, 2026-12-22 KST
+
+Single runs (bun test test/contract/forced-takeover.contract.test.ts, test slot, no other run of these files):
+SINGLE_EXIT 0
+S1 0
+S2 0
+S3 0
+S4 0
+S5 0
+S1:  1 pass  0 fail 
+S2:  1 pass  0 fail 
+S3:  1 pass  0 fail 
+S4:  1 pass  0 fail 
+S5:  1 pass  0 fail 
+
+Two runs with the second started later (offset seconds):
+offset 10 s: run A:  0 pass  1 fail  forced-takeover.contract.test.ts:133; run B:  1 pass  0 fail 
+offset 20 s: run A:  0 pass  1 fail  forced-takeover.contract.test.ts:133; run B:  1 pass  0 fail 
+offset 30 s: run A:  0 pass  1 fail  forced-takeover.contract.test.ts:133; run B:  1 pass  0 fail 
+OFF10 exit=0 a=1 b=0 markers=0
+OFF20 exit=0 a=1 b=0 markers=0
+OFF30 exit=0 a=1 b=0 markers=0
+AFTER markers=0 at 17:49:50
+
+Reading: the test counts every process on the Mac whose command line has FT_LATE_BG (test/fixtures/agent-terminal-engine.ts processesNaming, ps -axww). Run A checks at :133 while run B's FT_LATE_BG still runs, so A fails; B, which checks after A ended, passes. Alone the file passes 5 of 5. This matches the test:all failure at a313c4958, where work 679's test:all ran the same contract files 34 s later.

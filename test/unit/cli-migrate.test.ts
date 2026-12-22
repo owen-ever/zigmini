@@ -3,9 +3,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as migrate from "../../src/cli/migrate.ts";
+import * as install from "../../src/voice/install.ts";
 import { GUARDS, legacyFixture, treeHash } from "./cli-migrate.guards.ts";
 
-const modules = { migrate };
+const modules = { migrate, install };
 const ROOT = join(import.meta.dir, "../..");
 
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));

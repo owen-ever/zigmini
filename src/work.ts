@@ -346,6 +346,8 @@ export class WorkRouter {
 	// model_changed event counts there, and it must not make a state read that is still under way look old.
 	private attempts = 0;
 	private readonly appliedAttempts = new Map<string, number>();
+	// Bug 674: per work, the attempt count when a state read's pending requests were last applied; a read numbered at or below it overlapped that one.
+	private readonly uiSightings = new Map<string, number>();
 	// Bug 655: one timer per work that recovery could not read, and the queue that recovers works one at a time.
 	private readonly rechecks = new Map<string, ReturnType<typeof setTimeout>>();
 	private recoveries: Promise<void> = Promise.resolve();
@@ -1017,6 +1019,8 @@ export class WorkRouter {
 			this.pendingUi.delete(opened.sessionId);
 			for (const event of replay) this.onEvent(event);
 			this.learnChildren(work.id, binding, opened.state?.sessionId);
+			// Bug 674: the refusal of the open sent again already ended this open's waiters, so nothing would read the session it opened.
+			if (this.opening.get(work.id)?.promise !== opening.promise) void this.recover(work.id, generation);
 			return binding;
 		});
 		this.opening.set(work.id, opening);
@@ -1203,9 +1207,10 @@ export class WorkRouter {
 
 	private async recoverNow(workId: string, generation: number, recheckMs: number): Promise<void> {
 		if (!this.ready || generation !== this.generation) return;
+		let read: Promise<void> | undefined;
 		try {
 			// The schedule belongs to the read, not to the wait: a late answer lets the work's commands go too.
-			const read = this.ensure(this.work(workId)).then(() => this.reconcile(workId)).then(() => this.schedule(workId));
+			read = this.ensure(this.work(workId)).then(() => this.reconcile(workId)).then(() => this.schedule(workId));
 			await answered(read, `work ${workId}`, READ_TIMEOUT_MS);
 		} catch (error) {
 			if (generation === this.generation) {
@@ -1215,15 +1220,26 @@ export class WorkRouter {
 					if (opening) opening.missed = true;
 					else this.reconciliations.delete(workId);
 					this.recheck(workId, generation, recheckMs);
-				} else {
-					// T2: the refusal is reconcile evidence; dispatch still runs so T1 evaluates it.
-					this.refuse(workId, error);
-					this.schedule(workId);
-					if (this.refused.get(workId)?.retryable) this.recheck(workId, generation, recheckMs);
-				}
+					// Bug 674: a refusal after the bound is evidence too, unless a read or open of the work sent after the bound was applied first.
+					const missed = this.attempts;
+					void read?.catch((late: unknown) => {
+						if (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;
+						this.refusedRead(workId, generation, recheckMs, late);
+						this.fail(late);
+					});
+				} else this.refusedRead(workId, generation, recheckMs, error);
 			}
 			this.fail(error);
 		}
+	}
+
+	/** T2: a refused recovery read is reconcile evidence; dispatch still runs so T1 evaluates it. Only a refusal for now is sent again. */
+	private refusedRead(workId: string, generation: number, recheckMs: number, error: unknown): void {
+		this.refuse(workId, error);
+		this.schedule(workId);
+		// A refusal after the bound comes when the recheck of the missed read already waits.
+		if (this.refused.get(workId)?.retryable) this.recheck(workId, generation, recheckMs);
+		else clearTimeout(this.rechecks.get(workId));
 	}
 
 	/** Bug 655: nothing else reads a quiet work again on this connection, so the router does. An applied read cancels it. */
@@ -1289,7 +1305,12 @@ export class WorkRouter {
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		const receipts = dialogReceipts(state.answeredUiRequests);
 		if (receipts.length > 0) this.options.onDialogAnswers?.(binding.owner, receipts);
-		this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
+		// Bug 674: a read sent before an earlier read's answer was applied is no second sighting of the requests waiting without a card
+		// (src/work-watch.ts humanRequests): the gateway had no turn to card them in between. A recovery read sent again after
+		// READ_TIMEOUT_MS overlaps the one it replaced, and the UI replay that brings their cards comes only after the recovery.
+		const sighting = attempt > (this.uiSightings.get(workId) ?? 0);
+		this.uiSightings.set(workId, this.attempts);
+		if (sighting) this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
 			Array.isArray(state.pendingDialogs) ? state.pendingDialogs : null);
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
@@ -1517,7 +1538,9 @@ export class WorkRouter {
 				const latest = commands.at(-1);
 				if (attached.has(work.id) || ["running", "waiting", "waiting_input", "unknown"].includes(work.status) ||
 					(latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
-					this.store.observeWork(work.id, "unknown", "omo_disconnected");
+					// Bug 671: a work that waits for an answer still does: its questions are the gateway's, not the connection's. Marked cut off, it
+					// lost the wait as soon as the operator answered, and the watcher asked it for its state before the answer reached it.
+					if (work.status !== "waiting_input" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, "unknown", "omo_disconnected");
 					affected.push(work.id);
 				}
 			}

@@ -1,0 +1,68 @@
+# rebuilt branch 676a96159 with the fix, tests of this work
+# command: bun test test/unit/voice-install.test.ts test/unit/cli-migrate.test.ts (clean env)
+bun test v1.4.2 (744846f84)
+
+test/unit/voice-install.test.ts:
+✓ Todo 26 guard: a-full-install-runs-every-step-in-order-and-writes-installed-json-last [29.16ms]
+✓ Todo 26 guard: a-wrong-uv-sha256-aborts-before-the-voice-folder-exists [5.84ms]
+✓ Todo 26 guard: an-archive-without-uv-fails-the-uv-step [22.91ms]
+✓ Todo 26 guard: a-failed-step-restarts-at-that-step-and-keeps-the-finished-ones [19.41ms]
+✓ Todo 26 guard: model-and-launchd-failures-stop-before-installed-json [36.97ms]
+✓ Todo 26 guard: the-step-state-file-reads-only-known-steps-in-install-order [0.69ms]
+✓ Todo 26 guard: the-uv-lock-must-be-a-pinned-github-uv-release [0.37ms]
+✓ Todo 26 guard: model-lines-become-progress-messages-and-other-lines-are-ignored [0.09ms]
+✓ Todo 26 guard: the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress [21.95ms]
+✓ Todo 26 guard: voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists [1.24ms]
+✓ Todo 26 guard: the-voice-agents-run-the-installed-uv-with-the-voice-folder-paths-and-ports [0.06ms]
+✓ Todo 26 guard: a-voice-plist-from-elsewhere-is-never-touched-and-bootstrap-failures-are-reported [0.25ms]
+✓ Todo 26 guard: voice-agents-are-ours-only-inside-this-homes-voice-folder [0.04ms]
+✓ Todo 26 guard: an-npm-install-counts-voice-on-only-while-the-install-check-passes [0.75ms]
+✓ Todo 26 guard: turning-voice-on-before-the-install-answers-409-and-writes-nothing [14.87ms]
+✓ Todo 26 guard: voice-counts-as-installed-only-with-the-installer-marker-and-every-step-file [13.90ms]
+✓ Todo 26 guard: a-home-with-only-the-old-migrate-plan-can-install-voice-and-keeps-the-plan [34.81ms]
+✓ Todo 26 guard: a-finished-step-whose-files-are-gone-runs-again [12.47ms]
+✓ Todo 26 guard: the-install-endpoint-starts-only-from-the-web-port-and-only-once [0.27ms]
+✓ Todo 26 guard: doctor-warns-only-when-voice-is-on-but-not-installed [1.55ms]
+✓ Todo 26 guard: doctor-on-an-npm-install-judges-the-voice-folder-like-the-gateway [14.87ms]
+✓ the real command runner streams standard output lines, logs both streams and returns the exit code [4.68ms]
+✓ the real extractor unpacks the uv archive and rejects a broken one [13.05ms]
+✓ the real download returns the body and turns an HTTP error into download_failed [1.88ms]
+✓ stop --uninstall removes the voice agents an npm install registered [0.56ms]
+✓ the web install button is hidden outside an npm install and follows the progress events [0.11ms]
+✓ voice.install.progress goes to the system panel of the event log [0.15ms]
+
+test/unit/cli-migrate.test.ts:
+✓ guard (unmutated): migrate arguments: defaults, flags, and refusals [0.09ms]
+✓ guard (unmutated): migrate-run arguments: access and domain checks, license accepted [0.07ms]
+✓ guard (unmutated): the target home ignores the old shell's ZGW_HOME and per-path variables [0.10ms]
+✓ guard (unmutated): compose interpolation: nested defaults, set values, empty as unset [0.07ms]
+✓ guard (unmutated): compose parsing reads services.gateway.environment only [0.11ms]
+✓ guard (unmutated): host values replace container paths and addresses and move old data paths [0.09ms]
+✓ guard (unmutated): config.env values: compose non-container values, this Mac's ports, session path and PATH [19.80ms]
+✓ guard (unmutated): the voice plan adopts STT and TTS with the found uv, not mlx-serve [6.59ms]
+✓ guard (unmutated): the old engine is reused only at the pinned version [45.71ms]
+✓ guard (unmutated): preflight passes a stopped old install and names each problem [52.83ms]
+✓ guard (unmutated): migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte [12.42ms]
+✓ guard (unmutated): a different old engine needs --accept-license and then the installer [27.18ms]
+✓ guard (unmutated): a failing step removes what migrate created and restores config.env [76.53ms]
+✓ guard (unmutated): a running old gateway refuses migrate without writing anything [5.44ms]
+✓ guard (unmutated): dry-run prints the plan and the preflight result and writes nothing [11.85ms]
+✓ guard (unmutated): the idle wait polls on the interval until busy:false or the limit [14.09ms]
+✓ guard (unmutated): an unfinished state file blocks a second migrate-run [11.68ms]
+✓ guard (unmutated): migrate-run waits through busy answers and runs every step in order [42.96ms]
+✓ guard (unmutated): migrate-run that never sees idle stops with not_idle and touches nothing [18.71ms]
+✓ guard (unmutated): a failed step after the stop rolls back to the old install [103.33ms]
+✓ guard (unmutated): bug 105: the rollback registers the old agent once and never runs start.sh itself [13.25ms]
+✓ guard (unmutated): bug 105: the rollback waits for omo ready, not only HTTP 200, and only after install.sh succeeded [47.78ms]
+✓ guard (unmutated): bug 98: the old plist PATH goes through setup's launchd PATH rule [6.30ms]
+✓ guard (unmutated): bug 102: every migrate-run exit unregisters the one-shot job and a finished run does not run again [64.97ms]
+✓ guard (unmutated): migrate-run dry-run prints the sequence and calls nothing [6.22ms]
+✓ the real compose.yaml keeps its non-container values in config.env [0.18ms]
+✓ zigmini migrate with a bad option exits 2 through the real CLI entry [82.84ms]
+✓ zigmini migrate --dry-run through the real CLI entry prints the plan and leaves both homes unchanged [58.79ms]
+
+ 55 pass
+ 0 fail
+ 34 expect() calls
+Ran 55 tests across 2 files. [1017.00ms]
+EXIT=0

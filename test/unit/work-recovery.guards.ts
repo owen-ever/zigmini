@@ -139,6 +139,7 @@ interface Rig {
 	readonly engine: Engine;
 	readonly router: WorkModule.WorkRouter;
 	readonly store: StoreModule.Store;
+	readonly watcher: WatchModule.WorkWatcher;
 	readonly ids: Readonly<Record<1 | 2, string>>;
 	readonly paths: Readonly<Record<1 | 2, string>>;
 	readonly errors: readonly string[];
@@ -161,6 +162,11 @@ interface Setup {
 	/** Engine state fields of every session, over the stopped and healthy ones. */
 	readonly state?: Record<string, unknown>;
 	readonly replies?: WorkModule.WorkRouterOptions["replies"];
+	/**
+	 * Bug 674: the waiting questions and dialogs a state read lists go to the watcher as requests without a card, as src/main.ts
+	 * does through hub.uncardedRequests before the UI replay brought their cards (this rig has no replay).
+	 */
+	readonly uncarded?: boolean;
 	/** Runs while the engine is away. */
 	readonly away?: (store: StoreModule.Store, ids: Readonly<Record<1 | 2, string>>) => void;
 }
@@ -181,6 +187,8 @@ async function reconnected(m: Modules, fault: Fault | readonly Fault[] | null, f
 		sessionDir: dir, permissionPreset: "read-only", onPublished() {}, onUpdate: () => watcher.schedule(),
 		onError: (error) => errors.push(String(error)), ...hooks,
 		...(setup.replies ? { replies: setup.replies } : {}),
+		...(setup.uncarded ? { onPendingUi: ((owner, questions, dialogs) =>
+			watcher.humanRequests(owner.scope.slice("work:".length), [...(questions ?? []), ...(dialogs ?? [])].flatMap((frame) => typeof frame.id === "string" ? [frame.id] : []))) satisfies WorkModule.WorkRouterOptions["onPendingUi"] } : {}),
 		onRuntime: (workId, streaming) => {
 			if (workId === ids[2]) runtime.push(streaming);
 			hooks.onRuntime(workId, streaming);
@@ -221,7 +229,7 @@ async function reconnected(m: Modules, fault: Fault | readonly Fault[] | null, f
 		ready(setup.main?.());
 		await time.settle();
 
-		await run({ engine, router, store, ids, paths, errors, runtime, bound: () => bound, finished, disconnect, ready, until: (second) => time.until(T0 + second * SECOND), async at(minutes, expected, when) {
+		await run({ engine, router, store, watcher, ids, paths, errors, runtime, bound: () => bound, finished, disconnect, ready, until: (second) => time.until(T0 + second * SECOND), async at(minutes, expected, when) {
 			await time.until(T0 + minutes * MIN);
 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
 				`stall alerts at minute ${minutes.toFixed(1)} (${when}), work ${first} read first, errors: ${errors.join("; ") || "none"}`);
@@ -464,6 +472,71 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual({ opens: engine.seconds("open_session", 2), prompts: engine.seconds("prompt", 2) }, { opens: [60, 120], prompts: [131] });
 		});
 	} },
+	// Bug 674: what the engine answers after the 30 second bound. Work 2 is read first, at second 60.
+	...([["busy", "refused"], ["session_closing", "retryable"]] as const).map(([code, how]): Guard<Modules> => ({
+		name: `the open sent again is refused (${code}), then the first open is answered late: work 2 is read and judged`,
+		run: (m) => reconnected(m, { command: "open_session", how: "silent" }, 2, async ({ engine, at, until }) => {
+			await until(100);
+			engine.faults = [{ command: "open_session", how }];
+			await until(125);
+			deepStrictEqual(engine.seconds("open_session", 2), [60, 120]);
+			engine.held.splice(0)[0]?.answer();
+			await at(11, [1, 1], "after the stall time");
+			ok(engine.seconds("get_state", 2).length > 0, `state reads of work 2: ${engine.seconds("get_state", 2).join(",") || "none"}`);
+			await at(180, [1, 1], "three hours later");
+		}),
+	})),
+	...([25, 40] as const).map((after): Guard<Modules> => ({
+		name: `a hard refusal of the read ${after} seconds after it was sent is reconcile evidence, and the read is not sent again`,
+		run: (m) => reconnected(m, { command: "get_state", how: "silent" }, 2, async ({ engine, router, ids, errors, until }) => {
+			await until(60 + after);
+			engine.held.splice(0)[0]?.refuse();
+			await until(1_800);
+			deepStrictEqual({ sent: engine.seconds("get_state", 2), items: router.reconcileItems().map((item) => [item.workId, item.reason]) },
+				{ sent: [60], items: [[ids[2], "reconcile_confirm_unreachable"]] });
+			ok(errors.some((error) => error.includes("get_state: busy")), errors.join("; "));
+		}),
+	})),
+	{ name: "an open answered after the bound, then a hard refusal of the read: the refusal is reconcile evidence", run: (m) => reconnected(m,
+		{ command: "open_session", how: "silent" }, 2, async ({ engine, router, ids, until }) => {
+			await until(100);
+			engine.faults = [{ command: "get_state", how: "refused" }];
+			engine.held.splice(0)[0]?.answer();
+			await until(1_800);
+			deepStrictEqual({ opens: engine.seconds("open_session", 2), sent: engine.seconds("get_state", 2), items: router.reconcileItems().map((item) => [item.workId, item.reason]) },
+				{ opens: [60], sent: [100], items: [[ids[2], "reconcile_confirm_unreachable"]] });
+		}) },
+	{ name: "a refusal that comes after a newer read of the work was applied changes nothing", run: (m) => reconnected(m, { command: "get_state", how: "silent" }, 2, async ({ engine, router, until, runtime }) => {
+		await until(125);
+		const [older, newer] = engine.held.splice(0);
+		newer?.answer();
+		await until(126);
+		older?.refuse();
+		await until(1_800);
+		deepStrictEqual({ sent: engine.seconds("get_state", 2), runtime, items: router.reconcileItems() }, { sent: [60, 120], runtime: [false], items: [] });
+	}) },
+	{ name: "a read sent again while the first one was unanswered is no second sighting of a request without a card", run: (m) => reconnected(m, { command: "get_state", how: "silent" }, 2,
+		async ({ engine, watcher, store, ids, until }) => {
+			await until(125);
+			const [older, newer] = engine.held.splice(0);
+			older?.answer();
+			await until(126);
+			newer?.answer();
+			await until(127);
+			deepStrictEqual(engine.seconds("get_state", 2), [60, 120]);
+			const verdict = watcher.verdict(store.getWork(ids[2])!);
+			ok(verdict.reason !== "human_request_without_card" && verdict.state !== "broken", `work 2: ${verdict.state}/${verdict.reason}`);
+		}, { uncarded: true, state: { pendingDialogs: [{ id: "perm-1", method: "confirm" }] } }) },
+	{ name: "two reads one after the other that list the same request without a card still mark the work broken", run: (m) => reconnected(m, null, 2,
+		async ({ engine, watcher, router, store, ids, until }) => {
+			await until(70);
+			deepStrictEqual(watcher.verdict(store.getWork(ids[2])!).reason !== "human_request_without_card", true);
+			await router.reconcile(ids[2]);
+			await until(71);
+			deepStrictEqual(engine.seconds("get_state", 2), [60, 70]);
+			const verdict = watcher.verdict(store.getWork(ids[2])!);
+			deepStrictEqual([verdict.state, verdict.reason], ["broken", "human_request_without_card"]);
+		}, { uncarded: true, state: { pendingDialogs: [{ id: "perm-1", method: "confirm" }] } }) },
 	{ name: "the queue of long reads: a history that keeps coming keeps its place, and one without an answer gives it up after 30 seconds", run: (m) => reconnected(m,
 		{ command: "get_entries", how: "silent" }, 2, async ({ engine, until }) => {
 			await until(80);
@@ -556,6 +629,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "if (this.opening.get(work.id)?.promise === opening.promise)", lines: 1 },
 	{ file: "src/work.ts", anchor: "const newest = this.opening.get(work.id);", lines: 2 },
 	{ file: "src/work.ts", anchor: "!this.applies(workId, attempt)) return;", lines: 3 },
+	// Bug 674.
+	{ file: "src/work.ts", anchor: "\tprivate refusedRead(workId: string" },
+	{ file: "src/work.ts", anchor: "if (this.opening.get(work.id)?.promise !== opening.promise) void this.recover(", lines: 1 },
+	{ file: "src/work.ts", anchor: "const sighting = attempt > (this.uiSightings.get(workId) ?? 0);", lines: 4 },
 	{ file: "src/work-recovery.ts", anchor: "export async function answered<T>(" },
 	{ file: "src/work-recovery.ts", anchor: "\ttry {", lines: 17 },
 ];

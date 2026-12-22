@@ -1,0 +1,43 @@
+{
+  "target": "bug 108 interrupted work status request (src/work-watch.ts)",
+  "seed": 971947428,
+  "candidates": 3,
+  "excluded": {},
+  "ms": 401,
+  "results": [
+    {
+      "id": "src/work-watch.ts#reason-change#0#const interrupted = work.statusReason === \"omo_disconnected\";",
+      "file": "src/work-watch.ts",
+      "line": 751,
+      "operator": "reason-change",
+      "before": "\tconst interrupted = work.statusReason === \"omo_disconnected\";",
+      "after": "\tconst interrupted = work.statusReason === \"omo_reconnected\";",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792282200000}",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/work-watch.ts#ternary-swap#0#const requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;",
+      "file": "src/work-watch.ts",
+      "line": 752,
+      "operator": "ternary-swap",
+      "before": "\tconst requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;",
+      "after": "\tconst requestAt = interrupted ? requestFrom + config.reportRequestMs : requestFrom;",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792282200000}",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const interrupted = work.statusReason === \"omo_disconnected\";",
+      "file": "src/work-watch.ts",
+      "line": 751,
+      "operator": "equality-flip",
+      "before": "\tconst interrupted = work.statusReason === \"omo_disconnected\";",
+      "after": "\tconst interrupted = work.statusReason !== \"omo_disconnected\";",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792282200000}",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}
