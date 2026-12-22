@@ -1,0 +1,131 @@
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{}}}var cy,
++...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,
+@@ replace @@
+-P=ay({candidates:[
++zgwUser=new Set((void 0===d?[]:fk(d)).map(e=>e.model)),P=ay({candidates:[
+@@ replace @@
+-?[]:O],selectedModel:I.selectedModel,
++?[]:O].map(e=>(e.model===I.selectedModel?"builtin"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,
+@@ replace @@
+-spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,
++spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,..."builtin"===I.source?{table_model:!0}:{},
+@@ replace @@
+-resolved_model:{source:"category",provider:t.spec.provider,
++resolved_model:{source:"category",...!0===t.spec.table_model?{table:!0}:{},provider:t.spec.provider,
+@@ replace @@
+-r={source:"agent",provider:e.provider,model_id:e.modelId,display:t,
++r={source:"agent",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,
+@@ replace @@
+-resolved_model:{source:"agent",provider:t.provider,model_id:t.modelId,display:s,
++resolved_model:{source:"agent",..."builtin"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,
+@@ replace @@
+-availableModels:n}),selectedModel:e.model,
++availableModels:n}).map(e=>({...e,table:!0})),selectedModel:e.model,
+@@ replace @@
+-reasoning_effort:Yo().optional()}),iP=
++reasoning_effort:Yo().optional(),table:es().optional()}),iP=
+@@ replace @@
+-r=MS(e,"reasoning");return{provider:PS(e,"provider"),model_id:PS(e,"model_id"),display:PS(e,"display"),
++r=MS(e,"reasoning"),zgwT=NS(e,"table");return{provider:PS(e,"provider"),model_id:PS(e,"model_id"),display:PS(e,"display"),...void 0===zgwT?{}:{table:zgwT},
+@@ replace @@
+-{fallbackModels:e.record.fallback_models.map(RH)},...void 0===r?.extensions
++{fallbackModels:e.record.fallback_models.map(RH)},tableModels:zgwTableModels(e.record.resolved_model,e.record.fallback_models),...void 0===r?.extensions
+@@ replace @@
+-{fallbackModels:e.record.fallback_models.map(RH)},...void 0===o?.extensions
++{fallbackModels:e.record.fallback_models.map(RH)},tableModels:zgwTableModels(e.record.resolved_model,e.record.fallback_models),...void 0===o?.extensions
+@@ replace @@
+-...void 0!==t.fallbackModels?{fallbackModels:t.fallbackModels.map(RH)}:{},
++...void 0!==t.fallbackModels?{fallbackModels:t.fallbackModels.map(RH)}:{},tableModels:zgwTableModels(t.resolvedModel,t.fallbackModels),
+@@ replace @@
+-u=function(e,t,n,r){let{SettingsManager:i}=Ps(),
++u=function(e,t,n,r,zgwT){let{SettingsManager:i}=Ps(),
+@@ replace @@
+-ME(t,(n??[]).map(RH))
++ME(t,(n??[]).map(RH),zgwTableModels(zgwT,n))
+@@ replace @@
+-Object.entries(l.fallbackChains).map(([e,t])=>[e,[...t]]))}:{}}};
++Object.entries(l.fallbackChains).map(([e,t])=>[e,[...t]]))}:{},...void 0===l.tableModels?{}:{tableModels:l.tableModels}}};
+@@ replace @@
+-},t.selectedModel,t.fallbackModels,t.retry)
++},t.selectedModel,t.fallbackModels,t.retry,t.resolvedModel)
+@@ replace @@
+-function ME(e,t){let n=[e,...t]
++function zgwTableModels(e,t){return[e,...t??[]].filter(e=>!0===e?.table).map(e=>`${e.provider}/${e.model_id}`)}function ME(e,t,zgwT){let n=[e,...t]
+@@ replace @@
+-fallbackChains:{...Object.fromEntries(n),[e]:[...t]}}}
++fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}
+@@ replace @@
+-return ME(e.model,e.fallbackModels??[])
++return ME(e.model,e.fallbackModels??[],e.tableModels)
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ replace @@
+-            !isModelConfigFailure(message) &&
++            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&
+--- a/@code-yeongyu/senpi/dist/core/retry-fallback/settings.js
++++ b/@code-yeongyu/senpi/dist/core/retry-fallback/settings.js
+@@ -77,6 +77,11 @@
+         modelFallback: typeof settings?.modelFallback === "boolean" ? settings.modelFallback : true,
+         chains: resolveFallbackChains(settings?.fallbackChains, options.sessionPolicy === true),
+         revertPolicy: settings?.fallbackRevertPolicy === "never" ? "never" : "cooldown-expiry",
++        // zigmini (improvement 687): the models of this session's chain that the engine's own category or agent table picked; the task
++        // tool names them (`retryFallback.tableModels`). "The provider does not serve this model" ends a turn without a fallback, since
++        // another model would answer a request the caller did not make (senpi#4282). Nobody asked for a table model, so the chain goes on
++        // for it. A model the user wrote, and every session opened without the list, keep the rule.
++        tableModels: isStringArray(settings?.tableModels) ? settings.tableModels : [],
+     };
+ }
+ export function resolveAbortServerSideFallback(settings) {
+--- a/@code-yeongyu/senpi/dist/core/agent-session-runtime.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session-runtime.js
+@@ -15,6 +15,7 @@
+         retry: {
+             modelFallback: profile.modelFallback,
+             fallbackChains: Object.fromEntries(Object.entries(profile.fallbackChains).map(([key, entries]) => [key, [...entries]])),
++            ...(profile.tableModels ? { tableModels: [...profile.tableModels] } : {}),
+         },
+     });
+ }
+@@ -185,6 +186,7 @@
+         const retryFallback = Object.freeze({
+             modelFallback: profile.modelFallback,
+             fallbackChains: Object.freeze(Object.fromEntries(Object.entries(profile.fallbackChains).map(([key, entries]) => [key, Object.freeze([...entries])]))),
++            ...(profile.tableModels ? { tableModels: Object.freeze([...profile.tableModels]) } : {}),
+         });
+         this._launchProfile = Object.freeze({ ...(this._launchProfile ?? { cwd: this.cwd }), retryFallback });
+         applyRetryFallbackProfile(this._session.settingsManager, retryFallback);
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js
+@@ -24,6 +24,7 @@
+                         key,
+                         Object.freeze([...entries]),
+                     ]))),
++                    ...(profile.retryFallback.tableModels ? { tableModels: Object.freeze([...profile.retryFallback.tableModels]) } : {}),
+                 }),
+             }
+             : {}),
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
+@@ -297,6 +297,9 @@
+         if (selectors.length > MAX_RETRY_FALLBACK_ENTRIES)
+             return `retryFallback allows at most ${MAX_RETRY_FALLBACK_ENTRIES} entries per chain.`;
+     }
++    const table = record.tableModels;
++    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))
++        return `retryFallback.tableModels must be a list of at most ${MAX_RETRY_FALLBACK_ENTRIES} selectors.`;
+     return undefined;
+ }
+ function isSelector(value) {
+--- a/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js
+@@ -81,6 +81,7 @@
+ export const RetryFallback = Type.Object({
+     modelFallback: Bool,
+     fallbackChains: Type.Record(Id, Type.Immutable(Strings), { maxProperties: RPC_INBOUND_LIMITS.recordKeys }),
++    tableModels: Opt(Strings),
+ });
+ export const QuestionAnswers = Type.Record(Id, Type.Object({
+     selected: Type.Array(Type.String({ maxLength: RPC_QUESTION_ANSWER_LIMITS.labelCharacters }), {

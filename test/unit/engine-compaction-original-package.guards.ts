@@ -77,6 +77,9 @@ const PINNED = {
 		"omo-5.1.79-fallback-restore.patch": "3a0d320345c06008782b254477a7df493fb2b9e0ef50c4b5be63c26ea63103fa",
 		"omo-5.1.79-opus-5-6.patch": "38bcf48b720ce71082de1205658c883a03dfa3f2be7c7a51a9242a6d7c3571c7",
 		"omo-5.1.79-sonnet-5-6.patch": "e19160d214c7774d10a966ee47f118fc422fb0dd89b86526ceb09849f785180a",
+		"omo-5.1.79-category-models.patch": "711ff35a5d218d10cc3dc4ad3675f8a946fc414fd7af3f2d99b8abdf3dc5c0e2",
+		"omo-5.1.79-table-model-missing.patch": "acd1cd351b00ebd4d9baad4fea5774bb67aefd61b26c57585d5ec30d4d6eb5a6",
+		"omo-5.1.79-child-engine.patch": "ea5061abccfcd5959b44f3ab891dbd74e15a02bb95b9ed2b1d2757afd16dfe94",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
 	reviewFiles: [
@@ -137,6 +140,11 @@ const PINNED = {
 		// forced tool choice rule.
 		"@earendil-works/pi-ai/dist/providers/data/anthropic.json", "@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js", "@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
+		// Revision 23 (improvement 687): the category-models patch adds the memory palace and the `omo doctor --models` runtime, the
+		// table-model-missing patch the three files that carry a session's fallback policy, the child-engine patch the launcher's environment.
+		"omo-ai/plugin/extensions/omo-memory-palace.js", "omo-ai/plugin/runtime/category-coverage/index.js",
+		"@code-yeongyu/senpi/dist/core/agent-session-runtime.js", "@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js",
+		"@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js", "omo-ai/bin/lib/engine-environment.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */

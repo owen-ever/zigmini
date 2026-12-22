@@ -1,0 +1,14 @@
+--- a/omo-ai/bin/lib/engine-environment.js
++++ b/omo-ai/bin/lib/engine-environment.js
+@@ -107,8 +107,9 @@
+     const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "PATH"
+     const path = env[pathKey]
+     env[pathKey] = path ? `${binDir}${delimiter}${path}` : binDir
+-    const shim = join(binDir, process.platform === "win32" ? "senpi.cmd" : "senpi")
+-    if (existsSync(shim)) env.SENPI_BIN = shim
++    // The gateway's package ports live in the unbundled graph (package-paths.js); the npm `senpi` shim starts the bundle, which has none.
++    const engineCli = process.platform === "win32" ? join(binDir, "senpi.cmd") : join(senpiRoot, "dist", "cli.js")
++    if (existsSync(engineCli)) env.SENPI_BIN = engineCli
+   }
+   // Anything resolving the product by name must re-enter through this launcher, otherwise it
+   // would reach the engine directly and lose the brand.
