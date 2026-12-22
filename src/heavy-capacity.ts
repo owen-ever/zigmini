@@ -118,7 +118,7 @@ export function mutationCap(total: number): number {
 }
 
 /** Compilers already use every core, so builds, Android and OMO checks run one at a time. */
-export function kindCap(kind: Kind | "build", total: number): number {
+export function kindCap(kind: Kind, total: number): number {
 	if (kind === "test") return total;
 	if (kind === "mutation") return mutationCap(total);
 	return Math.min(1, total);

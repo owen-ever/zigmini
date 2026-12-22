@@ -3,28 +3,35 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { END_KEEP_MS, HEAVY_LIMIT_MS, readHeavySlots, type HeavyEnd, type SlotInfo } from "../../src/heavy-slots.ts";
+import { DEFAULT_TOTAL, kindCap } from "../../src/heavy-capacity.ts";
+import { END_KEEP_MS, HEAVY_LIMIT_MS, readHeavySlots, type HeavyEnd, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
 
-// Mutation guard tests for improvement 40 (host/heavy-slot.ts). They take the module and the script path as parameters
-// so the mutation run can execute them against a mutated copy. Every slot directory is a fresh temp directory.
+// Mutation guard tests for improvement 40 (src/heavy-slot.ts, run through its repository entry host/heavy-slot.ts). They
+// take the module and the script path as parameters so the mutation run can execute them against a mutated copy. Every
+// slot directory is a fresh temp directory.
 
 export const ROOT = join(import.meta.dir, "..", "..");
 export const SCRIPT_FILE = "host/heavy-slot.ts";
+/** Improvement 514: the engine the repository entry re-exports, where the mutants go. */
+export const ENGINE_FILE = "src/heavy-slot.ts";
 export interface Modules { readonly hs: typeof import("../../host/heavy-slot.ts"); readonly script: string }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export const KIND_CAPS", "export const TOTAL_CAP", "export const NOTICE_MS", "export const LEFTOVER_MS", "export const EXCLUSIVE_KINDS",
-		"export const KILL_GRACE_MS", "export const STOP_SIGNALS"]
-		.map((anchor) => ({ file: SCRIPT_FILE, anchor, lines: 1 })),
+	...["export const NOTICE_MS", "export const LEFTOVER_MS", "export const EXCLUSIVE_KINDS", "export const KILL_GRACE_MS", "export const STOP_SIGNALS",
+		"const MUTATION_TEST_FILE"]
+		.map((anchor) => ({ file: ENGINE_FILE, anchor, lines: 1 })),
 	...[
 		"export function isBypassed", "export function isExclusive", "export function needsSlot", "export function slotDir",
-		"function slotNames", "function totalNames", "export function claim", "function discard", "function isLeftover", "export function reap",
+		"function slotNames", "export function claim", "function discard", "function isLeftover", "export function reap",
 		"export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
 		"export function exitStatus", "export async function runHeavy", "export function nestedExclusive", "export function nestedLine",
 		"function limitOf", "export function limitLine", "function signalGroup", "function groupAlive", "async function stopGroup",
 		"async function supervise", "function writeEnd", "function isOldEnd", "async function untilGone",
-	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
+		"export function projectUsesMutation", "function text(", "function liveOwners", "function ownersOf", "function exclusiveHolder", "function blocked",
+		"function overLimit", "function slotOf", "export function* attempt", "function runToEnd", "export function retryDelay", "function diskBlocked",
+		"export async function main",
+	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
 ];
 
 const ALIVE = () => true;
@@ -235,8 +242,9 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(existsSync(join(dir, hs.EXCLUSIVE_WAIT)), false);
 	}) },
 	{ name: "each-kind-keeps-its-own-cap", run: ({ hs }) => withDir((dir) => {
-		deepStrictEqual({ ...hs.KIND_CAPS }, { android: 1, test: 2, mutation: 1, "omo-check": 1 });
-		strictEqual(hs.TOTAL_CAP, 2);
+		// Improvement 514: the fixed caps became kindCap(kind, total); without a capacity file the total is DEFAULT_TOTAL.
+		deepStrictEqual(["android", "test", "mutation", "omo-check"].map((kind) => kindCap(kind as Kind, DEFAULT_TOTAL)), [1, 2, 1, 1]);
+		strictEqual(DEFAULT_TOTAL, 2);
 		for (const kind of ["android", "omo-check"] as const) {
 			const first = hs.tryAcquire(dir, kind, 201, ALIVE);
 			deepStrictEqual(first?.names, ["total-1", `${kind}-1`], kind);
@@ -424,7 +432,8 @@ const PURE: readonly Guard<Modules>[] = [
 	{ name: "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind", run: ({ hs }) => {
 		strictEqual(hs.needsSlot({}, "omo-check"), true);
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "omo-check" }, "omo-check"), false);
-		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "test" }, "omo-check"), true);
+		// Improvement 514 IS-18: inside a slot of any kind a nested command takes no second slot (true before 514).
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "test" }, "omo-check"), false);
 		strictEqual(hs.needsSlot({ CI: "true" }, "android"), false);
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOTS: "off" }, "test"), false);
 		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "mutation" }, "android"), false, "a build inside a mutation run would wait for its own slots");
@@ -691,7 +700,8 @@ const PROCESS: readonly Guard<Modules>[] = [
 			env: { PATH: process.env.PATH }, dir: slots, limitMs: 1_000, notice: (line) => notices.push(line),
 		}), 15_000, "the limit did not stop the run"), 124);
 		for (const pid of pidsIn(pids)) strictEqual(isAlive(pid), false, `pid ${pid} of the command group outlived the limit`);
-		deepStrictEqual(notices, [hs.limitLine("android", 1_000)]);
+		// Improvement 514: the line follows the caller's locale; this env has no LANG, so it is English.
+		deepStrictEqual(notices, [hs.limitLine("android", 1_000, "en")]);
 		deepStrictEqual(readdirSync(slots).filter((name) => !name.startsWith(".end-")), [], "the limit left a slot");
 		const [end, ...more] = endsOf(slots);
 		deepStrictEqual(end && { kind: end.kind, exitCode: end.exitCode, signal: end.signal, timedOut: end.timedOut, limitMs: end.limitMs },
@@ -744,7 +754,388 @@ const PROCESS: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS];
+// Improvement 514 todo 7: the shared dynamic total, kind caps, recount after the claim, refusals, nested commands, the
+// mutation project rule and the two languages of the user lines.
+
+const HANGUL = /[\u3131-\uD79D]/;
+
+/** A fresh capacity file the gateway would publish; readCapacity reads only these keys. */
+function capacity(dir: string, total: number, at: number = Date.now(), rules = 1): void {
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules, total, ceiling: 8, reason: "normal", at: new Date(at).toISOString(), pid: 1 }));
+}
+
+type Hs = Modules["hs"];
+type Outcome = ReturnType<Hs["tryAcquire"]> | "busy" | "collided";
+interface Claimer { readonly pid: number; readonly kind: "test" | "mutation" | "build"; readonly exclusive: boolean }
+
+/** Runs one attempt of the engine to its end with no other claimer in between. */
+function once(hs: Hs, dir: string, claimer: Claimer, total: number): Outcome {
+	const steps = hs.attempt(dir, { ...claimer, alive: ALIVE, total });
+	for (;;) {
+		const next = steps.next();
+		if (next.done) return next.value;
+	}
+}
+
+function names(outcome: Outcome): readonly string[] | string {
+	return typeof outcome === "object" && outcome !== null ? outcome.names : String(outcome);
+}
+
+/** mulberry32: the same seed gives the same order. */
+function seeded(seed: number): () => number {
+	let a = seed >>> 0;
+	return () => {
+		a = (a + 0x6d2b79f5) >>> 0;
+		let t = a;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+interface Race {
+	readonly total: number;
+	/** Slots of live commands that were claimed before the race, maybe under a higher total. */
+	readonly held: readonly (readonly [string, number])[];
+	readonly claimers: readonly Claimer[];
+	/** True once the claimers that keep their slots are the ones this race must end with. */
+	readonly done: (kept: readonly Claimer[]) => boolean;
+}
+
+/**
+ * A deterministic scheduler over the real engine: every claimer runs attempt() one step (a reap, a claim, the recount
+ * or a discard) at a time, in an order the seed picks. `lockstep` steps every ready claimer once per round, the order
+ * in which colliding claimers keep colliding unless their retry delays differ. A claimer that did not keep sleeps for
+ * retryDelay() in ticks of 100 ms. After every step the claimers that kept must fit the total and their kind caps on
+ * top of the earlier holders; at the end every other claimer, run alone, must still be refused and nothing an earlier
+ * holder or a keeper claimed may be gone.
+ */
+function race(hs: Hs, scenario: Race, seed: number, lockstep: boolean): readonly Claimer[] {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-race-"));
+	try {
+		for (const [name, pid] of scenario.held) held(dir, name, pid);
+		const random = seeded(seed);
+		const before = new Map<string, Set<number>>();
+		for (const [name, pid] of scenario.held) {
+			const kind = name.replace(/-\d+$/, "");
+			before.set(kind, (before.get(kind) ?? new Set()).add(pid));
+		}
+		const earlier = (kind: string) => before.get(kind)?.size ?? 0;
+		const state = scenario.claimers.map((claimer) => ({ claimer, steps: null as ReturnType<Hs["attempt"]> | null, wake: 0, slot: null as readonly string[] | null }));
+		const kept = () => state.filter(({ slot }) => slot !== null).map(({ claimer }) => claimer);
+		const check = (when: string) => {
+			const keepers = kept();
+			if (keepers.length === 0) return;
+			const where = `seed ${seed}${lockstep ? " lockstep" : ""} ${when}: kept ${JSON.stringify(keepers)}`;
+			ok(earlier("total") + keepers.length <= scenario.total, `more total holders than the total, ${where}`);
+			for (const kind of new Set(keepers.map((claimer) => claimer.kind))) {
+				const same = keepers.filter((claimer) => claimer.kind === kind);
+				const cap = same.some((claimer) => claimer.exclusive) ? 1 : kindCap(kind, scenario.total);
+				ok(earlier(kind) + same.length <= cap, `more ${kind} holders than its cap, ${where}`);
+			}
+			if (keepers.some((claimer) => claimer.exclusive)) ok(keepers.length === 1 && earlier("total") === 0, `an exclusive run kept beside another, ${where}`);
+		};
+		let time = 0;
+		for (let stepped = 0; !scenario.done(kept()); ) {
+			ok(stepped < 3_000, `no progress after ${stepped} steps, seed ${seed}${lockstep ? " lockstep" : ""}: kept ${JSON.stringify(kept())}`);
+			const ready = state.filter(({ slot, wake }) => slot === null && wake <= time);
+			if (ready.length === 0) {
+				time = Math.min(...state.filter(({ slot }) => slot === null).map(({ wake }) => wake));
+				continue;
+			}
+			const order = lockstep ? ready.map((entry) => [random(), entry] as const).sort(([a], [b]) => a - b).map(([, entry]) => entry)
+				: [ready[Math.floor(random() * ready.length)]!];
+			for (const entry of order) {
+				entry.steps ??= hs.attempt(dir, { ...entry.claimer, alive: ALIVE, total: scenario.total });
+				const next = entry.steps.next();
+				stepped++;
+				if (next.done) {
+					entry.steps = null;
+					if (typeof next.value === "object") entry.slot = next.value.names;
+					else entry.wake = time + Math.max(1, Math.round(hs.retryDelay(next.value, 500, random) / 100));
+				}
+				check(`step ${stepped}`);
+			}
+		}
+		for (const entry of state.filter(({ slot }) => slot === null)) {
+			entry.steps?.return?.("busy");
+			const outcome = once(hs, dir, entry.claimer, scenario.total);
+			ok(typeof outcome !== "object", `seed ${seed}: ${JSON.stringify(entry.claimer)} kept a slot after the race had settled`);
+		}
+		for (const [name, pid] of scenario.held) strictEqual(readFileSync(join(dir, name, "pid"), "utf8"), `${pid}\n`, `seed ${seed}: an earlier holder lost ${name}`);
+		for (const { claimer, slot } of state) for (const name of slot ?? []) strictEqual(readFileSync(join(dir, name, "pid"), "utf8"), `${claimer.pid}\n`, `seed ${seed}: a keeper lost ${name}`);
+		return kept();
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+function races(hs: Hs, scenario: Race, seeds: number): void {
+	for (let seed = 1; seed <= seeds; seed++) for (const lockstep of [false, true]) race(hs, scenario, seed, lockstep);
+}
+
+const test = (pid: number): Claimer => ({ pid, kind: "test", exclusive: false });
+const mutation = (pid: number, exclusive: boolean): Claimer => ({ pid, kind: "mutation", exclusive });
+
+/** A temp project with the given files; returns its folder. */
+function project(root: string, name: string, files: readonly string[], dirs: readonly string[] = []): string {
+	const path = join(root, name);
+	for (const dir of dirs) mkdirSync(join(path, dir), { recursive: true });
+	for (const file of files) {
+		mkdirSync(join(path, file, ".."), { recursive: true });
+		writeFileSync(join(path, file), "");
+	}
+	mkdirSync(path, { recursive: true });
+	return path;
+}
+
+const DYNAMIC: readonly Guard<Modules>[] = [
+	{ name: "514: a published total of 3 admits three test runs and makes the fourth wait", run: ({ hs }) => withDir((dir) => {
+		capacity(dir, 3);
+		deepStrictEqual([3001, 3002, 3003].map((pid) => hs.tryAcquire(dir, "test", pid, ALIVE)?.names), [["total-1", "test-1"], ["total-2", "test-2"], ["total-3", "test-3"]]);
+		strictEqual(hs.tryAcquire(dir, "test", 3004, ALIVE), null);
+		deepStrictEqual(hs.holders(dir), [3001, 3002, 3003]);
+	}) },
+	{ name: "514: without a fresh capacity file the total is 2", run: ({ hs }) => withDir((dir) => {
+		for (const write of [() => {}, () => capacity(dir, 5, Date.now() - 61_000), () => writeFileSync(join(dir, ".capacity.json"), "{")]) {
+			rmSync(dir, { recursive: true, force: true });
+			mkdirSync(dir);
+			write();
+			ok(hs.tryAcquire(dir, "test", 3011, ALIVE) && hs.tryAcquire(dir, "test", 3012, ALIVE));
+			strictEqual(hs.tryAcquire(dir, "test", 3013, ALIVE), null, "a third run started without a published total");
+		}
+	}) },
+	{ name: "514: a lower total touches no running holder and new runs wait until the holders are below it", run: ({ hs }) => withDir((dir) => {
+		capacity(dir, 3);
+		const slots = [3021, 3022, 3023].map((pid) => hs.tryAcquire(dir, "test", pid, ALIVE)!);
+		capacity(dir, 1);
+		const running = readdirSync(dir).filter((name) => !name.startsWith(".")).sort();
+		strictEqual(hs.tryAcquire(dir, "test", 3024, ALIVE), null);
+		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")).sort(), running, "the lower total changed a running holder's slots");
+		slots[0]!.release();
+		strictEqual(hs.tryAcquire(dir, "test", 3024, ALIVE), null, "a run started while two holders still run under a total of 1");
+		slots[1]!.release();
+		strictEqual(hs.tryAcquire(dir, "test", 3024, ALIVE), null, "a run started beside a holder of total-3 under a total of 1");
+		slots[2]!.release();
+		deepStrictEqual(hs.tryAcquire(dir, "test", 3024, ALIVE)?.names, ["total-1", "test-1"]);
+	}) },
+	{ name: "514: the recount counts total names above the total, and a claimer over it discards only its own claims", run: ({ hs }) => withDir((dir) => {
+		held(dir, "total-3", 3031);
+		held(dir, "test-3", 3031);
+		deepStrictEqual(names(once(hs, dir, test(3032), 2)), ["total-1", "test-1"]);
+		strictEqual(names(once(hs, dir, test(3033), 2)), "collided");
+		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")).sort(), ["test-1", "test-3", "total-1", "total-3"]);
+	}) },
+	{ name: "514 review H2: under a total of 2 a mutation run still holding mutation-2 and total-3 keeps a second mutation out", run: ({ hs }) => withDir((dir) => {
+		held(dir, "total-3", 3041);
+		held(dir, "mutation-2", 3041);
+		strictEqual(names(once(hs, dir, mutation(3042, false), 2)), "collided");
+		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")).sort(), ["mutation-2", "total-3"]);
+		deepStrictEqual(names(once(hs, dir, test(3043), 2)), ["total-1", "test-1"]);
+	}) },
+	{ name: "514: without exclusivity mutation takes at most half the total (5 -> 2, 1 -> 1)", run: ({ hs }) => withDir((dir) => {
+		deepStrictEqual([3051, 3052].map((pid) => names(once(hs, dir, mutation(pid, false), 5))), [["total-1", "mutation-1"], ["total-2", "mutation-2"]]);
+		strictEqual(names(once(hs, dir, mutation(3053, false), 5)), "busy");
+		deepStrictEqual(names(once(hs, dir, test(3054), 5)), ["total-3", "test-1"]);
+		rmSync(dir, { recursive: true });
+		deepStrictEqual(names(once(hs, dir, mutation(3055, false), 1)), ["total-1", "mutation-1"]);
+		strictEqual(names(once(hs, dir, test(3056), 1)), "busy");
+	}) },
+	{ name: "514: an exclusive mutation claims total-1 to the larger of the total and 2 and needs no other total holder", run: ({ hs }) => withDir((dir) => {
+		deepStrictEqual([...hs.EXCLUSIVE_KINDS], ["mutation"]);
+		const four = once(hs, dir, mutation(3061, true), 4);
+		deepStrictEqual(names(four), ["total-1", "total-2", "total-3", "total-4", "mutation-1"]);
+		strictEqual(names(once(hs, dir, test(3062), 6)), "busy", "a test run started beside an exclusive mutation run after the total grew");
+		(four as { release(): void }).release();
+		deepStrictEqual(names(once(hs, dir, mutation(3063, true), 1)), ["total-1", "total-2", "mutation-1"]);
+		rmSync(dir, { recursive: true });
+		held(dir, "total-5", 3064);
+		strictEqual(names(once(hs, dir, mutation(3065, true), 4)), "collided");
+		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")), ["total-5"]);
+	}) },
+	{ name: "514: a live pid holding total-1 and total-2 or a live exclusive-wait of another pid blocks new starts under any total", run: ({ hs }) => withDir((dir) => {
+		held(dir, "total-1", 3071);
+		held(dir, "total-2", 3071);
+		strictEqual(names(once(hs, dir, test(3072), 6)), "busy");
+		deepStrictEqual(readdirSync(dir).filter((name) => !name.startsWith(".")).sort(), ["total-1", "total-2"]);
+		rmSync(join(dir, "total-2"), { recursive: true });
+		deepStrictEqual(names(once(hs, dir, test(3072), 6)), ["total-2", "test-1"], "a single total holder blocked a new run");
+		rmSync(dir, { recursive: true });
+		held(dir, hs.EXCLUSIVE_WAIT, 3073);
+		strictEqual(names(once(hs, dir, test(3074), 6)), "busy");
+		deepStrictEqual(names(once(hs, dir, mutation(3073, true), 6)), ["total-1", "total-2", "total-3", "total-4", "total-5", "total-6", "mutation-1"]);
+	}) },
+	{ name: "514: a total of 0 claims nothing, also for an exclusive kind; builds run one at a time", run: ({ hs }) => withDir((dir) => {
+		strictEqual(names(once(hs, dir, mutation(3081, true), 0)), "busy");
+		strictEqual(names(once(hs, dir, test(3082), 0)), "busy");
+		deepStrictEqual(readdirSync(dir), []);
+		deepStrictEqual(names(once(hs, dir, { pid: 3083, kind: "build", exclusive: false }, 4)), ["total-1", "build-1"]);
+		strictEqual(names(once(hs, dir, { pid: 3084, kind: "build", exclusive: false }, 4)), "busy");
+		strictEqual(HEAVY_LIMIT_MS.build, 3_600_000);
+		deepStrictEqual(hs.parseArgs(["run", "build", "--", "make"]), { kind: "build", command: ["make"], clean: false, limitMs: 3_600_000 });
+	}) },
+	{ name: "514: a collision waits a jittered delay and a busy slot waits one poll", run: ({ hs }) => withDir(async (dir) => {
+		strictEqual(hs.retryDelay("busy", 500, () => 0.9), 500);
+		deepStrictEqual([0, 0.5, 0.9].map((r) => hs.retryDelay("collided", 500, () => r)), [250, 500, 700]);
+		capacity(dir, 2, 0);
+		held(dir, "total-3", 3091);
+		held(dir, "total-1", 3092);
+		const slept: number[] = [];
+		const slot = await hs.acquire(dir, "test", {
+			pid: 3093, alive: ALIVE, now: () => 0, notice: () => {}, random: () => 0,
+			sleep: async (ms) => {
+				slept.push(ms);
+				if (slept.length === 1) rmSync(join(dir, "total-1"), { recursive: true });
+				if (slept.length > 3) throw new Error("acquire did not take the freed slot");
+			},
+		});
+		deepStrictEqual(slept, [250], "a collision slept a full poll instead of a jittered one");
+		deepStrictEqual(slot.names, ["total-1", "test-1"]);
+	}) },
+];
+
+/** Last in GUARDS: they take most of the guard time, and a mutant another guard kills never reaches them. */
+const RACES: readonly Guard<Modules>[] = [
+	{ name: "514 race: two claimers beside a live total-3 under a total of 2 never both keep (200 seeded orders)", run: ({ hs }) => {
+		races(hs, { total: 2, held: [["total-3", 900]], claimers: [test(1), test(2)], done: (kept) => kept.length === 1 }, 100);
+	} },
+	{ name: "514 race: three claimers under a total of 1 collide, step back and one keeps (200 seeded orders)", run: ({ hs }) => {
+		races(hs, { total: 1, held: [], claimers: [test(1), test(2), test(3)], done: (kept) => kept.length === 1 }, 100);
+	} },
+	{ name: "514 race: three or four claimers fill the total and their kind caps exactly and make progress", run: ({ hs }) => {
+		races(hs, { total: 3, held: [], claimers: [test(1), test(2), test(3), test(4)], done: (kept) => kept.length === 3 }, 10);
+		races(hs, { total: 5, held: [], claimers: [mutation(1, false), mutation(2, false), mutation(3, false), test(4)], done: (kept) => kept.length === 3 }, 10);
+		races(hs, { total: 2, held: [["total-3", 901], ["mutation-2", 901]], claimers: [mutation(1, false), test(2)], done: (kept) => kept.length === 1 }, 10);
+		const outcomes = new Set<string>();
+		for (let seed = 1; seed <= 10; seed++) {
+			for (const lockstep of [false, true]) {
+				const kept = race(hs, { total: 4, held: [], claimers: [mutation(1, true), test(2), test(3)],
+					done: (now) => now.some((claimer) => claimer.exclusive) || now.length === 2 }, seed, lockstep);
+				outcomes.add(kept.map((claimer) => claimer.kind).join(","));
+			}
+		}
+		ok([...outcomes].every((outcome) => outcome === "mutation" || outcome === "test,test"), [...outcomes].join(" "));
+	} },
+];
+
+const NESTED: readonly Guard<Modules>[] = [
+	{ name: "514: inside any known slot a nested command takes no slot, and only mutation inside another kind is refused", run: ({ hs }) => {
+		for (const outer of ["android", "test", "mutation", "omo-check", "build"] as const) {
+			for (const kind of ["android", "test", "omo-check", "build"] as const) strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: outer }, kind), false, `${kind} in ${outer}`);
+			strictEqual(hs.nestedExclusive({ ZGW_HEAVY_SLOT: outer }, "mutation"), outer === "mutation" ? null : outer, outer);
+		}
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "toString" }, "build"), true);
+		strictEqual(hs.needsSlot({}, "build"), true);
+	} },
+	{ name: "514: a build inside a test slot runs at once without touching the slot folder", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		strictEqual(await within(hs.runHeavy("build", ["sh", "-c", "exit 6"], { env: { PATH: process.env.PATH, ZGW_HEAVY_SLOT: "test" }, dir: slots }),
+			10_000, "the nested build waited"), 6);
+		strictEqual(existsSync(slots), false);
+	}) },
+	{ name: "514: projectUsesMutation needs a test code file directly in test/mutation of the project folder", run: ({ hs }) => withDir((dir) => {
+		const mutating = project(dir, "a", ["test/mutation/x.test.ts"]);
+		strictEqual(hs.projectUsesMutation(mutating), true);
+		strictEqual(hs.projectUsesMutation(project(dir, "b", ["test/unit/a.test.ts"])), false);
+		strictEqual(hs.projectUsesMutation(project(dir, "c", [], ["test/mutation"])), false);
+		strictEqual(hs.projectUsesMutation(project(dir, "d", ["test/mutation/README.md"])), false);
+		strictEqual(hs.projectUsesMutation(project(dir, "e", [], ["test/mutation/x.test.ts"])), false, "a folder named like a test file counted");
+		for (const file of ["a.spec.mjs", "test_a.py", "a_test.py", "a_test.go", "ATest.kt", "ASpec.scala", "lib.rs", "a.test.tsx"]) {
+			strictEqual(hs.projectUsesMutation(project(dir, `f-${file}`, [`test/mutation/${file}`])), true, file);
+		}
+		strictEqual(Bun.spawnSync(["git", "init", "-q", mutating]).exitCode, 0);
+		mkdirSync(join(mutating, "src/deep"), { recursive: true });
+		strictEqual(hs.projectUsesMutation(join(mutating, "src/deep")), true, "a folder inside the project did not find the project's test/mutation");
+		strictEqual(hs.projectUsesMutation(join(dir, "b")), false);
+	}) },
+	{ name: "514: a mutation request of a project without mutation tests runs as test, also inside a test slot", run: ({ hs }) => withDir(async (dir) => {
+		const plain = project(dir, "plain", ["test/unit/a.test.ts"]);
+		const slots = join(dir, "slots");
+		const out = join(dir, "out");
+		const notices: string[] = [];
+		const command = ["sh", "-c", `ls "${slots}" > "${out}"; echo "slot=$ZGW_HEAVY_SLOT" >> "${out}"`];
+		strictEqual(await within(hs.runHeavy("mutation", command, { env: { PATH: process.env.PATH, LANG: "ko_KR.UTF-8" }, dir: slots, cwd: plain, notice: (line) => notices.push(line) }),
+			10_000, "the run did not finish"), 0);
+		deepStrictEqual(readFileSync(out, "utf8").trim().split("\n"), ["test-1", "total-1", "slot=test"]);
+		deepStrictEqual(notices, ["이 프로젝트에는 test/mutation 시험이 없어 test 종류로 실행합니다."]);
+		deepStrictEqual(endsOf(slots).map(({ kind }) => kind), ["test"]);
+		notices.length = 0;
+		strictEqual(await within(hs.runHeavy("mutation", ["sh", "-c", "exit 0"], { env: { PATH: process.env.PATH, LANG: "en_US.UTF-8", ZGW_HEAVY_SLOT: "test" },
+			dir: join(dir, "nested"), cwd: plain, notice: (line) => notices.push(line) }), 10_000, "the nested run waited"), 0, "bug 608 refused a project without mutation tests");
+		strictEqual(notices.length, 1);
+		ok(notices[0]!.includes("test/mutation") && !HANGUL.test(notices[0]!), notices.join("\n"));
+		strictEqual(existsSync(join(dir, "nested")), false);
+		const mutating = project(dir, "mutating", ["test/mutation/x.test.ts"]);
+		strictEqual(await hs.runHeavy("mutation", ["true"], { env: { PATH: process.env.PATH, ZGW_HEAVY_SLOT: "test" }, dir: join(dir, "nested"), cwd: mutating, notice: () => {} }), 2);
+	}) },
+	{ name: "514: newer slot rules exit 3 and a blocked disk exits 5 without a running holder, both before the command", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const ran = join(dir, "ran");
+		for (const [rules, total, status, sentinel] of [[2, 3, 3, "HEAVY_RULES_NEWER"], [1, 0, 5, "HEAVY_DISK_BLOCKED"]] as const) {
+			capacity(slots, total, 0, rules);
+			const notices: string[] = [];
+			strictEqual(await hs.runHeavy("test", ["sh", "-c", `touch "${ran}"`], {
+				env: { PATH: process.env.PATH, LANG: "ko_KR.UTF-8" }, dir: slots, pid: 3101, alive: ALIVE, now: () => 0, notice: (line) => notices.push(line),
+				sleep: async () => { throw new Error(`${sentinel}: waited`); },
+			}), status, sentinel);
+			strictEqual(existsSync(ran), false, `${sentinel}: the command ran`);
+			deepStrictEqual(readdirSync(slots), [".capacity.json"], `${sentinel}: a claim, marker or end record stayed`);
+			strictEqual(notices.length, 1, sentinel);
+			ok(notices[0]!.startsWith(`${sentinel}: `) && HANGUL.test(notices[0]!), notices.join("\n"));
+			await rejects(hs.acquire(slots, "mutation", { pid: 3102, alive: ALIVE, now: () => 0, notice: () => {}, lang: "en" }),
+				(error: unknown) => error instanceof hs.HeavyRefusal && error.status === status && error.message.startsWith(`${sentinel}: `) && !HANGUL.test(error.message));
+			deepStrictEqual(readdirSync(slots), [".capacity.json"], `${sentinel}: the refused mutation left its exclusive wait`);
+		}
+	}) },
+	{ name: "514: a blocked disk waits with its reason while a heavy command still runs, then claims when the total is back", run: ({ hs }) => withDir(async (dir) => {
+		capacity(dir, 0, 0);
+		held(dir, "total-1", 3111);
+		const notices: string[] = [];
+		let polls = 0;
+		const slot = await hs.acquire(dir, "test", {
+			pid: 3112, alive: ALIVE, now: () => 0, lang: "ko", notice: (line) => notices.push(line),
+			sleep: async () => {
+				polls++;
+				strictEqual(readFileSync(join(dir, "total-1", "pid"), "utf8"), "3111\n", "the disk block touched the running holder");
+				if (polls === 2) capacity(dir, 2, 0);
+				if (polls > 3) throw new Error("acquire did not claim after the total came back");
+			},
+		});
+		deepStrictEqual(slot.names, ["total-2", "test-1"]);
+		strictEqual(polls, 2);
+		strictEqual(notices.length, 1);
+		ok(notices[0]!.includes("헤비슬롯") && !notices[0]!.includes("HEAVY_DISK_BLOCKED"), notices.join("\n"));
+	}) },
+	{ name: "514: usage, refusal, limit and notice lines come in English and Korean, by the language file beside the slot folder or the locale", run: ({ hs }) => withDir(async (dir) => {
+		const unknown = hs.parseArgs(["run", "gpu", "--", "x"], "en");
+		ok("error" in unknown && unknown.error.startsWith("Unknown kind: gpu\nUsage: ") && unknown.error.includes("build") && !HANGUL.test(unknown.error), JSON.stringify(unknown));
+		for (const args of [["run", "test", "--limit", "0", "--", "x"], ["run", "test", "--"], ["go"]]) {
+			const en = hs.parseArgs(args, "en");
+			const ko = hs.parseArgs(args, "ko");
+			ok("error" in en && "error" in ko && en.error.includes("Usage: ") && !HANGUL.test(en.error) && ko.error.includes("사용법: "), JSON.stringify([en, ko]));
+		}
+		const lines = [hs.limitLine("android", 1_200, "en"), hs.nestedLine("omo-check", "mutation", ["bash", "b.sh"], "en")];
+		const [limit = "", nested = ""] = lines;
+		ok(limit.includes("android") && limit.includes("0.02") && limit.includes("--limit"), limit);
+		ok(nested.includes("omo-check") && nested.includes("bug 608") && nested.includes("bun run heavy mutation -- bash b.sh"), nested);
+		for (const line of lines) ok(!HANGUL.test(line) && !line.includes("zigmini"), line);
+		ok(HANGUL.test(hs.limitLine("android", 1_200, "ko")) && HANGUL.test(hs.nestedLine("omo-check", "mutation", ["x"], "ko")));
+		const home = join(dir, "home");
+		const slots = join(home, "heavy-slots");
+		const said = async (env: Record<string, string>) => {
+			const notices: string[] = [];
+			await hs.runHeavy("android", ["sh", "-c", "sleep 5"], { env: { PATH: process.env.PATH!, ...env }, dir: slots, limitMs: 50, graceMs: 50, notice: (line) => notices.push(line) });
+			return notices;
+		};
+		deepStrictEqual(await said({ LANG: "en_US.UTF-8" }), [hs.limitLine("android", 50, "en")]);
+		deepStrictEqual(await said({ LANG: "ko_KR.UTF-8" }), [hs.limitLine("android", 50, "ko")]);
+		writeFileSync(join(home, "language"), "ko\n");
+		deepStrictEqual(await said({ LANG: "en_US.UTF-8" }), [hs.limitLine("android", 50, "ko")], "the saved language of the runtime home did not win over the locale");
+	}) },
+];
+
+export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

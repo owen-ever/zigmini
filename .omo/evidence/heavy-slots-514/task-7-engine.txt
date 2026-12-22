@@ -1,0 +1,268 @@
+Improvement 514 todo 7: packaged slot engine with a shared dynamic cap
+Worktree ~/Developer/zigmini-gateway-wt/hs514-t7-e41deb71, branch feat/heavy-slots-514-t7, base 45aeed3b3. Date 2026-12-22.
+
+== What changed
+- src/heavy-slot.ts (new): the engine moved from host/heavy-slot.ts. Kept unchanged: --clean-env, --limit, run.json,
+  end records, exit 124 and 128 + signal, STOP_SIGNALS, stopGroup, KILL_GRACE_MS, the bug 520 discard pattern, slot-name
+  format, the five or six info.json keys, reap, claim, holders, cleanEnv, exitStatus.
+  New: attempt() (a claim as a generator of steps), the recount (overLimit), exclusiveHolder/blocked, retryDelay (jitter
+  after a collision), readCapacity at every attempt, HeavyRefusal (exit 3 HEAVY_RULES_NEWER, exit 5 HEAVY_DISK_BLOCKED),
+  disk-blocked wait, projectUsesMutation, the generalized nested rule, Korean and English lines through resolveLanguage
+  (language file of the runtime home that holds the slot folder, else the locale). KIND_CAPS and TOTAL_CAP are gone:
+  kindCap(kind, total) and the published total replace them.
+- host/heavy-slot.ts: thin repository entry, `export * from "../src/heavy-slot.ts"` plus main. android/build.sh:113,
+  host/omo-check/check.ts:27 (acquire, isBypassed, needsSlot, slotDir, Env, Slot) and scripts keep their imports;
+  runHeavy and needsSlot keep their names and signatures (todo 6 imports them).
+- src/heavy-slots.ts: KINDS exported and with build; slot-name pattern in readHeavySlots with build; HEAVY_LIMIT_MS.build
+  60 min.
+- src/heavy-capacity.ts: kindCap(kind: Kind) (was Kind | "build").
+- Tests: test/unit/heavy-slot.guards.ts (20 new guards, regions re-anchored on src/heavy-slot.ts), heavy-slot.test.ts
+  (1 new case; sandbox copies the import closure), heavy-slots.guards.ts (1 new guard, KINDS and HEAVY_LIMIT_MS regions),
+  test/mutation/heavy-slot.test.ts (shared runMutant with copy [src/heavy-slot.ts, host/heavy-slot.ts] and importClosure
+  instead of the hand-copied list).
+
+== Invariants (module comment of src/heavy-slot.ts; each has guards)
+I1 Claimers that read the same total never keep more live total holders than the total nor more of a kind than its cap,
+   also while higher names (total-3, mutation-2) are held from a higher total: recount of ALL total-* and <kind>-* live
+   owners after the claim. Argument: order the keepers by their recounts; the last one saw every other keeper's claim.
+I2 Over the limit a claimer discards only its own claims; a lower total never touches a running command.
+I3 Collisions step back with a jittered retryDelay, so claimers that collided retry apart and one keeps.
+I4 Total 0 claims nothing: wait with the reason while a total holder runs, else exit 5; newer rules exit 3. No claim left.
+Exclusive mutation (still in EXCLUSIVE_KINDS): claims total-1..max(total,2) + mutation-1, keeps only with no other live
+total owner; a live pid with total-1 and total-2, or another pid's live exclusive-wait, blocks new starts under any total.
+Emptying EXCLUSIVE_KINDS gives the half rule (kindCap = mutationCap); guard "without exclusivity mutation takes at most
+half the total (5 -> 2, 1 -> 1)" runs that path through attempt({ exclusive: false }).
+
+== Test changes in existing cases (behavior of record), with reasons
+- each-kind-keeps-its-own-cap: KIND_CAPS/TOTAL_CAP assertions replaced by kindCap(kind, DEFAULT_TOTAL) = [1,2,1,1] and
+  DEFAULT_TOTAL = 2 (constants that became dynamic).
+- needs-a-slot-unless-bypassed...: needsSlot({ZGW_HEAVY_SLOT:"test"}, "omo-check") true -> false. Decided behavior
+  change IS-18 (a nested command inside any known slot takes no slot).
+- the-limit-stops-the-whole-command-group...: expected limitLine(..., "en"); the env of that guard has no LANG, so the
+  line now follows the locale (review blocker: bilingual lines).
+- CLI unknown kind test: LANG=ko_KR.UTF-8 added to its env so it keeps checking the Korean usage.
+- buildSandbox: copies host/heavy-slot.ts and its import closure instead of three hand-listed files (engine moved).
+- Mutation suite: SPEC timeoutMs 45_000 -> 120_000. The unmutated guards take about 7.1 s in a plain process
+  (measured: GUARDS_MS 7107 for 70 guards; before this todo the guards took about 4.3 s, already near the 4.5 s
+  control ceiling of a 45 s limit). runControl's rule (control under a tenth of the limit) is unchanged. EQUIVALENT ids
+  moved from host/ to src/ and still match candidates (isLeftover catch at line 266, untilGone bound at line 706);
+  candidates 241.
+
+== Red (new cases on the unchanged engine, bun test -t "514", clean env)
+(fail) heavy slot: 514: a published total of 3 admits three test runs and makes the fourth wait [6.54ms]
+(pass) heavy slot: 514: without a fresh capacity file the total is 2 [15.55ms]
+(fail) heavy slot: 514: a lower total touches no running holder and new runs wait until the holders are below it [4.94ms]
+(fail) heavy slot: 514: the recount counts total names above the total, and a claimer over it discards only its own claims [0.67ms]
+(fail) heavy slot: 514 review H2: under a total of 2 a mutation run still holding mutation-2 and total-3 keeps a second mutation out [0.68ms]
+(fail) heavy slot: 514: without exclusivity mutation takes at most half the total (5 -> 2, 1 -> 1) [0.21ms]
+(fail) heavy slot: 514: an exclusive mutation claims total-1 to the larger of the total and 2 and needs no other total holder [0.22ms]
+(fail) heavy slot: 514: a live pid holding total-1 and total-2 or a live exclusive-wait of another pid blocks new starts under any total [0.65ms]
+(fail) heavy slot: 514: a total of 0 claims nothing, also for an exclusive kind; builds run one at a time [0.20ms]
+(fail) heavy slot: 514: a collision waits a jittered delay and a busy slot waits one poll [0.27ms]
+(fail) heavy slot: 514 race: two claimers beside a live total-3 under a total of 2 never both keep (200 seeded orders each way) [1.08ms]
+(fail) heavy slot: 514 race: three or four claimers fill the total and their kind caps exactly and make progress [0.27ms]
+(fail) heavy slot: 514: inside any known slot a nested command takes no slot, and only mutation inside another kind is refused [0.14ms]
+(fail) heavy slot: 514: a build inside a test slot runs at once without touching the slot folder [10004.56ms]
+(fail) heavy slot: 514: projectUsesMutation needs a test code file directly in test/mutation of the project folder [0.94ms]
+(fail) heavy slot: 514: a mutation request of a project without mutation tests runs as test, also inside a test slot [15.18ms]
+(fail) heavy slot: 514: newer slot rules exit 3 and a blocked disk exits 5 without a running holder, both before the command [11.80ms]
+(fail) heavy slot: 514: a blocked disk waits with its reason while a heavy command still runs, then claims when the total is back [1.61ms]
+(fail) heavy slot: 514: usage, refusal, limit and notice lines come in English and Korean, by the language file beside the slot folder or the locale [0.43ms]
+ 1 pass
+ 18 fail
+(fail) heavy slots: 514: build slots are read like the other kinds and a build has a 60-minute limit [4.70ms]
+ 0 pass
+ 1 fail
+
+== Green (bun test test/unit/{work-watch-stall,work-watch,heavy-slot,heavy-start,work-watch-compaction-log,work-status,
+   work-watch-verdict,heavy-slots,heavy-capacity,work-status-web,work-watch-retest}.test.ts, clean env of bug 97)
+(pass) heavy slot: 514: a published total of 3 admits three test runs and makes the fourth wait [32.21ms]
+(pass) heavy slot: 514: without a fresh capacity file the total is 2 [20.96ms]
+(pass) heavy slot: 514: a lower total touches no running holder and new runs wait until the holders are below it [11.84ms]
+(pass) heavy slot: 514: the recount counts total names above the total, and a claimer over it discards only its own claims [5.05ms]
+(pass) heavy slot: 514 review H2: under a total of 2 a mutation run still holding mutation-2 and total-3 keeps a second mutation out [3.52ms]
+(pass) heavy slot: 514: without exclusivity mutation takes at most half the total (5 -> 2, 1 -> 1) [10.56ms]
+(pass) heavy slot: 514: an exclusive mutation claims total-1 to the larger of the total and 2 and needs no other total holder [11.40ms]
+(pass) heavy slot: 514: a live pid holding total-1 and total-2 or a live exclusive-wait of another pid blocks new starts under any total [15.73ms]
+(pass) heavy slot: 514: a total of 0 claims nothing, also for an exclusive kind; builds run one at a time [3.53ms]
+(pass) heavy slot: 514: a collision waits a jittered delay and a busy slot waits one poll [5.13ms]
+(pass) heavy slot: 514: inside any known slot a nested command takes no slot, and only mutation inside another kind is refused [0.08ms]
+(pass) heavy slot: 514: a build inside a test slot runs at once without touching the slot folder [5.62ms]
+(pass) heavy slot: 514: projectUsesMutation needs a test code file directly in test/mutation of the project folder [434.86ms]
+(pass) heavy slot: 514: a mutation request of a project without mutation tests runs as test, also inside a test slot [92.30ms]
+(pass) heavy slot: 514: newer slot rules exit 3 and a blocked disk exits 5 without a running holder, both before the command [2.56ms]
+(pass) heavy slot: 514: a blocked disk waits with its reason while a heavy command still runs, then claims when the total is back [2.87ms]
+(pass) heavy slot: 514: usage, refusal, limit and notice lines come in English and Korean, by the language file beside the slot folder or the locale [336.17ms]
+(pass) heavy slot: 514 race: two claimers beside a live total-3 under a total of 2 never both keep (200 seeded orders) [1683.57ms]
+(pass) heavy slot: 514 race: three claimers under a total of 1 collide, step back and one keeps (200 seeded orders) [559.13ms]
+(pass) heavy slot: 514 race: three or four claimers fill the total and their kind caps exactly and make progress [593.25ms]
+(pass) 514: CLI usage is English with an English locale, and the saved language of the runtime home wins over the locale [25.06ms]
+(pass) heavy slots: 514: build slots are read like the other kinds and a build has a 60-minute limit [1.19ms]
+(pass) improvement 514 capacity: the policy constants keep their values [0.03ms]
+(pass) improvement 514 capacity: the ceiling follows cores and memory between 1 and 8 [0.04ms]
+(pass) improvement 514 capacity: low disk blocks or limits before anything else is judged [0.06ms]
+(pass) improvement 514 capacity: critical pressure or under 1 GiB available leaves one slot [0.02ms]
+(pass) improvement 514 capacity: warning pressure, under 2 GiB, a busy CPU and swap growth are bad [0.04ms]
+(pass) improvement 514 capacity: a sample is good only with room in memory and both loads [0.04ms]
+(pass) improvement 514 capacity: the total grows by one after exactly four good samples with a waiter, up to the ceiling [0.08ms]
+(pass) improvement 514 capacity: without a waiter good samples never grow the total [0.03ms]
+(pass) improvement 514 capacity: one bad sample shrinks at once and restarts the count [0.03ms]
+(pass) improvement 514 capacity: a middling sample keeps the total and restarts the count [0.02ms]
+(pass) improvement 514 capacity: critical memory drops to one and low disk to one or none; both recover to at least one [0.02ms]
+(pass) improvement 514 capacity: the total never passes the ceiling of the sample
+(pass) improvement 514 capacity: swap growth is measured against four samples ago [0.06ms]
+(pass) improvement 514 capacity: each step says why [0.02ms]
+(pass) improvement 514 capacity: a fresh start uses two slots or the lower ceiling [0.02ms]
+(pass) improvement 514 capacity: mutation runs take at most half of the total, and one when the total is one [0.02ms]
+(pass) improvement 514 capacity: tests may fill the total; builds, Android and OMO checks run one at a time [0.02ms]
+(pass) improvement 514 capacity: a written file reads back as published, with rounded figures and no temp file [0.54ms]
+(pass) improvement 514 capacity: a missing, stale, future, unknown or malformed file falls back to two slots [1.32ms]
+(pass) improvement 514 capacity: a blocked total and newer rules are read as published [0.60ms]
+(pass) improvement 514 capacity: a day of changing samples replays to the expected totals [0.04ms]
+ 261 pass
+ 0 fail
+Ran 261 tests across 11 files. [13.22s]
+bunx tsc --noEmit: exit 0
+
+== Manual QA (real processes; temp ZIGMINI_HOME and ZGW_HOME under TMPDIR; ZGW_HEAVY_SLOT, CI, ZGW_HEAVY_SLOTS unset;
+   old copies extracted with git show from 033e863d and 481993b38: host/heavy-slot.ts, src/heavy-slots.ts,
+   src/runtime/paths.ts). Driver: scratch script outside the repository (not committed).
+[0.00s] == 1. published total 3: three short runs start, a fourth waits
+[0.02s] s1-b command started
+[0.02s] s1-c command started
+[0.02s] s1-a command started
+[0.02s] slots with three running: test-1 test-2 test-3 total-1 total-2 total-3
+[0.04s] fourth stderr: "슬롯 대기: test (사용 중: 97012, 97013, 97014)"
+[0.04s] PASS the fourth run did not start while three held slots under total 3
+[3.17s] s1-c exit 0
+[3.17s] s1-a exit 0
+[3.17s] s1-b exit 0
+[3.56s] s1-d command started
+[4.72s] s1-d exit 0
+[4.72s] PASS the fourth started only after one of the three ended
+[4.72s] PASS all four exited 0 (0,0,0,0)
+[4.72s] == 2. total drops to 1 while three run: none is stopped, the next waits
+[4.73s] s2-a command started
+[4.74s] s2-b command started
+[4.74s] s2-c command started
+[4.74s] wrote total 1; live total holders: 3 slots: test-1 test-2 test-3 total-1 total-2 total-3
+[4.94s] holders alive 3, next waiting
+[7.89s] s2-a exit 0
+[7.97s] holders alive 2, next waiting
+[9.89s] s2-b exit 0
+[9.99s] holders alive 1, next waiting
+[11.89s] s2-c exit 0
+[12.01s] holders alive 0, next waiting
+[12.15s] s2-d command started
+[12.21s] holders alive 0, next running
+[13.29s] s2-d exit 0
+[13.29s] PASS the three earlier runs ended by themselves with 0, none stopped (0,0,0)
+[13.29s] PASS under total 1 the next run started only after every earlier holder had ended
+[13.29s] next stderr: "슬롯 대기: test (사용 중: 97224, 97225, 97226)"
+[13.29s] == 3. mixed versions race under a published total of 3
+[13.31s] 033e863d-3-1 command started
+[13.32s] 033e863d-3-2 command started
+[13.32s] new-3-3 command started
+[14.43s] new-3-3 exit 0
+[14.46s] 033e863d-3-1 exit 0
+[14.47s] 033e863d-3-2 exit 0
+[14.83s] 033e863d-3-0 command started
+[14.83s] 481993b38-3-1 command started
+[14.84s] new-3-2 command started
+[15.97s] new-3-2 exit 0
+[15.98s] 033e863d-3-0 exit 0
+[15.99s] 481993b38-3-1 exit 0
+[16.34s] 481993b38-3-0 command started
+[16.35s] 481993b38-3-2 command started
+[16.35s] new-3-1 command started
+[17.49s] 481993b38-3-0 exit 0
+[17.50s] 481993b38-3-2 exit 0
+[17.51s] new-3-1 exit 0
+[17.87s] new-3-0 command started
+[19.01s] new-3-0 exit 0
+[19.01s] total 3: most live total holders 3, of them new copies at most 1, exit codes 0,0,0,0,0,0,0,0,0,0
+[19.01s] PASS every claimer of every version ran (total 3)
+[19.01s] PASS with old and new copies racing, live total holders never exceeded the published total 3
+[19.01s] == 3. mixed versions race under a published total of 1
+[19.08s] new-1-0 command started
+[19.09s] 033e863d-1-1 command started
+[20.21s] new-1-0 exit 0
+[20.24s] 033e863d-1-1 exit 0
+[20.58s] new-1-2 command started
+[20.59s] 481993b38-1-1 command started
+[21.70s] new-1-2 exit 0
+[21.73s] 481993b38-1-1 exit 0
+[22.09s] new-1-1 command started
+[22.10s] 033e863d-1-0 command started
+[23.24s] new-1-1 exit 0
+[23.26s] 033e863d-1-0 exit 0
+[23.62s] 481993b38-1-0 command started
+[24.77s] 481993b38-1-0 exit 0
+[24.77s] total 1: most live total holders 2, of them new copies at most 1, exit codes 0,0,0,0,0,0,0
+[24.77s] PASS every claimer of every version ran (total 1)
+[24.77s] PASS new copies never kept more than the published total 1
+[24.77s] residual (bug 505): pre-514 copies know only total-1..2 and ignore the file, so up to 2 holders can run under total 1; observed 2
+[24.77s] == 4. English output with the language set to en (no Korean, no zigmini)
+[24.78s] en-unknown kind exit 2
+[24.78s] unknown kind: exit 2, stderr "Unknown kind: gpu\nUsage: bun host/heavy-slot.ts run <android|test|mutation|omo-check|build> [--clean-env] [--limit <minutes>] -- <command...>"
+[24.78s] PASS unknown kind exits 2
+[24.78s] PASS unknown kind: English only and no zigmini in the output
+[24.80s] en-time limit command started
+[26.05s] en-time limit exit 124
+[26.05s] time limit: exit 124, stderr "Time limit reached: the test run passed its limit of 0.02 min and was stopped (pass --limit <minutes> if it needs longer)."
+[26.05s] PASS time limit exits 124
+[26.05s] PASS time limit: English only and no zigmini in the output
+[26.09s] en-mutation without test/mutation command started
+[26.09s] en-mutation without test/mutation exit 0
+[26.09s] mutation without test/mutation: exit 0, stderr "This project has no tests in test/mutation, so the command runs as kind test.\nslot=test"
+[26.09s] PASS mutation without test/mutation exits 0
+[26.09s] PASS mutation without test/mutation: English only and no zigmini in the output
+[26.10s] en-newer rules exit 3
+[26.10s] newer rules: exit 3, stderr "HEAVY_RULES_NEWER: the heavy slot rules are newer than this program. Run it from the latest code."
+[26.10s] PASS newer rules exits 3
+[26.10s] PASS newer rules: English only and no zigmini in the output
+[26.11s] en-disk blocked exit 5
+[26.11s] disk blocked: exit 5, stderr "HEAVY_DISK_BLOCKED: free disk space is too low, so heavy slots start no new command, and no heavy command is running. Free some space and run it again."
+[26.11s] PASS disk blocked exits 5
+[26.11s] PASS disk blocked: English only and no zigmini in the output
+[26.12s] ~/.zigmini top-level entries added during QA: none
+[26.12s] temp homes removed: 5
+QA_RESULT {"failures":[]}
+Notes:
+- Scenario 2: under total 1 the next run needs every earlier holder gone (count + 1 <= 1). The brief's "waits for two
+  ends" holds for a total of 2; with 1 it waited for all three, as observed above.
+- Scenario 3 (total 1): pre-514 copies use total-1..2 and ignore the file (bug 505 residual); new copies never kept more
+  than 1.
+
+== Heavy check (written, not run here; worker rules since 2026-12-22 18:55)
+.omo/evidence/heavy-slots-514/task-7-heavy.ts, slot kind android:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run android --clean-env -- bun .omo/evidence/heavy-slots-514/task-7-heavy.ts
+Dry run (no Gradle, same engine and checks): bun .omo/evidence/heavy-slots-514/task-7-heavy.ts --dry-run
+  {"check":"task-7-android","mode":"dry-run","command":"bun host/heavy-slot.ts run android -- true","ok":true,"exit":0,"ended":[{"kind":"android","exitCode":0,"signal":null,"timedOut":false}],"left":[]}
+OPEN: the real ./android/build.sh test run through the new engine (orchestrator, android slot).
+OPEN: the mutation suite test/mutation/heavy-slot.test.ts with a fresh seed (orchestrator, after the wave merge).
+
+== Adversarial classes
+- stale state: probed. Stale or malformed .capacity.json -> total 2 (guard); stale over-cap holders total-3/mutation-2 ->
+  recount (guards, race); dead exclusive-wait -> reaped, blocks nothing (existing guard).
+- repeated interruptions: probed. Refusals (exit 3/5) leave no claim, marker or exclusive-wait (guard); signal stop
+  paths of 638 unchanged (existing guards pass). The real wait-marker leak on a stop while waiting is bug 571 (todo 8).
+- hung commands: probed. Limit and grace kill unchanged (existing guards); a lower total never stops a running command
+  (guard + QA scenario 2).
+- malformed input: probed. Capacity file "{" -> default; rules 2 -> exit 3; slot files without pid / bad pid unchanged
+  (existing guards); unknown kind / bad --limit in both languages (guards, CLI test).
+- flaky tests: probed. The races use a seeded scheduler over real fs steps, no sleeps; every new guard injects clock,
+  sleep, random and liveness; seeds are fixed, so a failure replays.
+- misleading success output: probed. Wrapped exit codes pass through (6, 7, 124 checked); mutation-as-test prints its
+  notice; refusals print a sentinel and a non-zero code; the heavy script prints ok:false and exits 1 on any failed step.
+- the rest (security of secrets, network, concurrency across hosts, UI rendering) does not apply: the engine reads only
+  its slot folder, the language file and git rev-parse, sends no data and has no UI.
+
+== Not done here / risks
+- Mutation suite not run (worker rules). The per-mutant limit grew to 120 s; one mutant that times out now costs 120 s of
+  the 240 s file budget.
+- src/heavy-slot.ts has 545 pure lines (the moved file had 394); splitting it needs files outside this todo's
+  allowed list. Follow-up candidate.
+- The switch (todo 5) is not read by the engine: pass-through for `zigmini heavy` is todo 12; the repository entry
+  keeps using slots, as decided.
+- projectUsesMutation runs `git -C <cwd> rev-parse --show-toplevel` once per mutation request (about 10 ms).

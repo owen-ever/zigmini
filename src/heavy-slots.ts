@@ -2,7 +2,7 @@ import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:f
 import { basename, join } from "node:path";
 import { runtimeHome, type Env } from "./runtime/paths.ts";
 
-const KINDS = ["android", "test", "mutation", "omo-check"] as const;
+export const KINDS = ["android", "test", "mutation", "omo-check", "build"] as const;
 export type Kind = typeof KINDS[number];
 export const SLOT_INFO_FILE = "info.json";
 /** Work 567c0b80: the limit and deadline of the run that holds a slot, written beside info.json in the same claim. */
@@ -19,9 +19,10 @@ const MINUTE_MS = 60_000;
  * rounded up to 10 minutes and at least 30 minutes: test 99.8 min -> 150, android 5.6 min -> 30, omo-check 13.8 min
  * (2 runs) -> 30. mutation 26.8 min, but the mutation runner limits its own run to 60 minutes (scripts/mutation-run.ts
  * ZGW_MUTATION_TOTAL_S) plus the contract engine build, so 90. A command that needs longer passes --limit.
+ * Improvement 514: build 60. No build run has been measured yet; it is twice the 30-minute floor.
  */
 export const HEAVY_LIMIT_MS: Readonly<Record<Kind, number>> = {
-	test: 150 * MINUTE_MS, android: 30 * MINUTE_MS, mutation: 90 * MINUTE_MS, "omo-check": 30 * MINUTE_MS,
+	test: 150 * MINUTE_MS, android: 30 * MINUTE_MS, mutation: 90 * MINUTE_MS, "omo-check": 30 * MINUTE_MS, build: 60 * MINUTE_MS,
 };
 /** How long an end record stays: the gateway work watcher reads ended runs of the last day only. */
 export const END_KEEP_MS = 24 * 60 * MINUTE_MS;
@@ -314,7 +315,7 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			if (info) waiting.set(pid, { pid, kind: info.kind, ...infoFields(info) });
 			continue;
 		}
-		const match = /^(android|test|mutation|omo-check|total)-\d+$/.exec(name);
+		const match = /^(android|test|mutation|omo-check|build|total)-\d+$/.exec(name);
 		if (!match && name !== EXCLUSIVE_WAIT) continue;
 		const pid = slotOwner(path);
 		if (pid === null || !alive(pid)) continue;
