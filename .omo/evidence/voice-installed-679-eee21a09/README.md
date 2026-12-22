@@ -75,3 +75,11 @@
 | accounts-web(웹 로그인 작업 7) | 1356710358 | 64/64 |
 
 - voice-install 표본에 든 새 코드 변이 3개(`readInstalledMarker`의 형식 검사 뒤집기, `return null` 바꾸기, `voiceInstalled`의 `&&` 뒤집기)는 새 감시가 잡았습니다. 동등 변이 목록(EQUIVALENT)은 바꾸지 않았습니다.
+
+## 브랜치 다시 만들기 (main 지시 17)
+
+- 까닭: 이 브랜치에 678 작업(3ce20281)의 시험 커밋 `d67b31ce`(엔진 판 22에 사용량 해제 패치를 더한 것)가 합쳐져 있었습니다. 2.7.0-beta가 판 22를 먼저 배포해서, 그 내용이 이 브랜치로 dev에 들어가면 안 됩니다.
+- 방법: 그때의 origin/dev `04e505f43` 위에 이 작업 커밋 두 개만 다시 얹었습니다. 코드는 `676a96159`(옛 `f3d68b39`), 증거는 `d202d7959`(옛 `81a0725d`)입니다. 그다음 origin/dev `cb891beec`(2.7.0-beta 배포 증거)를 합쳤습니다. 옛 머리 `a4aecd02`는 로컬 백업 브랜치로 남겼습니다(push 안 함).
+- 확인: `git diff --name-only origin/dev...HEAD`에는 이 작업 파일 10개와 이 증거 폴더만 있습니다. `host/omo-check/`, `test/fixtures/agent-isolation-candidate*`, `test/unit/engine-*`, `test/mutation/engine-*`는 없습니다.
+- 수정 전후 단위 시험을 다시 만든 브랜치에서 한 번 더 돌렸습니다(`guards-before-r2.txt`, `guards-after-r2.txt`). 결과는 같습니다. 고치기 전 48 통과 7 실패(같은 7개 감시), 고친 뒤 55 통과 0 실패입니다.
+- 위 뮤테이션 실행(`4c27d2e7`)과 격리 게이트웨이 확인은 다시 만들기 전 트리에서 했습니다. 이 작업의 소스·시험 파일 8개(`src/cli/doctor.ts`, `src/cli/migrate.ts`, `src/main.ts`, `src/voice-setting.ts`, `src/voice/install.ts`, `test/unit/cli-migrate.guards.ts`, `test/unit/cli-migrate.test.ts`, `test/unit/voice-install.guards.ts`)는 다시 만든 뒤에도 같습니다(`git diff 4c27d2e7 676a96159 -- <8개>`가 비어 있음).

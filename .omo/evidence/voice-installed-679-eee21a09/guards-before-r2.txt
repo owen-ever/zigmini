@@ -1,0 +1,223 @@
+# rebuilt branch 676a96159 with the src fix reverted (base origin/dev 04e505f43), tests of this work
+# command: bun test test/unit/voice-install.test.ts test/unit/cli-migrate.test.ts (clean env)
+bun test v1.4.2 (744846f84)
+
+test/unit/voice-install.test.ts:
+✓ Todo 26 guard: a-full-install-runs-every-step-in-order-and-writes-installed-json-last [31.30ms]
+✓ Todo 26 guard: a-wrong-uv-sha256-aborts-before-the-voice-folder-exists [6.34ms]
+✓ Todo 26 guard: an-archive-without-uv-fails-the-uv-step [23.80ms]
+✓ Todo 26 guard: a-failed-step-restarts-at-that-step-and-keeps-the-finished-ones [17.15ms]
+✓ Todo 26 guard: model-and-launchd-failures-stop-before-installed-json [36.83ms]
+✓ Todo 26 guard: the-step-state-file-reads-only-known-steps-in-install-order [0.69ms]
+✓ Todo 26 guard: the-uv-lock-must-be-a-pinned-github-uv-release [0.38ms]
+✓ Todo 26 guard: model-lines-become-progress-messages-and-other-lines-are-ignored [0.10ms]
+✓ Todo 26 guard: the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress [17.75ms]
+✓ Todo 26 guard: voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists [1.16ms]
+✓ Todo 26 guard: the-voice-agents-run-the-installed-uv-with-the-voice-folder-paths-and-ports [0.06ms]
+✓ Todo 26 guard: a-voice-plist-from-elsewhere-is-never-touched-and-bootstrap-failures-are-reported [0.27ms]
+✓ Todo 26 guard: voice-agents-are-ours-only-inside-this-homes-voice-folder [0.04ms]
+425 | 			const npm = new m.setting.VoiceSetting(file, () => installed);
+426 | 			deepStrictEqual([npm.installed(), npm.enabled()], [false, false]);
+427 | 			const changes: boolean[] = [];
+428 | 			installed = true;
+429 | 			npm.poll((enabled) => changes.push(enabled));
+430 | 			deepStrictEqual([npm.installed(), npm.enabled(), changes], [true, true, [true]]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   false,
++   []
+-   true,
+-   true,
+-   [
+-     true
+-   ]
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/voice-install.guards.ts:430:4)
+✗ Todo 26 guard: an-npm-install-counts-voice-on-only-while-the-install-check-passes [2.97ms]
+455 | 			const planOnly = (await put(true))!;
+456 | 			deepStrictEqual([planOnly.status, await planOnly.json(), readFileSync(file, "utf8"), events.length], [409, { error: "voice_not_installed" }, "off\n", 1],
+457 | 				"bug 679: the old migrate plan does not let voice turn on");
+458 | 			await m.install.installVoice(h.ctx, h.deps);
+459 | 			const on = (await put(true))!;
+460 | 			deepStrictEqual([on.status, await on.json(), readFileSync(file, "utf8")], [200, { enabled: true }, "on\n"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   409,
+-   200,
+    {
++     error: 'voice_not_installed'
+-     enabled: true
+    },
++   'off\n'
+-   'on\n'
+  ]
+
+ generatedMessage: true,
+     actual: [ 409, [Object ...], "off\n" ],
+   expected: [ 200, [Object ...], "on\n" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/voice-install.guards.ts:460:4
+✗ Todo 26 guard: turning-voice-on-before-the-install-answers-409-and-writes-nothing [16.06ms]
+463 | 		}
+464 | 	} },
+465 | 	{ name: "voice-counts-as-installed-only-with-the-installer-marker-and-every-step-file", run: async (m) => {
+466 | 		const h = harness(m);
+467 | 		try {
+468 | 			strictEqual(m.install.voiceInstalled(h.layout), false, "a fresh home");
+                               ^
+TypeError: m.install.voiceInstalled is not a function. (In 'm.install.voiceInstalled(h.layout)', 'm.install.voiceInstalled' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/voice-install.guards.ts:468:26)
+✗ Todo 26 guard: voice-counts-as-installed-only-with-the-installer-marker-and-every-step-file [5.65ms]
+501 | 		const h = harness(m);
+502 | 		try {
+503 | 			mkdirSync(h.layout.root, { recursive: true });
+504 | 			writeFileSync(h.layout.installed, OLD_MIGRATE_PLAN);
+505 | 			const installer = new m.install.VoiceInstaller(h.ctx, h.deps);
+506 | 			strictEqual(installer.status().installed, false, "bug 679: the old plan is not an install");
+         ^
+AssertionError: bug 679: the old plan is not an install
+
+true !== false
+
+ generatedMessage: false,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/voice-install.guards.ts:506:4
+✗ Todo 26 guard: a-home-with-only-the-old-migrate-plan-can-install-voice-and-keeps-the-plan [6.30ms]
+539 | 		const h = harness(m);
+540 | 		try {
+541 | 			await m.install.installVoice(h.ctx, h.deps);
+542 | 			const installer = new m.install.VoiceInstaller(h.ctx, h.deps);
+543 | 			rmSync(join(h.layout.models, TTS), { recursive: true });
+544 | 			strictEqual(installer.status().installed, false, "a deleted model");
+         ^
+AssertionError: a deleted model
+
+true !== false
+
+ generatedMessage: false,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/voice-install.guards.ts:544:4
+✗ Todo 26 guard: a-finished-step-whose-files-are-gone-runs-again [14.11ms]
+✓ Todo 26 guard: the-install-endpoint-starts-only-from-the-web-port-and-only-once [0.30ms]
+✓ Todo 26 guard: doctor-warns-only-when-voice-is-on-but-not-installed [3.91ms]
+597 | 			const ctx = { ...base, paths: { ...base.paths, voice: h.layout.root, voiceSettingFile: join(h.dir, "voice-setting") } };
+598 | 			writeFileSync(ctx.paths.voiceSettingFile, "on\n");
+599 | 			const voiceInstall = () => m.doctor.systemDoctorDeps(fakeSystem().deps, ctx, "npm").voiceInstall?.();
+600 | 			mkdirSync(h.layout.root, { recursive: true });
+601 | 			writeFileSync(h.layout.installed, OLD_MIGRATE_PLAN);
+602 | 			deepStrictEqual(voiceInstall(), { on: true, installed: false }, "bug 679: the old plan alone gets the 'not installed' warning");
+         ^
+AssertionError: bug 679: the old plan alone gets the 'not installed' warning
++ actual - expected
+
+  {
++   installed: true,
+-   installed: false,
+    on: true
+  }
+
+ generatedMessage: false,
+     actual: {
+  on: true,
+  installed: true,
+},
+   expected: {
+  on: true,
+  installed: false,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/voice-install.guards.ts:602:4
+✗ Todo 26 guard: doctor-on-an-npm-install-judges-the-voice-folder-like-the-gateway [6.17ms]
+✓ the real command runner streams standard output lines, logs both streams and returns the exit code [4.95ms]
+✓ the real extractor unpacks the uv archive and rejects a broken one [12.58ms]
+✓ the real download returns the body and turns an HTTP error into download_failed [1.84ms]
+✓ stop --uninstall removes the voice agents an npm install registered [0.60ms]
+✓ the web install button is hidden outside an npm install and follows the progress events [0.10ms]
+✓ voice.install.progress goes to the system panel of the event log [0.14ms]
+
+test/unit/cli-migrate.test.ts:
+✓ guard (unmutated): migrate arguments: defaults, flags, and refusals [0.12ms]
+✓ guard (unmutated): migrate-run arguments: access and domain checks, license accepted [0.10ms]
+✓ guard (unmutated): the target home ignores the old shell's ZGW_HOME and per-path variables [0.09ms]
+✓ guard (unmutated): compose interpolation: nested defaults, set values, empty as unset [0.08ms]
+✓ guard (unmutated): compose parsing reads services.gateway.environment only [0.11ms]
+✓ guard (unmutated): host values replace container paths and addresses and move old data paths [0.09ms]
+✓ guard (unmutated): config.env values: compose non-container values, this Mac's ports, session path and PATH [19.80ms]
+✓ guard (unmutated): the voice plan adopts STT and TTS with the found uv, not mlx-serve [5.63ms]
+✓ guard (unmutated): the old engine is reused only at the pinned version [44.99ms]
+✓ guard (unmutated): preflight passes a stopped old install and names each problem [53.81ms]
+448 | 			ok(existsSync(join(paths.omo, `${PINNED}-zgw`, "node_modules", ".bin", "omo")));
+449 | 			ok(existsSync(join(paths.omo, PINNED, "node_modules", ".bin", "omo")));
+450 | 			strictEqual(existsSync(join(paths.omo, "5.0.0")), false);
+451 | 			strictEqual(readlinkSync(join(paths.omo, `${PINNED}-zgw`, "node_modules", "omo-link")), "../omo-ai/bin");
+452 | 			const voice = m.install.voiceLayout(paths.voice);
+453 | 			strictEqual(readFileSync(join(paths.voice, "migrate-plan.json"), "utf8"), `${JSON.stringify(m.migrate.voicePlan(UV, b.from, b.deps), null, "\t")}\n`);
+                     ^
+ENOENT: no such file or directory, open '$TMPDIR/zgw-cli-migrate-Exx3IY/new-home/voice/migrate-plan.json'
+    path: "$TMPDIR/zgw-cli-migrate-Exx3IY/new-home/voice/migrate-plan.json",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/cli-migrate.guards.ts:453:16)
+      at async withBox (~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/cli-migrate.guards.ts:195:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/voice-installed-679-eee21a09/test/unit/cli-migrate.guards.ts:422:9)
+✗ guard (unmutated): migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte [12.70ms]
+✓ guard (unmutated): a different old engine needs --accept-license and then the installer [26.54ms]
+✓ guard (unmutated): a failing step removes what migrate created and restores config.env [76.34ms]
+✓ guard (unmutated): a running old gateway refuses migrate without writing anything [6.14ms]
+✓ guard (unmutated): dry-run prints the plan and the preflight result and writes nothing [10.77ms]
+✓ guard (unmutated): the idle wait polls on the interval until busy:false or the limit [14.08ms]
+✓ guard (unmutated): an unfinished state file blocks a second migrate-run [11.85ms]
+✓ guard (unmutated): migrate-run waits through busy answers and runs every step in order [47.24ms]
+✓ guard (unmutated): migrate-run that never sees idle stops with not_idle and touches nothing [16.88ms]
+✓ guard (unmutated): a failed step after the stop rolls back to the old install [105.86ms]
+✓ guard (unmutated): bug 105: the rollback registers the old agent once and never runs start.sh itself [13.33ms]
+✓ guard (unmutated): bug 105: the rollback waits for omo ready, not only HTTP 200, and only after install.sh succeeded [48.45ms]
+✓ guard (unmutated): bug 98: the old plist PATH goes through setup's launchd PATH rule [5.71ms]
+✓ guard (unmutated): bug 102: every migrate-run exit unregisters the one-shot job and a finished run does not run again [63.33ms]
+✓ guard (unmutated): migrate-run dry-run prints the sequence and calls nothing [5.52ms]
+✓ the real compose.yaml keeps its non-container values in config.env [0.32ms]
+✓ zigmini migrate with a bad option exits 2 through the real CLI entry [86.02ms]
+✓ zigmini migrate --dry-run through the real CLI entry prints the plan and leaves both homes unchanged [282.41ms]
+
+7 tests failed:
+✗ Todo 26 guard: an-npm-install-counts-voice-on-only-while-the-install-check-passes [2.97ms]
+✗ Todo 26 guard: turning-voice-on-before-the-install-answers-409-and-writes-nothing [16.06ms]
+✗ Todo 26 guard: voice-counts-as-installed-only-with-the-installer-marker-and-every-step-file [5.65ms]
+✗ Todo 26 guard: a-home-with-only-the-old-migrate-plan-can-install-voice-and-keeps-the-plan [6.30ms]
+✗ Todo 26 guard: a-finished-step-whose-files-are-gone-runs-again [14.11ms]
+✗ Todo 26 guard: doctor-on-an-npm-install-judges-the-voice-folder-like-the-gateway [6.17ms]
+✗ guard (unmutated): migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte [12.70ms]
+
+ 48 pass
+ 7 fail
+ 34 expect() calls
+Ran 55 tests across 2 files. [1213.00ms]
+EXIT=1
