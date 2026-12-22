@@ -1,0 +1,43 @@
+{
+  "when_utc": "2026-12-22T05:21:03.744Z",
+  "seconds": 5.031,
+  "engine": "5.1.79-zgw.23 (contract engine cache built from this branch's manifest, 178 patched hashes verified)",
+  "command": "omo.js -p --mode json --offline --model anthropic-subscription/claude-sonnet-5-6 --no-tools --no-skills --no-prompt-templates --no-context-files --session-dir <temp> \"Reply with exactly the word OK and nothing else.\"",
+  "isolation": "HOME, agent dir, memory home and session dir in a 700 temp folder; access token of the Mac Claude login read from the Keychain and passed only as CLAUDE_CODE_OAUTH_TOKEN (no refresh token, not written to any file)",
+  "claudeCode": "CLAUDE_CODE_EXECUTABLE = a recording wrapper that runs Claude Code 2.1.351 (the PATH copy the bridge prefers)",
+  "exit": "exit=0",
+  "result": {
+    "engineProvider": "anthropic-subscription",
+    "engineModel": "claude-sonnet-5-6",
+    "stopReason": "stop",
+    "text": "OK",
+    "ccVersion": "2.1.351",
+    "ccInitModel": "claude-sonnet-5-6",
+    "ccAssistantModel": "claude-sonnet-5-6",
+    "ccResult": "success",
+    "ccIsError": false,
+    "ccModelUsage": [
+      "claude-sonnet-5-6"
+    ]
+  },
+  "preset": {
+    "sonnet55Marker": "a check command that failed to start does not count",
+    "sonnet55MarkerSent": true,
+    "opus55Marker": "Time spent is a cost",
+    "opus55MarkerSent": false
+  },
+  "modelArgument": true,
+  "tokenFoundInOutputsOrFiles": 0,
+  "untouched": {
+    "claudeJsonChangedKeys": 0,
+    "claudeJsonKeys": 67,
+    "keychainItemModified": false,
+    "claudeDirChanges": 1,
+    "claudeDirChangedPaths": [
+      ".claude/projects/-Users-<user>-Developer-zigmini-gateway/01a29c32-2ad0-777d-b53c-8521263bc50c.jsonl"
+    ],
+    "omoAuthJsonChanged": false
+  },
+  "stderrTail": "omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {\n  component: \"init-deep-advisor\",\n  source: \"at zgwInitDeepRunClaim (senpi-extension:0/<contract engine cache>/omo/5.1.79-zgw.23/node_modules/omo-ai/plugin/extensions/omo.js:22260:5)\",\n  previewSafe: false,\n}\n",
+  "when_kst": "2026-12-22 14:21:03 KST"
+}
