@@ -349,7 +349,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "788ac72d8d0e3425778f4cf05c180ff00f310a79c5d72463ffdf98f02d319451",
-      "patchedSha256": "3bd8e2edf22b468cbd301e204a2d6a58012a304104a8311d8210be449f0db0ab"
+      "patchedSha256": "e1a167b2bc6bebe91cbf4fb05e3b21175502dacc4e7ee2dc729e6f46d80ae825"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",

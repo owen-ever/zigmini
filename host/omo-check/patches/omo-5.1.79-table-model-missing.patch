@@ -8,7 +8,7 @@
 +zgwUser=new Set((void 0===d?[]:fk(d)).map(e=>e.model)),P=ay({candidates:[
 @@ replace @@
 -?[]:O],selectedModel:I.selectedModel,
-+?[]:O].map(e=>(e.model===I.selectedModel?"builtin"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,
++?[]:O].map(e=>zgwUser.has(e.model)?e:{...e,table:!0}),selectedModel:I.selectedModel,
 @@ replace @@
 -spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,
 +spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,..."builtin"===I.source?{table_model:!0}:{},

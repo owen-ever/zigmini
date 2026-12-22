@@ -78,7 +78,7 @@ const PINNED = {
 		"omo-5.1.79-opus-5-6.patch": "38bcf48b720ce71082de1205658c883a03dfa3f2be7c7a51a9242a6d7c3571c7",
 		"omo-5.1.79-sonnet-5-6.patch": "e19160d214c7774d10a966ee47f118fc422fb0dd89b86526ceb09849f785180a",
 		"omo-5.1.79-category-models.patch": "711ff35a5d218d10cc3dc4ad3675f8a946fc414fd7af3f2d99b8abdf3dc5c0e2",
-		"omo-5.1.79-table-model-missing.patch": "acd1cd351b00ebd4d9baad4fea5774bb67aefd61b26c57585d5ec30d4d6eb5a6",
+		"omo-5.1.79-table-model-missing.patch": "d73b39369ba69947abcb86f1ca4cc6960bbc8c942490ac3a6b4a91ebcefa4bd3",
 		"omo-5.1.79-child-engine.patch": "ea5061abccfcd5959b44f3ab891dbd74e15a02bb95b9ed2b1d2757afd16dfe94",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.

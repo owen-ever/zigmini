@@ -67,7 +67,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "3bd8e2edf22b468cbd301e204a2d6a58012a304104a8311d8210be449f0db0ab"
+      "patchedSha256": "e1a167b2bc6bebe91cbf4fb05e3b21175502dacc4e7ee2dc729e6f46d80ae825"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
