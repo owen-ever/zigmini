@@ -55,6 +55,10 @@ Todo 14 (not in the brief list, also pending): the switch label `Heavy slot auto
 8. docs/manual.ko.md:502 "뮤테이션 실행은 헤비슬롯의 절반까지만 쓰므로, 옆에서 시험과 빌드가 계속 돕니다."
    replace: "뮤테이션 실행은 한 번에 하나만 혼자 돌고, 그동안 다른 무거운 명령은 기다립니다."
 
+9. web/i18n/tour.js, tour.step.heavySlots.half (added by the root, found by review F1)
+   en "Mutation uses at most half of the heavy slots." replace: "A mutation run goes alone, one at a time."
+   ko "mutation은 헤비슬롯의 절반까지만 씁니다." replace: "mutation은 한 번에 하나만 혼자 돕니다."
+
 == Plan vs code
 - Plan todo 17 says the CPU limits read the load; code uses real CPU busy share (GROW_BUSY 0.6, SHRINK_BUSY 0.9, src/heavy-capacity.ts:22-25). Documents follow the code.
 - src/cli/heavy.ts and `zigmini --help` already route `heavy cancel` to the engine, but the engine has no cancel yet (todo 8).

@@ -8,7 +8,7 @@ test/unit/mutation-runner.test.ts:
 28 | 			const run = await runScript(modules, t, { ZGW_MUTATION_DIR: suites(t.root, ["pass"]) });
 29 | 			strictEqual(run.code, 0, run.out);
         ^
-AssertionError: test 슬롯 안에서는 mutation 슬롯을 기다리지 않고 멈춥니다(버그 608). mutation는 total 자리를 모두 잡아야 하는데, 바깥 test 실행이 한 자리를 쥐고 이 명령이 끝나기를 기다립니다. 바깥 슬롯 없이 다시 실행하세요: bun run heavy mutation -- /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/scripts/mutation-run.ts --all
+AssertionError: test 슬롯 안에서는 mutation 슬롯을 기다리지 않고 멈춥니다(버그 608). mutation는 total 자리를 모두 잡아야 하는데, 바깥 test 실행이 한 자리를 쥐고 이 명령이 끝나기를 기다립니다. 바깥 슬롯 없이 다시 실행하세요: bun run heavy mutation -- <bun> ~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/scripts/mutation-run.ts --all
 
 
 2 !== 0
