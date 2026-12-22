@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 2.7.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.22`, setup page 11/0 and 2.6.2-beta to 2.7.0-beta update 10/0) and the pre-publish live request to `claude-opus-5-6` through engine `5.1.79-zgw.22` (`live-opus-5-6.md`: answered by `claude-opus-5-6` with the Opus 5.5 preset; work cf5bd439). Docs only; no behavior change.
+
 ## 2.7.0-beta - 2026-12-22
 
 Regular release, Android versionCode 58, engine `5.1.79-zgw.22` (was `5.1.79-zgw.21`). MINOR by semantic versioning: the one new feature since 2.6.2-beta is Claude Opus 5.6 in the model list (improvement 681). The rest is patch notes (bugs 668 to 677 and 679, improvement 680) and the 2.6.2-beta release evidence.
