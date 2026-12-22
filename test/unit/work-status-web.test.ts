@@ -291,3 +291,22 @@ test("each language words a held slot and a wait apart and keeps the detail of t
 const ROOT = join(import.meta.dir, "../..");
 const heavyModules = heavySpec.load(join(ROOT, "src"), ROOT);
 for (const guard of heavySpec.GUARDS) test(`guard (unmutated) heavy slot mark: ${guard.name}`, async () => await guard.run(await heavyModules));
+
+// Improvement 514: bun test runs in UTC, where a local clock time and a UTC one read the same. This child has a fixed zone
+// 5 h 30 min ahead of UTC, so the two differ in the hour and in the minute, and the second time is past midnight there.
+test("a feed time reads as the clock time of the viewer's zone, not as UTC (fixed zone Asia/Kolkata)", async () => {
+	const script = [
+		`const { setLanguage } = await import(${JSON.stringify(join(ROOT, "web/i18n.js"))});`,
+		`const ws = await import(${JSON.stringify(join(ROOT, "web/workstatus.js"))});`,
+		`setLanguage("en");`,
+		`const heavy = { holding: [{ kind: "test", command: null, startedAt: null, expectedEndAt: "2026-12-03T08:35:00.000Z" }],`,
+		`	waiting: [{ kind: "build", command: null, startedAt: null, position: 1, expectedStartAt: "2026-12-03T18:45:00.000Z" }] };`,
+		`const item = { kind: "work", id: "w1", conv: "main", title: "zone", state: "running", updatedAt: "2026-12-03T03:00:00.000Z", heavy };`,
+		`const data = ws.parseWorkStatus({ rev: 1, items: [item], slots: [], queued: 0 });`,
+		`console.log(JSON.stringify(ws.heavyLines(data.items[0].heavy, Date.parse("2026-12-03T03:05:00.000Z"))));`,
+	].join("\n");
+	const child = Bun.spawn([process.execPath, "-e", script], { env: { ...process.env, TZ: "Asia/Kolkata" }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+	expect({ code, err }).toEqual({ code: 0, err: "" });
+	expect(JSON.parse(out)).toEqual(["Using a heavy slot: test · expected end 14:05", "Waiting for a heavy slot, position 1: build · expected start 00:15"]);
+});
