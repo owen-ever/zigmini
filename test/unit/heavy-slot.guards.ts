@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { DEFAULT_TOTAL, kindCap } from "../../src/heavy-capacity.ts";
 import { END_KEEP_MS, HEAVY_LIMIT_MS, readHeavySlots, type HeavyEnd, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
+import { CANCEL_GUARDS } from "./heavy-cancel.guards.ts";
 
 // Mutation guard tests for improvement 40 (src/heavy-slot.ts, run through its repository entry host/heavy-slot.ts). They
 // take the module and the script path as parameters so the mutation run can execute them against a mutated copy. Every
@@ -14,6 +15,8 @@ export const ROOT = join(import.meta.dir, "..", "..");
 export const SCRIPT_FILE = "host/heavy-slot.ts";
 /** Improvement 514: the engine the repository entry re-exports, where the mutants go. */
 export const ENGINE_FILE = "src/heavy-slot.ts";
+export const CANCEL_FILE = "src/heavy-cancel.ts";
+export const INPUT_FILE = "src/heavy-input.ts";
 export interface Modules { readonly hs: typeof import("../../host/heavy-slot.ts"); readonly script: string }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -32,6 +35,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"function overLimit", "function slotOf", "export function* attempt", "function runToEnd", "export function retryDelay", "function diskBlocked",
 		"export async function main",
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
+	// Improvement 514 todo 8: the cancel command and the input-change check, guarded by CANCEL_GUARDS.
+	...["export function takeCancel", "function owns", "export async function cancelHeavy"].map((anchor) => ({ file: CANCEL_FILE, anchor })),
+	...["export async function inputState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),
 ];
 
 const ALIVE = () => true;
@@ -112,7 +118,7 @@ const PURE: readonly Guard<Modules>[] = [
 		}, INFO);
 		for (const name of slot.names) deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "info.json"), "utf8")), INFO);
 		deepStrictEqual(readHeavySlots(dir, ALIVE).holders, [{ pid: 942, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"],
-			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null, claimedAt: null, deadline: null }]);
+			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null, claimedAt: null, deadline: null, inputChangedAt: null }]);
 		strictEqual(existsSync(join(dir, ".wait-942.json")), false);
 		strictEqual(polls, 2);
 	}) },
@@ -1135,7 +1141,7 @@ const NESTED: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES];
+export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

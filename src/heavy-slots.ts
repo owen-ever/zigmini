@@ -7,6 +7,8 @@ export type Kind = typeof KINDS[number];
 export const SLOT_INFO_FILE = "info.json";
 /** Work 567c0b80: the limit and deadline of the run that holds a slot, written beside info.json in the same claim. */
 export const SLOT_RUN_FILE = "run.json";
+/** Improvement 514 todo 8: `{ at }`, written once into the kind slot by its runner when the input of its folder changed. */
+export const INPUT_CHANGED_FILE = "input-changed.json";
 export const EXCLUSIVE_WAIT = "exclusive-wait";
 export const WAIT_MARKER = /^\.wait-([1-9]\d*)\.json$/;
 /** Work 567c0b80: `.end-<startedAt ms>-<pid>.json`, the end record of a run that held a slot. */
@@ -212,6 +214,24 @@ function readRun(path: string): RunTimes {
 	}
 }
 
+/** The time of a valid input-changed.json (exactly `{ at }`), else null. */
+function readInputChanged(path: string): string | null {
+	try {
+		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+		return value && typeof value === "object" && Object.keys(value).length === 1 && "at" in value ? isoTime(value.at) : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The kind of a holder without a readable kind slot: a pid that owns total-1 and total-2 is an exclusive mutation run, of
+ * this code or an older copy (src/heavy-slot.ts holds the same rule), since every other run takes one total slot.
+ */
+function exclusiveKind(slots: readonly string[]): Kind | null {
+	return slots.includes("total-1") && slots.includes("total-2") ? "mutation" : null;
+}
+
 /** A strictly valid end record: the display record plus exactly the five end keys. */
 export function readEndRecord(path: string): HeavyEndRecord | null {
 	try {
@@ -252,6 +272,8 @@ export interface HeavyHolder extends Omit<HeavyWait, "kind"> {
 	readonly claimedAt: string | null;
 	/** Work 567c0b80: from run.json of the kind slot; null for a holder started by an older copy of the tool. */
 	readonly deadline: string | null;
+	/** Improvement 514 todo 8: when the runner saw the input of its folder change (input-changed.json of the kind slot), or null. */
+	readonly inputChangedAt: string | null;
 }
 
 /** Work 567c0b80: a run that held a slot and has ended, from its end record; `pid` is the heavy-slot process. */
@@ -292,7 +314,7 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 	} catch {
 		return EMPTY;
 	}
-	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null; run: RunTimes }>();
+	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null; run: RunTimes; input: string | null }>();
 	const waiting = new Map<number, HeavyWait>();
 	const ended: HeavyEnd[] = [];
 	let exclusive: number | null = null;
@@ -323,7 +345,7 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			exclusive = pid;
 			continue;
 		}
-		const group = groups.get(pid) ?? { slots: [], kind: null, info: null, run: NO_RUN };
+		const group = groups.get(pid) ?? { slots: [], kind: null, info: null, run: NO_RUN, input: null };
 		group.slots.push(name);
 		const kind = match?.[1] ?? "";
 		if (isKind(kind)) {
@@ -331,13 +353,15 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			const info = readInfo(join(path, SLOT_INFO_FILE));
 			group.info = info?.kind === kind ? info : null;
 			group.run = readRun(join(path, SLOT_RUN_FILE));
+			group.input = readInputChanged(join(path, INPUT_CHANGED_FILE));
 		}
 		groups.set(pid, group);
 	}
 	if (exclusive !== null && !waiting.has(exclusive)) {
 		waiting.set(exclusive, { pid: exclusive, kind: "mutation", ...infoFields(null) });
 	}
-	const holders = [...groups].map(([pid, { slots, kind, info, run }]) => ({ pid, kind, slots, ...infoFields(info), ...run }));
+	const holders = [...groups].map(([pid, { slots, kind, info, run, input }]) =>
+		({ pid, kind: kind ?? exclusiveKind(slots), slots, ...infoFields(info), ...run, inputChangedAt: input }));
 	const byEnd = (a: HeavyEnd, b: HeavyEnd) => a.endedAt.localeCompare(b.endedAt) || a.pid - b.pid;
 	return { holders: holders.sort(byStart), waiting: [...waiting.values()].sort(byStart), ended: ended.sort(byEnd) };
 }

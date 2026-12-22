@@ -22,7 +22,10 @@ test("improvement 371 guards kill a bounded seeded sample of heavy slot boundary
 		(operator === "relational-flip" && /<= END_KEEP_MS|value > 0/.test(before)) ||
 		(operator === "equality-flip" && /holder\.(?:deadline|kind|startedAt) !== null|name === endRecordName|toISOString\(\) === value|typeof value !== "string"|length !== 3|value\.v !== 1|typeof timedOut !== "boolean"|exitCode !== null|signal !== null|ended === null|session === file|root === \(id/.test(before)) ||
 		(operator === "negation-removal" && /!isLimit\(|!Number\.isSafeInteger\(exitCode\)|!\(typeof signal/.test(before)) ||
-		(operator === "logical-flip" && /holder\.kind !== null &&|record && name ===|exitCode !== null &&|signal !== null &&|typeof value === "number" &&/.test(before)));
+		(operator === "logical-flip" && /holder\.kind !== null &&|record && name ===|exitCode !== null &&|signal !== null &&|typeof value === "number" &&/.test(before)) ||
+		// Improvement 514 todo 8/9: the input-changed marker and the old exclusive holder.
+		(operator === "equality-flip" && /length === 1 &&/.test(before)) ||
+		(operator === "logical-flip" && /includes\("total-1"\) &&|typeof value === "object" &&/.test(before)));
 	const sample = sampleMutants(candidates, seed, 8);
 	const first = sample[0];
 	if (!first) throw new Error("heavy_slots_mutation_candidates_missing");

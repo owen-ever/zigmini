@@ -9,6 +9,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export const ROOT = join(import.meta.dir, "..", "..");
 export const SCRIPT_FILE = "scripts/tree-check.ts";
+export const STATE_FILE = "src/runtime/tree-state.ts";
 export type Modules = typeof import("../../scripts/tree-check.ts");
 
 const temp = () => realpathSync(mkdtempSync(join(tmpdir(), "zgw-tree-check-")));
@@ -88,6 +89,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(plain, { recursive: true, force: true });
 		}
 	} },
+	{ name: "514: a snapshot can leave out a folder of the work tree, also when taken from a sub folder", run: async (m) => {
+		const root = await repository();
+		try {
+			mkdirSync(join(root, ".omo"));
+			mkdirSync(join(root, "sub"));
+			writeFileSync(join(root, ".omo/run.json"), "{}");
+			writeFileSync(join(root, "tracked.txt"), "two\n");
+			deepStrictEqual([...(await m.take(root)).keys()].sort(), [".omo/run.json", "tracked.txt"]);
+			deepStrictEqual([...(await m.take(root, [".omo"])).keys()], ["tracked.txt"]);
+			deepStrictEqual([...(await m.take(join(root, "sub"), [".omo"])).entries()], [["tracked.txt", ` M ${m.digest(root, "tracked.txt")}`]]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	} },
 	{ name: "a run fails when the command changed the checkout, keeps a failing command's code, and passes when it left it as it was", run: async (m) => {
 		const root = await repository();
 		const lines: string[] = [];
@@ -110,8 +125,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = ["export function parseStatus", "export function snapshot", "export function changedPaths",
-	"export function report", "export function exitCode", "export function digest", "export async function take", "export async function run"]
-	.map((anchor) => ({ file: SCRIPT_FILE, anchor }));
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	...["export function changedPaths", "export function report", "export function exitCode", "export async function run"].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
+	// Improvement 514 todo 8: the snapshot moved to the shipped package so the heavy-slot runner can take it too.
+	...["export function parseStatus", "export function snapshot", "export function digest", "export async function take"].map((anchor) => ({ file: STATE_FILE, anchor })),
+];
 
 export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, SCRIPT_FILE)) as Modules;
