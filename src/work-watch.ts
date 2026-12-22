@@ -439,6 +439,16 @@ function heavyEnd(stall: StallFacts | undefined): number {
 }
 
 /**
+ * Bugs 648, 672: when a command not confirmed as received starts its time to be confirmed. One still to be sent (pending, sending) can go
+ * only while the engine is connected, and the router sends it right after this connection's recovery, so its time counts from the later of
+ * its making and this connection. One whose receipt is unknown went out, so its time counts from its making.
+ */
+function confirmFrom(command: WorkCommand, live: Live): number {
+	const made = Date.parse(command.createdAt);
+	return command.delivery === "unknown" ? made : Math.max(made, live.observedSince);
+}
+
+/**
  * Work 567c0b80: when the work last left a record. The last activity in its session file survives a gateway restart and the lines
  * the engine writes by itself (bug 645), so one quiet period keeps one start (and one wake key); without it, the last engine event
  * this connection observed or its start.
@@ -725,7 +735,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	// command has to be confirmed; after it main is told instead of the work being asked.
 	const unconfirmed = commands.find((candidate) => UNSETTLED.has(candidate.delivery));
 	if (unconfirmed) {
-		const wakeAt = Math.max(requestAt, Date.parse(unconfirmed.createdAt) + config.reportResponseMs);
+		const wakeAt = Math.max(requestAt, confirmFrom(unconfirmed, live) + config.reportResponseMs);
 		if (now >= wakeAt) return stallVerdict(input, config, "stall_unconfirmed", lastRecord(live, input.stall?.recordAt), null, unconfirmed);
 		return { state: "unknown", reason: "stopped", since: requestFrom, next: wakeAt };
 	}

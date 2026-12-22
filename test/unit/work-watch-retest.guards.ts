@@ -180,6 +180,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.at(141);
 		strictEqual(w.requests.length, 1);
 	}),
+	guard("bug 672: a notice still to be sent when the engine comes back after twelve minutes is sent, and main is not told", async (w) => {
+		const work = await w.connected();
+		w.turn(work, "waiting_human");
+		await w.settled();
+		w.clock(1);
+		const notice = w.send(work, NOTICE, "refused");
+		w.clock(2);
+		await w.reconnect({ whileAway: () => w.clock(14) });
+		w.every(14, 30);
+		deepStrictEqual([w.store.getWorkCommand(notice)!.delivery, w.alerts(work).filter(([, reason]) => reason === "stall_unconfirmed")], ["accepted", []]);
+		strictEqual(w.requests.length, 1);
+	}),
 	guard("bug 671 pair: a work that runs on while its optional question is open is cut off by a disconnect, so it is asked at once", async (w) => {
 		const work = await w.connected();
 		w.clock(1);
@@ -191,6 +203,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await w.reconnect({ gateway: true });
 		const stored = w.store.getWork(work.id)!;
 		deepStrictEqual([stored.status, stored.statusReason], ["unknown", "omo_disconnected"]);
+	}),
+	guard("bug 672 pair: a notice whose receipt is unknown since before a long break is told right after the engine comes back", async (w) => {
+		const work = await w.connected();
+		w.turn(work, "waiting_human");
+		await w.settled();
+		w.clock(1);
+		w.send(work, NOTICE, "unknown");
+		w.clock(2);
+		await w.reconnect({ whileAway: () => w.clock(14) });
+		w.every(14, 30);
+		deepStrictEqual([w.alerts(work), w.requests], [[[14, "stall_unconfirmed"]], []]);
 	}),
 	guard("bug 673: an engine wait that starts and ends again and again with no record wakes main ten minutes after the first end", (w) => {
 		const works = (["lifecycle", "children"] as const).map((source) => ({ source, work: w.work(`work-${source}`) }));
@@ -271,9 +294,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 const WATCH = "src/work-watch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: WATCH, anchor: "function confirmFrom(command: WorkCommand" },
 	{ file: WATCH, anchor: "const inTool = tools.length > 0", lines: 1 },
 	{ file: WATCH, anchor: "const heavy = inTool ? input.stall", lines: 1 },
 	{ file: WATCH, anchor: "const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));", lines: 1 },
+	{ file: WATCH, anchor: "const wakeAt = Math.max(requestAt, confirmFrom(unconfirmed, live)", lines: 1 },
 	{ file: WATCH, anchor: "const replies = entries.filter(", lines: 6 },
 	{ file: WATCH, anchor: "private waitEnded(workId: string" },
 	{ file: "src/store.ts", anchor: "if (!live) this.endInputWait(decision.workId", lines: 1 },
