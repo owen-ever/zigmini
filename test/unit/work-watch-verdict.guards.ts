@@ -720,7 +720,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "if (details.source === ERROR_SOURCE) {" },
 	{ file: WATCH, anchor: "private keepError(workId: string" },
 	{ file: WATCH, anchor: "entriesRead(workId: string, entries" },
-	{ file: WATCH, anchor: "if (wasActive && !engineActive(live)) live.waitEndedAt = now;", lines: 1 },
+	{ file: WATCH, anchor: "if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now);", lines: 1 },
 	{ file: WATCH, anchor: "live.lifecycle = { quiet, at: now, state };", lines: 2 },
 	{ file: WATCH, anchor: "// A new run ends the error of the one before it", lines: 2 },
 	{ file: WATCH, anchor: "private endError(workId: string" },
