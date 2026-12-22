@@ -234,6 +234,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.refreshes, 1);
 		deepStrictEqual(t.updates.map((w) => t.label(w.id)), ["W"]);
 	}) },
+	{ name: "bug 671: a disconnect keeps a work that waits for the answer to its open question waiting, and cuts off one with no open decision", run: (m) => withWorld(m, async (t) => {
+		const asking = t.work("asking");
+		t.decision("asking-q", asking);
+		t.store.recordWorkUpdate(asking.id, { sourceKey: "asking-question", kind: "question", commandSeq: asking.latestCommandSeq, summary: "question", details: null });
+		// No question report can leave a work waiting without a decision (bug 24), so the disconnect rule is given that state directly.
+		const answered = t.work("answered");
+		t.store.observeWork(answered.id, "waiting_input", "decision_pending");
+		const state = (work: WorkItem) => { const stored = t.store.getWork(work.id)!; return `${stored.status}/${stored.statusReason}`; };
+		const waiting = state(asking);
+		deepStrictEqual([waiting.split("/")[0], state(answered)], ["waiting_input", "waiting_input/decision_pending"]);
+		await t.router.onStatus("disconnected");
+		deepStrictEqual([state(asking), state(answered)], [waiting, "unknown/omo_disconnected"]);
+		strictEqual(t.refreshes, 1);
+		deepStrictEqual(t.updates.map((w) => t.label(w.id)).sort(), ["answered", "asking"]);
+	}) },
 	{ name: "a work report reconciles native permission receipts of that work only", run: (m) => withWorld(m, (t) => {
 		const a = t.work("A"), b = t.work("B");
 		const matchedPermission = t.permission("a-match", a, "Allow once", { choice: "Allow once", reply: "once" });
