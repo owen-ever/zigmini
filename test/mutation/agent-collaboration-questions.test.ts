@@ -16,6 +16,12 @@ const targets = [
 		pattern: /activation\.direction === "owner_answer"/g, values: ["false", 'activation.direction === "request"'], guard: "resumes the asking request once" },
 	{ anchor: "} else if (!control && linked) {", pattern: /!control && linked/g,
 		values: ["false", "!control && !linked"], guard: "resumes the asking request once" },
+	// Bug 454: a request keeps waiting for the owner exactly as long as one of its owner answers is still queued.
+	{ anchor: 'const answerQueued = this.agentActivations(request.id).some(row => row.direction === "owner_answer" && row.state === "queued");',
+		pattern: /row\.direction === "owner_answer" && row\.state === "queued"/g,
+		values: ["false", 'row.direction === "owner_answer" && row.state === "consumed"'], guard: "late consumption evidence" },
+	{ anchor: 'const state = answerQueued ? "waiting_owner" : "running";', pattern: /answerQueued \? "waiting_owner" : "running"/g,
+		values: ['"running"', '"waiting_owner"'], guard: "two answered questions both reach the request" },
 	// Dropping a dependent the owner conversation does not already cover: only a tree whose first queued input is elsewhere sees it.
 	{ file: "src/decisions.ts", anchor: "const convs = new Set([decision.ownerConv, ...this.store.agentDecisionDependents(id)]);",
 		pattern: /\.\.\.this\.store\.agentDecisionDependents\(id\)/g,

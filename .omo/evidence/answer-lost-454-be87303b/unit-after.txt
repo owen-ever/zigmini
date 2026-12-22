@@ -1,0 +1,36 @@
+With the fix, 2026-12-22 KST
+
+test/unit/agent-collaboration-questions.test.ts
+(pass) T7 a question inside a collaboration execution holds only that request while an independent request runs [24.59ms]
+(pass) T7 a question in the owner's own turn is not linked to any request [13.42ms]
+(pass) T7 the request cannot finish before the owner answers [12.56ms]
+(pass) T7 the owner's answer resumes the asking request once through its own continuation, not an owner turn [15.91ms]
+(pass) T7 the owner's answer wakes the asking conversation and every other conversation holding queued input in the request tree [17.28ms]
+(pass) bug 454: an answer that arrives before the asking turn's late consumption evidence is delivered once, and the result reaches the requester once [15.64ms]
+(pass) bug 454: the asking turn cannot submit a result over an answer it has not received [13.86ms]
+(pass) bug 454: two answered questions both reach the request, although the first answer's turn ends without a result [16.08ms]
+(pass) bug 454: a child's reply that runs before the queued answer does not end the asking request [15.28ms]
+(pass) bug 454: a request with no answer to wait for still ends as interrupted, and its requester is told once [13.93ms]
+(pass) bug 454: a cancel while the answer waits ends the request as cancelled and never delivers the answer [14.86ms]
+(pass) T7 an owner question outside collaboration keeps its owner follow-up route [11.95ms]
+ 12 pass
+ 0 fail
+
+the 41 unit test files that load the collaboration store code, in three runs
+ 193 pass
+ 0 fail
+ 199 pass
+ 0 fail
+(fail) T22-D10: a peer request's scan call copies its own outputs, never the recipient's public outputs (startScan) [7.11ms]
+(fail) T22-D10: a peer request's code tools launch over the peer copy: source, notes, MEMORY.md and its own outputs, never the public outputs (runCode) [5.00ms]
+(fail) T22-D10: a peer request's scan call copies its own outputs, never the recipient's public outputs (startScan) [7.11ms]
+(fail) T22-D10: a peer request's code tools launch over the peer copy: source, notes, MEMORY.md and its own outputs, never the public outputs (runCode) [5.00ms]
+ 326 pass
+ 2 fail
+The two T22-D10 failures of the third run come from the hand-started environment (no engine named). The same file with the engine named:
+ 21 pass
+ 0 fail
+
+tests that walk the whole repository: doc-links.test.ts, doc-tests.test.ts, engine-boundary.test.ts, merge-check.test.ts, merge-turn.test.ts, no-legacy-home.test.ts, no-real-trash.test.ts, package-shape.test.ts
+ 95 pass
+ 0 fail
