@@ -1,0 +1,185 @@
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Kind } from "./heavy-slots.ts";
+import { CRITICAL_PRESSURE, GIB, MAX_SWAP_GROWTH_BYTES, MIN_AVAILABLE_BYTES, NORMAL_PRESSURE } from "./runtime/overlap-policy.ts";
+
+/**
+ * Improvement 514: how many heavy commands may run at once on this Mac. The gateway samples the Mac, keeps the state of
+ * step() and publishes the total in `heavy-slots/.capacity.json`; every command that takes a slot reads that file, so all
+ * of them use one total whatever branch they run from (bug 505). Without a fresh file a reader uses DEFAULT_TOTAL. A
+ * lower total only holds new starts; it never stops a running command.
+ */
+
+/** Used without a fresh capacity file: the fixed total before improvement 514. */
+export const DEFAULT_TOTAL = 2;
+export const MIN_TOTAL = 1;
+/** Operator decision, 2026-12-06. */
+export const MAX_TOTAL = 8;
+// Estimates from a sample of 2026-12-03: two test slots used 0.94 GB together and a load of 2 to 2.5 each.
+export const CORES_PER_SLOT = 3;
+export const GIB_PER_SLOT = 4;
+export const CRITICAL_AVAILABLE_BYTES = GIB;
+// The total grows slowly and shrinks at once, so one quiet moment never starts a burst of commands.
+export const GROW_LOAD = 0.6;
+export const GROW_LOAD5 = 0.75;
+export const SHRINK_LOAD = 0.9;
+export const GROW_SAMPLES = 4;
+export const SWAP_SAMPLES = 4;
+export const SAMPLE_MS = 15_000;
+export const STALE_MS = 60_000;
+/** Operator decision, 2026-12-06: under 28 GiB free one command at a time, under 15 GiB no new start. */
+export const DISK_ONE_GIB = 28;
+export const DISK_BLOCK_GIB = 15;
+/** The slot rules this code follows. A copy that reads a higher number is too old for the folder and must not claim. */
+export const HEAVY_RULES = 1;
+
+export const CAPACITY_FILE = ".capacity.json";
+
+export interface CapacitySample {
+	readonly logicalCores: number;
+	readonly load1: number;
+	readonly load5: number;
+	readonly memBytes: number;
+	readonly pressureLevel: number;
+	readonly availableBytes: number;
+	readonly swapUsedBytes: number;
+	readonly diskFreeBytes: number;
+}
+
+export interface CapacityState {
+	readonly total: number;
+	/** Good samples in a row since the last growth. */
+	readonly good: number;
+	/** Swap use of the last SWAP_SAMPLES samples, oldest first. */
+	readonly swap: readonly number[];
+}
+
+/** `normal` covers both good and middling samples, so the published reason changes only when a limit starts or ends. */
+export type CapacityReason = "normal" | "disk_blocked" | "disk_low" | "memory_critical" | "memory_pressure" | "memory_low" | "cpu_busy" | "swap_growth";
+type Level = "blocked" | "single" | "bad" | "hold" | "good";
+
+/** The most slots this Mac's cores and memory allow. */
+export function ceiling(sample: CapacitySample): number {
+	const fit = Math.min(Math.floor(sample.logicalCores / CORES_PER_SLOT), Math.floor(sample.memBytes / (GIB_PER_SLOT * GIB)));
+	return Math.max(MIN_TOTAL, Math.min(MAX_TOTAL, fit));
+}
+
+/** What one sample says; `swapBefore` is the swap use SWAP_SAMPLES samples ago. */
+export function classify(sample: CapacitySample, swapBefore: number): { readonly level: Level; readonly reason: CapacityReason } {
+	const { availableBytes, diskFreeBytes, load1, load5, logicalCores, pressureLevel } = sample;
+	if (diskFreeBytes < DISK_BLOCK_GIB * GIB) return { level: "blocked", reason: "disk_blocked" };
+	if (diskFreeBytes < DISK_ONE_GIB * GIB) return { level: "single", reason: "disk_low" };
+	if (pressureLevel >= CRITICAL_PRESSURE || availableBytes < CRITICAL_AVAILABLE_BYTES) return { level: "single", reason: "memory_critical" };
+	if (pressureLevel !== NORMAL_PRESSURE) return { level: "bad", reason: "memory_pressure" };
+	if (availableBytes < MIN_AVAILABLE_BYTES) return { level: "bad", reason: "memory_low" };
+	if (load1 > SHRINK_LOAD * logicalCores) return { level: "bad", reason: "cpu_busy" };
+	if (sample.swapUsedBytes - swapBefore > MAX_SWAP_GROWTH_BYTES) return { level: "bad", reason: "swap_growth" };
+	const room = availableBytes >= MIN_AVAILABLE_BYTES + GIB_PER_SLOT * GIB && load1 < GROW_LOAD * logicalCores && load5 < GROW_LOAD5 * logicalCores;
+	return { level: room ? "good" : "hold", reason: "normal" };
+}
+
+export function initialState(sample: CapacitySample): CapacityState {
+	return { total: Math.min(DEFAULT_TOTAL, ceiling(sample)), good: 0, swap: [] };
+}
+
+/** The state to go on from after a gateway restart: the total of a file that is still fresh, or null. */
+export function resumeState(capacity: Capacity): CapacityState | null {
+	return capacity.source === "published" ? { total: capacity.total, good: 0, swap: [] } : null;
+}
+
+function nextTotal(level: Level, total: number, grow: boolean): number {
+	switch (level) {
+		case "blocked": return 0;
+		case "single": return MIN_TOTAL;
+		case "bad": return Math.max(MIN_TOTAL, total - 1);
+		case "hold":
+		case "good": return Math.max(MIN_TOTAL, grow ? total + 1 : total);
+	}
+}
+
+/** One sample every SAMPLE_MS. `demand`: a live waiter could start if the total were one higher. */
+export function step(state: CapacityState, sample: CapacitySample, demand: boolean): { readonly state: CapacityState; readonly reason: CapacityReason } {
+	const { level, reason } = classify(sample, state.swap[0] ?? sample.swapUsedBytes);
+	const good = level === "good" ? state.good + 1 : 0;
+	const grow = good >= GROW_SAMPLES && demand;
+	return {
+		state: {
+			total: Math.min(ceiling(sample), nextTotal(level, state.total, grow)),
+			good: grow ? 0 : good,
+			swap: [...state.swap, sample.swapUsedBytes].slice(-SWAP_SAMPLES),
+		},
+		reason,
+	};
+}
+
+/** Operator decision, 2026-12-06: mutation runs take at most half of the total, rounded down; at a total of one, one may run. */
+export function mutationCap(total: number): number {
+	return total <= 1 ? total : Math.floor(total / 2);
+}
+
+/** Compilers already use every core, so builds, Android and OMO checks run one at a time. */
+export function kindCap(kind: Kind | "build", total: number): number {
+	if (kind === "test") return total;
+	if (kind === "mutation") return mutationCap(total);
+	return Math.min(1, total);
+}
+
+export interface CapacityFile {
+	readonly v: 1;
+	readonly rules: number;
+	readonly total: number;
+	readonly ceiling: number;
+	readonly reason: CapacityReason;
+	readonly at: string;
+	readonly pid: number;
+	/** Rounded figures for people who read the file; nothing decides from them. */
+	readonly sample: {
+		readonly cores: number; readonly load1: number; readonly load5: number; readonly pressure: number;
+		readonly availableGiB: number; readonly swapGiB: number; readonly diskGiB: number;
+	};
+}
+
+export function capacityFile(state: CapacityState, reason: CapacityReason, sample: CapacitySample, now: number, pid: number): CapacityFile {
+	const tenth = (value: number) => Math.round(value * 10) / 10;
+	return {
+		v: 1, rules: HEAVY_RULES, total: state.total, ceiling: ceiling(sample), reason, at: new Date(now).toISOString(), pid,
+		sample: {
+			cores: sample.logicalCores, load1: tenth(sample.load1), load5: tenth(sample.load5), pressure: sample.pressureLevel,
+			availableGiB: tenth(sample.availableBytes / GIB), swapGiB: tenth(sample.swapUsedBytes / GIB), diskGiB: tenth(sample.diskFreeBytes / GIB),
+		},
+	};
+}
+
+/** One rename, so a reader never sees half a file. The gateway is the only writer. */
+export function writeCapacity(dir: string, file: CapacityFile): void {
+	const temp = join(dir, ".capacity.tmp");
+	writeFileSync(temp, JSON.stringify(file));
+	renameSync(temp, join(dir, CAPACITY_FILE));
+}
+
+export interface Capacity {
+	readonly total: number;
+	/** A CapacityReason, or the word of a newer gateway; null without a published file. */
+	readonly reason: string | null;
+	readonly source: "published" | "default";
+	readonly rules: number;
+}
+
+const FALLBACK: Capacity = { total: DEFAULT_TOTAL, reason: null, source: "default", rules: HEAVY_RULES };
+
+/** The published total, or DEFAULT_TOTAL when the file is missing, malformed, of another version or not within STALE_MS of `now`. */
+export function readCapacity(dir: string, now: number): Capacity {
+	let value: unknown;
+	try {
+		value = JSON.parse(readFileSync(join(dir, CAPACITY_FILE), "utf8"));
+	} catch {
+		return FALLBACK;
+	}
+	if (!value || typeof value !== "object" || !("v" in value && "rules" in value && "total" in value && "reason" in value && "at" in value)) return FALLBACK;
+	const { v, rules, total, reason, at } = value;
+	if (v !== 1 || typeof rules !== "number" || !Number.isInteger(rules) || rules < 1) return FALLBACK;
+	if (typeof total !== "number" || !Number.isInteger(total) || total < 0 || total > MAX_TOTAL) return FALLBACK;
+	if (typeof reason !== "string" || typeof at !== "string") return FALLBACK;
+	const fresh = Math.abs(now - Date.parse(at)) <= STALE_MS;
+	return fresh ? { total, reason, source: "published", rules } : FALLBACK;
+}
