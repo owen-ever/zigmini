@@ -58,7 +58,7 @@ const tgz = uall.filter((e) => /^(prev|target)-.*\.tgz$/.test(e.name));
 console.log(JSON.stringify({ updateEntries: uall.length, tgz: tgz.length, tgzSize: sum(tgz), tgzCandidates: tgz.filter((e) => uset.has(e.name)).length, prev: tgz.filter((e) => e.name.startsWith("prev-")).length, target: tgz.filter((e) => e.name.startsWith("target-")).length, logs: uall.filter((e) => e.name.endsWith(".log")).length, logCandidates: uc.filter((c) => c.target.endsWith(".log")).length, otherCandidates: uc.filter((c) => !c.target.endsWith(".log")).map((c) => c.target.split("/").pop()) }));
 ```
 
-## 결과 (2026-12-22 10:3x KST 실행)
+## 결과 (2026-12-22 10:24 KST 실행)
 
 ```text
 {"label":"migrated","installedFile":true,"statusInstalled":true,"installPost":"409 {\"error\":\"already_installed\"}","voicePut":"200 {\"enabled\":true}","agentUvExists":false,"agentServerExists":false,"ttsModelDirExists":false,"sttModelExists":false}
@@ -78,6 +78,13 @@ console.log(JSON.stringify({ updateEntries: uall.length, tgz: tgz.length, tgzSiz
 - `~/.zigmini/migrate-result.json`: 이전 실행 2026-10-18 16:53~17:03 KST, 결과 ok.
 - 옛 모델 위치: `~/.cache/huggingface` 없음. `~/.mlx-serve/models/mlx-community`는 빈 폴더(마지막 변경 2026-12-02 09:34 KST). 누가 지웠는지는 확인하지 않았습니다.
 - `~/Library/LaunchAgents`에 STT·TTS 에이전트 plist가 없습니다(음성 꺼짐과 맞음).
+
+## 측정 뒤 변화
+
+- 문서 시험 전후로 `~/.zigmini`의 목록(깊이 2)을 비교했습니다. 새 파일은 없었습니다. `~/.zigmini/update`의 꾸러미 66개가 없어졌고, 최신 2개(`prev-2.6.1-beta.tgz`, `target-2.6.2-beta.tgz`)만 남았습니다.
+- 업데이트 폴더의 마지막 변경 시각은 10:29:34 KST입니다. 이 작업의 문서 시험과 보안검사는 그 뒤(머지 차례 `final_test` 등록 10:29:48 KST)에 시작했습니다. 그 전 명령은 작업 worktree 안의 `bun install`뿐입니다.
+- 정리 기능의 기록(`~/.zigmini/logs/housekeeping.jsonl`)은 2026-12-19 뒤로 바뀌지 않았고, 휴지통에도 이 파일들이 없습니다. 지운 주체는 확인하지 않았습니다.
+- DB 백업 폴더는 바뀌지 않았습니다(36개, 8.7G).
 
 ## 정리
 
