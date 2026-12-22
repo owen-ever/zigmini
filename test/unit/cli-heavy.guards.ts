@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -83,6 +83,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(fake.calls, []);
 		deepStrictEqual(readdirSync(slots), [".switch"]);
 	}) },
+	{ name: "switch-off-a-command-named-cancel-after-the-kind-runs-as-the-command", run: async ({ heavy }) => withHome(async (home, slots, env) => {
+		const bin = join(home, "bin");
+		mkdirSync(bin);
+		writeFileSync(join(bin, "cancel"), "#!/bin/sh\nexit 5\n");
+		chmodSync(join(bin, "cancel"), 0o755);
+		const fake = recordingEngine(99);
+		strictEqual(await heavy.heavyCommand(["build", "cancel"], { ...env, PATH: `${bin}:${env.PATH}` }, fake.engine), 5);
+		deepStrictEqual(fake.calls, []);
+		strictEqual(existsSync(slots), false);
+	}) },
 	{ name: "a-command-killed-by-a-signal-gives-128-plus-the-signal-in-both-modes", run: async ({ heavy }) => withHome(async (_home, _slots, env) => {
 		strictEqual(await heavy.heavyCommand(["test", "--", "sh", "-c", "kill -9 $$"], env, recordingEngine(99).engine), 137);
 	}) },
@@ -142,3 +152,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(alive, false);
 	}) },
 ];
+
+/** Imports the module the guards test from a mutant tree's src/ (runMutant runs it in the child process); the unit test uses it too. */
+export const load = async (src: string, _root: string): Promise<Modules> => ({ heavy: await import(`${src}/cli/heavy.ts`) });

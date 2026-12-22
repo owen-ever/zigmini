@@ -2,16 +2,27 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as heavy from "../../src/cli/heavy.ts";
-import { GUARDS } from "./cli-heavy.guards.ts";
+import { GUARDS, load } from "./cli-heavy.guards.ts";
 
-const MAIN = join(import.meta.dir, "../../src/cli/main.ts");
+const ROOT = join(import.meta.dir, "../..");
+const MAIN = join(ROOT, "src/cli/main.ts");
 const homes: string[] = [];
 afterEach(() => {
 	for (const home of homes.splice(0)) rmSync(home, { recursive: true, force: true });
 });
 
-for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run({ heavy }));
+// The guards get their module through the same load as in a mutation run, so the two cannot drift apart.
+const modules = await load(join(ROOT, "src"), ROOT);
+for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));
+
+test("load imports the command module of the src tree it is given", async () => {
+	expect(modules.heavy).toBe(await import("../../src/cli/heavy.ts"));
+	const tree = mkdtempSync(join(tmpdir(), "zgw-cli-heavy-load-"));
+	homes.push(tree);
+	mkdirSync(join(tree, "cli"));
+	writeFileSync(join(tree, "cli", "heavy.ts"), "export const heavyCommand = \"from the given tree\";\n");
+	expect((await load(tree, ROOT)).heavy.heavyCommand as unknown).toBe("from the given tree");
+});
 
 type Switch = "on" | "off";
 

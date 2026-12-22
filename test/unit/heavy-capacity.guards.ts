@@ -152,6 +152,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(c.readCapacity(dir, NOW + 60_000)).toEqual({ total: 3, reason: "normal", source: "published", rules: 1 });
 		expect(c.resumeState(c.readCapacity(dir, NOW))).toEqual(state(3, 0, [], null));
 		expect(c.capacityFile({ state: state(3), reason: "normal", busy: null }, sample, NOW, 42).sample.cpuPercent).toBeNull();
+		expect(c.capacityFile({ state: state(3), reason: "normal", busy: 0.75 }, sample, NOW, 42).sample.cpuPercent).toBe(75);
 	}) },
 	{ name: "a missing, stale, future, unknown or malformed file falls back to two slots", run: ({ capacity: c }) => inDir((dir) => {
 		const fallback = { total: 2, reason: null, source: "default", rules: 1 } as const;
@@ -160,7 +161,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const good = c.capacityFile({ state: state(3), reason: "normal", busy: 0.2 }, GOOD, NOW, 42);
 		c.writeCapacity(dir, good);
 		expect([c.readCapacity(dir, NOW + 60_001), c.readCapacity(dir, NOW - 60_001)]).toEqual([fallback, fallback]);
-		const changes: Record<string, unknown>[] = [{ v: 2 }, { rules: 0 }, { rules: "1" }, { total: 9 }, { total: -1 }, { total: 1.5 }, { total: "3" }, { reason: 7 }, { at: "soon" }, { at: 5 }];
+		const changes: Record<string, unknown>[] = [{ v: 2 }, { rules: 0 }, { rules: "1" }, { rules: 1.5 }, { total: 9 }, { total: -1 }, { total: 1.5 }, { total: "3" }, { reason: 7 }, { at: "soon" }, { at: 5 }];
 		for (const change of changes) {
 			writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ ...good, ...change }));
 			expect([change, c.readCapacity(dir, NOW)]).toEqual([change, fallback]);

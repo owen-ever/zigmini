@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as PublisherModule from "../../src/heavy-capacity-publisher.ts";
+import type * as SlotsModule from "../../src/heavy-slots.ts";
 import type { OpenWork, PublisherDeps } from "../../src/heavy-capacity-publisher.ts";
 import { type CapacitySample, capacityFile, readCapacity, resumeState, SAMPLE_MS, STALE_MS, step, writeCapacity } from "../../src/heavy-capacity.ts";
 import { DURATIONS_FILE, readWorkOrder } from "../../src/heavy-schedule.ts";
@@ -16,6 +17,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export interface Modules {
 	readonly publisher: typeof PublisherModule;
+	/** The slot reader whose count of slots in use the publisher, the wait line, the cards and doctor share. */
+	readonly slots: typeof SlotsModule;
 }
 
 const FILE = "src/heavy-capacity-publisher.ts";
@@ -164,7 +167,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			m.demand(snap([oldExclusive], [wait(3)]), 2, null),
 			m.demand(snap(two, []), 2, null),
 			m.demand(snap(two, [wait(3)]), 1, null),
-		]).toEqual([true, false, false, true, true, false, true, true, false, false]);
+			m.demand(snap([holder(1), holder(2, "mutation", ["mutation-1", "total-2"])], [wait(3, "mutation")]), 3, null),
+		]).toEqual([true, false, false, true, true, false, true, true, false, false, true]);
+	} },
+	{ name: "slots in use count each holder once, and an older copy's two total slots as at most the total", run: ({ slots: s }) => {
+		const oldExclusive = holder(1, "mutation", ["mutation-1", "total-1", "total-2"]);
+		const kindOnly = holder(2, "test", ["test-1"]);
+		expect([s.slotsInUse(snap([oldExclusive]), 1), s.slotsInUse(snap([oldExclusive]), 0), s.slotsInUse(snap([oldExclusive]), 2),
+			s.slotsInUse(snap([kindOnly]), 2), s.slotsInUse(snap([holder(3), kindOnly]), 4), s.slotsInUse(snap(), 3)]).toEqual([1, 1, 2, 1, 2, 0]);
 	} },
 	{ name: "a fresh file resumes its total after a restart, a stale one does not", run: ({ publisher: m }) => inHome(async (home) => {
 		const fresh = rig(m, join(home, "a"));
@@ -445,4 +455,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 /** Imports the module the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
-export const load = async (src: string, _root: string): Promise<Modules> => ({ publisher: await import(`${src}/heavy-capacity-publisher.ts`) });
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	publisher: await import(`${src}/heavy-capacity-publisher.ts`), slots: await import(`${src}/heavy-slots.ts`),
+});
