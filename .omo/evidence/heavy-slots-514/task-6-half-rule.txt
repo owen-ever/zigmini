@@ -117,3 +117,7 @@ cards, 10 files: 306 pass | 0 fail | SHORT_TEST exit=0 left=0
 runner, 2 files: 30 pass | 0 fail | SHORT_TEST exit=0 left=0
 documents, 7 files: 66 pass | 0 fail | SHORT_TEST exit=0 left=0
 web, 9 files: 203 pass | 0 fail | SHORT_TEST exit=0 left=0
+
+LIVE CHECK with this engine (root, 2026-12-22 21:28 to 21:3x KST), c8f4268a6, isolated gateway, one test slot of the known-good launcher
+task-18-heavy.ts: exit 0, 17 of 17 steps. Stop gate of main: 4a 557 ms exit 143, 4c 97 ms exit 143, 4d 439 ms exit 143, 4e 2 ms exit 143.
+The script has no step with two mutation runs at once; task-19-gate.ts shows that with real commands.
