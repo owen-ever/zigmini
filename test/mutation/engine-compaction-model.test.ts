@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_OPERATORS, MUTATION_REGIONS } from "../unit/engine-compaction-model.guards.ts";
 
 const SPEC: GuardSpec = {
@@ -24,7 +24,7 @@ test("compaction model guards kill bounded fresh code mutants", async () => {
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
 	const results = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 110000) throw new Error("mutation_budget_exceeded");
+		if (overBudget(started, 110000)) throw new Error("mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

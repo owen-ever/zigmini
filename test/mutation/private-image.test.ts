@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const SPEC: GuardSpec = {
@@ -62,7 +62,7 @@ test("private image guards kill fresh bounded source mutations", async () => {
 	const results: MutantResult[] = [];
 	// When: execute each changed source in the existing bounded supervisor.
 	for (const mutant of sample) {
-		if (performance.now() - started > 180_000) throw new Error("mutation_budget_exceeded");
+		if (overBudget(started, 180_000)) throw new Error("mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

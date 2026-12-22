@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/agent-control.guards.ts";
 
 test("agent control watchers kill bounded fresh-seed path cap lock and allowlist mutations", async () => {
@@ -15,7 +15,7 @@ test("agent control watchers kill bounded fresh-seed path cap lock and allowlist
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`agent_control_mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`agent_control_mutation_budget_exceeded:${seed}`);
 		results.push(await runMutant(mutant, spec));
 	}
 	const survived = results.filter(result => result.killedBy === null);

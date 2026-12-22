@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/heavy-slots.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slots.guards.ts"), copy: ["src/heavy-slots.ts"] };
@@ -31,7 +31,7 @@ test("improvement 371 guards kill a bounded seeded sample of heavy slot boundary
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 60_000) throw new Error(`heavy_slots_mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 60_000)) throw new Error(`heavy_slots_mutation_budget_exceeded seed=${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

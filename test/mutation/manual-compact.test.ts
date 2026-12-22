@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/manual-compact.guards.ts";
 
 // The failure log line redacts through the security check, whose rules live in src/security/ (as in compaction-failure-log.test.ts).
@@ -35,7 +35,7 @@ test("improvement 230 guards kill a fresh seeded sample of /compact mutants", as
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 200_000) throw new Error(`mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 200_000)) throw new Error(`mutation_budget_exceeded seed=${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

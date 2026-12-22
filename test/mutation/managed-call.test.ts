@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/managed-call.guards.ts";
 
 const gateway = "src/agent/managed-call.ts";
@@ -52,7 +52,7 @@ test("managed-call watchers kill randomized source authentication defects", asyn
 	const results: MutantResult[] = [];
 	const start = performance.now();
 	for (const { mutant, guard } of selected) {
-		if (performance.now() - start > 120000) throw new Error("managed_mutation_budget_exceeded");
+		if (overBudget(start, 120000)) throw new Error("managed_mutation_budget_exceeded");
 		results.push(await runMutant(mutant, { ...spec, only: guard }));
 	}
 	// Then: every mutant fails for its named behavioral assertion, not timeout/load failure.

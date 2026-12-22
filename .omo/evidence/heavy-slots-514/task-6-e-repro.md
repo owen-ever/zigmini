@@ -88,6 +88,22 @@ test slot. No check waits for a slot.
   file parses and lists its regions. `--all --list` is refused by the runner's own argument rule (exit 2, "--list shows a
   selection; --all selects every file"), so `--list` is the full anchor check.
 
+## 4. Codemod (second commit): suite budgets follow the calibrated limit
+
+Command (repeatable on a newer tree; the second run changes nothing):
+`bun .omo/evidence/heavy-slots-514/task-6-codemod.ts . test/mutation/engine-5179-cli-login-url.test.ts test/mutation/engine-5179-extra-usage-release.test.ts`
+It rewrites every `performance.now() - <start> >|>= <budget>)` on a line that names a budget in test/mutation/*.test.ts to
+`overBudget(<start>, <budget>))` and adds `overBudget` to the file's import from ../fixtures/mutation.ts. ast-grep is not
+installed on this Mac, so the rewrite is this script. Before it, every one of the 272 hits in test/mutation was a suite budget
+(each throws a budget error): 167 `started > budgetMs` and 105 other forms (BUDGET_MS, suite.budgetMs, literal numbers,
+regionStarted, `>=`). `>=` became `>`; the two differ only when the clock reads the budget to the fraction of a millisecond.
+Run 1: files=268 checks=272 missingImport=none (`task-6-codemod-run1.txt`); run 2: files=0 checks=0 (`task-6-codemod-run2.txt`).
+The two named engine-5179 files were skipped and have no budget check on this base; convert them after their work merges.
+Checks after the codemod: `git grep -n "performance.now() - started > budgetMs" test/mutation` empty; the wider grep
+`performance\.now\(\) - [A-Za-z_.]+ >=? ` over test/mutation empty; `bunx tsc --noEmit` exit 0; `bun scripts/mutation-run.ts
+--list` exit 0 with anchors missing=0. Not converted (outside the allowed files): the suite budget in
+test/fixtures/engine/compaction-original/mutation.ts:39 (`performance.now() - started > 230_000`).
+
 ## Adversarial classes
 
 - Hung or long commands: a spinning mutant is still killed at the calibrated limit (g); the cap 4 x base bounds every limit;

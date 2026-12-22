@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { CODE_REGIONS, EXPOSURE_REGIONS } from "../unit/agent-isolation-t10.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-isolation-t10.guards.ts"), copy: ["src", "host/omo-bridge"], timeoutMs: 20_000 };
@@ -25,7 +25,7 @@ test("T10 mutation sentinels kill fresh-seed code launch and granted-tool exposu
 	const results: MutantResult[] = [];
 	const start = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - start > 180_000) throw new Error("t10_mutation_budget_exceeded");
+		if (overBudget(start, 180_000)) throw new Error("t10_mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, NUMBER_SHIFT, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/agent-store-columns.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-store-columns.guards.ts") };
@@ -21,7 +21,7 @@ test("agent store column watchers kill seeded code mutations", async () => {
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`agent_mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`agent_mutation_budget_exceeded:${seed}`);
 		results.push(await runMutant(mutant, SPEC));
 	}
 	const survivors = results.filter((result) => result.killedBy === null);

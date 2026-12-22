@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult, type MutationOperator } from "../fixtures/mutation.ts";
+import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult, type MutationOperator, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/agent-history.guards.ts";
 
 test("agent history watchers kill bounded fresh-seed scope limit and research-rule mutations", async () => {
@@ -19,7 +19,7 @@ test("agent history watchers kill bounded fresh-seed scope limit and research-ru
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`agent_history_mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`agent_history_mutation_budget_exceeded:${seed}`);
 		results.push(await runMutant(mutant, spec));
 	}
 	const survived = results.filter(result => result.killedBy === null);

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_OPERATORS, MUTATION_REGIONS, PATCH } from "../unit/engine-turn-stats.guards.ts";
 
 const SPEC: GuardSpec = {
@@ -25,7 +25,7 @@ test("turn stats guards kill a bounded fresh sample of real executable source mu
 	const results = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 60_000) throw new Error("turn_stats_mutation_budget_exceeded");
+		if (overBudget(started, 60_000)) throw new Error("turn_stats_mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

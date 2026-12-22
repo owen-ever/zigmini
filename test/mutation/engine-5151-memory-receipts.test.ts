@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { NUMBER_SHIFT, runControl, runMutant, sampleMutants, type GuardSpec, type Mutant } from "../fixtures/mutation.ts";
+import { NUMBER_SHIFT, runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, overBudget } from "../fixtures/mutation.ts";
 import { FIXTURE, MANIFEST, PATCH } from "../unit/engine-5151-memory-receipts.guards.ts";
 
 const SPEC: GuardSpec = {
@@ -55,7 +55,7 @@ test("memory estimate guards kill seeded mutations of the patched estimate", asy
 	const results = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const { before: _before, after: _after, ...result } = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

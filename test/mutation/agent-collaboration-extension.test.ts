@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-extension.guards.ts";
 
 const file = "host/omo-bridge/agent-collaboration.ts";
@@ -59,7 +59,7 @@ test("extension watchers kill fresh seeded source mutations", async () => {
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const { mutant, guard } of selected) {
-		if (performance.now() - started > 120000) throw new Error("extension_mutation_budget");
+		if (overBudget(started, 120000)) throw new Error("extension_mutation_budget");
 		results.push(await runMutant(mutant, { ...spec, only: guard }));
 	}
 	// Then: behavioral assertions kill every mutant, not a timeout or load failure.

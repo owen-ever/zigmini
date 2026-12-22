@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
 	enumerateMutants, runControl, runMutant, sampleMutants,
 	type GuardSpec, type MutantResult,
+	overBudget,
 } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/notification-web.guards.ts";
 
@@ -25,7 +26,7 @@ test("notification web guards kill bounded seeded code mutants", async () => {
 	await runControl(first, SPEC, (mutant) => runMutant(mutant, SPEC));
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded seed=${seed} completed=${results.length}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded seed=${seed} completed=${results.length}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

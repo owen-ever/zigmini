@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/agent-request-rules.guards.ts";
 
 const EQUIVALENT = {
@@ -21,7 +21,7 @@ test("request rules guards kill bounded seeded code mutations", async () => {
 	const started = performance.now();
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 60_000) throw new Error("request_rules_mutation_budget_exceeded");
+		if (overBudget(started, 60_000)) throw new Error("request_rules_mutation_budget_exceeded");
 		const result = await runMutant(mutant, spec);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
