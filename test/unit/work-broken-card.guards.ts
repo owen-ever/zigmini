@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Decisions from "../../src/decisions.ts";
@@ -76,7 +76,7 @@ function setup(m: Modules) {
 			? [JSON.parse(text.slice("ZGW_DECISION_COMMAND ".length)) as Record<string, unknown>] : [];
 	});
 	const close = () => { watcher.stop(); service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
-	return { store, service, watcher, work, newWork, event, advance, breakWork, revive, cards, state, answer, mainCommands, published, close, now: () => now, refreshes: () => refreshes };
+	return { dir, store, service, watcher, work, newWork, event, advance, breakWork, revive, cards, state, answer, mainCommands, published, close, now: () => now, refreshes: () => refreshes };
 }
 
 function withSetup(m: Modules, body: (t: ReturnType<typeof setup>) => void): void {
@@ -229,6 +229,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.store.recordWorkUpdate(t.work.id, { sourceKey: crypto.randomUUID(), kind: "progress", commandSeq: 1, summary: "still building", details: {} });
 			t.watcher.evaluate();
 			deepStrictEqual([t.store.getDecision(card.id)!.status, t.store.getDecision(card.id)!.reason], ["closed", "work_broken_recovered"]);
+		}),
+	},
+	{
+		name: "a model reply in the session file is life only when it is newer than the card, also after a restart that saw no step",
+		run: (m) => withSetup(m, (t) => {
+			const sessionPath = join(t.dir, "away.jsonl"), { work } = t.newWork("answered while away", sessionPath);
+			t.breakWork(work.id);
+			const card = t.cards(work.id)[0]!, opened = Date.parse(card.createdAt);
+			t.watcher.pause();
+			t.watcher.resume();
+			t.watcher.runtime(work.id, true);
+			for (const [at, closed] of [[opened - 1000, false], [opened + 1000, true]] as const) {
+				writeFileSync(sessionPath, `${JSON.stringify({ type: "message", id: `reply-${at}`, timestamp: new Date(at).toISOString(),
+					message: { role: "assistant", stopReason: "stop", content: [] } })}\n`);
+				t.watcher.evaluate();
+				const now = t.store.getDecision(card.id)!;
+				deepStrictEqual([now.status, now.reason === "work_broken_recovered"], closed ? ["closed", true] : ["pending", false], `reply at ${at - opened} ms`);
+			}
 		}),
 	},
 	{

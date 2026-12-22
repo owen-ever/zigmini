@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { createServer } from "node:http";
 import type { Guard } from "../fixtures/mutation.ts";
 import { BASELINE, BODY, ENV, listenForProbe, probeHarness } from "./security-scan-cli-probe.fixture.ts";
@@ -33,6 +33,16 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 		const input = Object.assign([], BASELINE.file);
 		// When / Then: valid field values do not turn an array into an accepted revision record.
 		strictEqual(probe.classifyRevision(BASELINE.file, input), "probe_failed");
+	} },
+	{ name: "revision-fault-of-the-program-is-not-reported-as-a-bad-body", run: async ({ probe }) => {
+		// Given: no answer body can raise this; only a defect in the gateway's own code can, here a baseline that fails when read.
+		const h = probeHarness(), file = { ...BASELINE.file, get baselineId(): string { throw new RangeError("fixture fault"); } };
+		const pending = probe.probeRevision({ file }, h.deps);
+		// When / Then: the fault surfaces instead of ending the probe as body_invalid.
+		throws(() => h.reply(JSON.stringify(BASELINE.file)), RangeError);
+		h.events.error("ECONNRESET");
+		strictEqual((await pending).trace.reason, "connection_error");
+		h.checkCleanup();
 	} },
 	{ name: "revision-classification-matrix", run: async ({ probe, scan }) => {
 		for (const entry of REVISIONS) {
