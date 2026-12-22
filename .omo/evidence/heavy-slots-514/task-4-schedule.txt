@@ -1,0 +1,92 @@
+Improvement 514 todo 4: duration history, estimates, order and expected times (2026-12-22 KST, base 481993b38)
+
+RED (before src/heavy-schedule.ts existed), bun test test/unit/heavy-schedule.test.ts, exit 1:
+  error: Cannot find module '../../src/heavy-schedule.ts'
+  0 pass, 1 fail
+
+GREEN, bun test test/unit/heavy-schedule.test.ts test/unit/heavy-slots.test.ts, exit 0:
+bun test v1.4.2 (744846f84)
+PROPERTY_SEED heavy-schedule-order seed=1527382562
+
+test/unit/heavy-schedule.test.ts:
+(pass) improvement 514 order: the order constants keep their decided values [0.03ms]
+(pass) improvement 514 order: a command key ignores an alarm wrapper and temp folders, and keeps script names [0.30ms]
+(pass) improvement 514 order: a cut command text has no key [0.05ms]
+(pass) improvement 514 order: an estimate is the median of the last five successful runs of the same command [0.12ms]
+(pass) improvement 514 order: two runs give their middle and one run gives no estimate [0.02ms]
+(pass) improvement 514 order: a mutation run is estimated from its changed files, other kinds are not [0.02ms]
+(pass) improvement 514 order: the changed files win over the history; without them the history is used [0.11ms]
+(pass) improvement 514 order: waiters go in request order when none is significantly shorter [0.06ms]
+(pass) improvement 514 order: the operator's examples: 4 minutes goes before an earlier 60, 30 minutes does not [0.04ms]
+(pass) improvement 514 order: an unknown time neither passes nor is passed [0.02ms]
+(pass) improvement 514 order: a short command passes every longer one before it until one it may not pass [0.02ms]
+(pass) improvement 514 order: five short commands at once: only four go ahead of a long one [0.03ms]
+(pass) improvement 514 order: earlier overtakes count toward the same limit [0.06ms]
+(pass) improvement 514 order: after an hour of waiting a command is passed no more [0.03ms]
+(pass) improvement 514 order: requests of one second go by the age of their work, then by time and pid [0.10ms]
+(pass) improvement 514 order: the operator's order goes first, whatever the length or the limits [0.05ms]
+(pass) improvement 514 order: an entry of an earlier process with the same pid does not count [0.02ms]
+(pass) improvement 514 order: waiters start as slots free, each with the run it waits for as its basis [0.13ms]
+(pass) improvement 514 order: a start that needs an unknown end stays unknown [0.03ms]
+(pass) improvement 514 order: a full kind lets the next waiter use the free slot [0.03ms]
+(pass) improvement 514 order: no start is expected while the total is zero, and holders over a lower total must end first [0.04ms]
+(pass) improvement 514 order: history lines read back in order and broken lines are skipped [1.17ms]
+(pass) improvement 514 order: a history over its size keeps its last 500 lines, a smaller one stays [2.68ms]
+(pass) improvement 514 order: a waiter's own record reads back and a broken one counts as absent [1.58ms]
+(pass) improvement 514 order: the gateway's work order reads back and broken entries are left out [1.44ms]
+(pass) improvement 514 order: a waiter without its own record is judged by its display text [0.09ms]
+(pass) improvement 514 order: a waiter without a request time goes last [0.06ms]
+(pass) property: a capped waiter is ranked behind only earlier requests and the operator's choices, and nobody is passed over the limit [9.49ms]
+(pass) eight processes that end at once leave eight whole history lines [25.84ms]
+
+test/unit/heavy-slots.test.ts:
+(pass) heavy slots: formats the display command after env options and assignments [0.31ms]
+(pass) heavy slots: groups only live recognized slots without changing the directory [5.18ms]
+(pass) heavy slots: bug 520: a slot folder left without its pid and a private folder of a release are not holders [1.66ms]
+(pass) heavy slots: reads wait records in time and PID order and falls back for legacy exclusive waiters [1.29ms]
+(pass) heavy slots: ignores malformed info as a whole and never uses total-slot metadata as a fallback [11.72ms]
+(pass) heavy slots: bug 558: reads the session id and the root of a spawned session from the first line only [1.50ms]
+(pass) heavy slots: bug 558: records the root only for a spawned session and reads it back as the sixth key [4.07ms]
+(pass) heavy slots: notifies only when the snapshot changes across watcher starts [0.17ms]
+(pass) heavy slots: writes the run record of a claim as the limit and the ISO deadline [0.04ms]
+(pass) heavy slots: reads each holder's claim time and deadline from the run record of its kind slot only [8.37ms]
+(pass) heavy slots: holderDeadline uses the recorded deadline, else the start plus the kind limit, else nothing [0.13ms]
+(pass) heavy slots: reads valid end records within the keep time in end order and nothing else [3.11ms]
+(pass) heavy slots: heavyOwned matches by session file name, or by the root session id read only when needed [0.13ms]
+
+ 42 pass
+ 0 fail
+ 1015 expect() calls
+Ran 42 tests across 2 files. [114.00ms]
+
+bunx tsc --noEmit: exit 0
+
+REVIEW BLOCKER 2 (a burst of short commands could pass the overtake limit in one pass).
+The same guards against the code that counts only earlier overtakes (long.passedBy < MAX_OVERTAKES):
+FAIL five short commands at once: only four go ahead of a long one 
+    -   1, +   1, - Expected  - 1 + Received  + 1
+FAIL earlier overtakes count toward the same limit 
+    -   1, +   1, - Expected  - 1 + Received  + 1
+failed 2 of 27
+
+Against the committed code all guards pass (above).
+
+QA with a real history file, one slot, one running 60 minute command that started 50 minutes ago (times are UTC):
+history lines read: 6 (6 written, 1 broken line skipped)
+
+operator example 1: 60 min asked first, 4 min later
+   1 pid 2 expects 4 min start 09:10 {"runs":2}
+   2 pid 1 expects 60 min start 09:14 {"runs":2}
+
+operator example 2: 60 min asked first, 30 min later
+   1 pid 1 expects 60 min start 09:10 {"runs":2}
+   2 pid 2 expects 30 min start 10:10 {"runs":2}
+
+operator put pid 3 first
+   1 pid 3 expects 30 min start 09:10 {"runs":2}
+   2 pid 2 expects 4 min start 09:40 {"runs":2}
+   3 pid 1 expects 60 min start 09:44 {"runs":2}
+
+unknown command
+   1 pid 1 expects unknown start 09:10 {"runs":2}
+   2 pid 2 expects 4 min start unknown null

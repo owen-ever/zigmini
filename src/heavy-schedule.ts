@@ -1,0 +1,306 @@
+import { createHash } from "node:crypto";
+import { appendFileSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type HeavyWait, isoTime } from "./heavy-slots.ts";
+
+/**
+ * Improvement 514 (with 596): the order in which waiting heavy commands get a free slot, and when each is expected to
+ * start and end. Every waiter and the gateway compute the same order from the same files in the slot folder:
+ *
+ *   1. commands the operator put first (the gateway's `.work-order.json`),
+ *   2. request order; requests of the same second go by the age of the work that owns them,
+ *   3. but a significantly shorter command goes ahead, until the longer one has been passed MAX_OVERTAKES times or has
+ *      waited MAX_OVERTAKE_WAIT_MS, so a long command is never held back for ever.
+ *
+ * A time that is not known never moves a command, and is shown as unknown instead of a guess. The values below and their
+ * evidence are in .omo/evidence/heavy-slots-514/task-4-values.md.
+ */
+
+/** A command is significantly shorter at this share of the other's time. The operator: 4 of 60 minutes is, 30 of 60 is not. */
+export const SHORT_RATIO = 0.25;
+/** With SHORT_RATIO, overtakes delay a command by at most its own expected time. */
+export const MAX_OVERTAKES = 4;
+/** Two full test runs free a slot about every 41 minutes, so a shorter time would end overtaking before a slot is free. */
+export const MAX_OVERTAKE_WAIT_MS = 60 * 60_000;
+/** Compared as whole seconds: a difference between two times is not transitive, and waiters would not agree on one order. */
+export const TIE_WINDOW_MS = 1_000;
+/** Provisional, from 11 measured mutation runs (90th percentile): a low value would let a long run go first. */
+export const MS_PER_CHANGED_FILE = 26_000;
+export const HISTORY_RUNS = 5;
+export const MIN_HISTORY_RUNS = 2;
+export const HISTORY_MAX_BYTES = 256 * 1024;
+export const HISTORY_KEEP = 500;
+
+export const DURATIONS_FILE = ".durations.jsonl";
+export const WORK_ORDER_FILE = ".work-order.json";
+
+/** One finished run, a line of DURATIONS_FILE. `ms` counts from the claim of the slot, `waitMs` from the request to the claim. */
+export interface DurationLine {
+	readonly v: 1;
+	readonly kind: string;
+	readonly key: string;
+	readonly ms: number;
+	readonly waitMs: number;
+	readonly exit: number;
+	readonly at: string;
+	readonly files?: number;
+}
+
+/** What an expected time rests on: past runs of the same command, or changed files times MS_PER_CHANGED_FILE. */
+export type Basis = { readonly runs: number } | { readonly files: number };
+
+export interface Estimate {
+	readonly ms: number;
+	readonly maxMs: number;
+	readonly basis: Basis;
+}
+
+/** A waiting command. Times are in ms; `startedAt` is when it asked for a slot, Infinity when that is not known. */
+export interface Waiter {
+	readonly pid: number;
+	readonly kind: string;
+	readonly startedAt: number;
+	readonly key: string | null;
+	readonly files: number | null;
+	readonly passedBy: number;
+}
+
+export interface Ranked extends Waiter {
+	readonly estimate: Estimate | null;
+}
+
+/** What a run publishes about itself beside its wait marker, whose fixed keys older gateways check. */
+export interface RunOrder {
+	readonly v: 1;
+	readonly key: string | null;
+	readonly files: number | null;
+	readonly passedBy: number;
+}
+
+export interface WorkEntry {
+	/** The waiter's request time: an entry counts only for the same request, so a reused pid never matches. */
+	readonly startedAt: number;
+	/** When the owning work was created; a sub-task has the time of its root work. */
+	readonly createdAt: number | null;
+	/** The operator's order, 0 first; null for every other command. */
+	readonly priority: number | null;
+}
+
+/** The gateway's facts about the waiting commands, by pid. */
+export type WorkOrder = ReadonlyMap<number, WorkEntry>;
+
+const ALARM_WRAPPER = /^(?:\S*\/)?perl -e alarm shift; exec @ARGV.*? \d+ /;
+const TEMP_PATH = /(?<=^|[\s=:'"])(?:\/private)?\/(?:tmp|var\/folders)\/\S*/g;
+
+/**
+ * The same command gets the same key in every run: the alarm wrapper and temp folders are left out, a script name inside a
+ * temp folder is kept. A text that was cut for display (it ends with "…") has no key, because two commands may share its start.
+ */
+export function commandKey(text: string): string | null {
+	if (text.endsWith("…")) return null;
+	const bare = text.replace(ALARM_WRAPPER, "").replace(TEMP_PATH, (path) => `<tmp>${/\/[^/]+\.[a-z]{1,4}$/.exec(path)?.[0] ?? ""}`);
+	return createHash("sha256").update(bare).digest("hex").slice(0, 16);
+}
+
+function median(sorted: readonly number[]): number {
+	const middle = Math.floor(sorted.length / 2);
+	return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+/** The median of the last HISTORY_RUNS successful runs of one command, or null with fewer than MIN_HISTORY_RUNS. */
+export function estimate(history: readonly DurationLine[], kind: string, key: string | null): Estimate | null {
+	const runs = history.filter((line) => line.key === key && line.kind === kind && line.exit === 0).slice(-HISTORY_RUNS).map((line) => line.ms).sort((a, b) => a - b);
+	return runs.length < MIN_HISTORY_RUNS ? null : { ms: median(runs), maxMs: runs.at(-1)!, basis: { runs: runs.length } };
+}
+
+/** Operator decision, 2026-12-09: the time of a mutation run follows how much changed, not its earlier runs. */
+export function estimateBySize(kind: string, files: number | null): Estimate | null {
+	if (kind !== "mutation" || !files) return null;
+	return { ms: files * MS_PER_CHANGED_FILE, maxMs: files * MS_PER_CHANGED_FILE, basis: { files } };
+}
+
+type Placed = Ranked & Pick<WorkEntry, "createdAt" | "priority">;
+
+function compare(a: number, b: number): number {
+	return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function compareBase(a: Placed, b: Placed): number {
+	return compare(Math.floor(a.startedAt / TIE_WINDOW_MS), Math.floor(b.startedAt / TIE_WINDOW_MS)) ||
+		compare(a.createdAt ?? Infinity, b.createdAt ?? Infinity) || compare(a.startedAt, b.startedAt) || compare(a.pid, b.pid);
+}
+
+/** `moves`: how many commands already went ahead of `long` in this pass; no sidecar counts them yet. */
+function mayPass(short: Ranked, long: Ranked, moves: number, now: number): boolean {
+	if (!short.estimate || !long.estimate) return false;
+	return short.estimate.ms <= SHORT_RATIO * long.estimate.ms && long.passedBy + moves < MAX_OVERTAKES && now - long.startedAt < MAX_OVERTAKE_WAIT_MS;
+}
+
+/** The waiters in the order in which they get a free slot. */
+export function rank(waiters: readonly Waiter[], history: readonly DurationLine[], now: number, workOrder: WorkOrder): Ranked[] {
+	const placed = waiters.map((waiter): Placed => {
+		const entry = workOrder.get(waiter.pid);
+		const known = entry?.startedAt === waiter.startedAt ? entry : undefined;
+		return {
+			...waiter, createdAt: known?.createdAt ?? null, priority: known?.priority ?? null,
+			estimate: estimateBySize(waiter.kind, waiter.files) ?? estimate(history, waiter.kind, waiter.key),
+		};
+	});
+	const first = placed.filter((waiter) => waiter.priority !== null).sort((a, b) => compare(a.priority!, b.priority!) || compareBase(a, b));
+	const rest: Placed[] = [];
+	const moves = new Map<number, number>();
+	for (const waiter of placed.filter((candidate) => candidate.priority === null).sort(compareBase)) {
+		let at = rest.length;
+		for (let long = rest[at - 1]; long && mayPass(waiter, long, moves.get(long.pid) ?? 0, now); long = rest[at - 1]) {
+			moves.set(long.pid, (moves.get(long.pid) ?? 0) + 1);
+			at--;
+		}
+		rest.splice(at, 0, waiter);
+	}
+	return [...first, ...rest].map(({ createdAt: _created, priority: _priority, ...waiter }) => waiter);
+}
+
+/** A running command; `claimedAt` is null for a holder of an older copy of the tool. */
+export interface Holder {
+	readonly pid: number;
+	readonly kind: string | null;
+	readonly claimedAt: number | null;
+	readonly estimate: Estimate | null;
+}
+
+export interface Schedule {
+	/** When each running command is expected to end; null when that is not known or already past. */
+	readonly ends: ReadonlyMap<number, number | null>;
+	readonly waiters: readonly {
+		readonly pid: number;
+		readonly position: number;
+		readonly expectedStart: number | null;
+		/** The basis of the run whose end frees the slot; null for a start now or an unknown start. */
+		readonly basis: Basis | null;
+	}[];
+}
+
+/** Plays the ranked waiters forward against `total` slots and the kind caps. */
+export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], total: number, cap: (kind: string) => number, now: number): Schedule {
+	const ends = new Map(holders.map(({ pid, claimedAt, estimate: expected }) => {
+		const end = claimedAt === null || !expected ? null : claimedAt + expected.ms;
+		return [pid, end !== null && end > now ? end : null] as const;
+	}));
+	let running = holders.map(({ pid, kind, estimate: expected }) => ({ kind, end: ends.get(pid) ?? null, basis: expected?.basis ?? null }));
+	let remaining = [...ranked];
+	const starts = new Map<number, { readonly at: number; readonly basis: Basis | null }>();
+	for (let time = now, basis: Basis | null = null; ;) {
+		for (const waiter of remaining) {
+			if (running.length >= total || running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind)) continue;
+			starts.set(waiter.pid, { at: time, basis });
+			running.push({ kind: waiter.kind, end: waiter.estimate && time + waiter.estimate.ms, basis: waiter.estimate?.basis ?? null });
+		}
+		remaining = remaining.filter((waiter) => !starts.has(waiter.pid));
+		const next = running.filter((run) => run.end !== null).sort((a, b) => a.end! - b.end!)[0];
+		if (remaining.length === 0 || !next) break;
+		time = next.end!;
+		basis = next.basis;
+		running = running.filter((run) => run.end === null || run.end > time);
+	}
+	return {
+		ends,
+		waiters: ranked.map(({ pid }, index) => ({ pid, position: index + 1, expectedStart: starts.get(pid)?.at ?? null, basis: starts.get(pid)?.basis ?? null })),
+	};
+}
+
+/** One write call in append mode, so runs that end at the same time never mix their lines. */
+export function appendDuration(dir: string, line: DurationLine): void {
+	appendFileSync(join(dir, DURATIONS_FILE), `${JSON.stringify(line)}\n`);
+}
+
+function isCount(value: unknown): value is number {
+	return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function record(text: string): Record<string, unknown> | null {
+	try {
+		const value: unknown = JSON.parse(text);
+		return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+	} catch {
+		return null;
+	}
+}
+
+function readText(path: string): string {
+	try {
+		return readFileSync(path, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
+		throw error;
+	}
+}
+
+/** The finished runs, oldest first. A line that cannot be read is skipped: it only makes an estimate less exact. */
+export function readDurations(dir: string): DurationLine[] {
+	return readText(join(dir, DURATIONS_FILE)).split("\n").flatMap((text) => {
+		const line = record(text);
+		if (!line || line.v !== 1 || typeof line.kind !== "string" || typeof line.key !== "string" || typeof line.at !== "string") return [];
+		if (!isCount(line.ms) || !isCount(line.waitMs) || !isCount(line.exit) || (line.files !== undefined && !isCount(line.files))) return [];
+		return [line as unknown as DurationLine];
+	});
+}
+
+/** Keeps the last HISTORY_KEEP lines of a file over HISTORY_MAX_BYTES. Only the gateway calls it; a line added meanwhile may be lost. */
+export function compactDurations(dir: string): void {
+	const file = join(dir, DURATIONS_FILE);
+	if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= HISTORY_MAX_BYTES) return;
+	const temp = join(dir, ".durations.tmp");
+	writeFileSync(temp, readFileSync(file, "utf8").trimEnd().split("\n").slice(-HISTORY_KEEP).map((text) => `${text}\n`).join(""));
+	renameSync(temp, file);
+}
+
+export function runOrderName(pid: number): string {
+	return `.wait-${pid}.order.json`;
+}
+
+/** Publishes the record in one rename. */
+export function writeRunOrder(path: string, order: RunOrder): void {
+	const temp = path.replace(/\.json$/, ".tmp");
+	writeFileSync(temp, JSON.stringify(order));
+	renameSync(temp, path);
+}
+
+export function readRunOrder(path: string): RunOrder | null {
+	const value = record(readText(path));
+	if (!value || value.v !== 1 || !isCount(value.passedBy)) return null;
+	const { key, files, passedBy } = value;
+	if ((key !== null && typeof key !== "string") || (files !== null && !isCount(files))) return null;
+	return { v: 1, key, files, passedBy };
+}
+
+/** A live wait marker with the waiter's own record; an older copy of the tool writes none, so its display text stands in. */
+export function waiterOf(wait: Pick<HeavyWait, "pid" | "command" | "startedAt"> & { readonly kind: string }, order: RunOrder | null): Waiter {
+	return {
+		pid: wait.pid, kind: wait.kind, startedAt: wait.startedAt === null ? Infinity : Date.parse(wait.startedAt),
+		key: order ? order.key : wait.command === null ? null : commandKey(wait.command), files: order?.files ?? null, passedBy: order?.passedBy ?? 0,
+	};
+}
+
+/** Publishes the gateway's facts in one rename; the gateway is the only writer. */
+export function writeWorkOrder(dir: string, order: WorkOrder): void {
+	const iso = (time: number | null) => time === null ? null : new Date(time).toISOString();
+	const waiters = Object.fromEntries([...order].map(([pid, { startedAt, createdAt, priority }]) => [pid, { startedAt: iso(startedAt), createdAt: iso(createdAt), priority }]));
+	const temp = join(dir, ".work-order.tmp");
+	writeFileSync(temp, JSON.stringify({ v: 1, waiters }));
+	renameSync(temp, join(dir, WORK_ORDER_FILE));
+}
+
+/** The gateway's facts; without a readable file every waiter goes by its request time alone. */
+export function readWorkOrder(dir: string): WorkOrder {
+	const value = record(readText(join(dir, WORK_ORDER_FILE)));
+	const order = new Map<number, WorkEntry>();
+	if (!value || value.v !== 1 || !value.waiters || typeof value.waiters !== "object") return order;
+	for (const [pid, entry] of Object.entries(value.waiters as Record<string, Partial<Record<keyof WorkEntry, unknown>> | null>)) {
+		const startedAt = isoTime(entry?.startedAt);
+		if (!/^[1-9]\d*$/.test(pid) || !entry || startedAt === null) continue;
+		const { createdAt, priority } = entry;
+		if ((createdAt !== null && isoTime(createdAt) === null) || (priority !== null && !isCount(priority))) continue;
+		order.set(Number(pid), { startedAt: Date.parse(startedAt), createdAt: createdAt === null ? null : Date.parse(createdAt as string), priority });
+	}
+	return order;
+}
