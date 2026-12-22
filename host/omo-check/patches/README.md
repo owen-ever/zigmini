@@ -1,14 +1,15 @@
 # Gateway OMO patches
 
-## OMO 5.1.79 revision 23: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
+## OMO 5.1.79 revision 23, second patch: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
 
-Revision 23 builds `5.1.79-zgw.23` from the same pins. The 43 revision 22 patches are unchanged and come first;
-`omo-5.1.79-cli-login-url.patch` comes last. Revision 22 shipped in 2.7.0-beta, and the installer reuses an existing candidate
-folder of the same build id after only checking its hashes (`src/engine/install.ts` `buildPatched`), so a patch that ships later
-needs a new revision. The patch changes the reader `MANUAL_URL_LINE` in
-`core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (one unified hunk); the manifest lists 179 files (that file is
-new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 44 patches. The isolation
-candidate fixture lists the patch after `omo-5.1.79-opus-5-6.patch`.
+Revision 23 (`5.1.79-zgw.23`) also carries `omo-5.1.79-cli-login-url.patch`: the patches that ship in one deployment share one
+revision. It comes after `omo-5.1.79-sonnet-5-6.patch`; the 44 patches before it are unchanged. Revision 22 shipped in 2.7.0-beta,
+and the installer reuses an existing candidate folder of the same build id after only checking its hashes
+(`src/engine/install.ts` `buildPatched`), so this patch could not join revision 22. The patch changes the reader
+`MANUAL_URL_LINE` in `core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (one unified hunk); the manifest lists 179
+files (that file is new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 45 patches,
+re-derived from stock with the repository's own `applyPatch`. The isolation candidate fixture lists the patch after
+`omo-5.1.79-sonnet-5-6.patch`.
 
 The same reader also sits in `bundle/chunks/chunk-FRUDQUE5.js`, which stays stock, as the Opus 5.6 patch below leaves the bundles:
 the gateway launcher always runs the unbundled `dist/cli.js` (`package-paths.js` in `omo-5.1.79-provider-port.patch`), so the
@@ -34,6 +35,43 @@ copy-code sign-in that pastes a code.
 `CLAUDE_CODE_EXECUTABLE`, through copy code and browser, to the address and the code question. `test/mutation/engine-5179-cli-login-url.test.ts`
 kills seeded mutants of the added reader line. `test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and
 the new patch's bytes.
+
+## OMO 5.1.79 revision 23: Claude Sonnet 5.6 (improvement 682, work 25530134)
+
+Revision 23 builds `5.1.79-zgw.23` from the same pins. Revision 22 shipped in 2.7.0-beta, so this patch takes a new revision: an
+install that already has `5.1.79-zgw.22` reuses that folder after a hash check only (`src/engine/install.ts` `buildPatched`), and
+new bytes under the old number would stop its next update with `engine_hash_mismatch`. The 43 revision 22 patches are unchanged
+and come first; `omo-5.1.79-sonnet-5-6.patch` follows them (the bug 677 patch above comes after it). It changes three files that `omo-5.1.79-opus-5-6.patch` already
+changes, so the manifest still lists 178 files without the bug 677 patch; only their three `patchedSha256` values move. Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after the 44 patches through this one, re-derived from stock with the repository's own
+`applyPatch` (the same replay reproduces the other 175 revision 22 hashes). The isolation candidate fixture lists the patch
+after `omo-5.1.79-opus-5-6.patch`.
+
+- Why: the operator asked for Claude Sonnet 5.6 (`claude-sonnet-5-6`), which Anthropic released with Opus 5.6 on 2026-12-21.
+  Revision 22 added only Opus 5.6, so the gateway's model list still does not offer Sonnet 5.6.
+- Catalog: pi-ai `providers/data/anthropic.json` gets `chat:claude-sonnet-5-6`, the stock Sonnet 5.5 entry with id
+  `claude-sonnet-5-6` and name `Claude Sonnet 5.6` (a `@@ replace @@` block after the Sonnet 5.5 entry, the last one in the
+  file, so the model picker, which keeps the catalog order, lists it right after Sonnet 5.5). Anthropic's model page gives Sonnet 5.6 the values of that entry: 1M context, 128K output, adaptive
+  thinking low to max, $2 input and $10 output per MTok, $2.50 cache write (5 minutes), $0.10 cache read, text and image
+  input. The Claude subscription lane copies the Anthropic catalog, so the model is offered there too.
+- Prompt: senpi `prompt-preset/matchers.js` adds `sonnet-5-6` and `sonnet-5.6` to the Sonnet 5.5 markers, so Sonnet 5.6 gets
+  the `claude-sonnet-5-5` preset (`prompt-preset/contract.js` maps those markers to it). Before, no preset matched it and it
+  got the default dynamic prompt, as Sonnet 5 does (CONFIRMED by the guard below on the revision 22 files).
+- Forced tool choice: pi-ai `utils/prompt-cache-ttl.js` adds Sonnet 5.6 to the models that reject `tool_choice` `any` or
+  `tool` (the Anthropic API key lane only). Anthropic's Sonnet 5.6 migration guide allows only `auto` or `none`.
+- Unchanged: `retry-fallback/settings.js` has no chain for Sonnet 5.5, so Sonnet 5.6 gets none either. The default model, the
+  recommended models and the disabled-thinking family list stay as they are (the catalog entry carries
+  `supportsDisabledThinking: false` and `forceAdaptiveThinking: true`, and Anthropic says thinking cannot be turned off on
+  Sonnet 5.6).
+- Claude Code stays as it is. On 2026-12-22 a live request to `claude-sonnet-5-6` through the engine's bundled Claude Code
+  2.1.321 and through Claude Code 2.1.351 (first on PATH) both returned the answer (`subtype: success`); both print only the
+  client warning `[claude-code:unrecognized_model]`. Evidence: `.omo/evidence/sonnet-5.6-25530134/`.
+- The bundles under `senpi/dist/bundle` stay unchanged, as in revision 22.
+
+Guards: `test/unit/engine-5179-sonnet-5-6.guards.ts` runs the engine's own catalog flattener, `resolvePresetName` and
+`getAnthropicCompat` on the patched files; all four behavior guards and the manifest binding fail with the changes taken out.
+`test/mutation/engine-5179-sonnet-5-6.test.ts` kills seeded mutants of the three added code lines.
+`test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and the new patch's bytes.
 
 ## OMO 5.1.79 revision 22: Claude Opus 5.6 (improvement 681, work 774903f7)
 

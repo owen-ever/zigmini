@@ -76,6 +76,7 @@ const PINNED = {
 		"omo-5.1.79-detached-child-answer.patch": "6b9f008aba534c50e1b1e8f29df61b508aa3eb4bd6afc136f8d2b8737ec5f9d7",
 		"omo-5.1.79-fallback-restore.patch": "3a0d320345c06008782b254477a7df493fb2b9e0ef50c4b5be63c26ea63103fa",
 		"omo-5.1.79-opus-5-6.patch": "38bcf48b720ce71082de1205658c883a03dfa3f2be7c7a51a9242a6d7c3571c7",
+		"omo-5.1.79-sonnet-5-6.patch": "e19160d214c7774d10a966ee47f118fc422fb0dd89b86526ceb09849f785180a",
 		"omo-5.1.79-cli-login-url.patch": "3d3098b1dcef7f659a0e7c92650682322d662b93a8ab3546ddaf84b2291b4e5a",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.

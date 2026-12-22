@@ -1,0 +1,137 @@
+{
+  "claudeCode": "2.1.321 (Claude Code)",
+  "label": "2.1.321",
+  "binary": "engine 5.1.79-zgw.22 (revision 22 contract engine cache) node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude",
+  "model": "claude-sonnet-5-6",
+  "startedUtc": "2026-12-22T05:04:27.214Z",
+  "endedUtc": "2026-12-22T05:04:29.565Z",
+  "exit": "exit=0",
+  "argv": [
+    "-p",
+    "Reply with exactly the word OK and nothing else.",
+    "--model",
+    "claude-sonnet-5-6",
+    "--output-format",
+    "json",
+    "--no-session-persistence",
+    "--tools",
+    "",
+    "--strict-mcp-config"
+  ],
+  "env": "HOME, TMPDIR in a 700 temp folder; PATH=/usr/bin:/bin:/usr/sbin:/sbin; USER LOGNAME SHELL LANG DISABLE_AUTOUPDATER=1; CLAUDE_CODE_OAUTH_TOKEN (Keychain access token only, no refresh token)",
+  "tokenFoundInOutputsOrFiles": 0,
+  "isolatedHomeFiles": [
+    "home/.claude/remote-settings.json.synced-at",
+    "home/.claude/plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+    "home/.claude/policy-limits.json",
+    "home/.claude/policy-limits.json.signature.json",
+    "home/.claude/remote-settings.json",
+    "home/.claude/policy-limits.json.stamp.json",
+    "home/.claude/backups/.claude.json.backup.1797915867316",
+    "home/.claude.json"
+  ],
+  "stderr": "[claude-code:unrecognized_model] {\"model\":\"claude-sonnet-5-6\",\"query_source\":\"sdk\"}",
+  "stdout": {
+    "duration_api_ms": 587,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.0242221,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 5957,
+      "cache_read_input_tokens": 3501,
+      "output_tokens": 4,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 5957,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 4,
+          "cache_read_input_tokens": 3501,
+          "cache_creation_input_tokens": 5957,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5957
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-sonnet-5-6": {
+        "inputTokens": 2,
+        "outputTokens": 4,
+        "cacheReadInputTokens": 3501,
+        "cacheCreationInputTokens": 5957,
+        "webSearchRequests": 0,
+        "costUSD": 0.0242221,
+        "contextWindow": 200000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 5957,
+        "canonicalModel": "claude-sonnet-5-6",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "OK",
+    "ttft_ms": 898,
+    "type": "result",
+    "duration_ms": 907,
+    "ttft_stream_ms": 839,
+    "time_to_request_ms": 319,
+    "first_content_frame_ms": 839,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "omittedStdoutFields": [
+    "session_id",
+    "uuid"
+  ]
+}
