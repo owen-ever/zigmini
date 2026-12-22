@@ -19,7 +19,6 @@ const EQUIVALENT: Record<string, string> = {
 	"src/heavy-slot.ts#statement-deletion#0#return false;#copy2":
 		"isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
 	// Work 567c0b80.
-	// Improvement 514 todo 8: the loop now waits for the collected descendants too; the reason is unchanged.
 	// Improvement 514, guard gaps C.
 	"src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {":
 		"runHeavy's onLimit callback is called only by supervise's limit timer, which exists only when limitMs !== null, and limitMs is a constant of the run; so `limitMs ?? 0` always takes limitMs and the fallback is only there for the type",
