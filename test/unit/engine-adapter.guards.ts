@@ -58,10 +58,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.engine.env("/agent with spaces"), {
 			OMO_CODING_AGENT_DIR: "/agent with spaces", SENPI_CODING_AGENT_DIR: "/agent with spaces",
 		});
-		strictEqual(m.engineSearchPath("omo", "/usr/bin"), "/usr/bin");
-		strictEqual(m.engineSearchPath("omo", undefined), undefined);
-		strictEqual(m.engineSearchPath("/pin/node_modules/.bin/omo", "/usr/bin"),
-			"/pin/node_modules/.bin:/pin/node_modules/omo-ai/node_modules/.bin:/usr/bin");
+		strictEqual(m.engineSearchPath("omo", "/usr/bin", "/pkg/bin"), "/usr/bin:/pkg/bin");
+		strictEqual(m.engineSearchPath("omo", undefined, "/pkg/bin"), undefined);
+		strictEqual(m.engineSearchPath("/pin/node_modules/.bin/omo", "/usr/bin", "/pkg/bin"),
+			"/pin/node_modules/.bin:/pin/node_modules/omo-ai/node_modules/.bin:/usr/bin:/pkg/bin");
+	} },
+	{ name: "package-bin-comes-last-once-and-never-yields-an-empty-entry", run: (m) => {
+		// Improvement 514 todo 12: the running package's bin is the last fallback, so a user's own zigmini earlier on PATH wins.
+		strictEqual(m.engineSearchPath("omo", "/pkg bin/bin:/usr/bin", "/pkg bin/bin"), "/pkg bin/bin:/usr/bin");
+		strictEqual(m.engineSearchPath("omo", "/usr/bin", "/pkg bin/bin"), "/usr/bin:/pkg bin/bin");
+		strictEqual(m.engineSearchPath("omo", "", "/pkg/bin"), "/pkg/bin");
+		strictEqual(m.engineSearchPath("/pin/node_modules/.bin/omo", undefined, "/pkg/bin"),
+			"/pin/node_modules/.bin:/pin/node_modules/omo-ai/node_modules/.bin:/pkg/bin");
+		strictEqual(m.engineSearchPath("omo", "/a::/b", "/pkg/bin"), "/a::/b:/pkg/bin");
 	} },
 	{ name: "shell-metacharacters-remain-single-argv-values", run: (m) => {
 		deepStrictEqual(m.engine.launchArgs({ socket: "/tmp/$(touch no)", sessionDir: "a;exit 1",

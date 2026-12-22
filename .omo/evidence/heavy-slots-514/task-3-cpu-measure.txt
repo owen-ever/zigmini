@@ -1,0 +1,50 @@
+Improvement 514 todos 2 and 3: the CPU limits use the real CPU time, not the load average (2026-12-22 KST)
+
+WHY. The first policy (commit bec0f3c22) shrank the total when load1 was over 0.9 x cores and let it grow under 0.6 x cores.
+Measured on this Mac (14 cores, 24 GiB) while two full test runs of other works held both slots and 10 commands waited: the load average
+was over the limit although the cores were half idle. The first policy would have cut the total from 2 to 1.
+
+MEASUREMENT, read only, with src/runtime/resource-sample.ts and os.cpus(), first minutes of a one hour run (the full hour is added when it ends):
+samples: 11, 2026-12-22T10:06:10.356Z to 2026-12-22T10:08:40.587Z (every 15 s, all with waiting commands: true, waiting 10 to 10)
+min / median / p90 / max
+  load1 5.1 / 10.0 / 13.2 / 13.4
+  CPU use % 13 / 35 / 41 / 49
+  available GiB 6.8 / 7.1 / 7.5 / 7.7
+  swap GiB 0.7 / 0.7 / 0.7 / 0.7
+  one full test run: cores 0.0 / 0.0 / 1.1 / 4.0, memory MiB 202 / 1098 / 1706 / 2712
+samples with a load over 0.9 x cores: 2, of these with a CPU use over 90%: 0
+total by the load average (before): 1(cpu_busy) x2, 1(normal) x9
+total by the CPU use (after): 2(normal) x4, 3(normal) x4, 4(normal) x3
+
+CHANGE. HostSample and CapacitySample carry the cumulative CPU counters; step() works out the busy share between two samples.
+Grow under 60 % busy, shrink over 90 % busy. The first sample after a start holds, because its CPU use is not known.
+load1, load5 and the performance core count are gone; nothing used them any more.
+
+RED, the changed tests against the first policy, exit 1:
+(fail) host sampler returns exact numbers from injected probes and never reads os.freemem or the load average
+(fail) host sampler rejects vm_stat without a purgeable field
+(fail) improvement 514 capacity: the policy constants keep their values
+(fail) improvement 514 capacity: warning pressure, under 2 GiB, a busy CPU and swap growth are bad
+(fail) improvement 514 capacity: a sample is good only with room in memory and a known, low CPU use
+(fail) improvement 514 capacity: the CPU use is the busy share of the time since the last sample
+(fail) improvement 514 capacity: the first sample after a start only holds, because its CPU use is not known
+(fail) improvement 514 capacity: the total grows by one after exactly four good samples with a waiter, up to the ceiling
+(fail) improvement 514 capacity: without a waiter good samples never grow the total
+(fail) improvement 514 capacity: one bad sample shrinks at once and restarts the count
+(fail) improvement 514 capacity: a middling sample keeps the total and restarts the count
+(fail) improvement 514 capacity: each step says why
+(fail) improvement 514 capacity: a fresh start uses two slots or the lower ceiling
+(fail) improvement 514 capacity: a written file reads back as published, with rounded figures and no temp file
+(fail) improvement 514 capacity: a blocked total and newer rules are read as published
+(fail) improvement 514 capacity: a day of changing samples replays to the expected totals
+39 pass, 16 fail
+
+GREEN, bun test test/unit/heavy-capacity.test.ts test/unit/overlap-policy.test.ts, exit 0:
+ 55 pass
+ 0 fail
+Ran 55 tests across 2 files. [29.00ms]
+bunx tsc --noEmit: exit 0
+
+REAL CALL on this Mac:
+{"logicalCores":14,"cpu":{"idleMs":39711981270,"totalMs":48372263560},"memBytes":25769803776,"pressureLevel":1,"availableBytes":7718977536,"swapUsedBytes":714279485.44,"diskFreeBytes":167296618496}
+CPU use over 3 s 14%

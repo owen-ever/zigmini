@@ -21,8 +21,17 @@ export function formatEnginePin(pin: EnginePin): string {
 	return `${pin.omo}${pin.senpi ? ` / senpi ${pin.senpi}` : ""}`;
 }
 
-export function engineSearchPath(bin: string, path: string | undefined): string | undefined {
-	return bin === "omo" ? path : [dirname(bin), join(dirname(bin), "..", "omo-ai", "node_modules", ".bin"), path].join(":");
+/**
+ * The PATH of the engine and every session it starts. Improvement 514: `packageBin` (the bin folder of the package this bridge runs
+ * from, which holds the `zigmini` launcher) comes last, so agents find the command of the running version without a global
+ * install while a user's own `zigmini` earlier on the PATH still wins. The bridge's generation snapshot stays until that bridge
+ * has exited (src/update/handoff.ts keep set), so the folder outlives every session of this engine process.
+ */
+export function engineSearchPath(bin: string, path: string | undefined, packageBin: string): string | undefined {
+	if (bin === "omo" && path === undefined) return path;
+	const pinned = bin === "omo" ? [] : [dirname(bin), join(dirname(bin), "..", "omo-ai", "node_modules", ".bin")];
+	const inherited = path ? path.split(":") : [];
+	return [...pinned, ...inherited, ...(inherited.includes(packageBin) ? [] : [packageBin])].join(":");
 }
 
 /** Only the engine adapter knows the installed core's daemon paths. */

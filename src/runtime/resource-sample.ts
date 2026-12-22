@@ -79,9 +79,8 @@ async function runResourceCommand(command: readonly string[]): Promise<string> {
 
 export interface HostSample {
 	readonly logicalCores: number;
-	readonly perfCores: number;
-	readonly load1: number;
-	readonly load5: number;
+	/** Cumulative CPU time of all cores: the use between two samples is what counts, not the load average. */
+	readonly cpu: { readonly idleMs: number; readonly totalMs: number };
 	readonly memBytes: number;
 	readonly pressureLevel: number;
 	readonly availableBytes: number;
@@ -96,29 +95,28 @@ const VM_STAT = "/usr/bin/vm_stat";
  * Read-only macOS probes for the heavy-slot cap. Absolute binaries keep the sample independent of the launchd PATH.
  * Memory is available bytes (free+inactive+speculative+purgeable), never os.freemem(), which counts free pages only.
  * diskFreeBytes covers the runtime-home volume and uses bavail, which leaves out APFS purgeable space (conservative).
- * A failing perflevel probe (no performance cores reported) falls back to logicalCores; any other failure rejects.
+ * Any failing probe rejects.
  */
 export async function sampleHost(
 	home: string,
 	run: ResourceCommand = runResourceCommand,
-	os: Pick<typeof nodeOs, "availableParallelism" | "loadavg"> = nodeOs,
+	os: { availableParallelism(): number; cpus(): readonly Pick<nodeOs.CpuInfo, "times">[] } = nodeOs,
 	statfs: (path: string) => { bavail: number; bsize: number } = statfsSync,
 ): Promise<HostSample> {
-	const logicalCores = os.availableParallelism();
-	const [perf, memory, pressure, vm, swap] = await Promise.all([
-		run([SYSCTL, "-n", "hw.perflevel0.physicalcpu"]).catch(() => null),
+	const [memory, pressure, vm, swap] = await Promise.all([
 		run([SYSCTL, "-n", "hw.memsize"]),
 		run([SYSCTL, "-n", "kern.memorystatus_vm_pressure_level"]),
 		run([VM_STAT]),
 		run([SYSCTL, "vm.swapusage"]),
 	]);
-	const [load1, load5] = os.loadavg();
+	const times = os.cpus().map((core) => core.times);
 	const disk = statfs(home);
 	return {
-		logicalCores,
-		perfCores: perf === null ? logicalCores : parseSysctlNumber(perf),
-		load1: load1 ?? 0,
-		load5: load5 ?? 0,
+		logicalCores: os.availableParallelism(),
+		cpu: {
+			idleMs: times.reduce((sum, core) => sum + core.idle, 0),
+			totalMs: times.reduce((sum, core) => sum + core.user + core.nice + core.sys + core.idle + core.irq, 0),
+		},
 		memBytes: parseSysctlNumber(memory),
 		pressureLevel: parseSysctlNumber(pressure),
 		availableBytes: parseAvailableBytes(vm),
